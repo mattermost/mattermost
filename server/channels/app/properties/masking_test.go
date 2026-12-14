@@ -495,6 +495,33 @@ func TestExempt(t *testing.T) {
 	})
 }
 
+func TestMasksValues(t *testing.T) {
+	th := Setup(t).RegisterCPAPropertyGroup(t)
+	h := th.service.accessControlHookForTests()
+	require.NotNil(t, h)
+
+	exempt := model.NewId()
+	masked := th.CreatePropertyFieldDirect(t, maskedField(th.CPAGroupID, "Masked-"+model.NewId(), model.PropertyFieldTypeText,
+		&model.Masking{Except: []model.Identity{{Type: model.PropertyOwnerTypeUser, ID: exempt}}}))
+	plain := th.CreatePropertyFieldDirect(t, maskedField(th.CPAGroupID, "Plain-"+model.NewId(), model.PropertyFieldTypeText, nil))
+
+	for name, tc := range map[string]struct {
+		field    *model.PropertyField
+		callerID string
+		want     bool
+	}{
+		"a masked field masks a caller it doesn't except": {masked, model.NewId(), true},
+		"a masked field doesn't mask a caller it excepts": {masked, exempt, false},
+		"a field without masking masks nobody":            {plain, model.NewId(), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := h.MasksValues(RequestContextWithCallerID(th.Context, tc.callerID), tc.field)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
 // countingPropertyValueStore wraps a store.PropertyValueStore and counts calls
 // to SearchPropertyValues, so a test can assert a batch read resolved a
 // caller's holdings once rather than once per value it masked.
@@ -1129,6 +1156,28 @@ func TestValueWriteVisibility(t *testing.T) {
 		existing.Value = json.RawMessage(`"changed"`)
 		_, upErr := th.service.UpdatePropertyValue(RequestContextWithCallerID(th.Context, exemptCaller), th.CPAGroupID, existing)
 		require.NoError(t, upErr)
+	})
+
+	t.Run("a dry-run write is refused on the same terms and stores nothing", func(t *testing.T) {
+		field, err := th.service.CreatePropertyField(th.Context, maskedField(th.CPAGroupID, "Write-DryRun", model.PropertyFieldTypeText, &model.Masking{}))
+		require.NoError(t, err)
+
+		caller := model.NewId()
+		target := model.NewId()
+		existing := writeValueDirect(t, th, field.ID, "channel", target, "secret")
+		next := &model.PropertyValue{GroupID: th.CPAGroupID, FieldID: field.ID, TargetType: "channel", TargetID: target, Value: json.RawMessage(`"changed"`)}
+
+		valErr := th.service.ValidatePropertyValueWrite(RequestContextWithCallerID(th.Context, caller), []*model.PropertyValue{next})
+		require.Error(t, valErr)
+		assert.ErrorIs(t, valErr, ErrAccessDenied)
+
+		stored, getErr := th.dbStore.PropertyValue().Get(th.CPAGroupID, existing.ID)
+		require.NoError(t, getErr)
+		assert.JSONEq(t, `"secret"`, string(stored.Value))
+
+		writeValueDirect(t, th, field.ID, "user", caller, "secret")
+		require.NoError(t, th.service.ValidatePropertyValueWrite(RequestContextWithCallerID(th.Context, caller), []*model.PropertyValue{next}),
+			"a caller who sees the whole stored value passes")
 	})
 
 	t.Run("an unmasked field is unaffected", func(t *testing.T) {

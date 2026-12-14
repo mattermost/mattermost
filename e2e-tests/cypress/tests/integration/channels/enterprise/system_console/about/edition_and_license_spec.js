@@ -78,7 +78,7 @@ describe('System console', () => {
     });
 
     it('MM-T1201 - Remove and re-add license - Permissions freeze in place when license is removed (and then re-added)', () => {
-        // * Verify user access per permissions changed while on E20
+        // * Verify user access per permissions changed while licensed
         verifyUserChannelPermission(teamName, privateChannelName, sysadmin, teamAdmin, regularUser);
 
         // # Remove license and verify user access when downgraded to E0/team edition
@@ -86,7 +86,7 @@ describe('System console', () => {
         cy.apiDeleteLicense();
         verifyUserChannelPermission(teamName, privateChannelName, sysadmin, teamAdmin, regularUser);
 
-        // # Re-add license and verify user access when upgraded to E20
+        // # Re-add license and verify user access when licensed again
         cy.apiAdminLogin();
         cy.apiRequireLicense();
         verifyUserChannelPermission(teamName, privateChannelName, sysadmin, teamAdmin, regularUser);

@@ -141,8 +141,7 @@ func GetPostTemplate(cfg *model.Config, opts ...func(*types.IndexTemplateMapping
 					},
 					"mm_url": map[string]any{
 						"tokenizer": "pattern",
-						"pattern":   "\\W",
-						"lowercase": true,
+						"filter":    []string{"lowercase"},
 					},
 				},
 				Filter: map[string]types.TokenFilter{

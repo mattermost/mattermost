@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"hash/maphash"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/shared/httpservice"
 	"github.com/mattermost/mattermost/server/public/shared/markdown"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app/featureflag"
@@ -102,6 +104,12 @@ type PlatformService struct {
 
 	ldapDiagnostic einterfaces.LdapDiagnosticInterface
 	samlDiagnostic einterfaces.SamlDiagnosticInterface
+
+	// tlsCertificate is the leaf certificate the HTTPS listener loaded from TLSCertFile at startup.
+	tlsCertificate atomic.Pointer[x509.Certificate]
+
+	httpService            httpservice.HTTPService
+	pushNotificationClient *http.Client
 
 	Jobs *jobs.JobServer
 
@@ -227,6 +235,8 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 
 		ps.configStore = configStore
 	}
+
+	ps.initHTTPClients()
 
 	// Step 1: Start logging.
 	err := ps.initLogging()
@@ -750,12 +760,32 @@ func (ps *PlatformService) ExportFileBackend() filestore.FileBackend {
 	return ps.exportFilestore
 }
 
+func (ps *PlatformService) initHTTPClients() {
+	ps.httpService = httpservice.MakeHTTPService(ps)
+	ps.pushNotificationClient = ps.httpService.MakeClient(true)
+}
+
+func (ps *PlatformService) HTTPService() httpservice.HTTPService {
+	return ps.httpService
+}
+
+// PushNotificationClient returns the client for requests to the push proxy. It is built once, so it keeps
+// the EnableInsecureOutgoingConnections value the server started with.
+func (ps *PlatformService) PushNotificationClient() *http.Client {
+	return ps.pushNotificationClient
+}
+
 func (ps *PlatformService) LdapDiagnostic() einterfaces.LdapDiagnosticInterface {
 	return ps.ldapDiagnostic
 }
 
 func (ps *PlatformService) SamlDiagnostic() einterfaces.SamlDiagnosticInterface {
 	return ps.samlDiagnostic
+}
+
+// SetTLSCertificate records the leaf certificate the HTTPS listener serves, for the Support Packet.
+func (ps *PlatformService) SetTLSCertificate(cert *x509.Certificate) {
+	ps.tlsCertificate.Store(cert)
 }
 
 // DatabaseTypeAndSchemaVersion returns the database type and current version of the schema

@@ -5,13 +5,13 @@ import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig} from '@mattermost/types/config';
 import type {Job, JobType} from '@mattermost/types/jobs';
 
 import {elasticsearchPurgeIndexes, elasticsearchTest, rebuildChannelsIndex} from 'actions/admin_actions';
 
 import ExternalLink from 'components/external_link';
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import {DocLinks, JobStatuses, JobTypes} from 'utils/constants';
 
@@ -47,6 +47,7 @@ interface State extends BaseState {
 
 type Props = BaseProps & {
     config: AdminConfig;
+    isCurrentUserSystemAdmin?: boolean;
 };
 
 export const messages = defineMessages({
@@ -248,6 +249,8 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
     }
 
     renderSettings = () => {
+        const connectionDisabled = this.props.isDisabled || !this.props.isCurrentUserSystemAdmin || !this.state.enableIndexing;
+
         return (
             <SettingsGroup>
                 <BooleanSetting
@@ -291,7 +294,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.backend}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Backend')}
                 />
@@ -317,7 +320,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.connectionUrl}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ConnectionURL')}
                 />
@@ -337,7 +340,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.ca}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.CA')}
                 />
@@ -357,7 +360,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.clientCert}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientCert')}
                 />
@@ -377,7 +380,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.clientKey}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientKey')}
                 />
@@ -386,7 +389,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     label={<FormattedMessage {...messages.skipTLSVerificationTitle}/>}
                     helpText={<FormattedMessage {...messages.skipTLSVerificationDescription}/>}
                     value={this.state.skipTLSVerification}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.SkipTLSVerification')}
                 />
@@ -396,7 +399,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.usernameExample', defaultMessage: 'E.g.: "elastic"'})}
                     helpText={<FormattedMessage {...messages.usernameDescription}/>}
                     value={this.state.username}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Username')}
                 />
@@ -406,7 +409,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.password', defaultMessage: 'E.g.: "yourpassword"'})}
                     helpText={<FormattedMessage {...messages.passwordDescription}/>}
                     value={this.state.password}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Password')}
                 />
@@ -417,15 +420,15 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         <>
                             <FormattedMessage {...messages.sniffDescription}/>
                             {this.state.sniff && (
-                                <div className='alert alert-warning'>
-                                    <WarningIcon/>
-                                    <FormattedMessage {...messages.sniffWarning}/>
-                                </div>
+                                <SectionNotice
+                                    type='warning'
+                                    title={<FormattedMessage {...messages.sniffWarning}/>}
+                                />
                             )}
                         </>
                     }
                     value={this.state.sniff}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Sniff')}
                 />

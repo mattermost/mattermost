@@ -6,6 +6,7 @@ import {Modal} from 'react-bootstrap';
 import {FormattedMessage, defineMessage} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {Channel} from '@mattermost/types/channels';
 
 import type {KindMessages} from 'utils/channel_kind';
@@ -69,11 +70,10 @@ export default class DeleteChannelModal extends React.PureComponent<Props, State
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <div className='alert alert-danger'>
-                        <p>
-                            <FormattedMessage {...channelKindMessages.archivedChannelsWarning[channelKind]}/>
-                        </p>
-                        <p>
+                    <SectionNotice
+                        type='danger'
+                        title={<FormattedMessage {...channelKindMessages.archivedChannelsWarning[channelKind]}/>}
+                        description={
                             <FormattedMessage
                                 {...channelKindMessages.confirmArchive[channelKind]}
                                 values={{
@@ -81,8 +81,8 @@ export default class DeleteChannelModal extends React.PureComponent<Props, State
                                     strong: (chunks) => <strong>{chunks}</strong>,
                                 }}
                             />
-                        </p>
-                    </div>
+                        }
+                    />
                 </Modal.Body>
                 <Modal.Footer>
                     <Button

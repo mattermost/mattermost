@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {Team, TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
@@ -17,6 +16,8 @@ import * as Menu from 'components/menu';
 import DropdownIcon from 'components/widgets/icons/fa_dropdown_icon';
 
 import {getHistory} from 'utils/browser_history';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 
 const ROWS_FROM_BOTTOM_TO_OPEN_UP = 3;
 

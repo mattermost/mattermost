@@ -20,7 +20,7 @@ export function customEmoji(state: IDMappedObjects<CustomEmoji> = {}, action: MM
     case EmojiTypes.RECEIVED_CUSTOM_EMOJIS: {
         const emojis: CustomEmoji[] = action.data;
 
-        return emojis.reduce(storeEmoji, state);
+        return storeEmojis(state, emojis);
     }
     case EmojiTypes.DELETED_CUSTOM_EMOJI: {
         const emoji: CustomEmoji = action.data;
@@ -47,7 +47,14 @@ export function customEmoji(state: IDMappedObjects<CustomEmoji> = {}, action: MM
     case PostTypes.RECEIVED_POSTS: {
         const posts: Post[] = Object.values(action.data.posts);
 
-        return posts.reduce(storeEmojisForPost, state);
+        const emojis: CustomEmoji[] = [];
+        for (const post of posts) {
+            if (post.metadata?.emojis) {
+                emojis.push(...post.metadata.emojis);
+            }
+        }
+
+        return storeEmojis(state, emojis);
     }
 
     default:
@@ -67,12 +74,31 @@ function storeEmoji(state: IDMappedObjects<CustomEmoji>, emoji: CustomEmoji) {
     };
 }
 
+// Merges a batch into the store with a single copy of state
+function storeEmojis(state: IDMappedObjects<CustomEmoji>, emojis: CustomEmoji[]): IDMappedObjects<CustomEmoji> {
+    let nextState: IDMappedObjects<CustomEmoji> | undefined;
+
+    for (const emoji of emojis) {
+        if (!emoji || state[emoji.id] || nextState?.[emoji.id]) {
+            continue;
+        }
+
+        if (!nextState) {
+            nextState = {...state};
+        }
+
+        nextState[emoji.id] = emoji;
+    }
+
+    return nextState ?? state;
+}
+
 function storeEmojisForPost(state: IDMappedObjects<CustomEmoji>, post: Post): IDMappedObjects<CustomEmoji> {
     if (!post.metadata || !post.metadata.emojis) {
         return state;
     }
 
-    return post.metadata.emojis.reduce(storeEmoji, state);
+    return storeEmojis(state, post.metadata.emojis);
 }
 
 function nonExistentEmoji(state: Set<string> = new Set(), action: MMReduxAction): Set<string> {

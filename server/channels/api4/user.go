@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -30,16 +31,16 @@ import (
 func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("", api.APIHandler(createUser)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("", api.APISessionRequired(getUsers)).Methods(http.MethodGet)
-	api.BaseRoutes.Users.Handle("/ids", api.APISessionRequired(getUsersByIds)).Methods(http.MethodPost)
-	api.BaseRoutes.Users.Handle("/usernames", api.APISessionRequired(getUsersByNames)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/ids", api.APISessionRequired(getUsersByIds, handlerParamScopedSession)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/usernames", api.APISessionRequired(getUsersByNames, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/known", api.APISessionRequired(getKnownUsers)).Methods(http.MethodGet)
-	api.BaseRoutes.Users.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchUsers)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchUsers, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/autocomplete", api.APISessionRequired(autocompleteUsers)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/stats", api.APISessionRequired(getTotalUsersStats)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/stats/filtered", api.APISessionRequired(getFilteredUsersStats)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/group_channels", api.APISessionRequired(getUsersByGroupChannelIds)).Methods(http.MethodPost)
 
-	api.BaseRoutes.User.Handle("", api.APISessionRequired(getUser)).Methods(http.MethodGet)
+	api.BaseRoutes.User.Handle("", api.APISessionRequired(getUser, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image/default", api.APISessionRequiredTrustRequester(getDefaultProfileImage)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image", api.APISessionRequiredTrustRequester(getProfileImage)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/image", api.APISessionRequired(setProfileImage, handlerParamFileAPI)).Methods(http.MethodPost)
@@ -75,7 +76,7 @@ func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("/login/type", api.APIHandler(getLoginType)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/logout", api.APIHandler(logout)).Methods(http.MethodPost)
 
-	api.BaseRoutes.UserByUsername.Handle("", api.APISessionRequired(getUserByUsername)).Methods(http.MethodGet)
+	api.BaseRoutes.UserByUsername.Handle("", api.APISessionRequired(getUserByUsername, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.UserByEmail.Handle("", api.APISessionRequired(getUserByEmail)).Methods(http.MethodGet)
 	api.BaseRoutes.Users.Handle("/auth_data", api.APISessionRequired(getUserByAuthData)).Methods(http.MethodGet)
 
@@ -1284,9 +1285,7 @@ func searchUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if props.Limit == 0 {
-		props.Limit = model.UserSearchDefaultLimit
-	}
+	props.Limit = cmp.Or(props.Limit, model.UserSearchDefaultLimit)
 
 	if props.Term == "" {
 		c.SetInvalidParam("term")
@@ -1295,6 +1294,14 @@ func searchUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if props.TeamId == "" && props.NotInChannelId != "" {
 		c.SetInvalidParam("team_id")
+		return
+	}
+
+	if c.AppContext.Session().IsScoped() &&
+		(props.InGroupId != "" || props.NotInGroupId != "" ||
+			props.InChannelId != "" || props.NotInChannelId != "" ||
+			props.TeamId != "" || props.NotInTeamId != "") {
+		c.SetPermissionError(model.PermissionReadChannel)
 		return
 	}
 
@@ -1521,6 +1528,11 @@ func updateUser(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(user.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	auditRec.AddEventPriorState(ouser)
 	auditRec.AddEventObjectType("user")
 
@@ -1605,6 +1617,11 @@ func patchUser(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Cannot update a system admin unless user making request is a systemadmin also
 	if ouser.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	if patch.Email != nil && model.NormalizeEmail(ouser.Email) != model.NormalizeEmail(*patch.Email) && !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), ouser) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -1934,8 +1951,16 @@ func updateUserMfa(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user, appErr := c.App.GetUser(c.AppContext, c.Params.UserId); appErr == nil {
-		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+	user, appErr := c.App.GetUser(c.AppContext, c.Params.UserId)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
 	}
 
 	props := model.StringInterfaceFromJSON(r.Body)
@@ -1985,6 +2010,17 @@ func generateMfaSecret(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user, err := c.App.GetUser(c.AppContext, c.Params.UserId)
+	if err != nil {
+		c.Err = err
+		return
+	}
+
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
 	secret, err := c.App.GenerateMfaSecret(c.AppContext, c.Params.UserId)
 	if err != nil {
 		c.Err = err
@@ -2016,12 +2052,14 @@ func updatePassword(c *Context, w http.ResponseWriter, r *http.Request) {
 	if user, err := c.App.GetUser(c.AppContext, c.Params.UserId); err == nil {
 		model.AddEventParameterAuditableToAuditRec(auditRec, "user", user)
 
-		if user.IsSystemAdmin() {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
-		} else if user.IsBot {
-			canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil
+		if user.IsBot {
+			canUpdatePassword = c.App.SessionHasPermissionToManageBot(c.AppContext, *c.AppContext.Session(), c.Params.UserId) == nil &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
+		} else if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+			canUpdatePassword = true
 		} else {
-			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers)
+			canUpdatePassword = c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementUsers) &&
+				c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user)
 		}
 	}
 
@@ -2221,7 +2259,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 
 		if authErr := c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, ""); authErr != nil {
 			c.LogAuditWithUserId(user.Id, "failure - guest_magic_link")
-			c.Err = authErr
+			c.SetError(authErr)
 			return
 		}
 	} else {
@@ -3016,7 +3054,7 @@ func createUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -3410,7 +3448,7 @@ func rotateUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}
@@ -3755,7 +3793,7 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		// dropped" from "end of the list", so one denial would truncate everything after
 		// it. The NDJSON branch below keeps its raw pages for the same reason.
 		page := c.Params.Page
-		members, truncated, err := putils.FetchUntil(page, c.Params.PerPage,
+		members, _, truncated, err := putils.FetchUntil(page, c.Params.PerPage,
 			func(from int) ([]model.ChannelMemberWithTeamData, error) {
 				cursor := &model.ChannelMemberCursor{
 					Page:    from,
@@ -4342,7 +4380,7 @@ func resetPasswordFailedAttempts(c *Context, w http.ResponseWriter, r *http.Requ
 	auditRec.AddEventPriorState(user)
 	auditRec.AddEventObjectType("user")
 
-	if user.IsSystemAdmin() && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+	if !c.App.SessionHasPermissionToUserCredentials(c.AppContext, *c.AppContext.Session(), user) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return
 	}

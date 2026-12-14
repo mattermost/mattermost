@@ -73,6 +73,7 @@ ul.findings .icon { margin-top: 1px; color: var(--tone); }
 ul.findings .title { font-size: 14px; }
 .remediation { margin-top: 6px; overflow-wrap: anywhere; }
 .remediation .label { margin-right: 4px; }
+.message code, .remediation code, .detail p code { padding: 1px 4px; border-radius: 4px; background: var(--neutral-bg); overflow-wrap: anywhere; }
 @media print {
   {{- /* Chrome and Edge print their own header (date, title) and footer (URL, page number) in the
      page margin, on each edge that has no margin box. The empty box drops the header; the page
@@ -139,14 +140,23 @@ ul.findings .title { font-size: 14px; }
 <ul class="findings card">
 {{range .Findings}}<li><svg class="icon"><use href="#icon-{{$section.Kind}}"/></svg><div class="body">
 <p class="title">{{.Title}}</p>
-{{with .Message}}<p class="message">{{.}}</p>
+{{with .Message}}<p class="message">{{template "text" .}}</p>
 {{end -}}
 <div class="meta">
 {{- if ne $section.Kind "resolved"}}<span class="tag">{{.Severity}}</span>{{end}}
+{{- with .NodeLeft}}<span class="tag">{{.}}</span>{{end}}
 {{- if and .Unknown (eq $section.Kind "muted")}}<span class="tag">{{$.Labels.Unknown}}</span>{{end}}
 {{- template "code" .}}</div>
-{{with .Remediation}}<p class="remediation"><span class="label">{{$.Labels.Remediation}}</span> {{.}}</p>
+{{with .Remediation}}<p class="remediation"><span class="label">{{$.Labels.Remediation}}</span> {{template "text" .}}</p>
 {{end -}}
+{{if .Unknown}}{{with .Details}}<details>
+<summary>{{$.Labels.Details}}</summary>
+<dl>
+{{range .}}<dt><code>{{.Label}}</code></dt><dd>{{.Value}}</dd>
+{{end -}}
+</dl>
+</details>
+{{end -}}{{end -}}
 </div></li>
 {{end -}}
 </ul>
@@ -156,10 +166,10 @@ ul.findings .title { font-size: 14px; }
 <span class="tone-icon"><svg class="icon"><use href="#icon-{{$section.Kind}}"/></svg></span>
 <div class="body">
 <h3 class="title">{{.Title}}</h3>
-{{with .Message}}<p class="message">{{.}}</p>
+{{with .Message}}<p class="message">{{template "text" .}}</p>
 {{end -}}
 <div class="meta"><span class="tag">{{.Area}}</span>{{template "code" .}}</div>
-{{with .Remediation}}<div class="detail"><p class="label">{{$.Labels.Remediation}}</p><p>{{.}}</p></div>
+{{with .Remediation}}<div class="detail"><p class="label">{{$.Labels.Remediation}}</p><p>{{template "text" .}}</p></div>
 {{end -}}
 {{if or .ConsoleURL .DocsURL}}<div class="links">
 {{- with .ConsoleURL}}<a href="{{.}}"><svg class="icon"><use href="#icon-console"/></svg>{{$.Labels.Console}}</a>{{end}}
@@ -184,3 +194,4 @@ ul.findings .title { font-size: 14px; }
 </body>
 </html>
 {{- define "code"}}{{with .Code}}<code class="code">{{.}}</code>{{end}}{{end}}
+{{- define "text"}}{{range splitText .}}{{if eq .Kind "code"}}<code>{{.Text}}</code>{{else if eq .Kind "url"}}<a href="{{.Text}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}{{end}}

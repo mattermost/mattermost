@@ -1,6 +1,6 @@
 # Translation glossary
 
-Key terminology for AI-assisted translation: core product terminology shared by webapp and server (mobile and desktop reuse it implicitly).
+Key terminology for AI-assisted translation: core product terminology shared by webapp and server, and by every other project the pipeline translates: the desktop and mobile apps and the plugins. A project can add terms only it uses in a glossary of its own, in its `i18n/glossary/`, in this same format; they are read after these, and never repeat one of them.
 
 - `en.json` — term inventory: `term -> {definition, partOfSpeech, doNotTranslate, aliases?, commonWord?}`.
 - `<locale>.json` — one file per officially supported locale: `term -> {target, note?}`. Key set and order match `en.json` exactly. `target` is the term to propagate and holds nothing but the translated term itself. `note` carries inflection/usage guidance and records known inconsistencies or mistranslations in existing locale files that future passes must not propagate.
@@ -11,4 +11,4 @@ Targets were derived from the majority rendering in existing locale files and th
 
 This file set is the authority for these terms. Notes state guidance directly rather than deferring to an external source, so a translation prompt needs nothing beyond the glossary itself.
 
-The translation rules in [`i18n/scripts/`](../scripts/) use it: a translation that leaves out a `doNotTranslate` name lands only with a stated reason. `node i18n/scripts/check_glossary.mjs` checks these files in CI.
+The translation pipeline in [`i18n/scripts/`](../scripts/) uses it: each worklist item lists the terms its English uses, with this locale's target and note, and a translation that leaves out a `doNotTranslate` name lands only with a stated reason. `node i18n/scripts/check_glossary.mjs` checks these files in CI.

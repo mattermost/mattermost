@@ -18,7 +18,7 @@
     .fa {
         margin-right: 7px;
         font-size: 1.1em;
-        font-weight: bold;
+        font-weight: 600;
     }
 
     &:hover,
@@ -448,7 +448,7 @@
 }
 
 .emoji-list__table-header {
-    font-weight: bold;
+    font-weight: 600;
 }
 
 .emoji-list__name {
@@ -499,17 +499,26 @@
     line-height: 24px;
 }
 
-.bot-list__item {
+.bot-list__notice {
+    // Inset the notice and match the .bot-list__item row background
     padding: 8px 12px;
     background: rgba(var(--center-channel-color-rgb), 0.04);
+}
+
+.bot-list__item {
+    padding: 8px 12px;
     font-size: 13px;
 
     &:first-child {
         border: none;
     }
 
-    &:hover {
-        background: rgba(var(--center-channel-color-rgb), 0.08);
+    &:not(.alert) {
+        background: rgba(var(--center-channel-color-rgb), 0.04);
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
     }
 
     &.alert {
@@ -558,7 +567,13 @@
     margin: 4px 0;
 }
 
-.bot-disabled {
+.bot-list__summary {
+    padding-top: var(--spacing-s);
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+    font-size: var(--font-size-100);
+}
+
+.bot-list__heading {
     width: 100%;
     height: 11px;
     border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
@@ -663,6 +678,10 @@
 }
 
 .outgoing-oauth-connection-validation-message {
+    display: flex;
+    font-size: 13px;
+    font-weight: 600;
+
     &.validation-success {
         color: var(--online-indicator);
     }
@@ -675,10 +694,6 @@
         margin-right: 5px;
         // margin-top: 2px;
     }
-
-    display: flex;
-    font-size: 13px;
-    font-weight: 700;
 }
 
 .outgoing-oauth-connections-docs-link {

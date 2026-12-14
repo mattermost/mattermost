@@ -27,7 +27,7 @@ GOBIN="$(pwd)/bin"
 # These are normally done by make test-server-pre.
 make setup-go-work gotestsum golang-versions
 
-GOFLAGS_BASE="-buildvcs=false -timeout=90m"
+GOFLAGS_BASE="-buildvcs=false -timeout=${TEST_TIMEOUT:-90m}"
 RACE_FLAG="${RACE_MODE:-}"
 
 RUN_IDX=0

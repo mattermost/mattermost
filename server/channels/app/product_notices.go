@@ -323,10 +323,13 @@ func (a *App) UpdateProductNotices() *model.AppError {
 	url := *a.Config().AnnouncementSettings.NoticesURL
 	skip := *a.Config().AnnouncementSettings.NoticesSkipCache
 	mlog.Debug("Will fetch notices from", mlog.String("url", url), mlog.Bool("skip_cache", skip))
-	var err error
-	a.ch.cachedPostCount, err = a.Srv().Store().Post().AnalyticsPostCount(&model.PostCountOptions{})
+	// Notices target coarse post count thresholds, so an estimate is enough. Keep the previous
+	// value when there is none.
+	postCount, known, err := a.Srv().Store().Post().AnalyticsPostCountEstimate()
 	if err != nil {
 		mlog.Warn("Failed to fetch post count", mlog.String("error", err.Error()))
+	} else if known {
+		a.ch.cachedPostCount = postCount
 	}
 
 	a.ch.cachedUserCount, err = a.Srv().Store().User().Count(model.UserCountOptions{IncludeDeleted: true})

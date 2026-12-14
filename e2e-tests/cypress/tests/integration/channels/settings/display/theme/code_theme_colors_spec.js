@@ -80,5 +80,6 @@ function navigateToThemeSettings() {
     // Open edit theme
     cy.get('#themeTitle').should('be.visible');
     cy.get('#themeEdit').click();
+    cy.get('#syncWithOSAppearance').uncheck({force: true});
     cy.get('.section-max').scrollIntoView();
 }

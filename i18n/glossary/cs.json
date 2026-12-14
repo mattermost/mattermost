@@ -14,6 +14,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; keep in English. The common noun 'channel' is 'kanál'."
@@ -491,5 +503,98 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "nástěnka",
+    "note": "Feminine; plural 'nástěnky', genitive plural 'nástěnek', e.g. 'kanál nástěnky', 'atributy nástěnek'. The webapp consistently says 'nástěnka'; some server errors leave 'board' in English ('Zobrazovaný název boardu', 'Kanály typu board') and one tooltip says 'tabule'. Do not propagate either. Distinct from the product name Boards."
+  },
+  "post attribute": {
+    "target": "atribut příspěvku",
+    "note": "Masculine; plural 'atributy příspěvků' (the Post attributes modal: 'Atributy příspěvků'). Built from the glossary's 'atribut' and 'příspěvek'; no precedent in the catalogs. Keep it distinct from 'atribut' on user profiles."
+  },
+  "holdings": {
+    "target": "vlastní hodnoty",
+    "note": "No precedent in the catalogs. Feminine plural (genitive 'vlastních hodnot'): the values a user holds in the field, e.g. 'zdroj vlastních hodnot'. Here 'vlastní' means 'one's own', not 'custom'; add 'uživatele' where the sentence would otherwise be ambiguous."
+  },
+  "Manage Channel": {
+    "target": "Spravovat kanál",
+    "note": "Follows the catalog's permission names, which are infinitive phrases ('Spravovat nastavení kanálu', 'Spravovat banner kanálu'). Use the same form in the System Console and Channel Settings; quote it rather than declining it inside a sentence."
+  },
+  "Channel Read Access": {
+    "target": "Přístup pro čtení kanálu",
+    "note": "Built from the catalog's 'přístup pro čtení' (System Roles strings). Use the same wording in the System Console, Channel Settings and server errors; quote it rather than declining it inside a sentence. For boards: 'Přístup pro čtení nástěnky'."
+  },
+  "Channel Write Access": {
+    "target": "Přístup pro zápis do kanálu",
+    "note": "Built from the catalog's 'přístup pro čtení a/nebo zápis' (System Roles strings), matching 'Přístup pro čtení kanálu'. Use the same wording in the System Console and Channel Settings; quote it rather than declining it inside a sentence. For boards: 'Přístup pro zápis do nástěnky'."
+  },
+  "Extended Support Release": {
+    "target": "vydání s rozšířenou podporou",
+    "note": "No precedent in the catalogs; 'release' follows 'poznámky k vydání'. The head noun 'vydání' is neuter and the same in most cases. Capitalize the first letter only where it starts a sentence or label. Keep the abbreviation ESR as is."
+  },
+  "release line": {
+    "target": "řada vydání",
+    "note": "No precedent in the catalogs; 'release' follows 'poznámky k vydání'. Feminine ('řady vydání', 'v řadě vydání 10.5')."
+  },
+  "bounds": {
+    "target": "omezení hodnot",
+    "note": "No precedent. Built on the catalog's 'omezení'; 'hodnot' keeps it apart from mutability ('měnitelnost'), which also restricts changes. Neuter, the head noun is the same in most cases ('s omezeními hodnot'). A bounds rule: 'pravidlo omezení hodnot'."
+  },
+  "mutability": {
+    "target": "měnitelnost",
+    "note": "No precedent as a noun. The System Console shows this setting as 'Změna hodnoty'; use that label when referring to the UI, and 'měnitelnost' in API and server errors. Feminine ('měnitelnosti')."
+  },
+  "parent rule": {
+    "target": "nadřazené pravidlo",
+    "note": "Follows the catalog's 'nadřazená zásada' (parent policy) and 'nadřazená hodnota', with 'pravidlo' for rule. Neuter ('nadřazeného pravidla', plural 'nadřazená pravidla')."
+  },
+  "app node": {
+    "target": "aplikační uzel",
+    "note": "Follows the catalog (health check: aplikační uzly). Masculine inanimate; plural aplikační uzly, locative na aplikačním uzlu. Aplikační means the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "možnosti zprávy",
+    "note": "Možnosti follows the catalog (Možnosti, možnosti formátování). Feminine plural; inflect only možnosti, e.g. instrumental možnostmi zprávy. Not akce pro zprávy, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "balíček podpory"
+  },
+  "revoke": {
+    "target": "odvolat",
+    "note": "Not 'zrušit', which is the Cancel button (Zrušit)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "relace s omezeným rozsahem",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Czech translation yet. Built from 'relace' as in api.context.session_expired.app_error and user.settings.security.logoutActiveSessions, and 'rozsah' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error and app.role.send_updated_role_event.unknown_scope. Departs from the older 'rámec (scope)' in app.import.validate_scheme_import_data.null_scope.error and app.import.validate_scheme_import_data.unknown_scheme.error, which the newer strings no longer use. Inflect only 'relace' ('relací s omezeným rozsahem'); keeps it distinct from an ordinary 'relace'."
+  },
+  "session scope": {
+    "target": "rozsah relace",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Czech translation yet. Built from 'rozsah' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error and app.team.access_policies.reconcile_scope.app_error, and 'relace' as in api.context.session_expired.app_error; matches 'relace s omezeným rozsahem'. Departs from 'rámec (scope)' in app.import.validate_scheme_import_data.null_scope.error and app.import.validate_scheme_import_data.unknown_scheme.error for the same reason. Masculine ('rozsahu relace')."
+  },
+  "server classification level": {
+    "target": "úroveň klasifikace serveru",
+    "note": "Follows 'úroveň klasifikace' in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with 'serveru' as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say 'globální úroveň klasifikace' / 'globální klasifikační banner': their translations predate the rename from 'Global classification level', so keep their 'úroveň klasifikace' but not 'globální'. Feminine ('úrovně klasifikace serveru')."
+  },
+  "server level": {
+    "target": "úroveň serveru",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Czech translation yet. Short form of 'úroveň klasifikace serveru', following 'úroveň' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'serveru' in about.serverVersion. Feminine ('nad úroveň serveru', 'úrovně serveru')."
   }
 }

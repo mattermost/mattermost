@@ -25,14 +25,14 @@
 
         &--is-focused,
         &--menu-is-open {
-            &:hover {
-                border-color: var(--button-bg);
-            }
-
             padding: 0 15px;
             border-width: 2px;
             border-color: var(--button-bg);
             transition: none;
+
+            &:hover {
+                border-color: var(--button-bg);
+            }
 
             .channels-input__value-container {
                 .channels-input__input {

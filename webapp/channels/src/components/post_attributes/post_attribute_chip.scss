@@ -1,11 +1,77 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// A text value's chip is capped so two chips and the `+N` badge fit on one
-// line in the thread sidebar; the label ellipsises and the hover card has the
-// rest.
-.PostAttributeChip--text {
+// A text, joined-options or several-people chip is capped so two chips and the
+// `+N` badge fit on one line in the thread sidebar: its post body is 296px, and
+// 2 x 124px + two 6px row gaps + the ~30px badge is ~290px. The label
+// ellipsises and the hover card has the rest. Two classes, so the cap outranks
+// Compass's own `max-width: 100%`, which a plugin bundling Compass may inject
+// again after this sheet.
+.PostAttributeChip.PostAttributeChip--capped {
+    max-width: 124px;
+}
+
+// A several-people chip gets more room for the first name in the centre
+// channel and the composer, so it stays recognisable next to two avatars. The
+// thread sidebar keeps 124px for its one-line rule above.
+.PostAttributeChip--capped.PostAttributeChip--users {
     max-width: 160px;
+}
+
+.post--thread .PostAttributeChip--capped.PostAttributeChip--users {
+    max-width: 124px;
+}
+
+// The people of a multi-user chip: two 16px avatars, the second overlapping the
+// first by 4px and ringed in the background colour so the overlap reads.
+// `Chip` draws a `leadingIcon` in a 10px glyph area and centres the child in it,
+// so for this chip the icon slot is widened to the stack's 28px (16 + 16 - 4)
+// and kept 12px tall, the label's line height, so the chip stays 22px. The
+// avatars overflow the slot vertically, which `Chip` leaves visible. Matched on
+// the readable part of Compass's hashed class names; the gap before the name is
+// the chip's own.
+.PostAttributeChip.PostAttributeChip--users [class*='chip__icon-slot'] > *,
+.PostAttributeChip.PostAttributeChip--users [class*='icon__glyph-area'] {
+    width: 28px;
+    height: 12px;
+}
+
+// The label of a several-people chip, or of a multiselect chip with three or
+// more options: the first name or option gives way (ellipsis) so that "+ N more"
+// is always shown whole and the chip still says there are several values.
+// `FormattedMessage` puts its text in a span of its own, which is the
+// flex container that holds the name and the rest. The gap stands for the space
+// between the two, which a flex container does not render.
+.PostAttributeChip__usersLabel {
+    display: flex;
+    min-width: 0;
+
+    > * {
+        display: flex;
+        min-width: 0;
+        gap: 0.3em;
+    }
+}
+
+.PostAttributeChip__userName {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.PostAttributeChip__usersMore {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.PostAttributeChip__avatars {
+    display: inline-flex;
+
+    .Avatar + .Avatar {
+        box-shadow: 0 0 0 1px var(--center-channel-bg);
+        margin-inline-start: calc(-1 * var(--spacing-xxxs));
+    }
 }
 
 .PostAttributeChip {

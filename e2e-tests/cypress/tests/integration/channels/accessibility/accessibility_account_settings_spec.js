@@ -48,6 +48,7 @@ describe('Verify Accessibility Support in different sections in Settings and Pro
             {key: 'timezone', label: 'Timezone', type: 'none'},
             {key: 'collapse', label: 'Default Appearance of Image Previews', type: 'radio'},
             {key: 'message_display', label: 'Message Display', type: 'radio'},
+            {key: 'wysiwygEditor', label: 'Rich text editing', type: 'radio'},
             {key: 'click_to_reply', label: 'Click to open threads', type: 'radio'},
             {key: 'channel_display_mode', label: 'Channel Display', type: 'radio'},
             {key: 'collapse_category_with_unreads', label: 'Collapse category with unread channels', type: 'radio'},
@@ -61,7 +62,6 @@ describe('Verify Accessibility Support in different sections in Settings and Pro
         ],
         advanced: [
             {key: 'advancedCtrlSend', label: `Send Messages on ${isMac() ? '⌘+ENTER' : 'CTRL+ENTER'}`, type: 'radio'},
-            {key: 'wysiwygEditor', label: 'Rich text editing (Beta)', type: 'radio', optional: true},
             {key: 'formatting', label: 'Enable Post Formatting', type: 'radio'},
             {key: 'joinLeave', label: 'Enable Join/Leave Messages', type: 'radio'},
         ],
