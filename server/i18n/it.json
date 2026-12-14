@@ -7186,7 +7186,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "La dimensione del plugin caricato supera il limite. Questo limite può essere modificato nella Console di Sistema in Archiviazione file > Dimensione massima dei file"
+    "translation": "Il plugin caricato è troppo grande. I caricamenti di plugin sono limitati a 1 GB, o alla Dimensione massima dei file se questa è impostata su un valore superiore."
   },
   {
     "id": "api.post.burn_post.user_not_in_channel.app_error",
@@ -7285,14 +7285,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Canale non trovato"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Lo spostamento dei thread è disabilitato"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Non hai il permesso di spostare questo thread."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -9657,30 +9649,6 @@
     "translation": "La tua licenza non supporta la reportistica sulle pubblicazioni."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Questo thread è stato spostato da un altro canale"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Un thread con {{.NumMessages}} messaggi è stato spostato: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Un messaggio è stato spostato: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Un thread con {{.NumMessages}} messaggi è stato spostato in un messaggio diretto/di gruppo\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Un messaggio è stato spostato in un messaggio diretto/di gruppo\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Impossibile rimuovere il thread"
-  },
-  {
     "id": "app.post.permanent_delete_post.error",
     "translation": "Impossibile eliminare definitivamente la pubblicazione."
   },
@@ -11547,10 +11515,6 @@
     "translation": "Il feature flag AppsEnabled non è più supportato e deve essere disattivato."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Il feature flag MoveThreadsEnabled non è più supportato e deve essere disattivato."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Non puoi imporre l'autenticazione a più fattori per gli account ospite quando l'autenticazione con link magico è abilitata."
   },
@@ -11673,10 +11637,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Valore del timer di persistenza non in linea non valido. Deve essere compreso tra {{.Min}} e {{.Max}} ore."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Dominio non valido per le impostazioni di spostamento thread"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -13344,11 +13304,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Nei dati di importazione dell'utente SSO mancano campi obbligatori (nome utente o email)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Il provider di autenticazione {{.Service}} non è configurato su questo server: {{.Detail}}"
+    "translation": "Nei dati di importazione dell'utente SSO mancano campi obbligatori (username, email, auth_service o auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13477,18 +13433,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Questa proprietà ha più di {{.Max}} opzioni, quindi il suo elenco di opzioni non è stato caricato e non può essere sostituito. Modifica invece le opzioni singolarmente."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Questo attributo può solo essere abbassato, mai alzato."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Questo attributo non può essere modificato dopo essere stato impostato."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Questo attributo può solo essere alzato, mai abbassato."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14749,10 +14693,6 @@
     "translation": "Questo campo è la fonte dei valori posseduti per il suo modello mascherato, quindi il suo livello di scrittura del valore non può essere '{{.ValueWrite}}'. Altrimenti le persone filtrate dal modello potrebbero modificare i propri valori posseduti e ampliare ciò che possono vedere."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "La modificabilità che consente di impostare il valore solo alla creazione non è ancora supportata."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Un attributo sincronizzato da OpenID Connect non può essere sincronizzato anche da AD/LDAP o SAML."
   },
@@ -14794,7 +14734,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Questo valore può essere impostato solo quando l'oggetto viene creato."
+    "translation": "{{.FieldName}} può essere impostato solo quando viene creata la pubblicazione."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15170,7 +15110,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Se si osserva un accodamento delle richieste lato applicazione, aumenta `SqlSettings.MaxOpenConns` in base al fabbisogno monitorato (i valori predefiniti 100/50 sono il riferimento). Il limite reale del database è `MaxOpenConns` x nodi x origini dati, quindi verifica che il `max_connections` del database copra quel totale prima di aumentarlo."
+    "translation": "Se si osserva un accodamento delle richieste lato applicazione, aumenta `SqlSettings.MaxOpenConns` in base al fabbisogno monitorato (i valori predefiniti 100/50 sono il riferimento). Il limite reale del database è `MaxOpenConns` × nodi × origini dati, quindi verifica che il `max_connections` del database copra quel totale prima di aumentarlo."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16034,7 +15974,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Preferisci un identificatore che non viene mai riassegnato, come `objectGUID` (AD) o un ID immutabile (Microsoft Entra ID), e verifica la politica dell'IdP sul riutilizzo degli identificatori."
+    "translation": "Preferisci un identificatore che non viene mai riassegnato, come `objectGUID` (AD) o un ID immutabile (Microsoft Entra ID), e verifica la politica dell'IdP sul riutilizzo degli identificatori. La modifica di `IdAttribute` blocca l'accesso agli utenti SAML esistenti: i loro account restano identificati dal vecchio ID e l'accesso non ricorre all'email. Prima di cambiarlo, aggiorna i dati di autenticazione di ogni utente con `mmctl user edit authdata`, impostandoli sul suo nuovo ID oppure sul suo indirizzo email in minuscolo, che il successivo accesso sostituisce con il nuovo ID."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16306,7 +16246,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Le azioni di accesso al canale in una politica di permesso possono applicarsi solo al ruolo Utente di sistema, Ospite di sistema o Amministratore di sistema."
+    "translation": "Le azioni di accesso al canale in una politica di permesso possono applicarsi solo al ruolo Utente di sistema, Ospite di sistema, Amministratore di sistema o Account bot."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16416,7 +16356,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Un cursore deve indicare l'opzione dopo cui prosegue la pagina sia con il suo identificatore sia con la sua data di creazione."
+    "translation": "Un cursore di pagina deve indicare sia l'ID dell'opzione sia la sua data di creazione."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16523,7 +16463,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Una pagina di opzioni deve essere richiesta con una dimensione di pagina positiva."
+    "translation": "La dimensione della pagina deve essere maggiore di zero."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16629,7 +16569,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Esegui il servizio Mattermost con un utente dedicato diverso da root che sia proprietario della cartella di Mattermost, ad esempio con `User=mattermost` nell'unità systemd. Se root serviva solo per associarsi alla porta `80` o `443`, aggiungi `AmbientCapabilities=CAP_NET_BIND_SERVICE` all'unità systemd o esegui `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, oppure metti un reverse proxy davanti a Mattermost e associa Mattermost a una porta alta come `8065`. L'immagine Docker ufficiale viene eseguita con l'ID utente 2000, quindi root in un container significa che l'utente è stato sovrascritto. Con Docker rootless o con gli user namespace, root nel container è un utente senza privilegi sull'host, e puoi silenziare questo rilevamento."
+    "translation": "Esegui il servizio Mattermost con un utente dedicato diverso da root che sia proprietario della cartella di Mattermost, ad esempio con `User=mattermost` nell'unità systemd. Se root serviva solo per associarsi alla porta `80` o `443`, aggiungi `AmbientCapabilities=CAP_NET_BIND_SERVICE` all'unità systemd o esegui `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, oppure metti un reverse proxy davanti a Mattermost e mantieni Mattermost su una porta alta come `8065`. L'immagine Docker ufficiale viene eseguita con l'ID utente 2000, quindi root in un container significa che l'utente è stato sovrascritto. Con Docker rootless o con gli user namespace, root nel container è un utente senza privilegi sull'host, e puoi silenziare questo rilevamento."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16637,10 +16577,277 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Il nome visualizzato deve contenere al massimo {{.MaxLength}} caratteri."
+    "translation": {
+      "one": "Il nome visualizzato deve contenere al massimo {{.MaxLength}} carattere.",
+      "other": "Il nome visualizzato deve contenere al massimo {{.MaxLength}} caratteri."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "L'impostazione DefaultMessageEditor deve essere markdown o rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Impossibile impostare lo schema sul canale perché lo schema fornito non è uno schema di canale."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Collega almeno un gruppo al canale prima di abilitare group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Questa richiesta non rientra nell'ambito della sessione."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Impossibile calcolare il checksum del file del report delle pubblicazioni segnalate."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Il pacchetto del plugin è troppo grande. I plugin installati da un URL sono limitati a 1 GB, o alla Dimensione massima dei file se questa è impostata su un valore superiore."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Non puoi elencare le pubblicazioni interessate da questa modifica, perché non puoi vederne tutti i valori."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "L'elenco dei valori fuori dai limiti non è disponibile su questo server."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "La richiesta deve indicare esattamente una modifica proposta: le nuove regole di un campo oppure un nuovo valore."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy ed editable non possono essere cancellati con null. Per sbloccare il campo, invia invece change_policy \"any\" oppure imposta mutability su \"mutable\"."
+  },
+  {
+    "id": "api.templates.email_footer",
+    "translation": "Per modificare le preferenze di notifica, accedi al sito della tua squadra e vai in Impostazioni > Notifiche."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} ha scaricato un report di esposizione per il messaggio in quarantena.\n\nFile: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} ha generato un report per il messaggio in quarantena.\n\nFile: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} è stato assegnato come revisore da @{{.AssignedByUsername}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Il messaggio in quarantena è stato rimosso da @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Il messaggio in quarantena è stato mantenuto da @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Con commento:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "L'esportazione contiene utenti {{.Provider}}, ma l'accesso con {{.Provider}} non è abilitato su questo server."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "L'esportazione contiene utenti AD/LDAP, ma l'Attributo ID di AD/LDAP non è impostato su questo server, quindi non è possibile associarli ai rispettivi account della directory."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "{{.Field}} non valido per l'utente: il valore deve essere un oggetto tema in JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Impostazione sync_theme_with_os non valida per l'utente: il valore deve essere \"true\" o \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Impossibile verificare la regola rispetto ai valori già memorizzati."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "I limiti e una modificabilità che blocca il valore possono essere aggiunti a un campo solo con una licenza Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} valori memorizzati violano già questa regola, ad esempio su {{.Examples}}. Modifica prima quei valori."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy non è coerente con la modificabilità o i limiti indicati nella stessa richiesta. Invia solo la modificabilità e i limiti."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Le regole di questo campo non possono essere espresse con change_policy. Imposta invece la modificabilità e i limiti."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} valori indicano un'opzione eliminata, ad esempio su {{.Examples}}. Correggili o cancellali prima di bloccare il campo."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "I valori di {{.FieldNames}} con cui vengono confrontati altri valori contengono le opzioni in fase di eliminazione. Modifica quei valori, o rimuovi la regola sul campo padre che li usa per il confronto, prima di eliminare queste opzioni."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "I valori di {{.FieldNames}} non possono essere modificati e contengono le opzioni in fase di eliminazione. Consenti la modifica di {{.FieldNames}} prima di eliminare queste opzioni."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "I valori di {{.FieldNames}} possono solo essere alzati o abbassati e contengono le opzioni in fase di eliminazione. Rimuovi la regola di solo innalzamento o di solo abbassamento da {{.FieldNames}} prima di eliminare queste opzioni."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "La modifica di questi ranghi porterebbe {{.Count}} valori memorizzati fuori dai limiti, ad esempio su {{.Examples}}. Modifica prima quei valori."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Impossibile elencare i valori che questa modifica porterebbe fuori dai limiti."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "{{.Count}} valori sottostanti sarebbero fuori dai limiti dopo questa modifica, ad esempio su {{.Examples}}. Modifica prima quei valori."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Dopo questa modifica, alcune pubblicazioni di questo canale sarebbero fuori dai limiti. Modifica prima quei valori."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Impossibile contare i valori memorizzati per questo attributo."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} non può essere modificato."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} può essere impostato solo quando viene creato un canale."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Temi consentiti deve includere almeno uno tra denim, sapphire, quartz, indigo e onyx. Lascialo vuoto per consentire tutti i temi."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Le sessioni con ambito limitato possono essere create solo con CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "I canali di una sessione con ambito limitato devono esistere e non possono essere messaggi diretti o di gruppo."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Le sessioni con ambito limitato devono scadere nel futuro ed entro 24 ore dalla creazione."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Per creare una sessione con ambito limitato è necessario un ambito."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Le squadre di una sessione con ambito limitato devono esistere."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Le sessioni con ambito limitato possono essere create solo per utenti locali attivi."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Impossibile revocare {{.Count}} sessioni con ambito limitato."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Abbiamo ricevuto dall'Identity Provider una risposta che non è stata emessa per questa istanza di Mattermost. Contatta il tuo Amministratore di Sistema."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Questo server usa MySQL. Mattermost v11 e versioni successive funzionano solo su PostgreSQL, quindi questo server non può essere aggiornato alla v11 o successive finché i suoi dati non vengono migrati a PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migra il database a PostgreSQL prima dell'aggiornamento. La migrazione richiede un fermo pianificato, quindi programmala presto: la versione di questo server non riceve più correzioni di sicurezza."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Il database usa MySQL, che Mattermost non supporta più"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM esegue l'accesso tramite SAML e la sincronizzazione AD/LDAP sovrascrive i dati di associazione SAML con l'attributo ID LDAP, che è `{{.attribute}}` anziché `msDS-aadObjectId`. A ogni sincronizzazione, quindi, l'ID SAML di un utente viene sostituito con un valore LDAP diverso dall'ID oggetto di Microsoft Entra ID con cui Intune fa accedere gli utenti, e l'accesso a Intune da dispositivo mobile non trova alcun account corrispondente."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Imposta l'attributo ID AD/LDAP su `msDS-aadObjectId`, l'attributo di Microsoft Entra ID Domain Services che memorizza l'ID oggetto di Entra ID. Non usare `objectGUID`: contiene un valore diverso e non corrisponderà. In alternativa, disattiva Sovrascrivi i dati SAML con le informazioni AD/LDAP, così la sincronizzazione mantiene l'ID SAML."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "L'attributo ID AD/LDAP non corrisponde all'ID oggetto di Entra ID usato da Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` è `{{.attribute}}`, che non sembra il claim dell'identificatore oggetto di Microsoft Entra ID. Intune MAM fa accedere gli utenti tramite l'ID oggetto presente nel loro token Microsoft, quindi quando gli account SAML sono identificati da un altro valore, l'accesso a Intune da dispositivo mobile non trova alcun account corrispondente."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Imposta `IdAttribute` sul claim SAML che contiene l'ID oggetto di Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Non usare `objectGUID`: contiene un valore diverso e non corrisponderà. Se il claim configurato contiene già l'ID oggetto con un altro nome, ignora questo rilevamento. La modifica di `IdAttribute` blocca l'accesso agli utenti SAML esistenti: i loro account restano identificati dal vecchio ID e l'accesso non ricorre all'email. Prima di cambiarlo, aggiorna i dati di autenticazione di ogni utente con `mmctl user edit authdata`, impostandoli sul suo ID oggetto oppure sul suo indirizzo email in minuscolo, che il successivo accesso sostituisce con l'ID oggetto."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "IdAttribute di SAML potrebbe non corrispondere all'ID oggetto di Entra ID usato da Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM è configurato per l'accesso tramite SAML, ma `IdAttribute` è vuoto, quindi il server mantiene Intune MAM disattivato. L'app mobile offre comunque l'accesso con Intune, e ogni tentativo viene rifiutato."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Imposta `IdAttribute` sul claim SAML che contiene l'ID oggetto di Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Non usare `objectGUID`: contiene un valore diverso e non corrisponderà."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM è disattivato perché IdAttribute di SAML è vuoto"
+  },
+  {
+    "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
+    "translation": "L'orario di avvio del processo di ritenzione dei dati deve essere un orario in formato 24 ore, nella forma HH:MM."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "GlobalRelaySettings.CustomerType dell'esportazione messaggi deve essere impostato su 'A9', 'A10' o 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "GlobalRelaySettings.SmtpPassword del lavoro di esportazione messaggi deve essere impostato."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Gli ID dei canali dell'ambito della sessione devono essere validi, al massimo {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "L'ambito della sessione deve indicare il plugin che ha creato la sessione."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Nell'ambito della sessione, l'ID dell'utente per conto del quale si agisce non è valido."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "I permessi dell'ambito della sessione devono essere un elenco non vuoto di permessi di lettura."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Gli ID delle squadre dell'ambito della sessione devono essere validi, al massimo {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Impossibile aggiornare la pubblicazione perché non è stata fornita alcuna pubblicazione."
   }
 ]
