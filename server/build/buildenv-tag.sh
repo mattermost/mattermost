@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the tag identifying the mattermost-build-server images, e.g.
-# "go1.27.5-node24.11.1-fips0718ac97". The images bake in both toolchains, so the
+# "go1.27.5-node24.11.1-fips374f562d". The images bake in both toolchains, so the
 # tag names both, plus the production FIPS runtime image the FIPS image is built
 # on. CI resolves this once and propagates it as BUILD_SERVER_TAG.
 #
