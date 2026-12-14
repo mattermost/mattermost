@@ -56,7 +56,7 @@ If you would like to set up encryption for your SAML connection, select **Browse
     >
     > ![image](/images/SSO-SAML-ADFS_add-new-relying-party-trust_008.png)
 
-This string must match the **Service Provider Identifier** string. For more information about the Relying party trust identifier and how prefix matching is applied see [this documentation](https://learn.microsoft.com/en-us/windows-server/identity/ad-fs/technical-reference/how-uris-are-used-in-ad-fs).
+This string must match the **Service Provider Identifier** configured in Mattermost; ADFS sends this value as the audience of the SAML assertion. For more information about the Relying party trust identifier and how prefix matching is applied see [this documentation](https://learn.microsoft.com/en-us/windows-server/identity/ad-fs/technical-reference/how-uris-are-used-in-ad-fs).
 
 Add your **SAML 2.0 SSO service URL** using this same process.
 
@@ -169,11 +169,13 @@ The following fields can be selected:
 If you don't plan to use a metadata URL, you can manually enter the following fields:  
 - For **SAML SSO URL** use the `SAML 2.0/W-Federation URL ADFS Endpoint` you copied at the beginning of the process.
 
-- For **Identity Provider Issuer URL** use the `Relying party trust identifier` from ADFS.
+- For **Identity Provider Issuer URL** use the **Federation Service Identifier** of your ADFS server, shown in **AD FS \> Edit Federation Service Properties**, typically `http://<your-idp-url>/adfs/services/trust`.
 
-- For **Identity Provider Public Certificate** use the`X.509 Public Certificate`.
+- For **Identity Provider Public Certificate** use the `X.509 Public Certificate`.
 
   ![image](/images/SSO-SAML-ADFS_configure-saml_001.png)
+
+Whichever option you choose, set **Service Provider Identifier** to the same value as the ADFS **Relying party trust identifier**.
 
 2.  Configure Mattermost to verify the signature.
 
