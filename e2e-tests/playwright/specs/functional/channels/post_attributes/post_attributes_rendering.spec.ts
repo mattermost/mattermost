@@ -3,7 +3,6 @@
 
 import type {PropertyField} from '@mattermost/types/properties';
 
-import type {ChannelsPage, ChannelsPost} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {
@@ -14,6 +13,7 @@ import {
     createField,
     deleteFields,
     fieldName,
+    openModalFromPostMenu,
     optionId,
     patchFieldAttrs,
     purgeFields,
@@ -26,18 +26,6 @@ const OVERFLOW = 'post-attributes-overflow';
 const CARD = 'post-attributes-card';
 const OPTION_CHIP = 'select-property';
 const MODAL = '#postAttributesModal';
-
-/**
- * Opens the post's `…` menu with the pointer and picks `Attributes`. The message text is
- * hovered, so the pointer never rests on the chip row and the hover card stays closed.
- */
-async function openModalFromPostMenu(channelsPage: ChannelsPage, post: ChannelsPost) {
-    await post.messageText.hover();
-    await post.postMenu.toBeVisible();
-    await post.postMenu.dotMenuButton.click();
-    await channelsPage.postDotMenu.toBeVisible();
-    await channelsPage.postDotMenu.container.getByRole('menuitem', {name: 'Attributes'}).click();
-}
 
 // A field's options with one left out. A field with no options at all reads as one that
 // keeps its choices elsewhere and shows the stored text, so a deletion that leaves the

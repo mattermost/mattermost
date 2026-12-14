@@ -23,21 +23,21 @@ import (
 
 func (api *API) InitPost() {
 	api.BaseRoutes.Posts.Handle("", api.APISessionRequired(createPost)).Methods(http.MethodPost)
-	api.BaseRoutes.Post.Handle("", api.APISessionRequired(getPost)).Methods(http.MethodGet)
+	api.BaseRoutes.Post.Handle("", api.APISessionRequired(getPost, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.Post.Handle("", api.APISessionRequired(deletePost)).Methods(http.MethodDelete)
 	api.BaseRoutes.Posts.Handle("/ids", api.APISessionRequired(getPostsByIds)).Methods(http.MethodPost)
 	api.BaseRoutes.Posts.Handle("/ephemeral", api.APISessionRequired(createEphemeralPost)).Methods(http.MethodPost)
 	api.BaseRoutes.Post.Handle("/edit_history", api.APISessionRequired(getEditHistoryForPost)).Methods(http.MethodGet)
-	api.BaseRoutes.Post.Handle("/thread", api.APISessionRequired(getPostThread)).Methods(http.MethodGet)
+	api.BaseRoutes.Post.Handle("/thread", api.APISessionRequired(getPostThread, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.Post.Handle("/info", api.APISessionRequired(getPostInfo)).Methods(http.MethodGet)
-	api.BaseRoutes.Post.Handle("/files/info", api.APISessionRequired(getFileInfosForPost)).Methods(http.MethodGet)
-	api.BaseRoutes.PostsForChannel.Handle("", api.APISessionRequired(getPostsForChannel)).Methods(http.MethodGet)
+	api.BaseRoutes.Post.Handle("/files/info", api.APISessionRequired(getFileInfosForPost, handlerParamScopedSession)).Methods(http.MethodGet)
+	api.BaseRoutes.PostsForChannel.Handle("", api.APISessionRequired(getPostsForChannel, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.PostsForUser.Handle("/flagged", api.APISessionRequired(getFlaggedPostsForUser)).Methods(http.MethodGet)
 
 	api.BaseRoutes.ChannelForUser.Handle("/posts/unread", api.APISessionRequired(getPostsForChannelAroundLastUnread)).Methods(http.MethodGet)
 
-	api.BaseRoutes.Team.Handle("/posts/search", api.APISessionRequiredDisableWhenBusy(searchPostsInTeam)).Methods(http.MethodPost)
-	api.BaseRoutes.Posts.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchPostsInAllTeams)).Methods(http.MethodPost)
+	api.BaseRoutes.Team.Handle("/posts/search", api.APISessionRequiredDisableWhenBusy(searchPostsInTeam, handlerParamScopedSession)).Methods(http.MethodPost)
+	api.BaseRoutes.Posts.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchPostsInAllTeams, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Post.Handle("", api.APISessionRequired(updatePost)).Methods(http.MethodPut)
 	api.BaseRoutes.Post.Handle("/patch", api.APISessionRequired(patchPost)).Methods(http.MethodPut)
 	api.BaseRoutes.Post.Handle("/restore/{restore_version_id:[A-Za-z0-9]+}", api.APISessionRequired(restorePostVersion)).Methods(http.MethodPost)
@@ -49,8 +49,6 @@ func (api *API) InitPost() {
 
 	api.BaseRoutes.PostForUser.Handle("/ack", api.APISessionRequired(acknowledgePost)).Methods(http.MethodPost)
 	api.BaseRoutes.PostForUser.Handle("/ack", api.APISessionRequired(unacknowledgePost)).Methods(http.MethodDelete)
-
-	api.BaseRoutes.Post.Handle("/move", api.APISessionRequired(moveThread)).Methods(http.MethodPost)
 
 	api.BaseRoutes.Posts.Handle("/rewrite", api.APISessionRequired(rewriteMessage)).Methods(http.MethodPost)
 	api.BaseRoutes.Post.Handle("/reveal", api.APISessionRequired(revealPost)).Methods(http.MethodGet)
@@ -96,11 +94,6 @@ func createPostChecks(where string, c *Context, post *model.Post) {
 	}
 
 	postPriorityCheckWithContext(where, c, post.GetPriority(), post.RootId)
-	if c.Err != nil {
-		return
-	}
-
-	postCardTypeCheckWithContext(where, c, post.Type)
 	if c.Err != nil {
 		return
 	}
@@ -805,9 +798,7 @@ func getEditHistoryForPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards {
-		// Cards: collaborative model — any channel member with edit_post can view edit history
-	} else if c.AppContext.Session().UserId != originalPost.UserId {
+	if c.AppContext.Session().UserId != originalPost.UserId {
 		c.SetPermissionError(model.PermissionEditPost)
 		return
 	}
@@ -870,12 +861,6 @@ func deletePost(c *Context, w http.ResponseWriter, _ *http.Request) {
 
 	switch {
 	case c.AppContext.Session().UserId == post.UserId:
-		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), post.ChannelId, model.PermissionDeletePost); !ok {
-			c.SetPermissionError(model.PermissionDeletePost)
-			return
-		}
-	case post.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards:
-		// Cards: collaborative model — any user with delete_post can delete any card
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), post.ChannelId, model.PermissionDeletePost); !ok {
 			c.SetPermissionError(model.PermissionDeletePost)
 			return
@@ -1264,10 +1249,7 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards {
-		// Cards: collaborative model — skip ownership check
-		// PermissionEditPost already checked above
-	} else if c.AppContext.Session().UserId != originalPost.UserId {
+	if c.AppContext.Session().UserId != originalPost.UserId {
 		// We don't need to check the member here, since we already checked it above
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), originalPost.ChannelId, model.PermissionEditOthersPosts); !ok {
 			c.SetPermissionError(model.PermissionEditOthersPosts)
@@ -1384,9 +1366,6 @@ func postPatchChecks(c *Context, auditRec *model.AuditRecord, patch *model.PostP
 	var permission *model.Permission
 	switch {
 	case c.AppContext.Session().UserId == originalPost.UserId:
-		permission = model.PermissionEditPost
-	case originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards:
-		// Cards: collaborative model — any member can edit any card
 		permission = model.PermissionEditPost
 	default:
 		permission = model.PermissionEditOthersPosts
@@ -1630,90 +1609,6 @@ func unacknowledgePost(c *Context, w http.ResponseWriter, r *http.Request) {
 	ReturnStatusOK(w)
 }
 
-func moveThread(c *Context, w http.ResponseWriter, r *http.Request) {
-	c.RequirePostId()
-	if c.Err != nil {
-		return
-	}
-
-	if !c.App.Config().FeatureFlags.MoveThreadsEnabled || c.App.License() == nil {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.disabled.app_error", nil, "", http.StatusNotImplemented)
-		return
-	}
-
-	var moveThreadParams model.MoveThreadParams
-	if jsonErr := json.NewDecoder(r.Body).Decode(&moveThreadParams); jsonErr != nil {
-		c.SetInvalidParamWithErr("post", jsonErr)
-		return
-	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventMoveThread, model.AuditStatusFail)
-	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "original_post_id", c.Params.PostId)
-	model.AddEventParameterToAuditRec(auditRec, "to_channel_id", moveThreadParams.ChannelId)
-
-	user, err := c.App.GetUser(c.AppContext, c.AppContext.Session().UserId)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	posts, _, err := c.App.GetPostsByIds([]string{c.Params.PostId})
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	channelMember, err := c.App.GetChannelMember(c.AppContext, posts[0].ChannelId, user.Id)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	userHasRole := hasPermittedWranglerRole(c, user, channelMember)
-
-	// Sysadmins are always permitted
-	if !userHasRole && !user.IsSystemAdmin() {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.no_permission", nil, "", http.StatusForbidden)
-		return
-	}
-
-	userHasEmailDomain := true
-	// Only check the user's email domain if a list of allowed domains is configured
-	if len(c.App.Config().WranglerSettings.AllowedEmailDomain) > 0 {
-		userHasEmailDomain = slices.Contains(c.App.Config().WranglerSettings.AllowedEmailDomain, user.EmailDomain())
-	}
-
-	if !userHasEmailDomain && !user.IsSystemAdmin() {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.no_permission", nil, fmt.Sprintf("User: %+v", user), http.StatusForbidden)
-		return
-	}
-
-	sourcePost, err, _ := c.App.GetPostIfAuthorized(c.AppContext, c.Params.PostId, c.AppContext.Session(), false)
-	if err != nil {
-		c.Err = err
-		if err.Id == "app.post.cloud.get.app_error" {
-			w.Header().Set(model.HeaderFirstInaccessiblePostTime, "1")
-		}
-
-		return
-	}
-
-	if !requireChannelWriteAccessByID(c, sourcePost.ChannelId) || !requireChannelWriteAccessByID(c, moveThreadParams.ChannelId) {
-		return
-	}
-
-	err = c.App.MoveThread(c.AppContext, c.Params.PostId, sourcePost.ChannelId, moveThreadParams.ChannelId, user)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	auditRec.Success()
-
-	ReturnStatusOK(w)
-}
-
 func getFileInfosForPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequirePostId()
 	if c.Err != nil {
@@ -1938,22 +1833,6 @@ func restorePostVersion(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := updatedPost.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
-}
-
-func hasPermittedWranglerRole(c *Context, user *model.User, channelMember *model.ChannelMember) bool {
-	// If there are no configured PermittedWranglerRoles, skip the check
-	if len(c.App.Config().WranglerSettings.PermittedWranglerRoles) == 0 {
-		return true
-	}
-
-	userRoles := user.Roles + " " + channelMember.Roles
-	for _, role := range c.App.Config().WranglerSettings.PermittedWranglerRoles {
-		if model.IsInRole(userRoles, role) {
-			return true
-		}
-	}
-
-	return false
 }
 
 // rewriteMessage handles AI-powered message rewriting requests

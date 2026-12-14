@@ -34,6 +34,13 @@ export type PublishedPostReactionsProps = {
     showAddButtonWhenEmpty?: boolean;
 };
 
+export type PublishedFileDropZoneProps = {
+    children: ReactNode;
+    overlayType?: 'center' | 'right';
+    className?: string;
+    id?: string;
+};
+
 export type PublishedComponentProps = {
     WithTooltip: PublishedWithTooltipProps;
 
@@ -41,6 +48,7 @@ export type PublishedComponentProps = {
      * @experimental May change or be removed without the usual deprecation period.
      */
     PostReactions: PublishedPostReactionsProps;
+    FileDropZone: PublishedFileDropZoneProps;
 };
 
 export type PublishedComponents = {

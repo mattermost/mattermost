@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 type propertySyncTestHelper struct {
@@ -653,6 +656,26 @@ func TestPropertySyncer_OptionCap(t *testing.T) {
 		assert.Equal(t, []string{"another-new"}, outcome.DroppedValues)
 		assert.Equal(t, "", h.valueString(user, single.ID), "a stored value the source no longer reports must not keep satisfying a policy")
 	})
+}
+
+func TestLostOptionRace(t *testing.T) {
+	itemRefusal := model.NewAppError("PropertyFieldOptions", "app.property_field.options.item.name_taken.app_error", nil, "", http.StatusBadRequest).Wrap(properties.ErrInvalidOptionItem)
+
+	for name, tc := range map[string]struct {
+		err  error
+		want bool
+	}{
+		"the option list moved under the compare-and-swap": {store.NewErrConflict("PropertyField", nil, "changed since it was read"), true},
+		"an option in the change was refused":              {itemRefusal, true},
+		"the change as a whole was refused":                {model.NewAppError("PropertyFieldOptions", "app.property_field.options.none_named.app_error", nil, "", http.StatusBadRequest), false},
+		"the caller may not write the field":               {properties.ErrAccessDenied, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			appErr := mapPropertyServiceError("CreatePropertyFieldOptions", tc.err)
+			require.NotNil(t, appErr)
+			assert.Equal(t, tc.want, lostOptionRace(appErr))
+		})
+	}
 }
 
 func TestPropertySyncer_ConcurrentSyncers(t *testing.T) {

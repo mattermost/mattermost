@@ -476,5 +476,39 @@
   "parent rule": {
     "target": "親ルール",
     "note": "From the catalog's 親ポリシー (parent policy) and ルール (rule)."
+  },
+  "app node": {
+    "target": "アプリケーションノード",
+    "note": "The server/i18n health checks already render app node as アプリケーションノード; ノード is the catalog's word for a cluster node (admin.logs.node). Not アプリノード: 'app' is the application server, not an app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "doNotTranslate. Team Edition and Enterprise Edition are kept in English in the ja catalog; this one stays in English regardless."
+  },
+  "message options": {
+    "target": "メッセージオプション",
+    "note": "Follows チャンネルオプション (Channel options) and メッセージ. Keep distinct from メッセージアクション, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "サポートパケット"
+  },
+  "revoke": {
+    "target": "破棄",
+    "note": "Button 破棄; tokens also use 失効させる. Not キャンセル (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

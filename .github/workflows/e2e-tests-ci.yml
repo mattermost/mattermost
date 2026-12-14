@@ -250,17 +250,21 @@ jobs:
           echo "should_run_rolling_upgrades=${SHOULD_RUN_ROLLING_UPGRADES}" >> $GITHUB_OUTPUT
           echo "Should run rolling upgrades: ${SHOULD_RUN_ROLLING_UPGRADES}"
 
-          # Subpath: run the full suite against a server booted under a subpath when subpath-specific
-          # server code or test specs changed.
+          # Subpath: run the full suite against a server booted under a subpath when the change can affect it:
+          # subpath code and specs, the webapp build (webpack pin, config, root.html) and the server Dockerfile.
+          # See .github/scripts/e2e-subpath-relevant.sh for the list.
           SHOULD_RUN_SUBPATH="false"
-          if echo "$CHANGED_FILES" | grep -qE '^server/channels/utils/subpath\.go$'; then
-            echo "Found server subpath.go changes"
-            SHOULD_RUN_SUBPATH="true"
-          elif echo "$CHANGED_FILES" | grep -qE '^e2e-tests/playwright/specs/functional/subpath/'; then
-            echo "Found subpath spec changes"
-            SHOULD_RUN_SUBPATH="true"
-          elif echo "$CHANGED_FILES" | grep -qE '^(\.github/workflows/e2e-tests-playwright(-template)?\.yml|e2e-tests/playwright/(playwright\.config\.ts|lib/src/(flag\.ts|test_config\.ts|browser_context\.ts|test_fixture\.ts|util\.ts|server/server_env\.ts|ui/pages/(channels|system_console)\.ts|containers/(nginx_container\.ts|mattermost_container\.ts|stack\.ts|constants\.ts|default_images\.ts|requirements\.ts))))$'; then
-            echo "Found subpath deployment implementation changes"
+          # The script is read from the PR's base commit, not the PR checkout: this step holds GH_TOKEN, so it must
+          # not run code the PR can edit, and a PR cut before the script existed still gets a decision.
+          SUBPATH_SCRIPT=$(git show "${BASE_SHA}:.github/scripts/e2e-subpath-relevant.sh" 2>/dev/null || true)
+          if [ -n "$SUBPATH_SCRIPT" ]; then
+            if SUBPATH_REASON=$(echo "$CHANGED_FILES" | bash -c "$SUBPATH_SCRIPT"); then
+              echo "Found subpath-relevant changes: ${SUBPATH_REASON}"
+              SHOULD_RUN_SUBPATH="true"
+            fi
+          # Base branches without the script (older release branches) only get this narrower check.
+          elif echo "$CHANGED_FILES" | grep -qE '^(server/channels/utils/subpath\.go|e2e-tests/playwright/specs/functional/subpath/)'; then
+            echo "Found subpath code or spec changes"
             SHOULD_RUN_SUBPATH="true"
           fi
 

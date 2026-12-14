@@ -127,6 +127,12 @@ export type PluginsState = {
     };
 
     channelSettingsTabs: ChannelSettingsTabComponent[];
+
+    loadStatus: {
+        inFlight: number;
+        syncedUserId?: string;
+        syncFailed?: boolean;
+    };
 };
 
 export type Menu = {
@@ -539,11 +545,22 @@ export type ChannelViewPluginComponentProps = {
      * removed from the URL, until the user switches channels. The component shows that post.
      */
     focusedPostId?: string;
+
+    /**
+     * URL remainder after the channel, without a leading slash (e.g. `pages/abc123` for
+     * `/:team/channels/:channel/pages/abc123`), or `''` at the channel root. Always a string for
+     * registrations with `handlesSubpaths: true` and always undefined otherwise, so plugins can
+     * feature-detect sub-path support.
+     */
+    subpath?: string;
 };
 
 export type ChannelViewRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     component: React.ComponentType<ChannelViewPluginComponentProps>;
+
+    /** When true, channel URLs with a trailing sub-path render the component with `subpath`. */
+    handlesSubpaths?: boolean;
 };
 
 export type SidebarChannelChildrenComponentProps = {

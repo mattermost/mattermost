@@ -60,14 +60,14 @@ func finding(code, severity, state string, area model.HealthArea, title string) 
 func everySectionFindings() []*model.HealthFinding {
 	push := finding("PUSH_BAD_SCHEME", "critical", "firing", model.AreaNotifications, "PushNotificationServer does not use https://")
 	push.Message = "PushNotificationServer http://push.example.com uses http://, so push notifications are sent in cleartext."
-	push.Remediation = "Prefix PushNotificationServer with https:// and verify reachability from the app node."
+	push.Remediation = "Prefix `PushNotificationServer` with `https://` and verify reachability from the app node."
 	push.DocsURL = "https://docs.mattermost.com/configure/environment-configuration-settings.html#push-notification-server"
 	push.ConsolePath = "/admin_console/environment/push_notification_server"
 	push.Details = map[string]string{"push_server": "http://push.example.com", "config_key": "EmailSettings.PushNotificationServer"}
 
 	eol := finding("VERSION_EOL", "critical", "firing", model.AreaVersion, "Mattermost version is past end-of-life")
 	eol.Message = "Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15."
-	eol.Remediation = "Plan a staged upgrade to a supported release."
+	eol.Remediation = "Plan a staged upgrade to a supported release, listed at https://docs.mattermost.com/product-overview/mattermost-server-releases.html."
 
 	disk := finding("FILESTORE_DISK_LOW", "warning", "firing", model.AreaPlatform, "File storage disk space is low")
 	disk.Scope = "app-1.example.com"
@@ -77,8 +77,8 @@ func everySectionFindings() []*model.HealthFinding {
 
 	ldap := finding("LDAP_SYNC_OLD", "warning", "firing", model.AreaAuth, "AD/LDAP synchronization has not run recently")
 
-	custom := finding("CUSTOM", "info", "firing", model.HealthArea("experimental"), "A rule in an area this build does not know")
-	custom.Message = "Shown under its raw area name. Pasting @channel stays inert, and https://example.com/a_b stays linked."
+	custom := finding("CUSTOM", "info", "firing", model.HealthArea("experimental"), "A rule in an `experimental` area this build does not know")
+	custom.Message = "Shown under its raw area name. Pasting @channel stays inert, and https://example.com/a_b stays linked. `@all` is code, and a lone ` stays a backtick."
 
 	load := finding("NODE_HOST_LOAD_HIGH", "info", "unknown", model.AreaPlatform, "Host load is high")
 	load.Scope = "app-2.example.com"
@@ -87,12 +87,12 @@ func everySectionFindings() []*model.HealthFinding {
 
 	muted := finding("SITE_URL_HTTP", "warning", "firing", model.AreaCluster, "Site URL is not HTTPS")
 	muted.Message = "SiteURL http://chat.example.com does not use https://."
-	muted.Remediation = "Serve Mattermost over HTTPS and update SiteURL."
+	muted.Remediation = "Serve Mattermost over HTTPS and update `SiteURL`, as described at https://docs.mattermost.com/configure/web-server.html."
 	muted.MutedAt = evaluatedAt.UnixMilli()
 	muted.MutedBy = "muting-admin-user-id"
 
 	mutedUnknown := finding("GOMAXPROCS", "warning", "unknown", model.AreaPlatform, "GOMAXPROCS exceeds the container CPU limit")
-	mutedUnknown.Message = "GOMAXPROCS is 16 and the container CPU limit is 4."
+	mutedUnknown.Message = "`GOMAXPROCS` is 16 and the container CPU limit is 4."
 	mutedUnknown.Remediation = "Unset GOMAXPROCS."
 	mutedUnknown.MutedAt = evaluatedAt.UnixMilli()
 	mutedUnknown.MutedBy = "muting-admin-user-id"
@@ -184,7 +184,7 @@ func TestBuild(t *testing.T) {
 		assert.Equal(t, map[SectionKind][]string{
 			SectionCritical: {"PushNotificationServer does not use https://", "Mattermost version is past end-of-life"},
 			SectionWarning:  {"AD/LDAP synchronization has not run recently", "File storage disk space is low on app-1.example.com"},
-			SectionInfo:     {"A rule in an area this build does not know"},
+			SectionInfo:     {"A rule in an `experimental` area this build does not know"},
 			SectionUnknown:  {"Host load is high on app-2.example.com"},
 			SectionMuted:    {"Site URL is not HTTPS", "GOMAXPROCS exceeds the container CPU limit"},
 			SectionResolved: {"Site URL is empty"},
@@ -225,7 +225,7 @@ func TestBuild(t *testing.T) {
 		muted := Build(list, testOptions()).Sections[4]
 		require.Equal(t, SectionMuted, muted.Kind)
 		assert.False(t, muted.Findings[0].Unknown)
-		assert.Equal(t, "Serve Mattermost over HTTPS and update SiteURL.", muted.Findings[0].Remediation)
+		assert.Equal(t, "Serve Mattermost over HTTPS and update `SiteURL`, as described at https://docs.mattermost.com/configure/web-server.html.", muted.Findings[0].Remediation)
 		assert.True(t, muted.Findings[1].Unknown)
 		assert.Empty(t, muted.Findings[1].Remediation)
 	})
@@ -386,6 +386,7 @@ func TestEscaping(t *testing.T) {
 		assert.Contains(t, out, "&lt;script&gt;alert(1)&lt;/script&gt;")
 		assert.Contains(t, out, "&amp;amp;")
 		assert.Contains(t, out, `<a href="#ZgotmplZ">`)
+		assert.Equal(t, 3, strings.Count(out, "[link](javascript:alert(1)) <code>code</code> #"), "a message or remediation renders only its code span as markup")
 	})
 
 	t.Run("markdown", func(t *testing.T) {
@@ -394,11 +395,13 @@ func TestEscaping(t *testing.T) {
 		out := b.String()
 
 		escaped := `\<script\>alert(1)\</script\> \*\*bold\*\* \[link\](javascript:alert(1)) \` + "`" + `code\` + "`" + ` \# \| \~ \_x\_ \&amp; - item`
-		assert.Equal(t, 8, strings.Count(out, escaped), "every hostile value renders escaped")
+		withCode := strings.Replace(escaped, "\\`code\\`", "`code`", 1)
+		assert.Equal(t, 5, strings.Count(out, escaped), "every hostile value outside a message or remediation renders escaped")
+		assert.Equal(t, 3, strings.Count(out, withCode), "a message or remediation keeps only its code span")
 		assert.Contains(t, out, "  - \\<b\\>\\`key\\`\\</b\\>: "+escaped, "a backtick in a detail key cannot open a code span")
 		assert.Contains(t, out, `on \<img src=x onerror=alert(1)\>`)
 		assert.Contains(t, out, `- **1\. `+escaped)
-		assert.Contains(t, out, "** EVIL\\`CODE (Warning): \\+ "+escaped, "a backtick in a rule code cannot open a code span")
+		assert.Contains(t, out, "** EVIL\\`CODE (Warning): \\+ "+withCode, "a backtick in a rule code cannot open a code span")
 		assert.Contains(t, out, `\[\<i\>area\</i\>\]`)
 		assert.Contains(t, out, "\nRead the documentation: javascript:alert(1)\n")
 

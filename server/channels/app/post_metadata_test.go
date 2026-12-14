@@ -1820,6 +1820,133 @@ func TestGetImagesForPost(t *testing.T) {
 	})
 }
 
+func TestGetImagesForPostRestrictLinkPreviews(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	type testCase struct {
+		name           string
+		post           func(allowedURL, restrictedURL string) *model.Post
+		expectedPaths  []string
+		expectedImages func(allowedURL string) []string
+	}
+
+	attachment := func(imageURL string) []*model.MessageAttachment {
+		return []*model.MessageAttachment{{
+			Text:       "attachment",
+			ImageURL:   imageURL + "/image.png",
+			ThumbURL:   imageURL + "/thumb.png",
+			AuthorIcon: imageURL + "/author.png",
+			FooterIcon: imageURL + "/footer.png",
+		}}
+	}
+
+	testCases := []testCase{
+		{
+			name: "message attachment images on a restricted domain are not fetched",
+			post: func(_, restrictedURL string) *model.Post {
+				return &model.Post{Message: "test", Props: model.StringInterface{model.PostPropsAttachments: attachment(restrictedURL)}}
+			},
+		},
+		{
+			name: "message attachment images on an allowed domain are fetched",
+			post: func(allowedURL, _ string) *model.Post {
+				return &model.Post{Message: "test", Props: model.StringInterface{model.PostPropsAttachments: attachment(allowedURL)}}
+			},
+			expectedPaths: []string{"/author.png", "/footer.png", "/image.png", "/thumb.png"},
+			expectedImages: func(allowedURL string) []string {
+				return []string{allowedURL + "/author.png", allowedURL + "/footer.png", allowedURL + "/image.png", allowedURL + "/thumb.png"}
+			},
+		},
+		{
+			name: "interactive block images on a restricted domain are not fetched",
+			post: func(_, restrictedURL string) *model.Post {
+				return &model.Post{Message: "test", Props: model.StringInterface{
+					model.PostPropsMmBlocks: []any{map[string]any{"type": "image", "url": restrictedURL + "/block.png"}},
+				}}
+			},
+		},
+		{
+			name: "OpenGraph image on a restricted domain from an allowed page is not fetched",
+			post: func(allowedURL, _ string) *model.Post {
+				return &model.Post{Message: allowedURL + "/page.html"}
+			},
+			expectedPaths: []string{"/page.html"},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			th := Setup(t).InitBasic(t)
+
+			var mu sync.Mutex
+			var allowedPaths, restrictedPaths []string
+			var restrictedURL string
+
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				if strings.HasPrefix(r.Host, "localhost") {
+					restrictedPaths = append(restrictedPaths, r.URL.Path)
+				} else {
+					allowedPaths = append(allowedPaths, r.URL.Path)
+				}
+				ogImageURL := restrictedURL + "/og.png"
+				mu.Unlock()
+
+				if r.URL.Path == "/page.html" {
+					w.Header().Set("Content-Type", "text/html")
+					_, err := fmt.Fprintf(w, `<html><head><meta property="og:title" content="Allowed page"><meta property="og:image" content="%s"></head></html>`, ogImageURL)
+					assert.NoError(t, err)
+					return
+				}
+
+				file, err := testutils.ReadTestFile("test.png")
+				assert.NoError(t, err)
+				w.Header().Set("Content-Type", "image/png")
+				_, err = w.Write(file)
+				assert.NoError(t, err)
+			}))
+			t.Cleanup(server.Close)
+
+			require.Contains(t, server.URL, "127.0.0.1")
+			allowedURL := server.URL
+			mu.Lock()
+			restrictedURL = strings.Replace(server.URL, "127.0.0.1", "localhost", 1)
+			mu.Unlock()
+
+			th.ConfigStore.SetReadOnlyFF(false)
+			defer th.ConfigStore.SetReadOnlyFF(true)
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "127.0.0.1 localhost"
+				*cfg.ServiceSettings.EnableLinkPreviews = true
+				*cfg.ServiceSettings.RestrictLinkPreviews = "localhost"
+				cfg.FeatureFlags.MmBlocksEnabled = true
+			})
+
+			post := tc.post(allowedURL, restrictedURL)
+			post.UserId = th.BasicUser.Id
+			post.ChannelId = th.BasicChannel.Id
+
+			createdPost, _, appErr := th.App.CreatePost(th.Context, post, th.BasicChannel, model.CreatePostFlags{})
+			require.Nil(t, appErr)
+
+			mu.Lock()
+			defer mu.Unlock()
+			assert.Empty(t, restrictedPaths, "the server must not request URLs on a restricted domain")
+			assert.ElementsMatch(t, tc.expectedPaths, allowedPaths)
+
+			var expectedImages []string
+			if tc.expectedImages != nil {
+				expectedImages = tc.expectedImages(allowedURL)
+			}
+			var images []string
+			for imageURL := range createdPost.Metadata.Images {
+				images = append(images, imageURL)
+			}
+			assert.ElementsMatch(t, expectedImages, images)
+		})
+	}
+}
+
 func TestGetEmojiNamesForString(t *testing.T) {
 	mainHelper.Parallel(t)
 	testCases := []struct {

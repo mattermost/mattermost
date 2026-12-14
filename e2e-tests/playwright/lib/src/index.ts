@@ -40,6 +40,9 @@ export {
     createLdapUser,
     updateLdapUser,
     deleteLdapUser,
+    createLdapGroup,
+    deleteLdapGroup,
+    linkLdapGroupToChannel,
     ldapServerConfig,
     ensureOpenldap,
     createKeycloakUser,
@@ -89,6 +92,7 @@ export {startStack, stopStack, withStackLock} from './containers';
 
 export {
     ChannelsPage,
+    CustomEmojiPage,
     LandingLoginPage,
     LoginPage,
     RecapsPage,
@@ -125,6 +129,7 @@ export {
     MainHeader,
     PostReminderMenu,
     EmojiGifPicker,
+    ForwardMessageModal,
     GenericConfirmModal,
     ScheduleMessageMenu,
     ScheduleMessageModal,

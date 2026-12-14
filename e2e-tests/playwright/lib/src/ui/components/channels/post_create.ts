@@ -89,7 +89,8 @@ export default class ChannelsPostCreate {
     }
 
     async toBeVisible() {
-        await expect(this.container).toBeVisible();
+        // The composer mounts after the channel header on a server with many teams.
+        await expect(this.container).toBeVisible({timeout: duration.ten_sec * 3});
 
         await this.input.waitFor();
         await expect(this.input).toBeVisible();

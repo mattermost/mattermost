@@ -222,7 +222,7 @@
   },
   "mute": {
     "target": "tắt thông báo",
-    "note": "vi.json is inconsistent ('Tắt tiếng kênh' vs 'Tắt thông báo'). For channels/notifications use 'tắt thông báo'; reserve 'tắt tiếng' for microphone mute in Calls. unmute = 'bật thông báo'."
+    "note": "vi.json is inconsistent ('Tắt tiếng kênh' vs 'Tắt thông báo'). For channels/notifications use 'tắt thông báo'; reserve 'tắt tiếng' for microphone mute in Calls. unmute = 'bật thông báo'. For a Site health finding the dashboard says 'Ẩn' ('hãy ẩn phát hiện này'); muted = 'đã ẩn'; unmute = 'Bỏ ẩn'. Not 'tắt thông báo': a finding has no notifications."
   },
   "follow": {
     "target": "theo dõi"
@@ -503,5 +503,39 @@
   "parent rule": {
     "target": "quy tắc cấp trên",
     "note": "Follows \"chính sách cấp trên\" for parent policy and \"quy tắc truy cập\" for access rule."
+  },
+  "app node": {
+    "target": "nút ứng dụng",
+    "note": "Already settled in the health check strings; \"nút\" is the catalog's word for a cluster node."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "tùy chọn tin nhắn",
+    "note": "No precedent. Built from \"tùy chọn định dạng\" (formatting options) and message = \"tin nhắn\". Spell \"tùy\", the catalog's majority form, not \"tuỳ\". Not \"Hành động cho tin nhắn\", which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Gói hỗ trợ",
+    "note": "Not left in English."
+  },
+  "revoke": {
+    "target": "thu hồi",
+    "note": "Not 'Hủy' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

@@ -261,6 +261,37 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         expect(detail.querySelector('dl')).not.toBeInTheDocument();
     });
 
+    describe('finding text', () => {
+        test('the message shows code spans as code, but not URLs as links, as it sits inside the row toggle', () => {
+            renderRow(makeFinding({message: 'Set `EmailSettings.PushNotificationServer` to https://push.example.com.'}));
+
+            const message = header().getByText(/to https:\/\/push\.example\.com\.$/);
+            expect(message.querySelector('code')).toHaveTextContent(/^EmailSettings\.PushNotificationServer$/);
+            expect(message).toHaveTextContent(/^Set EmailSettings\.PushNotificationServer to https:\/\/push\.example\.com\.$/);
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        });
+
+        test('the remediation shows code spans as code and URLs as links that open in a new tab', () => {
+            const url = 'https://docs.example.com/push-proxy';
+            renderRow(makeFinding({remediation: `Run \`mmctl config set ClusterSettings.Enable false\`, then see ${url}.`}), {expanded: true});
+
+            const remediation = screen.getByRole('heading', {name: 'How to fix it'}).nextElementSibling as HTMLElement;
+            expect(remediation).toHaveTextContent(`Run mmctl config set ClusterSettings.Enable false, then see ${url}.`);
+            expect(remediation.querySelector('code')).toHaveTextContent(/^mmctl config set ClusterSettings\.Enable false$/);
+            const link = within(remediation).getByRole('link', {name: url});
+            expect(link).toHaveAttribute('href', url);
+            expect(link).toHaveAttribute('target', '_blank');
+            expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        });
+
+        test('the title stays plain text even with backticks', () => {
+            renderRow(makeFinding({title: 'Push notification server is not `HTTPS`'}));
+
+            const title = within(screen.getByRole('button', {name: /is not `HTTPS`/})).getByText('Push notification server is not `HTTPS`');
+            expect(title.querySelector('code')).not.toBeInTheDocument();
+        });
+    });
+
     describe('resolve here', () => {
         test('is omitted when the finding has neither a console path nor a docs URL', () => {
             renderRow(makeFinding(), {expanded: true});
