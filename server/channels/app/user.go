@@ -277,7 +277,7 @@ func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteI
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -290,7 +290,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -314,7 +314,7 @@ func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect 
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -432,6 +432,14 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	}
 
 	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref, wysiwygEditorPref}
+	if !ruser.IsBot && !ruser.IsRemote() {
+		preferences = append(preferences, model.Preference{
+			UserId:   ruser.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameSyncThemeWithOS,
+			Value:    "true",
+		})
+	}
 	if err := a.Srv().Store().Preference().Save(preferences); err != nil {
 		rctx.Logger().Warn("Encountered error saving user preferences", mlog.Err(err))
 	}
@@ -518,6 +526,14 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 			}
 			return userByEmail, false, nil
 		}
+		// Admins need the incoming auth data to relink the account, e.g. when the
+		// identity provider issued a new ID to a returning user.
+		rctx.Logger().Warn("SSO login rejected: the email belongs to an existing user with different auth data",
+			mlog.String("user_id", userByEmail.Id),
+			mlog.String("existing_auth_service", userByEmail.AuthService),
+			mlog.String("auth_service", user.AuthService),
+			mlog.String("auth_data", *user.AuthData),
+		)
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.already_attached.app_error", map[string]any{"Service": service, "Auth": userByEmail.AuthService}, "email="+user.Email+" authData="+*user.AuthData, http.StatusBadRequest)
 	}
 
@@ -1708,13 +1724,13 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 			if *a.Config().EmailSettings.RequireEmailVerification {
 				a.Srv().Go(func() {
 					if err := a.SendEmailVerification(newUser, newEmail, ""); err != nil {
-						rctx.Logger().Error("Failed to send email verification", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email verification", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			} else {
 				a.Srv().Go(func() {
 					if err := a.Srv().EmailService.SendEmailChangeEmail(userUpdate.Old.Email, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-						rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			}
@@ -1723,7 +1739,7 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if newUser.Username != userUpdate.Old.Username {
 			a.Srv().Go(func() {
 				if err := a.Srv().EmailService.SendChangeUsernameEmail(newUser.Username, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-					rctx.Logger().Error("Failed to send change username email", mlog.Err(err))
+					rctx.Logger().Error("Failed to send change username email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 				}
 			})
 		}
@@ -1792,7 +1808,7 @@ func (a *App) UpdateMfa(rctx request.CTX, activate bool, userID, token string) *
 		}
 
 		if err := a.Srv().EmailService.SendMfaChangeEmail(user.Email, activate, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send mfa change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send mfa change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1839,27 +1855,21 @@ func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword str
 
 func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User) *model.AppError {
 	if *a.Config().ServiceSettings.TerminateSessionsOnPasswordChange {
-		// Get currently active sessions if request is user-initiated to retain it
+		// Keep the requester's session if the request is user-initiated, unless it's an OAuth
+		// session: then it's revoked with its grant, so no refresh token outlives the change.
 		currentSession := ""
-		if rctx.Session() != nil && rctx.Session().UserId == user.Id {
+		if rctx.Session() != nil && rctx.Session().UserId == user.Id && !rctx.Session().IsOAuth {
 			currentSession = rctx.Session().Id
 		}
 
-		sessions, err := a.GetSessions(rctx, user.Id)
+		removed, err := a.Srv().Platform().RevokeSessionsExcept(rctx, user.Id, currentSession)
+		if len(removed) > 0 {
+			a.Srv().Go(func() {
+				a.sendMobileWipeSignal(rctx, removed...)
+			})
+		}
 		if err != nil {
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-
-		// Revoke all but current session
-		for _, session := range sessions {
-			if session.Id == currentSession {
-				continue
-			}
-
-			err := a.RevokeSessionById(rctx, session.Id)
-			if err != nil {
-				return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-			}
 		}
 	}
 
@@ -1873,7 +1883,7 @@ func (a *App) UpdatePasswordSendEmail(rctx request.CTX, user *model.User, newPas
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1894,7 +1904,7 @@ func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPa
 	method := T("api.user.reset_password.method")
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -2489,7 +2499,7 @@ func (a *App) VerifyEmailFromToken(rctx request.CTX, userSuppliedTokenString str
 	if user.Email != tokenData.Email {
 		a.Srv().Go(func() {
 			if err := a.Srv().EmailService.SendEmailChangeEmail(user.Email, tokenData.Email, user.Locale, a.GetSiteURL()); err != nil {
-				rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+				rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 			}
 		})
 	}
@@ -2915,6 +2925,10 @@ func (a *App) GetViewUsersRestrictions(rctx request.CTX, userID string) (*model.
 		if a.HasPermissionToTeam(rctx, userID, teamID, model.PermissionViewMembers) {
 			teamIDsWithPermission = append(teamIDsWithPermission, teamID)
 		}
+	}
+
+	if session := requestScopedSession(rctx, userID); session != nil {
+		return a.scopedViewUsersRestrictions(rctx, session, teamIDsWithPermission), nil
 	}
 
 	userChannelMembers, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, userID, true, true)

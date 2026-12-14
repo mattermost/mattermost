@@ -493,7 +493,7 @@ func TestLeaveTeamPolicyDrivenAudit(t *testing.T) {
 		team, nErr := th.App.Srv().Store().Team().Save(&model.Team{
 			DisplayName:     "dn_" + id,
 			Name:            "name" + id,
-			Email:           th.MakeEmail(),
+			Email:           model.NewTestEmail(),
 			Type:            model.TeamOpen,
 			AllowOpenInvite: true,
 		})

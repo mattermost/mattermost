@@ -4,7 +4,6 @@
 package api4
 
 import (
-	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 )
@@ -117,13 +117,18 @@ func installPluginFromURL(c *Context, w http.ResponseWriter, r *http.Request) {
 	downloadURL := r.URL.Query().Get("plugin_download_url")
 	model.AddEventParameterToAuditRec(auditRec, "url", downloadURL)
 
-	pluginFileBytes, err := c.App.DownloadFromURL(downloadURL)
+	pluginFile, cleanup, err := c.App.DownloadFromURL(downloadURL, app.MaxPluginBundleSize(c.App.Config()))
+	if errors.Is(err, app.ErrDownloadTooLarge) {
+		c.Err = model.NewAppError("installPluginFromURL", "api.plugin.install.file_too_large.app_error", nil, "", http.StatusRequestEntityTooLarge).Wrap(err)
+		return
+	}
 	if err != nil {
 		c.Err = model.NewAppError("installPluginFromURL", "api.plugin.install.download_failed.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 		return
 	}
+	defer cleanup()
 
-	installPlugin(c, w, bytes.NewReader(pluginFileBytes), force)
+	installPlugin(c, w, pluginFile, force)
 	auditRec.Success()
 }
 

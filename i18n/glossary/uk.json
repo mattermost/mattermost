@@ -538,8 +538,42 @@
     "target": "параметри повідомлення",
     "note": "Follows the catalog's \"Параметри …\" for menus named \"… options\" (\"Параметри пошуку\", \"Параметри каналу\"). Not \"Дії з повідомленнями\", which is Message actions, nor \"налаштування повідомлення\", which the post menu uses."
   },
+  "Support Packet": {
+    "target": "пакет підтримки"
+  },
   "revoke": {
     "target": "відкликати",
     "note": "Button 'Відкликати'. Not 'Відміна' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "сесія з обмеженою областю дії",
+    "note": "No catalog translates the strings that use the term yet (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`). Built from the parts: \"сесія\", the glossary's session target, as in `app.session.save.app_error`, `app.session.remove.app_error`, `app.session.get.app_error` and `app.session.permanent_delete_sessions_by_user.app_error`; and \"область дії\" for scope, as in `model.access_policy.is_valid.scope.app_error`, `model.access_policy.is_valid.scope_id.app_error` and `model.access_policy.is_valid.scope_id_without_scope.app_error` (\"область\" alone in `app.role.send_updated_role_event.unknown_scope` and `app.team.access_policies.reconcile_scope.app_error`). Departs from \"сеанс\" in `api.context.session_expired.app_error`, `app.session.extend_session_expiry.app_error` and `app.session.get_lru_sessions.app_error`, which the glossary's session entry already overrules, and from the one-off \"сферу застосування\" in `app.import.import_scheme.scope_change.error`, \"обсяг\" in `app.import.validate_scheme_import_data.unknown_scheme.error` and \"діапазон\" in `model.authorize.is_valid.scope.app_error`. Decline \"сесія\" only: \"сесії з обмеженою областю дії\"."
+  },
+  "session scope": {
+    "target": "область дії сесії",
+    "note": "No catalog translates the strings that use the term yet (`model.session_scope.is_valid.*`). \"Область дії\" for scope as in `model.access_policy.is_valid.scope.app_error` and `model.access_policy.is_valid.scope_id.app_error`; \"сесії\" as in `app.session.save.existing.app_error` and `app.session.get.app_error`, matching the glossary's session target. Departs from \"сеанс\" in `api.context.session_expired.app_error` and `app.session.extend_session_expiry.app_error`, as the session entry does, and from \"обсяг\" in `app.import.validate_scheme_import_data.unknown_scheme.error`. Pairs with «сесія з обмеженою областю дії»."
+  },
+  "server classification level": {
+    "target": "рівень класифікації сервера",
+    "note": "\"Рівень класифікації\" as in `channel_settings.classification.level_label`, `channel_modal.classification.level_label`, `admin.classification_markings.levels.title` and `admin.classification_markings.global_banner.level.description`; \"сервера\" as in `about.serverVersion` and the glossary's server note (`admin.logs.title` has the minority \"серверу\"). The five keys whose English now says \"server classification level\" (`admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title`, `admin.classification_markings.global_banner.section_description`) still say \"глобальний рівень класифікації\" or \"глобальний банер\": their translations predate the rename from \"Global classification level\". Keep their \"рівень класифікації\", drop \"глобальний\". Decline \"рівень\" only."
+  },
+  "server level": {
+    "target": "рівень сервера",
+    "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of «рівень класифікації сервера»: \"рівень\" as in `channel_settings.classification.level_label`, \"сервера\" as in `about.serverVersion`. Decline \"рівень\" only: \"вище за рівень сервера\"."
   }
 }

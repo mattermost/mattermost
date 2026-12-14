@@ -80,6 +80,29 @@ function mockLoad(existingChannelField?: PropertyField, linkedUserFields: Proper
     });
 }
 
+const SYSTEM_FIELD = {
+    ...TEMPLATE,
+    id: 'system_field_id_1234567890',
+    object_type: 'system',
+    linked_field_id: TEMPLATE.id,
+    attrs: {},
+} as unknown as PropertyField;
+
+function mockLoadWithServer(systemField: PropertyField | undefined, levelId?: string) {
+    jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue(
+        levelId && systemField ? [{field_id: systemField.id, value: levelId}] as never : [],
+    );
+    return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+        if (objectType === 'template') {
+            return [TEMPLATE];
+        }
+        if (objectType === 'system') {
+            return systemField ? [systemField] : [];
+        }
+        return [];
+    });
+}
+
 // Channels needs an Enterprise Advanced licence as well as its flag, or
 // useAllowedResourceTypes leaves the channel scope out of the linked-field
 // lookup altogether -- which would make every "no channel row" assertion below
@@ -458,7 +481,7 @@ describe('ClassificationAttribute', () => {
                 'access_control',
                 'channel',
                 'channel_field_id_1234567890',
-                {attrs: {required: false, change_policy: 'any', editable: null, actions: []}},
+                {attrs: {required: false, change_policy: 'any', actions: []}},
             );
         });
         expect(createSpy).not.toHaveBeenCalled();
@@ -509,6 +532,286 @@ describe('ClassificationAttribute', () => {
         expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
         expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
     });
+
+    describe('with value rules enabled', () => {
+        function renderWithRules(license = 'advanced') {
+            return renderWithContext(
+                <>
+                    <ClassificationAttribute/>
+                    <ModalController/>
+                </>,
+                {entities: {general: {
+                    config: {
+                        FeatureFlagChannelAttributes: 'true',
+                        FeatureFlagPropertyFieldBounds: 'true',
+                        FeatureFlagPropertyFieldPermissionsV3: 'true',
+                    },
+                    license: {IsLicensed: 'true', SkuShortName: license},
+                }}},
+            );
+        }
+
+        // Add stays disabled until the server-field lookup settles, and a click
+        // on a disabled button does nothing, so wait for it.
+        async function clickAdd() {
+            const add = await screen.findByTestId('appliesToAddResource');
+            await waitFor(() => expect(add).toBeEnabled());
+            await userEvent.click(add);
+        }
+
+        it('starts a new Channels binding capped by the server, and saves the cap', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(channelField());
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+
+            await clickAdd();
+
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+            expect(screen.getByText(/A channel can't be set above the server level, SECRET\./)).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledWith('access_control', 'channel', expect.objectContaining({
+                bounds: [{operator: 'at_or_below', reference: 'parent'}],
+                mutability: 'mutable',
+            })));
+            expect(createSpy.mock.calls[0][2]).not.toHaveProperty('attrs.change_policy');
+        });
+
+        it('lists the channels above the server when the limit is refused', async () => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            const refusal = '1 stored values already break this rule, for example on c1. Change those values first.';
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: refusal,
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                total_count: 1,
+                target_type_counts: {channel: 1},
+                breaches: [{field_id: 'channel_field_id_1234567890', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+                targets: {c1: {name: 'ops', display_name: 'Ops', type: 'O', team_id: 't1', team_display_name: 'Team One'}},
+            });
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
+            expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel_field_id_1234567890', bounds: [{operator: 'at_or_below', reference: 'parent'}], mutability: 'mutable'}}, 'channel', 0, 1);
+
+            // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
+            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.');
+            expect(screen.getByTestId('classificationAttributeSaveError')).not.toHaveTextContent(refusal);
+
+            await userEvent.click(screen.getByRole('button', {name: 'Review channels'}));
+            const modal = await screen.findByTestId('channelsAboveLevelModal');
+            expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+            expect(within(modal).getByText('Team One')).toBeInTheDocument();
+            expect(within(modal).getByText('SECRET')).toBeInTheDocument();
+        });
+
+        it('drops the refused limit\'s report once the Channels resource is removed', async () => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: 'refused',
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                total_count: 1,
+                target_type_counts: {channel: 1},
+                breaches: [{field_id: 'channel_field_id_1234567890', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+                targets: null,
+            });
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => expect(deleteSpy).toHaveBeenCalled());
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+
+            // The re-added row starts capped by the server, which is where the old notice would show.
+            await clickAdd();
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+            expect(screen.queryByText('1 channel is above UNCLASSIFIED')).not.toBeInTheDocument();
+            expect(screen.getByText(/A channel can't be set above the server level, UNCLASSIFIED\./)).toBeInTheDocument();
+        });
+
+        it.each([
+            ['finds only users above the level', () => Promise.resolve({total_count: 2, target_type_counts: {user: 2}, breaches: [], targets: null})],
+            ['fails', () => Promise.reject(new Error('network'))],
+        ])('shows the server\'s message for a refused limit when the breaches read %s', async (_name, read) => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            const refusal = '2 stored values already break this rule, for example on u1, u2. Change those values first.';
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: refusal,
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(read as never);
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent(refusal);
+            expect(getBreaches).toHaveBeenCalled();
+            expect(screen.queryByRole('button', {name: 'Review channels'})).not.toBeInTheDocument();
+        });
+
+        it('names the server level when the limit is removed', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await clickAdd();
+            await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
+
+            expect(screen.getByText(/higher than SECRET, the highest level/)).toBeInTheDocument();
+        });
+
+        it('shows the System row read-only, with the level and a link to Classification Markings', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+
+            renderWithRules();
+
+            const row = await screen.findByTestId('appliesToSystemResource');
+            await waitFor(() => expect(row).toHaveTextContent('Applied to System, set to SECRET on Classification Markings'));
+            expect(within(row).getByRole('link', {name: 'Classification Markings'})).toHaveAttribute('href', '/admin_console/site_config/classification_markings');
+            expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+        });
+
+        it('says when the server has no level', async () => {
+            mockLoadWithServer(SYSTEM_FIELD);
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('Applied to System, with no level set on Classification Markings');
+        });
+
+        it('finds the server field by its link, even under a name Classification Markings would not adopt', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, name: 'renamed'} as PropertyField, 'lvl1');
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('set to UNCLASSIFIED');
+            await clickAdd();
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+        });
+
+        it('ignores a system field named classification that is linked elsewhere', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, linked_field_id: 'another_template_id_12345'} as PropertyField, 'lvl2');
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
+        it('starts with no limit, and offers none, when the server has no level field', async () => {
+            mockLoadWithServer(undefined);
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
+        it('keeps Add disabled until the server-field lookup settles, so the row starts capped', async () => {
+            let resolveValues: (values: never) => void = () => {};
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockReturnValue(new Promise((resolve) => {
+                resolveValues = resolve;
+            }) as never);
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            expect(screen.getByTestId('appliesToAddResource')).toBeDisabled();
+
+            await act(async () => resolveValues([{field_id: SYSTEM_FIELD.id, value: 'lvl2'}] as never));
+            await clickAdd();
+
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+        });
+
+        it('enables Add uncapped when the server-field lookup fails', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockRejectedValue(new Error('boom'));
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
+        it('doesn\'t wait for the lookup without an Enterprise Advanced license', async () => {
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockReturnValue(new Promise(() => {}) as never);
+
+            renderWithRules('professional');
+
+            expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
+        });
+    });
+
+    it('doesn\'t wait for a server-field lookup with value rules off', async () => {
+        mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+        const getSystemPropertyValues = jest.spyOn(Client4, 'getSystemPropertyValues');
+
+        render();
+
+        expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
+        expect(getSystemPropertyValues).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
+    });
+
     it("shows the server's message and turns Required back off when channel creators can't set the attribute", async () => {
         mockLoad(channelField({actions: ['display_label_header']}));
         jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {

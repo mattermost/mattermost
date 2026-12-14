@@ -243,7 +243,7 @@
   },
   "mute": {
     "target": "isključi zvuk",
-    "note": "Existing: 'Isključi zvuk kanala'; unmute = 'Uključi zvuk'; muted = 'isključen zvuk' / 'utišan'. Not 'utišaj' as the button label."
+    "note": "Existing: 'Isključi zvuk kanala'; unmute = 'Uključi zvuk'; muted = 'isključen zvuk' / 'utišan'. For channels, not 'utišaj' as the button label. For a Site health finding the dashboard says 'Utišaj' ('utišaj ovaj nalaz'); muted = 'utišan'; unmute = 'Poništi utišavanje'."
   },
   "follow": {
     "target": "prati",
@@ -553,8 +553,42 @@
     "target": "opcije poruke",
     "note": "Follows the catalog's 'Opcije' plus genitive for menus named '... options' ('Opcije poziva', 'Opcije proizvoda'). Not 'Radnje za poruku', which is Message actions, nor 'objava', which the post menu uses for a posted message."
   },
+  "Support Packet": {
+    "target": "paket podrške"
+  },
   "revoke": {
     "target": "opozvati",
     "note": "Button 'Opozovi'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sesija s ograničenim opsegom",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Croatian translation yet. Built from 'sesija' as in api.context.session_expired.app_error and user.settings.security.logoutActiveSessions, and 'opseg' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error, app.import.validate_scheme_import_data.null_scope.error and model.authorize.is_valid.scope.app_error. Decline only 'sesija' ('sesije s ograničenim opsegom'); keeps it distinct from an ordinary 'sesija'."
+  },
+  "session scope": {
+    "target": "opseg sesije",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Croatian translation yet. Built from 'opseg' as in model.access_policy.is_valid.scope.app_error, app.import.validate_scheme_import_data.null_scope.error ('Opseg sheme') and app.team.access_policies.reconcile_scope.app_error ('opsega tima'), with 'sesije' as in api.context.session_expired.app_error; matches 'sesija s ograničenim opsegom'. Masculine ('opsega sesije')."
+  },
+  "server classification level": {
+    "target": "razina klasifikacije servera",
+    "note": "Follows 'razina klasifikacije' in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with 'servera' as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say 'globalna razina klasifikacije' / 'globalni baner klasifikacije': their translations predate the rename from 'Global classification level', so keep their 'razina klasifikacije' but not 'globalna'. Feminine ('razine klasifikacije servera')."
+  },
+  "server level": {
+    "target": "razina servera",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Croatian translation yet. Short form of 'razina klasifikacije servera', following 'razina' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'servera' in about.serverVersion. Feminine ('iznad razine servera')."
   }
 }

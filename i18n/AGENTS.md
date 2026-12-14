@@ -105,14 +105,29 @@ planning, which holds every English string the run will translate:
    code hardcodes. Its target in every locale is the term itself.
 
    Any other term's target is chosen per locale, by whoever translates that
-   locale, from how its catalog already renders the term or its parts. Write
-   a `note` where the choice needs explaining: a rendering the catalog is
-   inconsistent about, or a term with no precedent.
+   locale, from how its catalog already renders the term or its parts. Search
+   both catalogs, `webapp/channels/src/i18n/<locale>.json` and
+   `server/i18n/<locale>.json`, for every string whose English uses the term,
+   and follow what they say. Every such target has a `note` that shows the
+   evidence: the keys whose rendering it follows, such as "As in
+   `admin.cluster.nodes` and `health.rule.cluster_not_enabled.remediation`",
+   or "No precedent in the catalogs". A target that departs from the catalogs,
+   because they are wrong or inconsistent, names the keys it departs from and
+   says why.
+
+   `node i18n/scripts/check_glossary.mjs --upstream origin/<target>` checks
+   it: for each term added since the base, where the catalogs translate
+   strings that use the term but none of those translations uses the target,
+   even inflected, it reports the term unless its note names one of those
+   keys. In a translation run that is an error; on any other branch, a
+   warning.
 5. A term is a product vocabulary decision, not a translation decision. A run
    may add terms, and lists them in its PR for the reviewer to agree; it never
-   changes or removes one. A correction to an existing term is a PR of its own.
-   A run's translations are checked against the glossary as of its base, so a
-   term it adds cannot exempt them from a rule.
+   changes or removes a term its base already has. A correction to such a term
+   is a PR of its own. The terms the run added itself are its own until it
+   merges, and it corrects them like any other of its work. A run's
+   translations are checked against the glossary as of its base, so a term it
+   adds cannot exempt them from a rule.
 
 `node i18n/scripts/check_glossary.mjs` checks the files. If a term is genuinely
 one-off, appearing in a single string that will never recur, skip it. The
@@ -136,6 +151,7 @@ holds the locale's whole plan in the same shape, for reference:
   "base": "<commit>",
   "slice": "3 of 12",
   "answers": "translations/ru/r1-03.json",
+  "catalogs": {"webapp": "<path>/webapp/channels/src/i18n/ru.json", "server": "<path>/server/i18n/ru.json"},
   "language": {
     "direction": "ltr",
     "script": "Cyrl",
@@ -146,14 +162,23 @@ holds the locale's whole plan in the same shape, for reference:
     "address": {"form": "formal", "use": ["вы", "вас", "вам", "ваш"], "avoid": ["ты", "..."]}
   },
   "webapp": {
-    "<key>": {"kind": "new", "english": "...", "description": "...", "terms": [...], "siblings": {...}}
+    "<key>": {"kind": "new", "english": "...", "description": "...", "terms": [...], "siblings": {...}, "labels": {...}}
   },
   "server": {...}
 }
 ```
 
-A field with nothing in it is left out: `terms` and `siblings` on an item, a
+A field with nothing in it is left out: `terms`, `siblings` and `labels` on an item, a
 surface with no items, and `address` for a locale `style.json` has no entry for.
+
+The surfaces are this repository's `webapp` and `server`, or, in a run for
+another project, the surfaces its `i18n/config.json` names, such as desktop's
+`app`. Each is written in the format of one of these two: an `icu` surface
+like the webapp, a `go` surface like the server, and `pluralForms` gives each
+surface's forms in its format. `catalogs` is the locale's catalog for each
+surface, the one to match. On a surface whose keys are hashes, each item also
+has `source`, the file that shows it, and its `siblings` are the other strings
+of that file.
 
 Each item has a `kind`:
 
@@ -170,8 +195,9 @@ Each item has a `kind`:
   - with `sameAs`, another key's that translates the identical English. Its
     description is in `previous`: the same English can mean different things.
 - **`repair`**: an existing translation that breaks a rule, listed in
-  `problems`: a webapp plural missing a form the locale uses, or the wrong form
-  of address. It is your judgement call. A missing plural form is a real bug:
+  `problems`: a broken message, such as a dropped or invented variable, an ICU
+  plural missing a form the locale uses, or the wrong form of address. It is
+  your judgement call. A broken message or a missing plural form is a real bug:
   fix it. A pronoun inside a quotation, or a register the surrounding strings
   share, can be right: return the translation unchanged, and nothing is done.
   An unchanged repair is not checked against the rules. While you are in the
@@ -188,6 +214,20 @@ than a message thread, use the word the sense needs, and say so in a
 translations of the nearest keys under the same prefix. Use them to match what
 the product already says.
 
+`labels` is for a string that points the user through the UI, as in "Settings >
+Display > Rich text editing". For each step it gives the locale's translations
+of the webapp labels with that English, such as `user.settings.modal.display`
+for "Display". In another project, such as the desktop app or a plugin, they
+are its own labels first, then the webapp's, whose keys start with
+`mattermost:`; where the project has several surfaces, its own keys start with
+their surface's name, such as `standalone:`. The path only works if each step
+reads as the label the user sees, so use one of them, inflected if the
+sentence needs it, rather than translating the step afresh. Where a step's
+English is several labels, pick the one the description or the rest of the
+path points to. If the label itself is wrong, such as a verb where the tab
+names a noun, write the path with the right word, acknowledge the `ui-path`
+finding, and report the label in a `catalog` note.
+
 The answers go in `translations/<locale>/`, one file per slice, named by the
 slice, so several translators can work on one locale side by side. Each file
 answers some of the worklist:
@@ -201,7 +241,9 @@ answers some of the worklist:
 }
 ```
 
-A file answers only worklist items, and no item is answered in two files.
+Its top-level fields are the worklist's surfaces, plus `acknowledge` and
+`notes`. A file answers only worklist items, and no item is answered in two
+files.
 `acknowledge` refers to items the same file answers. Acknowledge only a
 finding validation reports: an acknowledgment with nothing to acknowledge is an
 error. `notes` can refer to any item in the locale's worklist, answered or not:
@@ -216,7 +258,18 @@ an item out. Each note has a `kind`, which the report groups by:
   a message "thread" in a string about operating-system threads
 - `catalog`: a wrong translation in this locale's catalog, outside the item or
   fixed in passing while repairing it
-- `choice`: a translation decision the reviewer should check
+- `choice`: a decision you could not settle and want checked, such as two
+  renderings that both fit and a catalog that uses both. Not an account of how
+  you translated: a translation that follows its description, terms and
+  siblings needs no note. A defect you found is one of the kinds above, even
+  if it shaped your choice: a name the glossary lacks is a `glossary` note, a
+  wrong translation elsewhere a `catalog` note.
+
+The `english`, `description`, `glossary` and `catalog` notes go to the pull
+request as follow-ups. The `choice` notes stay with the run: the orchestrator
+reads them across locales, since a string on which several locales noted a
+choice usually has a missing glossary term or a defect in the English behind
+it, and raises that as a follow-up instead.
 
 A file belongs in its locale's directory, which is where `validate_locale.mjs`
 takes the locale from.
@@ -240,9 +293,12 @@ renames carry their translations.
 ## The rules
 
 Every translation a run writes, and every translation any PR adds or changes,
-is checked by `i18n/scripts/lib/rules.mjs`. The webapp's per-message rules are
-`webapp/channels/scripts/icu_rules.mjs`, the code `check_icu.mjs` runs in CI.
-The server's mirror `mmgotool i18n verify` string by string.
+is checked by `i18n/scripts/lib/rules.mjs`, in this repository and in every
+other project the pipeline translates. The per-message rules for an ICU
+surface, such as the webapp, are `webapp/channels/scripts/icu_rules.mjs`, the
+code `check_icu.mjs` runs in CI. Those for a Go surface, such as the server,
+mirror `mmgotool i18n verify` string by string. Below, "webapp" and "server"
+stand for any ICU and any Go surface.
 
 **Errors** never land:
 
@@ -277,6 +333,7 @@ them per locale. For any other PR, they are CI warnings.
 | `english-words` | In a language not written in Latin script, the translation keeps lowercase words from the English. Names, quoted values and identifiers don't count. |
 | `do-not-translate` | The English uses a `doNotTranslate` name that the translation leaves out. |
 | `address` | The translation uses a pronoun `style.json` lists under `avoid` for its locale: `Sie` in German, `ты` in Russian. |
+| `ui-path` | A step of a path through the UI, "Settings > Display", uses none of the locale's labels for it, even inflected. Either the path or the label is wrong: the worklist's `labels` gives them. |
 | `rtl-arrow` | A horizontal arrow in a right-to-left locale. `→` is not mirrored, so an arrow meaning "next" points backwards. Prefer wording that does not depend on the glyph. |
 
 CI also runs both checkers over the whole of every catalog. Their own headers

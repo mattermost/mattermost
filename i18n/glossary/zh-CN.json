@@ -169,7 +169,8 @@
     "target": "离线"
   },
   "out of office": {
-    "target": "离开办公室"
+    "target": "外出办公",
+    "note": "Status label, as in the account menu. Not 离开办公室: 离开 is the Away status."
   },
   "guest": {
     "target": "访客"
@@ -493,8 +494,43 @@
     "target": "消息选项",
     "note": "Follows 频道选项 (Channel options) and 消息. Keep distinct from 消息操作, the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "支持包",
+    "note": "Not 客户支持数据包."
+  },
   "revoke": {
     "target": "撤销",
     "note": "Tokens use 撤销; the session button says 吊销. Not 取消 (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "限定范围的会话",
+    "note": "The scoped-session strings have no translations yet. 限定范围的 follows app.import.bulk_import.imported_users_choice_required, which renders 'scoped export' as 限定范围的导出; 会话 follows api.context.session_expired.app_error, app.session.save.app_error and admin.access_control.simulate_access.subtitle. Not 作用域, which zh-CN uses only for OAuth scopes (admin.openid.additionalScopesTitle). Keep it distinct from a plain login 会话."
+  },
+  "session scope": {
+    "target": "会话范围",
+    "note": "The session-scope strings have no translations yet. 范围 follows model.authorize.is_valid.scope.app_error, model.access_policy.is_valid.scope.app_error and admin.access_control.simulate_access.subtitle; the noun compound follows 团队范围 in app.team.access_policies.reconcile_scope.app_error and 频道范围 in app.pap.simulate.missing_channel_id. 会话 follows api.context.session_expired.app_error."
+  },
+  "server classification level": {
+    "target": "服务器分类级别",
+    "note": "分类级别 follows admin.classification_markings.levels.title, admin.classification_markings.levels.table.text.input and admin.classification_markings.error.duplicate_name; 服务器 is this glossary's server. Departs from the five keys whose English now says server classification level (admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title, admin.classification_markings.global_banner.section_description): their translations (全局分类级别, 系统范围分类, 全局分类横幅) predate the rename from 'Global classification level', and this run retranslates them. Their 分类级别 is kept."
+  },
+  "server level": {
+    "target": "服务器级别",
+    "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so 级别 follows 分类级别 in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (级别 alone); 服务器 is this glossary's server."
   }
 }

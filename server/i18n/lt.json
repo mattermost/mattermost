@@ -2960,7 +2960,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Įkelto papildinio dydis viršija ribą. Šią ribą galima pakeisti Sistemos konsolėje: Failų saugykla > Didžiausias failo dydis"
+    "translation": "Įkeltas papildinys per didelis. Įkeliami papildiniai ribojami iki 1 GB arba iki nustatymo „Maksimalus failo dydis“ reikšmės, jei ji nustatyta didesnė."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3147,14 +3147,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Kanalas nerastas"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Gijų perkėlimas išjungtas"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Neturite leidimo perkelti šios gijos."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -7108,11 +7100,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSO naudotojo importo duomenyse trūksta privalomų laukų (naudotojo vardo arba el. pašto)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Autentifikavimo teikėjas {{.Service}} šiame serveryje nesukonfigūruotas: {{.Detail}}"
+    "translation": "SSO naudotojo importo duomenyse trūksta privalomų laukų (username, email, auth_service arba auth_data)."
   },
   {
     "id": "app.import.process_import_data_file_version_line.invalid_version.error",
@@ -8415,30 +8403,6 @@
     "translation": "Nepavyko serializuoti pranešimo."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Ši gija perkelta iš kito kanalo"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Perkelta gija (pranešimų: {{.NumMessages}}): {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Perkeltas pranešimas: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Gija (pranešimų: {{.NumMessages}}) perkelta į tiesioginį / grupės pranešimą\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Pranešimas perkeltas į tiesioginį / grupės pranešimą\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Nepavyksta pašalinti gijos"
-  },
-  {
     "id": "app.post.overwrite.app_error",
     "translation": "Nepavyksta perrašyti pranešimo."
   },
@@ -8801,18 +8765,6 @@
   {
     "id": "app.property_group.register.app_error",
     "translation": "Nepavyksta užregistruoti savybių grupės."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Šį atributą galima tik sumažinti, bet ne padidinti."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Šio atributo negalima keisti, kai jis jau nustatytas."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Šį atributą galima tik padidinti, bet ne sumažinti."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -12133,10 +12085,6 @@
     "translation": "Funkcijos žymė AppsEnabled nebepalaikoma ir turi būti išjungta."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Funkcijos žymė MoveThreadsEnabled nebepalaikoma ir turi būti išjungta."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Netinkamas failų nustatymų tvarkyklės pavadinimas. Turi būti 'local', 'amazons3' arba 'azureblob'."
   },
@@ -12403,10 +12351,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Netinkama duomenų išsaugojimo neprisijungus laikmačio reikšmė. Turi būti nuo {{.Min}} iki {{.Max}} valandų."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Netinkamas gijų perkėlimo nustatymų domenas"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -14783,10 +14727,6 @@
     "translation": "Šis laukas yra jo užmaskuoto šablono turimų reikšmių šaltinis, todėl jo reikšmės rašymo lygis negali būti '{{.ValueWrite}}'. Kitaip šablono filtruojami asmenys galėtų redaguoti savo turimas reikšmes ir išplėsti tai, ką gali matyti."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Keičiamumas „nustatoma kuriant“ dar nepalaikomas."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Iš OpenID Connect sinchronizuojamo atributo negalima kartu sinchronizuoti iš AD/LDAP arba SAML."
   },
@@ -14828,7 +14768,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Šią reikšmę galima nustatyti tik kuriant objektą."
+    "translation": "Lauką {{.FieldName}} galima nustatyti tik kuriant pranešimą."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15212,7 +15152,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Jei programos pusėje pastebimos užklausų eilės, padidinkite `SqlSettings.MaxOpenConns` pagal stebėjimu nustatytą poreikį (atskaitos taškas – numatytosios reikšmės 100/50). Tikroji duomenų bazės riba yra `MaxOpenConns` x mazgai x duomenų šaltiniai, todėl prieš didindami įsitikinkite, kad duomenų bazės `max_connections` apima šią sumą."
+    "translation": "Jei programos pusėje pastebimos užklausų eilės, padidinkite `SqlSettings.MaxOpenConns` pagal stebėjimu nustatytą poreikį (atskaitos taškas – numatytosios reikšmės 100/50). Tikroji duomenų bazės riba yra `MaxOpenConns` × mazgai × duomenų šaltiniai, todėl prieš didindami įsitikinkite, kad duomenų bazės `max_connections` apima šią sumą."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15795,10 +15735,6 @@
     "translation": "Mattermost neregistruoja našumo metrikų, pvz., duomenų bazės jungčių, užklausų delsos ir serverio apkrovos. Be jų nėra istorijos, į kurią būtų galima atsigręžti, kai naudotojai praneša apie lėtą veikimą, ir nėra ką pateikti Mattermost Support."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Sistemos konsolėje įjunkite Veiklos stebėjimą (Performance Monitoring) ir patikrinkite, ar Metrics papildinys įjungtas skiltyje Papildiniai > Papildinių valdymas. Papildinys serveryje saugo 15 dienų metrikas, Prometheus nereikia. Jei naudojate Prometheus, nukreipkite jį į metrikų klausytuvą (numatytasis prievadas – `8067`)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "Našumo stebėjimas išjungtas"
   },
@@ -16076,7 +16012,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Rinkitės identifikatorių, kuris niekada nepriskiriamas pakartotinai, pvz., `objectGUID` (AD) arba nekintamą ID (Microsoft Entra ID), ir peržiūrėkite IdP identifikatorių pakartotinio naudojimo politiką."
+    "translation": "Rinkitės identifikatorių, kuris niekada nepriskiriamas pakartotinai, pvz., `objectGUID` (AD) arba nekintamą ID (Microsoft Entra ID), ir peržiūrėkite IdP identifikatorių pakartotinio naudojimo politiką. Pakeitus `IdAttribute`, esami SAML naudotojai nebegalės prisijungti: jų paskyros lieka susietos su senuoju ID, o prisijungiant nepereinama prie el. pašto. Prieš keisdami atnaujinkite kiekvieno naudotojo autentifikavimo duomenis komanda `mmctl user edit authdata`, nurodydami arba jo naująjį ID, arba jo el. pašto adresą mažosiomis raidėmis, kurį kito prisijungimo metu pakeis naujasis ID."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16348,7 +16284,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanalo prieigos veiksmai leidimų politikoje gali būti taikomi tik vaidmeniui „Sistemos naudotojas“, „Sistemos svečias“ arba „Sistemos administratorius“."
+    "translation": "Kanalo prieigos veiksmai leidimų politikoje gali būti taikomi tik vaidmeniui „Sistemos naudotojas“, „Sistemos svečias“, „Sistemos administratorius“ arba „Robotų paskyros“."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16462,7 +16398,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Žymeklis turi nurodyti parinktį, po kurios tęsiamas puslapis, ir jos identifikatoriumi, ir sukūrimo laiku."
+    "translation": "Puslapio žymeklyje turi būti nurodytas ir parinkties ID, ir jos sukūrimo laikas."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16571,7 +16507,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Prašant parinkčių puslapio, puslapio dydis turi būti teigiamas."
+    "translation": "Puslapio dydis turi būti didesnis už nulį."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16681,7 +16617,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Paleiskite Mattermost paslaugą atskiro naudotojo (ne root), kuriam priklauso Mattermost katalogas, vardu, pavyzdžiui, systemd įrenginyje nurodę `User=mattermost`. Jei root teisių reikėjo tik prievadui `80` arba `443` susieti, į systemd įrenginį įtraukite `AmbientCapabilities=CAP_NET_BIND_SERVICE` arba paleiskite `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, arba prieš Mattermost įdiekite atvirkštinį tarpinį serverį, o Mattermost susiekite su aukštu prievadu, pvz., `8065`. Oficialus Docker atvaizdas veikia su naudotojo ID 2000, todėl root konteineryje reiškia, kad naudotojas buvo pakeistas. Naudojant Docker be root teisių (rootless Docker) arba naudotojų vardų sritis (user namespaces), root konteineryje yra neprivilegijuotas pagrindinio kompiuterio naudotojas, todėl šį pastebėjimą galite nutildyti."
+    "translation": "Paleiskite Mattermost paslaugą atskiro naudotojo (ne root), kuriam priklauso Mattermost katalogas, vardu, pavyzdžiui, systemd įrenginyje nurodę `User=mattermost`. Jei root teisių reikėjo tik prievadui `80` arba `443` susieti, į systemd įrenginį įtraukite `AmbientCapabilities=CAP_NET_BIND_SERVICE` arba paleiskite `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, arba prieš Mattermost įdiekite atvirkštinį tarpinį serverį, o Mattermost palikite veikti aukštame prievade, pvz., `8065`. Oficialus Docker atvaizdas veikia su naudotojo ID 2000, todėl root konteineryje reiškia, kad naudotojas buvo pakeistas. Naudojant Docker be root teisių (rootless Docker) arba naudotojų vardų sritis (user namespaces), root konteineryje yra neprivilegijuotas pagrindinio kompiuterio naudotojas, todėl šį pastebėjimą galite nutildyti."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16689,10 +16625,271 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Rodomą pavadinimą turi sudaryti ne daugiau kaip {{.MaxLength}} simbolių."
+    "translation": {
+      "one": "Rodomas pavadinimas turi būti ne ilgesnis nei {{.MaxLength}} simbolis.",
+      "few": "Rodomas pavadinimas turi būti ne ilgesnis nei {{.MaxLength}} simboliai.",
+      "many": "Rodomas pavadinimas turi būti ne ilgesnis nei {{.MaxLength}} simbolio.",
+      "other": "Rodomas pavadinimas turi būti ne ilgesnis nei {{.MaxLength}} simbolių."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "DefaultMessageEditor nustatymas turi būti markdown arba rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Nepavyksta nustatyti kanalo schemos, nes pateikta schema nėra kanalo schema."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Prieš įjungdami group_constrained, susiekite su kanalu bent vieną grupę."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Ši užklausa nepatenka į seanso aprėptį."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Nepavyko apskaičiuoti pažymėtų pranešimų ataskaitos failo kontrolinės sumos."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Papildinio paketas per didelis. Iš URL diegiami papildiniai ribojami iki 1 GB arba iki nustatymo „Maksimalus failo dydis“ reikšmės, jei ji nustatyta didesnė."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Negalite peržiūrėti pranešimų, kuriuos paveiktų šis pakeitimas, nes negalite matyti visų jų reikšmių."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Apribojimų neatitinkančių reikšmių sąrašas šiame serveryje nepasiekiamas."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Užklausoje turi būti nurodytas lygiai vienas siūlomas pakeitimas: naujos lauko taisyklės arba nauja reikšmė."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy ir editable negalima išvalyti nurodant null. Norėdami atrakinti lauką, siųskite change_policy \"any\" arba nustatykite mutability į \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} atsisiuntė karantinuoto pranešimo matomumo ataskaitą.\n\nFailas: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} sugeneravo karantinuoto pranešimo ataskaitą.\n\nFailas: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} priskyrė @{{.ReviewerUsername}} peržiūrėtoju"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Karantinuotą pranešimą pašalino @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Karantinuotą pranešimą paliko @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Su komentaru:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Eksporte yra {{.Provider}} naudotojų, tačiau prisijungimas per {{.Provider}} šiame serveryje neįjungtas."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Eksporte yra AD/LDAP naudotojų, tačiau šiame serveryje nenustatytas AD/LDAP „ID atributas“, todėl jų negalima susieti su jų katalogo paskyromis."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Netinkamas naudotojo {{.Field}}: reikšmė turi būti temos objektas JSON formatu."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Netinkamas naudotojo nustatymas sync_theme_with_os: reikšmė turi būti \"true\" arba \"false\"."
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_final",
+    "translation": "Roboto paskyros @{{.BotUsername}} asmeninis prieigos raktas „{{.Description}}“ nustos galioti per 24 valandas. Atverkite **Integracijos > Robotų paskyros** ir sugeneruokite jį iš naujo, kol jis dar veikia."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Taisyklės negalima patikrinti pagal jau saugomas reikšmes."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Apribojimus ir užrakinantį keičiamumą laukui galima pridėti tik turint Enterprise Advanced licenciją."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Šią taisyklę jau pažeidžiančių saugomų reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia pakeiskite tas reikšmes."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy prieštarauja toje pačioje užklausoje nurodytam keičiamumui arba apribojimams. Siųskite tik keičiamumą ir apribojimus."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Šio lauko taisyklių negalima išreikšti naudojant change_policy. Vietoj to nustatykite keičiamumą ir apribojimus."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Ištrintą parinktį nurodančių reikšmių: {{.Count}}, pvz., {{.Examples}}. Prieš užrakindami lauką, pataisykite arba išvalykite jas."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Laukų {{.FieldNames}} reikšmėse, pagal kurias tikrinamos kitos reikšmės, yra trinamos parinktys. Prieš trindami šias parinktis, pakeiskite tas reikšmes arba pašalinkite pirminę taisyklę, kuri su jomis lygina."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Laukų {{.FieldNames}} reikšmių keisti negalima, o jose yra trinamos parinktys. Prieš trindami šias parinktis, padarykite laukus {{.FieldNames}} keičiamus."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Laukų {{.FieldNames}} reikšmes galima tik padidinti arba sumažinti, o jose yra trinamos parinktys. Prieš trindami šias parinktis, pašalinkite iš laukų {{.FieldNames}} taisyklę „tik didinti“ arba „tik mažinti“."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Pakeitus šiuos rangus, apribojimų nebeatitiktų saugomų reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia pakeiskite tas reikšmes."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Nepavyksta pateikti reikšmių, kurios po šio pakeitimo neatitiktų apribojimų, sąrašo."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Po šio pakeitimo apribojimų neatitiktų vidinių reikšmių: {{.Count}}, pvz., {{.Examples}}. Pirmiausia pakeiskite tas reikšmes."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Po šio pakeitimo šio kanalo pranešimai neatitiktų apribojimų. Pirmiausia pakeiskite tas reikšmes."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Nepavyksta suskaičiuoti šio atributo saugomų reikšmių."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Lauko {{.FieldName}} keisti negalima."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Lauką {{.FieldName}} galima nustatyti tik kuriant kanalą."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Sąraše „Leidžiamos temos“ turi būti bent viena iš šių temų: denim, sapphire, quartz, indigo arba onyx. Palikite jį tuščią, kad būtų leidžiamos visos temos."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Ribotos aprėpties seansus galima kurti tik naudojant CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Ribotos aprėpties seanso kanalai turi egzistuoti ir negali būti tiesioginiai ar grupės pranešimai."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Ribotos aprėpties seansų galiojimas turi baigtis ateityje ir ne vėliau kaip per 24 valandas nuo sukūrimo."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Ribotos aprėpties seansui sukurti reikia nurodyti aprėptį."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Ribotos aprėpties seanso komandos turi egzistuoti."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Ribotos aprėpties seansus galima kurti tik aktyviems vietiniams naudotojams."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Nepavyko atšaukti ribotos aprėpties seansų: {{.Count}}."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Gavome tapatybės teikėjo atsakymą, kuris nebuvo išduotas šiam Mattermost egzemplioriui. Susisiekite su sistemos administratoriumi."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Šis serveris veikia su MySQL. Mattermost v11 ir naujesnės versijos veikia tik su PostgreSQL, todėl šio serverio negalima atnaujinti iki v11 ar naujesnės versijos, kol jo duomenys nebus perkelti į PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Prieš atnaujindami perkelkite duomenų bazę į PostgreSQL. Perkėlimui reikia suplanuoto prastovos laiko, todėl suplanuokite jį netrukus: šio serverio versija nebegauna saugos pataisų."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Duomenų bazė veikia su MySQL, kurios Mattermost nebepalaiko"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM prisijungia per SAML, o AD/LDAP sinchronizavimas pakeičia SAML susiejimo duomenis LDAP ID atributu, kuris yra `{{.attribute}}`, o ne `msDS-aadObjectId`. Todėl per kiekvieną sinchronizavimą naudotojo SAML ID pakeičiamas LDAP reikšme, kuri skiriasi nuo Microsoft Entra ID objekto ID, pagal kurį Intune prijungia naudotojus, ir prisijungiant per Intune mobiliajame įrenginyje atitinkanti paskyra nerandama."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Nustatykite AD/LDAP ID atributą į `msDS-aadObjectId` – Microsoft Entra ID Domain Services atributą, kuriame saugomas Entra ID objekto ID. Nenaudokite `objectGUID`: jame saugoma kita reikšmė, kuri nesutaps. Arba išjunkite nustatymą „Nepaisyti SAML susiejimo duomenų naudojant AD/LDAP informaciją“, kad sinchronizuojant būtų išlaikomas SAML ID."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID atributas neatitinka Entra ID objekto ID, kurį naudoja Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` yra `{{.attribute}}` ir neatrodo kaip Microsoft Entra ID objekto identifikatoriaus teiginys. Intune MAM prijungia naudotojus pagal objekto ID jų Microsoft prieigos rakte, todėl kai SAML paskyros susietos su kita reikšme, prisijungiant per Intune mobiliajame įrenginyje atitinkanti paskyra nerandama."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Nustatykite `IdAttribute` į SAML teiginį, kuriame perduodamas Microsoft Entra ID objekto ID: `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nenaudokite `objectGUID`: jame saugoma kita reikšmė, kuri nesutaps. Jei sukonfigūruotame teiginyje objekto ID jau perduodamas kitu pavadinimu, šio pastebėjimo nepaisykite. Pakeitus `IdAttribute`, esami SAML naudotojai nebegalės prisijungti: jų paskyros lieka susietos su senuoju ID, o prisijungiant nepereinama prie el. pašto. Prieš keisdami atnaujinkite kiekvieno naudotojo autentifikavimo duomenis komanda `mmctl user edit authdata`, nurodydami arba jo objekto ID, arba jo el. pašto adresą mažosiomis raidėmis, kurį kito prisijungimo metu pakeis objekto ID."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute gali neatitikti Entra ID objekto ID, kurį naudoja Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM nustatytas prisijungti per SAML, tačiau `IdAttribute` tuščias, todėl serveris Intune MAM laiko išjungtą. Mobilioji programa vis tiek siūlo prisijungti per Intune, o kiekvienas bandymas atmetamas."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Nustatykite `IdAttribute` į SAML teiginį, kuriame perduodamas Microsoft Entra ID objekto ID: `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nenaudokite `objectGUID`: jame saugoma kita reikšmė, kuri nesutaps."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM išjungtas, nes SAML IdAttribute tuščias"
+  },
+  {
+    "id": "health.rule.metrics_off.remediation",
+    "translation": "Sistemos konsolėje įjunkite veiklos stebėjimą ir patikrinkite, ar skiltyje Papildiniai > Papildinių valdymas įjungtas papildinys Metrics. Papildinys serveryje saugo 15 dienų metrikas, Prometheus nereikia. Jei naudojate Prometheus, nukreipkite jį į metrikų klausymosi prievadą (pagal numatytuosius nustatymus `8067`)."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Seanso aprėpties kanalų ID turi būti tinkami, ne daugiau kaip {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Seanso aprėptyje turi būti nurodytas ją sukūręs papildinys."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Seanso aprėpties naudotojo, kurio vardu veikiama, ID netinkamas."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Seanso aprėpties leidimai turi būti netuščias skaitymo leidimų sąrašas."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Seanso aprėpties komandų ID turi būti tinkami, ne daugiau kaip {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Nepavyksta atnaujinti pranešimo, nes pranešimas nepateiktas."
   }
 ]

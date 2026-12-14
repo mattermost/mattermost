@@ -489,8 +489,42 @@
     "target": "メッセージオプション",
     "note": "Follows チャンネルオプション (Channel options) and メッセージ. Keep distinct from メッセージアクション, the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "サポートパケット"
+  },
   "revoke": {
     "target": "破棄",
     "note": "Button 破棄; tokens also use 失効させる. Not キャンセル (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "スコープ付きセッション",
+    "note": "The scoped-session strings have no translations yet. スコープ付き follows app.import.bulk_import.imported_users_choice_required, which renders 'scoped export' as スコープ付きのエクスポート; セッション follows api.context.session_expired.app_error, app.session.save.app_error and admin.access_control.simulate_access.subtitle. Keep it distinct from a plain login セッション."
+  },
+  "session scope": {
+    "target": "セッションスコープ",
+    "note": "The session-scope strings have no translations yet. スコープ follows model.authorize.is_valid.scope.app_error, model.access_policy.is_valid.scope.app_error and admin.access_control.simulate_access.subtitle; the noun compound follows チャンネルスコープ in app.pap.simulate.missing_channel_id and チームスコープ in app.team.access_policies.reconcile_scope.app_error. セッション follows api.context.session_expired.app_error."
+  },
+  "server classification level": {
+    "target": "サーバー機密区分レベル",
+    "note": "機密区分レベル follows admin.classification_markings.levels.title, admin.classification_markings.levels.table.text.input and admin.classification_markings.error.duplicate_name; サーバー is this glossary's server. Departs from the five keys whose English now says server classification level (admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title, admin.classification_markings.global_banner.section_description): their translations (グローバル機密区分レベル, システム全体の機密区分, グローバル機密区分バナー) predate the rename from 'Global classification level', and this run retranslates them. Their 機密区分レベル is kept."
+  },
+  "server level": {
+    "target": "サーバーレベル",
+    "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so レベル follows 機密区分レベル in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (レベル alone); サーバー is this glossary's server."
   }
 }
