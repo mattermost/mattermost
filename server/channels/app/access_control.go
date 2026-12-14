@@ -192,13 +192,18 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 			}
 		}
 
-		// Read the primary so two back-to-back saves observe each other before replicas catch up.
-		masterCtx := store.RequestContextWithMaster(rctx)
-		var cursor model.AccessControlPolicyCursor
+		search := model.AccessControlPolicySearch{
+			Type:    model.AccessControlPolicyTypeSystemSetting,
+			Actions: slices.Collect(maps.Keys(requestedSet)),
+			Limit:   100,
+		}
 		for {
-			existingPolicies, err := a.Srv().Store().AccessControlPolicy().GetByType(masterCtx, model.AccessControlPolicyTypeSystemSetting, cursor, systemSettingPolicySearchPageSize)
+			existingPolicies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, search)
 			if err != nil {
 				return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			}
+			if len(existingPolicies) == 0 {
+				break
 			}
 
 			for _, existing := range existingPolicies {
@@ -220,10 +225,7 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 				}
 			}
 
-			if len(existingPolicies) < systemSettingPolicySearchPageSize {
-				break
-			}
-			cursor = model.AccessControlPolicyCursor{ID: existingPolicies[len(existingPolicies)-1].ID}
+			search.Cursor = model.AccessControlPolicyCursor{ID: existingPolicies[len(existingPolicies)-1].ID}
 		}
 	}
 
@@ -2100,8 +2102,6 @@ func (a *App) SearchAccessControlPolicies(rctx request.CTX, opts model.AccessCon
 		if a.Config().AccessControlSettings.EnableAttributeBasedAccessControl == nil || !*a.Config().AccessControlSettings.EnableAttributeBasedAccessControl {
 			return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.is_ready.app_error", nil, "access control is disabled", http.StatusNotAcceptable)
 		}
-	} else if opts.Type == "" && !a.systemSettingPoliciesEvaluated() {
-		opts.ExcludeTypes = append(slices.Clone(opts.ExcludeTypes), model.AccessControlPolicyTypeSystemSetting)
 	}
 
 	policies, total, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, opts)
@@ -2110,14 +2110,13 @@ func (a *App) SearchAccessControlPolicies(rctx request.CTX, opts model.AccessCon
 	}
 
 	if opts.Type == "" && !a.systemSettingPoliciesEvaluated() {
-		filtered := policies[:0]
+		filtered := make([]*model.AccessControlPolicy, 0, len(policies))
 		for _, policy := range policies {
-			if policy.Type == model.AccessControlPolicyTypeSystemSetting {
-				total--
-				continue
+			if policy.Type != model.AccessControlPolicyTypeSystemSetting {
+				filtered = append(filtered, policy)
 			}
-			filtered = append(filtered, policy)
 		}
+		total -= int64(len(policies) - len(filtered))
 		policies = filtered
 	}
 

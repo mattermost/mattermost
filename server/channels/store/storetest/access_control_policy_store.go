@@ -6,7 +6,6 @@ package storetest
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"strings"
 	"testing"
 
@@ -28,7 +27,6 @@ func TestAccessControlPolicyStore(t *testing.T, rctx request.CTX, ss store.Store
 	t.Run("Delete", func(t *testing.T) { testAccessControlPolicyStoreDelete(t, rctx, ss) })
 	t.Run("SetMembershipAutoAdd", func(t *testing.T) { testAccessControlPolicyStoreSetMembershipAutoAdd(t, rctx, ss) })
 	t.Run("GetAll", func(t *testing.T) { testAccessControlPolicyStoreGetAll(t, rctx, ss) })
-	t.Run("GetByType", func(t *testing.T) { testAccessControlPolicyStoreGetByType(t, rctx, ss) })
 	t.Run("Search", func(t *testing.T) { testAccessControlPolicyStoreSearch(t, rctx, ss) })
 	t.Run("SearchChildCounts", func(t *testing.T) { testAccessControlPolicyStoreSearchChildCounts(t, rctx, ss) })
 	t.Run("SearchByActions", func(t *testing.T) { testAccessControlPolicyStoreSearchByActions(t, rctx, ss) })
@@ -837,125 +835,6 @@ func testAccessControlPolicyStoreSetMembershipAutoAdd(t *testing.T, rctx request
 	})
 }
 
-func registerTestBoolSystemSetting(t *testing.T, key string) {
-	t.Helper()
-	prevDefs := model.SystemSettingDefinitions
-	t.Cleanup(func() {
-		model.SystemSettingDefinitions = prevDefs
-	})
-	defs := make(map[string]model.SystemSettingDefinition, len(prevDefs)+1)
-	maps.Copy(defs, prevDefs)
-	defs[key] = model.SystemSettingDefinition{
-		Validate: func(val any) error {
-			if _, ok := val.(bool); !ok {
-				return errors.New("must be bool")
-			}
-			return nil
-		},
-		Format: func(val any) string {
-			if val.(bool) {
-				return "true"
-			}
-			return "false"
-		},
-	}
-	model.SystemSettingDefinitions = defs
-}
-
-func testAccessControlPolicyStoreGetByType(t *testing.T, rctx request.CTX, ss store.Store) {
-	const settingKey = "MobileEnableBiometrics"
-	registerTestBoolSystemSetting(t, settingKey)
-
-	save := func(policy *model.AccessControlPolicy) string {
-		t.Helper()
-		policy.Name = "GetByType " + policy.ID
-		policy.Active = true
-		policy.Revision = 1
-		_, err := ss.AccessControlPolicy().Save(rctx, policy)
-		require.NoError(t, err)
-		t.Cleanup(func() {
-			require.NoError(t, ss.AccessControlPolicy().Delete(rctx, policy.ID))
-		})
-		return policy.ID
-	}
-
-	settingRule := model.AccessControlPolicyRule{
-		Actions:    []string{settingKey},
-		Expression: "true",
-	}
-	settingRule.SetValues(map[string]any{settingKey: true})
-	settingRules := []model.AccessControlPolicyRule{settingRule}
-
-	saveSettingPolicy := func(idPrefix string) string {
-		t.Helper()
-		return save(&model.AccessControlPolicy{
-			ID:      idPrefix + model.NewId()[len(idPrefix):],
-			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
-			Roles:   []string{model.SystemUserRoleId},
-			Rules:   settingRules,
-		})
-	}
-
-	first := saveSettingPolicy("aaa")
-	second := saveSettingPolicy("mmm")
-	third := saveSettingPolicy("zzz")
-	save(&model.AccessControlPolicy{
-		ID:      model.NewId(),
-		Type:    model.AccessControlPolicyTypeParent,
-		Version: model.AccessControlPolicyVersionV0_2,
-		Imports: []string{},
-		Rules: []model.AccessControlPolicyRule{{
-			Actions:    []string{"action"},
-			Expression: "true",
-		}},
-	})
-
-	ids := func(policies []*model.AccessControlPolicy) []string {
-		result := make([]string, 0, len(policies))
-		for _, p := range policies {
-			result = append(result, p.ID)
-		}
-		return result
-	}
-
-	t.Run("returns policies of the type ordered by ID", func(t *testing.T) {
-		policies, err := ss.AccessControlPolicy().GetByType(rctx, model.AccessControlPolicyTypeSystemSetting, model.AccessControlPolicyCursor{}, 100)
-		require.NoError(t, err)
-		require.Equal(t, []string{first, second, third}, ids(policies))
-		require.Equal(t, settingRules, policies[0].Rules)
-		require.Equal(t, []string{model.SystemUserRoleId}, policies[0].Roles)
-	})
-
-	t.Run("pages after the cursor", func(t *testing.T) {
-		page, err := ss.AccessControlPolicy().GetByType(rctx, model.AccessControlPolicyTypeSystemSetting, model.AccessControlPolicyCursor{}, 2)
-		require.NoError(t, err)
-		require.Equal(t, []string{first, second}, ids(page))
-
-		page, err = ss.AccessControlPolicy().GetByType(rctx, model.AccessControlPolicyTypeSystemSetting, model.AccessControlPolicyCursor{ID: second}, 2)
-		require.NoError(t, err)
-		require.Equal(t, []string{third}, ids(page))
-	})
-
-	t.Run("reads from the master when requested", func(t *testing.T) {
-		policies, err := ss.AccessControlPolicy().GetByType(store.RequestContextWithMaster(rctx), model.AccessControlPolicyTypeSystemSetting, model.AccessControlPolicyCursor{}, 100)
-		require.NoError(t, err)
-		require.Equal(t, []string{first, second, third}, ids(policies))
-	})
-
-	t.Run("returns nothing for a type without policies", func(t *testing.T) {
-		policies, err := ss.AccessControlPolicy().GetByType(rctx, testPluginPolicyType, model.AccessControlPolicyCursor{}, 100)
-		require.NoError(t, err)
-		require.Empty(t, policies)
-	})
-
-	t.Run("rejects a non-positive limit", func(t *testing.T) {
-		_, err := ss.AccessControlPolicy().GetByType(rctx, model.AccessControlPolicyTypeSystemSetting, model.AccessControlPolicyCursor{}, 0)
-		var invErr *store.ErrInvalidInput
-		require.ErrorAs(t, err, &invErr)
-	})
-}
-
 func testAccessControlPolicyStoreGetAll(t *testing.T, rctx request.CTX, ss store.Store) {
 	id := model.NewId()
 	parentPolicy := &model.AccessControlPolicy{
@@ -1354,54 +1233,6 @@ func testAccessControlPolicyStoreSearch(t *testing.T, rctx request.CTX, ss store
 		require.ElementsMatch(t, []string{on.ID, carrier.ID}, search(model.NewPointer(true)))
 		require.ElementsMatch(t, []string{off.ID}, search(model.NewPointer(false)))
 		require.ElementsMatch(t, ids, search(nil), "an unset filter must not narrow the results")
-	})
-
-	t.Run("exclude types omits excluded policies from results and total", func(t *testing.T) {
-		const settingKey = "MobileEnableBiometrics"
-		registerTestBoolSystemSetting(t, settingKey)
-
-		parent := &model.AccessControlPolicy{
-			ID:       model.NewId(),
-			Name:     "ExcludeTypes Parent " + model.NewId(),
-			Type:     model.AccessControlPolicyTypeParent,
-			Revision: 1,
-			Version:  model.AccessControlPolicyVersionV0_3,
-			Rules: []model.AccessControlPolicyRule{{
-				Actions:    []string{model.AccessControlPolicyActionMembership},
-				Expression: "true",
-			}},
-		}
-		_, err := ss.AccessControlPolicy().Save(rctx, parent)
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = ss.AccessControlPolicy().Delete(rctx, parent.ID) })
-
-		settingRule := model.AccessControlPolicyRule{
-			Actions:    []string{settingKey},
-			Expression: "true",
-		}
-		settingRule.SetValues(map[string]any{settingKey: true})
-		setting := &model.AccessControlPolicy{
-			ID:       model.NewId(),
-			Name:     "ExcludeTypes Setting " + model.NewId(),
-			Type:     model.AccessControlPolicyTypeSystemSetting,
-			Revision: 1,
-			Version:  model.AccessControlPolicyVersionV0_3,
-			Roles:    []string{model.SystemUserRoleId},
-			Rules:    []model.AccessControlPolicyRule{settingRule},
-		}
-		_, err = ss.AccessControlPolicy().Save(rctx, setting)
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = ss.AccessControlPolicy().Delete(rctx, setting.ID) })
-
-		results, total, err := ss.AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
-			IDs:          []string{parent.ID, setting.ID},
-			ExcludeTypes: []string{model.AccessControlPolicyTypeSystemSetting},
-			Limit:        10,
-		})
-		require.NoError(t, err)
-		require.EqualValues(t, 1, total)
-		require.Len(t, results, 1)
-		require.Equal(t, parent.ID, results[0].ID)
 	})
 }
 

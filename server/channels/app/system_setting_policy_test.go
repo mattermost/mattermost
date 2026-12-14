@@ -15,7 +15,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
-	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
@@ -236,53 +235,21 @@ func TestExpressionReferencesResourceRoot(t *testing.T) {
 	}
 }
 
-type replicaLagPoliciesStoreWrapper struct {
-	store.Store
-	policies store.AccessControlPolicyStore
-}
+func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
+	registerTestSystemSettingDefs(t)
 
-func (s *replicaLagPoliciesStoreWrapper) AccessControlPolicy() store.AccessControlPolicyStore {
-	return s.policies
-}
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.AttributeValueMasking = false
+		cfg.FeatureFlags.SystemSettingPolicies = true
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+	}).InitBasic(t)
+	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 
-type replicaLagPolicyStore struct {
-	store.AccessControlPolicyStore
-	replica []*model.AccessControlPolicy
-}
-
-func (s *replicaLagPolicyStore) GetByType(rctx request.CTX, policyType string, cursor model.AccessControlPolicyCursor, limit int) ([]*model.AccessControlPolicy, error) {
-	if store.HasMaster(rctx.Context()) {
-		return s.AccessControlPolicyStore.GetByType(rctx, policyType, cursor, limit)
-	}
-	var filtered []*model.AccessControlPolicy
-	for _, p := range s.replica {
-		if p.Type == policyType {
-			filtered = append(filtered, p)
-		}
-	}
-	return filtered, nil
-}
-
-func (s *replicaLagPolicyStore) SearchPolicies(rctx request.CTX, opts model.AccessControlPolicySearch) ([]*model.AccessControlPolicy, int64, error) {
-	if opts.Type != model.AccessControlPolicyTypeSystemSetting {
-		return s.AccessControlPolicyStore.SearchPolicies(rctx, opts)
-	}
-	var filtered []*model.AccessControlPolicy
-	for _, p := range s.replica {
-		if p.Type == opts.Type {
-			filtered = append(filtered, p)
-		}
-	}
-	return filtered, int64(len(filtered)), nil
-}
-
-func stubStoredPolicyPAP(t *testing.T, th *TestHelper) {
-	t.Helper()
 	mockACS := &mocks.AccessControlServiceInterface{}
-	original := th.App.Srv().Channels().AccessControl
+	originalACS := th.App.Srv().Channels().AccessControl
 	th.App.Srv().Channels().AccessControl = mockACS
 	t.Cleanup(func() {
-		th.App.Srv().Channels().AccessControl = original
+		th.App.Srv().Channels().AccessControl = originalACS
 	})
 
 	mockACS.On("SavePolicy", mock.Anything, mock.AnythingOfType("*model.AccessControlPolicy")).
@@ -319,19 +286,7 @@ func stubStoredPolicyPAP(t *testing.T, th *TestHelper) {
 			return nil
 		}).
 		Maybe()
-}
 
-func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
-	registerTestSystemSettingDefs(t)
-
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.AttributeValueMasking = false
-		cfg.FeatureFlags.SystemSettingPolicies = true
-		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
-	}).InitBasic(t)
-	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
-
-	stubStoredPolicyPAP(t, th)
 	adminCtx := request.EmptyContext(th.Server.Log()).WithSession(&model.Session{
 		Id:     model.NewId(),
 		UserId: th.SystemAdminUser.Id,
@@ -427,52 +382,6 @@ func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 		assert.Equal(t, "app.pap.save_policy.system_setting_resource_attributes", appErr.Id)
 	})
-}
-
-func TestSystemSettingPolicyUniquenessReadsFromMaster(t *testing.T) {
-	registerTestSystemSettingDefs(t)
-
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.AttributeValueMasking = false
-		cfg.FeatureFlags.SystemSettingPolicies = true
-		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
-	}).InitBasic(t)
-	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
-
-	originalStore := th.App.Srv().Store()
-	th.App.Srv().SetStore(&replicaLagPoliciesStoreWrapper{
-		Store:    originalStore,
-		policies: &replicaLagPolicyStore{AccessControlPolicyStore: originalStore.AccessControlPolicy()},
-	})
-	t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
-
-	stubStoredPolicyPAP(t, th)
-	adminCtx := request.EmptyContext(th.Server.Log()).WithSession(&model.Session{
-		Id:     model.NewId(),
-		UserId: th.SystemAdminUser.Id,
-		Roles:  th.SystemAdminUser.GetRawRoles(),
-	})
-
-	newPolicy := func(expr string) *model.AccessControlPolicy {
-		return &model.AccessControlPolicy{
-			Name:  "Biometrics " + model.NewId()[:6],
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule(expr, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
-			},
-		}
-	}
-
-	first, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, newPolicy(`user.attributes.dept == "a"`))
-	require.Nil(t, appErr)
-	t.Cleanup(func() {
-		_ = originalStore.AccessControlPolicy().Delete(th.Context, first.ID)
-	})
-
-	_, appErr = th.App.CreateOrUpdateAccessControlPolicy(adminCtx, newPolicy(`user.attributes.dept == "b"`))
-	require.NotNil(t, appErr, "a save right after another must see it even before the replica catches up")
-	assert.Equal(t, "app.pap.save_policy.system_setting_key_exists.app_error", appErr.Id)
 }
 
 func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
