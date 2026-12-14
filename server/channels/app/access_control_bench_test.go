@@ -55,3 +55,5 @@ func BenchmarkGetSubjectChannelRole(b *testing.B) {
 		}
 	})
 }
+
+var _ = require.True
