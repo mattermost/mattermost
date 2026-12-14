@@ -150,6 +150,8 @@ type logMatcher struct {
 	fields *logFields
 	dates  logDateRange
 
+	// Whether the level or date of an entry is checked, which needs the line decoded into a LogEntry
+	checksEntry bool
 	// A line that isn't JSON has no level, timestamp or fields to match
 	keepsPlain bool
 }
@@ -161,7 +163,8 @@ func newLogMatcher(logFilter *model.LogFilter) *logMatcher {
 		fields: newLogFields(logFilter),
 		dates:  newLogDateRange(logFilter),
 	}
-	m.keepsPlain = len(logFilter.LogLevels) == 0 && !m.dates.set && m.fields == nil
+	m.checksEntry = len(logFilter.LogLevels) > 0 || m.dates.set
+	m.keepsPlain = !m.checksEntry && m.fields == nil
 	return m
 }
 
@@ -171,9 +174,17 @@ func (m *logMatcher) matches(line []byte) bool {
 		return false
 	}
 
+	if !m.checksEntry {
+		// The search and fields filters decode the line themselves
+		if !json.Valid(line) {
+			return m.keepsPlain && (m.search == nil || containsFold(line, m.search.term))
+		}
+		return !isLogFilteredByContent(m.search, m.fields, line)
+	}
+
 	var entry *model.LogEntry
 	if json.Unmarshal(line, &entry) != nil || entry == nil {
-		return m.keepsPlain && (m.search == nil || containsFold(line, m.search.term))
+		return false
 	}
 
 	if isLogFilteredByLevel(m.filter, entry) || m.dates.excludes(entry) {

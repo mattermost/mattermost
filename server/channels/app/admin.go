@@ -9,7 +9,6 @@ import (
 	"io"
 	"maps"
 	"net/http"
-	"os"
 	"slices"
 	"time"
 
@@ -226,12 +225,6 @@ func (s *Server) WriteRemoteLogFile(rctx request.CTX, w io.Writer, nodeName stri
 		return model.NewAppError("WriteRemoteLogFile", "app.admin.write_log_file.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return nil
-}
-
-// CopyLogFile writes this node's log file, opened with OpenLogFile, to w, filtered as
-// platform.CopyLogFile filters it.
-func (a *App) CopyLogFile(rctx request.CTX, file *os.File, w io.Writer, logFilter *model.LogFilter) error {
-	return platform.CopyLogFile(rctx, file, w, logFilter)
 }
 
 func (a *App) WriteRemoteLogFile(rctx request.CTX, w io.Writer, nodeName string, logFilter *model.LogFilter) error {

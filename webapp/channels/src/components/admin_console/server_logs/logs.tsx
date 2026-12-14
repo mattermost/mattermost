@@ -338,7 +338,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     const filter = viewLogFilter(enabledLevels, from, end, search, selectedPlugins);
     const download: LogDownload = {
         url: canDownload ? logDownloadUrl(Client4.getUrl(), {node: selectedNode, ...filter}) : null,
-        filtered: filter.logLevels.length > 0 || timeRange !== null || search !== '' || selectedPlugins.length > 0,
+        filtered: Boolean(filter.logLevels.length || filter.dateFrom || filter.dateTo || filter.search || filter.fields),
         node: downloadNode,
         nodesPending,
     };

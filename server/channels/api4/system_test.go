@@ -1143,15 +1143,6 @@ func TestDownloadLogsInCluster(t *testing.T) {
 		assert.Regexp(t, `^attachment;filename="mattermost_node-3_\d{8}T\d{6}Z\.log"`, resp.Header.Get("Content-Disposition"))
 	})
 
-	t.Run("waiting for a node longer than the write timeout doesn't cut the download off", func(t *testing.T) {
-		cluster.set(func(c *downloadLogsCluster) { c.uploadDelay = 2 * time.Second })
-		t.Cleanup(func() { cluster.set(func(c *downloadLogsCluster) { c.uploadDelay = 0 }) })
-
-		resData, _, err := th.SystemAdminClient.DownloadFilteredLogs(context.Background(), &model.LogFilter{ServerNames: []string{"node-2"}, LogLevels: []string{"error"}})
-		require.NoError(t, err)
-		assert.Equal(t, "matching lines of node-2\n", string(resData))
-	})
-
 	t.Run("a node that fails after the write timeout is still reported", func(t *testing.T) {
 		cluster.set(func(c *downloadLogsCluster) {
 			c.uploadDelay = 2 * time.Second

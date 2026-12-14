@@ -546,10 +546,9 @@ type logDateRange struct {
 func newLogDateRange(logFilter *model.LogFilter) logDateRange {
 	r := logDateRange{set: logFilter.DateFrom != "" || logFilter.DateTo != ""}
 	// Keep parsing aligned with LogFilter.IsValid via the shared layout constant.
+	// An unset or unparsable date gives the zero time
+	r.from, _ = time.Parse(model.LogFilterDateLayout, logFilter.DateFrom)
 	var err error
-	if r.from, err = time.Parse(model.LogFilterDateLayout, logFilter.DateFrom); err != nil {
-		r.from = time.Time{}
-	}
 	if r.to, err = time.Parse(model.LogFilterDateLayout, logFilter.DateTo); err != nil {
 		r.to = time.Now()
 	}

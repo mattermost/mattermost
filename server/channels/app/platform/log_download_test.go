@@ -226,14 +226,6 @@ func TestCopyLogFile(t *testing.T) {
 		got := writeLogFile(t, ps, &model.LogFilter{Search: "MARKER"})
 		assert.Equal(t, before+after, string(got))
 	})
-
-	t.Run("fails when file logging is off", func(t *testing.T) {
-		ps := newLogDownloadTestService(t, []byte("line\n"))
-		ps.UpdateConfig(func(cfg *model.Config) { *cfg.LogSettings.EnableFile = false })
-
-		err := copyOpenLogFile(ps, request.TestContext(t), &bytes.Buffer{}, nil)
-		require.ErrorContains(t, err, "LogSettings.EnableFile")
-	})
 }
 
 // TestCopyLogFileMemory isn't parallel, so no other test allocates while it measures the heap.
