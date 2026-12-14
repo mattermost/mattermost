@@ -10,7 +10,7 @@ import * as channelActions from 'mattermost-redux/actions/channels';
 import ProfilePopoverCallButtonWrapper from 'components/profile_popover/profile_popover_call_button_wrapper';
 
 import CallButton from 'plugins/call_button/call_button';
-import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {act, fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {CallButtonAction} from 'types/store/plugins';
@@ -717,7 +717,14 @@ describe.each([
         const connecting = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => true});
         const {unmount} = renderButton(connecting, makeState({callButtons: [connecting]}));
         const button = screen.getByRole('button', {name: 'Starting call…'});
-        expect(button).toBeDisabled();
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+
+        // Not natively disabled, which would drop the focus it has right after Start call was chosen.
+        expect(button).not.toBeDisabled();
+        button.focus();
+        expect(button).toHaveFocus();
+        fireEvent.click(button);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
         expect(button.querySelector('[class*="spinner"]')).not.toBeNull();
         expect(button.querySelector('.StartCallMenu__chevron')).toBeNull();
         unmount();
@@ -738,7 +745,7 @@ describe.each([
         connecting = true;
         updateStoreState({...state});
 
-        expect(await screen.findByRole('button', {name: 'Joining call…'})).toBeDisabled();
+        expect(await screen.findByRole('button', {name: 'Joining call…'})).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('says Joining call when the call is joined from outside this menu, such as the call post', () => {
@@ -751,7 +758,7 @@ describe.each([
         connecting = true;
         updateStoreState({...state});
 
-        expect(screen.getByRole('button', {name: 'Joining call…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Joining call…'})).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('keeps saying Starting call when the new call appears while it connects', () => {
@@ -763,10 +770,10 @@ describe.each([
 
         connecting = true;
         updateStoreState({...state});
-        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toHaveAttribute('aria-disabled', 'true');
 
         updateStoreState({'plugins-com.mattermost.calls': {calls: {[dmChannel.id]: {id: 'call'}}}} as Partial<typeof state>);
-        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('shows no connecting state without isConnecting', () => {

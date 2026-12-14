@@ -9,19 +9,20 @@
     display: inline-flex;
 }
 
-.CallMenuButton__toast {
-    position: absolute;
-    z-index: 30;
-    top: calc(100% + var(--spacing-xxs));
-    right: 0;
+// Placed under the call button by Floating UI, above the profile popover.
+.CallLinkToast {
+    z-index: calc(var(--z-index-popover) + 1);
+}
+
+.CallLinkToast__toast {
     width: max-content;
 
     @media (prefers-reduced-motion: no-preference) {
-        animation: CallMenuButton__toastIn 150ms ease-out;
+        animation: CallLinkToast__toastIn 150ms ease-out;
     }
 }
 
-@keyframes CallMenuButton__toastIn {
+@keyframes CallLinkToast__toastIn {
     from {
         opacity: 0;
         transform: translateY(-4px);

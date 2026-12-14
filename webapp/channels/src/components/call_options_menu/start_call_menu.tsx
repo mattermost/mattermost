@@ -11,9 +11,11 @@ import LinkVariantIcon from '@mattermost/compass-icons/components/link-variant';
 import PhoneIcon from '@mattermost/compass-icons/components/phone';
 import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 import {Icon} from '@mattermost/compass-ui/components/icon';
+import {Spinner} from '@mattermost/compass-ui/components/spinner';
 
 import * as Menu from 'components/menu';
 import {createMenuIconButtonTrigger} from 'components/menu';
+import type {MenuButtonComponentProps} from 'components/menu/menu';
 
 import type {DialablePhone} from './use_phone_call_options';
 
@@ -141,9 +143,10 @@ const StartCallMenu = ({
                     as: StartCallMenuButton,
                     'aria-label': label,
                     'aria-describedby': startReason ? buttonReasonId : undefined,
-                    disabled: disabled || Boolean(connecting),
+                    disabled,
 
-                    // IconButton swaps the icon for its spinner while loading. The label says Starting or Joining call.
+                    // Shows a spinner and ignores clicks while connecting, without disabling the button: a disabled
+                    // button drops keyboard focus, and it has focus here right after Start or Join call is chosen.
                     loading: Boolean(connecting),
                     class: getButtonClass(inCall, connecting),
                     children: (
@@ -351,6 +354,20 @@ function withReason(label: React.ReactElement, reason: React.ReactNode, reasonId
     );
 }
 
-const StartCallMenuButton = createMenuIconButtonTrigger({size: 'small', className: 'StartCallMenu__button'});
+const IconButtonTrigger = createMenuIconButtonTrigger({size: 'small', className: 'StartCallMenu__button'});
+
+// IconButton disables itself while loading, which would drop focus to the page. This trigger draws the spinner itself
+// and marks the button aria-disabled instead, so focus stays on it while the call connects.
+function StartCallMenuButton({loading, onClick, children, ...props}: MenuButtonComponentProps) {
+    return (
+        <IconButtonTrigger
+            {...props}
+            aria-disabled={loading || undefined}
+            onClick={loading ? undefined : onClick}
+        >
+            {loading ? <Spinner size='16'/> : children}
+        </IconButtonTrigger>
+    );
+}
 
 export default StartCallMenu;

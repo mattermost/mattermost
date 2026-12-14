@@ -75,6 +75,8 @@ const CallMenuButton = ({
     // Whether the last Copy call link worked, while its toast shows.
     const [callLinkCopied, setCallLinkCopied] = useState<boolean>();
     const callLinkToastTimer = useRef<number | undefined>(undefined);
+
+    const [toastAnchor, setToastAnchor] = useState<HTMLSpanElement | null>(null);
     useEffect(() => () => window.clearTimeout(callLinkToastTimer.current), []);
 
     function handleStartCall(button: CallButtonAction) {
@@ -127,7 +129,10 @@ const CallMenuButton = ({
     }
 
     return (
-        <span className='CallMenuButton'>
+        <span
+            ref={setToastAnchor}
+            className='CallMenuButton'
+        >
             <StartCallMenu
                 menuId={menuId}
                 buttonId={buttonId}
@@ -149,6 +154,7 @@ const CallMenuButton = ({
             />
             {callLinkCopied !== undefined && (
                 <CallLinkToast
+                    anchor={toastAnchor}
                     copied={callLinkCopied}
                     onDismiss={dismissCallLinkToast}
                 />
