@@ -77,13 +77,16 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		})
 
 		mockACS.On("SavePolicy", mock.Anything, mock.AnythingOfType("*model.AccessControlPolicy")).
-			Run(func(args mock.Arguments) {
-				rctx := args.Get(0).(request.CTX)
-				p := args.Get(1).(*model.AccessControlPolicy)
-				_, err := th.App.Srv().Store().AccessControlPolicy().Save(rctx, p)
-				require.NoError(t, err)
+			Return(func(rctx request.CTX, p *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+				saved, err := th.App.Srv().Store().AccessControlPolicy().Save(rctx, p)
+				if err != nil {
+					if appErr, ok := errors.AsType[*model.AppError](err); ok {
+						return nil, appErr
+					}
+					return nil, model.NewAppError("SavePolicy", "app.pap.save_policy.app_error", nil, err.Error(), http.StatusInternalServerError)
+				}
+				return saved, nil
 			}).
-			Return(func(_ request.CTX, p *model.AccessControlPolicy) *model.AccessControlPolicy { return p }, nil).
 			Maybe()
 
 		mockACS.On("GetPolicy", mock.Anything, mock.AnythingOfType("string")).

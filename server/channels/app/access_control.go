@@ -149,19 +149,11 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	}
 
 	policy.Version = model.AccessControlPolicyVersionV0_3
-	if policy.Type != model.AccessControlPolicyTypeSystemSetting {
-		for i, rule := range policy.Rules {
-			for j, action := range rule.Actions {
-				if action == "*" {
-					policy.Rules[i].Actions[j] = model.AccessControlPolicyActionMembership
-				}
+	for i, rule := range policy.Rules {
+		for j, action := range rule.Actions {
+			if action == "*" {
+				policy.Rules[i].Actions[j] = model.AccessControlPolicyActionMembership
 			}
-		}
-	}
-
-	if policy.Type == model.AccessControlPolicyTypeSystemSetting {
-		if appErr := policy.IsValid(); appErr != nil {
-			return nil, appErr
 		}
 	}
 
@@ -178,10 +170,6 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	}
 
 	if policy.Type == model.AccessControlPolicyTypeSystemSetting {
-		if appErr = policy.IsValid(); appErr != nil {
-			return nil, appErr
-		}
-
 		requestedSet := make(map[string]struct{}, len(policy.Rules))
 		for _, rule := range policy.Rules {
 			for _, action := range rule.Actions {
@@ -189,40 +177,42 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 			}
 		}
 
-		search := model.AccessControlPolicySearch{
-			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Actions: slices.Collect(maps.Keys(requestedSet)),
-			Limit:   100,
-		}
-		for {
-			existingPolicies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, search)
-			if err != nil {
-				return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		if len(requestedSet) > 0 {
+			search := model.AccessControlPolicySearch{
+				Type:    model.AccessControlPolicyTypeSystemSetting,
+				Actions: slices.Collect(maps.Keys(requestedSet)),
+				Limit:   100,
 			}
-			if len(existingPolicies) == 0 {
-				break
-			}
-
-			for _, existing := range existingPolicies {
-				if existing.ID == policy.ID {
-					continue
+			for {
+				existingPolicies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, search)
+				if err != nil {
+					return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 				}
-				for _, r := range existing.Rules {
-					for _, action := range r.Actions {
-						if _, conflict := requestedSet[action]; conflict {
-							return nil, model.NewAppError(
-								"CreateOrUpdateAccessControlPolicy",
-								"app.pap.save_policy.system_setting_key_exists.app_error",
-								map[string]any{"Key": action, "PolicyName": existing.Name},
-								"",
-								http.StatusBadRequest,
-							)
+				if len(existingPolicies) == 0 {
+					break
+				}
+
+				for _, existing := range existingPolicies {
+					if existing.ID == policy.ID {
+						continue
+					}
+					for _, r := range existing.Rules {
+						for _, action := range r.Actions {
+							if _, conflict := requestedSet[action]; conflict {
+								return nil, model.NewAppError(
+									"CreateOrUpdateAccessControlPolicy",
+									"app.pap.save_policy.system_setting_key_exists.app_error",
+									map[string]any{"Key": action, "PolicyName": existing.Name},
+									"",
+									http.StatusBadRequest,
+								)
+							}
 						}
 					}
 				}
-			}
 
-			search.Cursor = model.AccessControlPolicyCursor{ID: existingPolicies[len(existingPolicies)-1].ID}
+				search.Cursor = model.AccessControlPolicyCursor{ID: existingPolicies[len(existingPolicies)-1].ID}
+			}
 		}
 	}
 
