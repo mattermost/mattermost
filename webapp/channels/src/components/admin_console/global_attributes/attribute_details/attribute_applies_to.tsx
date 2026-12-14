@@ -15,14 +15,16 @@ import * as Menu from 'components/menu';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import AttributeAppliesToChannelItem from './attribute_applies_to_channel_item';
-import {ALL_RESOURCE_TYPES, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';
-import type {AttributeAppliesToItemProps, ResourceObjectType, UserManagedValue} from './attribute_applies_to_constants';
+import {ALL_RESOURCE_TYPES, APPLIES_TO_ORDER, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';
+import type {AttributeAppliesToItemProps, AttributeAppliesToSystemItemProps, ResourceObjectType, UserManagedValue} from './attribute_applies_to_constants';
 import AttributeAppliesToPostItem from './attribute_applies_to_post_item';
+import AttributeAppliesToSystemItem from './attribute_applies_to_system_item';
 import AttributeAppliesToUserItem from './attribute_applies_to_user_item';
 import type {ExternalSource} from './external_source';
 import ResourceTypeIcon from './resource_type_icon';
 
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
+import type {ValueRules} from '../applies_to/value_rules';
 
 import './attribute_applies_to.scss';
 
@@ -72,8 +74,13 @@ type Props = {
     channelResource: ChannelResourceConfig;
     onChannelResourceChange: (next: ChannelResourceConfig) => void;
 
-    // Whether the attribute is rank-typed, which gates the directional change
-    // policies on the Channels row.
+    // Posts only: the bounds and mutability its row edits, held by the page
+    // because the linked post field is saved with them.
+    postRules: ValueRules;
+    onPostRulesChange: (next: ValueRules) => void;
+
+    // Whether the attribute is rank-typed, which gates the rank-only choices
+    // (Limit, raise-only, lower-only) on the Channels and Posts rows.
     ordered?: boolean;
 
     // Resources this server may offer. Channels is dropped below Enterprise
@@ -85,16 +92,23 @@ type Props = {
     // the Required toggle's missing-values banner (MM-70717).
     channelFieldId?: string;
     attributeDisplayName?: string;
+
+    // System only: what its row edits. Required whenever allowedTypes offers System.
+    system?: Pick<AttributeAppliesToSystemItemProps, 'field' | 'value' | 'onValueChange' | 'licensed' | 'valueDeferred'>;
+
+    // Channels only: the name of the System row's value, and whether a stored
+    // limit makes its removal worth a warning. See ValueRulesFields.
+    serverLevelName?: string;
+    warnWithoutLimit?: boolean;
 };
 
 // Every entry here must implement AttributeAppliesToItemProps exactly --
-// TypeScript rejects the map itself if either row component's props drift
-// from that shared signature, rather than only failing wherever they happen
-// to get used. Channels is absent: it is the one row with settings of its
-// own, so it takes props the other two have no use for.
-const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'channel'>, ComponentType<AttributeAppliesToItemProps>> = {
+// TypeScript rejects the map itself if a row component's props drift from
+// that shared signature, rather than only failing wherever they happen to get
+// used. Channels and Posts are absent: each has settings of its own, so they
+// take props Users has no use for.
+const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'system' | 'channel' | 'post'>, ComponentType<AttributeAppliesToItemProps>> = {
     user: AttributeAppliesToUserItem,
-    post: AttributeAppliesToPostItem,
 };
 
 // Owns only the AdminPanel chrome (header, "Add resource" triggers, empty state)
@@ -121,15 +135,20 @@ function AttributeAppliesTo({
     userWhoCanSetLockedTooltip,
     channelResource,
     onChannelResourceChange,
+    postRules,
+    onPostRulesChange,
     ordered,
     allowedTypes = ALL_RESOURCE_TYPES,
     channelFieldId,
     attributeDisplayName,
+    system,
+    serverLevelName,
+    warnWithoutLimit,
 }: Props): JSX.Element {
     const {formatMessage} = useIntl();
 
     const availableTypes = useMemo(
-        () => ALL_RESOURCE_TYPES.filter((type) => allowedTypes.includes(type) && !appliesTo.includes(type)),
+        () => APPLIES_TO_ORDER.filter((type) => allowedTypes.includes(type) && !appliesTo.includes(type)),
         [appliesTo, allowedTypes],
     );
 
@@ -220,8 +239,42 @@ function AttributeAppliesTo({
                                             onRemove={() => onRemove(type)}
                                             channelFieldId={channelFieldId}
                                             attributeDisplayName={attributeDisplayName}
+                                            serverField={appliesTo.includes('system')}
+                                            serverLevelName={serverLevelName}
+                                            warnWithoutLimit={warnWithoutLimit}
                                         />
                                     );
+                                }
+
+                                if (type === 'post') {
+                                    return (
+                                        <AttributeAppliesToPostItem
+                                            key={type}
+                                            rules={postRules}
+                                            onRulesChange={onPostRulesChange}
+                                            ordered={ordered}
+                                            appliesToChannels={appliesTo.includes('channel')}
+                                            channelsLimited={channelResource.rules.limit === 'at_or_below_parent'}
+                                            attributeDisplayName={attributeDisplayName}
+                                            disabled={disabled}
+                                            lockedTooltip={lockedTooltip}
+                                            removeLockedTooltip={removeLockedTooltips?.[type]}
+                                            onRemove={() => onRemove(type)}
+                                        />
+                                    );
+                                }
+
+                                if (type === 'system') {
+                                    return system ? (
+                                        <AttributeAppliesToSystemItem
+                                            key={type}
+                                            {...system}
+                                            disabled={disabled}
+                                            lockedTooltip={lockedTooltip}
+                                            removeLockedTooltip={removeLockedTooltips?.[type]}
+                                            onRemove={() => onRemove(type)}
+                                        />
+                                    ) : null;
                                 }
 
                                 const Item = RESOURCE_TYPE_ITEM_COMPONENTS[type];

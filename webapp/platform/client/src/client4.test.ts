@@ -277,6 +277,17 @@ describe('Client4', () => {
             const result = await client.deletePropertyField('grp', 'user', 'f1');
             expect(result).toEqual({status: 'OK'});
         });
+
+        test('getSystemPropertyValues should ask for a page of 200, not the default 60', async () => {
+            const values = [{field_id: 'f1', value: 'v1'}];
+            nock(client.getBaseRoute()).
+                get('/properties/groups/access_control/system/values').
+                query({per_page: '200'}).
+                reply(200, values);
+
+            const result = await client.getSystemPropertyValues('access_control');
+            expect(result).toEqual(values);
+        });
     });
 
     describe('access control field autocomplete', () => {

@@ -3206,3 +3206,96 @@ func TestOAuthStoreErrorClassification(t *testing.T) {
 		requireMapped(t, got, "app.oauth.save_app.save.app_error", http.StatusInternalServerError, cause)
 	})
 }
+
+func decodeSignupState(t *testing.T, authURL string) map[string]string {
+	t.Helper()
+	u, err := url.Parse(authURL)
+	require.NoError(t, err)
+	raw, err := base64.StdEncoding.DecodeString(u.Query().Get("state"))
+	require.NoError(t, err)
+	props := map[string]string{}
+	require.NoError(t, json.Unmarshal(raw, &props))
+	return props
+}
+
+func TestGetOAuthSignupEndpoint(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.GitLabSettings.Enable = true
+	})
+
+	call := func(service, desktop, inviteToken, inviteId string) (string, *model.AppError, *httptest.ResponseRecorder) {
+		req, err := http.NewRequest(http.MethodGet, "https://mattermost.example.com", nil)
+		require.NoError(t, err)
+		// GetProtocol reads this header and r.TLS, not the URL scheme.
+		req.Header.Set(model.HeaderForwardedProto, "https")
+		rec := httptest.NewRecorder()
+		authURL, appErr := th.App.GetOAuthSignupEndpoint(th.Context, rec, req, service, desktop, inviteToken, inviteId)
+		return authURL, appErr, rec
+	}
+
+	t.Run("plain signup sets action only", func(t *testing.T) {
+		authURL, appErr, rec := call(model.ServiceGitlab, "", "", "")
+		require.Nil(t, appErr)
+		props := decodeSignupState(t, authURL)
+		assert.Equal(t, model.OAuthActionSignup, props["action"])
+		assert.NotContains(t, props, "invite_token")
+		assert.NotContains(t, props, "invite_id")
+		assert.NotContains(t, props, "desktop_token")
+
+		var oauthCookie *http.Cookie
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == CookieOAuth {
+				oauthCookie = c
+			}
+		}
+		require.NotNil(t, oauthCookie)
+		require.NotEmpty(t, oauthCookie.Value)
+		assert.True(t, oauthCookie.Secure, "an https request must get a Secure cookie")
+		assert.True(t, oauthCookie.HttpOnly)
+
+		// The state token is bound to the MMOAUTH cookie through its Extra field.
+		require.NotEmpty(t, props["token"])
+		stateToken, tokenErr := th.App.GetOAuthStateToken(props["token"])
+		require.Nil(t, tokenErr)
+		_, _, tokenCookie, parseErr := parseOAuthStateTokenExtra(stateToken.Extra)
+		require.NoError(t, parseErr)
+		assert.Equal(t, oauthCookie.Value, tokenCookie)
+
+		u, err := url.Parse(authURL)
+		require.NoError(t, err)
+		assert.Empty(t, u.Query().Get("login_hint"))
+	})
+
+	t.Run("invite token takes precedence over invite id", func(t *testing.T) {
+		authURL, appErr, _ := call(model.ServiceGitlab, "", "tok123", "inv456")
+		require.Nil(t, appErr)
+		props := decodeSignupState(t, authURL)
+		assert.Equal(t, "tok123", props["invite_token"])
+		assert.NotContains(t, props, "invite_id")
+	})
+
+	t.Run("invite id used when no token", func(t *testing.T) {
+		authURL, appErr, _ := call(model.ServiceGitlab, "", "", "inv456")
+		require.Nil(t, appErr)
+		props := decodeSignupState(t, authURL)
+		assert.Equal(t, "inv456", props["invite_id"])
+		assert.NotContains(t, props, "invite_token")
+	})
+
+	t.Run("desktop token included", func(t *testing.T) {
+		authURL, appErr, _ := call(model.ServiceGitlab, "desk789", "", "")
+		require.Nil(t, appErr)
+		props := decodeSignupState(t, authURL)
+		assert.Equal(t, "desk789", props["desktop_token"])
+		assert.Equal(t, model.OAuthActionSignup, props["action"])
+	})
+
+	t.Run("unknown service returns error and empty url", func(t *testing.T) {
+		authURL, appErr, _ := call("nonexistent-service", "", "", "")
+		require.NotNil(t, appErr)
+		assert.Empty(t, authURL)
+		assert.Equal(t, "api.user.authorize_oauth_user.unsupported.app_error", appErr.Id)
+	})
+}

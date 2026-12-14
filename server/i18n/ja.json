@@ -7406,10 +7406,6 @@
     "translation": "すべての安全な接続の状態を表示"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "Site URLが設定されていません。システムコンソール > 環境 > Webサーバー から設定してください。"
-  },
-  {
     "id": "api.command_remote.service_not_enabled",
     "translation": "安全な接続機能が有効化されていません。"
   },
