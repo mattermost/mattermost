@@ -15,6 +15,7 @@ import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/g
 import {resourceTypeLabels, type AttributeAppliesToChannelItemProps} from './attribute_applies_to_constants';
 import ResourceTypeIcon from './resource_type_icon';
 
+import {useOpenOnNotice} from '../applies_to/channels/channels_above_level';
 import ChannelsResourceSettings from '../applies_to/channels/channels_resource_settings';
 import {summarizeChannelResource} from '../applies_to/channels/summary';
 
@@ -28,10 +29,12 @@ const BODY_ID = 'attribute-applies-to-channel-panel';
 // own it, and its open-row tracking is by array index, which misattributes
 // state when a row is removed from the middle of the list). Remove is only
 // reachable once expanded -- there is no collapsed-row remove affordance.
-function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disabled = false, lockedTooltip, removeLockedTooltip, onRemove, channelFieldId, attributeDisplayName, serverField, serverLevelName, warnWithoutLimit}: AttributeAppliesToChannelItemProps): JSX.Element {
+function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disabled = false, lockedTooltip, removeLockedTooltip, onRemove, channelFieldId, attributeDisplayName, serverField, serverLevelName, warnWithoutLimit, limitBreaches}: AttributeAppliesToChannelItemProps): JSX.Element {
     const intl = useIntl();
     const {formatMessage} = intl;
     const [isOpen, setIsOpen] = useState(false);
+
+    useOpenOnNotice(limitBreaches, () => setIsOpen(true));
 
     const label = formatMessage(resourceTypeLabels.channel);
 
@@ -133,6 +136,7 @@ function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disable
                         serverField={serverField}
                         serverLevelName={serverLevelName}
                         warnWithoutLimit={warnWithoutLimit}
+                        limitBreaches={limitBreaches}
                     />
                 </div>
             )}
