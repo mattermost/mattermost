@@ -3347,9 +3347,17 @@ func (a *App) UpdateThreadFollowForUser(userID, teamID, threadID string, state b
 	if err != nil {
 		return model.NewAppError("UpdateThreadFollowForUser", "app.user.update_thread_follow_for_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	if err := a.publishThreadFollowChanged(userID, teamID, threadID, state); err != nil {
+		return model.NewAppError("UpdateThreadFollowForUser", "app.user.update_thread_follow_for_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return nil
+}
+
+// publishThreadFollowChanged tells the user's clients that they started or stopped following a thread.
+func (a *App) publishThreadFollowChanged(userID, teamID, threadID string, state bool) error {
 	thread, err := a.Srv().Store().Thread().Get(threadID)
 	if err != nil {
-		return model.NewAppError("UpdateThreadFollowForUser", "app.user.update_thread_follow_for_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return err
 	}
 	replyCount := int64(0)
 	if thread != nil {

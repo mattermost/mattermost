@@ -30,7 +30,52 @@ func TestThreadStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore)
 	t.Run("DeleteMembershipsForChannel", func(t *testing.T) { testDeleteMembershipsForChannel(t, rctx, ss) })
 	t.Run("SaveMultipleMemberships", func(t *testing.T) { testSaveMultipleMemberships(t, ss) })
 	t.Run("MaintainMultipleFromImport", func(t *testing.T) { testMaintainMultipleFromImport(t, rctx, ss) })
+	t.Run("MaintainMembershipCreateOnly", func(t *testing.T) { testMaintainMembershipCreateOnly(t, ss) })
 	t.Run("UpdateTeamIdForChannelThreads", func(t *testing.T) { testUpdateTeamIdForChannelThreads(t, rctx, ss) })
+}
+
+func testMaintainMembershipCreateOnly(t *testing.T, ss store.Store) {
+	opts := store.ThreadMembershipOpts{
+		Following:             true,
+		UpdateFollowing:       true,
+		UpdateViewedTimestamp: true,
+		CreateOnly:            true,
+	}
+
+	t.Run("creates a membership when there is none", func(t *testing.T) {
+		userID, postID := model.NewId(), model.NewId()
+
+		membership, err := ss.Thread().MaintainMembership(userID, postID, opts)
+		require.NoError(t, err)
+		require.True(t, membership.Following)
+		require.NotZero(t, membership.LastViewed)
+
+		saved, err := ss.Thread().GetMembershipForUser(userID, postID)
+		require.NoError(t, err)
+		require.True(t, saved.Following)
+	})
+
+	t.Run("leaves an existing membership unchanged", func(t *testing.T) {
+		userID, postID := model.NewId(), model.NewId()
+		saved, err := ss.Thread().SaveMultipleMemberships([]*model.ThreadMembership{{
+			PostId:         postID,
+			UserId:         userID,
+			Following:      false,
+			LastViewed:     10,
+			LastUpdated:    20,
+			UnreadMentions: 3,
+		}})
+		require.NoError(t, err)
+		existing := saved[0]
+
+		membership, err := ss.Thread().MaintainMembership(userID, postID, opts)
+		require.NoError(t, err)
+		require.Equal(t, existing, membership)
+
+		stored, err := ss.Thread().GetMembershipForUser(userID, postID)
+		require.NoError(t, err)
+		require.Equal(t, existing, stored)
+	})
 }
 
 func testThreadStorePopulation(t *testing.T, rctx request.CTX, ss store.Store) {

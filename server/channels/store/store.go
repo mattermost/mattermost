@@ -1657,6 +1657,9 @@ type ThreadMembershipOpts struct {
 	// UpdateParticipants indicates whether or not the thread's participants list
 	// should be updated.
 	UpdateParticipants bool
+	// CreateOnly makes MaintainMembership return an existing membership unchanged,
+	// so the other options apply only when it creates the membership.
+	CreateOnly bool
 	// ImportData contains the data only when the membership is imported.
 	// and triggers a different workflow.
 	ImportData *ThreadMembershipImportData

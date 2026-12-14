@@ -146,6 +146,8 @@ func (a *App) followThreadOnReaction(rctx request.CTX, userID string, post *mode
 		threadID = post.Id
 	}
 
+	// Most reactions are in threads the user already has a membership in: this read from the
+	// replica skips the write for them.
 	if _, err := a.Srv().Store().Thread().GetMembershipForUser(userID, threadID); err == nil {
 		return
 	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
@@ -153,8 +155,24 @@ func (a *App) followThreadOnReaction(rctx request.CTX, userID string, post *mode
 		return
 	}
 
-	if appErr := a.UpdateThreadFollowForUser(userID, channel.TeamId, threadID, true); appErr != nil {
-		rctx.Logger().Warn("Failed to follow the thread on reaction", mlog.String("thread_id", threadID), mlog.Err(appErr))
+	// The replica can lag behind an unfollow, so CreateOnly checks again on the master, in the
+	// same transaction as the insert, and leaves a membership that exists there unchanged.
+	membership, err := a.Srv().Store().Thread().MaintainMembership(userID, threadID, store.ThreadMembershipOpts{
+		Following:             true,
+		UpdateFollowing:       true,
+		UpdateViewedTimestamp: true,
+		CreateOnly:            true,
+	})
+	if err != nil {
+		rctx.Logger().Warn("Failed to follow the thread on reaction", mlog.String("thread_id", threadID), mlog.Err(err))
+		return
+	}
+	if !membership.Following {
+		return
+	}
+
+	if err := a.publishThreadFollowChanged(userID, channel.TeamId, threadID, true); err != nil {
+		rctx.Logger().Warn("Failed to publish the thread follow on reaction", mlog.String("thread_id", threadID), mlog.Err(err))
 	}
 }
 
