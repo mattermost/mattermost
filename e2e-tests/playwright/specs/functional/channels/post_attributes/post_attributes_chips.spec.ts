@@ -31,10 +31,17 @@ const TEXT_CHIP = 'text-property';
 const USER_CHIP = 'user-property';
 const MULTIUSER_CHIP = 'multiuser-property';
 
-// Colour tokens an option can carry. Option chips ignore them: global attributes have no
-// colours yet, so every option draws in the same neutral whatever it stores.
+// Colour tokens an option can carry. A chip showing one option with a colour the webapp
+// understands (a boards palette name or a six-digit hex) is drawn in it; any other stays neutral.
 const RED_TOKEN = 'red';
 const BLUE_TOKEN = 'blue';
+
+// The boards palette red (`COLOR_DESCRIPTOR` in board_property_colors.ts) as
+// getComputedStyle reports it: #f3a4a0.
+const BOARDS_RED = 'rgb(243, 164, 160)';
+
+// The pastel is light enough that the chip's text colour is black.
+const BLACK = 'rgb(0, 0, 0)';
 
 // What a chip that lost its background computes to. The neutral is translucent, so
 // matching `rgba(` alone would accept it.
@@ -552,77 +559,92 @@ test('renders one chip for a multiselect with its entries joined', {tag: '@post_
 });
 
 /**
- * @objective Verify option chips are neutral: an option that carries a palette colour, no
- * colour, or a token nothing recognises all draw the same, with no inline colour.
+ * @objective Verify an option chip is drawn in its colour, and stays neutral when its option has
+ * no colour or one the webapp does not know.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
-test('draws option chips in a neutral, whatever colour the option carries', {tag: '@post_attributes'}, async ({pw}) => {
-    await skipIfNoPostAttributesLicense();
-    await pw.ensureFeatureFlag('PostAttributes', true);
+test(
+    'draws an option chip in its colour, and in the neutral when it has none or an unknown one',
+    {tag: '@post_attributes'},
+    async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
+        await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision one select carrying a palette colour, no colour, and a token nothing
-    // recognises. The server stores options as opaque maps, so the colours round-trip
-    // exactly as written and the only thing keeping them off screen is the chip.
-    const {adminClient, user, userClient, team} = await pw.initSetup();
-    const suffix = pw.random.id();
-    const created: PropertyField[] = [];
+        // # Provision one select carrying a palette colour, a hex colour, no colour, and a token
+        // nothing recognises. The server stores options as opaque maps, so the colours round-trip
+        // exactly as written.
+        const {adminClient, user, userClient, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
 
-    try {
-        await purgeFields(adminClient);
+        try {
+            await purgeFields(adminClient);
 
-        const classification = await createField(adminClient, fieldName('classification', suffix), {
-            options: [{name: 'SECRET', color: RED_TOKEN}, 'PLAIN', {name: 'ODD', color: 'chartreuse'}],
-        });
-        created.push(classification);
+            const classification = await createField(adminClient, fieldName('classification', suffix), {
+                options: [
+                    {name: 'SECRET', color: RED_TOKEN},
+                    'PLAIN',
+                    {name: 'ODD', color: 'chartreuse'},
+                    {name: 'HEX', color: '#C8102E'},
+                ],
+            });
+            created.push(classification);
 
-        // # One post per option, so each draws a single chip
-        const channel = await adminClient.getChannelByName(team.id, 'town-square');
-        const chipFor: Record<string, string> = {};
+            // # One post per option, so each draws a single chip
+            const channel = await adminClient.getChannelByName(team.id, 'town-square');
+            const chipFor: Record<string, string> = {};
 
-        for (const name of ['SECRET', 'PLAIN', 'ODD']) {
-            const post = await userClient.createTestPost({channel_id: channel.id, message: `option ${name}`});
-            await setPostValues(adminClient, post.id, [
-                {field_id: classification.id, value: optionId(classification, name)},
-            ]);
-            chipFor[name] = post.id;
+            for (const name of ['SECRET', 'PLAIN', 'ODD', 'HEX']) {
+                const post = await userClient.createTestPost({channel_id: channel.id, message: `option ${name}`});
+                await setPostValues(adminClient, post.id, [
+                    {field_id: classification.id, value: optionId(classification, name)},
+                ]);
+                chipFor[name] = post.id;
+            }
+
+            const {channelsPage} = await pw.testBrowser.login(user);
+            await channelsPage.goto(team.name, channel.name);
+            await channelsPage.toBeVisible();
+
+            const chipOf = async (name: string) => {
+                const onScreen = await channelsPage.centerView.getPostById(chipFor[name]);
+                const chip = onScreen.container.getByTestId(OPTION_CHIP);
+                await expect(chip).toHaveText(name);
+                return chip;
+            };
+
+            // * Verify the chip of an option with no colour draws in a translucent neutral. The alpha
+            // channel is the tell: coloured backgrounds are opaque, the neutral is a theme token at a
+            // low alpha, so this holds whatever theme the account is on.
+            const plainChip = await chipOf('PLAIN');
+            await expect(plainChip).toHaveCSS('background-color', /^rgba\(/);
+            await expect(plainChip).not.toHaveCSS('background-color', TRANSPARENT);
+            await expect(plainChip).not.toHaveAttribute('style', /./);
+
+            const neutralBackground = await plainChip.evaluate((el: Element) => getComputedStyle(el).backgroundColor);
+            const neutralForeground = await plainChip.evaluate((el: Element) => getComputedStyle(el).color);
+
+            // * Verify an option with an unknown colour draws the same neutral, with no inline style
+            const oddChip = await chipOf('ODD');
+            await expect(oddChip).toHaveCSS('background-color', neutralBackground);
+            await expect(oddChip).toHaveCSS('color', neutralForeground);
+            await expect(oddChip).not.toHaveAttribute('style', /./);
+
+            // * Verify a palette colour draws the boards background, with black text
+            const secretChip = await chipOf('SECRET');
+            await expect(secretChip).toHaveCSS('background-color', BOARDS_RED);
+            await expect(secretChip).toHaveCSS('color', BLACK);
+
+            // * Verify a hex colour draws as written, with white text
+            const hexChip = await chipOf('HEX');
+            await expect(hexChip).toHaveCSS('background-color', 'rgb(200, 16, 46)');
+            await expect(hexChip).toHaveCSS('color', 'rgb(255, 255, 255)');
+        } finally {
+            await deleteFields(adminClient, created);
         }
-
-        const {channelsPage} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channel.name);
-        await channelsPage.toBeVisible();
-
-        // * Verify the chip of an option with no colour draws in a translucent neutral.
-        // The alpha channel is the tell: palette backgrounds are opaque, the neutral is a
-        // theme token at a low alpha, so this holds whatever theme the account is on.
-        const plainOnScreen = await channelsPage.centerView.getPostById(chipFor.PLAIN);
-        const plainChip = plainOnScreen.container.getByTestId(OPTION_CHIP);
-
-        await expect(plainChip).toHaveText('PLAIN');
-        await expect(plainChip).toHaveCSS('background-color', /^rgba\(/);
-        await expect(plainChip).not.toHaveCSS('background-color', TRANSPARENT);
-
-        const neutralBackground = await plainChip.evaluate((el: Element) => getComputedStyle(el).backgroundColor);
-        const neutralForeground = await plainChip.evaluate((el: Element) => getComputedStyle(el).color);
-
-        // * Verify the options that carry a colour draw the same neutral, and no inline
-        // style was put on them
-        for (const name of ['SECRET', 'ODD']) {
-            const onScreen = await channelsPage.centerView.getPostById(chipFor[name]);
-            const chip = onScreen.container.getByTestId(OPTION_CHIP);
-
-            await expect(chip).toHaveText(name);
-
-            await expect(chip).toHaveCSS('background-color', neutralBackground);
-
-            await expect(chip).toHaveCSS('color', neutralForeground);
-
-            await expect(chip).not.toHaveAttribute('style', /./);
-        }
-    } finally {
-        await deleteFields(adminClient, created);
-    }
-});
+    },
+);
 
 /**
  * @objective Verify a multiselect with two values is one chip whose text joins them with
