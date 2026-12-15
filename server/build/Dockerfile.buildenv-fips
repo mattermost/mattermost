@@ -1,13 +1,13 @@
 # Go toolchain only. Must stay the first FROM: buildenv-tag.sh reads the Go version from it.
-FROM cgr.dev/mattermost.com/go-openssl-fips:1.27.5-dev@sha256:53ee8a0b7fb24559d25016358639a8e8ec2a57247df167ced232cc9ad8b85d32 AS go
+FROM cgr.dev/mattermost.com/go-openssl-fips:1.27.5-dev@sha256:3e0af1ceb4a84ca9bc27ae24d806716ebdd2daaf731f502926f2810331779f9c AS go
 
 # The production FIPS runtime image. Must match the base image in Dockerfile.fips (checked by buildenv-tag.sh).
-FROM cgr.dev/mattermost.com/glibc-openssl-fips:16@sha256:374f562d48fda8fa3811e44f7df4097de7a298a14073d4982cd87c938f64153a AS production
+FROM cgr.dev/mattermost.com/glibc-openssl-fips:16@sha256:0718ac97b4bec26e964019772743cec8c52c6e14208e14c2e978f395998b19aa AS production
 
 # The -dev variant from the same Chainguard build as the production image, so builds and tests use the
 # OpenSSL, FIPS provider and OpenSSL config that ship. When bumping, pick the 16-dev digest pushed alongside
 # the production digest (chainctl images history glibc-openssl-fips:16-dev --parent=mattermost.com).
-FROM cgr.dev/mattermost.com/glibc-openssl-fips:16-dev@sha256:85e54c41fe1a3b93f5c961a9c751868607dff9a7a31c7be5015462821d1cdcef
+FROM cgr.dev/mattermost.com/glibc-openssl-fips:16-dev@sha256:25eb93944a65f8d532e67cb79e2490c8ba19ebe51ae1a545e4a24559be5ea7b9
 ARG NODE_VERSION=24.11.1
 
 USER 0:0

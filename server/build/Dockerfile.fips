@@ -1,7 +1,7 @@
-FROM cgr.dev/mattermost.com/glibc-openssl-fips:16@sha256:374f562d48fda8fa3811e44f7df4097de7a298a14073d4982cd87c938f64153a AS base
+FROM cgr.dev/mattermost.com/glibc-openssl-fips:16@sha256:0718ac97b4bec26e964019772743cec8c52c6e14208e14c2e978f395998b19aa AS base
 
 # First stage - FIPS dev image with dependencies for building
-FROM cgr.dev/mattermost.com/glibc-openssl-fips:16-dev@sha256:85e54c41fe1a3b93f5c961a9c751868607dff9a7a31c7be5015462821d1cdcef AS builder
+FROM cgr.dev/mattermost.com/glibc-openssl-fips:16-dev@sha256:42eb797b1a025197e6501e1116fb45391b6b8990f6910569594d08fb411c9e47 AS builder
 # Setting bash as our shell, and enabling pipefail option
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
