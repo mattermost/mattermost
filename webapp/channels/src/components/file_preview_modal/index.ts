@@ -26,7 +26,7 @@ type OwnProps = {
     postId?: string;
 };
 
-export function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
+function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const config = getConfig(state);
     const post = ownProps.post || getPost(state, ownProps.postId || '');
 

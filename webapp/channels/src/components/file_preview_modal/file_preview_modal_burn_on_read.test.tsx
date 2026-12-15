@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import type {Post} from '@mattermost/types/posts';
+import type {Post, PostType} from '@mattermost/types/posts';
 
 import {PostTypes as PostActionTypes} from 'mattermost-redux/action_types';
 
@@ -46,7 +46,7 @@ describe('FilePreviewModal with Burn-on-Read posts', () => {
         id: 'post_id',
         channel_id: channel.id,
         user_id: sender.id,
-        type: PostTypes.BURN_ON_READ,
+        type: PostTypes.BURN_ON_READ as PostType,
         file_ids: [fileInfo.id],
         metadata: {expire_at: Date.now() + 60000} as Post['metadata'],
         ...overrides,
@@ -61,7 +61,7 @@ describe('FilePreviewModal with Burn-on-Read posts', () => {
         />,
         {
             entities: {
-                general: {config: {EnablePublicLink: 'false', EnableFileDownloads: 'true'}},
+                general: {config: {EnablePublicLink: 'false'}},
                 users: {
                     currentUserId,
                     profiles: {[sender.id]: sender, [recipient.id]: recipient},

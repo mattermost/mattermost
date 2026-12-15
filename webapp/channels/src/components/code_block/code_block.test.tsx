@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import type {Post} from '@mattermost/types/posts';
+import type {Post, PostType} from '@mattermost/types/posts';
 
 import LocalStorageStore from 'stores/local_storage_store';
 
@@ -425,7 +425,7 @@ it shouldn't highlight, it's just garbage`;
         const borPost = TestHelper.getPostMock({
             id: 'bor_post',
             user_id: 'sender_id',
-            type: PostTypes.BURN_ON_READ,
+            type: PostTypes.BURN_ON_READ as PostType,
             metadata: {expire_at: Date.now() + 60000} as Post['metadata'],
         });
 
