@@ -137,5 +137,21 @@ describe('ChannelAccessRulesConfirmModal', () => {
             expect(await screen.findByText('@bob.jones')).toBeInTheDocument();
             expect(screen.getByRole('textbox', {name: 'Search users'})).toHaveValue('');
         });
+
+        test('keeps the search when the selected tab is clicked', async () => {
+            nock(Client4.getBaseRoute()).
+                post('/users/search', (body) => body.term === 'nobody').
+                reply(200, []);
+
+            await openUserList();
+            search('nobody');
+            await screen.findByText('No users found');
+
+            await userEvent.click(screen.getByRole('button', {name: 'Allowed (2)'}));
+
+            expect(screen.getByText('No users found')).toBeInTheDocument();
+            expect(screen.queryByText('@john.smith')).not.toBeInTheDocument();
+            expect(screen.getByRole('textbox', {name: 'Search users'})).toHaveValue('nobody');
+        });
     });
 });

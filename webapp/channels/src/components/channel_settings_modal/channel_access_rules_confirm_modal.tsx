@@ -105,6 +105,9 @@ function ChannelAccessRulesConfirmModal({
     };
 
     const handleTabChange = (tab: 'allowed' | 'restricted') => {
+        if (tab === activeTab) {
+            return;
+        }
         clearSearch();
         setActiveTab(tab);
     };
