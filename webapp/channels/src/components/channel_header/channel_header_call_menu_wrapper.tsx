@@ -12,7 +12,7 @@ import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/
 
 import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} from 'selectors/calls';
 
-import {CallMenuButton, callUnavailableReasons, getCallMenuProviders, useSidebarClickGuard} from 'components/call_options_menu';
+import {CallMenuButton, callUnavailableReasons, getCallMenuProviders, useSidebarClickGuard} from 'components/call_menu';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';

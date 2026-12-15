@@ -15,7 +15,7 @@ import {
     useCanStartCall,
     useDMCallActions,
     useSidebarClickGuard,
-} from 'components/call_options_menu';
+} from 'components/call_menu';
 
 import {getDirectChannelName} from 'utils/utils';
 
