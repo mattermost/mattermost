@@ -89,6 +89,7 @@ function renderRow(props: Partial<React.ComponentProps<typeof PostAttributesModa
             canEdit={props.canEdit ?? true}
             writing={props.writing ?? false}
             onChange={onChange}
+            autoOpen={props.autoOpen}
         />,
         baseState,
     );
@@ -142,18 +143,73 @@ describe('PostAttributesModalRow', () => {
         expect(screen.queryByTestId('post-attribute-clear-classification')).not.toBeInTheDocument();
     });
 
-    test('an unset row keeps its empty trigger after its menu is opened and closed without a pick', async () => {
+    test('an unset row shows a placeholder, and keeps it after its menu is opened and closed without a pick', async () => {
         const onChange = renderRow({value: undefined});
 
         const trigger = screen.getByTestId('post-attribute-trigger-classification');
+        expect(trigger).toHaveTextContent(/^Select a value$/);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
         await userEvent.click(trigger);
         expect(screen.getByRole('menu')).toBeInTheDocument();
 
         await userEvent.keyboard('{Escape}');
 
         await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent('');
+        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent(/^Select a value$/);
         expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test('a set row shows its value instead of the placeholder', () => {
+        renderRow();
+
+        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent(/^SECRET$/);
+    });
+
+    test('an option row with autoOpen opens its menu on mount, and picking writes the option', async () => {
+        const onChange = jest.fn();
+        renderRow({value: undefined, autoOpen: true, onChange});
+
+        expect(screen.getByRole('menu', {name: 'Classification'})).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('menuitemradio', {name: 'UNCLASSIFIED'}));
+
+        expect(onChange).toHaveBeenCalledWith('field_1', 'opt_unclassified');
+    });
+
+    test('a text row with autoOpen focuses its input on mount', () => {
+        renderRow({field: makeField({type: 'text', attrs: {display_name: 'Note'}}), value: undefined, autoOpen: true});
+
+        expect(screen.getByRole('textbox', {name: 'Note'})).toHaveFocus();
+    });
+
+    test('a text row with autoOpen does not take focus back when its input remounts after the user leaves it', async () => {
+        const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
+        const renderNote = (value?: PropertyValue<unknown>) => (
+            <>
+                <PostAttributesModalRow
+                    field={field}
+                    value={value}
+                    canEdit={true}
+                    writing={false}
+                    onChange={jest.fn()}
+                    autoOpen={true}
+                />
+                <button data-testid='elsewhere'/>
+            </>
+        );
+        const {rerender} = renderWithContext(renderNote(undefined), baseState);
+
+        expect(screen.getByRole('textbox', {name: 'Note'})).toHaveFocus();
+
+        // # Leave the input, then let the saved value arrive, which remounts it
+        await userEvent.click(screen.getByTestId('elsewhere'));
+        rerender(renderNote(makeValue({value: 'hello'})));
+
+        // * Focus stays where the user put it
+        expect(screen.getByRole('textbox', {name: 'Note'})).toHaveValue('hello');
+        expect(screen.getByRole('textbox', {name: 'Note'})).not.toHaveFocus();
+        expect(screen.getByTestId('elsewhere')).toHaveFocus();
     });
 
     test("the modal's option menu keeps opening downward", async () => {
