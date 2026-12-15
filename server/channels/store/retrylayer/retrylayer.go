@@ -19889,6 +19889,27 @@ func (s *RetryLayerUserStore) RefreshPostStatsForUsers() error {
 
 }
 
+func (s *RetryLayerUserStore) RenameLocale(from string, to string, limit int) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.UserStore.RenameLocale(from, to, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerUserStore) ResetAuthDataToEmailForUsers(service string, userIDs []string, includeDeleted bool, dryRun bool) (int, error) {
 
 	tries := 0

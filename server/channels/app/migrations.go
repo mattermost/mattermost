@@ -1394,6 +1394,26 @@ func (s *Server) doDeleteDmsPreferencesMigration(rctx request.CTX) error {
 	return nil
 }
 
+func (s *Server) doRenamePtLocaleMigration(rctx request.CTX) error {
+	if _, err := s.Store().System().GetByName(model.MigrationKeyRenamePtLocale); err == nil {
+		return nil
+	}
+
+	jobs, err := s.Store().Job().GetAllByTypeAndStatus(rctx, model.JobTypeRenamePtLocaleMigration, model.JobStatusPending)
+	if err != nil {
+		return fmt.Errorf("failed to get jobs by type and status: %w", err)
+	}
+	if len(jobs) > 0 {
+		return nil
+	}
+
+	if _, appErr := s.Jobs.CreateJobOnce(rctx, model.JobTypeRenamePtLocaleMigration, nil); appErr != nil {
+		return fmt.Errorf("failed to start job for renaming the pt locale: %w", appErr)
+	}
+
+	return nil
+}
+
 func (s *Server) doAccessControlPolicyV0_3Migration(rctx request.CTX) error {
 	if _, err := s.Store().System().GetByName(model.MigrationKeyAccessControlPolicyV0_3); err == nil {
 		return nil
@@ -1524,6 +1544,7 @@ func (s *Server) doAppMigrations() {
 		{"Delete Empty Drafts Migration", s.doDeleteEmptyDraftsMigration},
 		{"Delete Orphan Drafts Migration", s.doDeleteOrphanDraftsMigration},
 		{"Delete Invalid Dms Preferences Migration", s.doDeleteDmsPreferencesMigration},
+		{"Rename pt Locale Migration", s.doRenamePtLocaleMigration},
 		{"Access Control Policy V0.3 Migration", s.doAccessControlPolicyV0_3Migration},
 		{"CPA DisplayName Backfill", s.doSetupCPADisplayNameBackfill},
 		{"CPA To Global Attributes Migration", s.doSetupCPAToGlobalAttributesMigration},

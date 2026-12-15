@@ -409,6 +409,29 @@ func (us SqlUserStore) UpdateUpdateAt(userId string) (int64, error) {
 	return curTime, nil
 }
 
+func (us SqlUserStore) RenameLocale(from, to string, limit int) (int64, error) {
+	batch := sq.Select("Id").
+		From("Users").
+		Where(sq.Eq{"Locale": from}).
+		Limit(uint64(limit))
+	query, args, err := us.getQueryBuilder().
+		Update("Users").
+		Set("Locale", to).
+		Set("UpdateAt", model.GetMillis()).
+		Where(sq.Expr("Id IN (?)", batch)).
+		ToSql()
+	if err != nil {
+		return 0, errors.Wrap(err, "rename_locale_tosql")
+	}
+
+	result, err := us.GetMaster().Exec(query, args...)
+	if err != nil {
+		return 0, errors.Wrapf(err, "failed to rename locale %q to %q", from, to)
+	}
+
+	return result.RowsAffected()
+}
+
 func (us SqlUserStore) UpdatePassword(userId, hashedPassword string) error {
 	updateAt := model.GetMillis()
 

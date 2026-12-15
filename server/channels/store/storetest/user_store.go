@@ -105,6 +105,7 @@ func TestUserStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("DemoteUserToGuest", func(t *testing.T) { testUserStoreDemoteUserToGuest(t, rctx, ss) })
 	t.Run("DeactivateGuests", func(t *testing.T) { testDeactivateGuests(t, rctx, ss) })
 	t.Run("ResetLastPictureUpdate", func(t *testing.T) { testUserStoreResetLastPictureUpdate(t, rctx, ss) })
+	t.Run("RenameLocale", func(t *testing.T) { testUserStoreRenameLocale(t, rctx, ss) })
 	t.Run("GetKnownUsers", func(t *testing.T) { testGetKnownUsers(t, rctx, ss) })
 	t.Run("GetUsersWithInvalidEmails", func(t *testing.T) { testGetUsersWithInvalidEmails(t, rctx, ss) })
 	t.Run("UpdateLastLogin", func(t *testing.T) { testUpdateLastLogin(t, rctx, ss) })
@@ -6527,6 +6528,40 @@ func testUserStoreResetLastPictureUpdate(t *testing.T, rctx request.CTX, ss stor
 
 	assert.Greater(t, user2.UpdateAt, user.UpdateAt)
 	assert.Less(t, user2.LastPictureUpdate, -startTime)
+}
+
+func testUserStoreRenameLocale(t *testing.T, rctx request.CTX, ss store.Store) {
+	save := func(locale string) *model.User {
+		user, err := ss.User().Save(rctx, &model.User{Email: MakeEmail(), Username: "u" + model.NewId(), Locale: locale})
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, ss.User().PermanentDelete(rctx, user.Id)) })
+		return user
+	}
+	legacy := []*model.User{save("pt"), save("pt"), save("pt")}
+	brazilian := save("pt-BR")
+
+	moved, err := ss.User().RenameLocale("pt", "pt-PT", 2)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), moved)
+
+	moved, err = ss.User().RenameLocale("pt", "pt-PT", 2)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), moved)
+
+	moved, err = ss.User().RenameLocale("pt", "pt-PT", 2)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), moved)
+
+	ss.User().ClearCaches()
+	for _, user := range legacy {
+		got, err := ss.User().Get(rctx, user.Id)
+		require.NoError(t, err)
+		assert.Equal(t, "pt-PT", got.Locale)
+		assert.Greater(t, got.UpdateAt, user.UpdateAt)
+	}
+	got, err := ss.User().Get(rctx, brazilian.Id)
+	require.NoError(t, err)
+	assert.Equal(t, "pt-BR", got.Locale)
 }
 
 func testGetKnownUsers(t *testing.T, rctx request.CTX, ss store.Store) {
