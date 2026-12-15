@@ -54,7 +54,15 @@ func TestGetTranslationsAndLocaleFromRequestHeaderValues(t *testing.T) {
 		{name: "unsupported locale", acceptLanguage: "xx", expected: "en"},
 		{name: "oversized value", acceptLanguage: strings.Repeat("a", 1<<20), expected: "en"},
 		{name: "oversized value with separators", acceptLanguage: strings.Repeat("a", 1<<20) + "-BR,es", expected: "en"},
-		{name: "supported locale followed by oversized value", acceptLanguage: "fr," + strings.Repeat("a", 1<<20), expected: "fr"},
+		{name: "malformed value discards the header", acceptLanguage: "fr," + strings.Repeat("a", 1<<20), expected: "en"},
+		{name: "first supported preference", acceptLanguage: "ar, de;q=0.9", expected: "de"},
+		{name: "traditional chinese region", acceptLanguage: "zh-HK", expected: "zh-TW"},
+		{name: "traditional chinese script", acceptLanguage: "zh-Hant", expected: "zh-TW"},
+		{name: "norwegian", acceptLanguage: "no", expected: "nb-NO"},
+		{name: "norwegian bokmal", acceptLanguage: "nb", expected: "nb-NO"},
+		{name: "european portuguese", acceptLanguage: "pt-PT", expected: "pt"},
+		{name: "supported locale as is", acceptLanguage: "pt", expected: "pt"},
+		{name: "brazilian portuguese", acceptLanguage: "pt-BR", expected: "pt-BR"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodGet, "/", nil)

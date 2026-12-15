@@ -4,8 +4,10 @@
 package i18n
 
 import (
+	"cmp"
 	"fmt"
 	"html/template"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,6 +18,7 @@ import (
 
 	"github.com/mattermost/go-i18n/i18n"
 	"github.com/mattermost/go-i18n/i18n/bundle"
+	"golang.org/x/text/language"
 
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
@@ -25,10 +28,6 @@ import (
 var mut sync.Mutex
 
 const defaultLocale = "en"
-
-// maxLocaleLength bounds the length of a locale code read from a request. It
-// leaves headroom over the longest supported locale (e.g. "pt-BR").
-const maxLocaleLength = 16
 
 // TranslateFunc is the type of the translate functions
 type TranslateFunc func(translationID string, args ...any) string
@@ -273,32 +272,62 @@ func GetUserTranslations(locale string) TranslateFunc {
 // GetTranslationsAndLocaleFromRequest return the translation function and the
 // locale based on a request headers
 func GetTranslationsAndLocaleFromRequest(r *http.Request) (TranslateFunc, string) {
-	// This is for checking against locales like pt_BR or zn_CN
-	headerLocaleFull, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
-	// This is for checking against locales like en, es
-	headerLocale, _, _ := strings.Cut(headerLocaleFull, "-")
-	if len(headerLocaleFull) > maxLocaleLength {
-		headerLocaleFull = ""
-	}
-	if len(headerLocale) > maxLocaleLength {
-		headerLocale = ""
-	}
+	mut.Lock()
+	supported := slices.Sorted(maps.Keys(locales))
+	mut.Unlock()
+
+	locale := matchLocale(r.Header.Get("Accept-Language"), supported)
 
 	mut.Lock()
 	defer mut.Unlock()
-	if locales[headerLocaleFull] != "" {
-		translations := tfuncWithFallback(headerLocaleFull)
-		return translations, headerLocaleFull
-	} else if locales[headerLocale] != "" {
-		translations := tfuncWithFallback(headerLocale)
-		return translations, headerLocale
-	} else if locales[defaultClientLocale] != "" {
-		translations := tfuncWithFallback(defaultClientLocale)
-		return translations, defaultClientLocale
+	if locale == "" || locales[locale] == "" {
+		locale = defaultLocale
+		if locales[defaultClientLocale] != "" {
+			locale = defaultClientLocale
+		}
+	}
+	return tfuncWithFallback(locale), locale
+}
+
+// cldrTags gives the language tag of a locale that CLDR reads differently:
+// CLDR's "pt" is Brazilian Portuguese.
+var cldrTags = map[string]string{
+	"pt": "pt-PT",
+}
+
+// matchLocale returns the supported locale that best matches the languages an
+// Accept-Language header asks for, by CLDR's language matching, or "" if none
+// does.
+func matchLocale(acceptLanguage string, supported []string) string {
+	wanted, _, err := language.ParseAcceptLanguage(acceptLanguage)
+	if err != nil || len(wanted) == 0 {
+		return ""
 	}
 
-	translations := tfuncWithFallback(defaultLocale)
-	return translations, defaultLocale
+	// Mattermost clients send the user's locale as it is, such as "pt".
+	if first := wanted[0].String(); slices.Contains(supported, first) {
+		return first
+	}
+
+	var candidates []string
+	var tags []language.Tag
+	for _, locale := range supported {
+		tag, err := language.Parse(cmp.Or(cldrTags[locale], locale))
+		if err != nil {
+			continue
+		}
+		candidates = append(candidates, locale)
+		tags = append(tags, tag)
+	}
+	if len(tags) == 0 {
+		return ""
+	}
+
+	_, index, confidence := language.NewMatcher(tags).Match(wanted...)
+	if confidence == language.No {
+		return ""
+	}
+	return candidates[index]
 }
 
 // GetSupportedLocales return a map of locale code and the file path with the
