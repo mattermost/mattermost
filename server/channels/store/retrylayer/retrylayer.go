@@ -950,27 +950,6 @@ func (s *RetryLayerAttributesStore) GetChannelMembersPage(rctx request.CTX, chan
 
 }
 
-func (s *RetryLayerAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
-
-	tries := 0
-	for {
-		result, err := s.AttributesStore.GetChannelMembersToRemove(rctx, channelID, opts)
-		if err == nil {
-			return result, nil
-		}
-		if !isRepeatableError(err) {
-			return result, err
-		}
-		tries++
-		if tries >= 3 {
-			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
-			return result, err
-		}
-		timepkg.Sleep(100 * timepkg.Millisecond)
-	}
-
-}
-
 func (s *RetryLayerAttributesStore) GetSubject(rctx request.CTX, ID string, groupID string, objectType string) (*model.Subject, error) {
 
 	tries := 0
@@ -1018,27 +997,6 @@ func (s *RetryLayerAttributesStore) GetTeamMembersPage(rctx request.CTX, teamID 
 	tries := 0
 	for {
 		result, err := s.AttributesStore.GetTeamMembersPage(rctx, teamID, afterUserID, limit)
-		if err == nil {
-			return result, nil
-		}
-		if !isRepeatableError(err) {
-			return result, err
-		}
-		tries++
-		if tries >= 3 {
-			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
-			return result, err
-		}
-		timepkg.Sleep(100 * timepkg.Millisecond)
-	}
-
-}
-
-func (s *RetryLayerAttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error) {
-
-	tries := 0
-	for {
-		result, err := s.AttributesStore.GetTeamMembersToRemove(rctx, teamID, opts)
 		if err == nil {
 			return result, nil
 		}
@@ -1106,27 +1064,6 @@ func (s *RetryLayerAttributesStore) InvalidateUserAttributes(userID string) {
 func (s *RetryLayerAttributesStore) InvalidateUserPropertyValuesEpoch(userID string) {
 
 	s.AttributesStore.InvalidateUserPropertyValuesEpoch(userID)
-
-}
-
-func (s *RetryLayerAttributesStore) RefreshAttributes() error {
-
-	tries := 0
-	for {
-		err := s.AttributesStore.RefreshAttributes()
-		if err == nil {
-			return nil
-		}
-		if !isRepeatableError(err) {
-			return err
-		}
-		tries++
-		if tries >= 3 {
-			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
-			return err
-		}
-		timepkg.Sleep(100 * timepkg.Millisecond)
-	}
 
 }
 

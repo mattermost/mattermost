@@ -22,41 +22,15 @@ type SqlAttributesStore struct {
 	metrics einterfaces.MetricsInterface
 }
 
-// attributeViewsByObjectType is the single source of truth for the
-// object-type-to-materialized-view mapping: both the per-type lookup and the
-// refresh sweep read it, so adding an object type cannot leave a new view
-// perpetually stale.
-var attributeViewsByObjectType = map[string]string{
-	model.PropertyFieldObjectTypeChannel: "ChannelAttributeView",
-	model.PropertyFieldObjectTypeUser:    "UserAttributeView",
-}
-
-// userAttributeViewAccessControlGroup limits a UserAttributeView join to the
-// access_control row, since other groups can hold user fields too. It's a
-// literal because the callers number their placeholders by hand.
-const userAttributeViewAccessControlGroup = "UserAttributeView.GroupID = (SELECT ID FROM PropertyGroups WHERE Name = '" + model.AccessControlPropertyGroupName + "')"
-
-// attributeViewFor maps a property-field object type to its materialized view.
-// An unrecognized type is an error rather than a fallback to the user view: a
-// silent coercion would surface a future miswire as a wrong-but-successful user
-// lookup.
-func attributeViewFor(objectType string) (string, error) {
-	view, ok := attributeViewsByObjectType[objectType]
-	if !ok {
-		return "", errors.Errorf("unknown object type %q for attribute view", objectType)
+// checkAttributeObjectType refuses an object type the access control attributes don't cover.
+// An unrecognized type is an error rather than a fallback to users: a silent coercion would
+// surface a future miswire as a wrong-but-successful user lookup.
+func checkAttributeObjectType(objectType string) error {
+	switch objectType {
+	case model.PropertyFieldObjectTypeUser, model.PropertyFieldObjectTypeChannel:
+		return nil
 	}
-	return view, nil
-}
-
-// qualify prefixes each column with the given table name. The members-to-remove
-// queries join Users, whose columns (Roles, DeleteAt, CreateAt) collide with the
-// member columns, so the member SELECT must be table-qualified to stay unambiguous.
-func qualify(table string, columns []string) []string {
-	qualified := make([]string, len(columns))
-	for i, c := range columns {
-		qualified[i] = table + "." + c
-	}
-	return qualified
+	return errors.Errorf("unknown object type %q for access control attributes", objectType)
 }
 
 func newSqlAttributesStore(sqlStore *SqlStore, metrics einterfaces.MetricsInterface) store.AttributesStore {
@@ -66,25 +40,6 @@ func newSqlAttributesStore(sqlStore *SqlStore, metrics einterfaces.MetricsInterf
 	}
 
 	return s
-}
-
-func (s *SqlAttributesStore) RefreshAttributes() error {
-	// Both per-object-type views (migration 000216) refresh on one cadence, so a
-	// caller does not have to know which object types it is about to read. They
-	// refresh in separate statements, though, so this is not an atomic snapshot:
-	// a read straddling a refresh can see the two views a generation apart. Every
-	// consumer tolerates that — values are eventually consistent and the
-	// membership sync re-runs on cadence and converges. Refreshing only the view
-	// whose attributes actually changed is a scale follow-up. Refresh order is
-	// unspecified (map iteration) and does not matter: each REFRESH is its own
-	// independent statement.
-	for _, view := range attributeViewsByObjectType {
-		if _, err := s.GetMaster().Exec("REFRESH MATERIALIZED VIEW " + view); err != nil {
-			return errors.Wrapf(err, "error refreshing materialized view %s", view)
-		}
-	}
-
-	return nil
 }
 
 func (s *SqlAttributesStore) GetSubject(rctx request.CTX, ID, groupID, objectType string) (*model.Subject, error) {
@@ -102,7 +57,7 @@ func (s *SqlAttributesStore) GetSubject(rctx request.CTX, ID, groupID, objectTyp
 const subjectsChunk = 1000
 
 func (s *SqlAttributesStore) GetSubjects(rctx request.CTX, groupID, objectType string, opts model.SubjectListOptions) ([]*model.Subject, string, error) {
-	if _, err := attributeViewFor(objectType); err != nil {
+	if err := checkAttributeObjectType(objectType); err != nil {
 		return nil, "", err
 	}
 	fields, err := s.loadProjectionFields(rctx, objectType)
@@ -147,7 +102,7 @@ func (s *SqlAttributesStore) GetSubjects(rctx request.CTX, groupID, objectType s
 }
 
 func (s *SqlAttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID, objectType string, since int64) (*model.AttributeChanges, error) {
-	if _, err := attributeViewFor(objectType); err != nil {
+	if err := checkAttributeObjectType(objectType); err != nil {
 		return nil, err
 	}
 	db := s.DBXFromContext(rctx.Context())
@@ -274,22 +229,11 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 		}
 	}
 
-	if opts.Query != "" {
-		query = query.LeftJoin("UserAttributeView ON Users.Id = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup)
-		count = count.LeftJoin("UserAttributeView ON Users.Id = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup)
-
-		// Wrap the CEL-derived expression in parentheses so that any top-level
-		// OR (e.g. produced by "has any of [a, b]") does not bind across the
-		// AND-joined WHERE clauses appended below (SubjectID, DeleteAt,
-		// TeamID, ExcludeChannelMembers, Cursor, Term). Without these
-		// parens, "A OR B AND Users.Id = $X" would be parsed as
-		// "A OR (B AND Users.Id = $X)" because AND binds tighter than OR.
-		wrapped := "(" + opts.Query + ")"
-		query = query.Where(sq.Expr(wrapped, opts.Args...))
-		count = count.Where(sq.Expr(wrapped, opts.Args...))
+	if opts.Query != "" || len(opts.Args) > 0 {
+		return nil, 0, errors.New("SearchUsers takes no expression; match it in the access control search index and pass the matches as SubjectIDs")
 	}
 
-	argCount := len(opts.Args)
+	argCount := 0
 
 	if opts.Limit > 0 {
 		query = query.Limit(uint64(opts.Limit))
@@ -331,10 +275,6 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 
 	if opts.Cursor.TargetID != "" {
 		argCount++
-		// Paginate on Users.Id (the ORDER BY column), not UserAttributeView.TargetID.
-		// The cursor value is a user id, and TargetID comes from a LEFT JOIN so it
-		// is NULL for users with no custom-attribute row — comparing against it
-		// silently drops those users (e.g. matches of a native-only policy).
 		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id > $%d", argCount), opts.Cursor.TargetID))
 	}
 
@@ -417,53 +357,6 @@ func subjectSearchFields(excludeFullNames bool) []string {
 	return searchFields
 }
 
-func (s *SqlAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
-	query := s.getQueryBuilder().
-		Select(qualify("ChannelMembers", channelMemberSliceColumns())...).From("ChannelMembers").
-		// Join Users so native-attribute expressions (e.g. Users.EmailVerified)
-		// resolve here, mirroring SearchUsers on the add path.
-		LeftJoin("Users ON Users.Id = ChannelMembers.UserId").
-		LeftJoin("UserAttributeView ON ChannelMembers.UserId = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup).
-		OrderBy("ChannelMembers.UserId ASC")
-
-	if opts.Query != "" {
-		// A member is removed when they do NOT satisfy the policy; a NULL result
-		// (e.g. a missing custom attribute) counts as "does not satisfy" via
-		// COALESCE. We must not additionally remove members just because they
-		// lack a UserAttributeView row — a native-only policy matches against the
-		// Users table, so a user with zero custom attributes can still satisfy it.
-		query = query.Where(sq.Expr(fmt.Sprintf("NOT COALESCE((%s), FALSE)", opts.Query), opts.Args...))
-	}
-
-	argCount := len(opts.Args)
-
-	argCount++
-	query = query.Where(sq.Expr(fmt.Sprintf("ChannelMembers.ChannelId = $%d", argCount), channelID))
-
-	if opts.Limit > 0 {
-		query = query.Limit(uint64(opts.Limit))
-	} else if opts.Limit > MaxPerPage {
-		query = query.Limit(uint64(MaxPerPage))
-	}
-
-	if opts.Cursor.TargetID != "" {
-		argCount++
-		query = query.Where(sq.Expr(fmt.Sprintf("ChannelMembers.UserId > $%d", argCount), opts.Cursor.TargetID))
-	}
-
-	q, args, err := query.ToSql()
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to build query for subjects")
-	}
-
-	members := []*model.ChannelMember{}
-	if err := s.GetReplica().Select(&members, q, args...); err != nil {
-		return nil, errors.Wrapf(err, "failed to find channel members with for channel id=%s", channelID)
-	}
-
-	return members, nil
-}
-
 // Count folded in alongside the max to catch soft deletes: dropping a value that isn't the most
 // recently updated leaves MAX(UpdateAt) unchanged, and the stale ETag would keep matching.
 func (s *SqlAttributesStore) GetUserPropertyValuesEpoch(rctx request.CTX, userID string) (string, error) {
@@ -498,58 +391,6 @@ func (s *SqlAttributesStore) ClearUserPropertyValuesEpochCache()              {}
 // cache layer.
 func (s *SqlAttributesStore) InvalidateUserAttributes(userID string) {}
 func (s *SqlAttributesStore) ClearUserAttributesCache()              {}
-
-func (s *SqlAttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error) {
-	query := s.getQueryBuilder().
-		Select(qualify("TeamMembers", teamMemberSliceColumns())...).From("TeamMembers").
-		// Join Users so native-attribute expressions (e.g. Users.EmailVerified)
-		// resolve here, mirroring SearchUsers on the add path.
-		LeftJoin("Users ON Users.Id = TeamMembers.UserId").
-		LeftJoin("UserAttributeView ON TeamMembers.UserId = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup).
-		Where("TeamMembers.DeleteAt = 0").
-		OrderBy("TeamMembers.UserId ASC")
-
-	if opts.Query != "" {
-		// A member is removed when they do NOT satisfy the policy; a NULL result
-		// (e.g. a missing custom attribute) counts as "does not satisfy" via
-		// COALESCE. We must not additionally remove members just because they
-		// lack a UserAttributeView row — a native-only policy matches against the
-		// Users table, so a user with zero custom attributes can still satisfy it.
-		query = query.Where(sq.Expr(fmt.Sprintf("NOT COALESCE((%s), FALSE)", opts.Query), opts.Args...))
-	}
-
-	argCount := len(opts.Args)
-
-	argCount++
-	query = query.Where(sq.Expr(fmt.Sprintf("TeamMembers.TeamId = $%d", argCount), teamID))
-
-	// An explicit limit is capped at MaxPerPage; an unset limit (0) intentionally
-	// returns every removal candidate for the team. The membership-sync caller
-	// consumes the full set in one pass, so capping an unset limit here would
-	// permanently leave members beyond the cap in a team they no longer qualify
-	// for. The result is naturally bounded by the team's membership.
-	if opts.Limit > 0 {
-		limit := min(opts.Limit, MaxPerPage)
-		query = query.Limit(uint64(limit))
-	}
-
-	if opts.Cursor.TargetID != "" {
-		argCount++
-		query = query.Where(sq.Expr(fmt.Sprintf("TeamMembers.UserId > $%d", argCount), opts.Cursor.TargetID))
-	}
-
-	q, args, err := query.ToSql()
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to build query for subjects")
-	}
-
-	members := []*model.TeamMember{}
-	if err := s.GetReplica().Select(&members, q, args...); err != nil {
-		return nil, errors.Wrapf(err, "failed to find team members for team id=%s", teamID)
-	}
-
-	return members, nil
-}
 
 func generateSearchQueryForExpression(query sq.SelectBuilder, terms []string, fields []string, prevArgs int) (int, sq.SelectBuilder) {
 	for _, term := range terms {

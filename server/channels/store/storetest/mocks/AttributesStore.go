@@ -113,36 +113,6 @@ func (_m *AttributesStore) GetChannelMembersPage(rctx request.CTX, channelID str
 	return r0, r1
 }
 
-// GetChannelMembersToRemove provides a mock function with given fields: rctx, channelID, opts
-func (_m *AttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
-	ret := _m.Called(rctx, channelID, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetChannelMembersToRemove")
-	}
-
-	var r0 []*model.ChannelMember
-	var r1 error
-	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) ([]*model.ChannelMember, error)); ok {
-		return rf(rctx, channelID, opts)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) []*model.ChannelMember); ok {
-		r0 = rf(rctx, channelID, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*model.ChannelMember)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, string, model.SubjectSearchOptions) error); ok {
-		r1 = rf(rctx, channelID, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-
-	return r0, r1
-}
-
 // GetSubject provides a mock function with given fields: rctx, ID, groupID, objectType
 func (_m *AttributesStore) GetSubject(rctx request.CTX, ID string, groupID string, objectType string) (*model.Subject, error) {
 	ret := _m.Called(rctx, ID, groupID, objectType)
@@ -240,36 +210,6 @@ func (_m *AttributesStore) GetTeamMembersPage(rctx request.CTX, teamID string, a
 	return r0, r1
 }
 
-// GetTeamMembersToRemove provides a mock function with given fields: rctx, teamID, opts
-func (_m *AttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error) {
-	ret := _m.Called(rctx, teamID, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetTeamMembersToRemove")
-	}
-
-	var r0 []*model.TeamMember
-	var r1 error
-	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) ([]*model.TeamMember, error)); ok {
-		return rf(rctx, teamID, opts)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, string, model.SubjectSearchOptions) []*model.TeamMember); ok {
-		r0 = rf(rctx, teamID, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*model.TeamMember)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, string, model.SubjectSearchOptions) error); ok {
-		r1 = rf(rctx, teamID, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-
-	return r0, r1
-}
-
 // GetUserNatives provides a mock function with given fields: rctx, opts
 func (_m *AttributesStore) GetUserNatives(rctx request.CTX, opts model.UserNativesOptions) ([]*model.UserNatives, error) {
 	ret := _m.Called(rctx, opts)
@@ -336,24 +276,6 @@ func (_m *AttributesStore) InvalidateUserAttributes(userID string) {
 // InvalidateUserPropertyValuesEpoch provides a mock function with given fields: userID
 func (_m *AttributesStore) InvalidateUserPropertyValuesEpoch(userID string) {
 	_m.Called(userID)
-}
-
-// RefreshAttributes provides a mock function with no fields
-func (_m *AttributesStore) RefreshAttributes() error {
-	ret := _m.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for RefreshAttributes")
-	}
-
-	var r0 error
-	if rf, ok := ret.Get(0).(func() error); ok {
-		r0 = rf()
-	} else {
-		r0 = ret.Error(0)
-	}
-
-	return r0
 }
 
 // SearchUsers provides a mock function with given fields: rctx, opts
