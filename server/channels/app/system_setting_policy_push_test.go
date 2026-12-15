@@ -165,7 +165,7 @@ func TestClientConfigOverridesPush(t *testing.T) {
 			ID:      model.NewId(),
 			Name:    "Biometrics",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{policyRole},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(expression, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
@@ -485,7 +485,7 @@ func TestClientConfigOverridesPushReadsSessionsFromMaster(t *testing.T) {
 		ID:      model.NewId(),
 		Name:    "Biometrics",
 		Type:    model.AccessControlPolicyTypeSystemSetting,
-		Version: model.AccessControlPolicyVersionV0_3,
+		Version: model.AccessControlPolicyVersionV0_6,
 		Roles:   []string{model.SystemAdminRoleId},
 		Rules: []model.AccessControlPolicyRule{
 			newSystemSettingRule("true", map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
@@ -1332,7 +1332,7 @@ func TestClientConfigOverridesPushCachesTheWrittenAttributes(t *testing.T) {
 
 	policy := biometricsPolicy("user.attributes." + field.Name + ` == "b"`)
 	policy.ID = model.NewId()
-	policy.Version = model.AccessControlPolicyVersionV0_3
+	policy.Version = model.AccessControlPolicyVersionV0_6
 	saved, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, policy)
 	require.NoError(t, err)
 	th.App.invalidateSystemSettingPolicyCache()
@@ -1474,7 +1474,7 @@ func TestClientConfigOverridesPushReadsAttributesFromMaster(t *testing.T) {
 
 	policy := biometricsPolicy("user.attributes." + field.Name + ` == "fresh"`)
 	policy.ID = model.NewId()
-	policy.Version = model.AccessControlPolicyVersionV0_3
+	policy.Version = model.AccessControlPolicyVersionV0_6
 	saved, saveErr := originalStore.AccessControlPolicy().Save(th.Context, policy)
 	require.NoError(t, saveErr)
 	th.App.invalidateSystemSettingPolicyCache()

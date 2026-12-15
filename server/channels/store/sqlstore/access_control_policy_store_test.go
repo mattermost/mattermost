@@ -58,7 +58,7 @@ func TestSearchPoliciesRespectsMasterContext(t *testing.T) {
 			ID:       model.NewId(),
 			Name:     "Master Search Policy " + model.NewId(),
 			Type:     model.AccessControlPolicyTypeSystemSetting,
-			Version:  model.AccessControlPolicyVersionV0_3,
+			Version:  model.AccessControlPolicyVersionV0_6,
 			Revision: 1,
 			Roles:    []string{model.SystemUserRoleId},
 			Rules:    []model.AccessControlPolicyRule{rule},
