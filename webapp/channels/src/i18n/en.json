@@ -3980,8 +3980,8 @@
     "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
   },
   "admin.customization.defaultThemeDesc": {
-    "defaultMessage": "Theme for users who don't follow their operating system's appearance and haven't chosen a theme, and for the mobile apps. When **Enable Theme Selection** is false, everyone gets this theme.",
-    "description": "Help text under the 'Default Theme' dropdown in System Console > Site Configuration > Customization. Addressed to a system admin; 'Set' is an imperative verb."
+    "defaultMessage": "Theme for users who don't follow their operating system's appearance and haven't chosen a theme, and for the mobile apps. When **Enable Theme Selection** is false, OS appearance sync is off for everyone, and users who haven't saved a theme get this one.",
+    "description": "Help text under the 'Default Theme' dropdown in System Console > Site Configuration > Customization, addressed to a system admin. **Enable Theme Selection** names the setting above; 'OS appearance sync' is the Sync with OS appearance option in user Settings > Display > Theme."
   },
   "admin.customization.defaultThemeTitle": {
     "defaultMessage": "Default Theme:",

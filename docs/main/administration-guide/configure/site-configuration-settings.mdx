@@ -190,7 +190,7 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><p>Theme for users who don't follow their OS appearance and haven't chosen a theme, and for the mobile apps. This includes accounts created before OS appearance sync was available and users who turned sync off. When <a href="#enable-theme-selection">Enable theme selection</a> is false, everyone gets this theme.</p><p>String input. One of <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, or <code>onyx</code>. Default is <code>default</code>, which resolves to the Denim theme.</p></td>
+<td><p>Theme for users who don't follow their OS appearance and haven't chosen a theme, and for the mobile apps. This includes accounts created before OS appearance sync was available and users who turned sync off. When <a href="#enable-theme-selection">Enable theme selection</a> is false, OS appearance sync is off for everyone, and users who haven't saved a theme get this one.</p><p>String input. One of <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, or <code>onyx</code>. Default is <code>default</code>, which resolves to the Denim theme.</p></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultTheme</code> &gt; <code>default</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTTHEME</code></li></ul></td>
 </tr>
 </tbody>

@@ -2846,7 +2846,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'dropdown',
                             key: 'ThemeSettings.DefaultTheme',
                             label: defineMessage({id: 'admin.customization.defaultThemeTitle', defaultMessage: 'Default Theme:'}),
-                            help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Theme for users who don\'t follow their operating system\'s appearance and haven\'t chosen a theme, and for the mobile apps. When **Enable Theme Selection** is false, everyone gets this theme.'}),
+                            help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Theme for users who don\'t follow their operating system\'s appearance and haven\'t chosen a theme, and for the mobile apps. When **Enable Theme Selection** is false, OS appearance sync is off for everyone, and users who haven\'t saved a theme get this one.'}),
                             help_text_markdown: true,
                             options: [...lightThemeOptions, ...darkThemeOptions],
                             isHidden: it.any(
