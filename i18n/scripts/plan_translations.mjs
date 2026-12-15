@@ -4,7 +4,7 @@
 // Work out what a translation run has to do, and write each locale's worklist.
 //
 //   node i18n/scripts/plan_translations.mjs <workdir>
-//       [--upstream <ref> | --base <rev>] [--sync-from <ref>]
+//       [--upstream <ref> | --base <rev>] [--sync | --sync-from <ref>]
 //
 // Run from the root of the repository being translated: the monorepo, or any
 // project with an i18n/config.json, running this script from a monorepo
@@ -34,6 +34,8 @@
 // translator involved. Those keys leave the worklists, and finalize.mjs records
 // the commit in i18n/sync.json. A key the other branch has not translated yet
 // is translated here, and takes the other branch's translation once it has one.
+// --sync syncs from the config's upstream, the project's default branch,
+// whether it is called master or main.
 //
 // Exits 1, changing nothing in the workdir, when a worklist key has no
 // description. find_empty_descriptions.mjs and fill_empty_descriptions.mjs, run
@@ -54,7 +56,7 @@ import {writeRemaining, writeSlices} from './lib/slices.mjs';
 import {Labels} from './lib/ui_paths.mjs';
 import {answerFiles, digest, paths, PLAN_VERSION, readJSON, writeJSON} from './lib/workdir.mjs';
 
-const usage = 'usage: node i18n/scripts/plan_translations.mjs <workdir> [--upstream <ref> | --base <rev>] [--sync-from <ref>]';
+const usage = 'usage: node i18n/scripts/plan_translations.mjs <workdir> [--upstream <ref> | --base <rev>] [--sync | --sync-from <ref>]';
 let options;
 try {
     options = parseArgs({
@@ -62,6 +64,7 @@ try {
         options: {
             upstream: {type: 'string', default: PROJECT.upstream},
             base: {type: 'string'},
+            sync: {type: 'boolean'},
             'sync-from': {type: 'string'},
         },
     });
@@ -69,11 +72,16 @@ try {
     console.error(`${e.message}\n${usage}`);
     process.exit(2);
 }
-const {upstream, base: baseArg, 'sync-from': syncFrom} = options.values;
+const {upstream, base: baseArg, sync: syncUpstream, 'sync-from': syncFromArg} = options.values;
 const [workdir, ...extra] = options.positionals;
 
-if (!workdir || extra.length) {
+if (!workdir || extra.length || (syncUpstream && syncFromArg)) {
     console.error(usage);
+    process.exit(2);
+}
+const syncFrom = syncUpstream ? PROJECT.upstream : syncFromArg;
+if (syncUpstream && !baseArg && upstream === PROJECT.upstream) {
+    console.error(`--sync: this branch follows ${upstream}, the branch it would sync with; sync a branch that follows another, such as a release branch, with --upstream naming it`);
     process.exit(2);
 }
 
@@ -100,7 +108,7 @@ let sync = null;
 if (syncFrom) {
     const commit = revParse(root, syncFrom);
     if (!commit) {
-        console.error(`cannot resolve --sync-from ${syncFrom}: fetch it (git fetch ${syncFrom.replace('/', ' ')})`);
+        console.error(`cannot resolve ${syncFrom} to sync with: fetch it (git fetch ${syncFrom.replace('/', ' ')})`);
         process.exit(2);
     }
     let last;
@@ -115,7 +123,7 @@ if (syncFrom) {
         process.exit(2);
     }
     if (tree.read(BASELINE) === null) {
-        console.error(`--sync-from: ${BASELINE} is missing, so this is a project's first run, which cannot sync; plan it without --sync-from, and sync in the next run`);
+        console.error(`${BASELINE} is missing, so this is a project's first run, which cannot sync; plan it without --sync or --sync-from, and sync in the next run`);
         process.exit(2);
     }
     sync = {from: syncFrom.replace(/^[^/]+\//, ''), commit};

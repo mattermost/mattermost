@@ -423,14 +423,16 @@ above, with `TARGET=release-X.Y`, and these differences:
   run with the release branch's own scripts, so follow the recipe they were
   written for. For another project's release branch, such as desktop's, the
   scripts and the CI that checks them come from this repository's master:
-  follow this skill from master, fetch the project's master with
-  `git -C "$P"`, and add `--project "$P"` to every script below, as
-  "Translating another project" says.
-- **Fetch master too**, and plan with it:
+  follow this skill from master, run its `git` commands with `git -C "$P"`,
+  and add `--project "$P"` to every script below, as "Translating another
+  project" says. "Master" below means the project's default branch, `main`
+  in some: the `upstream` its `i18n/config.json` names.
+- **Fetch master too**, and plan with `--sync`, which syncs with the
+  config's `upstream`:
 
   ```bash
-  git fetch origin master
-  node i18n/scripts/plan_translations.mjs $RUN --upstream "origin/$TARGET" --sync-from origin/master
+  git fetch origin
+  node i18n/scripts/plan_translations.mjs $RUN --upstream "origin/$TARGET" --sync
   ```
 
   Every key whose English is identical on master, and which master has
@@ -551,7 +553,7 @@ A run with no person in the loop follows everything above, and also:
 - **Raise follow-ups on the pull request**, as step 7 says; the run files
   nothing elsewhere.
 - **Partial is fine.** Drop a locale that will not validate and ship the rest.
-- **On a release branch, always plan with `--sync-from origin/master`**, as
+- **On a release branch, always plan with `--sync`**, as
   "Translating a release branch" says.
 - **Keep the commits apart**: descriptions, glossary terms, translations. Each
   is reviewed differently.

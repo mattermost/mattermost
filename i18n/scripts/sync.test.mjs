@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 // A release branch cut before master's translation run, then synced with
-// master: plan_translations.mjs --sync-from takes what master translated, and
+// master: plan_translations.mjs --sync takes what master translated, and
 // a fix master made since, with no translator; finalize.mjs records the commit;
 // check_changes.mjs holds the branch to exactly that.
 import assert from 'node:assert/strict';
@@ -58,7 +58,7 @@ describe('a release branch synced with master', () => {
 
         repo.git('checkout', '-q', '-b', 'translations/release-1.0/test', release);
         workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
-        planned = step('plan_translations.mjs', workdir, '--upstream', 'origin/release-1.0', '--sync-from', 'origin/master');
+        planned = step('plan_translations.mjs', workdir, '--upstream', 'origin/release-1.0', '--sync');
         step('finalize.mjs', workdir, '--no-verify');
         repo.commit('Sync');
     });
@@ -68,7 +68,7 @@ describe('a release branch synced with master', () => {
     });
 
     test('plans no translator work for what master translated', () => {
-        assert.match(planned.stdout, /synced with master at /);
+        assert.match(planned.stdout, new RegExp(`synced with master at ${master}`));
         const plan = JSON.parse(fs.readFileSync(path.join(workdir, 'plan.json'), 'utf8'));
         assert.deepEqual(plan.surfaces.webapp.locales.ru.items, {});
         assert.deepEqual(plan.surfaces.server.locales.ru.items, {});
@@ -111,6 +111,20 @@ describe('a release branch synced with master', () => {
         const r = tamper('i18n/sync.json', (s) => ({...s, commit: other}));
         assert.equal(r.status, 1);
         assert.match(r.stderr, /is not on origin\/master/);
+    });
+
+    test('syncs only a branch that follows another, from one ref', () => {
+        const again = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+        try {
+            let r = repo.run('plan_translations.mjs', again, '--sync');
+            assert.equal(r.status, 2);
+            assert.match(r.stderr, /--sync: this branch follows origin\/master, the branch it would sync with/);
+            r = repo.run('plan_translations.mjs', again, '--upstream', 'origin/release-1.0', '--sync', '--sync-from', 'origin/master');
+            assert.equal(r.status, 2);
+            assert.match(r.stderr, /usage:/);
+        } finally {
+            fs.rmSync(again, {recursive: true, force: true});
+        }
     });
 
     test('never syncs back to an older commit', () => {

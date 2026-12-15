@@ -241,7 +241,7 @@ if (firstRun) {
  */
 function checkFirstBaseline() {
     if (syncMoved) {
-        errors.push(`translation run: ${SYNC}: a project's first run cannot sync, since it has no baseline to plan the sync against. Finish the first run without --sync-from, and sync in the next`);
+        errors.push(`translation run: ${SYNC}: a project's first run cannot sync, since it has no baseline to plan the sync against. Finish the first run without syncing, and sync in the next`);
     }
     if (head.read(BASELINE) === null) {
         const translated = Object.values(changes).flatMap((byLocale) => Object.values(byLocale)).some((c) => c.added.length || c.changed.length);
