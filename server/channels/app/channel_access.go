@@ -752,13 +752,15 @@ func (a *App) FilterChannelMembersByReadAccess(rctx request.CTX, userID string, 
 // channelReadAccessDeniedChannelIDs returns the channels userID is a member of that the
 // channel_read_access policy denies them. Unread counts are summed in the store over every
 // membership, and a denied channel left in them is a badge the user can never clear, since
-// clearing it means opening the channel. Nil while enforcement is off.
-func (a *App) channelReadAccessDeniedChannelIDs(rctx request.CTX, userID string) ([]string, error) {
+// clearing it means opening the channel. The thread list leaves them out in its query too,
+// so a page of denied threads can't cut paging short. includeDeleted also checks archived
+// channels, for callers whose queries don't leave them out. Nil while enforcement is off.
+func (a *App) channelReadAccessDeniedChannelIDs(rctx request.CTX, userID string, includeDeleted bool) ([]string, error) {
 	if userID == "" || !a.ChannelAccessEnforcementActive() {
 		return nil, nil
 	}
 
-	memberships, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, userID, true, false)
+	memberships, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, userID, true, includeDeleted)
 	if err != nil {
 		return nil, model.NewAppError("channelReadAccessDeniedChannelIDs", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -788,7 +790,7 @@ func (a *App) channelReadAccessDeniedChannelIDs(rctx request.CTX, userID string)
 // channelReadAccessDeniedChannelSet is channelReadAccessDeniedChannelIDs as a set, for
 // callers that sum per-channel unread rows themselves.
 func (a *App) channelReadAccessDeniedChannelSet(rctx request.CTX, userID string) (map[string]struct{}, error) {
-	denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID)
+	denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, false)
 	if err != nil {
 		return nil, err
 	}

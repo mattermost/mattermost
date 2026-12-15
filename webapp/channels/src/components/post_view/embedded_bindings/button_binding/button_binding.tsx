@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -16,6 +15,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import Markdown from 'components/markdown';
 
 import {createCallContext} from 'utils/apps';
+import {injectIntl} from 'utils/inject_intl';
 
 import type {PostEphemeralCallResponseForPost, HandleBindingClick, OpenAppsModal} from 'types/apps';
 
