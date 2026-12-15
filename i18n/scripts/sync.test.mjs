@@ -118,7 +118,10 @@ describe('a release branch synced with master', () => {
         try {
             let r = repo.run('plan_translations.mjs', again, '--sync');
             assert.equal(r.status, 2);
-            assert.match(r.stderr, /--sync: this branch follows origin\/master, the branch it would sync with/);
+            assert.match(r.stderr, /this branch follows origin\/master, the branch it would sync with/);
+            r = repo.run('plan_translations.mjs', again, '--upstream', 'refs/remotes/origin/master', '--sync');
+            assert.equal(r.status, 2);
+            assert.match(r.stderr, /the branch it would sync with/);
             r = repo.run('plan_translations.mjs', again, '--upstream', 'origin/release-1.0', '--sync', '--sync-from', 'origin/master');
             assert.equal(r.status, 2);
             assert.match(r.stderr, /usage:/);

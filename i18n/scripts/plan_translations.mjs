@@ -50,7 +50,7 @@ import {parseArgs} from 'util';
 import {BASELINE, catalogPath, formatOf, isBlank, parseCatalog, PROJECT, readSource, readSync, SURFACES, SYNC} from './lib/catalogs.mjs';
 import {readGlossary, readStyle, termsIn} from './lib/glossary.mjs';
 import {computePlan, counts} from './lib/plan.mjs';
-import {commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
+import {commitTrees, isAncestor, mergeBase, refName, revParse, workingTree} from './lib/repo.mjs';
 import {isRightToLeft, serverPluralCategories} from './lib/rules.mjs';
 import {writeRemaining, writeSlices} from './lib/slices.mjs';
 import {Labels} from './lib/ui_paths.mjs';
@@ -80,12 +80,12 @@ if (!workdir || extra.length || (syncUpstream && syncFromArg)) {
     process.exit(2);
 }
 const syncFrom = syncUpstream ? PROJECT.upstream : syncFromArg;
-if (syncUpstream && !baseArg && upstream === PROJECT.upstream) {
-    console.error(`--sync: this branch follows ${upstream}, the branch it would sync with; sync a branch that follows another, such as a release branch, with --upstream naming it`);
-    process.exit(2);
-}
 
 const root = PROJECT.root;
+if (syncFrom && !baseArg && refName(root, upstream) === refName(root, syncFrom)) {
+    console.error(`this branch follows ${upstream}, the branch it would sync with; sync a branch that follows another, such as a release branch, with --upstream naming it`);
+    process.exit(2);
+}
 for (const {dir} of Object.values(SURFACES)) {
     if (!fs.existsSync(path.join(root, dir))) {
         console.error(`no ${dir} here: run from the repository root`);
