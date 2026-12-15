@@ -170,11 +170,22 @@ describe('ValueRulesFields', () => {
                 'Can only be raised',
                 'Can only be lowered',
                 'Locked after it\'s first set',
+                'Set when the channel is created',
             ]);
             unmount();
 
             renderFields({ordered: false});
-            expect(await menuItems('channelValueChangeButton')).toEqual(['Can be changed at any time', 'Locked after it\'s first set']);
+            expect(await menuItems('channelValueChangeButton')).toEqual(['Can be changed at any time', 'Locked after it\'s first set', 'Set when the channel is created']);
+        });
+
+        // The create dialog asks for set_on_create fields, so a channel can be given one.
+        it('offers set-on-create on channels and reports the pick', async () => {
+            renderFields();
+
+            await userEvent.click(screen.getByTestId('channelValueChangeButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Set when the channel is created'}));
+
+            expect(onChange).toHaveBeenCalledWith({...DEFAULT_VALUE_RULES, change: 'set_on_create'});
         });
 
         it('lists set-on-create on posts, disabled', async () => {
@@ -190,11 +201,11 @@ describe('ValueRulesFields', () => {
             expect(screen.getByText(/A channel created without a value can still be given one, once/)).toBeInTheDocument();
         });
 
-        it('labels a channel set-on-create lock, which the menu does not offer', () => {
+        it('shows a stored channel set-on-create as its choice, with its hint', () => {
             renderFields({value: parseValueRules({mutability: 'set_on_create'})});
 
-            expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Locked');
-            expect(screen.getByText(/Only the person creating the channel can set it/)).toBeInTheDocument();
+            expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Set when the channel is created');
+            expect(screen.getByText('Only the person creating the channel can set it. A channel created without a value can\'t be given one later, unless the attribute is required and the channel is unarchived.')).toBeInTheDocument();
         });
 
         it('labels rules set outside System Console', () => {

@@ -22,6 +22,12 @@ import PropertyTypes from '../action_types/properties';
 // targetIds are independent in-flight requests.
 const latestFetchSeqByScope = new Map<string, number>();
 
+// Scope keys owing a replace: a replacing fetch started and nothing has replaced
+// the scope since. Only the latest fetch for a key dispatches, and that may be a
+// merge-only websocket refetch, so it carries the replace out; otherwise a field
+// deleted while the socket was down stays cached. A failed fetch leaves it owed.
+const scopesOwingReplace = new Set<string>();
+
 // The two scope modes are tagged apart so a hierarchical fetch and a single-target
 // fetch never collide on one key. groupName and objectType MUST stay in the key:
 // without objectType the two reconnect fetches for the classification group — same
@@ -43,16 +49,25 @@ function scopeKey(groupName: string, objectType: string, scope: PropertyFieldsSc
  * (`channelId` or `teamId`), which the server expands to the named scope plus every
  * ancestor above it. For a channel, system > team > channel in one request, with the
  * channel's team resolved server-side.
+ *
+ * `replaceScope: false` merges a single-target result into the cache instead of
+ * replacing its (objectType, groupId) bucket, for a caller that fetches one target
+ * of a bucket that also holds other targets' fields. It still replaces when it
+ * supersedes a replacing fetch of the same scope that hadn't replaced yet.
  */
 export function fetchPropertyFields(
     groupName: string,
     objectType: string,
     scope: PropertyFieldsScope,
+    {replaceScope = true}: {replaceScope?: boolean} = {},
 ): ActionFuncAsync<PropertyField[]> {
     return async (dispatch, getState) => {
         const key = scopeKey(groupName, objectType, scope);
         const seq = (latestFetchSeqByScope.get(key) ?? 0) + 1;
         latestFetchSeqByScope.set(key, seq);
+        if (scope.targetType && replaceScope) {
+            scopesOwingReplace.add(key);
+        }
 
         let fields: PropertyField[] = [];
         const maxItems = 500;
@@ -95,11 +110,11 @@ export function fetchPropertyFields(
             });
         }
 
-        // Only single-target scopes replace their bucket outright. That action is keyed
-        // by (objectType, groupId), which is coarser than the fetch scope, so letting a
-        // hierarchical fetch through would make one channel's chain evict every other
-        // channel's fields. Hierarchical results take the incremental merge above only.
-        if (scope.targetType) {
+        // Only single-target scopes are ever owed a replace of their bucket. That action
+        // is keyed by (objectType, groupId), which is coarser than the fetch scope, so
+        // letting a hierarchical fetch through would make one channel's chain evict every
+        // other channel's fields. Hierarchical results take the incremental merge above only.
+        if (scopesOwingReplace.has(key)) {
             // Resolve the scope's groupId even when nothing came back, so an empty result
             // can still clear a previously-cached, now-fully-deleted scope. Falls back to
             // the cached name -> id mapping from an earlier fetch; if that's not known
@@ -111,6 +126,7 @@ export function fetchPropertyFields(
                     type: PropertyTypes.RECEIVED_PROPERTY_FIELDS_FOR_SCOPE,
                     data: {objectType, groupId, fields},
                 });
+                scopesOwingReplace.delete(key);
             }
         }
 

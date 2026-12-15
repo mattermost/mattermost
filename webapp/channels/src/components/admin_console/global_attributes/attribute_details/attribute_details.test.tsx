@@ -4704,7 +4704,7 @@ describe('AttributeDetails', () => {
 
                     // The notice replaces the server's message, which says the same with raw IDs.
                     expect(screen.getByTestId('attributeSaveError')).not.toHaveTextContent(refusal);
-                    expect(screen.getByTestId('attributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved.');
+                    expect(screen.getByTestId('attributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Lower the channels or posts above the limit first.');
 
                     // The notice is about the limit the save asked for, not one the admin has since dropped.
                     await userEvent.click(screen.getByTestId('channelValueLimitButton'));
@@ -4783,6 +4783,7 @@ describe('AttributeDetails', () => {
                     expect(within(systemRow).getByText('The server level can\'t be set to Secret until that one is lowered.')).toBeInTheDocument();
                     expect(getBreaches).toHaveBeenCalledWith('access_control', {value: {field_id: 'system-field', target_type: 'system', target_id: 'system', value: 'opt-1'}}, 'channel', 0, 1);
                     expect(screen.getByTestId('attributeSaveError')).not.toHaveTextContent('3 values inside would be out of bounds.');
+                    expect(screen.getByTestId('attributeSaveError')).toHaveTextContent('The System value couldn\'t be saved. Lower the channels or posts above it first.');
 
                     await pickValue('Top Secret');
                     expect(within(systemRow).queryByText('1 channel is above Secret')).not.toBeInTheDocument();
