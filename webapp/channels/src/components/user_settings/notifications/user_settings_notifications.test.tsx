@@ -39,38 +39,51 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         expect(screen.getByText('Reply notifications')).toBeInTheDocument();
     });
 
-    test('should show the auto-follow on reaction section, off by default, when CRT on', () => {
+    const expanded = {activeSection: UserSettingsNotificationSections.AUTO_FOLLOW_THREADS};
+
+    test('should group the auto-follow settings in one section', () => {
         renderWithContext(<UserSettingsNotifications {...defaultProps}/>);
 
-        expect(screen.getByText('Auto-follow threads you react to')).toBeInTheDocument();
+        expect(screen.getByText('Automatically follow threads')).toBeInTheDocument();
+        expect(screen.getByText('Channel-wide mentions')).toBeInTheDocument();
     });
 
-    test('should hide the auto-follow on reaction section when CRT off', () => {
-        const props = {...defaultProps, isCollapsedThreadsEnabled: false};
+    test('should summarize both triggers when both are on', () => {
+        const user = TestHelper.getUserMock({id: 'user_id', notify_props: {...TestHelper.getUserMock().notify_props, channel_mention_auto_follow_threads: 'true', auto_follow_threads_on_reaction: 'true'}});
 
-        renderWithContext(<UserSettingsNotifications {...props}/>);
+        renderWithContext(<UserSettingsNotifications {...{...defaultProps, user}}/>);
 
-        expect(screen.queryByText('Auto-follow threads you react to')).not.toBeInTheDocument();
+        expect(screen.getByText('Channel-wide mentions and reactions')).toBeInTheDocument();
+    });
+
+    test('should offer the reaction option, off by default, when CRT on', () => {
+        renderWithContext(<UserSettingsNotifications {...{...defaultProps, ...expanded}}/>);
+
+        expect(screen.getByRole('checkbox', {name: 'When someone uses @channel, @all, or @here'})).toBeChecked();
+        expect(screen.getByRole('checkbox', {name: 'When I react to a message'})).not.toBeChecked();
+    });
+
+    test('should not offer the reaction option when CRT off', () => {
+        renderWithContext(<UserSettingsNotifications {...{...defaultProps, ...expanded, isCollapsedThreadsEnabled: false}}/>);
+
+        expect(screen.queryByRole('checkbox', {name: 'When I react to a message'})).not.toBeInTheDocument();
     });
 
     test('should save auto-follow on reaction as a notify prop', async () => {
         const updateMe = jest.fn(() => Promise.resolve({}));
-        const props = {...defaultProps, updateMe, activeSection: UserSettingsNotificationSections.AUTO_FOLLOW_ON_REACTION};
 
-        renderWithContext(<UserSettingsNotifications {...props}/>);
+        renderWithContext(<UserSettingsNotifications {...{...defaultProps, ...expanded, updateMe}}/>);
 
-        expect(screen.getByRole('radio', {name: 'Off'})).toBeChecked();
-        await userEvent.click(screen.getByRole('radio', {name: 'On'}));
+        await userEvent.click(screen.getByRole('checkbox', {name: 'When I react to a message'}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-        expect(updateMe).toHaveBeenCalledWith({notify_props: expect.objectContaining({auto_follow_threads_on_reaction: 'true'})});
+        expect(updateMe).toHaveBeenCalledWith({notify_props: expect.objectContaining({auto_follow_threads_on_reaction: 'true', channel_mention_auto_follow_threads: 'true'})});
     });
 
     test('should not write the auto-follow on reaction notify prop when CRT off', async () => {
         const updateMe = jest.fn(() => Promise.resolve({}));
-        const props = {...defaultProps, updateMe, isCollapsedThreadsEnabled: false, activeSection: UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW};
 
-        renderWithContext(<UserSettingsNotifications {...props}/>);
+        renderWithContext(<UserSettingsNotifications {...{...defaultProps, ...expanded, updateMe, isCollapsedThreadsEnabled: false}}/>);
 
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 

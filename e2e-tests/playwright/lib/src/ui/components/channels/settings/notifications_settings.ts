@@ -18,7 +18,7 @@ export default class NotificationsSettings {
     readonly desktopAndMobileEditButton;
     readonly desktopNotificationSoundEditButton;
     readonly emailEditButton;
-    readonly channelMentionAutoFollowEditButton;
+    readonly autoFollowThreadsEditButton;
     readonly keywordsTriggerNotificationsEditButton;
     readonly keywordsGetHighlightedEditButton;
     readonly channelWideMentionsCheckbox;
@@ -38,9 +38,7 @@ export default class NotificationsSettings {
         this.desktopAndMobileEditButton = container.locator('#desktopAndMobileEdit');
         this.desktopNotificationSoundEditButton = container.locator('#desktopNotificationSoundEdit');
         this.emailEditButton = container.locator('#emailEdit');
-        this.channelMentionAutoFollowEditButton = container.getByRole('button', {
-            name: 'Auto-follow threads on channel-wide mentions Edit',
-        });
+        this.autoFollowThreadsEditButton = container.locator('#autoFollowThreadsEdit');
         this.keywordsTriggerNotificationsEditButton = container.locator('#keywordsAndMentionsEdit');
         this.keywordsGetHighlightedEditButton = container.locator('#keywordsAndHighlightEdit');
         this.channelWideMentionsCheckbox = container.getByRole('checkbox', {name: 'Channel-wide mentions'});
