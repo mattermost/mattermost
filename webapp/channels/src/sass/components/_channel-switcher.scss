@@ -22,6 +22,9 @@
     }
 
     .channel-switcher.modal-dialog.GenericModal {
+        height: auto;
+        align-items: flex-start;
+        padding-bottom: 0;
         // Reduce the inset only when needed to fit the minimum modal height.
         margin-top: max(0px, min(max(24px, 15vh), calc(50vh - 112.5px)));
     }

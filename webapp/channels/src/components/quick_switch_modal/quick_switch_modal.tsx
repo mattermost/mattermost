@@ -235,7 +235,6 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                 show={true}
                 bodyPadding={false}
                 enforceFocus={false}
-                modalLocation='top'
                 onExited={this.hideOnCancel}
                 onHide={this.hideOnCancel}
                 ariaLabel={this.props.intl.formatMessage({id: 'quick_switch_modal.switchChannels', defaultMessage: 'Find Channels'})}

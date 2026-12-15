@@ -39,6 +39,8 @@ describe('channel switcher styles', () => {
     test('anchors the modal with a consistent top inset', () => {
         const rule = cssRule(compileChannelSwitcher(), '.modal .channel-switcher.modal-dialog.GenericModal');
 
+        expect(rule).toContain('height: auto');
+        expect(rule).toContain('align-items: flex-start');
         expect(rule).toContain('margin-top: max(0px, min(max(24px, 15vh)');
     });
 
