@@ -502,7 +502,7 @@ const checkedIcon = (
     <CheckWrapper>
         <CheckIcon
             size={20}
-            color='var(--sys-online-indicator)'
+            color='var(--online-indicator)'
         />
     </CheckWrapper>
 );

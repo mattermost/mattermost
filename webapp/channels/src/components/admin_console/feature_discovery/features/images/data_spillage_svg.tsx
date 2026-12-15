@@ -21,7 +21,7 @@ const DataSpillageSVG = (props: SvgProps) => (
             height='84.7407'
             rx='4.91476'
             transform='matrix(1 0 0 -1 30.963 161.334)'
-            fill='#3F4350'
+            fill='var(--center-channel-color)'
             fillOpacity='0.16'
         />
         <rect
@@ -29,12 +29,12 @@ const DataSpillageSVG = (props: SvgProps) => (
             height='84.7407'
             rx='4.91476'
             transform='matrix(1 0 0 -1 226.519 208.593)'
-            fill='#3F4350'
+            fill='var(--center-channel-color)'
             fillOpacity='0.16'
         />
         <path
             d='M19.2432 41.2237L19.2432 63.5557L267.802 63.5557'
-            stroke='#3F4350'
+            stroke='var(--center-channel-color)'
             strokeOpacity='0.32'
             strokeWidth='1.62963'
             strokeLinecap='round'
@@ -45,12 +45,12 @@ const DataSpillageSVG = (props: SvgProps) => (
             rx='3.20721'
             ry='3.25926'
             transform='matrix(1 8.88416e-08 8.60266e-08 -1 16.036 40.7412)'
-            fill='#3F4350'
+            fill='var(--center-channel-color)'
             fillOpacity='0.48'
         />
         <path
             d='M339.563 187.784L339.563 148.187L301.32 148.187'
-            stroke='#3F4350'
+            stroke='var(--center-channel-color)'
             strokeOpacity='0.32'
             strokeWidth='1.62963'
             strokeLinecap='round'
@@ -61,7 +61,7 @@ const DataSpillageSVG = (props: SvgProps) => (
             rx='3.60786'
             ry='3.66642'
             transform='rotate(180 339.563 191.452)'
-            fill='#3F4350'
+            fill='var(--center-channel-color)'
             fillOpacity='0.48'
         />
         <rect
@@ -70,8 +70,8 @@ const DataSpillageSVG = (props: SvgProps) => (
             width='243.421'
             height='159.338'
             rx='8.82823'
-            fill='white'
-            stroke='#3F4350'
+            fill='var(--center-channel-bg)'
+            stroke='var(--center-channel-color)'
             strokeWidth='8.82823'
         />
         <g clipPath='url(#clip0_6059_71446)'>
@@ -79,7 +79,7 @@ const DataSpillageSVG = (props: SvgProps) => (
                 width='220.801'
                 height='139.324'
                 transform='translate(69.7891 38.8506)'
-                fill='white'
+                fill='var(--center-channel-bg)'
             />
             <rect
                 x='69.7891'
@@ -91,28 +91,28 @@ const DataSpillageSVG = (props: SvgProps) => (
             />
             <path
                 d='M95.5554 50.3027L122.753 50.3027'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M95.5554 54.5957L111.301 54.5957'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M152.813 51.0186H187.167'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M76.9465 68.9111H98.4181'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -122,7 +122,7 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='51.0891'
                 rx='6.97201'
                 ry='7.08516'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <ellipse
@@ -130,12 +130,12 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='76.5942'
                 rx='3.20721'
                 ry='3.25926'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M88.3975 76.5947H128.478'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -145,26 +145,26 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='73.3356'
                 rx='8.01802'
                 ry='8.14815'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M181.385 73.335H267.848'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M181.385 79.8535H267.848'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M181.385 66.8164H202.857'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -174,26 +174,26 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='104.297'
                 rx='8.01802'
                 ry='8.14815'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M181.385 104.297H267.848'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M181.385 110.815H267.848'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M181.385 97.7783H202.857'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -203,26 +203,26 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='135.259'
                 rx='8.01802'
                 ry='8.14815'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M181.385 135.26H267.848'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M181.385 141.778H267.848'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
             />
             <path
                 d='M181.385 128.741H202.857'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -232,12 +232,12 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='88.0014'
                 rx='3.20721'
                 ry='3.25926'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M88.3975 88.002H119.889'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -247,12 +247,12 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='101.038'
                 rx='3.20721'
                 ry='3.25926'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M88.3975 101.037H132.772'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -262,12 +262,12 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='112.445'
                 rx='3.20721'
                 ry='3.25926'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M88.3975 112.444H128.478'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -277,12 +277,12 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='123.854'
                 rx='3.20721'
                 ry='3.25926'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M88.3975 123.854H119.889'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -292,12 +292,12 @@ const DataSpillageSVG = (props: SvgProps) => (
                 cy='135.261'
                 rx='3.20721'
                 ry='3.25926'
-                fill='#3F4350'
+                fill='var(--center-channel-color)'
                 fillOpacity='0.32'
             />
             <path
                 d='M88.3975 135.261H132.772'
-                stroke='#3F4350'
+                stroke='var(--center-channel-color)'
                 strokeOpacity='0.32'
                 strokeWidth='1.62963'
                 strokeLinecap='round'
@@ -325,7 +325,7 @@ const DataSpillageSVG = (props: SvgProps) => (
         />
         <path
             d='M313.455 87.4883H340.929'
-            stroke='#3F4350'
+            stroke='var(--center-channel-color)'
             strokeWidth='1.62963'
             strokeLinecap='round'
         />

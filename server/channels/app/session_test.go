@@ -466,7 +466,7 @@ func TestGetCloudSession(t *testing.T) {
 		// t.Setenv prevents t.Parallel — env var has no config equivalent
 		t.Setenv("MM_CLOUD_API_KEY", "mytoken")
 		session, err := th.App.GetCloudSession("mytoken")
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.NotNil(t, session)
 		require.Equal(t, "mytoken", session.Token)
 	})
@@ -477,9 +477,10 @@ func TestGetCloudSession(t *testing.T) {
 		submitted := model.NewId()
 		session, err := th.App.GetCloudSession(submitted)
 		require.Nil(t, session)
-		require.NotNil(t, err)
-		require.Equal(t, "api.context.invalid_session.error", err.Id)
-		assertErrorTextOmitsSubmittedValue(t, err, submitted)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		require.Equal(t, "api.context.invalid_session.error", appErr.Id)
+		assertErrorTextOmitsSubmittedValue(t, appErr, submitted)
 	})
 
 	t.Run("Mismatched env variable and token should return error", func(t *testing.T) {
@@ -488,9 +489,10 @@ func TestGetCloudSession(t *testing.T) {
 		submitted := model.NewId()
 		session, err := th.App.GetCloudSession(submitted)
 		require.Nil(t, session)
-		require.NotNil(t, err)
-		require.Equal(t, "api.context.invalid_session.error", err.Id)
-		assertErrorTextOmitsSubmittedValue(t, err, submitted)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		require.Equal(t, "api.context.invalid_session.error", appErr.Id)
+		assertErrorTextOmitsSubmittedValue(t, appErr, submitted)
 	})
 }
 
@@ -946,7 +948,9 @@ func TestGetSessionErrorDoesNotContainToken(t *testing.T) {
 		token := model.NewId()
 
 		_, err := th.App.GetCloudSession(token)
-		assertRedacted(t, token, err, "The provided token is invalid")
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assertRedacted(t, token, appErr, "The provided token is invalid")
 	})
 
 	t.Run("remote cluster secret mismatch", func(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -277,7 +278,7 @@ func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteI
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -290,7 +291,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -314,7 +315,7 @@ func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect 
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -1253,6 +1254,7 @@ func (a *App) invalidateUserChannelMembersCaches(rctx request.CTX, userID string
 	for _, team := range teamsForUser {
 		channelsForUser, err := a.GetChannelsForTeamForUser(rctx, team.Id, userID, &model.ChannelSearchOpts{
 			IncludeDeleted: false,
+			IncludeHidden:  true,
 			LastDeleteAt:   0,
 		})
 		if err != nil {
@@ -1723,13 +1725,13 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 			if *a.Config().EmailSettings.RequireEmailVerification {
 				a.Srv().Go(func() {
 					if err := a.SendEmailVerification(newUser, newEmail, ""); err != nil {
-						rctx.Logger().Error("Failed to send email verification", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email verification", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			} else {
 				a.Srv().Go(func() {
 					if err := a.Srv().EmailService.SendEmailChangeEmail(userUpdate.Old.Email, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-						rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			}
@@ -1738,7 +1740,7 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if newUser.Username != userUpdate.Old.Username {
 			a.Srv().Go(func() {
 				if err := a.Srv().EmailService.SendChangeUsernameEmail(newUser.Username, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-					rctx.Logger().Error("Failed to send change username email", mlog.Err(err))
+					rctx.Logger().Error("Failed to send change username email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 				}
 			})
 		}
@@ -1807,7 +1809,7 @@ func (a *App) UpdateMfa(rctx request.CTX, activate bool, userID, token string) *
 		}
 
 		if err := a.Srv().EmailService.SendMfaChangeEmail(user.Email, activate, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send mfa change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send mfa change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1882,7 +1884,7 @@ func (a *App) UpdatePasswordSendEmail(rctx request.CTX, user *model.User, newPas
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1903,7 +1905,7 @@ func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPa
 	method := T("api.user.reset_password.method")
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -2498,7 +2500,7 @@ func (a *App) VerifyEmailFromToken(rctx request.CTX, userSuppliedTokenString str
 	if user.Email != tokenData.Email {
 		a.Srv().Go(func() {
 			if err := a.Srv().EmailService.SendEmailChangeEmail(user.Email, tokenData.Email, user.Locale, a.GetSiteURL()); err != nil {
-				rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+				rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 			}
 		})
 	}
@@ -3150,8 +3152,9 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 	}
 
 	if !options.ThreadsOnly {
-		// The page below drops threads in denied channels, so the totals must too.
-		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID)
+		// Leave denied channels out of the totals, and of the page query, which shares
+		// options. The thread queries don't skip archived channels, so neither does this.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
 		if err != nil {
 			return nil, model.AsAppError(err)
 		}
@@ -3207,7 +3210,7 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 
 	if !options.TotalsOnly {
 		eg.Go(func() error {
-			threads, err := a.threadsForUserPage(rctx, userID, teamID, options)
+			threads, err := a.threadsForUserPage(rctx, userID, teamID, options, !options.ThreadsOnly)
 			if err != nil {
 				return errors.Wrapf(err, "failed to get threads for user id=%s", userID)
 			}
@@ -3244,13 +3247,40 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 // applies when the caller leaves PageSize unset.
 const defaultThreadsPageSize = 30
 
-func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
+// threadsForUserPage reads one page of the user's threads, leaving out denied channels.
+// deniedKnown says the caller already set options.ExcludeChannelIds; otherwise it is
+// worked out here, and only once a read turns up a denied thread.
+func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts, deniedKnown bool) ([]*model.ThreadResponse, error) {
 	fetch := func(opts model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
 		return a.Srv().Store().Thread().GetThreadsForUser(rctx, userID, teamID, opts)
 	}
 
 	if !a.ChannelAccessEnforcementActive() {
 		return fetch(options)
+	}
+
+	keep := func(thread *model.ThreadResponse) bool {
+		return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
+	}
+
+	if !deniedKnown {
+		// Working out the denied list evaluates every channel the user is in, too much for
+		// each page of a scroll, so read the page first: usually nothing in it is denied.
+		page, err := fetch(options)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(page, func(thread *model.ThreadResponse) bool { return !keep(thread) }) {
+			return page, nil
+		}
+
+		// Filtering here would leave the page short and the client would stop paging, so
+		// leave denied channels out in the query and read the page again.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
+		if err != nil {
+			return nil, err
+		}
+		options.ExcludeChannelIds = denied
 	}
 
 	advance := func(opts model.GetUserThreadsOpts, page []*model.ThreadResponse) model.GetUserThreadsOpts {
@@ -3269,10 +3299,7 @@ func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, option
 	if want == 0 {
 		want = defaultThreadsPageSize
 	}
-	threads, _, truncated, err := putils.FetchUntil(options, want, fetch,
-		func(thread *model.ThreadResponse) bool {
-			return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
-		},
+	threads, _, truncated, err := putils.FetchUntil(options, want, fetch, keep,
 		func(page []*model.ThreadResponse) model.GetUserThreadsOpts {
 			return advance(options, page)
 		},

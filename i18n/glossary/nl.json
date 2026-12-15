@@ -285,7 +285,7 @@
   },
   "permission": {
     "target": "recht",
-    "note": "Plural 'rechten'. Avoid 'machtigingen'/'permissies'/'toestemmingen', which appear inconsistently in older strings."
+    "note": "Plural 'rechten'. Avoid 'machtigingen'/'permissies'/'toestemmingen', which appear inconsistently in older strings. For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'toestemming', as the desktop app permission dialogs do; the advice above is for role capabilities."
   },
   "scheme": {
     "target": "schema",
@@ -544,5 +544,36 @@
   "revoke": {
     "target": "intrekken",
     "note": "Button 'Intrekken'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "beperkte sessie",
+    "note": "Plural: beperkte sessies. Sessie as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = beperkt as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (een export die tot kanalen is beperkt) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "sessiebereik",
+    "note": "Het sessiebereik; in running text also 'het bereik van de sessie'. Scope = bereik as in `model.access_policy.is_valid.scope.app_error` (bereikwaarde), `app.team.access_policies.reconcile_scope.app_error` (teambereik) and `app.export.export_version.scope_marshal.error` (team- en kanaalbereik); compounded with sessie like `admin.access_control.simulate_access.details.session_attributes` (Sessieattributen). Not the English 'scope' kept in the permission-scheme and scope-ID strings (`app.import.validate_scheme_import_data.null_scope.error`, `model.access_policy.is_valid.scope_id.app_error`). `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "serverclassificatieniveau",
+    "note": "Het serverclassificatieniveau, plural serverclassificatieniveaus. Classificatieniveau as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; server compounded solid like `about.serverVersion` (Serverversie) and `add_oauth_app.homepage.help` (serverconfiguratie). The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (globaal classificatieniveau); keep their classificatieniveau, not their 'globaal' wording."
+  },
+  "server level": {
+    "target": "serverniveau",
+    "note": "Het serverniveau. Short form of serverclassificatieniveau: level = niveau as in `admin.classification_markings.global_banner.level.missing_error`, server compounded solid like `about.serverVersion` (Serverversie). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
   }
 }

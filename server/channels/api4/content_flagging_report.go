@@ -45,10 +45,10 @@ func generateFlaggedPostReport(c *Context, w http.ResponseWriter, r *http.Reques
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGenerateFlaggedPostReport, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "flaggedPostId", postId)
-	model.AddEventParameterToAuditRec(auditRec, "userId", userId)
-	model.AddEventParameterToAuditRec(auditRec, "comment", actionRequest.Comment)
-	model.AddEventParameterToAuditRec(auditRec, "action", actionRequest.Action)
+	auditRec.AddEventParameter("flaggedPostId", postId)
+	auditRec.AddEventParameter("userId", userId)
+	auditRec.AddEventParameter("comment", actionRequest.Comment)
+	auditRec.AddEventParameter("action", actionRequest.Action)
 
 	post, appErr := c.App.GetSinglePost(c.AppContext, postId, true)
 	if appErr != nil {
@@ -96,7 +96,7 @@ func generateFlaggedPostReport(c *Context, w http.ResponseWriter, r *http.Reques
 	}()
 
 	if omittedAttachments > 0 {
-		model.AddEventParameterToAuditRec(auditRec, "omitted_attachment_count", omittedAttachments)
+		auditRec.AddEventParameter("omitted_attachment_count", omittedAttachments)
 	}
 
 	f, err := os.Open(reportPath)
@@ -124,8 +124,8 @@ func generateFlaggedPostReport(c *Context, w http.ResponseWriter, r *http.Reques
 	checksum := hex.EncodeToString(hash.Sum(nil))
 
 	filename := fmt.Sprintf("flagged-post-%s-%d.zip", postId, model.GetMillis())
-	model.AddEventParameterToAuditRec(auditRec, "filename", filename)
-	model.AddEventParameterToAuditRec(auditRec, "sha256", checksum)
+	auditRec.AddEventParameter("filename", filename)
+	auditRec.AddEventParameter("sha256", checksum)
 
 	// Must run before http.ServeContent (which writes the response and may block). A failure
 	// does not block the download; the checksum stays on the audit record and in the log.
@@ -159,8 +159,8 @@ func generatePostExposureReport(c *Context, w http.ResponseWriter, r *http.Reque
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGeneratePostExposureReport, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "flaggedPostId", postId)
-	model.AddEventParameterToAuditRec(auditRec, "userId", userId)
+	auditRec.AddEventParameter("flaggedPostId", postId)
+	auditRec.AddEventParameter("userId", userId)
 
 	post, appErr := c.App.GetSinglePost(c.AppContext, postId, true)
 	if appErr != nil {
@@ -204,8 +204,8 @@ func generatePostExposureReport(c *Context, w http.ResponseWriter, r *http.Reque
 	checksum := hex.EncodeToString(sum[:])
 
 	filename := fmt.Sprintf("post-exposure-%s-%d.csv", postId, model.GetMillis())
-	model.AddEventParameterToAuditRec(auditRec, "filename", filename)
-	model.AddEventParameterToAuditRec(auditRec, "sha256", checksum)
+	auditRec.AddEventParameter("filename", filename)
+	auditRec.AddEventParameter("sha256", checksum)
 
 	if err := c.App.NotifyReviewersOfPostExposureReportGeneration(c.AppContext, postId, userId, filename, checksum); err != nil {
 		logReportChecksumNotPosted(c, postId, filename, checksum, err)

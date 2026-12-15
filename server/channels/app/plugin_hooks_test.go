@@ -925,7 +925,7 @@ func TestUserHasBeenDeactivated(t *testing.T) {
 	defer tearDown()
 
 	user := &model.User{
-		Email:    "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Nickname: "testnickname",
 		Username: "testusername",
 		Password: model.NewTestPassword(),
@@ -974,7 +974,7 @@ func TestUserHasBeenCreated(t *testing.T) {
 	defer tearDown()
 
 	user := &model.User{
-		Email:    "success+test@example.com",
+		Email:    model.NewTestEmail(),
 		Nickname: "testnickname",
 		Username: "testusername",
 		Password: model.NewTestPassword(),
@@ -1161,7 +1161,7 @@ func TestActiveHooks(t *testing.T) {
 
 		require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
 		user1 := &model.User{
-			Email:    "success+test@example.com",
+			Email:    model.NewTestEmail(),
 			Nickname: "testnickname",
 			Username: "testusername",
 			Password: model.NewTestPassword(),
@@ -1266,7 +1266,7 @@ func TestHookMetrics(t *testing.T) {
 		require.True(t, th.App.GetPluginsEnvironment().IsActive(pluginID))
 
 		user1 := &model.User{
-			Email:       "success+test@example.com",
+			Email:       model.NewTestEmail(),
 			Nickname:    "testnickname",
 			Username:    "testusername",
 			Password:    model.NewTestPassword(),
@@ -5072,7 +5072,7 @@ func TestHookDraftWillBeUpserted(t *testing.T) {
 		assert.Contains(t, appErr.Id, "rejected_by_plugin")
 
 		drafts, getErr := th.App.GetDraftsForUser(th.Context, th.BasicUser.Id, th.BasicTeam.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		assert.Empty(t, drafts)
 	})
 

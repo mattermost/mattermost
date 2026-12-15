@@ -1,31 +1,146 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// The two catalog surfaces, read and written the way their checkers require.
+// A project's catalog surfaces, read and written the way their checkers
+// require. Every script runs from the root of the repository it translates,
+// whose i18n/config.json names them (see i18n/README.md):
 //
-// webapp  webapp/channels/src/i18n/<locale>.json  {"<key>": "<ICU message>"}, keys
-//         in code-point order. en.json is {"<key>": {defaultMessage, description}}.
-// server  server/i18n/<locale>.json  [{"id", "translation"}], in no particular
-//         order; a translation is a string or a map of plural forms. en.json
-//         entries also carry a description.
+//   {
+//     "core": true,
+//     "upstream": "origin/master",
+//     "surfaces": {
+//       "<name>": {"dir": "<catalog directory>", "format": "icu" | "go",
+//                  "files": {"<locale>": "<file name>"}, "locate": {"command": [...], "cwd": "..."}}
+//     },
+//     "checks": [{"name": "...", "command": [...], "cwd": "..."}]
+//   }
 //
-// Both are written with a 2-space indent and a trailing newline, and neither
-// escapes HTML, which is what both checkers compare a file against.
-export const SURFACES = {
-    webapp: {dir: 'webapp/channels/src/i18n', list: false},
-    server: {dir: 'server/i18n', list: true},
-};
+// icu  <dir>/<locale>.json  {"<key>": "<ICU message>"}, keys in code-point
+//      order. en.json is {"<key>": {defaultMessage, description}}.
+// go   <dir>/<locale>.json  [{"id", "translation"}], in no particular order; a
+//      translation is a string or a map of plural forms. en.json entries also
+//      carry a description.
+//
+// Locales are named as BCP 47 tags, pt-BR and zh-CN, everywhere but on disk:
+// files maps a locale to the name of its catalog where a project names it
+// otherwise, zh_Hans for zh-CN. locate, for a surface whose keys are hashes
+// rather than names, prints {"<key>": "<source file>"}, so the work is cut by
+// source file instead of by key prefix.
+//
+// The core project, the monorepo, holds the glossary every project shares and
+// i18n/style.json. Another project may add terms of its own in its
+// i18n/glossary/, which are read after the core's.
+//
+// Both formats are written with a 2-space indent and a trailing newline, and
+// neither escapes HTML, which is what both checkers compare a file against.
+import fs from 'fs';
+import path from 'path';
+import {fileURLToPath} from 'url';
 
+export const CONFIG = 'i18n/config.json';
 export const SOURCE = 'en.json';
 export const BASELINE = 'i18n/baseline.json';
 export const GLOSSARY_DIR = 'i18n/glossary';
 export const STYLE = 'i18n/style.json';
+const FORMATS = new Set(['icu', 'go']);
+const RESERVED = new Set(['acknowledge', 'notes']);
 
+// The monorepo these scripts belong to, which holds the core glossary and style.
+export const TOOLKIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+/**
+ * A project's i18n/config.json, checked. root is the repository the scripts
+ * run against: I18N_ROOT if set, otherwise the current directory.
+ */
+export function readConfig(root) {
+    const file = path.join(root, CONFIG);
+    let raw;
+    try {
+        raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (e) {
+        throw new Error(e.code === 'ENOENT' ?
+            `no ${CONFIG} in ${root}: run from the root of a repository the translation pipeline knows` :
+            `${file}: ${e.message}`);
+    }
+    const problems = [];
+    const surfaces = {};
+    for (const [name, s] of Object.entries(raw.surfaces || {})) {
+        if (RESERVED.has(name)) {
+            problems.push(`surface "${name}" is a reserved name`);
+        }
+        if (!s || typeof s.dir !== 'string' || !FORMATS.has(s.format)) {
+            problems.push(`surface "${name}" needs a dir and a format, icu or go`);
+            continue;
+        }
+        const files = s.files || {};
+        for (const locale of Object.keys(files)) {
+            try {
+                Intl.getCanonicalLocales(locale);
+            } catch {
+                problems.push(`surface "${name}": "${locale}" is not a locale tag, such as pt-BR`);
+            }
+        }
+        surfaces[name] = {dir: s.dir.replace(/\/+$/, ''), format: s.format, list: s.format === 'go', files, byFile: Object.fromEntries(Object.entries(files).map(([l, f]) => [f, l])), locate: s.locate || null};
+    }
+    if (!Object.keys(surfaces).length) {
+        problems.push('no surfaces');
+    }
+    for (const c of raw.checks || []) {
+        if (!c || typeof c.name !== 'string' || !Array.isArray(c.command) || !c.command.length) {
+            problems.push(`check ${JSON.stringify(c)} needs a name and a command`);
+        }
+    }
+    if (problems.length) {
+        throw new Error(`${file}:\n  ${problems.join('\n  ')}`);
+    }
+    return {root, core: raw.core === true, upstream: raw.upstream || 'origin/master', surfaces, checks: raw.checks || []};
+}
+
+// eslint-disable-next-line no-process-env
+const PROJECT_ROOT = path.resolve(process.env.I18N_ROOT || process.cwd());
+let config;
+try {
+    config = readConfig(PROJECT_ROOT);
+} catch (e) {
+    console.error(e.message);
+    process.exit(2);
+}
+
+export const PROJECT = config;
+export const SURFACES = config.surfaces;
+
+/** Which of icu and go a surface's messages are written in. */
+export const formatOf = (surface) => SURFACES[surface]?.format;
+
+// Files beside the catalogs that are not catalogs, for a project whose catalogs
+// live in i18n/ itself.
+export const NOT_CATALOGS = new Set([SOURCE, 'config.json', 'baseline.json', 'style.json']);
+
+const localeOf = (surface, file) => {
+    const name = file.slice(0, -'.json'.length);
+    const locale = SURFACES[surface].byFile[name] || name;
+    try {
+        Intl.getCanonicalLocales(locale);
+        return locale;
+    } catch {
+        return null;
+    }
+};
+
+const catalogFiles = (tree, surface) => tree.list(SURFACES[surface].dir).filter((f) => f.endsWith('.json') && !NOT_CATALOGS.has(f));
+
+/**
+ * The locales a surface has catalogs for, by locale tag. A file whose name is
+ * not a locale is left out, since an older commit can hold one, such as
+ * ar_SA.json before a project mapped or removed it; strayFiles lists them.
+ */
 export function localesOf(tree, surface) {
-    return tree.list(SURFACES[surface].dir).
-        filter((f) => f.endsWith('.json') && f !== SOURCE).
-        map((f) => f.slice(0, -'.json'.length)).
-        sort();
+    return catalogFiles(tree, surface).map((f) => localeOf(surface, f)).filter(Boolean).sort();
+}
+
+/** The files beside a surface's catalogs that name no locale. */
+export function strayFiles(tree, surface) {
+    return catalogFiles(tree, surface).filter((f) => !localeOf(surface, f)).map((f) => `${SURFACES[surface].dir}/${f}`);
 }
 
 export function flatten(value) {
@@ -58,7 +173,7 @@ export function isBlank(value) {
     return false;
 }
 
-export const catalogPath = (surface, locale) => `${SURFACES[surface].dir}/${locale}.json`;
+export const catalogPath = (surface, locale) => `${SURFACES[surface].dir}/${SURFACES[surface].files[locale] || locale}.json`;
 
 /**
  * en.json as a Map of key -> {english, description}. english is a string, or on
@@ -114,14 +229,14 @@ export function serializeCatalog(map, originalOrder, surface) {
  */
 export function readBaseline(tree) {
     const text = tree.read(BASELINE);
-    if (text === null) {
-        return {webapp: {}, server: {}};
-    }
-    const raw = JSON.parse(text);
-    return {webapp: raw.webapp || {}, server: raw.server || {}};
+    const raw = text === null ? {} : JSON.parse(text);
+    return Object.fromEntries(Object.keys(SURFACES).map((surface) => [surface, raw[surface] || {}]));
 }
 
 export function serializeBaseline(baseline) {
     const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
-    return JSON.stringify({server: sorted(baseline.server), webapp: sorted(baseline.webapp)}, null, 2) + '\n';
+    return JSON.stringify(sorted(Object.fromEntries(Object.entries(baseline).map(([surface, locales]) => [surface, sorted(locales)]))), null, 2) + '\n';
 }
+
+/** {surface: {}} for every surface, for output keyed by surface. */
+export const bySurface = () => Object.fromEntries(Object.keys(SURFACES).map((surface) => [surface, {}]));

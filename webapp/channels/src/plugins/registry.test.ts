@@ -168,6 +168,25 @@ describe('PluginRegistry — registerChannelKind', () => {
         expect(getKinds()).toEqual([expect.objectContaining({id, pluginId: PLUGIN_ID, matcher, kind: 'board'})]);
     });
 
+    it('stores fetchBrowsable when it is a function', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const fetchBrowsable = jest.fn().mockResolvedValue(undefined);
+        registry.registerChannelKind({matcher: () => true, kind: 'board', fetchBrowsable});
+
+        expect(getKinds()[0].fetchBrowsable).toBe(fetchBrowsable);
+    });
+
+    it('does not store fetchBrowsable when it is not a function', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        registry.registerChannelKind({matcher: () => true, kind: 'board'});
+        registry.registerChannelKind({matcher: () => true, kind: 'board', fetchBrowsable: 'not a function' as unknown as () => Promise<unknown>});
+
+        expect(getKinds()).toHaveLength(2);
+        for (const entry of getKinds()) {
+            expect(entry).not.toHaveProperty('fetchBrowsable');
+        }
+    });
+
     it('ignores a kind the webapp has no wording for', () => {
         const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
         const registry = new PluginRegistry(PLUGIN_ID);
@@ -425,6 +444,7 @@ describe('PluginRegistry — registerChannelViewComponent', () => {
         expect(entries[0].pluginId).toBe(PLUGIN_ID);
         expect(entries[0].matcher).toBe(matcher);
         expect(entries[0].component).toBe(component);
+        expect(entries[0].handlesSubpaths).toBe(false);
     });
 
     it('(b) accepts positional arguments', () => {
@@ -432,11 +452,24 @@ describe('PluginRegistry — registerChannelViewComponent', () => {
         const matcher = () => true;
         const component = () => null;
         registry.registerChannelViewComponent(matcher, component);
+        registry.registerChannelViewComponent(matcher, component, true);
 
         const entries = getChannelViewRegs();
-        expect(entries).toHaveLength(1);
+        expect(entries).toHaveLength(2);
         expect(entries[0].matcher).toBe(matcher);
         expect(entries[0].component).toBe(component);
+        expect(entries[0].handlesSubpaths).toBe(false);
+        expect(entries[1].handlesSubpaths).toBe(true);
+    });
+
+    it('(b3) stores handlesSubpaths only when it is exactly true', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        registry.registerChannelViewComponent({matcher: () => true, component: () => null, handlesSubpaths: true});
+        registry.registerChannelViewComponent({matcher: () => true, component: () => null, handlesSubpaths: 'yes' as unknown as boolean});
+
+        const entries = getChannelViewRegs();
+        expect(entries[0].handlesSubpaths).toBe(true);
+        expect(entries[1].handlesSubpaths).toBe(false);
     });
 
     it('(c) unregisterComponent removes only that registration', () => {

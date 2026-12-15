@@ -285,7 +285,7 @@
   },
   "permission": {
     "target": "разрешение",
-    "note": "Plural 'разрешения'. Permission scheme: 'схема разрешений'."
+    "note": "Plural 'разрешения'. Permission scheme: 'схема разрешений'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "схема"
@@ -543,5 +543,36 @@
   "revoke": {
     "target": "отозвать",
     "note": "'Отозвать токены', 'Отозвать сеансы'. Not 'отменить', which reads as the Cancel button (Отмена)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "сеанс с ограниченной областью действия",
+    "note": "No catalog translates the strings that use the term yet (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`). Built from the parts: \"сеанс\", the glossary's session target, as in `app.session.extend_session_expiry.app_error`, `app.session.get_lru_sessions.app_error` and `app.session.set_extra_session_prop.app_error`; and \"область действия\" for scope, as in `model.access_policy.is_valid.scope.app_error`, `model.access_policy.is_valid.scope_id.app_error`, `app.role.send_updated_role_event.unknown_scope` and `app.import.import_scheme.scope_change.error`. Departs from \"сессия\" in `api.context.session_expired.app_error` and `app.session.save.app_error`, which the glossary's session entry already overrules, and from the minority \"область охвата\" in `app.import.validate_scheme_import_data.null_scope.error`. Decline \"сеанс\" only: \"сеансы с ограниченной областью действия\"."
+  },
+  "session scope": {
+    "target": "область действия сеанса",
+    "note": "No catalog translates the strings that use the term yet (`model.session_scope.is_valid.*`). \"Область действия\" for scope as in `model.access_policy.is_valid.scope.app_error`, `app.role.send_updated_role_event.unknown_scope` and `app.import.import_scheme.scope_change.error`; \"сеанса\" as in `app.session.extend_session_expiry.app_error` and `app.session.set_extra_session_prop.app_error`, matching the glossary's session target. Departs from \"сессия\" in `api.context.session_expired.app_error` and `app.session.save.app_error`, as the session entry does. Pairs with «сеанс с ограниченной областью действия»."
+  },
+  "server classification level": {
+    "target": "уровень классификации сервера",
+    "note": "\"Уровень классификации\" as in `channel_settings.classification.level_label`, `channel_modal.classification.level_label`, `admin.classification_markings.levels.title` and `admin.classification_markings.global_banner.level.description`; \"сервера\" as in `about.serverVersion` and `admin.logs.title`. The five keys whose English now says \"server classification level\" (`admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title`, `admin.classification_markings.global_banner.section_description`) still say \"глобальный уровень классификации\" or \"глобальный баннер\": their translations predate the rename from \"Global classification level\". Keep their \"уровень классификации\", drop \"глобальный\". Decline \"уровень\" only."
+  },
+  "server level": {
+    "target": "уровень сервера",
+    "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of «уровень классификации сервера»: \"уровень\" as in `channel_settings.classification.level_label`, \"сервера\" as in `about.serverVersion` and `admin.logs.title`. Decline \"уровень\" only: \"выше уровня сервера\"."
   }
 }

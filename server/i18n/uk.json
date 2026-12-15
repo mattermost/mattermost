@@ -4944,10 +4944,6 @@
     "translation": "Не вдалося отримати бота."
   },
   {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} був деактивований. Вони керували наступними бот-акаунтами, які тепер вимкнені.\n\n{{.BotNames}}{{else}}{{.UserName}} був деактивований. Вони керували {{.NumBots}} бот-акаунтами, які тепер були вимкнені, включаючи наступні:\n\n{{.BotNames}}{{end}} Ви можете взяти на себе керування кожним ботом, увімкнувши його в розділі **Інтеграції > Бот-акаунти** та створивши нові токени для бота.\n\nДля додаткової інформації ознайомтесь з нашою [документацією](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} був деактивований. Вони керували наступними бот-акаунтами, які все ще увімкнені.\n\n{{.BotNames}}\n{{else}}{{.UserName}} був деактивований. Вони керували {{.NumBots}} бот-акаунтами, які все ще увімкнені, включаючи наступні:\n\n{{.BotNames}}{{end}} Ми рішуче рекомендуємо взяти на себе керування кожним ботом, повторно увімкнувши його в розділі **Інтеграції > Бот-акаунти** та створивши нові токени для бота.\n\nДля додаткової інформації ознайомтесь з нашою [документацією](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЯкщо ви хочете, щоб бот-акаунти вимикалися автоматично після деактивації власника, встановіть опцію \"Вимикати бот-акаунти після деактивації власника\" в **Системній консолі > Інтеграції > Бот-акаунти** на значення \"так\".{{end}}"
-  },
-  {
     "id": "app.bot.createbot.internal_error",
     "translation": "Не вдалося зберегти бота."
   },
@@ -6708,10 +6704,6 @@
     "translation": "Невідома дія `{{.Action}}`"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "URL-адресу сайту не встановлено. Будь ласка, встановіть його у Системній консолі > Оточення > Веб-сервер."
-  },
-  {
     "id": "api.command_share.available_actions",
     "translation": "Доступні дії: {{.Actions}}"
   },
@@ -6984,10 +6976,6 @@
     "translation": "Вказано невірну URL-адресу перенаправлення"
   },
   {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Обговорення з {{.NumMessages}} повідомленнями переміщено до Приватних/Групових повідомлень\n"
-  },
-  {
     "id": "api.file.list_directory.app_error",
     "translation": "Неможливо створити каталог."
   },
@@ -7065,7 +7053,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Розмір завантаженого плагіна перевищує ліміт. Цей ліміт можна змінити в системній консолі через Сховище файлів > Максимальний розмір файлу"
+    "translation": "Завантажений плагін завеликий. Розмір завантажуваних плагінів обмежено 1 ГБ або значенням параметра «Максимальний розмір файлу», якщо воно більше."
   },
   {
     "id": "api.getThreadsForUser.bad_params",
@@ -7118,10 +7106,6 @@
   {
     "id": "api.remote_cluster.get.app_error",
     "translation": "Ми зіткнулися з помилкою при отриманні безпечного з'єднання."
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Переміщення обговорень вимкнено"
   },
   {
     "id": "api.oauth.get_access_token.bad_request.app_error",
@@ -7222,10 +7206,6 @@
   {
     "id": "api.post.error_get_post_id.pending",
     "translation": "Не вдалося отримати очікуюче повідомлення."
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "У вас відсутні дозволи на переміщення цього обговорення."
   },
   {
     "id": "api.push_notification.title.collapsed_threads",
@@ -8004,10 +7984,6 @@
     "translation": "{{.SenderName}} надіслав(ла) вам нове повідомлення"
   },
   {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Обговорення з повідомленнями {{.NumMessages}} переміщені: {{.Link}}\n"
-  },
-  {
     "id": "app.post_persistent_notification.delete_by_channel.app_error",
     "translation": "Не вдалося видалити постійні сповіщення за каналом."
   },
@@ -8072,10 +8048,6 @@
     "translation": "Помилка під час виконання завдання."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Це обговорення було перенесено з іншого каналу"
-  },
-  {
     "id": "app.report.get_user_count_for_report.store_error",
     "translation": "Не вдалося отримати дані про кількість користувачів."
   },
@@ -8106,10 +8078,6 @@
   {
     "id": "app.notify_admin.send_notification_post.app_error",
     "translation": "Не вдалося надіслати повідомлення зі сповіщенням."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Повідомлення було переміщено до Приватного/Групового повідомлення\n"
   },
   {
     "id": "app.post_persistent_notification.delete_by_team.app_error",
@@ -8216,10 +8184,6 @@
     "translation": "{{.Hour}}:{{.Minute}} {{.TimeZone}}"
   },
   {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Повідомлення було переміщено: {{.Link}}\n"
-  },
-  {
     "id": "app.channel.group_message_conversion.post_message.error",
     "translation": "Не вдалося створити групове повідомлення для повідомлення про перетворення каналу"
   },
@@ -8302,10 +8266,6 @@
   {
     "id": "app.post.cloud.get.app_error",
     "translation": "Неможливо отримати допис, оскільки він перевищив ліміт плану хмари."
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Не вдається видалити обговорення"
   },
   {
     "id": "app.post_reminder_dm",
@@ -9129,7 +9089,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.owner_id.app_error",
-    "translation": "Невірний ідентифікатор власника."
+    "translation": "Недійсний ідентифікатор власника."
   },
   {
     "id": "model.channel_bookmark.is_valid.original_id.app_error",
@@ -9186,10 +9146,6 @@
   {
     "id": "model.config.is_valid.log.advanced_logging.parse",
     "translation": "Неправильний формат: {{.Error}}"
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Неправильний домен для налаштувань потоку переміщення"
   },
   {
     "id": "model.draft.is_valid.priority.app_error",
@@ -9325,7 +9281,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.parent_id.app_error",
-    "translation": "Неправильний ідентифікатор батька."
+    "translation": "Недійсний ідентифікатор батьківської закладки."
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
@@ -13293,10 +13249,6 @@
     "translation": "Функціональний прапорець AppsEnabled більше не підтримується і має бути вимкнений."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Функціональний прапорець MoveThreadsEnabled більше не підтримується і має бути вимкнений."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Ви не можете вимагати багатофакторну автентифікацію для гостьових облікових записів, коли увімкнено автентифікацію за магічним посиланням."
   },
@@ -13890,11 +13842,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "У даних імпорту користувача SSO відсутні обов’язкові поля (ім’я користувача або електронна пошта)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Постачальника автентифікації {{.Service}} не налаштовано на цьому сервері: {{.Detail}}"
+    "translation": "У даних імпорту користувача SSO відсутні обов’язкові поля (\"username\", \"email\", \"auth_service\" або \"auth_data\")."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13975,18 +13923,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Ця властивість має понад {{.Max}} опцій, тому її список опцій не було завантажено, і його не можна замінити. Натомість редагуйте її опції окремо."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Цей атрибут можна лише знижувати, але не підвищувати."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Цей атрибут не можна змінити після встановлення."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Цей атрибут можна лише підвищувати, але не знижувати."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14787,10 +14723,6 @@
     "translation": "Це поле є джерелом власних значень для свого замаскованого шаблону, тому його рівень запису значень не може бути «{{.ValueWrite}}». Інакше люди, яких фільтрує шаблон, могли б редагувати свої власні значення й розширювати те, що їм видно."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Змінюваність «встановлення лише під час створення» ще не підтримується."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Атрибут, що синхронізується з OpenID Connect, не може також синхронізуватися з AD/LDAP або SAML."
   },
@@ -14832,7 +14764,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Це значення можна встановити лише під час створення об'єкта."
+    "translation": "Значення поля «{{.FieldName}}» можна встановити лише під час створення допису."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -16080,7 +16012,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Віддавайте перевагу ідентифікатору, який ніколи не призначається повторно, наприклад `objectGUID` (AD) або незмінному ID (Microsoft Entra ID), і перегляньте політику IdP щодо повторного використання ідентифікаторів."
+    "translation": "Віддавайте перевагу ідентифікатору, який ніколи не призначається повторно, наприклад `objectGUID` (AD) або незмінному ID (Microsoft Entra ID), і перегляньте політику IdP щодо повторного використання ідентифікаторів. Зміна `IdAttribute` заблокує наявних користувачів SAML: їхні облікові записи залишаться прив’язаними до старого ID, а вхід не перейде на електронну пошту. Перш ніж перемикатися, оновіть дані автентифікації кожного користувача за допомогою `mmctl user edit authdata` — або на їхній новий ID, або на їхню адресу електронної пошти в нижньому регістрі, яку під час наступного входу буде замінено новим ID."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16352,7 +16284,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Дії доступу до каналу в політиці дозволів можуть застосовуватися лише до ролі «Користувач системи», «Гість системи» або «Системний адміністратор»."
+    "translation": "Дії доступу до каналу в політиці дозволів можуть застосовуватися лише до ролі «Користувач системи», «Гість системи», «Системний адміністратор» або «Облікові записи ботів»."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16466,7 +16398,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Курсор має вказувати опцію, після якої продовжується сторінка, і за її ідентифікатором, і за часом її створення."
+    "translation": "Курсор сторінки має вказувати і ідентифікатор опції, і час її створення."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16575,7 +16507,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Розмір сторінки опцій має бути додатним числом."
+    "translation": "Розмір сторінки має бути більшим за нуль."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16685,7 +16617,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Запускайте службу Mattermost від імені окремого користувача без прав root, якому належить каталог Mattermost, наприклад за допомогою `User=mattermost` у systemd-юніті. Якщо root був потрібен лише для прив’язки до порту `80` або `443`, додайте `AmbientCapabilities=CAP_NET_BIND_SERVICE` до systemd-юніта або виконайте `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, або розмістіть перед Mattermost зворотний проксі, а сам Mattermost прив’яжіть до високого порту, наприклад `8065`. Офіційний образ Docker працює від імені користувача з ID 2000, тож root у контейнері означає, що користувача було перевизначено. Якщо використовується Docker без прав root (rootless) або простори імен користувачів, root у контейнері є непривілейованим користувачем на хості, і ви можете заглушити цей результат перевірки."
+    "translation": "Запускайте службу Mattermost від імені окремого користувача без прав root, якому належить каталог Mattermost, наприклад за допомогою `User=mattermost` у systemd-юніті. Якщо root був потрібен лише для прив’язки до порту `80` або `443`, додайте `AmbientCapabilities=CAP_NET_BIND_SERVICE` до systemd-юніта або виконайте `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, або розмістіть перед Mattermost зворотний проксі, а сам Mattermost залиште на високому порту, наприклад `8065`. Офіційний образ Docker працює від імені користувача з ID 2000, тож root у контейнері означає, що користувача було перевизначено. Якщо використовується Docker без прав root (rootless) або простори імен користувачів, root у контейнері є непривілейованим користувачем на хості, і ви можете заглушити цей результат перевірки."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16693,10 +16625,271 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Відображуване ім’я має містити не більше {{.MaxLength}} символів."
+    "translation": {
+      "one": "Відображуване ім’я має містити не більше {{.MaxLength}} символу.",
+      "few": "Відображуване ім’я має містити не більше {{.MaxLength}} символів.",
+      "many": "Відображуване ім’я має містити не більше {{.MaxLength}} символів.",
+      "other": "Відображуване ім’я має містити не більше {{.MaxLength}} символу."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Налаштування DefaultMessageEditor повинно мати значення markdown або rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Не вдалося встановити схему для каналу, оскільки надана схема не є схемою каналу."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Прив’яжіть до каналу принаймні одну групу, перш ніж увімкнути group_constrained."
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "URL-адресу сайту не задано. Будь ласка, задайте її в розділі «Системна консоль > Середовище > Веб-сервер»."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Цей запит виходить за межі області дії сесії."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Не вдалося обчислити контрольну суму файлу звіту про позначені дописи."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Пакет плагіна завеликий. Розмір плагінів, установлених за URL-адресою, обмежено 1 ГБ або значенням параметра «Максимальний розмір файлу», якщо воно більше."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Ви не можете переглянути список дописів, на які вплине ця зміна, оскільки вам видно не всі їхні значення."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Перелік значень, що виходять за межі обмежень значень, на цьому сервері недоступний."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Запит має вказувати рівно одну запропоновану зміну: нові правила поля або нове значення."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "Для change_policy та \"editable\" не можна передати null, щоб очистити їх. Щоб розблокувати поле, надішліть change_policy зі значенням \"any\" або встановіть для \"mutability\" значення \"mutable\"."
+  },
+  {
+    "id": "app.bot.get_disable_bot_sysadmin_message",
+    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}Користувача {{.UserName}} деактивовано. Облікові записи ботів, якими керував цей користувач, тепер вимкнено:\n\n{{.BotNames}}{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які тепер вимкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}{{end}}Ви можете взяти кожного бота під своє керування, увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}Користувача {{.UserName}} деактивовано. Облікові записи ботів, якими керував цей користувач, досі ввімкнено:\n\n{{.BotNames}}\n{{else}}Користувача {{.UserName}} деактивовано. Цей користувач керував обліковими записами ботів, які досі ввімкнено (усього: {{.NumBots}}), зокрема такими:\n\n{{.BotNames}}{{end}}Наполегливо рекомендуємо взяти кожного бота під своє керування, повторно увімкнувши його в розділі **Інтеграції > Облікові записи ботів** і створивши для нього нові токени.\n\nДокладніше читайте в нашій [документації](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nЯкщо ви хочете, щоб облікові записи ботів вимикалися автоматично після деактивації власника, увімкніть параметр «Вимкнути акаунти ботів, коли власник деактивується» в розділі **Системна консоль > Інтеграції > Облікові записи ботів**.{{end}}"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "Користувач @{{.Username}} завантажив звіт про розкриття для повідомлення на карантині.\n\nФайл: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "Користувач @{{.Username}} згенерував звіт для повідомлення на карантині.\n\nФайл: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "Користувач @{{.AssignedByUsername}} призначив @{{.ReviewerUsername}} рецензентом"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Повідомлення на карантині видалив користувач @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Повідомлення на карантині зберіг користувач @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "З коментарем:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Експорт містить користувачів {{.Provider}}, але вхід через {{.Provider}} на цьому сервері не ввімкнено."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Експорт містить користувачів AD/LDAP, але на цьому сервері не задано параметр AD/LDAP «Атрибут ID», тому їх не можна зіставити з їхніми обліковими записами в каталозі."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Недійсне значення {{.Field}} для користувача: значення має бути об’єктом теми у форматі JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Недійсний параметр sync_theme_with_os для користувача: значення має бути \"true\" або \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Не вдалося перевірити правило на відповідність уже збереженим значенням."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Обмеження значень і змінюваність, що блокує значення, можна додати до поля лише з ліцензією Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Деякі збережені значення вже порушують це правило (кількість: {{.Count}}), наприклад для {{.Examples}}. Спочатку змініть ці значення."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy суперечить змінюваності або обмеженням значень у тому самому запиті. Надсилайте лише змінюваність і обмеження значень."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Правила цього поля не можна виразити через change_policy. Натомість задайте змінюваність і обмеження значень."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Деякі значення посилаються на видалену опцію (кількість: {{.Count}}), наприклад для {{.Examples}}. Виправте або очистіть їх, перш ніж блокувати поле."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Значення {{.FieldNames}}, з якими порівнюються інші значення, містять опції, що видаляються. Змініть ці значення або вилучіть батьківське правило, яке з ними порівнює, перш ніж видаляти ці опції."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Значення {{.FieldNames}} не можна змінити, і вони містять опції, що видаляються. Зробіть {{.FieldNames}} змінюваними, перш ніж видаляти ці опції."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Значення {{.FieldNames}} можна лише підвищувати або знижувати, і вони містять опції, що видаляються. Вилучіть із {{.FieldNames}} правило «лише підвищення» або «лише зниження», перш ніж видаляти ці опції."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Зміна цих рангів вивела б деякі збережені значення за межі обмежень значень (кількість: {{.Count}}), наприклад для {{.Examples}}. Спочатку змініть ці значення."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Не вдалося отримати список значень, які ця зміна вивела б за межі обмежень значень."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Після цієї зміни деякі вкладені значення вийшли б за межі обмежень значень (кількість: {{.Count}}), наприклад для {{.Examples}}. Спочатку змініть ці значення."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Після цієї зміни значення дописів у цьому каналі вийшли б за межі обмежень значень. Спочатку змініть ці значення."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Не вдалося порахувати збережені значення для цього атрибута."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Значення поля «{{.FieldName}}» не можна змінити."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Значення поля «{{.FieldName}}» можна встановити лише під час створення каналу."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Список «Дозволені теми» має містити принаймні одну з тем \"denim\", \"sapphire\", \"quartz\", \"indigo\" або \"onyx\". Залиште його порожнім, щоб дозволити всі теми."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Сесії з обмеженою областю дії можна створювати лише за допомогою CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Канали сесії з обмеженою областю дії мають існувати й не можуть бути приватними або груповими повідомленнями."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Термін дії сесії з обмеженою областю дії має спливати в майбутньому, але не пізніше ніж через 24 години після її створення."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Для створення сесії з обмеженою областю дії потрібна область дії."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Команди сесії з обмеженою областю дії мають існувати."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Сесії з обмеженою областю дії можна створювати лише для активних локальних користувачів."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Не вдалося відкликати сесії з обмеженою областю дії (кількість: {{.Count}})."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Ми отримали від постачальника ідентифікації відповідь, видану не для цього екземпляра Mattermost. Будь ласка, зверніться до системного адміністратора."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Цей сервер працює на MySQL. Mattermost v11 і новіші версії працюють лише на PostgreSQL, тому цей сервер не можна оновити до v11 або новішої версії, доки його дані не буде перенесено на PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Перед оновленням перенесіть базу даних на PostgreSQL. Міграція потребує запланованого простою, тому заплануйте її найближчим часом: версія цього сервера більше не отримує виправлень безпеки."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "База даних працює на MySQL, яку Mattermost більше не підтримує"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM виконує вхід через SAML, а синхронізація AD/LDAP замінює дані прив’язки SAML атрибутом LDAP ID, який має значення `{{.attribute}}`, а не `msDS-aadObjectId`. Тому кожна синхронізація замінює SAML ID користувача значенням LDAP, яке відрізняється від ідентифікатора об’єкта Microsoft Entra ID, за яким Intune виконує вхід користувачів, і вхід через Intune на мобільному пристрої не знаходить відповідного облікового запису."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Установіть для атрибута AD/LDAP ID значення `msDS-aadObjectId` — атрибут Microsoft Entra ID Domain Services, що зберігає ідентифікатор об’єкта Entra ID. Не використовуйте `objectGUID`: він містить інше значення й не збігатиметься. Або вимкніть параметр «Заміна даних прив’язки SAML інформацією AD/LDAP», щоб синхронізація зберігала SAML ID."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "Атрибут AD/LDAP ID не відповідає ідентифікатору об’єкта Entra ID, який використовує Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` має значення `{{.attribute}}`, яке не схоже на твердження з ідентифікатором об’єкта Microsoft Entra ID. Intune MAM виконує вхід користувачів за ідентифікатором об’єкта в їхньому токені Microsoft, тому, якщо облікові записи SAML прив’язано до іншого значення, вхід через Intune на мобільному пристрої не знаходить відповідного облікового запису."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Установіть для `IdAttribute` твердження SAML, яке містить ідентифікатор об’єкта Microsoft Entra ID: `http://schemas.microsoft.com/identity/claims/objectidentifier`. Не використовуйте `objectGUID`: він містить інше значення й не збігатиметься. Якщо налаштоване твердження вже містить ідентифікатор об’єкта під іншою назвою, проігноруйте цей результат перевірки. Зміна `IdAttribute` заблокує наявних користувачів SAML: їхні облікові записи залишаться прив’язаними до старого ID, а вхід не перейде на електронну пошту. Перш ніж перемикатися, оновіть дані автентифікації кожного користувача за допомогою `mmctl user edit authdata` — або на їхній ідентифікатор об’єкта, або на їхню адресу електронної пошти в нижньому регістрі, яку під час наступного входу буде замінено ідентифікатором об’єкта."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute може не відповідати ідентифікатору об’єкта Entra ID, який використовує Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM налаштовано на вхід через SAML, але `IdAttribute` порожній, тому сервер тримає Intune MAM вимкненим. Мобільний застосунок усе одно пропонує вхід через Intune, і кожну спробу буде відхилено."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Установіть для `IdAttribute` твердження SAML, яке містить ідентифікатор об’єкта Microsoft Entra ID: `http://schemas.microsoft.com/identity/claims/objectidentifier`. Не використовуйте `objectGUID`: він містить інше значення й не збігатиметься."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM вимкнено, оскільки SAML IdAttribute порожній"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Ідентифікатори каналів в області дії сесії мають бути дійсними, і їх може бути не більше {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Область дії сесії має вказувати плагін, який її створив."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Ідентифікатор користувача, від імені якого діє сесія, в області дії сесії недійсний."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Дозволи в області дії сесії мають бути непорожнім списком дозволів на читання."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Ідентифікатори команд в області дії сесії мають бути дійсними, і їх може бути не більше {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Не вдалося оновити допис, оскільки допис не надано."
   }
 ]
