@@ -8,9 +8,9 @@ import configureStore from 'redux-mock-store';
 
 import {TestHelper} from '../../../utils/test_helper';
 
-import CallButton from './index';
+import ProfilePopoverCallMenuWrapper from './index';
 
-describe('CallButton', () => {
+describe('ProfilePopoverCallMenuWrapper', () => {
     const configure = configureStore();
     const mockStore = (state: any) => configure({
         ...state,
@@ -80,7 +80,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <ProfilePopoverCallMenuWrapper {...baseProps}/>
             </Provider>,
         );
 
@@ -146,7 +146,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <ProfilePopoverCallMenuWrapper {...baseProps}/>
             </Provider>,
         );
 
@@ -214,7 +214,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <ProfilePopoverCallMenuWrapper {...baseProps}/>
             </Provider>,
         );
 
@@ -284,7 +284,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <ProfilePopoverCallMenuWrapper {...baseProps}/>
             </Provider>,
         );
 
@@ -340,7 +340,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <ProfilePopoverCallMenuWrapper {...baseProps}/>
             </Provider>,
         );
 
@@ -412,7 +412,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <ProfilePopoverCallMenuWrapper {...baseProps}/>
             </Provider>,
         );
 

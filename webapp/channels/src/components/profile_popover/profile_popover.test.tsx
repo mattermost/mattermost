@@ -51,7 +51,7 @@ jest.mock('./profile_popover_other_user_row', () => {
 
     // Import the real ProfilePopoverAddToChannel component
     const RealProfilePopoverAddToChannel = jest.requireActual('./profile_popover_add_to_channel').default;
-    const RealProfilePopoverCallButtonWrapper = jest.requireActual('./profile_popover_call_button_wrapper').default;
+    const RealProfilePopoverCallMenuWrapper = jest.requireActual('./profile_popover_call_menu_wrapper').default;
 
     return function MockProfilePopoverOtherUserRow(props: ComponentProps<any>) {
         // For the test cases, we'll simulate what would happen with a remote user
@@ -79,7 +79,7 @@ jest.mock('./profile_popover_other_user_row', () => {
                             user={props.user}
                             hide={props.hide}
                         />
-                        <RealProfilePopoverCallButtonWrapper
+                        <RealProfilePopoverCallMenuWrapper
                             currentUserId={props.currentUserId}
                             fullname={props.fullname}
                             userId={props.user.id}
@@ -112,7 +112,7 @@ jest.mock('./profile_popover_other_user_row', () => {
                         user={props.user}
                         hide={props.hide}
                     />
-                    <RealProfilePopoverCallButtonWrapper
+                    <RealProfilePopoverCallMenuWrapper
                         currentUserId={props.currentUserId}
                         fullname={props.fullname}
                         userId={props.user.id}

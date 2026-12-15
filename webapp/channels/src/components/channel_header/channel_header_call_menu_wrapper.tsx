@@ -6,8 +6,7 @@ import type {CSSProperties} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import type {Channel, ChannelMembership} from '@mattermost/types/channels';
-
+import {getCurrentChannel, getMyCurrentChannelMembership} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentUserId, getUser} from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
@@ -18,20 +17,20 @@ import {CallMenuButton, callUnavailableReasons, getCallMenuProviders, useSidebar
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
-import './call_button.scss';
-
-type Props = {
-    currentChannel?: Channel;
-    channelMember?: ChannelMembership;
-    pluginCallComponents: CallButtonAction[];
-};
+import './channel_header_call_menu_wrapper.scss';
 
 const style: CSSProperties = {
     marginTop: 16,
     height: 32,
 };
 
-export default function CallButton({pluginCallComponents, currentChannel, channelMember}: Props) {
+// A stable fallback, so the selector returns the same array while no calling plugin is registered.
+const NO_CALL_BUTTONS: CallButtonAction[] = [];
+
+export default function ChannelHeaderCallMenuWrapper() {
+    const currentChannel = useSelector(getCurrentChannel);
+    const channelMember = useSelector(getMyCurrentChannelMembership);
+    const pluginCallComponents = useSelector((state: GlobalState) => state.plugins.components.CallButton ?? NO_CALL_BUTTONS);
     const clickEnabled = useSidebarClickGuard();
     const currentUserId = useSelector(getCurrentUserId);
     const {primary, others} = getCallMenuProviders(pluginCallComponents);

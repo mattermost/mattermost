@@ -3,13 +3,14 @@
 
 import React from 'react';
 
+import type {Channel} from '@mattermost/types/channels';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import * as channelActions from 'mattermost-redux/actions/channels';
 
-import ProfilePopoverCallButtonWrapper from 'components/profile_popover/profile_popover_call_button_wrapper';
+import ChannelHeaderCallMenuWrapper from 'components/channel_header/channel_header_call_menu_wrapper';
+import ProfilePopoverCallMenuWrapper from 'components/profile_popover/profile_popover_call_menu_wrapper';
 
-import CallButton from 'plugins/call_button/call_button';
 import {act, fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
@@ -135,7 +136,7 @@ describe('getDialablePhones', () => {
 });
 
 const renderPopoverButton = (state: ReturnType<typeof makeState>, hide = jest.fn()) => renderWithContext(
-    <ProfilePopoverCallButtonWrapper
+    <ProfilePopoverCallMenuWrapper
         userId={userId}
         currentUserId={currentUserId}
         fullname='Leonard Riley'
@@ -247,13 +248,24 @@ describe('profile popover call button availability', () => {
     });
 });
 
+// The header reads its channel, membership and calling plugins from the store, so put them there.
+const inHeader = (state: ReturnType<typeof makeState>, callButtons: CallButtonAction[], channel: Channel) => ({
+    ...state,
+    plugins: {...state.plugins, components: {...state.plugins.components, CallButton: callButtons}},
+    entities: {
+        ...state.entities,
+        channels: {
+            ...state.entities.channels,
+            currentChannelId: channel.id,
+            channels: {...state.entities.channels.channels, [channel.id]: channel},
+            myMembers: {...state.entities.channels.myMembers, [channel.id]: {...channelMember, channel_id: channel.id}},
+        },
+    },
+});
+
 const renderHeaderButton = (callButtons: CallButtonAction[], channel = dmChannel, state = makeState({callButtons})) => renderWithContext(
-    <CallButton
-        pluginCallComponents={callButtons}
-        currentChannel={channel}
-        channelMember={{...channelMember, channel_id: channel.id}}
-    />,
-    state,
+    <ChannelHeaderCallMenuWrapper/>,
+    inHeader(state, callButtons, channel),
     {pluginReducers: ['plugins-com.mattermost.calls']},
 );
 
@@ -283,7 +295,7 @@ describe('channel header call button', () => {
 
         await openHeaderMenu();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
-        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(expect.objectContaining({id: dmChannel.id}), channelMember));
     });
 
     test('with only a third-party provider, lists its own row without a Mattermost call heading', async () => {
@@ -655,7 +667,7 @@ describe.each(['header', 'profile'])('call providers in the %s', (surface) => {
         expect(customRow.querySelectorAll('svg')).toHaveLength(1);
         expect(screen.queryByText('Plugin dropdown button')).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Audio meeting'}));
-        await waitFor(() => expect(plain.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        await waitFor(() => expect(plain.startCallAction).toHaveBeenCalledWith(expect.objectContaining({id: dmChannel.id}), channelMember));
         expect(branded.startCallAction).not.toHaveBeenCalled();
         expect(calls.startCallAction).not.toHaveBeenCalled();
         if (surface === 'profile') {
@@ -683,19 +695,15 @@ describe.each([
     ['channel header', (callButton: CallButtonAction, state: ReturnType<typeof makeState>, hide = jest.fn()) => ({
         hide,
         ...renderWithContext(
-            <CallButton
-                pluginCallComponents={[callButton]}
-                currentChannel={dmChannel}
-                channelMember={channelMember}
-            />,
-            state,
+            <ChannelHeaderCallMenuWrapper/>,
+            inHeader(state, [callButton], dmChannel),
             renderOptions,
         ),
     })],
     ['profile popover', (_callButton: CallButtonAction, state: ReturnType<typeof makeState>, hide = jest.fn()) => ({
         hide,
         ...renderWithContext(
-            <ProfilePopoverCallButtonWrapper
+            <ProfilePopoverCallMenuWrapper
                 userId={userId}
                 currentUserId={currentUserId}
                 fullname='Leonard Riley'
@@ -750,7 +758,7 @@ describe.each([
 
         await openMenu();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
-        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(expect.objectContaining({id: dmChannel.id}), channelMember));
 
         if (surface === 'profile popover') {
             expect(hide).toHaveBeenCalledTimes(3);
@@ -965,7 +973,7 @@ describe('Copy call link', () => {
         await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
 
         expect(await screen.findByRole('status')).toHaveTextContent('Call link copied');
-        expect(callButton.getCallLink).toHaveBeenCalledWith(channel);
+        expect(callButton.getCallLink).toHaveBeenCalledWith(expect.objectContaining({id: channel.id}));
         expect(writeText).toHaveBeenCalledWith(callLink);
         expect(callButton.startCallAction).not.toHaveBeenCalled();
     });

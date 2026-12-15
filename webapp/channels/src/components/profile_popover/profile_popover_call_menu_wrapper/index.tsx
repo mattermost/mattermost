@@ -29,7 +29,7 @@ type Props = {
     hide?: () => void;
 };
 
-const CallButton = ({
+const ProfilePopoverCallMenuWrapper = ({
     userId,
     currentUserId,
     hide,
@@ -68,4 +68,4 @@ const CallButton = ({
     );
 };
 
-export default CallButton;
+export default ProfilePopoverCallMenuWrapper;
