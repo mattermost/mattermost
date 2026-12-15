@@ -301,13 +301,14 @@ type AccessControlPolicy struct {
 	ScopeID string `json:"scope_id,omitempty"` // team ID when scope="team"
 
 	// RequireAdminControlledAttributes restricts every rule to attributes users
-	// cannot set on themselves: CPA fields whose values only admins,
-	// integrations and identity syncs write, user.id, user.verified,
-	// user.isbot, user.createat, and user.email when the same rule also
-	// requires user.verified == true. A save that tests anything else is
-	// refused regardless of AccessControlSettings.EnableUserManagedAttributes,
-	// and a stored rule whose field has since become user-writable evaluates to
-	// false.
+	// cannot set on themselves: CPA fields whose values only admins, identity
+	// syncs, the policy's own plugin and the wildcard plugin grant write,
+	// user.id, user.verified, user.isbot, user.createat, and user.email when
+	// the same rule also requires user.verified == true. A save that tests
+	// anything else is refused regardless of
+	// AccessControlSettings.EnableUserManagedAttributes, and a stored rule whose
+	// field has since become user-writable evaluates to false. Only plugin
+	// policies may set it.
 	RequireAdminControlledAttributes bool `json:"require_admin_controlled_attributes,omitempty"`
 
 	Props map[string]any `json:"props"` // add auto-sync property here, also maybe the attributes being used in the expression
@@ -1109,8 +1110,9 @@ func (c *AccessControlPolicyCursor) IsValid() error {
 
 func (p *AccessControlPolicy) Auditable() map[string]any {
 	return map[string]any{
-		"id":       p.ID,
-		"type":     p.Type,
-		"revision": p.Revision,
+		"id":                                  p.ID,
+		"type":                                p.Type,
+		"revision":                            p.Revision,
+		"require_admin_controlled_attributes": p.RequireAdminControlledAttributes,
 	}
 }

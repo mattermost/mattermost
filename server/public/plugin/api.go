@@ -1951,8 +1951,9 @@ type API interface {
 	// attribute on themselves could grant themselves, should set
 	// policy.RequireAdminControlledAttributes to true. The save is then refused
 	// if any rule tests an attribute users can write, and a rule whose field
-	// later becomes user-writable evaluates to false. Servers before 12.3
-	// ignore the field.
+	// later becomes user-writable evaluates to false. A field another plugin
+	// holds a value-write grant on counts as user-writable, since that plugin
+	// may let users choose the value. Servers before 12.3 ignore the field.
 	//
 	// @tag AccessControl
 	// Minimum server version: 11.10
