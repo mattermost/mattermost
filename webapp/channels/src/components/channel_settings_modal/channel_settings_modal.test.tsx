@@ -23,6 +23,7 @@ let mockPrivateChannelPermission = true;
 let mockPublicChannelPermission = true;
 let mockManageChannelAccessRulesPermission = false;
 let mockManageSharedChannelsPermission = false;
+let mockManageChannelPropertiesPermission = true;
 let mockIsChannelManagementDenied = false;
 const mockGetBasePath = jest.fn(() => '');
 const mockSettingsSidebar = jest.fn();
@@ -55,6 +56,9 @@ jest.mock('mattermost-redux/selectors/entities/roles', () => {
         }
         if (permission === 'manage_channel_access_rules') {
             return mockManageChannelAccessRulesPermission;
+        }
+        if (permission === 'manage_public_channel_properties' || permission === 'manage_private_channel_properties') {
+            return mockManageChannelPropertiesPermission;
         }
         return true;
     };
@@ -398,6 +402,7 @@ describe('ChannelSettingsModal', () => {
         mockPublicChannelPermission = true;
         mockManageChannelAccessRulesPermission = false; // Default to no access rules permission
         mockManageSharedChannelsPermission = false;
+        mockManageChannelPropertiesPermission = true;
         mockIsChannelManagementDenied = false;
         mockGetBasePath.mockReturnValue('');
         mockChannelSettingsPluginTab.mockClear();
@@ -594,6 +599,26 @@ describe('ChannelSettingsModal', () => {
         renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
         await userEvent.click(screen.getByTestId('configuration-tab-button'));
         expect(screen.getByTestId('banner-section')).toBeInTheDocument();
+    });
+
+    it.each([
+        ['public', General.OPEN_CHANNEL],
+        ['private', General.PRIVATE_CHANNEL],
+    ])('should not show banner configuration on a %s channel without manage channel settings permission', async (_, channelType) => {
+        mockManageChannelPropertiesPermission = false;
+
+        const testState = makeTestState();
+        testState.entities.general.license.SkuShortName = 'advanced';
+        testState.entities.channels.channels[channelId].type = channelType;
+
+        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+
+        await waitFor(() => {
+            expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
+        });
+        expect(screen.queryByTestId('info-tab-button')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('configuration-tab-button')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('banner-section')).not.toBeInTheDocument();
     });
 
     it('should show join/leave section on open channel regardless of license', async () => {
