@@ -136,10 +136,6 @@
     "translation": "Takımdan çıkarılmış olduğundan kullanıcı kanala eklenemedi."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Bu kanal türüne kullanıcı eklenemez."
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Bu kanal herkese açık kanala dönüştürüldü ve isteyen her takım üyesi katılabilir."
   },
@@ -420,10 +416,6 @@
     "translation": "Kanal başlığı güncellenirken sorun çıktı."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Geçerli kanal alınırken sorun çıktı."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Kanal amacını düzenler"
   },
@@ -453,10 +445,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "Geçerli kanal alınırken sorun çıktı."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "Geçerli kanal alınırken sorun çıktı."
   },
   {
@@ -490,10 +478,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanal adında en az {{.Length}} karakter bulunmalıdır."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Geçerli kanal güncellenirken sorun çıktı."
   },
   {
     "id": "api.command_code.desc",
@@ -621,10 +605,6 @@
   {
     "id": "api.command_help.name",
     "translation": "help"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Geçerli kanal alınırken sorun çıktı."
   },
   {
     "id": "api.command_invite.channel.error",
@@ -1277,10 +1257,6 @@
     "translation": "@{{.Username}} anıldı, ancak bu kanalın üyesi olmadıklarından bildirimleri almayacaklar."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Kanal silindiğinden gönderilemedi."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "RootID parametresi için ChannelID değeri geçersiz."
   },
@@ -1299,10 +1275,6 @@
   {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Başka bir istemci aynı isteği yaptığından ileti reddedildi."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Silinmiş bir kanaldaki ileti silinemez."
   },
   {
     "id": "api.post.disabled_all",
@@ -1339,10 +1311,6 @@
     }
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Silinmiş bir kanaldaki ileti güncellenemez."
-  },
-  {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
     "translation": " kanala bildirim gönderdi."
   },
@@ -1369,10 +1337,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "size bir ileti gönderdi."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Silinmiş bir kanaldaki ileti güncellenemez."
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1431,20 +1395,12 @@
     "translation": "Lisansınızda izin şemaları ekleme özelliği bulunmuyor."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Lisansınızda izin şemalarını silme özelliği bulunmuyor"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Belirtilen şema bir kanal şeması olmadığından, şemanın uygulanabileceği kanallar alınamadı."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Belirtilen şema bir takım şeması olmadığından, şemanın uygulanabileceği takımlar alınamadı."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Lisansınızda izin şemalarını güncelleme özelliği bulunmuyor"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1481,10 +1437,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Takım açık bir takım olmadığından davet geçersiz."
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Dosya ayarlarındaki sürücü adı geçersiz.  'local' ya da 'amazons3' olmalıdır."
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1899,10 +1851,6 @@
     "translation": "Kullanıcı ekleme özelliği kapalı."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Sunucu hesap açılmasına izin vermiyor. Lütfen yöneticiniz ile görüşerek bir davet göndermesini isteyin."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "E-posta ile kullanıcı hesabı açma özelliği kapalı."
   },
@@ -1941,10 +1889,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "Bot oturumu açılmasına izin verilmiyor."
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Hesabınız etkisizleştirilmiş olduğundan oturum açılamadı. Lütfen bir yönetici ile görüşün."
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2679,10 +2623,6 @@
     "translation": "Kullanıcı adı geçersiz."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Zorunlu kullanıcı özelliği eksik: username."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Kullanıcının takım üyeliğindeki rolleri geçersiz."
   },
@@ -2871,10 +2811,6 @@
     "translation": "{{.Backend}} toplayıcı işlemi dizin işlemi tamamlanamadığından yarım kaldı"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "{{.Backend}} istemcisi kurulamadı"
-  },
-  {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
     "translation": "{{.Backend}} dizini silinemedi"
   },
@@ -2901,10 +2837,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "{{.Backend}} dizine ekleme işlemi başlangıç zamanını işleyemedi"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} başlatılmamış"
   },
   {
     "id": "ent.elasticsearch.search_posts.disabled",
@@ -2937,10 +2869,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "LDAP kullanıcısı eklenemedi."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP kapalı ya da lisans AD/LDAP özelliğini desteklemiyor."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3089,10 +3017,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Etkileşim penceresi için tetikleyici kimliğinin base64 imzasının kodu çözülemedi."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Etkileşimli pencere için tetikleyici kimliğinin imzası doğrulanamadı."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -3415,14 +3339,6 @@
     "translation": "Verileri tutma görevinin başlangıç zamanı SS:DD biçiminde 24 saat düzeninde olmalıdır."
   },
   {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "Dosya saklama değeri bir ya da daha fazla gün olmalıdır."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "İleti saklama değeri bir ya da daha fazla gün olmalıdır."
-  },
-  {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "{{.Scheme}} özel adres biçimi geçersiz. Özel adres biçimleri bir harf ile başlamalı ve yalnızca harf, rakam, artı (+), nokta (.) ve tire (-) karakterlerini içermelidir."
   },
@@ -3467,20 +3383,12 @@
     "translation": "Bağlantı güvenliği e-posta ayarı geçersiz. '', 'TLS' ya da 'STARTTLS' olmalıdır."
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Sürücü adı dosya ayarı geçersiz. 'local' ya da 'amazons3' olmalıdır."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Herkese açık bağlantı çeşnisi dosya ayarı geçersiz. En az 32 karakter uzunluğunda olmalıdır."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Hizmet ayarları okunmamış kanallar gruplansın geçersiz. 'disabled', 'default_on' ya da 'default_off' olmalıdır."
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Görsel vekil sunucu türü geçersiz. 'local' ya da 'atmos/camo' olmalıdır."
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3517,10 +3425,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "\"Username Attribute\" AD/LDAP alanı zorunludur."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Dinleme adresi hizmet ayarı geçersiz. Ayarlanmalıdır."
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3993,14 +3897,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "Bu komut yürütülürken bir sorun çıktı."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Anahtar geçersiz, {{.Min}} ile {{.Max}} karakter arasında olmalıdır."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Uygulama eki kimliği geçersiz, {{.Min}} ile {{.Max}} karakter arasında olmalıdır."
   },
   {
     "id": "model.post.is_valid.channel_id.app_error",
@@ -4551,10 +4447,6 @@
     "translation": "Küme yanıtı beklenirken zaman aşımı oluştu"
   },
   {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "İletiler için {{.Backend}} kalıbı oluşturulamadı"
-  },
-  {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
     "translation": "Kullanıcılar için {{.Backend}} kalıbı oluşturulamadı"
   },
@@ -4685,10 +4577,6 @@
   {
     "id": "api.license.request-trial.bad-request",
     "translation": "İstenilen kullanıcı sayısı geçersiz."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Deneme lisansı alınamadı. Lütfen yeniden deneyin ya da support@mattermost.com adresine yazın."
   },
   {
     "id": "api.admin.delete_brand_image.storage.not_found",
@@ -5043,10 +4931,6 @@
     "translation": "Şu kullanıcıların kanal üyeliğinden çıkarılması grup kısıtlamaları nedeniyle reddedildi: {{ .UserIDs }}"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Bu kanal türünden kullanıcı çıkarılamaz."
-  },
-  {
     "id": "api.channel.restore_channel.unarchived",
     "translation": "{{.Username}} kanalı arşivden çıkardı."
   },
@@ -5139,10 +5023,6 @@
     "translation": "Takım üyeleri eklenirken sorun çıktı."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Bu takım gruplar tarafından yönetiliyor.  Bu kullanıcı takım ile eşitlenen bir grubun üyesi değil."
-  },
-  {
     "id": "api.team.demote_user_to_guest.disabled.error",
     "translation": "Konuk hesapları özelliği kapalı."
   },
@@ -5179,10 +5059,6 @@
     "translation": "Kullanıcı eklenemedi, davet geçersiz."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Kullanıcı zaten konuk olduğundan konuk hesabına dönüştürülemedi ."
-  },
-  {
     "id": "app.bot.patchbot.internal_error",
     "translation": "Bot güncellenemedi."
   },
@@ -5197,10 +5073,6 @@
   {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "Geçerli bir kullanıcı adı ve parola yazın."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Konuk, bir konuk hesabı kullanmadığından normal bir kullanıcıya dönüştürülemedi."
   },
   {
     "id": "api.user.reset_password.token_parse.error",
@@ -5349,14 +5221,6 @@
   {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "Sürüm 153+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Sürüm 26.2+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 14+"
   },
   {
     "id": "web.error.unsupported_browser.min_os_version.windows",
@@ -5861,10 +5725,6 @@
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
     "translation": "Bu takıma başka üye kabul edilmediğinden, varsayılan takım üyeliği oluşturulamadı"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Zaten var olduğundan, varsayılan takım üyeliği oluşturulamadı"
   },
   {
     "id": "app.create_basic_user.save_member.app_error",
@@ -6483,10 +6343,6 @@
     "translation": "LDAP TLS sertifika dosyası yüklenirken sorun çıktı."
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Veri tabanından en eski varlık (kullanıcı, kanal ya da ileti) alınamadı"
-  },
-  {
     "id": "app.user.verify_email.app_error",
     "translation": "E-posta doğrulama alanı güncellenemedi."
   },
@@ -6577,10 +6433,6 @@
   {
     "id": "app.user.get_profile_by_group_channel_ids_for_user.app_error",
     "translation": "Kullanıcı profilleri aranırken bir sorun çıktı."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Veri tabanından bilinen kullanıcılar alınamadı."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -6735,10 +6587,6 @@
     "translation": "RetentionDays değeri geçersiz. Değer çok küçük."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads ayarı disabled,default_on ya da default_off olabilir"
-  },
-  {
     "id": "model.config.is_valid.import.directory.app_error",
     "translation": "Directory değeri geçersiz."
   },
@@ -6753,10 +6601,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "İçe aktarılamadı: import_file parametresi eksik."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "İçe aktarılamadı: Dosya bulunamadı."
   },
   {
     "id": "app.upload.upload_data.move_file.app_error",
@@ -7451,10 +7295,6 @@
     "translation": "Eklemeye çalıştığınız görevin görev türü geçersiz"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Almaya çalıştığınız bir görevin görev türlerinde izinler bulunmuyor"
-  },
-  {
     "id": "api.context.remote_id_missing.app_error",
     "translation": "Güvenli bağlantı kimliği eksik."
   },
@@ -7481,10 +7321,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Bu kanal artık paylaşılmıyor."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' ya da 'N'.  Varsayılan 'N'"
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -7926,20 +7762,12 @@
     "translation": "gruplar sayılırken sorun çıktı"
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Tüm görevler türlerine ve durumlarına göre alınamadı."
-  },
-  {
     "id": "api.team.invite_members.unable_to_send_email_with_defaults.app_error",
     "translation": "SMTP sistem panosunda yapılandırılmamış"
   },
   {
     "id": "api.team.invite_members.unable_to_send_email.app_error",
     "translation": "E-posta gönderilirken sorun çıktı"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Önceden hazırlanmış uygulama eki sürümü işlenemedi."
   },
   {
     "id": "model.oauth.is_valid.mattermost_app_id.app_error",
@@ -7956,10 +7784,6 @@
   {
     "id": "api.getThreadsForUser.bad_only_params",
     "translation": "getThreadsForUser için OnlyThreads ve OnlyTotals parametreleri aynı anda kullanılamaz"
-  },
-  {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "E-posta ayarlarında yapılandırılmamış değerler var."
   },
   {
     "id": "api.templates.invite_team_and_channels_subject",
@@ -8020,14 +7844,6 @@
   {
     "id": "api.cloud.notify_admin_to_upgrade_error.already_notified",
     "translation": "Yönetici zaten bilgilendirilmiş"
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Değer işlenemedi:{{.Value}} int64 olarak"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Cloud tarifesinin sınırlarını aştığından ileti alınamadı."
   },
   {
     "id": "app.last_accessible_post.app_error",
@@ -8116,10 +7932,6 @@
   {
     "id": "api.drafts.disabled.app_error",
     "translation": "Taslaklar özelliği kapalı."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Taslak silinmiş kanala kaydedilemedi"
   },
   {
     "id": "api.admin.syncables_error",
@@ -8338,10 +8150,6 @@
     "translation": "Yerel soket dosyası klasörü bulunamadı."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "İleti başına toplam kalıcı bildirim sayısı geçersiz. Pozitif bir sayı olmalıdır."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "Kalıcı bildirimlerin geçersiz sayılacağı sıklık. En az iki dakika olmalıdır."
   },
@@ -8356,10 +8164,6 @@
   {
     "id": "app.file_info.get.gif.app_error",
     "translation": "Gif kodu çözülemedi."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Bir dışa aktarmayı indirmek için bir bağlantı oluşturur."
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -8460,14 +8264,6 @@
   {
     "id": "app.channel.get_channels_with_unreads_and_with_mentions.app_error",
     "translation": "Okunmamış ve anma iletileri denetlenemedi"
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Uzak kullanıcıların oturum açmasına izin verilmediğinden oturum açılamadı."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Bu kanal gruplar tarafından yönetiliyor.  Bu kullanıcı kanal ile eşitlenen bir grubun üyesi değil."
   },
   {
     "id": "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error",
@@ -8884,10 +8680,6 @@
   {
     "id": "model.outgoing_oauth_connection.is_valid.oauth_token_url.error",
     "translation": "OAuth kodu adresi geçersiz."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Takım üyesi güncellemesi geçersiz: Bir konuk, takım üyesi ya da ekip takım yöneticisi yapılamaz. Lütfen önce kullanıcı rolüne yükseltin."
   },
   {
     "id": "api.team.update_team_member_roles.user_and_guest.app_error",
@@ -9326,10 +9118,6 @@
     "translation": "Kullanıcı bir OAuth ya da SAML kullanıcısı değil."
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Uzak taraf kanala davet edilemedi"
-  },
-  {
     "id": "api.shared_channel.has_remote_error",
     "translation": "Kanal uzak taraf ile paylaşılmış mı belirlenemedi"
   },
@@ -9632,10 +9420,6 @@
     "translation": "{{.hook_id}} gelen internet kancası için {{.media_type}} ortam türünün paketi çözülemedi."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "{{.hook_id}} ortam gelen internet kancası işlenemedi."
-  },
-  {
     "id": "model.draft.is_valid.message_length.app_error",
     "translation": "Taslak ileti özelliği izin verilen en fazla uzunluk değerini aşıyor."
   },
@@ -9714,10 +9498,6 @@
   {
     "id": "model.property_value.is_valid.app_error",
     "translation": "Özellik değeri geçersiz: {{.FieldName}} ({{.Reason}})."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Silinmiş bir kanalda komut yürütülemez."
   },
   {
     "id": "api.channel.bookmark.update_channel_bookmark.deleted_channel.forbidden.app_error",
@@ -9960,10 +9740,6 @@
     "translation": "Uzak kümeden içe aktarıma izin verilmiyor"
   },
   {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Kullanıcı özniteliklerine dayalı erişim kısıtlamaları bulunduğundan konuk kullanıcıları bu kanala davet edemezsiniz."
-  },
-  {
     "id": "api.team.update_team_member_roles.unset_user_scheme.app_error",
     "translation": "Takım üyesi güncellemesi geçersiz: Bir takım üyesinin her zaman bir kullanıcı şeması vardır."
   },
@@ -10120,10 +9896,6 @@
     "translation": "Erişim denetimi ilkesi silinemedi."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "İfadeden görsel AST oluşturulamadı."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Erişim denetimi otomatik olarak tamamlanamadı."
   },
@@ -10178,10 +9950,6 @@
   {
     "id": "app.pap.unassign_access_control_policy_from_channels.app_error",
     "translation": "Kanallardan erişim denetimi ilkesi ataması kaldırılamadı."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Erişim denetimi ilkesi değerlendirilemedi."
   },
   {
     "id": "app.user.check_user_password.failed_migration",
@@ -10314,10 +10082,6 @@
   {
     "id": "api.reaction.save.restricted_dm.error",
     "translation": "Kısıtlanmış doğrudan iletiye tepki verilemez"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Kanalın ortak takımları alınırken sorun çıktı"
   },
   {
     "id": "app.post_priority.delete_for_post.app_error",
@@ -11878,18 +11642,6 @@
     "translation": "İşaretlenmiş iletinin özellik değerleri aranamadı."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Arama ifadesi Sistem Yöneticisi İnceleyiciler içinde aranamadı."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Arama ifadesi Takım Yöneticisi İnceleyiciler içinde aranamadı."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Arama ifadesi Takım İnceleyicileri içinde aranamadı."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "İşaretlenmiş iletinin konu yanıtlarına özellik değerleri ayarlanamadı."
   },
@@ -12074,10 +11826,6 @@
     "translation": "Bu erişim kuralı, takımlarda bulunmayan kanal özniteliklerini kullanıyor. Kaydetmeden önce bu ilkeye atanmış takımları kaldırın."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "İlke kaydı için öznitelik çözümleyici hazırlanamadı."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Bu sunucuda erişim kuralları kanal özniteliklerini kullanamaz. Bu yetenek açılmamış."
   },
@@ -12128,10 +11876,6 @@
   {
     "id": "app.pap.simulate.missing_users",
     "translation": "Benzetim için en az bir kullanıcı gereklidir."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "İlke benzetimi için öznitelik çözümleyici hazırlanamadı."
   },
   {
     "id": "app.pap.simulate.too_many_users",
@@ -12880,10 +12624,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "Dizine ekleme görevi tamamlandı ancak {{.NumFailed}} belge arama arka ucu tarafından reddedildi ve dizine eklenmedi"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Dizine ekleme işlemi toplu işleyiciyi başlatamadı"
   },
   {
     "id": "ent.elasticsearch.update_posts_channel_type.error",

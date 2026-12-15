@@ -52,20 +52,12 @@
     "translation": "Érvénytelen érték a könyvtárhoz."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Érvénytelen kép proxy típus. Csak \"local\" vagy \"atmos/camo\" egyike lehet."
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Érvénytelen csoport olvasatlan csatornák a szolgáltatás beállításokhoz. Csak \"disabled\", \"default_on\" vagy \"default_off\" egyike lehet."
   },
   {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Érvénytelen nyilvános link só a fájl beállításokhoz. 32 vagy több karakternek kell lennie."
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Érvénytelen driver név a fájl beállításokhoz. Csak \"local\" vagy \"amazon3\" egyike lehet."
   },
   {
     "id": "model.config.is_valid.export.retention_days_too_low.app_error",
@@ -92,26 +84,6 @@
     "translation": "Érvénytelen e-mail kötegelt pufferméret az e-mail beállításokhoz. Nullának vagy pozitív számnak kell lennie."
   },
   {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "Az Elasticsearch Request Timeout beállításnak legalább 1 másodpercnek kell lennie."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "Az Elasticsearch PostsAggregatorJobStartTime beállításnak \"hh:mm\" formátumúnak kell lennie."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "Az Elasticsearch Live Indexing Batch Size beállításnak legalább 1-nek kell lennie."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "Az Elasticsearch ConnectionUrl beállítást meg kell adni, ha az Elasticsearch indexelés engedélyezve van."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "Az Elasticsearch AggregatePostsAfterDays beállításnak 1-nél nagyobb vagy egyenlő számnak kell lennie."
-  },
-  {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "A {{.Scheme}} egyéni URL séma érvénytelen. Az egyéni URL sémáknak betűvel kell kezdődniük, és csak betűket, számokat, pluszjelet (+), pontot (.) és kötőjelet (-) tartalmazhatnak."
   },
@@ -120,20 +92,8 @@
     "translation": "Érvénytelen helyi tárolási könyvtár. Nem lehet üres szöveg."
   },
   {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Az üzenet megőrzésnek legalább egy napnak kell lennie."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "A fájl megőrzésnek legalább egy napnak kell lennie."
-  },
-  {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
     "translation": "Az adatmegőrzési feladat indítási időpontjának 24 órás időbélyegzőnek kell lennie HH:MM formátumban."
-  },
-  {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "A CollapsedThreads beállításnak az értéke vagy disabled, vagy default_on, vagy default_off lehet"
   },
   {
     "id": "model.config.is_valid.cluster_email_batching.app_error",
@@ -476,10 +436,6 @@
     "translation": "Nem sikerült aláírni az interaktív párbeszédpanel generált aktiválási azonosítóját."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Sikertelen volt az interaktív párbeszédpanel aktiválási azonosító aláírásának ellenőrzése."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Nem sikerült dekódolni az aktiválási azonosító base64 aláírását az interaktív párbeszédpanelhez."
   },
@@ -510,10 +466,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Nem sikerült feldolgozni az importot: import_file paraméter hiányzik."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Nem sikerült feldolgozni az importot: a fájl nem létezik."
   },
   {
     "id": "groups.unsupported_syncable_type",
@@ -648,10 +600,6 @@
     "translation": "Érvénytelen AD/LDAP Admin szűrő."
   },
   {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "Méret korlát túllépve. Próbálja meg ellenőrizni a [maximális oldalméretet](https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded)."
-  },
-  {
     "id": "ent.ldap.syncronize.search_failure.app_error",
     "translation": "Nem sikerült a felhasználók keresése az AD/LDAP-ban. Ellenőrizze, hogy a Mattermost szerver képes-e csatlakozni az AD/LDAP szerverhez, és próbálja újra."
   },
@@ -722,10 +670,6 @@
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
     "translation": "Nem lehet az AD/LDAP kiszolgálóhoz csatlakozni. Jelölje be a BindUsername és a BindPassword elemeket."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP letiltva vagy a licence nem támogatja a AD/LDAP-ot."
   },
   {
     "id": "ent.ldap.create_fail",
@@ -1380,14 +1324,6 @@
     "translation": "Érvénytelen régi érték, nem szabad beállítani, ha a művelet nem elemi."
   },
   {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Érvénytelen plugin azonosít, minimum {{.Min}} és legfeljebb {{.Max}} karakter hosszú lehet."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Érvénytelen kulcs, minimum {{.Min}} és maximum {{.Max}} karakter hosszú lehet."
-  },
-  {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "A /{{.Command}} pluginja nem működik. Kérjük, lépjen kapcsolatba a rendszergazdával"
   },
@@ -1744,10 +1680,6 @@
     "translation": "Érvénytelen maximális üresjárat kapcsolat az SQL-beállításokban. Pozitív számnak kell lennie."
   },
   {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "Érvénytelen vezérlő név az SQL-beállításokban. 'mysql' vagy 'postgres' kell legyen."
-  },
-  {
     "id": "model.config.is_valid.sql_data_src.app_error",
     "translation": "Érvénytelen adatforrás az SQL-beállításokban. Be kell állítani."
   },
@@ -1896,10 +1828,6 @@
     "translation": "Az elérhető nyelveknek tartalmazniuk kell az alapértelmezett kliens nyelvet."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Érvénytelen elérési cím a szolgáltatáshoz, kötelező beállítani."
-  },
-  {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP mező \"Username Attribute\" megadása kötelező."
   },
@@ -1966,10 +1894,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Érvénytelen szerepkörök a felhasználó csapat tagságához."
-  },
-  {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Hiányzó kötelező felhasználó tulajdonság: username."
   },
   {
     "id": "app.import.validate_user_import_data.username_invalid.error",
@@ -2440,10 +2364,6 @@
     "translation": "Nem sikerült alapértelmezett csapat tagságokat létrehozni mert már abban a csapatban már nem engedélyezett több tag"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Nem sikerült alapértelmezett csapat tagságokat létrehozni mert már léteznek"
-  },
-  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Nem sikerült alapértelmezett csapat tagságokat létrehozni"
   },
@@ -2702,18 +2622,6 @@
   {
     "id": "web.error.unsupported_browser.no_longer_support",
     "translation": "Ezt a böngészőt a Mattermost már nem támogatja"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 8.1+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 12+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Verzió 17.0+"
   },
   {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
@@ -3016,10 +2924,6 @@
     "translation": "A létrehozás idejének érvényes időnek kell lennie."
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "Érvénytelen felhasználó, hitelesítési adatokat hitelesítési típussal kell beállítani."
-  },
-  {
     "id": "model.user.is_valid.auth_data_pwd.app_error",
     "translation": "Érvénytelen felhasználó, jelszó és hitelesítési adatokat nem lehet egyszerre beállítani."
   },
@@ -3046,14 +2950,6 @@
   {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "Az Ön licensze nem támogatja az azonosítóval betöltött push értesítéseket."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "Az Elasticsearch Server URL vagy felhasználónév megváltozott. Kérjük, adja meg újra az Elasticsearch jelszót a kapcsolat teszteléséhez."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "Az Ön licence nem támogatja az Elasticsearch-t."
   },
   {
     "id": "ent.elasticsearch.search_users.unmarshall_user_failed",
@@ -3088,10 +2984,6 @@
     "translation": "A keresés nem sikerült"
   },
   {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "Nem sikerült frissíteni az Elasticsearch indexeket"
-  },
-  {
     "id": "ent.elasticsearch.post.get_posts_batch_for_indexing.error",
     "translation": "Nem sikerült lekérni a bejegyzések kötegetét az indexeléshez."
   },
@@ -3102,10 +2994,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Megpróbál új köteget indexelni, amint az összes entitás elkészült"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "A legrégebbi entitást (felhasználó, csatorna vagy bejegyzés), nem sikerült lekérni az adatbázisból"
   },
   {
     "id": "ent.elasticsearch.index_user.error",
@@ -3438,10 +3326,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "Hiba lépett fel az új felhasználók keresésekor."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Nem sikerült lekérni az ismert felhasználókat az adatbázisból."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -4076,10 +3960,6 @@
     "translation": "A jelszó visszaállítás token nem tűnik érvényesnek."
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Nem lehet átalakítani a vendéget rendes felhasználóvá, mert nem vendég."
-  },
-  {
     "id": "api.user.patch_user.login_provider_attribute_set.app_error",
     "translation": "A '{{.Field}}' mezőt a felhasználó bejelentkezési szolgáltatóján keresztül kell beállítani."
   },
@@ -4136,10 +4016,6 @@
     "translation": "Adjon meg egy érvényes e-mailt és/vagy jelszót"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "A bejelentkezés sikertelen, mert fiókját inaktiválták.  Kérjük, lépjen kapcsolatba egy rendszergazdával."
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "Az Ön licence nem támogatja a vendég fiókokat"
   },
@@ -4184,10 +4060,6 @@
     "translation": "AD/LDAP nem elérhető ezen a szerveren."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "A felhasználót nem lehet vendéggé alakítani, mert már vendég."
-  },
-  {
     "id": "api.user.delete_user.not_enabled.app_error",
     "translation": "A végleges felhasználó törlés funkció nincs engedélyezve. Kérjük vegye fel a kapcsolatot a rendszergazdával."
   },
@@ -4210,10 +4082,6 @@
   {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Felhasználó regisztráció e-mail címmel le van tiltva."
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Ezen a szerveren tiltott a szabad felhasználó regisztráció. Kérjük kérjen egy meghívót a rendszergazdától."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -4996,10 +4864,6 @@
     "translation": "Nem lehet beolvasni a csapat ikon fájlt."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Érvénytelen meghajtó név a fájltároló beállításokhoz. Vagy 'local' vagy 'amazons3' kell legyen."
-  },
-  {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "A meghívás érvénytelen mert ez nem egy nyitott csapat."
   },
@@ -5030,10 +4894,6 @@
   {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Nem sikerült értelmezni a kérés törzsét."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Ezt a csatornát csoportok kezelik.  Ez a felhasználó nem része annak a csoportnak, amelyet ezzel a csatornával szinkronizáltak."
   },
   {
     "id": "api.team.add_members.error",
@@ -5092,20 +4952,12 @@
     "translation": "Engedélyezni kell a Forward80To443 -at a LetsEncrypt használatakor"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Az Ön licence nem támogatja a jogosultság séma frissítését"
-  },
-  {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Nem lehet lekérni a csapatokat a sémához, mert a mellékelt séma nem csapat séma."
   },
   {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Nem lehet lekérni a csatornákat a sémához, mert a mellékelt séma nem csatorna séma."
-  },
-  {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Az Ön licence nem támogatja a jogosultság sémák törlését"
   },
   {
     "id": "api.scheme.create_scheme.license.error",
@@ -5238,10 +5090,6 @@
   {
     "id": "api.post.update_post.permissions_details.app_error",
     "translation": "Már törölt azonosító={{.PostId}}."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Nem lehet frissíteni egy törölt csatornában lévő bejegyzést."
   },
   {
     "id": "api.post.send_notifications_and_forget.push_message",
@@ -5589,10 +5437,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Ez a csatorna már nincs megosztva."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[csakolvasható] - 'Y' vagy 'N'. Alapértelmezés szerint 'N'"
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -5975,10 +5819,6 @@
     "translation": "A szöveget kód blokként jelenítse meg"
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Hiba történt az aktuális csatorna frissítésekor."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "A csatorna nevének {{.Length}} vagy több karakternek kell lennie."
   },
@@ -6011,10 +5851,6 @@
     "translation": "Csatorna átnevezése"
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Hiba történt az aktuális csatorna lekérésekor."
-  },
-  {
     "id": "api.command_channel_remove.channel.app_error",
     "translation": "Hiba történt az aktuális csatorna lekérésekor."
   },
@@ -6045,10 +5881,6 @@
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Módosítsa a csatorna célját"
-  },
-  {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Hiba történt az aktuális csatorna lekérésekor."
   },
   {
     "id": "api.command_channel_header.update_channel.app_error",
@@ -6251,10 +6083,6 @@
     "translation": "Közvetlen üzenetcsatorna átnevezése nem lehetséges."
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Ezen csatorna típusokból felhasználók nem távolíthatóak el."
-  },
-  {
     "id": "api.channel.remove_members.denied",
     "translation": "Csatorna-tagság eltávolítása a következő felhasználóknak nem engedélyezett a csoport tagság miatt: {{ .UserIDs }}"
   },
@@ -6415,10 +6243,6 @@
     "translation": "Ez a csatorna nyilvános csatornává lett alakítva és bármilyen csapattag csatlakozhat hozzá."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Ehhez a csatorna típushoz nem adható hozzá felhasználó."
-  },
-  {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
     "translation": "Nem sikerült hozzáadni a felhasználót a csatornához, mert el lett távolítva a csapatból."
   },
@@ -6503,10 +6327,6 @@
     "translation": "Nem lehet értelmezni a kérés törzsét."
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Nem lehet bejegyzést frissíteni egy törölt csatornában."
-  },
-  {
     "id": "api.post.get_message_for_notification.images_sent",
     "translation": {
       "one": "{{.Count}} kép elküldve: {{.Filenames}}",
@@ -6533,22 +6353,6 @@
     "translation": "Érvénytelen művelet azonosító."
   },
   {
-    "id": "api.post.disabled_here",
-    "translation": "@here le lett tiltva mert a csatornának több mint {{.Users}} tagja van."
-  },
-  {
-    "id": "api.post.disabled_channel",
-    "translation": "@channel le lett tiltva mert a csatornának több mint {{.Users}} tagja van."
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "@all le lett tiltva mert a csatornának több mint {{.Users}} felhasználója van."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Nem lehet törölni egy bejegyzést egy törölt csatornában."
-  },
-  {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Bejegyzés elutasítva mivel egy másik kliens ugyanazt a kérést küldte be."
   },
@@ -6567,10 +6371,6 @@
   {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Érvénytelen ChannelId a RootId paraméternek."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Nem lehet üzenni egy törölt csatornába."
   },
   {
     "id": "api.post.check_for_out_of_channel_mentions.message.one",
@@ -6737,10 +6537,6 @@
     "translation": "Adatkonverzió nem sikerült."
   },
   {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Nem sikerült megszerezni a próba licencet, kérjük próbálkozzon újra, vagy írjon a support@mattermost.com címre."
-  },
-  {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
     "translation": "A licenc igényléséhez el kell fogadnia a Mattermost szoftver használati megállapodását és az adatvédelmi irányelveit."
   },
@@ -6819,10 +6615,6 @@
   {
     "id": "api.job.unable_to_create_job.incorrect_job_type",
     "translation": "A létrehozni kívánt munka munkatípusa érvénytelen"
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "A beolvasni kívánt munka munkatípusai nem tartalmaznak engedélyeket"
   },
   {
     "id": "api.io_error",
@@ -7110,10 +6902,6 @@
   {
     "id": "api.command_invite.channel.error",
     "translation": "Nem sikerült megtalálni a {{.Channel}} csatornát. A csatornák azonosításához használja a [csatorna azonosítót](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel)."
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Hiba történt az aktuális csatorna lekérésekor."
   },
   {
     "id": "api.command_help.name",
@@ -7543,10 +7331,6 @@
     "translation": "A rendszergazdák listája üres."
   },
   {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "Ez a teszt kulcs a Mattermost Enterprise kiadáshoz lejárt és már nem érvényes. Ha szeretné meghosszabbítani a próba időszakot, kérjük [vegye fel a kapcsolatot értékesítési csapatunkkal](https://mattermost.com/contact-us/)."
-  },
-  {
     "id": "api.license.request-trial.can-start-trial.error",
     "translation": "Nem ellenőrizhető, hogy a próba időszak indítható-e"
   },
@@ -7557,10 +7341,6 @@
   {
     "id": "api.server.license_up_for_renewal.error_sending_email",
     "translation": "Hiba történt a licenc megújító e-mailek küldése közben"
-  },
-  {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "A Mattermost előfizetése megújításra szorul"
   },
   {
     "id": "api.user.invalidate_verify_email_tokens_parse.error",
@@ -7767,20 +7547,12 @@
     "translation": "hiba a tagok számának lekérdezésében"
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Nem lehet lekérni az összes munkát típus és státusz szerint."
-  },
-  {
     "id": "api.team.invite_members.unable_to_send_email_with_defaults.app_error",
     "translation": "SMTP nincs beállítva a Rendszerkonzolban"
   },
   {
     "id": "api.team.invite_members.unable_to_send_email.app_error",
     "translation": "Hiba az e-mail küldése során"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Az előre becsomagolt plugin verzióját nem lehetett értelmezni."
   },
   {
     "id": "model.oauth.is_valid.mattermost_app_id.app_error",
@@ -7807,10 +7579,6 @@
     "translation": "A getThreadsForUser OnlyThreads és OnlyTotals paraméterei kölcsönösen kizárják egymást"
   },
   {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "Az e-mail beállításokban nem meghatározott értékek vannak."
-  },
-  {
     "id": "api.templates.invite_team_and_channels_body.title",
     "translation": "{{ .SenderName }} meghívta Önt hogy csatlakozzon {{ .ChannelsLen }} csatornához a {{ .TeamDisplayName }} csapatban"
   },
@@ -7825,10 +7593,6 @@
   {
     "id": "model.member.is_valid.emails.app_error",
     "translation": "E-mail lista üres"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.bulk_indexing_batch_size.app_error",
-    "translation": "Az Elasticsearch Bulk Indexing Batch Size beállításnak legalább {{.BatchSize}} hosszúnak kell lennie."
   },
   {
     "id": "model.channel.is_valid.1_or_more.app_error",
@@ -7859,16 +7623,8 @@
     "translation": "Érvénytelen dekódoló párhuzamosság {{.Value}}. Pozitív számnak vagy -1-nek kell lennie."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Nem lehetséges a bejegyzés lekérése, mivel a felhő csomagjának korlátján túl van."
-  },
-  {
     "id": "app.last_accessible_post.app_error",
     "translation": "Hiba történt a legutóbbi elérhető bejegyzés lekérése közben"
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Nem sikerült értelmezni az értéket:{{.Value}} mint int64"
   },
   {
     "id": "api.cloud.notify_admin_to_upgrade_error.already_notified",
@@ -7933,10 +7689,6 @@
   {
     "id": "api.channel.patch_update_channel.update_direct_or_group_messages_not_allowed.app_error",
     "translation": "Nem frissítheti a közvetlen vagy csoportos üzenetek nevét (name), megjelenítési nevét (display_name) és célját (purpose)."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Link létrehozása az export letöltéséhez."
   },
   {
     "id": "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error",
@@ -8015,10 +7767,6 @@
     "translation": "A felhasználó nem hozhat létre prioritást élvező bejegyzést vagy állandó értesítést."
   },
   {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Nem menthető a tervezet egy törölt csatornán"
-  },
-  {
     "id": "api.context.ip_filtering.apply_ip_filters.app_error",
     "translation": "Hiba történt az IP-szűrők alkalmazása során"
   },
@@ -8037,10 +7785,6 @@
   {
     "id": "api.error_no_organization_name_provided_for_self_hosted_onboarding",
     "translation": "Hiba nincs megadva a szervezet neve a saját üzemeltetésű induló beállításokhoz."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Ezt a csatornát csoportok kezelik.  Ez a felhasználó nem része annak a csoportnak, amelyet ezzel a csatornával szinkronizáltak."
   },
   {
     "id": "api.command_invite.successOverflow",
@@ -8353,10 +8097,6 @@
   {
     "id": "api.channel.update_channel_member_roles.user_and_guest.app_error",
     "translation": "Érvénytelen csatorna tagság frissítés: Vendég státusz nem állítható be egyetlen csatornára; a felhasználókat csak rendszergazda léptetheti elő vendégből, vagy fokozhatja le vendéggé."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Törölt csatornában nem futtatható parancs."
   },
   {
     "id": "api.command.execute_command.provided_site_url_different.app_error",
@@ -9091,10 +8831,6 @@
     "translation": "Nem állapítható meg, hogy a csatorna meg van-e osztva a távoli szerverrel"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Nem sikerült meghívni a távoli szervert a csatornába"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Nem sikerült visszavonni a távoli szerver meghívását a csatornából."
   },
@@ -9125,10 +8861,6 @@
   {
     "id": "api.team.get_team.flagged_post_mismatch.app_error",
     "translation": "A csapat azonosítója nem egyezik a bejelentett bejegyzés csapatának azonosítójával."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Nem hívhatók meg vendég felhasználók ebbe a csatornába, mert felhasználói attribútumokon alapuló hozzáférési korlátozások vonatkoznak rá."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -9165,10 +8897,6 @@
   {
     "id": "api.team.update.group_constrained.policy_exists",
     "translation": "A csoportszinkronizálás nem engedélyezhető olyan csapaton, amelyre tagsági szabályzat van alkalmazva."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Érvénytelen csapattag frissítés: Egy vendég nem tehető csapattaggá vagy csapat adminná, kérjük, először léptesse elő felhasználóvá."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -9745,10 +9473,6 @@
   {
     "id": "app.channel.get_channels_with_unreads_and_with_mentions.app_error",
     "translation": "Nem sikerült ellenőrizni az olvasatlan üzeneteket és említéseket"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Hiba a csatorna közös csapatainak lekérésekor"
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -10361,18 +10085,6 @@
     "translation": "Nem sikerült megkeresni a megjelölt bejegyzés tulajdonságértékeit."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Nem sikerült a keresési kifejezés keresése a rendszergazda felülvizsgálók között."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Nem sikerült a keresési kifejezés keresése a csapat admin felülvizsgálók között."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Nem sikerült a keresési kifejezés keresése a csapat felülvizsgálói között."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Nem sikerült beállítani a tulajdonságértékeket a megjelölt bejegyzés üzenetszálának válaszain."
   },
@@ -10789,10 +10501,6 @@
     "translation": "Nem törölheti ezt a szabályzatot, mert olyan attribútumértékeket tartalmaz, amelyek megtekintésére nincs jogosultsága."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Nem sikerült vizuális AST-t generálni a kifejezésből."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Nem sikerült lekérni a hozzáférés-vezérlési automatikus kiegészítést."
   },
@@ -10905,10 +10613,6 @@
     "translation": "Ez a hozzáférési szabály csatornaattribútumokat használ, amelyekkel a csapatok nem rendelkeznek. Mentés előtt távolítsa el a szabályzathoz rendelt csapatokat."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Nem sikerült inicializálni az attribútumfeloldót a szabályzat mentéséhez."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "A hozzáférési szabályok ezen a szerveren nem használhatnak csatornaattribútumokat. Ez a képesség nincs engedélyezve."
   },
@@ -10965,10 +10669,6 @@
     "translation": "Legalább egy felhasználó szükséges a szimulációhoz."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Nem sikerült inicializálni az attribútumfeloldót a szabályzat szimulációjához."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Túl sok felhasználót kért le. A megengedett maximum {{.Max}}."
   },
@@ -10991,10 +10691,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Nem sikerült frissíteni a hozzáférés-vezérlési szabályzatok aktív állapotát."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Nem sikerült kiértékelni a hozzáférés-vezérlési szabályzatot."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -12083,10 +11779,6 @@
     "translation": "Nem sikerült megnyitni a klienskulcsfájlt a következőhöz: {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "A(z) {{.Backend}} kliens beállítása sikertelen"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Nem sikerült létrehozni az Elasticsearch bulk feldolgozót"
   },
@@ -12139,20 +11831,12 @@
     "translation": "Az indexelési munka befejeződött, de {{.NumFailed}} dokumentumot a keresési backend elutasított, és nem lett indexelve"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Az indexelő worker nem tudta inicializálni a bulk feldolgozót"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "A(z) {{.Backend}} indexelő worker nem tudta értelmezni a befejezési időt"
   },
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "A(z) {{.Backend}} indexelő worker nem tudta értelmezni a kezdési időt"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "A(z) {{.Backend}} nincs elindítva"
   },
   {
     "id": "ent.elasticsearch.purge_index.delete_failed",
@@ -13043,10 +12727,6 @@
     "translation": "Érvénytelen kimenő integrációs kérés-időtúllépés a szolgáltatásbeállításoknál. Pozitív számnak kell lennie."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Érvénytelen a bejegyzésenkénti tartós értesítések teljes száma. Pozitív számnak kell lennie."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "Érvénytelen a tartós értesítések gyakorisága. Legalább két percnek kell lennie."
   },
@@ -13613,10 +13293,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "Nem sikerült kezelni a(z) {{.media_type}} médiatípusú tartalmat a(z) {{.hook_id}} bejövő webhooknál."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Nem sikerült feldolgozni a médiatípust a(z) {{.hook_id}} bejövő webhooknál."
   },
   {
     "id": "web.incoming_webhook.parse_form.app_error",

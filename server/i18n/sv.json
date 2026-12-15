@@ -64,14 +64,6 @@
     "translation": "Windows 11+"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 14+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Version 26.2+"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "Version 153+"
   },
@@ -544,10 +536,6 @@
     "translation": "Tillgängliga språk måste innehålla Default Client Language."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Ogiltig lyssningsadress i tjänsteinställningarna. Måste vara satt."
-  },
-  {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP fältet \"Användarnamn Attribut\" är obligatorisk."
   },
@@ -592,20 +580,12 @@
     "translation": "Ogiltigt värde för Directory."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Ogiltig bildproxytyp. Måste vara 'local' eller 'atmos/camo'."
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Ogiltig group unread channels i tjänsteinställningarna. Måste vara 'disabled', 'default_on', eller 'default_off'."
   },
   {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Ogiltig publik länk salt i filinställningarna. Måste vara 32 tecken eller mer."
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Ogiltigt drivrutinsnamn i fillinställningar. Måste vara 'local' eller 'amazons3'."
   },
   {
     "id": "model.config.is_valid.email_security.app_error",
@@ -662,10 +642,6 @@
   {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
     "translation": "Datalagringsjobbets starttid måste vara en 24-timmars tidsangivelse i formatet HH:MM."
-  },
-  {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Inställningen för CollapsedThreads ska vara antingen disabled, default_in eller default_off"
   },
   {
     "id": "model.config.is_valid.cluster_email_batching.app_error",
@@ -998,10 +974,6 @@
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
     "translation": "Kunde inte signera den skapade ID-triggern i interaktiva dialogen."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Verifiering av dialogens trigger-ID-signatur misslyckades."
   },
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
@@ -1532,14 +1504,6 @@
     "translation": "Ogiltigt gammalt värde, bör inte sättas när operationen inte är atomisk."
   },
   {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Ogiltig plugin-id, måste vara längre än {{.Min}} tecken och som längst {{.Max}} tecken lång."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Ogiltig nyckel, måste vara längre än {{.Min}} tecken och som längst {{.Max}} tecken lång."
-  },
-  {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Plugin för kommandot /{{.Command}} fungerar inte. Kontakta din systemadministratör"
   },
@@ -1846,10 +1810,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "Ett fel uppstod vid sökning efter nya användare."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Kunde inte ta fram kända användare från databasen."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -2476,10 +2436,6 @@
     "translation": "Ogiltiga roller för användarens Gruppmedlemskap."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Saknar en obligatorisk användaregenskap: username."
-  },
-  {
     "id": "app.import.validate_user_import_data.username_invalid.error",
     "translation": "Användarnamnet är inte giltigt."
   },
@@ -2506,10 +2462,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Kunde inte hantera importen: parametern import_file saknas."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Kunde inte hantera importen: filen finns inte."
   },
   {
     "id": "groups.unsupported_syncable_type",
@@ -2716,10 +2668,6 @@
     "translation": "Kunde inte binda till AD/LDAP-servern. Kontrollera BindUsername och BindPassword."
   },
   {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP är inaktiverat eller licensen stödjer inte AD/LDAP."
-  },
-  {
     "id": "ent.ldap.create_fail",
     "translation": "Kunde inte skapa LDAP-användare."
   },
@@ -2734,14 +2682,6 @@
   {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "Din licens tillåter inte pushnotifiering via meddelande-ID."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "Elasticsearch-serverns URL eller användarnamn har ändrats. Skriv in Elasticsearch-lösenordet igen för att testa anslutningen."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "Din licens ger inte tillgång till Elastisearch."
   },
   {
     "id": "ent.elasticsearch.test_config.indexing_disabled.error",
@@ -2788,16 +2728,8 @@
     "translation": "{{.Backend}}-sökning är avaktiverat på denna server"
   },
   {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "Misslyckades att uppdatera Elasticsearch-index"
-  },
-  {
     "id": "ent.elasticsearch.post.get_posts_batch_for_indexing.error",
     "translation": "Kunde inte ta fram batch av meddelanden för indexering."
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} är inte startad"
   },
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
@@ -2810,10 +2742,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "{{.Backend}} indexing worker misslyckades att tolka sluttiden"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Det äldsta objektet (användare, kanal eller meddelande) kunde inte hämtas från databasen"
   },
   {
     "id": "ent.elasticsearch.index_user.error",
@@ -2868,16 +2796,8 @@
     "translation": "Misslyckades att skapa {{.Backend}}-mall för användare"
   },
   {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Misslyckades att skapa {{.Backend}}-mall för meddelnden"
-  },
-  {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
     "translation": "Misslyckades att skapa {{.Backend}}-mall för kanalerna"
-  },
-  {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Misslyckades med att sätta upp {{.Backend}}-klienten"
   },
   {
     "id": "ent.elasticsearch.aggregator_worker.index_job_failed.error",
@@ -3454,10 +3374,6 @@
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
     "translation": "Kunde inte skapa medlemskap i standardteam eftersom fler medlemmar i teamet inte tillåts"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Kunde inte skapa medlemskap i standardteam eftersom de redan är skapade"
   },
   {
     "id": "app.create_basic_user.save_member.app_error",
@@ -4220,10 +4136,6 @@
     "translation": "Token för lösenordsåterställning verkar inte vara giltigt."
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Kunde inte konvertera gästanvändaren till vanlig användare då hen redan är vanlig användare."
-  },
-  {
     "id": "api.user.oauth_to_email.not_available.app_error",
     "translation": "Authentication Transfer är inte konfigurerat eller tillgängligt på denna server."
   },
@@ -4276,10 +4188,6 @@
     "translation": "Ange en giltig e-postadress och/eller lösenord"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Inloggningen misslyckades för att ditt konto har stängts. Kontakta din administratör."
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "Din licens tillåter inte gäståtkomst"
   },
@@ -4324,10 +4232,6 @@
     "translation": "AD/LDAP finns inte tillgänglig på denna server."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Kunde inte konvertera användaren till gäst eftersom användaren redan är gäst."
-  },
-  {
     "id": "api.user.delete_user.not_enabled.app_error",
     "translation": "Funktionen att radera användare permanent är inte aktiverad. Kontakta din systemadministratör."
   },
@@ -4350,10 +4254,6 @@
   {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Användarregistrering med e-post är avstängd."
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Servern tillåter inte registreringar. Be din administratör om en inbjudan."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -4740,10 +4640,6 @@
     "translation": "Kunde inte läsa filen för gruppikonen."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Ogiltigt drivrutinsnamn för inställning av fil. Måste vara 'local' eller 'amazons3'."
-  },
-  {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Inbjudning är ogiltigt eftersom det inte är en öppen grupp."
   },
@@ -4774,10 +4670,6 @@
   {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Misslyckades att tolka förfrågan."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Det här teamet hanteras via grupper. Den här användaren tillhör ingen grupp synkad till detta team."
   },
   {
     "id": "api.team.add_members.error",
@@ -4826,10 +4718,6 @@
   {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ogiltigt ChannelId för parametern RootId."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Det går inte att skriva meddelanden i borttagna kanaler."
   },
   {
     "id": "api.post.check_for_out_of_channel_mentions.message.one",
@@ -4978,10 +4866,6 @@
   {
     "id": "api.marshal_error",
     "translation": "Misslyckades att arrangera."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Kunde inte få en prova-på-licens. Försök igen eller kontakta support@mattermost.com."
   },
   {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
@@ -5806,10 +5690,6 @@
     "translation": "Hittar ej kanalen {{.Channel}}. Använd [channel handle](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) för att identifiera kanaler."
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Fel vid hämtning av nuvarande kanal."
-  },
-  {
     "id": "api.command_help.name",
     "translation": "Hjälp"
   },
@@ -5937,10 +5817,6 @@
     "translation": "Visa test som kod block"
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Fel vid uppdatering av nuvarande kanal."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanalens namn måste vara {{.Length}} eller fler tecken."
   },
@@ -5973,10 +5849,6 @@
     "translation": "Döpa om kanalen"
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Fel vid hämtning av nuvarande kanal."
-  },
-  {
     "id": "api.command_channel_remove.channel.app_error",
     "translation": "Fel vid hämtning av nuvarande kanal."
   },
@@ -6007,10 +5879,6 @@
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Editera kanalens syfte"
-  },
-  {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Fel vid hämtning av nuvarande kanal."
   },
   {
     "id": "api.command_channel_header.update_channel.app_error",
@@ -6109,20 +5977,12 @@
     "translation": "Forward80To443 måste vara aktiverad för att använda LetsEncrypt"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Licensen tillåter inte uppdatering av behörighetsscheman"
-  },
-  {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Kan inte hitta grupp då det bifogade schemat inte är ett gruppschema."
   },
   {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Kan inte hitta kanalerna då det bifogade schemat inte är ett kanalschema."
-  },
-  {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Licensen tillåter inte raderande av behörighetsscheman"
   },
   {
     "id": "api.scheme.create_scheme.license.error",
@@ -6221,10 +6081,6 @@
     "translation": "Redan raderat id={{.PostId}}."
   },
   {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Går ej att uppdatera ett meddelande i en raderad kanal."
-  },
-  {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "skickade ett meddelande till dig."
   },
@@ -6255,10 +6111,6 @@
   {
     "id": "api.post.search_posts.invalid_body.app_error",
     "translation": "Kunde inte tolka förfrågan."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Går ej att uppdatera ett meddelande i en raderad kanal."
   },
   {
     "id": "api.post.get_message_for_notification.images_sent",
@@ -6297,10 +6149,6 @@
   {
     "id": "api.post.disabled_all",
     "translation": "Aviseringar med @all är avaktiverad i kanaler med fler än {{.Users}} användare. Kontakta din systemadministratör för mer information."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Går ej att uppdatera ett meddelande i en raderad kanal."
   },
   {
     "id": "api.post.deduplicate_create_post.pending",
@@ -6425,10 +6273,6 @@
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "Du kan inte byta namn på en direktmeddelande-kanal."
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Kan inte ta bort användaren från den här kanaltypen."
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -6585,10 +6429,6 @@
   {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Denna kanal har konverterats till en offentlig kanal vilken alla gruppmedlemmar kan ansluta till."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Kan inte lägga till användaren till den här kanaltypen."
   },
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
@@ -7431,10 +7271,6 @@
     "translation": "Jobbtypen för det jobb du försöker skapa är ogiltig"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Jobbtyperna för ett jobb som du försöker hämta innehåller inga behörigheter"
-  },
-  {
     "id": "api.context.remote_id_missing.app_error",
     "translation": "Id för säker anslutning saknas."
   },
@@ -7477,10 +7313,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Kanalen är inte längre delad."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' eller 'N'.  'N' som standard"
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -7706,10 +7538,6 @@
     "translation": "Det går inte att hämta tokens efter typ för att göra mejlverifieringstoken ogiltiga"
   },
   {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Din Mattermost-prenumeration ska förnyas"
-  },
-  {
     "id": "api.server.license_up_for_renewal.error_sending_email",
     "translation": "Misslyckades med att skicka e-postmeddelanden för förnyelse av licensen"
   },
@@ -7902,16 +7730,8 @@
     "translation": "Misslyckades att få status för slutförandet av onboarding."
   },
   {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Den förpaketerade plugin-versionen kunde inte tolkas."
-  },
-  {
     "id": "app.member_count",
     "translation": "fel då antalet medlemmar skulle hämtas"
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Det går inte att få fram alla jobb efter typ och status."
   },
   {
     "id": "app.group.crud_permission",
@@ -7962,10 +7782,6 @@
     "translation": "Parametrarna OnlyThreads och OnlyTotals för getThreadsForUser utesluter varandra"
   },
   {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "Inställningarna för e-post har odefinierade värden."
-  },
-  {
     "id": "api.error_set_first_admin_complete_setup",
     "translation": "Fel vid försök att spara den första admin-installationen i butiken."
   },
@@ -7998,20 +7814,12 @@
     "translation": "Felaktigt timeoutvärde {{.Value}}. Måste vara ett positivt tal."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Kunde inte tolka värdet:{{.Value}} till int64"
-  },
-  {
     "id": "app.upload.upload_data.gen_info.app_error",
     "translation": "Kunde inte generera filinformation från det uppladdade datat."
   },
   {
     "id": "app.post_reminder_dm",
     "translation": "Här är en påminnelse om meddelandet från @{{.Username}}: {{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Ditt abonnemang begränsar möjligheten att hämta inlägget."
   },
   {
     "id": "app.last_accessible_post.app_error",
@@ -8112,10 +7920,6 @@
   {
     "id": "api.drafts.disabled.app_error",
     "translation": "Funktionen Utkast är inaktiverad."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Kan inte spara utkast i en borttagen kanal"
   },
   {
     "id": "api.admin.syncables_error",
@@ -8306,14 +8110,6 @@
     "translation": "Det går inte att hämta tokens efter typ när lösenordsåterställningstoken är ogiltiga"
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Ogiltigt värde på persistent notifieringar per meddelande. Måste vara ett positivt tal."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Skapa en länk för att hämta en export."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "File store-drivrutinen stöder inte länkgenerering."
   },
@@ -8450,10 +8246,6 @@
     "translation": "{{.OtherItems}} och {{.LastItem}}"
   },
   {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Inloggningen misslyckades eftersom fjärranslutna användare inte är tillåtna att logga in."
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Kanalen är inte ett gruppmeddelande."
   },
@@ -8476,10 +8268,6 @@
   {
     "id": "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error",
     "translation": "Du får inte uppdatera namn, visningsnamn och syfte i direkt- eller gruppmeddelanden."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Den här kanalen hanteras av grupper.    Den här användaren är inte medlem i en grupp synkad med kanalen."
   },
   {
     "id": "api.command_invite.successOverflow",
@@ -8838,10 +8626,6 @@
     "translation": "Arkiveringstid av filer kan inte vara mindre än 0 timmar"
   },
   {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Ogiltig uppdatering av teammedlem: En gäst kan inte bli teammedlem eller teamadministratör. Gör gästen till användare först."
-  },
-  {
     "id": "api.context.outgoing_oauth_connection.create_connection.app_error",
     "translation": "Ett fel uppstod när en utgående OAuth-anslutning skapades."
   },
@@ -9090,10 +8874,6 @@
     "translation": "Autokomplettering av kanaler kan inte aktiveras eftersom indexschemat för kanaler är föråldrat. Vi rekommenderar att du omindexerar ditt kanalindex. Se Mattermost changelog för mer information"
   },
   {
-    "id": "ent.elasticsearch.purge_index.delete_failed",
-    "translation": "Misslyckades med att ta bort ett Elasticsearch-index"
-  },
-  {
     "id": "ent.elasticsearch.purge_indexes.unknown_index",
     "translation": "Misslyckades att radera ett okänt index"
   },
@@ -9324,10 +9104,6 @@
   {
     "id": "app.post.save.thread_membership.app_error",
     "translation": "Kunde inte spara trådens medlemsskap."
-  },
-  {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Det gick inte att bjuda in den andra servern till kanalen"
   },
   {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
@@ -9612,10 +9388,6 @@
     "translation": "Misslyckades med att hantera nyttolasten av mediatyp {{.media_type}} för inkommande webhook {{.hook_id}}."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Misslyckades med att tolka media på inkommande webhook {{.hook_id}}."
-  },
-  {
     "id": "web.incoming_webhook.decode.app_error",
     "translation": "Misslyckades med att tolka datat av mediatyp {{.media_type}} för inkommande webhook {{.hook_id}}."
   },
@@ -9720,10 +9492,6 @@
     "translation": "Antalet element i ClientSideUserIds {{.CurrentLength}} är fler än max-gränsen på {{.MaxLength}}."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Kan inte köra kommando i raderad kanal."
-  },
-  {
     "id": "api.channel.update_channel.banner_info.channel_type.not_allowed",
     "translation": "Kanalbanner kan endast konfigureras i Publika och Privata kanaler."
   },
@@ -9756,16 +9524,8 @@
     "translation": "Du har inte behörighet att uppdatera denna resurs."
   },
   {
-    "id": "model.access_policy.is_valid.id.app_error",
-    "translation": "Ogiltigt policy-id."
-  },
-  {
     "id": "ent.ldap.get_user_by_auth.app_error",
     "translation": "Misslyckades med att hämta användare."
-  },
-  {
-    "id": "api.custom_profile_attributes.invalid_field_patch",
-    "translation": "ogiltig förändring av attributfält för anpassad profil"
   },
   {
     "id": "app.user.reset_password_failed_attempts.app_error",
@@ -9774,10 +9534,6 @@
   {
     "id": "license_error.feature_unavailable",
     "translation": "Funktionen är inte tillgänglig med den aktuella licensen"
-  },
-  {
-    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
-    "translation": "Det går inte att konvertera egenskapsfältet till ett attributfält för anpassad profil"
   },
   {
     "id": "app.group.license_error",
@@ -9956,10 +9712,6 @@
     "translation": "Det går inte att ta bort ogiltiga synkroniserbara gruppmedlemskap."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Kunde inte generera visuell AST från uttrycket."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Det gick inte att få åtkomstkontrollen automatiskt slutförd."
   },
@@ -10018,10 +9770,6 @@
   {
     "id": "app.pap.unassign_access_control_policy_from_channels.app_error",
     "translation": "Det gick inte att ta bort policy för åtkomstkontroll från kanaler."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Misslyckades med att utvärdera policy för åtkomstkontroll."
   },
   {
     "id": "ent.access_control.sync_job.app_error",
@@ -10110,10 +9858,6 @@
   {
     "id": "api.remote_cluster.import_not_allowed.app_error",
     "translation": "Import av externt kluster tillåt inte"
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Det går inte att bjuda in gästanvändare till den här kanalen eftersom den har åtkomstbegränsningar baserade på användarattribut."
   },
   {
     "id": "api.channel.update_channel_member_roles.unset_user_scheme.app_error",
@@ -10286,10 +10030,6 @@
   {
     "id": "api.user.check_user_password.invalid_hash.app_error",
     "translation": "Formatet på det hashade lösenordet är ogiltigt och kunde inte tolkas."
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Fel på \"get common teams for channel\""
   },
   {
     "id": "app.post_priority.delete_for_post.app_error",
@@ -11966,18 +11706,6 @@
     "translation": "Misslyckades med att söka efter egenskapsvärden för det flaggade meddelandet."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Misslyckades med att söka efter söktermen bland systemadministratörsgranskare."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Misslyckades med att söka efter söktermen bland teamadministratörsgranskare."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Misslyckades med att söka efter söktermen bland teamets granskare."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Misslyckades med att ange egenskapsvärden på trådsvaren för det flaggade meddelandet."
   },
@@ -12162,10 +11890,6 @@
     "translation": "Den här åtkomstregeln använder kanalattribut, som team inte har. Ta bort de team som är tilldelade den här policyn innan du sparar."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Kunde inte initiera attributupplösaren för att spara policyn."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Åtkomstregler kan inte använda kanalattribut på den här servern. Den här funktionen är inte aktiverad."
   },
@@ -12216,10 +11940,6 @@
   {
     "id": "app.pap.simulate.missing_users",
     "translation": "Minst en användare krävs för simulering."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Kunde inte initiera attributupplösaren för policysimulering."
   },
   {
     "id": "app.pap.simulate.too_many_users",
@@ -12968,10 +12688,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "Indexeringsjobbet slutfördes men {{.NumFailed}} dokument avvisades av sökbackenden och indexerades inte"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indexeringsarbetaren misslyckades med att initiera bulk-processorn"
   },
   {
     "id": "ent.elasticsearch.update_posts_channel_type.error",

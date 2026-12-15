@@ -48,18 +48,6 @@
     "translation": "Този браузър вече не се поддържа от Mattermost"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 7+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 10.9+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Версия 12+"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "Версия 153+"
   },
@@ -344,10 +332,6 @@
     "translation": "''Създадено в' трябва да е валидно време."
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "Невалиден потребител, данните за удостоверяване трябва да бъдат зададени с типа удостоверяване."
-  },
-  {
     "id": "model.user.is_valid.auth_data_pwd.app_error",
     "translation": "Невалидни данни за потребител, парола и удостоверяване, не могат да бъдат зададени и двете."
   },
@@ -564,10 +548,6 @@
     "translation": "Невалидни максимум неактивни връзки в настройките на SQL. Трябва да е положително число."
   },
   {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "Невалидно име на драйвер в настройките на SQL. Трябва да е 'mysql' или 'postgres'."
-  },
-  {
     "id": "model.config.is_valid.sql_data_src.app_error",
     "translation": "Невалиден източник на данни в SQL настройките. Трябва да е настроен."
   },
@@ -610,10 +590,6 @@
   {
     "id": "model.config.is_valid.saml_idp_url.app_error",
     "translation": "URL адресът на SAML SSO трябва да бъде валиден URL адрес и да започва с http:// или https://."
-  },
-  {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "URL-а на издателя на доставчика на идентичност трябва да бъде валиден URL адрес и да започва с http:// или https://."
   },
   {
     "id": "model.config.is_valid.saml_idp_cert.app_error",
@@ -672,10 +648,6 @@
     "translation": "В задача за експортиране на съобщения GlobalRelaySettings.EmailAddress трябва да бъде зададен на валиден адрес ел.поща."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "В износа на съобщения GlobalRelaySettings.CustomerType трябва да бъде зададено 'A9' or 'A10'."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "ExportFormat на задача за експортиране на съобщения е зададена на 'globalrelay', но GlobalRelaySettings липсват."
   },
@@ -728,10 +700,6 @@
     "translation": "Налични езици трябва да съдържа клиентски език по подразбиране."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Невалиден адрес за слушане в настройките на услугата, трябва да бъде зададен."
-  },
-  {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP полето \"Username Attribute\" е задължително."
   },
@@ -776,20 +744,12 @@
     "translation": "Невалидна стойност за директория."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Невалиден тип прокси за изображения. Трябва да е 'local' или 'atmos/camo'."
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Невалидно 'групиране непрочетените канали' в настройките на услугата. Трябва да е 'disabled', 'default_on', или 'default_off'."
   },
   {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Невалидна сол на публична връзка в настройките за файла. Трябва да е 32 знака или повече."
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Невалидно име на драйвер в настройките за файл. Трябва да e 'local' or 'amazons3'."
   },
   {
     "id": "model.config.is_valid.email_security.app_error",
@@ -808,26 +768,6 @@
     "translation": "Невалиден размер на буфера за пакетно изпращане на ел.поща в настройките. Трябва да е нула или положително число."
   },
   {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "Времето за изчакване на заявка на Elasticsearch трябва да бъде поне 1 секунда."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "Настройката на Elasticsearch PostsAggregatorJobStartTime трябва да бъде време във формат 'hh: mm'."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "Размерът на партидата за индексиране на живо Elasticsearch трябва да бъде най-малко 1."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "Настройката на Elasticsearch ConnectionUrl трябва да бъде предоставена, когато е активирано индексирането на Elasticsearch."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "Настройката на Elasticsearch AggregatePostsAfterDays трябва да бъде число, по-голямо или равно на 1."
-  },
-  {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "Персонализираната схема на URL адреси {{.Scheme}} е невалидна. Персонализираните схеми за URL адреси трябва да започват с буква и да съдържат само букви, цифри, плюс (+), точка (.) и тире (-)."
   },
@@ -836,20 +776,8 @@
     "translation": "Невалидна директория на локалното хранилище. Трябва да е непразен низ."
   },
   {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Съхраняването на съобщение трябва да бъде един ден или повече."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "Съхранението на файлове трябва да бъде един ден или повече."
-  },
-  {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
     "translation": "Времето на започване на заданието за съхранение на данни трябва да бъде 24-часова отметка във формата HH: MM."
-  },
-  {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Настройката СвивайРазговори трябва да е Деактивирано, Включено по подразбиране и Изключено по подразбиране"
   },
   {
     "id": "model.config.is_valid.cluster_email_batching.app_error",
@@ -1448,14 +1376,6 @@
     "translation": "Невалидна стара стойност, тя не трябва да се задава, когато операцията не е неделима."
   },
   {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Невалиден ID на приставка, трябва да е повече от {{.Min}} и максимум {{.Max}} знака."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Невалиден ключ, трябва да е повече от {{.Min}} и максимум {{.Max}} знака."
-  },
-  {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Приставката за /{{.Command}} не работи. Моля, свържете се със системния си администратор"
   },
@@ -1636,10 +1556,6 @@
     "translation": "Невалиден AD/LDAP филтър за администратори."
   },
   {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "Превишено е ограничението на размера. Опитайте да проверите Вашия [максимален размер на страницата](https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded )."
-  },
-  {
     "id": "ent.ldap.syncronize.search_failure.app_error",
     "translation": "Неуспешно търсене на потребители в AD/LDAP. Проверете дали Mattermost сървъра може да се свърже с вашия AD/LDAP сървър и опитайте отново."
   },
@@ -1712,10 +1628,6 @@
     "translation": "Неуспешно свързване към AD/LDAP сървър. Проверете BindUsername и BindPassword."
   },
   {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP е забранен или лиценза не поддържа AD/LDAP."
-  },
-  {
     "id": "ent.ldap.create_fail",
     "translation": "Не успя да се създаде LDAP потребител."
   },
@@ -1730,14 +1642,6 @@
   {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "Лицензът ви не поддържа ID заредени изскачащи известия."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "URL адресът или потребителското име на Elasticsearch са променени. Моля, въведете отново паролата Elasticsearch, за да проверите връзката."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "Вашият лиценз не поддържа Elasticsearch."
   },
   {
     "id": "ent.elasticsearch.search_users.unmarshall_user_failed",
@@ -1764,20 +1668,12 @@
     "translation": "Търсенето неуспешно"
   },
   {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "Неуспешно опресняване на индексите Elasticsearch"
-  },
-  {
     "id": "ent.elasticsearch.post.get_posts_batch_for_indexing.error",
     "translation": "Не можа да се получи пакета публикации за индексиране."
   },
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Опит за индексиране на нова партида, когато всички елементи са завършени"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Най-стария обект (потребител, канал или публикация) не може да бъде извлечен от базата данни"
   },
   {
     "id": "ent.elasticsearch.index_user.error",
@@ -2044,10 +1940,6 @@
     "translation": "Неуспешно подписване на генерираното задействащо ID за интерактивен диалог."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Неуспешна проверка подписа на задействащо ID за интерактивен диалог."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Неуспешно декодиране base64 подписа на задействащо ID на интерактивен диалог."
   },
@@ -2074,10 +1966,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Не можа да се обработи внасянето: параметърът import_file липсва."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Не можа да се обработи внасянето: файлът не съществува."
   },
   {
     "id": "groups.unsupported_syncable_type",
@@ -2530,10 +2418,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Невалидни роли за членство на потребители в екипа."
-  },
-  {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Липсва задължително свойство на потребител: потребителско име."
   },
   {
     "id": "app.import.validate_user_import_data.username_invalid.error",
@@ -3002,10 +2886,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "При откриването на новите потребители срещнахме грешка."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Не могат да се получат известните потребители от базата данни."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -3600,10 +3480,6 @@
     "translation": "Файлът с иконата на екипа не може да се прочете."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Невалидно име на драйвер за настройките на файла. Трябва да е 'local' or 'amazons3'."
-  },
-  {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Поканата е невалидна, защото това не е отворен екип."
   },
@@ -3634,10 +3510,6 @@
   {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Не можа да се анализира тялото на заявката."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Този екип се управлява от групи. Този потребител не е част от група, която е свързана с екипа."
   },
   {
     "id": "api.team.add_members.error",
@@ -3676,10 +3548,6 @@
     "translation": "Не може да се анализира тялото на заявката."
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Не може да се обнови публикация в изтрит канал."
-  },
-  {
     "id": "api.post.get_message_for_notification.images_sent",
     "translation": {
       "one": "{{.Count}} изпратено изображение: {{.Filenames}}",
@@ -3706,22 +3574,6 @@
     "translation": "Невалиден id на действие."
   },
   {
-    "id": "api.post.disabled_here",
-    "translation": "@here е деактивиран, тъй като каналът има повече от {{.Users}} потребители."
-  },
-  {
-    "id": "api.post.disabled_channel",
-    "translation": "@channel е деактивиран, тъй като каналът има повече от {{.Users}} потребители."
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "@all е деактивиран, тъй като каналът има повече от {{.Users}} потребители."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Не може да се изтрие публикация в изтрит канал."
-  },
-  {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Отхвърлен пост, тъй като друг клиент прави същата заявка."
   },
@@ -3740,10 +3592,6 @@
   {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Невалиден ChannelId за RootId параметър."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Не може да се публикува в изтрит канал."
   },
   {
     "id": "api.post.check_for_out_of_channel_mentions.message.one",
@@ -4314,10 +4162,6 @@
     "translation": "Изглежда, че маркерът за нулиране на паролата не е валиден."
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Не можа да се преобразува гостът в обикновен потребител, защото не е гост."
-  },
-  {
     "id": "api.user.oauth_to_email.not_available.app_error",
     "translation": "Трансфер на удостоверявания не е конфигуриран или достъпен на този сървър."
   },
@@ -4370,10 +4214,6 @@
     "translation": "Въведете валидна ел.поща и/или парола"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Влизането не бе успешно, защото профилът ви е деактивиран. Моля, свържете се с администратор."
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "Вашият лиценз не поддържа профили за гости"
   },
@@ -4414,10 +4254,6 @@
     "translation": "AD/LDAP не е налично на този сървър."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Не може да се преобразува потребителят в гост, защото вече е гост."
-  },
-  {
     "id": "api.user.delete_user.not_enabled.app_error",
     "translation": "Функцията за окончателно изтриване на потребител не е разрешена. Моля, свържете се със системния си администратор."
   },
@@ -4440,10 +4276,6 @@
   {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Потребителската регистрация с ел.поща е забранена."
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Този сървър не позволява отворени регистрации. Моля, говорете с вашия администратор, за да получите покана."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -4572,10 +4404,6 @@
   {
     "id": "api.marshal_error",
     "translation": "marshal грешка"
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Не можете да получите пробен лиценз, моля опитайте отново или се свържете със support@mattermost.com."
   },
   {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
@@ -5217,10 +5045,6 @@
     "translation": "Не е намерен канала {{.Channel}}. Моля, използвайте [адреса на канала](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) за да определяте канали."
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Грешка при получаване на текущия канал."
-  },
-  {
     "id": "api.command_help.name",
     "translation": "помощ"
   },
@@ -5696,10 +5520,6 @@
     "translation": "Неуспешно създаване на членствата по подразбиране за екип, понеже няма повече членове допустими за този екип"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Неуспешно създаване на членствата по подразбиране за екип, понеже вече съществуват"
-  },
-  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Неуспешно създаване на членствата по подразбиране за екип"
   },
@@ -5780,20 +5600,12 @@
     "translation": "Трябва да разрешите Forward80To443, когато използвате LetsEncrypt"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Вашият лиценз не поддържа обновяване на схеми за права"
-  },
-  {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Не може да се получат екипите за схемата, тъй като предоставената схема не е схема за екип."
   },
   {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Не могат да се получат каналите за схемата, тъй като предоставената схема не е схема за канал."
-  },
-  {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Вашият лиценз не поддържа изтриване на схеми с права"
   },
   {
     "id": "api.scheme.create_scheme.license.error",
@@ -5886,10 +5698,6 @@
   {
     "id": "api.post.update_post.permissions_details.app_error",
     "translation": "Вече изтрит id={{.PostId}}."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Не може да се обнови публикация в изтрит канал."
   },
   {
     "id": "api.post.send_notifications_and_forget.push_message",
@@ -6012,10 +5820,6 @@
     "translation": "Показване на текст като блок с код"
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Грешка при преименуване на текущия канал."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Името на канала трябва да бъде {{.Length}} или повече знаци."
   },
@@ -6048,10 +5852,6 @@
     "translation": "Преименувайте канала"
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Грешка при преименуване на текущия канал."
-  },
-  {
     "id": "api.command_channel_remove.channel.app_error",
     "translation": "Грешка при премахване на текущия канал."
   },
@@ -6082,10 +5882,6 @@
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Редактиране целта на канала"
-  },
-  {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Грешка при получаване на текущия канал."
   },
   {
     "id": "api.command_channel_header.update_channel.app_error",
@@ -6284,10 +6080,6 @@
     "translation": "Не можете да преименувате канал за директни съобщения."
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Потребител не може да премахва този тип канал."
-  },
-  {
     "id": "api.channel.remove_members.denied",
     "translation": "Премахването на членство в канала е отказано за следните потребители поради групови ограничения: {{ .UserIDs }}"
   },
@@ -6442,10 +6234,6 @@
   {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Този канал е преобразуван в публичен и всеки член от екипа може да се присъедини."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Не може да се добави потребител към този тип канали."
   },
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
@@ -7304,10 +7092,6 @@
     "translation": "Типът на задачата, която се опитвате да създадете е невалиден"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Типовете задачи в задачата, която се опитвате да извлечете не съдържат права"
-  },
-  {
     "id": "api.error_set_first_admin_visit_marketplace_status",
     "translation": "Грешка при опит за запис в хранилището статуса първо администраторско посещение на пазара ."
   },
@@ -7382,10 +7166,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Този канал вече не се споделя."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[само за четене] - 'Д' или 'Н'.  По подразбиране е 'Н'"
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -7508,20 +7288,12 @@
     "translation": "Неуспешно получаване членството на потребител в разговор"
   },
   {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "Този лицензен ключ за пробен период на Mattermost Enterprise Edition е изтекъл и вече не е валиден. Ако желаете да удължите пробния си период, моля [свържете се с нашия екип по продажбите](https://mattermost.com/contact-us/)."
-  },
-  {
     "id": "api.license.request-trial.can-start-trial.error",
     "translation": "Не може да се провери възможността за започване на пробна версия"
   },
   {
     "id": "ent.data_retention.run_failed.error",
     "translation": "Задачата по запазване на данни е неуспешна."
-  },
-  {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Вашият абонамент за Mattermost подлежи на подновяване"
   },
   {
     "id": "api.server.license_up_for_renewal.error_sending_email",
@@ -7640,10 +7412,6 @@
     "translation": "Администраторът вече е уведомен"
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Генериране на връзка за изтегляне на експорт."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "Драйверът за съхранение на файлове не поддържа генериране на връзки."
   },
@@ -7718,10 +7486,6 @@
   {
     "id": "api.command_marketplace.name",
     "translation": "пазар"
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Този канал се управлява от групи. Този потребител не е част от група, която е свързана с този канал."
   },
   {
     "id": "api.command_invite.user_not_in_team.messageOverflow",
@@ -7810,10 +7574,6 @@
   {
     "id": "api.custom_groups.must_be_referenceable",
     "translation": "allow_reference трябва да е 'true' за потребителските групи"
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Не може да се запази чернова в изтрит канал"
   },
   {
     "id": "api.drafts.disabled.app_error",
@@ -8066,10 +7826,6 @@
   {
     "id": "api.channel.update_channel_member_roles.unset_user_scheme.app_error",
     "translation": "Невалидно обновяване на член на канала: Членът на канала винаги има потребителска схема."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Не може да се изпълни команда в изтрит канал."
   },
   {
     "id": "api.command.execute_command.provided_site_url_different.app_error",
@@ -8839,10 +8595,6 @@
     "translation": "Не можа да се определи дали каналът е споделен с отдалечения сървър"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Отдалеченият сървър не можа да бъде поканен в канала"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Поканата на отдалечения сървър за канала не можа да бъде оттеглена."
   },
@@ -8873,10 +8625,6 @@
   {
     "id": "api.team.get_team.flagged_post_mismatch.app_error",
     "translation": "ID на екипа не съвпада с ID на екипа на сигнализираната публикация."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Не могат да се канят гости в този канал, защото той има ограничения на достъпа въз основа на потребителски атрибути."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -8925,10 +8673,6 @@
   {
     "id": "api.team.update.group_constrained.policy_exists",
     "translation": "Груповото синхронизиране не може да бъде активирано за екип, към който е приложена политика за членство."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Невалидна актуализация на член на екипа: Гост не може да бъде направен член на екипа или администратор на екипа; моля, първо го повишете до потребител."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -9545,10 +9289,6 @@
   {
     "id": "app.channel.get_channels_with_unreads_and_with_mentions.app_error",
     "translation": "Непрочетените съобщения и споменаванията не могат да бъдат проверени"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Грешка при получаване на общите екипи за канала"
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -10169,18 +9909,6 @@
     "translation": "Неуспешно търсене на стойностите на свойствата за сигнализираната публикация."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Неуспешно търсене на израза в проверяващите системни администратори."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Неуспешно търсене на израза в проверяващите администратори на екипа."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Неуспешно търсене на израза в проверяващите на екипа."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Неуспешно задаване на стойности на свойства на отговорите в разговора за сигнализираната публикация."
   },
@@ -10469,10 +10197,6 @@
     "translation": "Грешка при изпълнението на заданието."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Всички задания по тип и състояние не могат да бъдат получени."
-  },
-  {
     "id": "app.job.update_status.app_error",
     "translation": "Състоянието на заданието не може да бъде актуализирано. Зададено е невалидно състояние"
   },
@@ -10645,10 +10369,6 @@
     "translation": "Не можете да изтриете тази политика, защото тя съдържа стойности на атрибути, които нямате право да преглеждате."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Визуалното AST не можа да бъде генерирано от израза."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Автоматичното довършване за контрола на достъпа не можа да бъде получено."
   },
@@ -10761,10 +10481,6 @@
     "translation": "Това правило за достъп използва атрибути на канала, каквито екипите нямат. Премахнете екипите, зададени на тази политика, преди да запазите."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Инструментът за разрешаване на атрибути не можа да бъде инициализиран за запазването на политиката."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Правилата за достъп не могат да използват атрибути на канала на този сървър. Тази възможност не е активирана."
   },
@@ -10821,10 +10537,6 @@
     "translation": "За симулацията е необходим поне един потребител."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Инструментът за разрешаване на атрибути не можа да бъде инициализиран за симулацията на политиката."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Заявени са твърде много потребители. Максимално разрешеният брой е {{.Max}}."
   },
@@ -10847,10 +10559,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Състоянието на активност на политиките за контрол на достъпа не можа да бъде актуализирано."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Неуспешно оценяване на политиката за контрол на достъпа."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -10883,10 +10591,6 @@
   {
     "id": "app.post.analytics_teams_count.app_error",
     "translation": "Използването на екипите не може да бъде получено"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Публикацията не може да бъде извлечена, тъй като е извън лимита на облачния план."
   },
   {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
@@ -10983,10 +10687,6 @@
   {
     "id": "app.post_reminder_dm",
     "translation": "Здравейте, ето Вашето напомняне за това съобщение от @{{.Username}}: {{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Версията на предварително пакетираната приставка не може да бъде анализирана."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -11855,10 +11555,6 @@
     "translation": "URL адресът е твърде дълъг"
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Неуспешен анализ на стойността:{{.Value}} към int64"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Неуспешно извличане на данните от предишната задача."
   },
@@ -12003,10 +11699,6 @@
     "translation": "Файлът с клиентския ключ за {{.Backend}} не може да бъде отворен"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Конфигурирането на клиента за {{.Backend}} не бе успешно"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Неуспешно създаване на Elasticsearch bulk processor"
   },
@@ -12067,20 +11759,12 @@
     "translation": "Задачата за индексиране завърши, но {{.NumFailed}} документа бяха отхвърлени от сървъра за търсене и не бяха индексирани"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Работникът за индексиране не успя да инициализира bulk processor"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "Работникът за индексиране на {{.Backend}} не успя да анализира крайното време"
   },
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "Работникът за индексиране на {{.Backend}} не успя да анализира началното време"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} не е стартиран"
   },
   {
     "id": "ent.elasticsearch.purge_index.delete_failed",
@@ -12999,10 +12683,6 @@
     "translation": "Невалидно време на изчакване за заявките на изходящите интеграции в настройките на услугата. Трябва да бъде положително число."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Невалиден общ брой постоянни известия на публикация. Трябва да бъде положително число."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "Невалидна честота на постоянните известия. Трябва да бъде поне две минути."
   },
@@ -13617,10 +13297,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "Неуспешна обработка на данните от медиен тип {{.media_type}} за входящия webhook {{.hook_id}}."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Неуспешен анализ на медийния тип за входящия webhook {{.hook_id}}."
   },
   {
     "id": "web.incoming_webhook.parse_form.app_error",

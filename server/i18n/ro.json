@@ -136,10 +136,6 @@
     "translation": "Nu sa reușit adăugarea utilizatorului la canal, deoarece a fost eliminat din echipă."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Nu se poate adăuga utilizator la acest tip de canal."
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Acest canal a fost transformat într-un canal public și poate fi vizitat de orice membru al echipei."
   },
@@ -420,10 +416,6 @@
     "translation": "Eroare la actualizare canalul curent."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Eroare la regăsirea canalul curent."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Editați scopul canalului"
   },
@@ -456,10 +448,6 @@
     "translation": "Eroare la preluarea canalului curent."
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Eroare la regăsirea canalul curent."
-  },
-  {
     "id": "api.command_channel_rename.desc",
     "translation": "Redenumire canal"
   },
@@ -490,10 +478,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Numele canalului trebuie să fie {{.Length}} sau mai multe caractere."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Eroare la actualizare canalul curent."
   },
   {
     "id": "api.command_code.desc",
@@ -622,10 +606,6 @@
   {
     "id": "api.command_help.name",
     "translation": "ajutor"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Eroare la regăsirea canalul curent."
   },
   {
     "id": "api.command_invite.channel.error",
@@ -1268,10 +1248,6 @@
     "translation": "@{{.Username}} a fost menţionat, dar că nu au primit notificări, deoarece acestea nu aparțin de acest canal."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Nu pot posta şterse canal."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "ChannelId invalid pentru parametrul RootId."
   },
@@ -1290,22 +1266,6 @@
   {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Postul respins deoarece un alt client face aceeași solicitare."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Nu se poate șterge o postare dintr-un canal șters."
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "@all a fost dezactivat, deoarece canalul are mai mult de {{.Users}} utilizatori."
-  },
-  {
-    "id": "api.post.disabled_channel",
-    "translation": "@channel au fost dezactivate deoarece canalul are peste {{.Users}} utilizatori."
-  },
-  {
-    "id": "api.post.disabled_here",
-    "translation": "@here au fost dezactivate deoarece canalul are peste {{.Users}} utilizatori."
   },
   {
     "id": "api.post.do_action.action_id.app_error",
@@ -1330,10 +1290,6 @@
       "one": "{{.Count}} imagine trimisă: {{.Filenames}}",
       "other": "{{.Count}} imagini trimise: {{.Filenames}}"
     }
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Nu se poate actualiza o postare într-un canal șters."
   },
   {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
@@ -1362,10 +1318,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "te-a trimis un mesaj."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Nu se poate actualiza o postare într-un canal șters."
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1424,20 +1376,12 @@
     "translation": "Licența dvs. nu acceptă crearea de scheme de permisiuni."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Licența dvs. nu acceptă scheme de permisiuni de ștergere"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Nu se pot obține canalele pentru schemă, deoarece schema furnizată nu este o schemă de canale."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Nu se pot obține echipele pentru scheme deoarece schema furnizată nu este o schemă de echipă."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Licența dvs. nu acceptă scheme de permisiuni de actualizare"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1474,10 +1418,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Invitația este invalidă, deoarece aceasta nu este o echipă deschisă."
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Numele de driver incorect pentru setările de fişier.  Trebuie să fie 'local' sau 'amazons3'."
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1888,10 +1828,6 @@
     "translation": "Crearea de utilizator este dezactivat."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Acest server nu permite open signups.  Va rugam sa vorbesc cu administratorul să primească o invitaţie."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Înscriere cu e-mail de utilizator este dezactivat."
   },
@@ -1930,10 +1866,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "Conectarea la bot este interzisă."
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Conectare a eşuat deoarece contul a fost dezactivat.  Vă rugăm să contactaţi un administrator."
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2664,10 +2596,6 @@
     "translation": "Numele de utilizator nu este valid."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Lipsesc necesită proprietate de utilizator: numele de utilizator."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Roluri invalidă pentru aderarea la echipa utilizatorului."
   },
@@ -2856,24 +2784,12 @@
     "translation": "Nu a reuşit să decodeze rezultatele cautării"
   },
   {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "Licenţa dumneavoastră nu acceptă Elasticsearch."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "URL-ul serverului Elasticsearch sau numele de utilizator a schimbat. Vă rugăm să re-introduceţi parola Elasticsearch pentru a testa conexiunea."
-  },
-  {
     "id": "ent.ldap.app_error",
     "translation": "interfața ldap a fost nulă."
   },
   {
     "id": "ent.ldap.create_fail",
     "translation": "Imposibil de creat utilizator in LDAP."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP dezactivat sau licența nu acceptă anunţuri/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3018,10 +2934,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Nu s-a putut decoda semnătura base64 de bază a ID-ului de declanșare pentru dialogul interactiv."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Semnătura a eșuat din ID-ul de declanșare pentru dialogul interactiv."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -3344,36 +3256,8 @@
     "translation": "Ora de începere a job păstrarea datelor trebuie să fie o ştampilă de timp de 24 de ore sub forma HH:MM."
   },
   {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "Retenţie de fişier trebuie să fie o zi sau mai mult."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Retenţie de mesaj trebuie să fie o zi sau mai mult."
-  },
-  {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "Schema URL personalizat {{.Scheme}} nu este validă. Personalizat URL scheme trebuie să înceapă cu o scrisoare şi conţine doar litere, numere și cratimă (-)."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "Setarea de AggregatePostsAfterDays Elasticsearch trebuie să fie un număr mai mare sau egal cu 1."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "Setarea căutare ConnectionUrl elastice se indică când indexarea căutării elastice este activată."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "Elasticsearch Live indexarea mărimea lotului trebuie să fie cel puţin 1."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "Setarea de PostsAggregatorJobStartTime Elasticsearch trebuie să fie o dată în formatul \"hh:mm\"."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "Elasticsearch ceară Timeout trebuie să fie cel puţin de 1 secundă."
   },
   {
     "id": "model.config.is_valid.email_batching_buffer_size.app_error",
@@ -3392,20 +3276,12 @@
     "translation": "Securitate conexiune validă pentru setările de e-mail. Trebuie să fie '', 'TLS', sau 'STARTTLS'."
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Numele de driver incorect pentru setările de fişier. Trebuie să fie 'locale' sau 'amazons3'."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Sare invalid publice link-ul pentru setările de fişier. Trebuie să fie de 32 caractere sau mai mult."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Invalid necitite canale pentru serviciu de setările de grup. Trebuie să fi 'dezactivat', 'default_on', sau 'default_off'."
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Tip de proxy imagine invalid. Trebuie să fie 'local' sau 'atmos/camo'."
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3442,10 +3318,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP câmpul \"Username atributul\" este necesar."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Invalid asculta adresa pentru setãrile serviciului trebuie să fie setat."
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3532,10 +3404,6 @@
     "translation": "Identitatea furnizorului certificatului publice lipsesc. Uitaţi să încărcaţi-l?"
   },
   {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "Identitatea furnizorului emitentului URL trebuie să fie un URL valid şi începe cu http:// sau https://."
-  },
-  {
     "id": "model.config.is_valid.saml_idp_url.app_error",
     "translation": "SAML SSO URL trebuie să fie un URL valid şi începe cu http:// sau https://."
   },
@@ -3570,10 +3438,6 @@
   {
     "id": "model.config.is_valid.sql_data_src.app_error",
     "translation": "Sursă de date invalidă pentru setările de SQL. Trebuie setat."
-  },
-  {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "Numele de driver incorect pentru setările de SQL. Trebuie să fie 'mysql' sau 'postgres'."
   },
   {
     "id": "model.config.is_valid.sql_idle.app_error",
@@ -3898,10 +3762,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "Eroare la încercarea de a executa această comandă."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Invalid cheie, trebuie să fie mai mult {{.Min}} şi un maxim {{.Max}} caractere."
   },
   {
     "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
@@ -4296,18 +4156,6 @@
     "translation": "Acest browser nu mai este suportat de Mattermost"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 7+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 10.9+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Versiunea 12+"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "Versiunea 153+"
   },
@@ -4416,10 +4264,6 @@
     "translation": "Creați la trebuie să fie un timp valabil."
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "Utilizator invalid, datele de auth trebuie să fie setate cu tipul auth."
-  },
-  {
     "id": "model.user.is_valid.auth_data_pwd.app_error",
     "translation": "Datele de utilizator, parolă și autentificare nevalide nu pot fi setate ambele."
   },
@@ -4504,10 +4348,6 @@
     "translation": "Filtrul admin AD/LDAP invalid."
   },
   {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "Limita de dimensiune a fost depășită. Încercați să verificați [mărimea paginii maximă] (https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded)."
-  },
-  {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "Licența dvs. nu acceptă notificările push Loaded ID."
   },
@@ -4526,10 +4366,6 @@
   {
     "id": "ent.elasticsearch.search_channels.search_failed",
     "translation": "Căutare nu a reuşit să finalizeze"
-  },
-  {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "Eroare la actualizarea indexurilor Elasticsearch"
   },
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
@@ -4868,10 +4704,6 @@
     "translation": "Nu s-a putut parsa resetarea parolei"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Nu se poate converti invitatul în utilizator obișnuit, deoarece nu este invitat."
-  },
-  {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "Introduceți un nume de utilizator și/sau o parolă valide."
   },
@@ -4894,10 +4726,6 @@
   {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Conturile oaspeților sunt dezactivate"
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Imposibil de convertit utilizatorul în invitat, deoarece este deja invitat."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -4958,10 +4786,6 @@
   {
     "id": "api.team.add_user_to_team_from_invite.guest.app_error",
     "translation": "Oaspeții sunt restricționați să se alăture echipei printr-un link de invitație. Vă rugăm să solicitați o invitație de e-mail invitat către echipă."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Această echipă este administrată de grupuri.  Acest utilizator nu face parte dintr-un grup sincronizat cu această echipă."
   },
   {
     "id": "api.team.add_members.error",
@@ -5082,10 +4906,6 @@
   {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "Imposibil de dezarhivat canalul. Canalul nu este arhivat."
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Nu se poate elimina utilizatorul din acest tip de canal."
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -5250,10 +5070,6 @@
   {
     "id": "api.post.error_get_post_id.pending",
     "translation": "Nu puteți obține postarea în așteptare."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Nu se poate obține o licență de încercare, încercați din nou sau contactați la adresa support@mattermost.com."
   },
   {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
@@ -5760,10 +5576,6 @@
     "translation": "Nu se poate crea membru al echipei implicite, deoarece nu mai sunt membri în acea echipă"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Nu se poate crea membru al echipei implicite, deoarece există deja"
-  },
-  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Imposibil de creat membrii echipei implicite"
   },
@@ -6236,10 +6048,6 @@
     "translation": "Ștergerea notificărilor de produse vechi nu a reușit"
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Setarea CollapsedThreads trebuie să fie dezactivată, default_on sau default_off"
-  },
-  {
     "id": "ent.ldap.no.users.checkcertificate",
     "translation": "Nu a fost găsit niciun utilizator LDAP, verificați filtrul de utilizator și certificatele."
   },
@@ -6254,10 +6062,6 @@
   {
     "id": "ent.ldap.do_login.certificate.app_error",
     "translation": "Eroare la încărcarea fișierului certificat LDAP TLS."
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Cea mai veche entitate (utilizator, canal sau postare) nu a putut fi recuperată din baza de date"
   },
   {
     "id": "app.user.verify_email.app_error",
@@ -6346,10 +6150,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "Am întâmpinat o eroare la găsirea noilor utilizatori."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Imposibil de a cunoaște utilizatorii din baza de date."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -6506,10 +6306,6 @@
   {
     "id": "app.user.get.app_error",
     "translation": "Am întâmpinat o eroare la găsirea contului."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Nu se poate procesa importul: fișierul nu există."
   },
   {
     "id": "app.user.promote_guest.user_update.app_error",
@@ -7132,10 +6928,6 @@
     "translation": "Tipul postului pe care încercați să îl creați nu este valid"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Tipurile de lucrări ale unei lucrări pe care încercați să le recuperați nu conțin permisiuni"
-  },
-  {
     "id": "api.error_set_first_admin_visit_marketplace_status",
     "translation": "Eroare la încercarea de a salva statutul primei vizite a administratorului pe piața din magazin."
   },
@@ -7186,10 +6978,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Acest canal nu mai este partajat."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - \"Y\" sau \"N\".  Valoarea implicită este \"N\""
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -7342,10 +7130,6 @@
   {
     "id": "api.command_remote.remotes_not_found",
     "translation": "Nu s-au găsit clustere la distanță."
-  },
-  {
-    "id": "api.command_remote.remote_table_header",
-    "translation": "Nume | Nume | SiteURL | RemoteId | Invitație acceptată | Online | Ultimul ping |"
   },
   {
     "id": "api.command_remote.remote_add_remove.help",
@@ -7720,10 +7504,6 @@
     "translation": "Administratorul a fost deja notificat"
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Nu se poate rula comanda într-un canal șters."
-  },
-  {
     "id": "api.command.execute_command.provided_site_url_different.app_error",
     "translation": "Numele de gazdă al cererii diferă de SiteURL configurat. SiteURL-ul configurat va fi utilizat pentru adresa URL de răspuns a comenzii slash."
   },
@@ -7738,10 +7518,6 @@
   {
     "id": "api.command.move_command.creator_no_permission.app_error",
     "translation": "Nu aveți permisiunea de a muta comanda"
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Generați un link pentru a descărca un export."
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -7782,10 +7558,6 @@
   {
     "id": "api.command_help.success",
     "translation": "Mattermost este o platformă open source pentru comunicare securizată, colaborare și orchestrarea muncii între instrumente și echipe.\r\nMattermost conține două instrumente cheie:\r\n\r\n**Channels** - Rămâneți conectat cu echipa dvs. prin mesaje 1:1 și de grup.\r\n**[Playbooks](/playbooks)** - Construiți și configurați procese repetabile pentru a obține rezultate specifice și previzibile.\r\n\r\n[Vizualizați documentația și ghidurile]({{.HelpLink}})"
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Acest canal este gestionat de grupuri.  Acest utilizator nu face parte dintr-un grup sincronizat cu acest canal."
   },
   {
     "id": "api.command_invite.missing_user.app_error",
@@ -8074,10 +7846,6 @@
   {
     "id": "api.data_spillage.report.stat.app_error",
     "translation": "Nu s-au putut citi informațiile fișierului raportului de postări semnalate."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Nu se poate salva schița într-un canal șters"
   },
   {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
@@ -8732,10 +8500,6 @@
     "translation": "Nu s-a putut determina dacă acest canal este partajat cu serverul la distanță"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Nu s-a putut invita serverul la distanță în canal"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Nu s-a putut revoca invitația serverului la distanță din canal."
   },
@@ -8766,10 +8530,6 @@
   {
     "id": "api.team.get_team.flagged_post_mismatch.app_error",
     "translation": "ID-ul echipei nu corespunde cu ID-ul echipei postării raportate."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Nu se pot invita utilizatori oaspeți în acest canal, deoarece acesta are restricții de acces bazate pe atributele utilizatorilor."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -8822,10 +8582,6 @@
   {
     "id": "api.team.update.group_constrained.policy_exists",
     "translation": "Sincronizarea grupurilor nu poate fi activată pentru o echipă care are aplicată o politică de apartenență."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Actualizare invalidă a membrului echipei: Un oaspete nu poate deveni membru sau administrator de echipă; vă rugăm să îl promovați mai întâi la utilizator."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -9468,10 +9224,6 @@
     "translation": "Nu s-au putut verifica mesajele necitite și mențiunile"
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Eroare la obținerea echipelor comune pentru canal"
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Canalul nu este un mesaj de grup."
   },
@@ -10092,18 +9844,6 @@
     "translation": "Nu s-au putut căuta valorile proprietăților pentru postarea semnalată."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Nu s-a putut căuta termenul de căutare în Recenzenți administratori de sistem."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Nu s-a putut căuta termenul de căutare în Recenzenți administratori de echipă."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Nu s-a putut căuta termenul de căutare în Recenzenți de echipă."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Nu s-au putut seta valorile proprietăților pe răspunsurile din fir pentru postarea semnalată."
   },
@@ -10392,10 +10132,6 @@
     "translation": "Eroare în timpul execuției jobului."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Nu se pot obține toate joburile după tip și stare."
-  },
-  {
     "id": "app.job.update_status.app_error",
     "translation": "Nu s-a putut actualiza starea jobului. Stare setată nevalidă"
   },
@@ -10608,10 +10344,6 @@
     "translation": "Nu puteți șterge această politică deoarece conține valori de atribute pe care nu aveți permisiunea să le vizualizați."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Nu s-a putut genera AST-ul vizual din expresie."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Nu s-au putut obține sugestiile de completare automată pentru controlul accesului."
   },
@@ -10724,10 +10456,6 @@
     "translation": "Această regulă de acces utilizează atribute de canal, pe care echipele nu le au. Eliminați echipele atribuite acestei politici înainte de salvare."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Nu s-a putut inițializa rezolvatorul de atribute pentru salvarea politicii."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Regulile de acces nu pot utiliza atribute de canal pe acest server. Această capabilitate nu este activată."
   },
@@ -10784,10 +10512,6 @@
     "translation": "Este necesar cel puțin un utilizator pentru simulare."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Nu s-a putut inițializa rezolvatorul de atribute pentru simularea politicii."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Au fost solicitați prea mulți utilizatori. Maximul permis este {{.Max}}."
   },
@@ -10810,10 +10534,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Nu s-a putut actualiza starea activă a politicilor de control al accesului."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Nu s-a putut evalua politica de control al accesului."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -10846,10 +10566,6 @@
   {
     "id": "app.post.analytics_teams_count.app_error",
     "translation": "Nu s-a putut obține utilizarea echipelor"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Postarea nu poate fi preluată deoarece depășește limita planului cloud."
   },
   {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
@@ -10946,10 +10662,6 @@
   {
     "id": "app.post_reminder_dm",
     "translation": "Bună, iată mementoul dvs. despre acest mesaj de la @{{.Username}}: {{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Versiunea pluginului preambalat nu a putut fi analizată."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -11848,10 +11560,6 @@
     "translation": "Verificarea limitelor imaginii a eșuat. Rezoluția este prea mare."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Nu s-a putut analiza valoarea:{{.Value}} în int64"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Nu s-au putut extrage datele din jobul anterior."
   },
@@ -12000,10 +11708,6 @@
     "translation": "Nu s-a putut deschide fișierul cheii de client pentru {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Configurarea clientului {{.Backend}} nu a reușit"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Nu s-a putut crea procesorul bulk Elasticsearch"
   },
@@ -12064,20 +11768,12 @@
     "translation": "Lucrarea de indexare s-a finalizat, dar {{.NumFailed}} document(e) au fost respinse de backend-ul de căutare și nu au fost indexate"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Procesul de indexare nu a reușit să inițializeze procesorul bulk"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "Procesul de indexare {{.Backend}} nu a reușit să analizeze ora de încheiere"
   },
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "Procesul de indexare {{.Backend}} nu a reușit să analizeze ora de începere"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} nu este pornit"
   },
   {
     "id": "ent.elasticsearch.purge_index.delete_failed",
@@ -12996,10 +12692,6 @@
     "translation": "Timeout invalid pentru cererile integrărilor de ieșire în setările serviciului. Trebuie să fie un număr pozitiv."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Număr total invalid de notificări persistente per postare. Trebuie să fie un număr pozitiv."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "Frecvență invalidă a notificărilor persistente. Trebuie să fie de cel puțin două minute."
   },
@@ -13614,10 +13306,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "Eroare la gestionarea payload-ului de tip media {{.media_type}} pentru webhook-ul de intrare {{.hook_id}}."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Eroare la analizarea tipului media pentru webhook-ul de intrare {{.hook_id}}."
   },
   {
     "id": "web.incoming_webhook.parse_form.app_error",

@@ -136,10 +136,6 @@
     "translation": "無法將使用者新增到頻道。使用者已從團隊中移除。"
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "無法新增使用者至此類型頻道。"
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "此頻道已轉為公開頻道，任意團隊成員皆可加入。"
   },
@@ -420,10 +416,6 @@
     "translation": "更新目前頻道名稱時發生錯誤。"
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "取得目前頻道時發生錯誤。"
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "編輯頻道用途"
   },
@@ -453,10 +445,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "取得目前頻道時發生錯誤。"
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "取得目前頻道時發生錯誤。"
   },
   {
@@ -490,10 +478,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "頻道名稱至少為 {{.Length}} 個字元。"
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "更新目前頻道時發生錯誤。"
   },
   {
     "id": "api.command_code.desc",
@@ -620,10 +604,6 @@
   {
     "id": "api.command_help.name",
     "translation": "help"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "取得目前頻道時發生錯誤。"
   },
   {
     "id": "api.command_invite.channel.error",
@@ -1274,10 +1254,6 @@
     "translation": "無法傳送通知給未加入此頻道的 @{{.Username}}。"
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "無法發文至已刪除的頻道。"
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "RootId 參數的 ChannelId 無效。"
   },
@@ -1298,22 +1274,6 @@
     "translation": "由於另一用戶端正在發送同樣的請求，發訊被拒。"
   },
   {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "無法刪除已刪除頻道的訊息。"
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "由於頻道使用者超過 {{.Users}} 人，已停用 @all。"
-  },
-  {
-    "id": "api.post.disabled_channel",
-    "translation": "由於頻道使用者超過 {{.Users}} 人，已停用 @channel。"
-  },
-  {
-    "id": "api.post.disabled_here",
-    "translation": "由於頻道使用者超過 {{.Users}} 人，已停用 @here。"
-  },
-  {
     "id": "api.post.do_action.action_id.app_error",
     "translation": "操作 ID 無效。"
   },
@@ -1332,10 +1292,6 @@
     "translation": {
       "other": "已送出 {{.Count}} 張圖片：{{.Filenames}}"
     }
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "無法更新已刪除頻道的訊息。"
   },
   {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
@@ -1364,10 +1320,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "送出一個訊息給您。"
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "無法更新已刪除頻道的訊息。"
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1426,20 +1378,12 @@
     "translation": "授權不支援建立權限的策略。"
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "授權不支援刪除權限的策略"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "由於提供的策略不是頻道策略，無法取得要使用策略的頻道。"
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "由於提供的策略不是團隊策略，無法取得要使用策略的團隊。"
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "授權不支援更新權限的策略"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1476,10 +1420,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "無法在非公開的團隊使用邀請。"
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "檔案設定中的驅動程式名稱無效。必須為「local」或「amazons3」。"
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1894,10 +1834,6 @@
     "translation": "建立使用者已被停用。"
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "本伺服器不開放自由註冊，請從管理員處取得邀請。"
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "已停用電子郵件註冊。"
   },
@@ -1936,10 +1872,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "禁止機器人登入。"
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "登入失敗，您的帳號已停權。請聯絡系統管理員。"
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2674,10 +2606,6 @@
     "translation": "使用者名稱無效。"
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "缺少必要的使用者屬性：username。"
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "使用者團隊資料的角色為無效資料。"
   },
@@ -2866,24 +2794,12 @@
     "translation": "解碼搜尋結果失敗"
   },
   {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "授權不支援 Elasticsearch。"
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "Elasticsearch 伺服器網址或使用者名稱有所變更。請重新輸入 Elasticsearch 密碼以測試連線。"
-  },
-  {
     "id": "ent.ldap.app_error",
     "translation": "LDAP 介面為 nil。"
   },
   {
     "id": "ent.ldap.create_fail",
     "translation": "無法建立 LDAP 使用者。"
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "已停用 AD/LDAP 或授權不支援 AD/LDAP。"
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3032,10 +2948,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "解碼互動式對話框觸發 ID 的 Base64 簽章時發生錯誤。"
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "互動式對話框的觸發 ID 簽章驗證失敗。"
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -3370,26 +3282,6 @@
     "translation": "自訂網址策略 {{.Scheme}} 無效。自訂網址策略必須以字母起始且只帶有字母、數字與「-」。"
   },
   {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "Elasticsearch 設定 AggregatePostsAfterDays 必須為大於或等於 1 的數字。"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "當啟用 ElasticSearch 搜尋時必須設定 ElasticSearch ConnectionUrl。"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "Elasticsearch 即時索引的批次大小必須至少為 1。"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "Elasticsearch 設定 PostsAggregatorJobStartTime 必須為「hh:mm」格式的時間。"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "Elasticsearch 請求逾期的時間必須至少為 1 秒。"
-  },
-  {
     "id": "model.config.is_valid.email_batching_buffer_size.app_error",
     "translation": "電子郵件設定的批次郵件緩衝大小值無效。必須大於等於零。"
   },
@@ -3406,20 +3298,12 @@
     "translation": "電子郵件設定中的連線安全性設定無效。必須為「」、「TLS」或「STARTTLS」其一。"
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "檔案設定中的驅動程式名稱無效。必須為「local」或「amazons3」。"
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "檔案設定中的公開連結 Salt 無效。必須在 32 個字元以上。"
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "服務設定中的未讀頻道分組無效。必須為「disabled」、「default_on」或「default_off」。"
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "圖片 proxy 類型無效，必須為「local」或「atmos/camo」。"
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3456,10 +3340,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP 欄位「使用者名稱的屬性」為必須欄位。"
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "服務設定中的監聽位址無效。此項目必須設定。"
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3562,10 +3442,6 @@
     "translation": "找不到身份識別提供者公開憑證。是否忘記上傳？"
   },
   {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "身份識別提供者的簽發者網址必須是有效且以 http:// 或 https:// 開頭的網址。"
-  },
-  {
     "id": "model.config.is_valid.saml_idp_url.app_error",
     "translation": "SAML SSO 網址必須使用以 http:// 或 https:// 開頭的有效網址。"
   },
@@ -3600,10 +3476,6 @@
   {
     "id": "model.config.is_valid.sql_data_src.app_error",
     "translation": "SQL 設定中的資料來源無效。此項目必須設定。"
-  },
-  {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "SQL 設定中的驅動程式名稱無效。必須為「mysql」或「postgres」。"
   },
   {
     "id": "model.config.is_valid.sql_idle.app_error",
@@ -3928,14 +3800,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "執行此命令時發生錯誤。"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "鍵值無效，長度必須介於 {{.Min}} 與 {{.Max}} 字元長之間。"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "擴充程式 ID 無效，長度必須介於 {{.Min}} 與 {{.Max}} 字元長之間。"
   },
   {
     "id": "model.post.is_valid.channel_id.app_error",
@@ -4330,18 +4194,6 @@
     "translation": "Mattermost 不再支援此瀏覽器"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 10 或更新"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 11 或更新"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "16.2 版或更新"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "153 版或更新"
   },
@@ -4450,10 +4302,6 @@
     "translation": "新增時間必須是一個有效時間。"
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "使用者無效，認證資料必須與認證類型一起設定。"
-  },
-  {
     "id": "model.user.is_valid.auth_data_pwd.app_error",
     "translation": "使用者無效，不能同時設定密碼與認證資料。"
   },
@@ -4538,10 +4386,6 @@
     "translation": "AD/LDAP 管理員過濾條件無效。"
   },
   {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "超過大小限制。請檢查[最大分頁大小](https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded)。"
-  },
-  {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "授權不支援 ID Loaded Push Notification。"
   },
@@ -4560,10 +4404,6 @@
   {
     "id": "ent.elasticsearch.search_channels.search_failed",
     "translation": "無法完成搜尋"
-  },
-  {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "更新 Elasticsearch 索引失敗"
   },
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
@@ -4898,10 +4738,6 @@
     "translation": "無法解析密碼重設代符"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "由於使用者不是訪客，無法將訪客轉換成一般使用者。"
-  },
-  {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "輸入有效的使用者名稱與/或密碼。"
   },
@@ -4924,10 +4760,6 @@
   {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "已停用訪客帳號"
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "由於使用者已是訪客，無法將使用者轉換成訪客。"
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -4988,10 +4820,6 @@
   {
     "id": "api.team.add_user_to_team_from_invite.guest.app_error",
     "translation": "訪客受限為只能經由邀請連結加入團隊。請向團隊詢問訪客電子郵件邀請。"
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "此團隊由群組管理。該使用者不屬於同步此團隊的群組。"
   },
   {
     "id": "api.team.add_members.error",
@@ -5116,10 +4944,6 @@
   {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "無法解除頻道封存。該頻道未被封存。"
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "無法從此類型頻道移除使用者。"
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -5340,10 +5164,6 @@
   {
     "id": "api.post.error_get_post_id.pending",
     "translation": "無法取得保留中的訊息。"
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "無法取得試用授權，請再嘗試一次或聯絡 support@mattermost.com。"
   },
   {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
@@ -5874,10 +5694,6 @@
     "translation": "本地儲存目錄無效，不得為空字串。"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "無法從資料庫取得最老的實體（使用者、頻道或訊息）"
-  },
-  {
     "id": "app.upload.upload_data.read_file.app_error",
     "translation": "讀取檔案失敗。"
   },
@@ -6112,10 +5928,6 @@
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
     "translation": "由於團隊不允許更多成員，無法建立預設團隊成員身份"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "由於已存在，無法建立預設團隊成員身份"
   },
   {
     "id": "app.create_basic_user.save_member.app_error",
@@ -6618,10 +6430,6 @@
     "translation": "無法透過名稱取得這麼多身份。一次至多能請求 {{.MaxNames}} 個身份。"
   },
   {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "無效的團隊成員更新：訪客無法成為團隊成員或團隊管理員，請先將其升級為使用者。"
-  },
-  {
     "id": "api.templates.cloud_welcome_email.signin_sub_info",
     "translation": "登入我們您的工作區，透過我們的"
   },
@@ -6688,10 +6496,6 @@
   {
     "id": "app.valid_password_generic.app_error",
     "translation": "密碼無效"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.bulk_indexing_batch_size.app_error",
-    "translation": "Elasticsearch 批次索引大小必須至少為 {{.BatchSize}}。"
   },
   {
     "id": "model.config.is_valid.max_payload_size.app_error",
@@ -7034,16 +6838,8 @@
     "translation": "無法完成搜尋"
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads 設定須為 disabled、default_on 或 default_off 擇一"
-  },
-  {
     "id": "sharedchannel.permalink.not_found",
     "translation": "此訊息包含指向其他頻道的永久連結，其他站點的使用者可能無法檢視。"
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "登入失敗，因為遠端使用者不可登入。"
   },
   {
     "id": "app.channel.get_file_count.app_error",
@@ -7080,10 +6876,6 @@
   {
     "id": "app.group.id.app_error",
     "translation": "群組 ID 屬性無效。"
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "無法依類型及狀態取得所有工作。"
   },
   {
     "id": "app.plugin.skip_installation.app_error",
@@ -7370,10 +7162,6 @@
     "translation": "無法共享此頻道：{{.Error}}"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[唯讀] -「Y」或「N」，預設為「N」"
-  },
-  {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "此頻道已不再被共享。"
   },
@@ -7434,10 +7222,6 @@
     "translation": "無法更新自訂狀態。給定名稱的表情符號不存在。"
   },
   {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "無法在已刪除的頻道儲存草稿"
-  },
-  {
     "id": "api.elasticsearch.test_elasticsearch_settings_nil.app_error",
     "translation": "Elasticsearch 設定有未設的值。"
   },
@@ -7490,10 +7274,6 @@
     "translation": "無法存取檔案儲存空間。"
   },
   {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "電子郵件設定有未設的值。"
-  },
-  {
     "id": "api.file.write_file.app_error",
     "translation": "無法寫入檔案。"
   },
@@ -7522,16 +7302,8 @@
     "translation": "提供了無效的重新導向網址"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "您嘗試取得的工作的工作類型不包含權限"
-  },
-  {
     "id": "api.job.unable_to_download_job.incorrect_job_type",
     "translation": "您嘗試下載的工作類型目前尚不支援"
-  },
-  {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "無法套用新的試用授權。您先前已在此 Mattermost 個體套用過試用授權…若您想延長試用期，請[洽我們的銷售團隊](https://mattermost.com/contact-us/)。"
   },
   {
     "id": "api.license_error",
@@ -7878,10 +7650,6 @@
     "translation": "無法解析 SiteURL 子路徑"
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "因超過雲端方案限制，無法取得訊息。"
-  },
-  {
     "id": "app.post.delete_post.get_team.app_error",
     "translation": "取得團隊時發生錯誤。"
   },
@@ -7900,10 +7668,6 @@
   {
     "id": "app.post_reminder_dm",
     "translation": "哈囉，提醒您來自 @{{.Username}} 的這則訊息：{{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "無法解析預先打包的擴充程式版本。"
   },
   {
     "id": "app.reaction.save.save.too_many_reactions",
@@ -7968,10 +7732,6 @@
   {
     "id": "app.user.get_profile_by_group_channel_ids_for_user.app_error",
     "translation": "尋找使用者個人檔案時發生錯誤。"
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "無法從資料庫中取得已知使用者。"
   },
   {
     "id": "app.user.get_thread_membership_for_user.not_found",
@@ -8044,10 +7804,6 @@
   {
     "id": "ent.saml.do_login.invalid_time.app_error",
     "translation": "身份識別提供者的回應中收到的時間無效。請聯絡您的系統管理員。"
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "無法處理匯入：檔案不存在。"
   },
   {
     "id": "import_process.worker.do_job.missing_file",
@@ -8130,10 +7886,6 @@
     "translation": "工作階段的 CreateAt 欄位無效。"
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "產生下載匯出資料的連結。"
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "檔案儲存驅動程式不支援產生連結。"
   },
@@ -8144,10 +7896,6 @@
   {
     "id": "api.command_exportlink.hint",
     "translation": "[工作 ID|ZIP 檔案名稱|{{.LatestMsg}}]"
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "此頻道是由群組管理。此使用者不是透過同步加入此頻道的群組成員。"
   },
   {
     "id": "api.command_remote.accept_invitation.error",
@@ -8214,20 +7962,12 @@
     "translation": "找不到使用者。"
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "無法依照 int64 格式解析下列值：{{.Value}}"
-  },
-  {
     "id": "mfa.deactivate.app_error",
     "translation": "無法更新使用者的多因子驗證啟用狀態。"
   },
   {
     "id": "model.outgoing_oauth_connection.is_valid.grant_type.error",
     "translation": "授權類型無效。"
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "每則訊息的持續性通知總數無效。必須為正數。"
   },
   {
     "id": "model.draft.is_valid.create_at.app_error",
@@ -8408,10 +8148,6 @@
   {
     "id": "api.templates.ip_filters_changed_footer.send_an_email_to",
     "translation": "傳送電子郵件到 {{ .InitiatingUserEmail }}"
-  },
-  {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "您的 Mattermost 訂閱即將續訂"
   },
   {
     "id": "api.templates.welcome_body.serverURL",
@@ -8902,10 +8638,6 @@
     "translation": "無法建立使用者。使用者數量超過伺服器安全限制。請聯絡您的管理員，並附上錯誤代碼：ERROR_SAFETY_LIMITS_EXCEEDED。"
   },
   {
-    "id": "ent.elasticsearch.purge_index.delete_failed",
-    "translation": "刪除一條 Elasticsearch 索引失敗"
-  },
-  {
     "id": "ent.elasticsearch.purge_indexes.unknown_index",
     "translation": "删除一條所指定的的未知索引失敗"
   },
@@ -8932,10 +8664,6 @@
   {
     "id": "app.import.custom_status.error",
     "translation": "無法設定自定狀態。"
-  },
-  {
-    "id": "app.user.update_active.user_limit.exceeded",
-    "translation": "無法啟動使用者。已達伺服器安全使用者限制。附上：ERROR_SAFETY_LIMITS_EXCEEDED 並聯絡您的管理員。"
   },
   {
     "id": "model.config.is_valid.elastic_search.invalid_backend.app_error",
@@ -9566,10 +9294,6 @@
     "translation": "頻道成員更新無效：頻道成員必須擁有使用者策略。"
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "無法在已刪除的頻道中執行命令。"
-  },
-  {
     "id": "api.command.execute_command.provided_site_url_different.app_error",
     "translation": "要求的主機名稱與設定的 SiteURL 不同。斜線命令的回應網址將使用設定的 SiteURL。"
   },
@@ -10122,10 +9846,6 @@
     "translation": "團隊 ID 與被檢舉訊息的團隊 ID 不符。"
   },
   {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "由於此頻道具有以使用者屬性為基礎的存取限制，無法邀請訪客至此頻道。"
-  },
-  {
     "id": "api.team.invite_guests_to_channels.guest_magic_link_disabled.error",
     "translation": "尚未啟用訪客魔法連結"
   },
@@ -10548,10 +10268,6 @@
   {
     "id": "app.channel.get_channels_by_team_with_unreads_and_with_mentions.app_error",
     "translation": "無法取得含未讀與提及的頻道。"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "取得頻道的共同團隊時發生錯誤"
   },
   {
     "id": "app.channel.join_request.get.app_error",
@@ -11090,18 +10806,6 @@
     "translation": "搜尋被檢舉訊息的屬性值失敗。"
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "在系統管理員審核者中搜尋該搜尋詞失敗。"
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "在團隊管理員審核者中搜尋該搜尋詞失敗。"
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "在團隊審核者中搜尋該搜尋詞失敗。"
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "為被檢舉訊息的討論串回覆設定屬性值失敗。"
   },
@@ -11382,10 +11086,6 @@
     "translation": "您無法刪除此政策，因為其中包含您沒有權限檢視的屬性值。"
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "無法從運算式產生視覺化 AST。"
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "無法取得存取控制自動完成建議。"
   },
@@ -11498,10 +11198,6 @@
     "translation": "此存取規則使用了團隊所沒有的頻道屬性。請先移除指派給此政策的團隊，然後再儲存。"
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "無法為政策儲存作業初始化屬性解析器。"
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "此伺服器上的存取規則無法使用頻道屬性。此功能尚未啟用。"
   },
@@ -11558,10 +11254,6 @@
     "translation": "模擬至少需要一位使用者。"
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "無法為政策模擬初始化屬性解析器。"
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "要求的使用者數量過多。最多允許 {{.Max}} 位。"
   },
@@ -11584,10 +11276,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "無法更新存取控制政策的啟用狀態。"
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "評估存取控制政策失敗。"
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -12494,10 +12182,6 @@
     "translation": "無法開啟 {{.Backend}} 的用戶端金鑰檔案"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "設定 {{.Backend}} 用戶端失敗"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "建立 Elasticsearch 批次處理器失敗"
   },
@@ -12550,20 +12234,12 @@
     "translation": "索引工作已完成，但有 {{.NumFailed}} 份文件遭搜尋後端拒絕而未編入索引"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "索引工作者初始化批次處理器失敗"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "{{.Backend}} 索引工作者解析結束時間失敗"
   },
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "{{.Backend}} 索引工作者解析開始時間失敗"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} 尚未啟動"
   },
   {
     "id": "ent.elasticsearch.search_channels.disabled",
@@ -13612,10 +13288,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "無法為送入的 Webhook {{.hook_id}} 處理媒體類型 {{.media_type}} 的酬載。"
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "無法解析送入的 Webhook {{.hook_id}} 的媒體類型。"
   },
   {
     "id": "web.incoming_webhook.parse_form.app_error",

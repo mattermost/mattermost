@@ -136,10 +136,6 @@
     "translation": "사용자가 팀에서 제거되어 채널에 추가할 수 없습니다."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "이 유형의 채널엔 사용자를 추가할 수 없습니다."
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "이 채널은 공개 채널로 전환되어 모든 팀원이 들어올 수 있습니다."
   },
@@ -420,10 +416,6 @@
     "translation": "채널 헤더를 업데이트하는 동안 오류가 발생했습니다."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "채널 조회 중 오류가 발생하였습니다."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "체널 설명 수정하기"
   },
@@ -453,10 +445,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "현재 채널을 찾는 중 오류가 발생하였습니다."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "현재 채널을 찾는 중 오류가 발생하였습니다."
   },
   {
@@ -490,10 +478,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "채널 이름은 {{.Length}} 글자 이상이여야 합니다."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "현재 채널의 업데이트에 실패하였습니다."
   },
   {
     "id": "api.command_code.desc",
@@ -620,10 +604,6 @@
   {
     "id": "api.command_help.name",
     "translation": "도움말"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "현재 채널 조회 중 오류가 발생하였습니다."
   },
   {
     "id": "api.command_invite.channel.error",
@@ -1274,10 +1254,6 @@
     "translation": "@{{.Username}}은/는 채널에 없기 때문에 이 멘션에 의해 알림을 받지 못했습니다."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "삭제된 채널에 등록할 수 없습니다."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "루트 아이디 매개변수의 잘못된 채널 아이디입니다."
   },
@@ -1296,10 +1272,6 @@
   {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Rejected post since another client is making the same request."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Can not delete a post in a deleted channel."
   },
   {
     "id": "api.post.disabled_all",
@@ -1334,10 +1306,6 @@
     }
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Can not update a post in a deleted channel."
-  },
-  {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
     "translation": " 채널에 알림을 보냈습니다."
   },
@@ -1364,10 +1332,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "당신에게 메시지를 보냈습니다."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Can not update a post in a deleted channel."
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1426,20 +1390,12 @@
     "translation": "귀하의 라이선스는 권한 스키마 생성을 지원하지 않습니다."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "귀하의 라이선스는 권한 스키마 삭제를 지원하지 않습니다"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "제공된 스키마가 채널의 스키마가 아니기 떄문에 채널을 불러올 수 없습니다."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "제공된 스키마가 팀의 스키마가 아니기 때문에 팀을 불러올 수 없습니다."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "귀하의 라이선스는 권한 스키마 업데이트를 지원하지 않습니다"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1476,10 +1432,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Invite is invalid because this is not an open team."
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "파일 설정을 위한 잘못된 드라이버 입니다.~ ~는 '로컬' 혹은 'amazons3'여야 합니다."
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1894,10 +1846,6 @@
     "translation": "사용자 가입이 제한되어있습니다."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "This server does not allow open signups.  Please speak with your Administrator to receive an invitation."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "전자우편을 통한 팀 가입이 비활성화되어 있습니다."
   },
@@ -1936,10 +1884,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "봇 로그인은 금지되어 있습니다."
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Login failed because your account has been set to inactive.  Please contact an administrator."
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2674,10 +2618,6 @@
     "translation": "유효한 유저이름이 아닙니다."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Missing require user property: username."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Invalid roles for User's Team Membership."
   },
@@ -2866,10 +2806,6 @@
     "translation": "{{.Backend}} aggregator worker failed due to the indexing job failing"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Setting up {{.Backend}} Client Failed"
-  },
-  {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
     "translation": "Failed to delete {{.Backend}} index"
   },
@@ -2898,10 +2834,6 @@
     "translation": "{{.Backend}} indexing worker failed to parse the start time"
   },
   {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} is not started"
-  },
-  {
     "id": "ent.elasticsearch.search_posts.search_failed",
     "translation": "검색을 완료하지 못했습니다"
   },
@@ -2914,24 +2846,12 @@
     "translation": "{{.Backend}} is disabled."
   },
   {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "현재 라이선스는 Elasticsearch를 지원하지 않습니다."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "The Elasticsearch Server URL or Username has changed. Please re-enter the Elasticsearch password to test connection."
-  },
-  {
     "id": "ent.ldap.app_error",
     "translation": "ldap interface was nil"
   },
   {
     "id": "ent.ldap.create_fail",
     "translation": "Unable to create LDAP user."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP이 비활성화 되었거나 현재 라이선스에서 지원되지 않습니다."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3080,10 +3000,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "대화식 대화 상자의 트리거 ID에 대해 base64 디코딩을 실패하였습니다."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Signature verification failed of trigger ID for interactive dialog."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -3406,40 +3322,12 @@
     "translation": "Data retention job start time must be a 24-hour time stamp in the form HH:MM."
   },
   {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "File retention must be one day or longer."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Message retention must be one day or longer."
-  },
-  {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "{{.Scheme}} 커스텀 URL 스키마가 유효하지 않습니다. 커스텀 URL 스키마들은 문자로 시작되어야 하며 문자, 숫자, 더하기(+), 마침표(.) 및 하이픈(-)만 포함할 수 있습니다."
   },
   {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "Elasticsearch AggregatePostsAfterDays setting must be a number greater than or equal to 1"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "Elastic Search ConnectionUrl setting must be provided when Elastic Search indexing is enabled."
-  },
-  {
     "id": "model.config.is_valid.elastic_search.enable_searching.app_error",
     "translation": "{{.EnableIndexing}} setting must be set to true when {{.Searching}} is set to true"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "Elasticsearch Live Indexing Batch Size must be at least 1"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "Elasticsearch PostsAggregatorJobStartTime setting must be a time in the format \"hh:mm\""
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "Elasticsearch Request Timeout must be at least 1 second."
   },
   {
     "id": "model.config.is_valid.email_batching_buffer_size.app_error",
@@ -3458,20 +3346,12 @@
     "translation": "전자우편 설정의 연결 보안이 유효하지 않습니다. 이 값은 '', 'TLS' 또는 'STARTTLS'이어야 합니다."
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "파일 설정의 드라이버 이름이 유효하지 않습니다. 이 값은 'local' 혹은 'amazons3'이어야 합니다."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "파일 설정의 공개 링크 솔트가 유효하지 않습니다. 이 값은 32글자 이상이어야 합니다."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Invalid group unread channels for service settings. Must be 'disabled', 'default_on', or 'default_off'."
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Invalid image proxy type. Must be 'local' or 'atmos/camo'."
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3508,10 +3388,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP의 \"Username Attribute\" 항목이 필요합니다."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Invalid listen address for service settings Must be set."
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3566,10 +3442,6 @@
     "translation": "Message export job ExportFormat is set to 'globalrelay', but GlobalRelaySettings are missing"
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Message export GlobalRelaySettings.CustomerType must be set to one of either 'A9' or 'A10'"
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
     "translation": "Message export job GlobalRelaySettings.EmailAddress must be set to a valid email address"
   },
@@ -3614,10 +3486,6 @@
     "translation": "Identity Provider Public Certificate missing. Did you forget to upload it?"
   },
   {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "Identity Provider Issuer URL must be a valid URL and start with http:// or https://."
-  },
-  {
     "id": "model.config.is_valid.saml_idp_url.app_error",
     "translation": "SAML SSO URL must be a valid URL and start with http:// or https://."
   },
@@ -3652,10 +3520,6 @@
   {
     "id": "model.config.is_valid.sql_data_src.app_error",
     "translation": "SQL 설정의 데이터 원본이 유효하지 않습니다. 이 값은 빈값일 수 없습니다."
-  },
-  {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "SQL 설정의 드라이버 이름이 유효하지 않습니다. 이 값은 'mysql' 혹은 'postgres'여야 합니다."
   },
   {
     "id": "model.config.is_valid.sql_idle.app_error",
@@ -3984,14 +3848,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "An error occurred while trying to execute this command."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "키가 유효하지 않습니다. 키는 최소 {{.Min}}자 이상 최고 {{.Max}} 이하여야 합니다."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "잘못된 플러그인 ID입니다. 최소 {{.Min}}자 이상 최고 {{.Max}} 이하여야 합니다."
   },
   {
     "id": "model.post.is_valid.channel_id.app_error",
@@ -4394,18 +4250,6 @@
     "translation": "이 브라우저는 더 이상 Mattermost에서 지원되지 않습니다"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "윈도우즈 8.1 이상"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 11 버전 이상"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "14.1 버전 이상"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "153 버전 이상"
   },
@@ -4514,10 +4358,6 @@
     "translation": "Create at must be a valid time"
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "Invalid user, auth data must be set with auth type"
-  },
-  {
     "id": "model.user.is_valid.auth_data_pwd.app_error",
     "translation": "Invalid user, password and auth data cannot both be set"
   },
@@ -4606,10 +4446,6 @@
     "translation": "잘못된 AD/LDAP 어드민 필터 입니다."
   },
   {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "크기 제한을 초과했습니다. [최대 페이지 크기]를 확인하십시오 (https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded)."
-  },
-  {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "ID 푸시 알림을 지원하지 않는 라이선스입니다."
   },
@@ -4642,10 +4478,6 @@
     "translation": "{{.Backend}} searching is disabled on this server"
   },
   {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "Elasticsearch 색인을 갱신하지 못했습니다"
-  },
-  {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Trying to index a new batch when all the entities are completed"
   },
@@ -4668,10 +4500,6 @@
   {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
     "translation": "Failed to create {{.Backend}} template for users"
-  },
-  {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Failed to create {{.Backend}} template for posts"
   },
   {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
@@ -4994,10 +4822,6 @@
     "translation": "비밀번호 재설정 토큰을 분석 할 수 없습니다"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "게스트가 아니므로 일반 사용자로 변환할 수 없습니다."
-  },
-  {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "사용자명이나 비밀번호를 잘못 입력하셨습니다."
   },
@@ -5020,10 +4844,6 @@
   {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "게스트 계정이 비활성화되어 있습니다"
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "사용자가 이미 게스트이므로 게스트로 변환할 수 없습니다."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -5084,10 +4904,6 @@
   {
     "id": "api.team.add_user_to_team_from_invite.guest.app_error",
     "translation": "게스트는 초대 링크로 팀에 가입하는데 제한됩니다. 게스트 전자우편 초대를 다시 요청하세요."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "이 채널은 그룹별로 관리됩니다. 해당 사용자는 이 채널에 동기화되는 그룹의 구성원이 아닙니다."
   },
   {
     "id": "api.team.add_members.error",
@@ -5212,10 +5028,6 @@
   {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "채널을 보관할 수 없습니다. 채널이 보관되지 않습니다."
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "이 유형의 채널에서는 사용자를 제거할 수 없습니다."
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -5644,10 +5456,6 @@
   {
     "id": "api.post.error_get_post_id.pending",
     "translation": "보류 중인 게시물을 가져올 수 없음."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "평가판 라이선스를 얻을 수 없는 경우 다시 시도하거나 support@mattermost.com에 문의해주세요."
   },
   {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
@@ -6742,10 +6550,6 @@
     "translation": "인식되지 않은 액션 `{{.Action}}`. 가능한 액션: {{.Actions}}"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[읽기 전용] 'Y' 혹은 'N'. 기본값은 'N'"
-  },
-  {
     "id": "api.command_share.share_channel.error",
     "translation": "이 채널을 공유할 수 없습니다: {{.Error}}"
   },
@@ -6990,10 +6794,6 @@
     "translation": "자동으로 리다이렉트되지 않으면, 이 <a href='{{.Link}}'>링크</a>를 클릭하세요"
   },
   {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "새로운 체험판 라이선스를 적용하는데 실패하였습니다. 이 Mattermost 인스턴스에는 이전에 적용된 체험판 라이센스를 유지합니다. 체험 기간을 연장하시려면 [저희 영업 팀에 연락해주세요](https://mattermost.com/contact-us/)."
-  },
-  {
     "id": "api.file.file_reader.app_error",
     "translation": "파일 뷰어가 없습니다."
   },
@@ -7142,10 +6942,6 @@
     "translation": "유효하지 않은 post_id"
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads 설정은 disabled, default_on 혹은 default_off 중 하나여야만 합니다"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "CollapsedThreads 기능을 활성화하려면 ThreadAutoFollow 기능이 활성화되어야 합니다"
   },
@@ -7174,20 +6970,12 @@
     "translation": "다운로드하려는 작업타입은 잠시 지원되지 않습니다"
   },
   {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "유효하지 않은 이메일 설정 값입니다."
-  },
-  {
     "id": "api.file.cloud_upload.app_error",
     "translation": "mmctl를 통한 클라우드 인스턴스 업로딩은 지원되지 않습니다. [이곳](https://docs.mattermost.com/manage/cloud-data-export.html)을 확인해주시기 바랍니다."
   },
   {
     "id": "api.drafts.disabled.app_error",
     "translation": "임시저장이 비활성되어있습니다."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "삭제된 채널에서는 임시글을 저장할 수 없습니다"
   },
   {
     "id": "api.config.update_config.translations.app_error",
@@ -7264,10 +7052,6 @@
   {
     "id": "api.templates.questions_footer.info",
     "translation": "도움이 필요하거나 질문이 있으신가요? 다음 주소로 전자우편을 보내주세요 "
-  },
-  {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Mattermost 구독이 갱신될 예정입니다"
   },
   {
     "id": "api.templates.license_up_for_renewal_contact_sales",
@@ -7498,14 +7282,6 @@
     "translation": "잘못된 채널 구성원 업데이트: 단일 채널에 게스트를 설정할 수 없으며, 시스템 관리자가 사용자를 게스트로 승격하거나 강등해야 합니다."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "삭제된 채널에서 명령을 실행할 수 없습니다."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "내보내기를 다운로드할 수 있는 링크를 생성합니다."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "파일 저장소 드라이버는 링크 생성을 지원하지 않습니다."
   },
@@ -7540,10 +7316,6 @@
   {
     "id": "api.command_exportlink.presign.app_error",
     "translation": "사전 서명 URL을 생성할 수 없습니다."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "이 채널은 그룹에서 관리합니다. 이 사용자는 이 채널에 동기화된 그룹에 속해 있지 않습니다."
   },
   {
     "id": "api.command_invite.successOverflow",
@@ -7638,10 +7410,6 @@
     "translation": "요청을 처리할 수 없습니다. 요청 본문이 너무 큽니다."
   },
   {
-    "id": "api.custom_profile_attributes.invalid_field_patch",
-    "translation": "잘못된 사용자 지정 프로필 속성 필드 패치"
-  },
-  {
     "id": "api.custom_status.set_custom_statuses.emoji_not_found",
     "translation": "사용자 지정 상태를 업데이트하지 못했습니다. 지정된 이름의 이모티콘이 존재하지 않습니다."
   },
@@ -7680,10 +7448,6 @@
   {
     "id": "api.get_site_url_error",
     "translation": "인스턴스 사이트 URL을 가져올 수 없습니다."
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "검색하려는 작업의 작업 유형에 권한이 포함되어 있지 않습니다."
   },
   {
     "id": "api.job.status.invalid",
@@ -7872,14 +7636,6 @@
   {
     "id": "api.system.update_viewed_notices.failed",
     "translation": "본 통지를 업데이트하지 못했습니다."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "이 채널에는 사용자 속성에 따라 액세스 제한이 있으므로 게스트 사용자를 이 채널에 초대할 수 없습니다."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "팀원 업데이트가 잘못되었습니다: 게스트는 팀원이나 팀 관리자가 될 수 없으니 먼저 사용자로 승격하세요."
   },
   {
     "id": "api.team.update_team_member_roles.unset_user_scheme.app_error",
@@ -8076,10 +7832,6 @@
   {
     "id": "api.user.invalidate_verify_email_tokens_parse.error",
     "translation": "이메일 인증 토큰을 무효화할 때 토큰을 구문 분석할 수 없음"
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "원격 사용자에게 로그인이 허용되지 않아 로그인에 실패했습니다."
   },
   {
     "id": "api.user.login_by_cws.invalid_token.app_error",
@@ -8334,20 +8086,12 @@
     "translation": "기본 팀 멤버십을 만들 수 없습니다."
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "기본 팀 멤버십이 이미 존재하므로 만들 수 없습니다."
-  },
-  {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
     "translation": "해당 팀에 더 이상 구성원이 허용되지 않으므로 기본 팀 멤버 자격을 만들 수 없습니다."
   },
   {
     "id": "app.custom_group.unique_name",
     "translation": "그룹 이름이 고유하지 않음"
-  },
-  {
-    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
-    "translation": "속성 필드를 사용자 지정 프로필 속성 필드로 변환할 수 없습니다."
   },
   {
     "id": "app.delete_scheduled_post.delete_error",
@@ -8638,10 +8382,6 @@
     "translation": "작업 실행 중 오류가 발생했습니다."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "유형 및 상태별로 모든 작업을 가져올 수 없습니다."
-  },
-  {
     "id": "app.job.update_status.app_error",
     "translation": "작업 상태를 업데이트할 수 없습니다. 잘못된 상태 설정"
   },
@@ -8782,10 +8522,6 @@
     "translation": "액세스 제어 정책을 삭제할 수 없습니다."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "발현에서 시각적 AST를 생성할 수 없습니다."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "액세스 제어를 자동으로 완료할 수 없습니다."
   },
@@ -8842,10 +8578,6 @@
     "translation": "채널에서 액세스 제어 정책을 할당 해제할 수 없습니다."
   },
   {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "액세스 제어 정책을 평가하지 못했습니다."
-  },
-  {
     "id": "app.plugin.reattach.app_error",
     "translation": "플러그인을 다시 연결하지 못했습니다."
   },
@@ -8864,10 +8596,6 @@
   {
     "id": "app.post.analytics_teams_count.app_error",
     "translation": "팀 사용 권한을 얻을 수 없습니다."
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "클라우드의 요금제 한도를 초과했으므로 게시물을 가져올 수 없습니다."
   },
   {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
@@ -8928,10 +8656,6 @@
   {
     "id": "app.post_reminder_dm",
     "translation": "안녕하세요, @{{.Username}}한테 받은 메시지에 대한 알림입니다: {{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "사전 패키징된 플러그인 버전을 구문 분석할 수 없습니다."
   },
   {
     "id": "app.reaction.save.save.too_many_reactions",
@@ -9226,10 +8950,6 @@
     "translation": "이 팀의 사용자 아이디와 일치하는 기존 계정을 찾을 수 없습니다. 이 팀에 가입하려면 팀 소유자의 초대가 필요할 수 있습니다."
   },
   {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "데이터베이스에서 사용자를 알 수 없습니다."
-  },
-  {
     "id": "app.user.get_new_users.app_error",
     "translation": "새 사용자를 찾는 동안 오류가 발생했습니다."
   },
@@ -9350,10 +9070,6 @@
     "translation": "URL이 너무 깁니다."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "{{.Value}} 값을 int64로 구문 분석하지 못했습니다"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "이전 작업에서 데이터를 추출하지 못했습니다."
   },
@@ -9404,10 +9120,6 @@
   {
     "id": "ent.elasticsearch.getAllTeamMembers.error",
     "translation": "모든 팀원을 확보하지 못했습니다."
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "데이터베이스에서 가장 오래된 엔티티(사용자, 채널 또는 게시물)를 검색할 수 없습니다."
   },
   {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
@@ -9564,10 +9276,6 @@
   {
     "id": "humanize.list_join",
     "translation": "{{.OtherItems}} 및 {{.LastItem}}"
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "가져오기를 처리할 수 없음: 파일이 존재하지 않습니다."
   },
   {
     "id": "import_process.worker.do_job.missing_file",
@@ -9894,10 +9602,6 @@
     "translation": "서비스 설정에 대한 잘못된 발신 통합 요청 시간 초과입니다. 양수여야 합니다."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "게시물당 영구 알림의 총 개수가 잘못되었습니다. 양수여야 합니다."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "영구 알림의 빈도가 잘못되었습니다. 2분 이상이어야 합니다."
   },
@@ -10188,10 +9892,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "인커밍 웹훅 {{.hook_id}}에 대한 미디어 유형 {{.media_type}}의 페이로드를 처리하지 못했습니다."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "미디어 수신 웹훅 {{.hook_id}}을 구문 분석하지 못했습니다."
   },
   {
     "id": "web.incoming_webhook.parse_form.app_error",
@@ -11258,10 +10958,6 @@
     "translation": "읽지 않은 메시지와 멘션이 포함된 채널을 가져올 수 없습니다."
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "채널의 공통 팀을 가져오는 중 오류가 발생했습니다."
-  },
-  {
     "id": "app.channel.join_request.get.app_error",
     "translation": "채널 참여 요청을 불러오지 못했습니다."
   },
@@ -11782,18 +11478,6 @@
     "translation": "신고된 게시물의 속성 값을 검색하지 못했습니다."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "시스템 관리자 검토자에서 검색어를 검색하지 못했습니다."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "팀 관리자 검토자에서 검색어를 검색하지 못했습니다."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "팀 검토자에서 검색어를 검색하지 못했습니다."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "신고된 게시물의 스레드 답글에 속성 값을 설정하지 못했습니다."
   },
@@ -11978,10 +11662,6 @@
     "translation": "이 액세스 규칙은 팀에는 없는 채널 속성을 사용합니다. 저장하기 전에 이 정책에 할당된 팀을 제거하세요."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "정책 저장을 위한 속성 리졸버를 초기화할 수 없습니다."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "이 서버에서는 액세스 규칙에 채널 속성을 사용할 수 없습니다. 이 기능이 활성화되어 있지 않습니다."
   },
@@ -12032,10 +11712,6 @@
   {
     "id": "app.pap.simulate.missing_users",
     "translation": "시뮬레이션에는 한 명 이상의 사용자가 필요합니다."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "정책 시뮬레이션을 위한 속성 리졸버를 초기화할 수 없습니다."
   },
   {
     "id": "app.pap.simulate.too_many_users",
@@ -12828,10 +12504,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "인덱싱 작업이 완료되었지만 {{.NumFailed}}개의 문서가 검색 백엔드에서 거부되어 색인되지 않았습니다"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "인덱싱 워커가 대량 프로세서를 초기화하지 못했습니다"
   },
   {
     "id": "ent.elasticsearch.search_posts.disabled",

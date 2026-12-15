@@ -136,10 +136,6 @@
     "translation": "Fout bij toevoegen van gebruiker aan kanaal omdat de gebruiker verwijderd is van het team."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Kan geen gebruiker toevoegen aan dit type kanaal."
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Dit kanaal is omgezet naar een publiek kanaal en is open voor ieder teamlid."
   },
@@ -420,10 +416,6 @@
     "translation": "Fout bij het wijzigen van de kanaalhoofding."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Fout bij het ophalen van het huidige kanaal."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Wijzig het kanaaldoel"
   },
@@ -453,10 +445,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "Fout bij het ophalen van het huidige kanaal."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "Fout bij het ophalen van het huidige kanaal."
   },
   {
@@ -490,10 +478,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanaalnaam moet {{.Length}} of meer karakters zijn."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Fout bij het bijwerken van het huidige kanaal."
   },
   {
     "id": "api.command_code.desc",
@@ -621,10 +605,6 @@
   {
     "id": "api.command_help.name",
     "translation": "help"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Fout bij het ophalen van het huidig kanaal."
   },
   {
     "id": "api.command_invite.channel.error",
@@ -1277,10 +1257,6 @@
     "translation": "{{.Username}} zijn genoemd, maar ze hebben geen notificatie gekregen, omdat ze niet deelnemen aan dit kanaal."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Kan niet plaatsen in verwijdert kanaal."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ongeldig ChannelId voor RootId parameter."
   },
@@ -1299,10 +1275,6 @@
   {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Bericht geweigerd omdat een andere client het zelfde verzoek maakt."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Kan geen bericht verwijderen uit een verwijderd kanaal."
   },
   {
     "id": "api.post.disabled_all",
@@ -1335,10 +1307,6 @@
     }
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan geen bericht bijwerken in een verwijderd kanaal."
-  },
-  {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
     "translation": " verwittigde het kanaal."
   },
@@ -1365,10 +1333,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "stuurde je een bericht."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan geen bericht bijwerken in een verwijderd kanaal."
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1427,20 +1391,12 @@
     "translation": "Je licentie ondersteunt niet het aanmaken van toegangsrechtenschema's."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Je licentie ondersteunt niet het verwijderen van toegangsrechtenschema's"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Kan de kanalen voor het schema niet ophalen omdat het schema geen kanaalschema is."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Kan de teams voor het schema niet ophalen omdat het schema geen teamschema is."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Je licentie ondersteunt niet het bijwerken van toegangsrechtenschema's"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1477,10 +1433,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "De uitnodiging is ongeldig, omdat dit geen open team is."
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Ongeldige stuurprogramma voor bestand instellingen. Deze moet 'lokaal' of 'amazons3' zijn."
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1891,10 +1843,6 @@
     "translation": "Aanmaken van gebruikers is uitgeschakeld."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Deze server staat zelf aanmelden niet toe. Neem contact op met je beheerder voor een uitnodiging."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Team aanmelden met e-mail is uitgeschakeld."
   },
@@ -1933,10 +1881,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "Het is verboden voor Bots om in te loggen."
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Inloggen in niet mogelijk, omdat het account uitgeschakeld is. Neem contact op met een beheerder."
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2671,10 +2615,6 @@
     "translation": "Gebruikersnaam is ongeldig."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Mist vereiste team kenmerk: naam."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Ongeldige rollen voor het teamlidmaatschap van de gebruiker."
   },
@@ -2863,10 +2803,6 @@
     "translation": "{{.Backend}}-aggregator werker mislukte omwille van een gefaalde indexeertaak"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Het opzetten van {{.Backend}} Client mislukte"
-  },
-  {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
     "translation": "Fout bij het verwijderen van de {{.Backend}} index"
   },
@@ -2893,10 +2829,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "{{.Backend}} indexing worker is er niet in geslaagd de starttijd te verwerken"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} is niet gestart"
   },
   {
     "id": "ent.elasticsearch.search_posts.disabled",
@@ -2929,10 +2861,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "LDAP-gebruiker kon niet worden aangemaakt."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP uitgeschakeld of licentie ondersteund geen AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3081,10 +3009,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Decoderen van base64-handtekening van trigger-ID voor interactief dialoogvenster is mislukt."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Verificatie van handtekening voor trigger-ID voor interactief dialoogvenster is mislukt."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -3459,20 +3383,12 @@
     "translation": "Ongeldige beveiligingsinstelling bij e-mail. Moet '', 'TLS' of 'STARTTLS' zijn."
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Ongeldige stuurprogramma voor bestandsinstellingen. Dit moet 'lokaal' of 'amazons3' zijn."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Ongeldige publieke 'salt' bij bestands instellingen. De salt moet 32 of meer karakters hebben."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Ongeldige groep ongelezen kanalen voor service-instellingen. Moet 'disabled', 'default_on' of 'default_off' zijn."
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Ongeldig afbeeldingsproxy type. Moet 'local' of 'atmos/camo' zijn."
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3509,10 +3425,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP veld \"Username Attribute\" is verplicht."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Ongeldig luister adres bij de service instellingen. Deze moet geconfigureerd zijn."
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3979,14 +3891,6 @@
     "translation": "Er is een fout opgetreden bij het uitvoeren van deze opdracht."
   },
   {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Ongeldige sleutel, moet groter zijn dan {{.Min}} en een maximum van {{.Max}} tekens lang."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Ongeldig plugin-ID, moet groter zijn dan {{.Min}} en een maximum van {{.Max}} tekens lang."
-  },
-  {
     "id": "model.post.is_valid.channel_id.app_error",
     "translation": "Ongeldige kanaal id."
   },
@@ -4355,10 +4259,6 @@
     "translation": "Kon de gebruiker {{.user}} niet vinden"
   },
   {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Fout bij het ophalen van de proeflicentie, probeer opnieuw of neem contact op met support@mattermost.com."
-  },
-  {
     "id": "api.license.request-trial.bad-request",
     "translation": "Het aantal gevraagde gebruikers is niet correct."
   },
@@ -4425,14 +4325,6 @@
   {
     "id": "web.error.unsupported_browser.min_os_version.windows",
     "translation": "Windows 11+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 14+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Versie 26.2+"
   },
   {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
@@ -4697,10 +4589,6 @@
   {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
     "translation": "Het aanmaken van het {{.Backend}}-sjabloon voor gebruikers is mislukt"
-  },
-  {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Het aanmaken van het {{.Backend}}-sjabloon voor berichten is mislukt"
   },
   {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
@@ -5031,10 +4919,6 @@
     "translation": "Kan het reset wachtwoord token niet parsen"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Kan gastaccount niet omzetten tot een gewone gebruiker omdat het geen gast is."
-  },
-  {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "Voer een geldige gebruikersnaam en/of wachtwoord in."
   },
@@ -5057,10 +4941,6 @@
   {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Gast accounts zijn uitgeschakeld"
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Kan gebruiker niet omzetten naar een gastaccount omdat het reeds een gastaccount is."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -5125,10 +5005,6 @@
   {
     "id": "api.team.add_user_to_team_from_invite.guest.app_error",
     "translation": "Gasten kunnen enkel lid worden van het team via een uitnodigingslink. Vraag een gastuitnodingslink aan."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Dit kanaal wordt beheerd door groepen.  De gebruiker is geen lid van een groep die verbonden is met dit kanaal."
   },
   {
     "id": "api.team.add_members.error",
@@ -5253,10 +5129,6 @@
   {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "Kan kanaal niet uit het archief ophalen. Het kanaal is niet gearchiveerd."
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Kan geen gebruiker verwijderen uit dit soort kanaal."
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -5883,10 +5755,6 @@
     "translation": "Kan geen standaard teamlidmaatschap aanmaken omdat er geen nieuwe leden toegelaten zijn in dat team"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Kan geen standaard teamlidmaatschap aanmaken omdat dit reeds bestaat"
-  },
-  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Kan geen standaard teamlidmaatschappen aanmaken"
   },
@@ -6133,10 +6001,6 @@
   {
     "id": "ent.ldap.do_login.key.app_error",
     "translation": "Fout bij het laden van LDAP TLS sleutel bestand."
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "De oudste entititeit (gebruiker,kanaal of bericht) kon niet worden opgehaald vanuit de databank"
   },
   {
     "id": "app.upload.upload_data.update.app_error",
@@ -6611,10 +6475,6 @@
     "translation": "Er is een fout opgetreden bij het zoeken naar nieuwe gebruikers."
   },
   {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "De gekende gebruikers kunnen niet worden opgehaald uit de database."
-  },
-  {
     "id": "app.user.get_by_username.app_error",
     "translation": "We kunnen geen bestaand account vinden met de gebruikersnaam voor dit team. Het kan zijn dat een uitnodiging voor het team nodig is om lid te worden."
   },
@@ -6645,10 +6505,6 @@
   {
     "id": "app.user.analytics_daily_active_users.app_error",
     "translation": "Fout bij het ophalen van de actieve gebruikers gedurende de opgegeven periode."
-  },
-  {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Ingeklapte draadjesinstelling moet ofwel uitgeschakeld zijn, default_on of default_off"
   },
   {
     "id": "app.user.update_threads_read_for_user.app_error",
@@ -6729,10 +6585,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Fout bij het importeren: import_file parameter ontbreekt."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Fout bij het importeren: bestand bestaat niet."
   },
   {
     "id": "app.upload.upload_data.move_file.app_error",
@@ -7243,10 +7095,6 @@
     "translation": "Dit kanaal wordt niet langer gedeeld."
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' of 'N'.  Standaard is 'N'"
-  },
-  {
     "id": "api.command_share.share_read_only.help",
     "translation": "Kanaal zal worden gedeeld in alleen-lezen modus"
   },
@@ -7477,10 +7325,6 @@
   {
     "id": "api.command_remote.cluster_removed",
     "translation": "Beveiligde verbinding {{.RemoteId}} {{.Result}}."
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "De taaktypes van een taak die je probeert op te halen, bevatten geen machtigingen"
   },
   {
     "id": "api.context.remote_id_missing.app_error",
@@ -7910,20 +7754,12 @@
     "translation": "groepen die fouten tellen"
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Het lukt niet om alle jobs op type en status op te halen."
-  },
-  {
     "id": "api.team.invite_members.unable_to_send_email_with_defaults.app_error",
     "translation": "SMTP is niet geconfigureerd in Systeem Console"
   },
   {
     "id": "api.team.invite_members.unable_to_send_email.app_error",
     "translation": "Fout bij het verzenden van de e-mail"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Voorverpakte plugin versie kon niet geparsed worden."
   },
   {
     "id": "model.oauth.is_valid.mattermost_app_id.app_error",
@@ -7936,10 +7772,6 @@
   {
     "id": "app.channel.get_file_count.app_error",
     "translation": "Fout bij het opvragen van het aantal bestanden van het kanaal"
-  },
-  {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "E-mail instellingen heeft niet-ingestelde waarden."
   },
   {
     "id": "model.member.is_valid.emails.app_error",
@@ -8000,14 +7832,6 @@
   {
     "id": "app.post.analytics_teams_count.app_error",
     "translation": "Niet gelukt om de gebruikte teams op te halen"
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Mislukt om de waarde te ontleden:{{.Value}} naar int64"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Kan het bericht niet ophalen omdat het de limiet van het cloud plan overschreden is."
   },
   {
     "id": "app.last_accessible_post.app_error",
@@ -8222,10 +8046,6 @@
     "translation": "De Conceptfunctie is uitgeschakeld."
   },
   {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Kan concept niet bewaren in een verwijderd kanaal"
-  },
-  {
     "id": "ent.elasticsearch.create_client.client_key_missing",
     "translation": "Kon het client-keybestand voor {{.Backend}}niet openen"
   },
@@ -8318,10 +8138,6 @@
     "translation": "Berichten met een blijvende meldingen laten maximaal {{.MaxRecipients}} ontvangers toe."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Ongeldig totaal aantal blijvende meldingen per bericht. Moet een positief getal zijn."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "Ongeldige frequentie van blijvende meldingen. Moet minstens twee minuten zijn."
   },
@@ -8336,10 +8152,6 @@
   {
     "id": "model.channel_member.is_valid.notify_props.app_error",
     "translation": "De limiet voor de grootte van props is overschreden."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Genereer een link om een export te downloaden."
   },
   {
     "id": "api.command_exportlink.empty.app_error",
@@ -8446,10 +8258,6 @@
     "translation": "Het is niet toegestaan om de naam, display_name en het doel van directe of groepsberichten bij te werken."
   },
   {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Dit kanaal wordt beheerd door groepen.  Deze gebruiker is geen lid van een groep die verbonden is met dit kanaal."
-  },
-  {
     "id": "api.command_invite.successOverflow",
     "translation": "{{.FirstUser}} en {{.Others}} toegevoegd aan {{.Channel}} kanaal."
   },
@@ -8460,10 +8268,6 @@
   {
     "id": "api.command_invite.user_not_in_team.messageOverflow",
     "translation": "Je kunt {{.FirstUser}} en {{.Others}} anderen aan dit kanaal toevoegen zodra ze lid zijn van het **{{.Team}}** team."
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Inloggen is mislukt omdat gebruikers op afstand geen toestemming hebben om in te loggen."
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -8848,10 +8652,6 @@
   {
     "id": "app.report.send_report_to_user.missing_user_id",
     "translation": "Geen gebruikersid om het rapport naar toe te sturen"
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Ongeldige update teamlid: Een gast kan geen teamlid of teambeheerder worden. Maak van de gast eerst een gebruiker."
   },
   {
     "id": "api.context.outgoing_oauth_connection.create_connection.input_error",
@@ -9318,10 +9118,6 @@
     "translation": "Kan niet bepalen of kanaal wordt gedeeld met de externe"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Kan externe niet uitnodigen voor kanaal"
-  },
-  {
     "id": "app.import.import_direct_channel.no_members.error",
     "translation": "Er zijn geen leden voor het directe kanaal"
   },
@@ -9616,10 +9412,6 @@
     "translation": "Kan de payload van mediatype {{.media_type}} voor inkomende webhook {{.hook_id}} niet verwerken."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Kan de media voor inkomende webhook {{.hook_id}} niet verwerken."
-  },
-  {
     "id": "model.draft.is_valid.message_length.app_error",
     "translation": "De eigenschap Conceptbericht is langer dan de maximaal toegestane lengte."
   },
@@ -9694,10 +9486,6 @@
   {
     "id": "model.property_value.is_valid.app_error",
     "translation": "Ongeldige waarde voor de eigenschap: {{.FieldName}} ({{.Reason}})."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Kan geen opdracht uitvoeren in verwijderde chatroom."
   },
   {
     "id": "api.file.zip_file_reader.app_error",
@@ -9964,10 +9752,6 @@
     "translation": "Kan toegangscontrolebeleid niet verwijderen."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Kon geen visuele AST uit expressie genereren."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Toegangscontrole kon niet autocomplete niet ophalen."
   },
@@ -10018,10 +9802,6 @@
   {
     "id": "app.pap.search_access_control_policies.app_error",
     "translation": "Kon het toegangscontrolebeleid niet doorzoeken."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Mislukte evaluatie van toegangscontrolebeleid."
   },
   {
     "id": "app.pap.unassign_access_control_policy_from_channels.app_error",
@@ -10116,10 +9896,6 @@
     "translation": "Toegangscontroleservice niet beschikbaar. Kan gebruikers niet filteren voor kanaal met kenmerkengebaseerde toegangscontrole."
   },
   {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Kan geen gastgebruikers uitnodigen voor dit kanaal omdat het toegangsbeperkingen heeft op basis van gebruikerskenmerken."
-  },
-  {
     "id": "ent.ldap.connection.test_failed",
     "translation": "LDAPverbindingstest mislukt: Server: {{.Server}}:{{.Port}}, Verbindingsbeveiliging {{.ConnectionType}}, PrivateKeyFilename: {{.PrivateKeyFilename}}, Publieke certificaatssleutel {{.PublicCertFilename}}, BindGebruikersnaam: {{.BindUsername}}. Fout: {{.Error}}"
   },
@@ -10174,10 +9950,6 @@
   {
     "id": "model.config.is_valid.notification_settings.invalid_event",
     "translation": "Ongeldige markeringsgebeurtenis gespecificeerd."
-  },
-  {
-    "id": "model.config.is_valid.notification_settings.invalid_target",
-    "translation": "Ongeldig markering gebeurtenisdoel opgegeven."
   },
   {
     "id": "model.config.is_valid.notification_settings.reviewer_flagged_notification_disabled",
@@ -10298,10 +10070,6 @@
   {
     "id": "api.reaction.save.restricted_dm.error",
     "translation": "Kan niet reageren in beperkt DM"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Fout bij het ophalen van gemeenschappelijke teams voor kanaal"
   },
   {
     "id": "app.post_priority.delete_for_post.app_error",
@@ -11212,10 +10980,6 @@
     "translation": "Vertaaltaken kunnen niet worden toegevoegd omdat de werker is gestopt."
   },
   {
-    "id": "model.config.is_valid.dcr_redirect_uri_allowlist.app_error",
-    "translation": "DCR redirect URI allowlist bevat een ongeldig patroon. Patronen moeten beginnen met http:// of https:// en mogen niet leeg zijn of spaties bevatten."
-  },
-  {
     "id": "api.data_spillage.error.comment_required",
     "translation": "Voeg een opmerking toe waarin je uitlegt waarom je dit bericht markeert."
   },
@@ -11410,18 +11174,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Fout bij het zoeken van de Property Values voor de gemelde post."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Kan de zoekterm niet vinden in System Admin Reviewers."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Kan de zoekterm niet vinden in Team Admin Reviewers."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Kan de zoekterm niet vinden in Team Reviewers."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -12854,10 +12606,6 @@
     "translation": "Deze toegangsregel gebruikt kanaalattributen, die teams niet hebben. Verwijder de teams die aan dit beleid zijn toegewezen voordat je opslaat."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Kon attribuutresolver niet initialiseren voor het opslaan van het beleid."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Toegangsregels kunnen op deze server geen kanaalattributen gebruiken. Deze mogelijkheid is niet ingeschakeld."
   },
@@ -12908,10 +12656,6 @@
   {
     "id": "app.pap.simulate.missing_users",
     "translation": "Er is minstens één gebruiker vereist voor simulatie."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Kon attribuutresolver niet initialiseren voor beleidssimulatie."
   },
   {
     "id": "app.pap.simulate.too_many_users",
@@ -13252,10 +12996,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "Indexeertaak voltooid, maar {{.NumFailed}} document(en) zijn geweigerd door de zoekbackend en niet geïndexeerd"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indexeerworker kon de bulkprocessor niet initialiseren"
   },
   {
     "id": "model.access_policy.inherit.parent_type.app_error",

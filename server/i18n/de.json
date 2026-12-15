@@ -136,10 +136,6 @@
     "translation": "Fehler beim Hinzufügen des Benutzers zum Kanal, da dieser aus dem Team entfernt worden ist."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Der Benutzer konnte diesem Kanaltyp nicht hinzugefügt werden."
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Dieser Kanal wurde in einen öffentlichen Kanal umgewandelt und kann von jedem Teammitglied betreten werden."
   },
@@ -420,10 +416,6 @@
     "translation": "Fehler beim Aktualisieren der Kanalüberschrift."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Fehler beim Laden des aktuellen Kanals."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Kanalzweck bearbeiten"
   },
@@ -453,10 +445,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "Fehler beim Laden des aktuellen Kanals."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "Fehler beim Laden des aktuellen Kanals."
   },
   {
@@ -490,10 +478,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanalname muss {{.Length}} oder mehr Zeichen enthalten."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Fehler beim Aktualisieren des aktuellen Kanals."
   },
   {
     "id": "api.command_code.desc",
@@ -621,10 +605,6 @@
   {
     "id": "api.command_help.name",
     "translation": "hilfe"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Fehler beim Laden des aktuellen Kanals."
   },
   {
     "id": "api.command_invite.channel.error",
@@ -1277,10 +1257,6 @@
     "translation": "@{{.Username}} wurde erwähnt, hat aber keine Benachrichtigung erhalten, da kein Kanalmitglied."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Kann nicht in gelöschten Kanal senden."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ungültige Kanal-ID für den Root-ID-Parameter."
   },
@@ -1299,10 +1275,6 @@
   {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Nachricht zurückgewiesen, da ein anderer Client die selbe Anfrage durchführt."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Kann eine Nachricht in einem gelöschten Kanal nicht löschen."
   },
   {
     "id": "api.post.disabled_all",
@@ -1339,10 +1311,6 @@
     }
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Kann eine Nachricht in einem gelöschten Kanal nicht aktualisieren."
-  },
-  {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
     "translation": " hat den Kanal benachrichtigt."
   },
@@ -1369,10 +1337,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "hat ihnen eine Nachricht geschickt."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Kann eine Nachricht in einem gelöschten Kanal nicht aktualisieren."
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1431,20 +1395,12 @@
     "translation": "Deine Lizenz unterstützt die Erstellung von Team-Schemas nicht."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Deine Lizenz unterstützt die Löschung von Team-Schemas nicht"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Konnte Kanäle für Schema nicht abrufen, da das angegebene Schema kein Kanal-Schema ist."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Konnte Teams für Schema nicht abrufen, da das angegebene Schema kein Team-Schema ist."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Deine Lizenz unterstützt die Aktualisierung des Team-Schemas nicht"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1481,10 +1437,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Die Einladung ist ungültig, weil dies kein offenes Team ist."
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Ungültiger Treibername in Dateieinstellungen.  Muss 'local' oder 'amazons3' sein."
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1895,10 +1847,6 @@
     "translation": "Die Erstellung von Benutzern ist deaktiviert."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Dieser Server erlaubt keine offenen Registrierungen.  Bitte wende dich an deinen Administrator, um eine Einladung zu erhalten."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Benutzerregistrierung mit einer E-Mail-Adresse ist ausgeschaltet."
   },
@@ -1937,10 +1885,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "Bot login sind verboten."
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Anmeldung nicht möglich, weil dein Konto deaktiviert wurde.  Bitte wende dich an einen Administrator."
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2675,10 +2619,6 @@
     "translation": "Benutzername ist ungültig."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Fehlende erforderliche Benutzereigenschaft: username."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Ungültige Rollen für Teammitgliedschaft des Benutzers."
   },
@@ -2867,10 +2807,6 @@
     "translation": "{{.Backend}}-Aggregator-Worker ist fehlgeschlagen, da der Indizierungs-Job fehlgeschlagen ist"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Fehler beim Einrichten des {{.Backend}}-Client"
-  },
-  {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
     "translation": "Konnte {{.Backend}}-Index nicht löschen"
   },
@@ -2897,10 +2833,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "{{.Backend}} Indexierungsarbeiter konnte die Startzeit nicht analysieren"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} ist nicht gestartet"
   },
   {
     "id": "ent.elasticsearch.search_posts.disabled",
@@ -2933,10 +2865,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Konnte LDAP-Benutzer nicht erstellen."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP deaktiviert oder Lizenz unterstützt kein AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3085,10 +3013,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Fehler beim Dekodieren von base64 der Auslöse-ID für interaktiven Dialog."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Signaturverifikation der Auslöse-ID für interaktiven Dialog fehlgeschlagen."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -3463,20 +3387,12 @@
     "translation": "Ungültige Verbindungssicherheit in E-Mail-Einstellungen. Muss '', 'TLS' oder 'STARTTLS' sein."
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Ungültiger Treibername in Dateieinstellungen. Muss 'local' oder 'amazons3' sein."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Ungültiger öffentlicher Link Salt in Dateieinstellungen. Muss 32 Zeichen oder mehr sein."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Ungültige Diensteinstellungen für Gruppierung von ungelesenen Kanälen. Muss 'disabled', 'default_on' oder default_off' sein."
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Ungültiger Bild-Proxy-Typ. Muss 'local' oder 'atmos/camo' sein."
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3513,10 +3429,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP-Feld \"Benutzername Attribut\" ist erforderlich."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Ungültige Abhöradresse in Service Einstellungen. Muss gesetzt sein."
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3569,10 +3481,6 @@
   {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "ExportFormat des Nachrichtenexport-Jobs ist auf 'globalrelay' gesetzt, aber GlobalRelay-Einstellungen fehlen."
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Nachrichtenexport GlobalRelaySettings.CustomerType muss auf 'A9', 'A10' oder 'CUSTOM' gesetzt werden."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
@@ -3989,14 +3897,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "Es ist ein Fehler beim Versuch diesen Befehl auszuführen aufgetreten."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Ungültiger Schlüssel, er muss länger als {{.Min}} und kürzer als {{.Max}} Zeichen sein."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Ungültige Plugin-ID. Sie muss länger als {{.Min}} und kürzer als {{.Max}} Zeichen sein."
   },
   {
     "id": "model.post.is_valid.channel_id.app_error",
@@ -4459,14 +4359,6 @@
     "translation": "Windows 11+"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 14+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Version 26.2+"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "Version 153+"
   },
@@ -4729,10 +4621,6 @@
   {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
     "translation": "Fehler beim Erstellen der {{.Backend}}-Vorlage für Benutzer"
-  },
-  {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Fehler beim Erstellen der {{.Backend}}-Vorlage für Nachrichten"
   },
   {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
@@ -5063,10 +4951,6 @@
     "translation": "Konnte Passwortrücksetzungs-Token nicht verarbeiten"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Der Gast kann nicht in einen regulären Benutzer umgewandelt werden, da er kein Gast ist."
-  },
-  {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "Gültigen Benutzernamen und/oder Passwort eingeben."
   },
@@ -5089,10 +4973,6 @@
   {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Gastkonten sind deaktiviert"
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Der Benutzer kann nicht in einen Gast umgewandelt werden, da er bereits ein Gast ist."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -5153,10 +5033,6 @@
   {
     "id": "api.team.add_user_to_team_from_invite.guest.app_error",
     "translation": "Gäste dürfen einem Team nicht durch einen Einladungslink beitreten. Bitte fordere eine Einladung in das Team per E-Mail an."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Dieses Team wird durch Gruppen verwaltet.  Dieser Benutzer ist nicht Teil einer Gruppe, die mit diesem Team synchronisiert ist."
   },
   {
     "id": "api.team.add_members.error",
@@ -5281,10 +5157,6 @@
   {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "Konnte Kanal nicht wiederherstellen. Der Kanal ist nicht archiviert."
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Der Benutzer konnte nicht aus diesem Kanaltyp entfernt werden."
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -6363,10 +6235,6 @@
     "translation": "Importieren nicht möglich: JSONL-Datei nicht vorhanden."
   },
   {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Importieren nicht möglich: Datei nicht vorhanden."
-  },
-  {
     "id": "error",
     "translation": "Fehler"
   },
@@ -6599,10 +6467,6 @@
     "translation": "Kann SAML nicht migrieren."
   },
   {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Konnte keine Test-Lizenz holen. Bitte nochmal versuchen oder support@mattermost.com kontaktieren."
-  },
-  {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Die Anwendung einer neuen Testlizenz ist fehlgeschlagen, da dein Arbeitsbereich bereits eine Testlizenz hat. Wenn du deinen Testzeitraum verlängern möchtest, wende dich bitte [an unser Vertriebsteam](https://mattermost.com/contact-us/)."
   },
@@ -6625,10 +6489,6 @@
   {
     "id": "api.job.unable_to_create_job.incorrect_job_type",
     "translation": "Der Job-Typ des Jobs, den du versuchst anzulegen, ist ungültig"
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Die Job-Typen eines Jobs, den du versuchst zu holen, enthalten keine Berechtigungen"
   },
   {
     "id": "api.invalid_custom_url_scheme",
@@ -6756,10 +6616,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Dieser Kanal wird nicht länger geteilt."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' oder 'N'.  Standard ist 'N'"
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -6896,10 +6752,6 @@
   {
     "id": "api.system.update_notices.clear_failed",
     "translation": "Das Löschen alter Produkthinweise ist fehlgeschlagen"
-  },
-  {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Dein Mattermost Abonnement steht zur Erneuerung an"
   },
   {
     "id": "api.templates.invite_body_guest.subTitle",
@@ -7262,10 +7114,6 @@
     "translation": "Vorgegebene Teammitgliedschaft kann nicht erstellt werden, da bereits mehr Mitglieder als erlaubt im Team sind"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Vorgegebene Teammitgliedschaft kann nicht erstellt werden, da sie bereits existiert"
-  },
-  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Vorgegebene Teammitgliedschaft kann nicht erstellt werden"
   },
@@ -7478,10 +7326,6 @@
     "translation": "Wir sind beim Suchen nach neuen Benutzern auf einen Fehler gestoßen."
   },
   {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Konnte keine bekannten Benutzer aus der Datenbank holen."
-  },
-  {
     "id": "store.sql_command.update.missing.app_error",
     "translation": "Befehl existiert nicht."
   },
@@ -7558,10 +7402,6 @@
     "translation": "Ungültiges Local Storage Verzeichnis. Darf kein leerer String sein."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Einstellung für Unterhaltungen muss entweder disabled, default_on oder default_off sein"
-  },
-  {
     "id": "mfa.deactivate.app_error",
     "translation": "Konnte MFA-Aktiv Status für den Benutzer nicht aktualisieren."
   },
@@ -7588,10 +7428,6 @@
   {
     "id": "ent.elasticsearch.search_files.unmarshall_file_failed",
     "translation": "Konnte Suchergebnisse nicht dekodieren"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Die älteste Einheit (Benutzer, Kanal oder Nachricht) konnte nicht von der Datenbank abgerufen werden"
   },
   {
     "id": "ent.elasticsearch.index_file.error",
@@ -7906,20 +7742,12 @@
     "translation": "Fehler beim Zählen der Gruppen"
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Kann nicht alle Jobs nach Typ und Status holen."
-  },
-  {
     "id": "api.team.invite_members.unable_to_send_email_with_defaults.app_error",
     "translation": "SMTP ist in der Systemkonsole nicht konfiguriert"
   },
   {
     "id": "api.team.invite_members.unable_to_send_email.app_error",
     "translation": "Fehler beim Senden der Email"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Die vorgepackte Plugin-Version konnte nicht geparst werden."
   },
   {
     "id": "model.oauth.is_valid.mattermost_app_id.app_error",
@@ -7932,10 +7760,6 @@
   {
     "id": "app.channel.get_file_count.app_error",
     "translation": "Kann die Dateianzahl für den Kanal nicht holen"
-  },
-  {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "E-Mail Einstellungen haben ungesetzte Werte."
   },
   {
     "id": "api.getThreadsForUser.bad_only_params",
@@ -8000,14 +7824,6 @@
   {
     "id": "api.cloud.notify_admin_to_upgrade_error.already_notified",
     "translation": "Administrator schon benachrichtigt"
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Der Wert konnte nicht geparst werden: {{.Value}} nach int64"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Der Beitrag kann nicht abgerufen werden, da er das Limit des Cloud-Plans überschreitet."
   },
   {
     "id": "app.last_accessible_post.app_error",
@@ -8198,10 +8014,6 @@
     "translation": "Die Funktion Entwürfe ist deaktiviert."
   },
   {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Entwurf kann nicht in einem gelöschten Kanal gespeichert werden"
-  },
-  {
     "id": "api.acknowledgement.save.archived_channel.app_error",
     "translation": "Du kannst eine Bestätigung nicht in einem archivierten Kanal speichern."
   },
@@ -8290,10 +8102,6 @@
     "translation": "Es ist nicht möglich, die dauerhaften Benachrichtigungen nach Kanal zu löschen."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Ungültige Gesamtzahl der dauerhaften Benachrichtigungen pro Beitrag. Muss eine positive Zahl sein."
-  },
-  {
     "id": "api.post.post_priority.priority_post_only_allowed_for_root_post.request_error",
     "translation": "Nur Hauptnachrichten dürfen Priorität haben."
   },
@@ -8316,10 +8124,6 @@
   {
     "id": "model.channel_member.is_valid.notify_props.app_error",
     "translation": "Überschreitung der Benachrichtigungseigenschaftsgröße melden."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Erzeuge einen Link zum Herunterladen eines Exports."
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -8440,14 +8244,6 @@
   {
     "id": "app.channel.get_channels_with_unreads_and_with_mentions.app_error",
     "translation": "Ungelesene Nachrichten und Erwähnungen können nicht überprüft werden"
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Die Anmeldung ist fehlgeschlagen, weil Remote-Benutzer sich nicht angemeldet dürfen."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Dieser Kanal wird durch Gruppen verwaltet.  Dieser Benutzer ist nicht Teil einer Gruppe, die mit diesem Kanal synchronisiert wird."
   },
   {
     "id": "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error",
@@ -8844,10 +8640,6 @@
   {
     "id": "app.report.send_report_to_user.missing_user_id",
     "translation": "Keine Benutzerkennung zum Senden des Berichts"
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Ungültige Teammitglied Aktualisierung: Ein Gast kann nicht zum Teammitglied oder -administrator ernannt werden. Bitte ernenne ihn zuerst zu einem Benutzer."
   },
   {
     "id": "app.channel.add_member.deleted_user.app_error",
@@ -9338,10 +9130,6 @@
     "translation": "Gemeinsame Channel-Remotes konnten nicht abgerufen werden"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Konnte die Gegenseite nicht zum Kanal einladen"
-  },
-  {
     "id": "app.post.save.thread_membership.app_error",
     "translation": "Die Mitgliedschaft in der Unterhaltung kann für den Beitrag nicht gespeichert werden."
   },
@@ -9612,10 +9400,6 @@
     "translation": "Die Nutzlast des Medientyps {{.media_type}} für den eingehenden Webhook {{.hook_id}} konnte nicht verarbeitet werden."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Der eingehende Webhook {{.hook_id}} konnte nicht analysiert werden."
-  },
-  {
     "id": "model.draft.is_valid.message_length.app_error",
     "translation": "Der Entwurf der Nachricht ist länger als die maximal zulässige Länge."
   },
@@ -9694,10 +9478,6 @@
   {
     "id": "api.file.zip_file_reader.app_error",
     "translation": "Es ist nicht möglich, einen Zip-Datei-Leser zu bekommen."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Kommando kann nicht in einem gelöschten Kanal ausgeführt werden."
   },
   {
     "id": "api.channel.bookmark.create_channel_bookmark.deleted_channel.forbidden.app_error",
@@ -9788,10 +9568,6 @@
     "translation": "Funktion ist für die aktuelle Lizenz nicht verfügbar"
   },
   {
-    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
-    "translation": "Das Eigenschaftsfeld kann nicht in ein benutzerdefiniertes Profilattributfeld umgewandelt werden"
-  },
-  {
     "id": "model.access_policy.is_valid.name.app_error",
     "translation": "Ungültiger Name für die Richtlinie."
   },
@@ -9816,16 +9592,8 @@
     "translation": "Version ist für diese Zugriffskontrollrichtlinie nicht gültig."
   },
   {
-    "id": "model.access_policy.is_valid.id.app_error",
-    "translation": "Ungültige Policy ID."
-  },
-  {
     "id": "model.access_policy.is_valid.imports.app_error",
     "translation": "Ungültige Importe für die Richtlinie."
-  },
-  {
-    "id": "api.custom_profile_attributes.invalid_field_patch",
-    "translation": "Ungültiger Patch für benutzerdefiniertes Profilattributfeld"
   },
   {
     "id": "model.config.is_valid.elastic_search.incorrect_search_prefix.app_error",
@@ -9960,10 +9728,6 @@
     "translation": "Die Zugriffskontrollrichtlinie kann nicht gelöscht werden."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Ich konnte das visuelle AST nicht aus dem Ausdruck generieren."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Die Zugangskontrolle konnte nicht automatisch abgeschlossen werden."
   },
@@ -10018,10 +9782,6 @@
   {
     "id": "app.pap.unassign_access_control_policy_from_channels.app_error",
     "translation": "Die Zuweisung der Zugriffskontrollrichtlinie für Kanäle konnte nicht aufgehoben werden."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Die Auswertung der Zugriffskontrollrichtlinie ist fehlgeschlagen."
   },
   {
     "id": "ent.access_control.sync_job.app_error",
@@ -10120,10 +9880,6 @@
     "translation": "Wenn die Protokollierung von Audit-Dateien aktiviert ist, muss ein Dateiname angegeben werden."
   },
   {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Du kannst keine Gäste in diesen Kanal einladen, weil der Zugang zu diesem Kanal aufgrund von Benutzerattributen eingeschränkt ist."
-  },
-  {
     "id": "model.config.is_valid.experimental_audit_settings.file_name_is_directory",
     "translation": "Der Name der Datei darf kein Verzeichnis sein."
   },
@@ -10166,10 +9922,6 @@
   {
     "id": "model.config.is_valid.content_flagging.team_reviewers_not_set.app_error",
     "translation": "Team-Prüfer oder zusätzliche Prüfer müssen bei der Einstellung \"Aktiviert\" für ein Team festgelegt werden."
-  },
-  {
-    "id": "model.config.is_valid.notification_settings.invalid_target",
-    "translation": "Ungültiges Markierungs-Ereignisziel angegeben."
   },
   {
     "id": "model.config.is_valid.notification_settings.invalid_event",
@@ -10298,10 +10050,6 @@
   {
     "id": "api.reaction.save.restricted_dm.error",
     "translation": "Kann in eingeschränkter DM nicht reagieren"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Fehler beim Holen der gemeinsame Teams für diesen Kanal"
   },
   {
     "id": "app.post_priority.delete_for_post.app_error",
@@ -11208,10 +10956,6 @@
     "translation": "Die Übersetzungsaufgabe kann nicht hinzugefügt werden, weil der Worker angehalten wurde."
   },
   {
-    "id": "model.config.is_valid.dcr_redirect_uri_allowlist.app_error",
-    "translation": "DCR Weiterleitung URI Allowliste enthält ein ungültiges Muster. Muster müssen mit http:// oder https:// beginnen und dürfen nicht leer sein oder aus Leerzeichen bestehen."
-  },
-  {
     "id": "api.data_spillage.error.comment_required",
     "translation": "Bitte füge einen Kommentar hinzu, der erklärt, warum du diese Nachricht kennzeichnest."
   },
@@ -11406,18 +11150,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Die Suche nach den Eigenschaftswerten für den markierten Beitrag ist fehlgeschlagen."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Die Suche nach dem Suchbegriff in System Admin Reviewers ist fehlgeschlagen."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Die Suche nach dem Suchbegriff in Team Admin Reviewers ist fehlgeschlagen."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Die Suche nach dem Suchbegriff in Team Reviewers ist fehlgeschlagen."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -12654,10 +12386,6 @@
     "translation": "Diese Zugriffsregel verwendet Kanalattribute, die Teams nicht besitzen. Entferne die dieser Richtlinie zugewiesenen Teams, bevor du speicherst."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Der Attribut-Resolver konnte für das Speichern der Richtlinie nicht initialisiert werden."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Zugriffsregeln können auf diesem Server keine Kanalattribute verwenden. Diese Funktion ist nicht aktiviert."
   },
@@ -12708,10 +12436,6 @@
   {
     "id": "app.pap.simulate.missing_users",
     "translation": "Für die Simulation ist mindestens ein Benutzer erforderlich."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Der Attribut-Resolver konnte für die Richtliniensimulation nicht initialisiert werden."
   },
   {
     "id": "app.pap.simulate.too_many_users",
@@ -13232,10 +12956,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "Indizierungs-Job abgeschlossen, aber {{.NumFailed}} Dokument(e) wurden vom Such-Backend abgelehnt und nicht indiziert"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Der Indizierungs-Worker konnte den Bulk-Prozessor nicht initialisieren"
   },
   {
     "id": "model.access_policy.inherit.parent_type.app_error",
