@@ -278,7 +278,7 @@ func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteI
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -291,7 +291,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -315,7 +315,7 @@ func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect 
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -1724,13 +1724,13 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 			if *a.Config().EmailSettings.RequireEmailVerification {
 				a.Srv().Go(func() {
 					if err := a.SendEmailVerification(newUser, newEmail, ""); err != nil {
-						rctx.Logger().Error("Failed to send email verification", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email verification", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			} else {
 				a.Srv().Go(func() {
 					if err := a.Srv().EmailService.SendEmailChangeEmail(userUpdate.Old.Email, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-						rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			}
@@ -1739,7 +1739,7 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if newUser.Username != userUpdate.Old.Username {
 			a.Srv().Go(func() {
 				if err := a.Srv().EmailService.SendChangeUsernameEmail(newUser.Username, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-					rctx.Logger().Error("Failed to send change username email", mlog.Err(err))
+					rctx.Logger().Error("Failed to send change username email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 				}
 			})
 		}
@@ -1808,7 +1808,7 @@ func (a *App) UpdateMfa(rctx request.CTX, activate bool, userID, token string) *
 		}
 
 		if err := a.Srv().EmailService.SendMfaChangeEmail(user.Email, activate, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send mfa change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send mfa change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1883,7 +1883,7 @@ func (a *App) UpdatePasswordSendEmail(rctx request.CTX, user *model.User, newPas
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1904,7 +1904,7 @@ func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPa
 	method := T("api.user.reset_password.method")
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -2499,7 +2499,7 @@ func (a *App) VerifyEmailFromToken(rctx request.CTX, userSuppliedTokenString str
 	if user.Email != tokenData.Email {
 		a.Srv().Go(func() {
 			if err := a.Srv().EmailService.SendEmailChangeEmail(user.Email, tokenData.Email, user.Locale, a.GetSiteURL()); err != nil {
-				rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+				rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 			}
 		})
 	}
