@@ -235,6 +235,37 @@ const SAML_SETTINGS_CANONICAL_ALGORITHM_C14N11 = 'Canonical1.1';
 //   - remove_action: An store action to remove the file.
 //   - fileType: A list of extensions separated by ",". E.g. ".jpg,.png,.gif".
 
+const lightThemeOptions = [
+    {
+        value: 'denim',
+        display_name: defineMessage({id: 'admin.customization.defaultTheme.options.denim', defaultMessage: 'Denim'}),
+    },
+    {
+        value: 'sapphire',
+        display_name: defineMessage({id: 'admin.customization.defaultTheme.options.sapphire', defaultMessage: 'Sapphire'}),
+    },
+    {
+        value: 'quartz',
+        display_name: defineMessage({id: 'admin.customization.defaultTheme.options.quartz', defaultMessage: 'Quartz'}),
+    },
+];
+
+const darkThemeOptions = [
+    {
+        value: 'indigo',
+        display_name: defineMessage({id: 'admin.customization.defaultTheme.options.indigo', defaultMessage: 'Indigo'}),
+    },
+    {
+        value: 'onyx',
+        display_name: defineMessage({id: 'admin.customization.defaultTheme.options.onyx', defaultMessage: 'Onyx'}),
+    },
+];
+
+const automaticThemeOption = {
+    value: '',
+    display_name: defineMessage({id: 'admin.customization.defaultSchemeTheme.options.automatic', defaultMessage: 'Automatic'}),
+};
+
 const reportAProblemTypeOptions = [
     {
         display_name: defineMessage({id: 'admin.support.problemType.defaultLink', defaultMessage: 'Default'}),
@@ -2817,28 +2848,7 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.customization.defaultThemeTitle', defaultMessage: 'Default Theme:'}),
                             help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Theme for users who don\'t follow their operating system\'s appearance and haven\'t chosen a theme, and for the mobile apps. When **Enable Theme Selection** is false, everyone gets this theme.'}),
                             help_text_markdown: true,
-                            options: [
-                                {
-                                    value: 'denim',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.denim', defaultMessage: 'Denim'}),
-                                },
-                                {
-                                    value: 'sapphire',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.sapphire', defaultMessage: 'Sapphire'}),
-                                },
-                                {
-                                    value: 'quartz',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.quartz', defaultMessage: 'Quartz'}),
-                                },
-                                {
-                                    value: 'indigo',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.indigo', defaultMessage: 'Indigo'}),
-                                },
-                                {
-                                    value: 'onyx',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.onyx', defaultMessage: 'Onyx'}),
-                                },
-                            ],
+                            options: [...lightThemeOptions, ...darkThemeOptions],
                             isHidden: it.any(
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
@@ -2851,24 +2861,7 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.customization.defaultLightThemeTitle', defaultMessage: 'Default Light Theme:'}),
                             help_text: defineMessage({id: 'admin.customization.defaultLightThemeDesc', defaultMessage: 'Set the light theme for users who follow their operating system\'s appearance and haven\'t chosen a light theme. Themes users have chosen are never overridden. **Automatic** uses the **Default Theme** if it\'s a light theme, otherwise Denim.'}),
                             help_text_markdown: true,
-                            options: [
-                                {
-                                    value: '',
-                                    display_name: defineMessage({id: 'admin.customization.defaultSchemeTheme.options.automatic', defaultMessage: 'Automatic'}),
-                                },
-                                {
-                                    value: 'denim',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.denim', defaultMessage: 'Denim'}),
-                                },
-                                {
-                                    value: 'sapphire',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.sapphire', defaultMessage: 'Sapphire'}),
-                                },
-                                {
-                                    value: 'quartz',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.quartz', defaultMessage: 'Quartz'}),
-                                },
-                            ],
+                            options: [automaticThemeOption, ...lightThemeOptions],
                             isHidden: it.any(
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
@@ -2882,20 +2875,7 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.customization.defaultDarkThemeTitle', defaultMessage: 'Default Dark Theme:'}),
                             help_text: defineMessage({id: 'admin.customization.defaultDarkThemeDesc', defaultMessage: 'Set the dark theme for users who follow their operating system\'s appearance and haven\'t chosen a dark theme. Themes users have chosen are never overridden. **Automatic** uses the **Default Theme** if it\'s a dark theme, otherwise Onyx.'}),
                             help_text_markdown: true,
-                            options: [
-                                {
-                                    value: '',
-                                    display_name: defineMessage({id: 'admin.customization.defaultSchemeTheme.options.automatic', defaultMessage: 'Automatic'}),
-                                },
-                                {
-                                    value: 'indigo',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.indigo', defaultMessage: 'Indigo'}),
-                                },
-                                {
-                                    value: 'onyx',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.onyx', defaultMessage: 'Onyx'}),
-                                },
-                            ],
+                            options: [automaticThemeOption, ...darkThemeOptions],
                             isHidden: it.any(
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),

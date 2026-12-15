@@ -2739,17 +2739,23 @@ func (s *ThemeSettings) SetDefaults() {
 	}
 }
 
+// LightThemePresets and DarkThemePresets are the built-in themes of each scheme.
+var (
+	LightThemePresets = []string{"denim", "sapphire", "quartz"}
+	DarkThemePresets  = []string{"indigo", "onyx"}
+)
+
 func (s *ThemeSettings) isValid() *AppError {
-	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, "denim", "sapphire", "quartz") {
+	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, LightThemePresets) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_light_theme.app_error", nil, "", http.StatusBadRequest)
 	}
-	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, "indigo", "onyx") {
+	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, DarkThemePresets) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_dark_theme.app_error", nil, "", http.StatusBadRequest)
 	}
 	return nil
 }
 
-func isSchemeThemeOrEmpty(theme *string, presets ...string) bool {
+func isSchemeThemeOrEmpty(theme *string, presets []string) bool {
 	if theme == nil {
 		return true
 	}

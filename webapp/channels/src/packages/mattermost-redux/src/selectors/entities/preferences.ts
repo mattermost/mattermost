@@ -162,12 +162,9 @@ export type Theme = {
     codeTheme: string;
 };
 
-function toDefaultThemeKey(defaultTheme: string | undefined): ThemeKey {
-    return defaultTheme && Object.hasOwn(Preferences.THEMES, defaultTheme) ? defaultTheme as ThemeKey : 'denim';
-}
-
 function getDefaultThemeKey(state: GlobalState): ThemeKey {
-    return toDefaultThemeKey(getConfig(state).DefaultTheme);
+    const key = getConfig(state).DefaultTheme;
+    return key && Object.hasOwn(Preferences.THEMES, key) ? key as ThemeKey : 'denim';
 }
 
 const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDefaultThemeKey(state)];
@@ -185,11 +182,19 @@ function getDefaultSchemeThemeKey(configured: string | undefined, defaultKey: Th
     return scheme === 'light' ? 'denim' : 'onyx';
 }
 
-const getDefaultLightTheme = (state: GlobalState): Theme =>
-    Preferences.THEMES[getDefaultSchemeThemeKey(getConfig(state).DefaultLightTheme, getDefaultThemeKey(state), 'light')];
+const getDefaultLightTheme: (state: GlobalState) => Theme = createSelector(
+    'getDefaultLightTheme',
+    (state: GlobalState) => getConfig(state).DefaultLightTheme,
+    getDefaultThemeKey,
+    (configured, defaultKey) => Preferences.THEMES[getDefaultSchemeThemeKey(configured, defaultKey, 'light')],
+);
 
-const getDefaultDarkTheme = (state: GlobalState): Theme =>
-    Preferences.THEMES[getDefaultSchemeThemeKey(getConfig(state).DefaultDarkTheme, getDefaultThemeKey(state), 'dark')];
+const getDefaultDarkTheme: (state: GlobalState) => Theme = createSelector(
+    'getDefaultDarkTheme',
+    (state: GlobalState) => getConfig(state).DefaultDarkTheme,
+    getDefaultThemeKey,
+    (configured, defaultKey) => Preferences.THEMES[getDefaultSchemeThemeKey(configured, defaultKey, 'dark')],
+);
 
 function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
     if (!preference?.value) {
@@ -220,10 +225,12 @@ function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Them
     return setThemeDefaults(theme as Partial<Theme>);
 }
 
+const getGlobalThemePreference = (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, '');
+
 // The global manual theme, used when OS sync is off and the current team has no theme of its own.
 export const getGlobalTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getGlobalTheme',
-    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, ''),
+    getGlobalThemePreference,
     getDefaultTheme,
     resolveTheme,
 );
@@ -237,8 +244,6 @@ export const getManualTheme: (state: GlobalState) => Theme = createShallowSelect
     getGlobalTheme,
     resolveTheme,
 );
-
-const getGlobalThemePreference = (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, '');
 
 // Until a light theme is saved, it is the saved global manual theme if that is light, or else the default light theme.
 export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(

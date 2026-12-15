@@ -103,9 +103,9 @@ describe('AdminDefinition - graduated theme and onboarding settings', () => {
 describe('AdminDefinition - default light and dark themes', () => {
     const license = {IsLicensed: 'true', SkuShortName: 'enterprise'} as ClientLicense;
     const consoleAccess: ConsoleAccess = {read: {}, write: {'site.customization': true}};
-    const check = (key: string, field: 'isHidden' | 'isDisabled', state: Record<string, unknown>) => {
+    const check = (key: string, field: 'isHidden' | 'isDisabled', state: Record<string, unknown>, checkLicense = license) => {
         const fn = findSetting(customizationSettings, key)?.[field] as Exclude<Check, boolean>;
-        return fn({}, state, license, true, consoleAccess);
+        return fn({}, state, checkLicense, true, consoleAccess);
     };
     const loadValue = (key: string, themeSettings: Record<string, unknown>) => {
         const setting = findSetting(customizationSettings, key) as AdminDefinitionSetting;
@@ -159,15 +159,14 @@ describe('AdminDefinition - default light and dark themes', () => {
     });
 
     test.each([
-        ['ThemeSettings.DefaultFollowOSAppearance', true],
-        ['ThemeSettings.DefaultTheme', true],
-        ['ThemeSettings.DefaultLightTheme', true],
-        ['ThemeSettings.DefaultDarkTheme', true],
-    ])('%s is hidden without a qualifying license', (key, follow) => {
-        const fn = findSetting(customizationSettings, key)?.isHidden as Exclude<Check, boolean>;
-        const state = {'ThemeSettings.EnableThemeSelection': true, 'ThemeSettings.DefaultFollowOSAppearance': follow};
-        expect(fn({}, state, license, true, consoleAccess)).toBe(false);
-        expect(fn({}, state, {IsLicensed: 'false'} as ClientLicense, true, consoleAccess)).toBe(true);
-        expect(fn({}, state, {IsLicensed: 'true', SkuShortName: 'starter'} as ClientLicense, true, consoleAccess)).toBe(true);
+        'ThemeSettings.DefaultFollowOSAppearance',
+        'ThemeSettings.DefaultTheme',
+        'ThemeSettings.DefaultLightTheme',
+        'ThemeSettings.DefaultDarkTheme',
+    ])('%s is hidden without a qualifying license', (key) => {
+        const state = {'ThemeSettings.EnableThemeSelection': true};
+        expect(check(key, 'isHidden', state)).toBe(false);
+        expect(check(key, 'isHidden', state, {IsLicensed: 'false'} as ClientLicense)).toBe(true);
+        expect(check(key, 'isHidden', state, {IsLicensed: 'true', SkuShortName: 'starter'} as ClientLicense)).toBe(true);
     });
 });
