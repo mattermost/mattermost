@@ -14,6 +14,7 @@ import {isChannelFieldFillableByCreators, isPropertyFieldRequired} from 'matterm
 
 import * as Menu from 'components/menu';
 
+import type {ChannelsAboveLevel} from './channels_above_level';
 import ChannelsMissingValuesBanner from './channels_missing_values_banner';
 import type {NotifyStatus} from './channels_missing_values_banner';
 import {useChannelsWithoutValueModal} from './channels_without_value_modal';
@@ -65,10 +66,13 @@ type Props = {
     channelFieldUpdateAt?: number;
 
     // Whether a system field linked to the same template exists, which the
-    // Limit compares a channel with, and that field's current level. Only
-    // classification has one.
+    // Limit compares a channel with, and that field's current level. See
+    // ValueRulesFields for these and the two after them.
     serverField?: boolean;
     serverLevelName?: string;
+    classification?: boolean;
+    warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 /**
@@ -81,7 +85,7 @@ type Props = {
  * Two hosts render this component — the Applies-to card's Channels row and
  * the Classification page — and each still owns its own Save.
  */
-const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName}: Props) => {
+const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName, classification, warnWithoutLimit, limitBreaches}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
 
@@ -409,6 +413,9 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                     disabled={disabled}
                     serverField={serverField}
                     serverLevelName={serverLevelName}
+                    classification={classification}
+                    warnWithoutLimit={warnWithoutLimit}
+                    limitBreaches={limitBreaches}
                 />
             ) : (
                 <div className='ChannelsResourceSettings__field'>

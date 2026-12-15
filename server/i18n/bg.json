@@ -8456,7 +8456,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Размерът на качената приставка надвишава ограничението. Това ограничение може да бъде променено в Системната конзола чрез Файлово хранилище > Максимален размер на файловете"
+    "translation": "Качената приставка е твърде голяма. Качванията на приставки са ограничени до 1 GB или до „Максимален размер на файла“, когато той е зададен по-висок."
   },
   {
     "id": "api.post.burn_post.user_not_in_channel.app_error",
@@ -8541,14 +8541,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Каналът не е намерен"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Преместването на разговори е деактивирано"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Нямате право да преместите този разговор."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -10925,30 +10917,6 @@
     "translation": "Неуспешно сериализиране на публикацията."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Този разговор беше преместен от друг канал"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Разговор с {{.NumMessages}} съобщения беше преместен: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Съобщение беше преместено: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Разговор с {{.NumMessages}} съобщения беше преместен в директно/групово съобщение\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Съобщение беше преместено в директно/групово съобщение\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Разговорът не може да бъде премахнат"
-  },
-  {
     "id": "app.post.permanent_delete_post.error",
     "translation": "Неуспешно окончателно изтриване на публикацията."
   },
@@ -12552,7 +12520,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
-    "translation": "Невалиден id на канал."
+    "translation": "Невалиден ID на канал."
   },
   {
     "id": "model.channel_bookmark.is_valid.create_at.app_error",
@@ -12564,11 +12532,11 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
-    "translation": "Id на файла липсва или е невалиден."
+    "translation": "ID на файла липсва или е невалиден."
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Невалиден id."
+    "translation": "Невалиден ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
@@ -12584,15 +12552,15 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.original_id.app_error",
-    "translation": "Невалиден оригинален id."
+    "translation": "Невалиден оригинален ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.owner_id.app_error",
-    "translation": "Невалиден id на собственик."
+    "translation": "Невалиден ID на собственик."
   },
   {
     "id": "model.channel_bookmark.is_valid.parent_id.app_error",
-    "translation": "Невалиден родителски id."
+    "translation": "Невалиден родителски ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
@@ -12887,10 +12855,6 @@
     "translation": "Флагът за функционалност AppsEnabled вече не се поддържа и трябва да бъде изключен."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Флагът за функционалност MoveThreadsEnabled вече не се поддържа и трябва да бъде изключен."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Не можете да наложите многофакторно удостоверяване за гост акаунти, когато е активирано удостоверяването с магическа връзка."
   },
@@ -13013,10 +12977,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Невалидна стойност за таймера за съхранение извън линия. Трябва да бъде между {{.Min}} и {{.Max}} часа."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Невалиден домейн в настройките за преместване на разговор"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -13860,11 +13820,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "В данните за импортиране на SSO потребител липсват задължителни полета (потребителско име или ел.поща)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Доставчикът за удостоверяване {{.Service}} не е конфигуриран на този сървър: {{.Detail}}"
+    "translation": "В данните за импортиране на SSO потребител липсват задължителни полета (username, email, auth_service или auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13945,18 +13901,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Това свойство има повече от {{.Max}} опции, затова списъкът с опциите му не беше зареден и не може да бъде заменен. Вместо това редактирайте опциите му поотделно."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Този атрибут може само да се понижава, никога да се повишава."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Този атрибут не може да бъде променен, след като бъде зададен."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Този атрибут може само да се повишава, никога да се понижава."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14753,10 +14697,6 @@
     "translation": "Това поле е източникът на притежаваните стойности за своя маскиран шаблон, затова нивото му за запис на стойност не може да бъде '{{.ValueWrite}}'. В противен случай хората, които шаблонът филтрира, биха могли да редактират собствените си притежавани стойности и да разширят това, което могат да виждат."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Изменяемостта „задаване при създаване“ все още не се поддържа."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Атрибут, синхронизиран от OpenID Connect, не може да бъде синхронизиран и от AD/LDAP или SAML."
   },
@@ -14798,7 +14738,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Тази стойност може да бъде зададена само при създаването на обекта."
+    "translation": "Полето {{.FieldName}} може да бъде зададено само при създаването на публикацията."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15166,7 +15106,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Ако се наблюдава натрупване на заявки в опашка от страна на приложението, увеличете `SqlSettings.MaxOpenConns` според наблюдаваната нужда (стойностите по подразбиране 100/50 са отправната точка). Реалният таван за базата данни е `MaxOpenConns` x възли x източници на данни, затова преди да увеличите стойността, се уверете, че `max_connections` на базата данни покрива този общ брой."
+    "translation": "Ако се наблюдава натрупване на заявки в опашка от страна на приложението, увеличете `SqlSettings.MaxOpenConns` според наблюдаваната нужда (стойностите по подразбиране 100/50 са отправната точка). Реалният таван за базата данни е `MaxOpenConns` × възли × източници на данни, затова преди да увеличите стойността, се уверете, че `max_connections` на базата данни покрива този общ брой."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16030,7 +15970,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Предпочетете идентификатор, който никога не се преназначава, например `objectGUID` (AD) или непроменим ID (Microsoft Entra ID), и прегледайте политиката на IdP за повторно използване на идентификатори."
+    "translation": "Предпочетете идентификатор, който никога не се преназначава, например `objectGUID` (AD) или непроменим ID (Microsoft Entra ID), и прегледайте политиката на IdP за повторно използване на идентификатори. Промяната на `IdAttribute` блокира достъпа на съществуващите SAML потребители: акаунтите им остават обвързани със стария ID и влизането не преминава към ел. поща. Преди да превключите, актуализирайте данните за удостоверяване на всеки потребител с `mmctl user edit authdata`, или с новия му ID, или с адреса на ел. поща с малки букви, който при следващото влизане се заменя с новия ID."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16302,7 +16242,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Действията за достъп до канал в политика за права могат да се прилагат само за ролите „Потребител на системата“, „Гост на системата“ или „Системен администратор“."
+    "translation": "Действията за достъп до канал в политика за права могат да се прилагат само за ролите „Потребител на системата“, „Гост на системата“, „Системен администратор“ или „Бот профили“."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16412,7 +16352,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Курсорът посочва опцията, след която продължава страницата, едновременно чрез нейния идентификатор и чрез времето на създаването ѝ."
+    "translation": "Курсорът за страница трябва да съдържа както ID на опцията, така и времето на създаването ѝ."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16503,7 +16443,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Полето {{.FieldId}} вече има локална опция с име „{{.Name}}“ и то обслужва и опциите на това поле, така че там името би се отнасяло за две опции."
+    "translation": "Полето {{.FieldId}} вече има локална опция с име „{{.Name}}“ и това поле използва и опциите на текущото поле, така че там името би се отнасяло за две опции."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16519,7 +16459,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Страница с опции трябва да се заявява с положителен размер на страницата."
+    "translation": "Размерът на страницата трябва да бъде по-голям от нула."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16625,7 +16565,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Изпълнявайте услугата Mattermost като отделен потребител, различен от root, който притежава директорията на Mattermost, например с `User=mattermost` в systemd unit файла. Ако root е бил нужен само за да се свърже Mattermost към порт `80` или `443`, добавете `AmbientCapabilities=CAP_NET_BIND_SERVICE` към systemd unit файла или изпълнете `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, или поставете обратен прокси сървър пред Mattermost и свържете Mattermost към висок порт, например `8065`. Официалният Docker образ се изпълнява с потребителски ID 2000, така че root в контейнер означава, че потребителят е бил променен. При Docker без root права (rootless) или с потребителски пространства от имена (user namespaces) root в контейнера е непривилегирован потребител на хоста и можете да заглушите тази констатация."
+    "translation": "Изпълнявайте услугата Mattermost като отделен потребител, различен от root, който притежава директорията на Mattermost, например с `User=mattermost` във файла на услугата в systemd. Ако root е бил нужен само за свързване към порт `80` или `443`, добавете `AmbientCapabilities=CAP_NET_BIND_SERVICE` към файла на услугата в systemd или изпълнете `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, или поставете обратен прокси сървър пред Mattermost и оставете Mattermost на висок порт, например `8065`. Официалният Docker образ се изпълнява с потребителски ID 2000, така че root в контейнер означава, че потребителят е бил променен. При Docker без root права или с потребителски пространства от имена root в контейнера е непривилегирован потребител на хоста и можете да заглушите тази констатация."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16633,10 +16573,281 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Показваното име трябва да е не повече от {{.MaxLength}} символа."
+    "translation": {
+      "one": "Показваното име трябва да е не повече от {{.MaxLength}} символ.",
+      "other": "Показваното име трябва да е не повече от {{.MaxLength}} символа."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Настройката DefaultMessageEditor трябва да е markdown или rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Схемата не може да бъде зададена за канала, тъй като предоставената схема не е схема за канал."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Свържете поне една група с канала, преди да активирате group_constrained."
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "URL адресът на сайта не е зададен. Моля, задайте го в Системна конзола > Обкръжение > Уеб сървър."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Тази заявка е извън обхвата на сесията."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Неуспешно изчисляване на контролната сума на файла с отчет за сигнализираните публикации."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Пакетът на приставката е твърде голям. Приставките, инсталирани от URL адрес, са ограничени до 1 GB или до „Максимален размер на файла“, когато той е зададен по-висок."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Не можете да видите списъка с публикациите, които тази промяна би засегнала, защото не можете да виждате всички техни стойности."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Изброяването на стойности извън ограниченията на стойностите не е налично на този сървър."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Заявката трябва да посочва точно една предложена промяна: нови правила за поле или нова стойност."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy и editable не могат да бъдат изчистени с null. За да отключите полето, изпратете вместо това change_policy \"any\" или задайте mutability на \"mutable\"."
+  },
+  {
+    "id": "api.templates.email_footer",
+    "translation": "За да промените предпочитанията си за известия, влезте в сайта на вашия екип и отидете в Настройки > Известия."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} изтегли отчет за разкриване за съобщението под карантина.\n\nФайл: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} генерира отчет за съобщението под карантина.\n\nФайл: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} назначи @{{.ReviewerUsername}} за проверяващ"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Съобщението под карантина беше премахнато от @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Съобщението под карантина беше запазено от @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "С коментар:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Експортът съдържа потребители на {{.Provider}}, но влизането чрез {{.Provider}} не е разрешено на този сървър."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Експортът съдържа AD/LDAP потребители, но настройката „ID на атрибута“ за AD/LDAP не е зададена на този сървър, така че те не могат да бъдат съпоставени с акаунтите си в директорията."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Невалидно {{.Field}} за потребител: стойността трябва да бъде обект на тема в JSON формат."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Невалидна настройка sync_theme_with_os за потребител: стойността трябва да бъде \"true\" или \"false\"."
+  },
+  {
+    "id": "app.notification.footer.info",
+    "translation": " и отидете в Настройки > Известия"
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Правилото не може да бъде проверено спрямо вече съхранените стойности."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Ограничения на стойностите и заключваща изменяемост могат да бъдат добавяни към поле само с лиценз Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} съхранени стойности вече нарушават това правило, например при {{.Examples}}. Първо променете тези стойности."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy противоречи на изменяемостта или ограниченията на стойностите в същата заявка. Изпращайте само изменяемост и ограничения на стойностите."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Правилата на това поле не могат да бъдат изразени чрез change_policy. Вместо това задайте изменяемост и ограничения на стойностите."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} стойности посочват изтрита опция, например при {{.Examples}}. Коригирайте ги или ги изчистете, преди да заключите полето."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Стойностите на {{.FieldNames}}, спрямо които се проверяват други стойности, съдържат опциите, които се изтриват. Променете тези стойности или премахнете родителското правило, което се сравнява с тях, преди да изтриете тези опции."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Стойностите на {{.FieldNames}} не могат да бъдат променяни и съдържат опциите, които се изтриват. Направете {{.FieldNames}} изменяеми, преди да изтриете тези опции."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Стойностите на {{.FieldNames}} могат само да бъдат повишавани или понижавани и съдържат опциите, които се изтриват. Премахнете правилото „само повишаване“ или „само понижаване“ от {{.FieldNames}}, преди да изтриете тези опции."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Промяната на тези рангове би изкарала {{.Count}} съхранени стойности извън ограниченията на стойностите, например при {{.Examples}}. Първо променете тези стойности."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Не може да се изброят стойностите, които тази промяна би оставила извън ограниченията на стойностите."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "{{.Count}} вложени стойности биха излезли извън ограниченията на стойностите след тази промяна, например при {{.Examples}}. Първо променете тези стойности."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Публикациите в този канал биха излезли извън ограниченията на стойностите след тази промяна. Първо променете тези стойности."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Съхранените стойности за този атрибут не могат да бъдат преброени."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Полето {{.FieldName}} не може да бъде променено."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Атрибутът {{.FieldName}} може да бъде зададен само при създаване на канал."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "„Разрешени теми“ трябва да включва поне една от denim, sapphire, quartz, indigo или onyx. Оставете полето празно, за да разрешите всички теми."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Сесии с ограничен обхват могат да бъдат създавани само чрез CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Каналите на сесия с ограничен обхват трябва да съществуват и не могат да бъдат директни или групови съобщения."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Сесиите с ограничен обхват трябва да изтичат в бъдещето и в рамките на 24 часа след създаването си."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "За създаване на сесия с ограничен обхват е необходим обхват."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Екипите на сесия с ограничен обхват трябва да съществуват."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Сесии с ограничен обхват могат да бъдат създавани само за активни локални потребители."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Не може да се анулират {{.Count}} сесии с ограничен обхват."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Получихме отговор от доставчика на идентичност, който не е издаден за тази инстанция на Mattermost. Моля, свържете се със системния администратор."
+  },
+  {
+    "id": "health.rule.audit_log_off.remediation",
+    "translation": "Ако вашата организация има изисквания за одит (финансови услуги, здравеопазване, отбрана, регулиран публичен сектор), активирайте одитното журналиране в Системна конзола > Съответствие > Одитно журналиране или добавете дестинация за нивата на одит към `ExperimentalAuditSettings.AdvancedLoggingJSON` и конфигурирайте ротацията. В противен случай това може да бъде пренебрегнато."
+  },
+  {
+    "id": "health.rule.compliance_no_dir.remediation",
+    "translation": "Задайте „Директория с докладите за съответствие“ в Системна конзола > Съответствие > Мониторинг на съответствието (`ComplianceSettings.Directory`) на постоянен път с права за запис."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Този сървър работи с MySQL. Mattermost v11 и по-новите версии работят само с PostgreSQL, така че този сървър не може да бъде надграден до v11 или по-нова версия, докато данните му не бъдат мигрирани към PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Мигрирайте базата данни към PostgreSQL преди надграждането. Миграцията изисква планиран престой, затова я насрочете скоро: версията на този сървър вече не получава корекции на сигурността."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Базата данни работи с MySQL, който Mattermost вече не поддържа"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM използва влизане чрез SAML, а синхронизацията с AD/LDAP припокрива свързаните данни на SAML с ID атрибута на LDAP, който е `{{.attribute}}`, а не `msDS-aadObjectId`. След това всяка синхронизация заменя SAML ID на потребителя със стойност от LDAP, която се различава от ID на обекта в Microsoft Entra ID, с който Intune вписва потребителите, така че влизането чрез Intune на мобилно устройство не намира съответстващ акаунт."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Задайте ID атрибута на AD/LDAP на `msDS-aadObjectId`, атрибута на Microsoft Entra ID Domain Services, който съхранява ID на обекта в Entra ID. Не използвайте `objectGUID`: той съдържа различна стойност и няма да съвпадне. Като алтернатива изключете „Припокриване на свързани данни на SAML с информация от AD/LDAP“, за да може синхронизацията да запази SAML ID."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "ID атрибутът на AD/LDAP не съвпада с ID на обекта в Entra ID, който Intune MAM използва"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` е `{{.attribute}}`, което не изглежда като твърдението за идентификатор на обект в Microsoft Entra ID. Intune MAM вписва потребителите чрез ID на обекта в техния маркер от Microsoft, така че когато SAML акаунтите са обвързани с друга стойност, влизането чрез Intune на мобилно устройство не намира съответстващ акаунт."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Задайте `IdAttribute` на SAML твърдението, което съдържа ID на обекта в Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Не използвайте `objectGUID`: той съдържа различна стойност и няма да съвпадне. Ако конфигурираното твърдение вече съдържа ID на обекта под друго име, пренебрегнете тази констатация. Промяната на `IdAttribute` блокира достъпа на съществуващите SAML потребители: акаунтите им остават обвързани със стария ID и влизането не преминава към ел. поща. Преди да превключите, актуализирайте данните за удостоверяване на всеки потребител с `mmctl user edit authdata`, или с неговия ID на обекта, или с адреса на ел. поща с малки букви, който при следващото влизане се заменя с ID на обекта."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute може да не съвпада с ID на обекта в Entra ID, който Intune MAM използва"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM е настроен да използва влизане чрез SAML, но `IdAttribute` е празен, затова сървърът държи Intune MAM изключен. Мобилното приложение все още предлага влизане чрез Intune и всеки опит се отхвърля."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Задайте `IdAttribute` на SAML твърдението, което съдържа ID на обекта в Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Не използвайте `objectGUID`: той съдържа различна стойност и няма да съвпадне."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM е изключен, защото SAML IdAttribute е празен"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "ID на каналите в обхвата на сесията трябва да са валидни, най-много {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Обхватът на сесията трябва да посочва приставката, която го е създала."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "ID на потребителя, от чието име действа обхватът на сесията, е невалиден."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Правата в обхвата на сесията трябва да бъдат непразен списък с права за четене."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "ID на екипите в обхвата на сесията трябва да са валидни, най-много {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Публикацията не може да бъде актуализирана, тъй като не е предоставена публикация."
   }
 ]

@@ -8650,10 +8650,6 @@
     "translation": "アクティブなユーザーと非アクティブなユーザーの両方を非表示にすることはできません。"
   },
   {
-    "id": "app.post.move_thread_command.error",
-    "translation": "スレッドを削除できませんでした"
-  },
-  {
     "id": "ent.outgoing_oauth_connections.delete_connection.app_error",
     "translation": "外向きの OAuth 接続の削除中にエラーが発生しました。"
   },
@@ -8690,16 +8686,8 @@
     "translation": "外向きの OAuth 接続の一覧表示中にエラーが発生しました。"
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "このスレッドは別のチャンネルから移動されました"
-  },
-  {
     "id": "api.roles.get_multiple_by_name_too_many.request_error",
     "translation": "一度に多くのロールを取得することはできません。一度にリクエストできるのは {{.MaxNames}} ロールまでです。"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "メッセージがダイレクト/グループメッセージに移動されました。\n"
   },
   {
     "id": "api.custom_status.set_custom_statuses.emoji_not_found",
@@ -8708,26 +8696,6 @@
   {
     "id": "api.emoji.upload.seek.app_error",
     "translation": "ファイルの開始位置が見つかりませんでした。"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "スレッド移動は無効化されています"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "このスレッドを移動する権限がありません。"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "メッセージが移動されました: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "{{.NumMessages}} メッセージのあるスレッドが移動されました: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "{{.NumMessages}} メッセージを含むスレッドがダイレクト/グループメッセージに移動されました。\n"
   },
   {
     "id": "app.report.get_user_report.store_error",
@@ -8744,10 +8712,6 @@
   {
     "id": "api.getUsersForReporting.invalid_team_filter",
     "translation": "不正なチームIDが入力されました。"
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "スレッド移動設定のドメインが不正です"
   },
   {
     "id": "model.config.is_valid.outgoing_integrations_request_timeout.app_error",
@@ -9115,7 +9079,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.parent_id.app_error",
-    "translation": "不正なParent IDです。"
+    "translation": "不正な親IDです。"
   },
   {
     "id": "model.channel_bookmark.is_valid.original_id.app_error",
@@ -9363,7 +9327,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "アップロードされたプラグインのサイズが制限を超えています。この制限はシステムコンソールのファイルストレージ > 最大ファイルサイズで変更できます"
+    "translation": "アップロードされたプラグインが大きすぎます。プラグインのアップロードの上限は1 GB、または「最大ファイルサイズ」がそれより大きく設定されている場合はその値です。"
   },
   {
     "id": "api.shared_channel.invite_remote_to_channel_error",
@@ -13258,10 +13222,6 @@
     "translation": "AppsEnabled機能フラグは既にサポートされていないため、無効にする必要があります。"
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "MoveThreadsEnabled機能フラグは既にサポートされていないため、無効にする必要があります。"
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "マジックリンク認証が有効な場合、ゲストアカウントに多要素認証を強制することはできません。"
   },
@@ -13843,11 +13803,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSOユーザーのインポートデータに必須フィールド (ユーザー名または電子メールアドレス) がありません。"
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "このサーバーでは {{.Service}} 認証プロバイダーが設定されていません: {{.Detail}}"
+    "translation": "SSOユーザーのインポートデータに必須フィールド (username、email、auth_service、または auth_data) がありません。"
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13932,18 +13888,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "このプロパティには {{.Max}} 件を超えるオプションがあるため、オプションのリストは読み込まれておらず、置き換えることはできません。代わりに、オプションを個別に編集してください。"
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "この属性は下げることのみ可能で、上げることはできません。"
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "この属性は設定後に変更できません。"
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "この属性は上げることのみ可能で、下げることはできません。"
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14738,10 +14682,6 @@
     "translation": "このフィールドはマスクされたテンプレートの保有値の取得元であるため、値の書き込みレベルを '{{.ValueWrite}}' にすることはできません。そうしないと、テンプレートによってフィルタリングされるユーザーが自分の保有値を編集し、閲覧できる範囲を広げられてしまいます。"
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "「作成時のみ設定可能」の変更可否は、まだサポートされていません。"
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "OpenID Connectから同期される属性を、AD/LDAPやSAMLからも同期することはできません。"
   },
@@ -14783,7 +14723,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "この値はオブジェクトの作成時にのみ設定できます。"
+    "translation": "{{.FieldName}}は投稿の作成時にのみ設定できます。"
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -16015,7 +15955,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "`objectGUID` (AD) や変更不可能なID (Microsoft Entra ID) など、再割り当てされない識別子を使用し、識別子の再利用に関するIdPのポリシーを確認してください。"
+    "translation": "`objectGUID` (AD) や変更不可能なID (Microsoft Entra ID) など、再割り当てされない識別子を使用し、識別子の再利用に関するIdPのポリシーを確認してください。`IdAttribute` を変更すると、既存のSAMLユーザーはログインできなくなります: アカウントは古いIDで紐付けられたままで、ログインは電子メールにフォールバックしません。切り替える前に、`mmctl user edit authdata` で各ユーザーの認証データを、新しいIDか小文字の電子メールアドレスに更新してください。電子メールアドレスにした場合は、次回のログイン時に新しいIDに置き換えられます。"
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16287,7 +16227,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "権限ポリシーのチャンネルアクセスのアクションは、システムユーザー、システムゲスト、システム管理者のいずれかのロールにのみ適用できます。"
+    "translation": "権限ポリシーのチャンネルアクセスのアクションは、システムユーザー、システムゲスト、システム管理者、Botアカウントのいずれかのロールにのみ適用できます。"
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16395,7 +16335,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "カーソルでは、ページの続きの起点となるオプションを、その識別子と作成日時の両方で指定する必要があります。"
+    "translation": "ページカーソルでは、オプションのIDと作成日時の両方を指定する必要があります。"
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16501,7 +16441,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "オプションのページを要求するには、正のページサイズを指定する必要があります。"
+    "translation": "ページサイズは0より大きくする必要があります。"
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16605,7 +16545,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Mattermostのサービスは、Mattermostのディレクトリを所有する root 以外の専用ユーザーとして実行してください (例: systemdユニットで `User=mattermost` を指定)。ポート `80` または `443` にバインドするためだけに root が必要だった場合は、systemdユニットに `AmbientCapabilities=CAP_NET_BIND_SERVICE` を追加するか `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` を実行してください。または、Mattermostの前段にリバースプロキシを配置し、Mattermostを `8065` などの大きい番号のポートにバインドしてください。公式のDockerイメージはユーザーID 2000で実行されるため、コンテナ内で root として実行されている場合は、ユーザーが上書きされています。RootlessモードのDockerやユーザー名前空間を使用している場合、コンテナ内の root はホスト上では特権のないユーザーであるため、この検出事項をミュートできます。"
+    "translation": "Mattermostのサービスは、Mattermostのディレクトリを所有する root 以外の専用ユーザーとして実行してください (例: systemdユニットで `User=mattermost` を指定)。ポート `80` または `443` にバインドするためだけに root が必要だった場合は、systemdユニットに `AmbientCapabilities=CAP_NET_BIND_SERVICE` を追加するか `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` を実行してください。または、Mattermostの前段にリバースプロキシを配置し、Mattermostは `8065` などの大きい番号のポートで動作させたままにしてください。公式のDockerイメージはユーザーID 2000で実行されるため、コンテナ内で root として実行されている場合は、ユーザーが上書きされています。RootlessモードのDockerやユーザー名前空間を使用している場合、コンテナ内の root はホスト上では特権のないユーザーであるため、この検出事項をミュートできます。"
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16613,10 +16553,280 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "表示名は {{.MaxLength}} 文字以内にしてください。"
+    "translation": {
+      "other": "表示名は {{.MaxLength}} 文字以内にしてください。"
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "DefaultMessageEditor の設定は markdown または rich_text のいずれかである必要があります。"
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "指定されたスキームはチャンネルスキームではないため、チャンネルにスキームを設定できません。"
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "group_constrained を有効にする前に、少なくとも1つのグループをチャンネルにリンクしてください。"
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "サイトURLが設定されていません。システムコンソール > 環境 > ウェブサーバー で設定してください。"
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "このリクエストはセッションのスコープ外です。"
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "フラグ付き投稿レポートファイルのチェックサムを計算できませんでした。"
+  },
+  {
+    "id": "api.license.add_license.unique_users.app_error",
+    "translation": "このライセンスがサポートするのは{{.Users}}ユーザーまでですが、システムには{{.Count}}人の重複しないユーザーがいます。重複しないユーザーは電子メールアドレスごとに数えられます。総ユーザー数は サイトレポート -> 統計を表示 で確認できます。"
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "プラグインバンドルが大きすぎます。URLからインストールするプラグインの上限は1 GB、または「最大ファイルサイズ」がそれより大きく設定されている場合はその値です。"
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "影響を受ける投稿の値の一部を表示する権限がないため、この変更の影響を受ける投稿を一覧表示できません。"
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "値の制約から外れる値を一覧表示する機能は、このサーバーでは利用できません。"
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "リクエストでは、提案する変更を1つだけ指定する必要があります: フィールドの新しいルール、または新しい値のいずれかです。"
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy と editable は null でクリアできません。フィールドのロックを解除するには、代わりに change_policy に \"any\" を送信するか、mutability を \"mutable\" に設定してください。"
+  },
+  {
+    "id": "app.compliance.get.finding.app_error",
+    "translation": "コンプライアンスレポートの取得中にエラーが発生しました。"
+  },
+  {
+    "id": "app.compliance.save.saving.app_error",
+    "translation": "コンプライアンスレポートの保存中にエラーが発生しました。"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} が隔離されたメッセージの閲覧範囲レポートをダウンロードしました。\n\nファイル: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} が隔離されたメッセージのレポートを生成しました。\n\nファイル: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} が @{{.AssignedByUsername}} によってレビュー担当者に割り当てられました"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "隔離されたメッセージは @{{.Username}} によって削除されました"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "隔離されたメッセージは @{{.Username}} によって保持されました"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "コメント:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "エクスポートには{{.Provider}}ユーザーが含まれていますが、このサーバーでは{{.Provider}}でのログインが有効になっていません。"
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "エクスポートにはAD/LDAPユーザーが含まれていますが、このサーバーではAD/LDAPのID属性が設定されていないため、それらのユーザーをディレクトリのアカウントと照合できません。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "ユーザーの{{.Field}}が不正です: 値はJSON形式のテーマオブジェクトである必要があります。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "ユーザーのsync_theme_with_os設定が不正です: 値は \"true\" または \"false\" である必要があります。"
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "このルールを、既に保存されている値と照合できません。"
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "値の制約や、値をロックする変更可否をフィールドに追加できるのは、Enterprise Advancedライセンスがある場合のみです。"
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}}件の保存済みの値が既にこのルールに違反しています (例: {{.Examples}})。先にそれらの値を変更してください。"
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy が、同じリクエスト内の変更可否または値の制約と一致しません。変更可否と値の制約のみを送信してください。"
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "このフィールドのルールは change_policy では表現できません。代わりに変更可否と値の制約を設定してください。"
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}}件の値が削除済みのオプションを指定しています (例: {{.Examples}})。フィールドをロックする前に、それらの値を修正するかクリアしてください。"
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "他の値の照合基準となっている{{.FieldNames}}の値に、削除しようとしているオプションが含まれています。これらのオプションを削除する前に、それらの値を変更するか、それらの値と比較する親ルールを削除してください。"
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "{{.FieldNames}}の値は変更できず、削除しようとしているオプションが含まれています。これらのオプションを削除する前に、{{.FieldNames}}を変更可能にしてください。"
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "{{.FieldNames}}の値は上げるか下げることしかできず、削除しようとしているオプションが含まれています。これらのオプションを削除する前に、{{.FieldNames}}から「上げるのみ」または「下げるのみ」のルールを削除してください。"
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "これらのランクを変更すると、{{.Count}}件の保存済みの値が値の制約から外れます (例: {{.Examples}})。先にそれらの値を変更してください。"
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "この変更によって値の制約から外れる値を一覧表示できませんでした。"
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "この変更後、配下の{{.Count}}件の値が値の制約から外れます (例: {{.Examples}})。先にそれらの値を変更してください。"
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "この変更後、このチャンネル内の投稿が値の制約から外れます。先にそれらの値を変更してください。"
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "この属性の保存済みの値を数えられませんでした。"
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}}は変更できません。"
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}}はチャンネルの作成時にのみ設定できます。"
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "許可するテーマには、denim、sapphire、quartz、indigo、onyx のうち少なくとも1つを含める必要があります。全てのテーマを許可するには空欄にしてください。"
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "スコープ付きセッションは CreateScopedSession でのみ作成できます。"
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "スコープ付きセッションのチャンネルは存在している必要があり、ダイレクトメッセージやグループメッセージは指定できません。"
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "スコープ付きセッションの有効期限は、未来の日時で、かつ作成から24時間以内である必要があります。"
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "スコープ付きセッションを作成するにはスコープが必要です。"
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "スコープ付きセッションのチームは存在している必要があります。"
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "スコープ付きセッションは、有効なローカルユーザーに対してのみ作成できます。"
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "{{.Count}}件のスコープ付きセッションを破棄できませんでした。"
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "このMattermostインスタンス向けに発行されていない応答を認証プロバイダーから受信しました。システム管理者に問い合わせてください。"
+  },
+  {
+    "id": "health.rule.compliance_no_dir.remediation",
+    "translation": "システムコンソール > コンプライアンス > コンプライアンスモニタリング の「コンプライアンスレポートディレクトリ」(`ComplianceSettings.Directory`) を、永続的で書き込み可能なパスに設定してください。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "このサーバーはMySQLで稼働しています。Mattermost v11以降はPostgreSQLでのみ動作するため、データをPostgreSQLに移行するまで、このサーバーをv11以降にアップグレードすることはできません。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "アップグレードする前に、データベースをPostgreSQLに移行してください。移行には計画的なダウンタイムが必要なため、早めに予定を立ててください: このサーバーのバージョンはセキュリティ修正を受けられなくなっています。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "データベースが、Mattermostのサポート対象外となったMySQLで稼働しています"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAMはSAML経由でログインしますが、AD/LDAP同期はSAMLバインドデータをLDAP ID属性で上書きします。このLDAP ID属性は `msDS-aadObjectId` ではなく `{{.attribute}}` です。そのため、同期のたびにユーザーのSAML IDが、Intuneがユーザーのログインに使用するMicrosoft Entra IDのオブジェクトIDとは異なるLDAPの値に置き換えられ、モバイルでのIntuneログインで一致するアカウントが見つからなくなります。"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "AD/LDAP ID属性を、Entra IDのオブジェクトIDを格納するMicrosoft Entra ID Domain Servicesの属性である `msDS-aadObjectId` に設定してください。`objectGUID` は使用しないでください: 異なる値を保持しているため一致しません。または、「SAMLバインドデータをAD/LDAPの情報で上書きする」をオフにすると、同期でSAML IDが維持されます。"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID属性が、Intune MAMの使用するEntra IDのオブジェクトIDと一致しません"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` は `{{.attribute}}` ですが、これはMicrosoft Entra IDのオブジェクト識別子クレームではないようです。Intune MAMはユーザーのMicrosoftトークン内のオブジェクトIDでユーザーをログインさせるため、SAMLアカウントが別の値で紐付けられていると、モバイルでのIntuneログインで一致するアカウントが見つかりません。"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "`IdAttribute` を、Microsoft Entra IDのオブジェクトIDを含むSAMLクレーム `http://schemas.microsoft.com/identity/claims/objectidentifier` に設定してください。`objectGUID` は使用しないでください: 異なる値を保持しているため一致しません。設定済みのクレームが別の名前で既にオブジェクトIDを含んでいる場合は、この検出事項を無視してください。`IdAttribute` を変更すると、既存のSAMLユーザーはログインできなくなります: アカウントは古いIDで紐付けられたままで、ログインは電子メールにフォールバックしません。切り替える前に、`mmctl user edit authdata` で各ユーザーの認証データを、オブジェクトIDか小文字の電子メールアドレスに更新してください。電子メールアドレスにした場合は、次回のログイン時にオブジェクトIDに置き換えられます。"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAMLの IdAttribute が、Intune MAMの使用するEntra IDのオブジェクトIDと一致しない可能性があります"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAMはSAML経由でログインするように設定されていますが、`IdAttribute` が空のため、サーバーはIntune MAMをオフにしています。モバイルアプリには引き続きIntuneログインが表示されますが、全ての試行が拒否されます。"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "`IdAttribute` を、Microsoft Entra IDのオブジェクトIDを含むSAMLクレーム `http://schemas.microsoft.com/identity/claims/objectidentifier` に設定してください。`objectGUID` は使用しないでください: 異なる値を保持しているため一致しません。"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "SAMLの IdAttribute が空のため、Intune MAMがオフになっています"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "セッションスコープのチャンネルIDは有効である必要があり、最大{{.Max}}件までです。"
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "セッションスコープには、それを作成したプラグインを指定する必要があります。"
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "セッションスコープの代理ユーザーIDが不正です。"
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "セッションスコープの権限は、読み取り権限の空でないリストである必要があります。"
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "セッションスコープのチームIDは有効である必要があり、最大{{.Max}}件までです。"
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "投稿が指定されていないため、投稿を更新できません。"
   }
 ]

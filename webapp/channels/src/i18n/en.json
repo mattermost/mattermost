@@ -3075,6 +3075,18 @@
     "defaultMessage": "Apply classification markings with Mattermost Enterprise Advanced",
     "description": "Headline on the feature discovery (upsell) page for classification markings; mentions the required plan."
   },
+  "admin.classification_markings.clear_level.confirm": {
+    "defaultMessage": "Clear level",
+    "description": "Confirm button of the System Console > Classification Markings dialog that asks before the server classification level is cleared (set to \"None\")."
+  },
+  "admin.classification_markings.clear_level.message": {
+    "defaultMessage": "The Channels limit stops applying, so channels can be marked at any level until a server level is set again.",
+    "description": "Body of the System Console > Classification Markings dialog shown when the admin picks \"None\" for the server classification level while the Classification attribute's Channels row has a Limit; \"Channels limit\" is that Limit, which stops channels being marked above the server level."
+  },
+  "admin.classification_markings.clear_level.title": {
+    "defaultMessage": "Clear the server classification level?",
+    "description": "Title of the System Console > Classification Markings dialog that asks before the server classification level is cleared (set to \"None\")."
+  },
   "admin.classification_markings.color.open_picker": {
     "defaultMessage": "Open color picker",
     "description": "Accessibility label for the color swatch button in the classification levels table; opens a color picker for that level."
@@ -3110,6 +3122,22 @@
   "admin.classification_markings.conflict.title": {
     "defaultMessage": "Classification markings cannot be configured",
     "description": "System Console > Classification Markings. Title of the blocking notice shown when the page cannot be used because an existing attribute conflicts with the classification attribute; one of the admin.classification_markings.conflict.* bodies follows."
+  },
+  "admin.classification_markings.disable_confirm.confirm": {
+    "defaultMessage": "Turn off and delete values",
+    "description": "Destructive confirm button of the modal shown before turning Classification Markings off; it turns the feature off and deletes the classification values on posts and channels."
+  },
+  "admin.classification_markings.disable_confirm.message": {
+    "defaultMessage": "This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation modal shown before turning Classification Markings off. Saving deletes the Classification attribute and every classification value set on channels and posts."
+  },
+  "admin.classification_markings.disable_confirm.message_with_clearance": {
+    "defaultMessage": "This deletes the Classification attribute, every classification set on channels and posts, and every user's clearance. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation modal shown before turning Classification Markings off, when the linked Classification clearance user attribute exists. Saving deletes the Classification attribute, every classification value set on channels and posts, and every user's clearance value."
+  },
+  "admin.classification_markings.disable_confirm.title": {
+    "defaultMessage": "Turn off Classification Markings?",
+    "description": "Title of the confirmation modal shown in System Console > Classification Markings when saving with Classification Markings turned off; phrased as a question."
   },
   "admin.classification_markings.enable.description": {
     "defaultMessage": "Use this to enable classification markings as banners at the system and channel level. You can pre-select text and colors for your banner, as well as set a default option for consistency.",
@@ -3156,12 +3184,12 @@
     "description": "Validation error when saving classification levels and one of them has an empty name."
   },
   "admin.classification_markings.error.global_banner_level_missing": {
-    "defaultMessage": "The global classification banner is configured with a level that no longer exists. Select a level that exists in the current classification levels.",
-    "description": "Validation error when the global classification banner references a level that has been deleted; asks the admin to pick an existing level."
+    "defaultMessage": "The server classification level no longer exists. Select a level that exists in the current classification levels.",
+    "description": "Validation error when the server classification level (the server's own classification, which the global banner also shows) is a level that has been deleted; asks the admin to pick an existing level."
   },
   "admin.classification_markings.error.global_banner_no_level": {
-    "defaultMessage": "A global classification level must be selected when the global banner is enabled.",
-    "description": "Validation error when the admin enables the global classification banner without choosing a classification level for it."
+    "defaultMessage": "A server classification level must be selected when the global banner is enabled.",
+    "description": "Validation error when the admin enables the global classification banner without choosing the server classification level, which the banner shows."
   },
   "admin.classification_markings.error.level_in_use": {
     "defaultMessage": "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses.",
@@ -3171,9 +3199,13 @@
     "defaultMessage": "At least one classification level is required when classification markings are enabled.",
     "description": "Validation error when the admin enables classification markings but the levels list is empty."
   },
+  "admin.classification_markings.error.server_level_refused": {
+    "defaultMessage": "The server level couldn't be saved. Please check it and try again.",
+    "description": "Short save error on Classification Markings when the server refuses the server classification level and a notice beside the level lists the channels above it."
+  },
   "admin.classification_markings.global_banner.enable.description": {
-    "defaultMessage": "Displays a global banner for the system-wide classification.",
-    "description": "Help text under the 'Global Classification Banner' toggle; the banner shows the system-wide classification to all users."
+    "defaultMessage": "Displays the server classification level in a banner on every page.",
+    "description": "Help text under the 'Global Classification Banner' toggle; the banner shows the server classification level to all users."
   },
   "admin.classification_markings.global_banner.enable.false": {
     "defaultMessage": "False",
@@ -3188,16 +3220,28 @@
     "description": "Label of the 'true' radio option for the global classification banner toggle; means the banner is on."
   },
   "admin.classification_markings.global_banner.level.description": {
-    "defaultMessage": "Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.",
-    "description": "Help text under the dropdown where the admin picks which classification level the global banner displays."
+    "defaultMessage": "The classification of this server. When Channels has a limit set, channels can't be marked above this level. The global banner, when on, shows this level's name and color.",
+    "description": "Help text under the 'Server classification level' dropdown: the level is the server's own classification, caps channel classifications when the Channels limit is set, and is what the global banner shows."
+  },
+  "admin.classification_markings.global_banner.level.description_capped": {
+    "defaultMessage": "The classification of this server. Channels can't be marked above this level. The global banner, when on, shows this level's name and color.",
+    "description": "Help text under \"Server classification level\" in System Console > Classification Markings when the Classification attribute's Channels row has a Limit, so no channel can be marked above this level."
+  },
+  "admin.classification_markings.global_banner.level.description_uncapped": {
+    "defaultMessage": "The classification of this server. Channels can be marked above it: to stop that, set a Limit on Channels in the Classification attribute. The global banner, when on, shows this level's name and color.",
+    "description": "Help text under \"Server classification level\" in System Console > Classification Markings when the Classification attribute's Channels row has no Limit; \"Limit\" and \"Channels\" are the names of that setting and row on the Classification attribute's page in System Console > Attributes."
   },
   "admin.classification_markings.global_banner.level.missing_error": {
     "defaultMessage": "The previously selected level no longer exists. Select a level from the current classification levels.",
     "description": "Inline error under the global banner level dropdown when the previously selected level was deleted."
   },
+  "admin.classification_markings.global_banner.level.none": {
+    "defaultMessage": "None",
+    "description": "Option in the 'Server classification level' dropdown that clears the level; offered only while the global banner is off."
+  },
   "admin.classification_markings.global_banner.level.title": {
-    "defaultMessage": "Global classification level",
-    "description": "Label of the dropdown setting selecting which classification level appears on the global banner."
+    "defaultMessage": "Server classification level",
+    "description": "Label of the dropdown setting the server's own classification level, which the global banner shows and the Channels limit compares with."
   },
   "admin.classification_markings.global_banner.placement.title": {
     "defaultMessage": "Banner visibility",
@@ -3212,7 +3256,7 @@
     "description": "Dropdown option for the global classification banner placement setting in the System Console: show the banner at both top and bottom of the screen."
   },
   "admin.classification_markings.global_banner.section_description": {
-    "defaultMessage": "Configure the global classification banner",
+    "defaultMessage": "Set the server classification level and configure the global classification banner.",
     "description": "Subtitle under the 'Global Classification Indicators' section heading on the Classification Markings admin page."
   },
   "admin.classification_markings.global_banner.section_title": {
@@ -3262,6 +3306,14 @@
   "admin.classification_markings.notice.title": {
     "defaultMessage": "Classification markings are informational only",
     "description": "Title of the informational notice explaining that classification markings do not enforce access control."
+  },
+  "admin.classification_markings.posts_hint": {
+    "defaultMessage": "To let users classify individual posts, apply the Classification attribute to Posts in <link>Attribute Management</link>.",
+    "description": "Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown only when post attributes are available. <link>…</link> wraps the words that link to the Classification attribute page in System Console > Attribute Management. \"Classification\" is the attribute's name and \"Posts\" is the resource it can be applied to."
+  },
+  "admin.classification_markings.posts_hint_not_saved": {
+    "defaultMessage": "Once Classification Markings is saved on, you can apply the Classification attribute to Posts in Attribute Management to let users classify individual posts.",
+    "description": "Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown when post attributes are available but Classification Markings has not been saved on yet, so there is no Classification attribute to apply. \"Classification\" is the attribute's name and \"Posts\" is the resource it can be applied to."
   },
   "admin.classification_markings.preset_switch.confirm": {
     "defaultMessage": "Change preset",
@@ -5571,6 +5623,90 @@
     "defaultMessage": "Add resource",
     "description": "Button (verb phrase) in the 'Applies to' card on the Classification attribute page in the System Console, shown when the attribute is not yet applied to any resource; adds the Channels resource. 'Resource' means an object type such as channels."
   },
+  "admin.global_attributes.applies_to.channels.above_level_modal.column.value": {
+    "defaultMessage": "Value",
+    "description": "Column header in the System Console \"Channels above {level}\" list: the attribute value each channel holds."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.deleted_channel": {
+    "defaultMessage": "Deleted channel",
+    "description": "Shown in place of a channel's name in the System Console \"Channels above {level}\" list when that channel has been permanently deleted but its value still counts."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.deleted_level": {
+    "defaultMessage": "Deleted level",
+    "description": "Shown in the Value column of the System Console \"Channels above {level}\" list in place of a level name, when the channel holds a level that has since been deleted from the attribute."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.empty": {
+    "defaultMessage": "No channels are above {level} any more. Save again.",
+    "description": "Shown in place of the System Console \"Channels above {level}\" list when no channel is above {level} any longer, so saving again should succeed."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.hidden": {
+    "defaultMessage": "{count, plural, one {# more channel} other {# more channels}} on this page you can't see.",
+    "description": "Note under the System Console \"Channels above {level}\" list when the current page holds channels the admin isn't allowed to see; {count} is how many."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.intro": {
+    "defaultMessage": "These channels are marked higher than {level}. Each one has to be lowered to {level} or below before you can save. Open a channel below to change it, or ask its channel admins to change it in the channel's Info panel.",
+    "description": "Introduction of the System Console \"Channels above {level}\" list, shown after a save was refused because these channels hold a value higher than {level}, a level name such as \"Secret\". \"Info panel\" is the channel's right-hand info sidebar."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_limit": {
+    "defaultMessage": "These channels are marked higher than {level}, and the attribute's Channels row is set to \"{rule}\", so they can't be lowered. To lower them, set Limit on that Channels row to \"No limit\" and Changing the value to \"Can be changed at any time\", then save. Lower each channel, then set the limit and \"{rule}\" again.",
+    "description": "Introduction of the System Console \"Channels above {level}\" list after a Channels \"Limit\" was refused, when the Channels row's \"Changing the value\" setting ({rule}, e.g. \"Can only be raised\") stops lowering a channel. \"Limit\", \"No limit\", \"Changing the value\" and \"Can be changed at any time\" are names of settings and choices on that row."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_server_level": {
+    "defaultMessage": "These channels are marked higher than {level}, and the attribute's Channels row is set to \"{rule}\", so they can't be lowered. To lower them, put the server level back to its saved value, set Changing the value on that Channels row to \"Can be changed at any time\", then save. Lower each channel, then set the server level and \"{rule}\" again.",
+    "description": "Introduction of the System Console \"Channels above {level}\" list after a server level was refused, when the Channels row's \"Changing the value\" setting ({rule}, e.g. \"Can only be raised\") stops lowering a channel. \"Changing the value\" and \"Can be changed at any time\" are names of a setting and a choice on that row."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.others_only": {
+    "defaultMessage": "No channels are above {level} any more, but {count, plural, one {# user is} other {# users are}} still above it.",
+    "description": "Shown in place of the System Console \"Channels above {level}\" list when no channel or post is above {level} any longer but some users still hold a value above it, so saving again would still be refused; {count} is how many users."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.posts": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level} too.",
+    "description": "Line in the System Console \"Channels above {level}\" list counting posts that are also above {level}: posts in channels with no value of the attribute, which are compared with the server level instead."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.posts_only": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level}.",
+    "description": "Line in the System Console \"Channels above {level}\" list counting posts above {level} when no channel is: posts in channels with no value of the attribute, which are compared with the server level instead."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.subtitle": {
+    "defaultMessage": "{count, plural, one {# channel} other {# channels}}",
+    "description": "Count shown next to the title of the System Console \"Channels above {level}\" list; {count} is the number of channels above the level."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.title": {
+    "defaultMessage": "Channels above {level}",
+    "description": "Title of the System Console list of channels whose value is higher than {level}, a level name such as \"Secret\", opened from \"Review channels\" after a save was refused."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.limit_message": {
+    "defaultMessage": "This limit can't be saved until {count, plural, one {it is} other {they are}} lowered to {level} or below.",
+    "description": "Warning text on a channel attribute's Channels row in System Console after saving the \"Limit\" was refused because {count} channels (or posts) are higher than the server level {level}."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.limit_posts_message": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} marked above {level}. Lower {count, plural, one {it} other {them}} to {level} or below before saving this limit.",
+    "description": "Warning text on a channel attribute's Channels row in System Console after saving the \"Limit\" was refused because {count} posts, in channels with no value, are higher than {level}; no channel is."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.others": {
+    "defaultMessage": "{count, plural, one {# other value (a user) is} other {# other values (users) are}} above {level} too; {count, plural, one {it isn't} other {they aren't}} listed here.",
+    "description": "Added to the System Console warning about values above {level}: {count} more values, on users, are above {level} too and are not in the channel list."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.review": {
+    "defaultMessage": "Review channels",
+    "description": "Button on the System Console warning about channels above a level; opens the list of those channels."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.server_level_message": {
+    "defaultMessage": "The server level can't be set to {level} until {count, plural, one {that one is} other {those are}} lowered.",
+    "description": "Warning text in System Console after setting the server's level to {level} was refused because {count} channels (or posts) are higher than it."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.server_level_posts_message": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} marked above {level}. Lower {count, plural, one {it} other {them}} before setting the server level to {level}.",
+    "description": "Warning text in System Console after setting the server's level to {level} was refused because {count} posts, in channels with no value, are higher than it; no channel is."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.title": {
+    "defaultMessage": "{count, plural, one {# channel is} other {# channels are}} above {level}",
+    "description": "Title of the System Console warning after a save was refused because {count} channels hold a value higher than {level}, a level name such as \"Secret\"."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.title_posts": {
+    "defaultMessage": "{count, plural, one {# post is} other {# posts are}} above {level}",
+    "description": "Title of the System Console warning after a save was refused because {count} posts, in channels with no value, are higher than {level}, a level name such as \"Secret\"."
+  },
   "admin.global_attributes.applies_to.channels.change_policy.any": {
     "defaultMessage": "Can be changed at any time",
     "description": "Menu option and selected-value label for the 'Changing the value' setting in an attribute's Channels settings (System Console attribute pages). Means channel admins can change the channel's attribute value freely after it is set."
@@ -5835,6 +5971,14 @@
     "defaultMessage": "Resources this attribute applies to, and how it behaves on each.",
     "description": "Subtitle under the 'Applies to' card heading on the Classification attribute page in the System Console. 'Resources' means object types such as channels."
   },
+  "admin.global_attributes.applies_to.system_resource": {
+    "defaultMessage": "Applied to {resource}, set to {level} on {link}",
+    "description": "Read-only line in the 'Applies to' card on the Classification attribute page in System Console. {resource} is the resource name 'System', {level} is the name of the server-wide classification level (e.g. \"Secret\"), and {link} is a link to the Classification Markings page, where that level is set."
+  },
+  "admin.global_attributes.applies_to.system_resource_no_level": {
+    "defaultMessage": "Applied to {resource}, with no level set on {link}",
+    "description": "Read-only line in the 'Applies to' card on the Classification attribute page in System Console, when no server-wide classification level is set. {resource} is the resource name 'System', and {link} is a link to the Classification Markings page, where the level is set."
+  },
   "admin.global_attributes.applies_to.title": {
     "defaultMessage": "Applies to",
     "description": "Heading of the card on the Classification attribute page in the System Console that lists which resource types (such as channels) the attribute applies to."
@@ -5860,8 +6004,12 @@
     "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; the value can be set once, after which nobody can change it."
   },
   "admin.global_attributes.applies_to.value_rules.hint.channel_limit": {
-    "defaultMessage": "A channel can't be set above the server level. The server level is set on Classification Markings.",
-    "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, and \"Classification Markings\" is the name of another System Console page."
+    "defaultMessage": "A channel can't be set above the server level, {level}. The server level is set on Classification Markings.",
+    "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, {level} is that level's name, e.g. \"Secret\", and \"Classification Markings\" is the name of another System Console page."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.channel_limit_system": {
+    "defaultMessage": "A channel can't be set above the server level, {level}. The server level is set in the System row.",
+    "description": "Hint under the \"Limit\" menu on an attribute's Channels row in System Console > Attributes, for any attribute other than classification. {level} is the name of the attribute's server-wide value, e.g. \"Secret\"; the \"System row\" is the row on the same page where that value is set."
   },
   "admin.global_attributes.applies_to.value_rules.hint.lower_only": {
     "defaultMessage": "Once set, it can't be raised or cleared.",
@@ -5908,7 +6056,7 @@
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off. {level} is the name of the server-wide classification level, e.g. \"Secret\"."
   },
   "admin.global_attributes.applies_to.value_rules.limit_removed.message_no_level": {
-    "defaultMessage": "Without this limit, a channel can be marked higher than the server level, the highest level set for this server.",
+    "defaultMessage": "Without this limit, a channel can be marked higher than the server level.",
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off, when no server-wide classification level is set."
   },
   "admin.global_attributes.applies_to.value_rules.limit_removed.title": {
@@ -5939,9 +6087,17 @@
     "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the global classification level on {link}.",
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set. {link} is a link to the Classification Markings page in System Console."
   },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.message_system": {
+    "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the server level in the System row.",
+    "description": "Warning body on an attribute's Channels row in System Console > Attributes, for any attribute other than classification, when the limit is on but the attribute has no server-wide value. The \"System row\" is the row on the same page where that value is set."
+  },
   "admin.global_attributes.applies_to.value_rules.no_server_level.title": {
     "defaultMessage": "This server has no classification level",
     "description": "Warning title on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set."
+  },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.title_system": {
+    "defaultMessage": "This server has no level set",
+    "description": "Warning title on an attribute's Channels row in System Console > Attributes, for any attribute other than classification, when the limit is on but the attribute has no server-wide value."
   },
   "admin.global_attributes.applies_to.value_rules.set_outside": {
     "defaultMessage": "Set outside System Console",
@@ -6055,6 +6211,10 @@
     "defaultMessage": "Posts",
     "description": "Name of the 'post' resource type on the attribute detail page — used as a menu item in the add-resource picker and as the label of the corresponding row. Plural noun ('post' as in a chat message)."
   },
+  "admin.global_attributes.attribute_details.applies_to.resource_type.system": {
+    "defaultMessage": "System",
+    "description": "Name of the 'system' resource type on the attribute detail page: the server itself, which holds one server-wide value of the attribute. Used as a menu item in the add-resource picker and as the label of the corresponding row."
+  },
   "admin.global_attributes.attribute_details.applies_to.resource_type.user": {
     "defaultMessage": "Users",
     "description": "Name of the 'user' resource type on the attribute detail page — used as a menu item in the add-resource picker and as the label of the corresponding row. Plural noun."
@@ -6062,6 +6222,18 @@
   "admin.global_attributes.attribute_details.applies_to.subtitle": {
     "defaultMessage": "Resources this attribute applies to, and who can set the value on each.",
     "description": "Subtitle under the 'Applies to' card heading on the attribute detail page, describing what the card contains. 'Resources' means users, channels and posts."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.license_hint": {
+    "defaultMessage": "Needs an Enterprise Advanced license",
+    "description": "Reason shown under the disabled 'System' item in the add-resource menu on the attribute detail page in System Console, when the server's license is below Enterprise Advanced."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.value_deferred": {
+    "defaultMessage": "The value can be set once this attribute is saved.",
+    "description": "Note in the 'System' row of a new attribute in System Console, for an attribute whose values are options: the server-wide value can only be picked after the attribute and its options are saved."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.value_label": {
+    "defaultMessage": "Value",
+    "description": "Label of the control in the 'System' row on the attribute detail page in System Console, where the admin sets the attribute's single server-wide value."
   },
   "admin.global_attributes.attribute_details.applies_to.title": {
     "defaultMessage": "Applies to",
@@ -6619,6 +6791,10 @@
     "defaultMessage": "This name is a reserved word and cannot be used. Please choose a different name.",
     "description": "Red error banner on the New attribute page (System Console > System Attributes > Attribute Management) when the chosen unique name matches a word reserved by the system."
   },
+  "admin.global_attributes.attribute_details.save_error.system_value_refused": {
+    "defaultMessage": "The System value couldn't be saved. Please check it and try again.",
+    "description": "Error banner on the attribute detail page in System Console when the server rejects the server-wide value set in the 'System' row and gives no message of its own."
+  },
   "admin.global_attributes.attribute_details.save_error.type_change_with_dependents": {
     "defaultMessage": "This attribute's type can't be changed while it applies to a resource. Remove those resources first, then try again.",
     "description": "Error in the attribute details page in System Console > System Attributes > Attribute Management when the attribute's type cannot change because it still applies to resources."
@@ -6802,6 +6978,18 @@
   "admin.global_attributes.classification.remove_channels.title": {
     "defaultMessage": "Stop applying Classification to channels?",
     "description": "Title of the confirmation dialog shown when an admin removes Channels from the resources the Classification attribute applies to, in the System Console. 'Classification' is the attribute's name."
+  },
+  "admin.global_attributes.classification.remove_posts.body": {
+    "defaultMessage": "This deletes the classification value on every post that has one. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation dialog shown when an admin removes Posts from the resources the Classification attribute applies to, in the System Console. Warns that every post's classification value will be deleted permanently."
+  },
+  "admin.global_attributes.classification.remove_posts.confirm": {
+    "defaultMessage": "Remove and delete values",
+    "description": "Destructive confirm button in the dialog that stops applying Classification to posts, in the System Console. It removes the Posts resource and deletes the stored post values."
+  },
+  "admin.global_attributes.classification.remove_posts.title": {
+    "defaultMessage": "Stop applying Classification to posts?",
+    "description": "Title of the confirmation dialog shown when an admin removes Posts from the resources the Classification attribute applies to, in the System Console. 'Classification' is the attribute's name."
   },
   "admin.global_attributes.classification.save": {
     "defaultMessage": "Save",

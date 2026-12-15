@@ -278,7 +278,8 @@
     "target": "rol"
   },
   "permission": {
-    "target": "izin"
+    "target": "izin",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "şema",
@@ -541,5 +542,21 @@
   },
   "LaTeX": {
     "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "kapsamlı oturum",
+    "note": "The catalogs translate no scoped-session string yet; built from its parts. Session is oturum, as in activity_log.sessionsDescription and api.context.session_expired.app_error. Scoped is kapsamlı, as in app.import.bulk_import.imported_users_choice_required.error (kapsamlı bir dışa aktarma), app.pap.simulate.missing_channel_id (kanal kapsamlı bir ilke) and app.import.import_channel.scheme_wrong_scope.error. Plural 'kapsamlı oturumlar'; accusative 'kapsamlı oturumu'. Distinct from an ordinary oturum."
+  },
+  "session scope": {
+    "target": "oturum kapsamı",
+    "note": "The catalogs translate no session-scope string yet; built from its parts like 'şema kapsamı' in app.import.validate_scheme_import_data.null_scope.error and 'takım kapsamı' in app.team.access_policies.reconcile_scope.app_error; scope is kapsam, as in model.access_policy.is_valid.scope.app_error. Departs from model.authorize.is_valid.scope.app_error ('Aralık') and app.import.import_scheme.scope_change.error ('ölçek'), lone outliers against the catalog's kapsam. Genitive 'oturum kapsamının'."
+  },
+  "server classification level": {
+    "target": "sunucu gizlilik derecesi düzeyi",
+    "note": "Classification level is 'gizlilik derecesi düzeyi', as on the Classification Markings page where this setting lives: admin.classification_markings.levels.title, admin.classification_markings.error.duplicate_name and admin.classification_markings.levels.table.text.input. Server is sunucu. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say 'Genel gizlilik derecesi düzeyi'; follow their 'gizlilik derecesi düzeyi', not their 'Genel'. Departs from 'sınıflandırma düzeyi' in channel_modal.classification.level_label and channel_settings.classification.level_label: the catalog is split, and the System Console page that sets this level uses 'gizlilik derecesi' throughout. Accusative 'sunucu gizlilik derecesi düzeyini'."
+  },
+  "server level": {
+    "target": "sunucu düzeyi",
+    "note": "The catalogs translate no server-level string yet; built from its parts. Level is düzey, as in admin.classification_markings.levels.title (Gizlilik derecesi düzeyleri) and system_policy_indicator.summary.single (sistem düzeyinde); server is sunucu. A noun naming the server's own value: 'sunucu düzeyinin üstüne', 'sunucu düzeyi ayarlanmamış'."
   }
 }

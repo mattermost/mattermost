@@ -251,6 +251,7 @@ test.describe(
             await page.getByRole('button', {name: 'Remove and delete values'}).click();
 
             // * The field is gone, and the card offers to add it back
+            await expect(globalAttributes.appliesToChannels.row).toHaveCount(0);
             await expect(globalAttributes.appliesToChannels.addResourceButton).toBeVisible();
             expect(await findChannelField(adminClient, 'classification')).toBeUndefined();
 
