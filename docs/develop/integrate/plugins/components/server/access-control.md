@@ -114,7 +114,7 @@ When attribute-based access control is unavailable, Mattermost still checks whet
 
 To filter a list of resources for one user, such as the reports on a page, or to find out which of several actions they may take on one resource, such as the buttons to show on a report, call `EvaluateAccessControlEvaluations` instead of calling `EvaluateAccessControl` for each check. It needs Mattermost v12.3. The request and response follow the [OpenID AuthZEN Access Evaluations API](https://openid.net/specs/authorization-api-1_0.html#name-access-evaluations-api):
 
-- `Subject` is the user: `Type` is `model.AccessEvaluationSubjectTypeUser` and `ID` is the user's ID.
+- `Subject` is the user: `Type` is `model.AccessSubjectTypeUser` and `ID` is the user's ID.
 - `Evaluations` has one item per check, each with a `Resource` and an `Action`. Every resource has one of your plugin's resource types.
 - The request's top-level `Resource` and `Action` are defaults: an item without a `Resource` or an `Action` uses the request's.
 
@@ -131,11 +131,11 @@ To filter resources, give each item its own `Resource` and set the action once a
 func (p *Plugin) filterReports(userID string, reportIDs []string, action string) []string {
 	evaluations := make([]model.AccessEvaluationItem, 0, len(reportIDs))
 	for _, reportID := range reportIDs {
-		evaluations = append(evaluations, model.AccessEvaluationItem{Resource: &model.Resource{Type: reportResourceType, ID: reportID}})
+		evaluations = append(evaluations, model.AccessEvaluationItem{Resource: &model.AccessResource{Type: reportResourceType, ID: reportID}})
 	}
 	resp, appErr := p.API.EvaluateAccessControlEvaluations(&model.AccessEvaluationsRequest{
-		Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: userID},
-		Action:      &model.AccessEvaluationAction{Name: action},
+		Subject:     model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: userID},
+		Action:      &model.AccessAction{Name: action},
 		Evaluations: evaluations,
 	})
 	if appErr != nil || resp == nil || len(resp.Evaluations) != len(reportIDs) {
@@ -168,11 +168,11 @@ func (p *Plugin) allowedReportActions(userID, reportID string, actions []string)
 
 	evaluations := make([]model.AccessEvaluationItem, 0, len(actions))
 	for _, action := range actions {
-		evaluations = append(evaluations, model.AccessEvaluationItem{Action: &model.AccessEvaluationAction{Name: action}})
+		evaluations = append(evaluations, model.AccessEvaluationItem{Action: &model.AccessAction{Name: action}})
 	}
 	resp, appErr := p.API.EvaluateAccessControlEvaluations(&model.AccessEvaluationsRequest{
-		Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: userID},
-		Resource:    &model.Resource{Type: reportResourceType, ID: reportID},
+		Subject:     model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: userID},
+		Resource:    &model.AccessResource{Type: reportResourceType, ID: reportID},
 		Evaluations: evaluations,
 	})
 	if appErr != nil || resp == nil || len(resp.Evaluations) != len(actions) {

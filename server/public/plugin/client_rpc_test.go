@@ -105,14 +105,14 @@ func TestEvaluateAccessControlEvaluationsRPC(t *testing.T) {
 	}
 
 	req := &model.AccessEvaluationsRequest{
-		Subject:  model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: "user1"},
-		Resource: &model.Resource{Type: "com.example.p:agent", ID: "res1"},
-		Action:   &model.AccessEvaluationAction{Name: "read"},
+		Subject:  model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: "user1"},
+		Resource: &model.AccessResource{Type: "com.example.p:agent", ID: "res1"},
+		Action:   &model.AccessAction{Name: "read"},
 		Evaluations: []model.AccessEvaluationItem{
 			{},
-			{Action: &model.AccessEvaluationAction{Name: "write"}},
-			{Action: &model.AccessEvaluationAction{Name: "manage"}},
-			{Action: &model.AccessEvaluationAction{Name: "share"}},
+			{Action: &model.AccessAction{Name: "write"}},
+			{Action: &model.AccessAction{Name: "manage"}},
+			{Action: &model.AccessAction{Name: "share"}},
 		},
 	}
 

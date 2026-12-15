@@ -187,7 +187,7 @@ func (a *App) EvaluatePluginAccessEvaluations(rctx request.CTX, pluginID string,
 	if req == nil {
 		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "request is required", http.StatusBadRequest)
 	}
-	if req.Subject.Type != model.AccessEvaluationSubjectTypeUser {
+	if req.Subject.Type != model.AccessSubjectTypeUser {
 		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "subject_type="+req.Subject.Type, http.StatusBadRequest)
 	}
 	if !model.IsValidId(req.Subject.ID) {
@@ -225,7 +225,7 @@ func (a *App) EvaluatePluginAccessEvaluations(rctx request.CTX, pluginID string,
 		if !model.IsValidPolicyAction(action) {
 			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_action.app_error", nil, "action="+action, http.StatusBadRequest)
 		}
-		items[i] = pluginAccessEvaluation{resource: *resource, action: action}
+		items[i] = pluginAccessEvaluation{resource: model.Resource{ID: resource.ID, Type: resource.Type}, action: action}
 	}
 
 	decisions, err := a.evaluatePluginAccessEvaluations(rctx, where, pluginID, req.Subject.ID, items)
