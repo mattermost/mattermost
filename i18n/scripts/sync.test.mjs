@@ -107,7 +107,7 @@ describe('a release branch synced with master', () => {
     });
 
     test('rejects a sync commit that is not on master', () => {
-        const other = repo.git('commit-tree', '-p', master, '-m', 'elsewhere', `${master}^{tree}`);
+        const other = repo.git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit-tree', '-p', master, '-m', 'elsewhere', `${master}^{tree}`);
         const r = tamper('i18n/sync.json', (s) => ({...s, commit: other}));
         assert.equal(r.status, 1);
         assert.match(r.stderr, /is not on origin\/master/);

@@ -45,7 +45,8 @@
 //
 // A translations/* branch off a base with no i18n/baseline.json is a project's
 // first run. One that adds or changes a translation adds the baseline, every
-// entry at the base.
+// entry at the base. It does not sync: with no baseline, there is no plan to
+// check a sync against.
 //
 // A translations/* branch that moves i18n/sync.json is a run that took the
 // translations another branch ships, as plan_translations.mjs --sync-from
@@ -239,6 +240,9 @@ if (firstRun) {
  * onto a new base.
  */
 function checkFirstBaseline() {
+    if (syncMoved) {
+        errors.push(`translation run: ${SYNC}: a project's first run cannot sync, since it has no baseline to plan the sync against. Finish the first run without --sync-from, and sync in the next`);
+    }
     if (head.read(BASELINE) === null) {
         const translated = Object.values(changes).flatMap((byLocale) => Object.values(byLocale)).some((c) => c.added.length || c.changed.length);
         if (translated) {

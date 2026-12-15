@@ -45,7 +45,7 @@ import fs from 'fs';
 import path from 'path';
 import {parseArgs} from 'util';
 
-import {catalogPath, formatOf, isBlank, parseCatalog, PROJECT, readSource, readSync, SURFACES, SYNC} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, formatOf, isBlank, parseCatalog, PROJECT, readSource, readSync, SURFACES, SYNC} from './lib/catalogs.mjs';
 import {readGlossary, readStyle, termsIn} from './lib/glossary.mjs';
 import {computePlan, counts} from './lib/plan.mjs';
 import {commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -112,6 +112,10 @@ if (syncFrom) {
     }
     if (last && !isAncestor(root, last.commit, commit)) {
         console.error(`${SYNC}: last synced with ${last.commit}, which ${syncFrom} (${commit}) does not descend from; a sync never goes back`);
+        process.exit(2);
+    }
+    if (tree.read(BASELINE) === null) {
+        console.error(`--sync-from: ${BASELINE} is missing, so this is a project's first run, which cannot sync; plan it without --sync-from, and sync in the next run`);
         process.exit(2);
     }
     sync = {from: syncFrom.replace(/^[^/]+\//, ''), commit};
