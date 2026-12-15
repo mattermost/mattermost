@@ -20,23 +20,28 @@ const LOADING_COMPLETE_CLASS_FOR_ANIMATION = 'LoadingAnimation LoadingAnimation-
 export class InitialLoadingScreenClass {
     private isLoading: boolean | null = true;
 
-    private loadingScreenElement: HTMLElement | null;
-    private loadingAnimationElement: HTMLElement | null;
+    private loadingScreenElement: HTMLElement | null = null;
+    private loadingAnimationElement: HTMLElement | null = null;
 
-    private initialLoadingScreenCSS: HTMLLinkElement | null;
+    private initialLoadingScreenCSS: HTMLLinkElement | null = null;
     private startTime: number | null = null;
 
     constructor() {
+        this.handleAnimationEndEvent = this.handleAnimationEndEvent.bind(this);
+
+        // This module can be evaluated before the body, which holds the loading screen, is parsed.
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => this.init(), {once: true});
+        } else {
+            this.init();
+        }
+    }
+
+    private init() {
         this.loadingScreenElement = document.getElementById('initialPageLoadingScreen');
         this.loadingAnimationElement = document.getElementById('initialPageLoadingAnimation');
         this.initialLoadingScreenCSS = document.getElementById('initialLoadingScreenCSS') as HTMLLinkElement | null;
 
-        this.handleAnimationEndEvent = this.handleAnimationEndEvent.bind(this);
-
-        this.init();
-    }
-
-    private init() {
         if (isDesktopApp()) {
             // Let Mattermost desktop handle the loading screen
             this.destroy();
@@ -133,6 +138,15 @@ export class InitialLoadingScreenClass {
                 page_type: pageType,
             },
         });
+
+        this.hide();
+    }
+
+    // Hides the loading screen without reporting a load time, for when the app failed to load.
+    public hide() {
+        if (!this.loadingScreenElement || !this.loadingAnimationElement) {
+            return;
+        }
 
         // Calculate how long the loading screen has been visible
         const elapsedTime = this.startTime ? Date.now() - this.startTime : 0;
