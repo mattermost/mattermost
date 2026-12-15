@@ -5,7 +5,7 @@ license:
   sku_short_name: enterprise
   is_trial: true
   is_non_production: true
-  expires_at: 1798859045000
+  expires_at: 2027-01-02T03:04:05Z
   features:
     ldap: false
     id_loaded: true

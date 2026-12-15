@@ -111,11 +111,13 @@ func (a *App) JoinDefaultChannels(rctx request.CTX, teamID string, user *model.U
 
 		a.invalidateCacheForChannelMembers(channel.Id)
 
-		message := model.NewWebSocketEvent(model.WebsocketEventUserAdded, "", channel.Id, "", nil, "")
-		message.Add("user_id", user.Id)
-		message.Add("team_id", channel.TeamId)
-		a.setupBroadcastHookForChannelReadAccess(channel.Id, message)
-		a.Publish(message)
+		if !channel.HiddenFromChannelList {
+			message := model.NewWebSocketEvent(model.WebsocketEventUserAdded, "", channel.Id, "", nil, "")
+			message.Add("user_id", user.Id)
+			message.Add("team_id", channel.TeamId)
+			a.setupBroadcastHookForChannelReadAccess(channel.Id, message)
+			a.Publish(message)
+		}
 	}
 
 	if len(adminChannels) > 0 {
@@ -213,6 +215,10 @@ func (a *App) CreateChannelWithUserAndPropertyValues(rctx request.CTX, channel *
 	rchannel, err := a.CreateChannel(rctx, channel, true, propertyValues...)
 	if err != nil {
 		return nil, err
+	}
+
+	if channel.HiddenFromChannelList {
+		return rchannel, nil
 	}
 
 	a.addChannelToDefaultCategory(rctx, userID, channel)
@@ -867,6 +873,9 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 		}
 	}
 
+	// HiddenFromChannelList can only be set when the channel is created.
+	channel.HiddenFromChannelList = oldChannel.HiddenFromChannelList
+
 	_, err := a.Srv().Store().Channel().Update(rctx, channel)
 	if err != nil {
 		var appErr *model.AppError
@@ -1120,7 +1129,9 @@ func (a *App) RestoreChannel(rctx request.CTX, channel *model.Channel, userID st
 		if len(resolution.Missing) > 0 {
 			return nil, model.NewAppError("RestoreChannel", "api.channel.create_channel.missing_required_attributes.app_error", nil, "", http.StatusBadRequest)
 		}
-		if err := a.writeChannelAttributeValues(rctx, channel, userID, resolution.ValuesToWrite); err != nil {
+		// Restoring may only fill in a required value the channel lacks.
+		fillCtx := properties.WithWriteMarker(rctx, properties.WriteMarker{Kind: properties.WriteFillMissing, ObjectID: channel.Id})
+		if err := a.writeChannelAttributeValues(fillCtx, channel, userID, resolution.ValuesToWrite); err != nil {
 			return nil, model.AsAppError(err)
 		}
 		skipped = resolution.Skipped
@@ -2164,7 +2175,7 @@ func (a *App) AddUserToChannel(rctx request.CTX, user *model.User, channel *mode
 		return nil, err
 	}
 
-	if channel.IsSpace() {
+	if channel.IsSpace() || channel.HiddenFromChannelList {
 		return newMember, nil
 	}
 
@@ -3025,6 +3036,10 @@ func (a *App) JoinChannel(rctx request.CTX, channel *model.Channel, userID strin
 }
 
 func (a *App) postJoinChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.join_channel.post_and_forget"), user.Username)
 	postType := model.PostTypeJoinChannel
 
@@ -3131,6 +3146,10 @@ func (a *App) LeaveChannel(rctx request.CTX, channelID string, userID string) *m
 }
 
 func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	post := &model.Post{
 		ChannelId: channel.Id,
 		// Message here embeds `@username`, not just `username`, to ensure that mentions
@@ -3152,6 +3171,10 @@ func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channe
 }
 
 func (a *App) PostAddToChannelMessage(rctx request.CTX, user *model.User, addedUser *model.User, channel *model.Channel, postRootId string) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.add_member.added"), addedUser.Username, user.Username)
 	postType := model.PostTypeAddToChannel
 
@@ -3203,6 +3226,10 @@ func (a *App) postAddToTeamMessage(rctx request.CTX, user *model.User, addedUser
 }
 
 func (a *App) postRemoveFromChannelMessage(rctx request.CTX, removerUserId string, removedUser *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	messageUserId := removerUserId
 	if messageUserId == "" {
 		systemBot, err := a.GetSystemBot(rctx)
@@ -3394,7 +3421,6 @@ func (a *App) RemoveUserFromChannel(rctx request.CTX, userIDToRemove string, rem
 }
 
 func (a *App) GetNumberOfChannelsOnTeam(rctx request.CTX, teamID string) (int, *model.AppError) {
-	// Get total number of channels on current team
 	list, err := a.Srv().Store().Channel().GetTeamChannels(teamID)
 	if err != nil {
 		var nfErr *store.ErrNotFound
@@ -3405,7 +3431,13 @@ func (a *App) GetNumberOfChannelsOnTeam(rctx request.CTX, teamID string) (int, *
 			return 0, model.NewAppError("GetNumberOfChannelsOnTeam", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
-	return len(list), nil
+	count := 0
+	for _, ch := range list {
+		if !ch.HiddenFromChannelList {
+			count++
+		}
+	}
+	return count, nil
 }
 
 func (a *App) SetActiveChannel(rctx request.CTX, userID string, channelID string) *model.AppError {
@@ -4623,11 +4655,16 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 		return nil, appErr
 	}
 
+	// Conversion is the channel's creation as far as its attribute values go. A
+	// sysadmin or plugin may already have given the group message a value; the
+	// marker sets only values that aren't there yet.
+	createCtx := properties.WithWriteMarker(RequestContextWithMaster(rctx), properties.WriteMarker{Kind: properties.WriteCreate, ObjectID: originalChannel.Id})
+
 	// The write has to follow the type change, so a value the write would refuse
 	// is refused now, while nothing has been published yet. The checks read what
 	// the group message already holds, which conversion rewrites, from the
 	// primary like the write.
-	if err = a.validateChannelAttributeValues(RequestContextWithMaster(rctx), originalChannel, convertedByUserId, resolution.ValuesToWrite); err != nil {
+	if err = a.validateChannelAttributeValues(createCtx, originalChannel, convertedByUserId, resolution.ValuesToWrite); err != nil {
 		return nil, model.AsAppError(err)
 	}
 
@@ -4654,7 +4691,7 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 	// The value write is refused on a group message, so it follows the type change.
 	// On the primary: the direct-channel check in the write must not see a replica
 	// that hasn't caught up with the type change.
-	appErr = model.AsAppError(a.writeChannelAttributeValues(RequestContextWithMaster(rctx), updatedChannel, convertedByUserId, resolution.ValuesToWrite))
+	appErr = model.AsAppError(a.writeChannelAttributeValues(createCtx, updatedChannel, convertedByUserId, resolution.ValuesToWrite))
 	if appErr != nil {
 		a.revertConvertedGroupMessage(rctx, originalChannel, updatedChannel, &channelRoleRestore{userID: convertedByUserId, wasAdmin: converterWasAdmin}, appErr)
 		return nil, appErr
@@ -5097,6 +5134,10 @@ func (a *App) GetRecommendedPublicChannelsForUser(rctx request.CTX, userID, team
 }
 
 func (a *App) addChannelToDefaultCategory(rctx request.CTX, userID string, channel *model.Channel) {
+	if channel.HiddenFromChannelList {
+		return
+	}
+
 	// Add channel to default category if specified
 	if channel.DefaultCategoryName != "" && *a.Config().TeamSettings.EnableChannelCategorySorting {
 		// Get user's categories for this team

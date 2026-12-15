@@ -15,7 +15,7 @@ import {
     setupToastChannel,
     toastCount,
     useWideViewport,
-    waitForUnreadPosts,
+    waitForPostsInClient,
 } from './toast_helpers';
 
 /**
@@ -30,7 +30,8 @@ test('Unread messages toast disappears when scrolled to the bottom', {tag: '@toa
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.toBeVisible();
-    await seedPosts(otherClient, channel.id, 30, token);
+    const posts = await seedPosts(otherClient, channel.id, 30, token);
+    await waitForPostsInClient(page, posts);
 
     // # Open the channel
     await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -132,7 +133,7 @@ test('New message count resets when the toast is dismissed', {tag: '@toast'}, as
  * @objective Verify leaving and returning to a channel with unread posts shows the toast until it is dismissed.
  */
 test('Returning to a channel with unreads shows the unread toast', {tag: '@toast'}, async ({pw}) => {
-    const {user, team, userClient, channel, otherClient, token} = await setupToastChannel(pw);
+    const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
 
     // # Visit the channel, leave it, then let another user post a page of messages
     const {channelsPage, page} = await pw.testBrowser.login(user);
@@ -141,8 +142,8 @@ test('Returning to a channel with unreads shows the unread toast', {tag: '@toast
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
-    await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(6));
-    await waitForUnreadPosts(userClient, channel.id, user.id, 30);
+    const posts = await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(6));
+    await waitForPostsInClient(page, posts);
 
     // # Return to the channel, which opens above the latest post
     await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -261,7 +262,7 @@ test(
  */
 test('MM-T1788 Toast count', {tag: '@toast'}, async ({pw}) => {
     const initialCount = 30;
-    const {user, team, userClient, channel, otherClient, token} = await setupToastChannel(pw);
+    const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
 
     // # Read the channel, leave it, then receive the unread messages
     const {channelsPage, page} = await pw.testBrowser.login(user);
@@ -271,8 +272,8 @@ test('MM-T1788 Toast count', {tag: '@toast'}, async ({pw}) => {
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
     await page.setViewportSize({width: 1280, height: 640});
-    await seedPosts(otherClient, channel.id, initialCount, token, 'unread line '.repeat(6));
-    await waitForUnreadPosts(userClient, channel.id, user.id, initialCount);
+    const posts = await seedPosts(otherClient, channel.id, initialCount, token, 'unread line '.repeat(6));
+    await waitForPostsInClient(page, posts);
 
     // # Open the channel
     await channelsPage.sidebarLeft.goToItem(channel.name);

@@ -42,6 +42,28 @@ recipe they follow for a run.
   files: `TestSupportedLocalesAreInSync` fails if the catalogs, the Go
   `supportedLocales` list and the webapp `languages` map disagree.
 
+## Contributing translations
+
+If you speak one of these languages natively, we'd welcome your help, but
+generally not as edits to the catalogs: a pull request that rewrites existing
+translations will be closed.
+
+- **Review your language's glossary.** `glossary/<locale>.json` gives each
+  product term in [`glossary/en.json`](./glossary/en.json) its translation in
+  that language, and every run uses it, so one wrong term shows up wherever
+  that term appears. A pull request that corrects a term is welcome when it
+  explains why, for each term it changes: which strings read wrongly with the
+  current term, or where it is inconsistent with what the catalog already
+  says. A change that replaces one correct word with another you prefer will
+  be closed, since later runs would use the new word while the catalog keeps
+  the old one.
+- **Report a wrong translation.** Open an issue naming the language, where the
+  string appears in the product, and what is wrong with it. A maintainer
+  removes the translation, as described above, so the next run translates it
+  again. If the fault is a glossary term, say so: a run translates only
+  strings that are new or changed, so a term fixed in the glossary also needs
+  the translations that use it removed.
+
 ## How a run works
 
 A run brings one branch's catalogs, `master`'s or a release branch's, up to
@@ -104,9 +126,10 @@ normal month is one slice per language; a large backlog is a dozen or so.
 - **Every translation is checked before it lands.** Errors, such as a broken
   or missing variable, a plural missing a form, an empty value, damaged
   characters, or a sentence left in English, never land. Softer findings that
-  are usually mistakes but sometimes right, such as a product name left out or
-  the wrong form of address, land only with a written reason, which goes in
-  the pull request. [`AGENTS.md`](./AGENTS.md#the-rules) lists them all.
+  are usually mistakes but sometimes right, such as a product name left out,
+  the wrong form of address, or a path like "Settings > Display" that names a
+  step differently from the label the product shows, land only with a written
+  reason, which goes in the pull request. [`AGENTS.md`](./AGENTS.md#the-rules) lists them all.
 - **Only a `translations/*` branch changes a non-English catalog.** CI tells
   `scripts/check_changes.mjs` and `make i18n-verify-all` which kind of pull
   request it is, in `I18N_TRANSLATION_RUN`: `true` for a `translations/*`
@@ -123,7 +146,11 @@ normal month is one slice per language; a large backlog is a dozen or so.
   again from where it branched and fails it if it does anything else: changes
   the English, touches a key outside its plan, edits an existing glossary term,
   or changes any file but the catalogs, the empty descriptions, new glossary
-  terms and the baseline.
+  terms and the baseline. On a project with no `baseline.json` yet, a
+  `translations/*` pull request that translates is its first run, and fails
+  unless it adds the baseline with every entry at its base. A new term's translation must follow how the
+  catalogs already render it, or its note must name the strings it departs
+  from and say why: an error in a translation run, a warning anywhere else.
 - **Finalizing is all or nothing.** It refuses a plan the repository has moved
   away from, applies nothing if any answer has an error, runs both catalog
   checkers on the result, and restores every file if either fails.
@@ -140,21 +167,58 @@ judged without reading every translation. Its description is the run's report:
   run
 - any language left for the next run
 
-The translators' notes follow in comments, grouped by kind: defects in the
-English, in the descriptions and in the glossary, once per string with the
-languages that raised them; then wrong translations found elsewhere in the
-catalogs, and choices to check, per language. The first three are for pull
-requests of their own; a run fixes none of them.
+The follow-ups follow in comments, grouped by kind, once per string with the
+languages that raised them: defects in the English, in the descriptions and in
+the glossary, and wrong translations found elsewhere in the catalogs. Each is
+for a pull request of its own, for the reviewer to file; a run fixes none of
+them. The translators' accounts of their own choices stay in the run's work
+directory. The run reads them for what several languages noticed, such as a
+product name with no glossary term, and raises that as a follow-up instead.
 
 The changes to `en.json` in a run are only descriptions that were empty. A
 translation run never changes the English; a defect it finds is reported, for
 a pull request of its own.
 
-A run's pull request cannot take a merge from its target branch, since every
-baseline it moves names the commit it planned against. When it needs the
-target's changes, it is rebuilt from the target instead; the skill's
-"Refreshing a run" says how, and only what the target added is translated
-again.
+When a run's pull request needs its target branch's changes, the target is
+merged into it, and a second run on the merged branch translates only what the
+target added since. A merge alone fails CI, since every baseline the run moved
+names the commit it planned against. The skill's "Refreshing a run" says how.
+
+## Other projects
+
+The same pipeline translates the desktop app
+([mattermost/desktop](https://github.com/mattermost/desktop)), the mobile app
+([mattermost/mattermost-mobile](https://github.com/mattermost/mattermost-mobile)),
+and the Calls and Playbooks plugins. The scripts stay here, and run from this
+repository's root against the other one's checkout, named with
+`--project <path>`. What differs
+from project to project is in that project's `i18n/`:
+
+- **`config.json`** names its catalog directories, its surfaces, each with the
+  format of its messages: `icu`, like the webapp's, or `go`, like the server's.
+  It maps a locale to its file where the project names it otherwise, such as
+  `zh_Hans.json` for `zh-CN`. For a surface whose keys are hashes of the
+  English rather than names, it gives a command that prints each key's source
+  file, so a translator gets the strings of one file together. It also lists the
+  commands that check the project's catalogs, which finalizing runs, and the
+  branch a run targets.
+- **`baseline.json`**, as here.
+- **`glossary/`**, optionally: terms only that project uses, such as "system
+  tray" on desktop, read after the [core glossary](./glossary/), which applies
+  to every project. A project term never repeats a core one.
+
+Every project ships exactly the languages this one does, under the same names,
+and [`style.json`](./style.json) applies to all of them. Each project's `en.json`
+carries a description for every string, as this one's does, and its extraction
+keeps them. A project's CI runs `check_glossary.mjs` and `check_changes.mjs`
+through [`i18n-project-check.yml`](../.github/workflows/i18n-project-check.yml),
+and its own catalog checks itself.
+
+A project's first run translates every string no locale has yet, and offers
+for repair every existing translation that breaks a message, such as a dropped
+variable, as well as the plural and address defects every run offers. The
+monorepo's checkers keep its own catalogs free of broken messages, so here a
+repair is only ever one of the other two.
 
 ## Where things live
 
@@ -166,6 +230,7 @@ again.
 
 | | |
 |---|---|
+| [`config.json`](./config.json) | The catalogs' surfaces, their formats, and the checks finalizing runs |
 | [`glossary/`](./glossary/) | Product terms, their target in each language, and the names that stay in English |
 | [`style.json`](./style.json) | How each language addresses the user, and the pronouns that would mean the other form |
 | [`baseline.json`](./baseline.json) | For each surface and language, the commit whose English its catalog was last brought up to date with |

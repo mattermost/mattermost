@@ -222,7 +222,7 @@
   },
   "mute": {
     "target": "tắt thông báo",
-    "note": "vi.json is inconsistent ('Tắt tiếng kênh' vs 'Tắt thông báo'). For channels/notifications use 'tắt thông báo'; reserve 'tắt tiếng' for microphone mute in Calls. unmute = 'bật thông báo'."
+    "note": "vi.json is inconsistent ('Tắt tiếng kênh' vs 'Tắt thông báo'). For channels/notifications use 'tắt thông báo'; reserve 'tắt tiếng' for microphone mute in Calls. unmute = 'bật thông báo'. For a Site health finding the dashboard says 'Ẩn' ('hãy ẩn phát hiện này'); muted = 'đã ẩn'; unmute = 'Bỏ ẩn'. Not 'tắt thông báo': a finding has no notifications."
   },
   "follow": {
     "target": "theo dõi"
@@ -269,7 +269,8 @@
     "target": "vai trò"
   },
   "permission": {
-    "target": "quyền"
+    "target": "quyền",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "lược đồ",
@@ -514,5 +515,44 @@
   "message options": {
     "target": "tùy chọn tin nhắn",
     "note": "No precedent. Built from \"tùy chọn định dạng\" (formatting options) and message = \"tin nhắn\". Spell \"tùy\", the catalog's majority form, not \"tuỳ\". Not \"Hành động cho tin nhắn\", which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Gói hỗ trợ",
+    "note": "Not left in English."
+  },
+  "revoke": {
+    "target": "thu hồi",
+    "note": "Not 'Hủy' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "phiên có phạm vi giới hạn",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Vietnamese translation yet. Built from 'phiên' as in activity_log.sessionsDescription, user.settings.security.logoutActiveSessions and admin.access_control.simulate_access.details.session_attributes, and 'phạm vi' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error, app.role.send_updated_role_event.unknown_scope and app.import.validate_scheme_import_data.null_scope.error. Departs from model.authorize.is_valid.scope.app_error, which leaves 'Scope' in English. Keeps it distinct from an ordinary 'phiên'."
+  },
+  "session scope": {
+    "target": "phạm vi phiên",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Vietnamese translation yet. Built from 'phạm vi' as in model.access_policy.is_valid.scope.app_error, app.team.access_policies.reconcile_scope.app_error ('phạm vi nhóm') and app.import.validate_scheme_import_data.null_scope.error, with 'phiên' as in activity_log.sessionsDescription; matches 'phiên có phạm vi giới hạn'. Departs from the English 'Scope' in model.authorize.is_valid.scope.app_error for the same reason."
+  },
+  "server classification level": {
+    "target": "cấp độ phân loại máy chủ",
+    "note": "Follows 'cấp độ phân loại' in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with 'máy chủ' as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say 'cấp độ phân loại toàn hệ thống' / 'biểu ngữ phân loại toàn hệ thống': their translations predate the rename from 'Global classification level', so keep their 'cấp độ phân loại' but not 'toàn hệ thống'."
+  },
+  "server level": {
+    "target": "cấp độ máy chủ",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Vietnamese translation yet. Short form of 'cấp độ phân loại máy chủ', following 'cấp độ' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'máy chủ' in about.serverVersion."
   }
 }
