@@ -11,6 +11,7 @@ import {
     getPropertyFieldLabel,
     getPropertyFieldOptions,
     getPropertyFieldSyncSources,
+    isChannelFieldFillableByCreators,
     isPropertyFieldEditable,
     isPropertyFieldRequired,
     isPropertyFieldSourceManaged,
@@ -410,5 +411,74 @@ describe('canMoveToOption', () => {
         expect(canMoveToOption(field, 'low', 'odd')).toBe(false);
         expect(canMoveToOption(field, 'odd', 'high')).toBe(false);
         expect(canMoveToOption(field, 'low', 'high')).toBe(true);
+    });
+});
+
+describe('channel field fillability', () => {
+    const channelField = (overrides: Partial<PropertyField> = {}) => makeField({object_type: 'channel', ...overrides});
+
+    describe('legacy permission_values', () => {
+        it.each([
+            ['admin', true],
+            ['member', true],
+            ['creator', true],
+            ['everyone', true],
+            ['sysadmin', false],
+            ['none', false],
+            ['', false],
+        ] as const)('permission_values %s is fillable=%s', (level, expected) => {
+            expect(isChannelFieldFillableByCreators(channelField({permission_values: level}))).toBe(expected);
+        });
+
+        it('treats a missing permission_values as the admin default', () => {
+            expect(isChannelFieldFillableByCreators(channelField())).toBe(true);
+        });
+    });
+
+    it('is never fillable for a field that is not a channel field', () => {
+        expect(isChannelFieldFillableByCreators(makeField({object_type: 'user', permission_values: 'admin'}))).toBe(false);
+    });
+
+    it.each([
+        ['managed by admin', {managed: 'admin'}],
+        ['owned', {owners: [{type: 'plugin', id: 'p'}]}],
+        ['protected', {protected: true}],
+        ['synced', {ldap: 'attr'}],
+        ['source_only access', {access_mode: 'source_only'}],
+        ['shared_only access (masked)', {access_mode: 'shared_only'}],
+    ])('a %s field is not fillable', (_label, attrs) => {
+        const field = channelField({permission_values: 'admin', attrs});
+        expect(isChannelFieldFillableByCreators(field)).toBe(false);
+    });
+
+    describe('permissions', () => {
+        const withRestrictions = (value: {read?: 'member' | 'everyone' | 'creator' | 'admin' | 'none'; write?: 'admin' | 'member' | 'everyone' | 'creator' | 'sysadmin' | 'none'}, optionRead: 'member' | 'everyone' | 'creator' | 'none' = 'everyone', masking?: Record<string, unknown>) => channelField({
+            permission_values: 'sysadmin',
+            permissions: {restrictions: {value, option: {read: optionRead}, field: {}}, grants: [], masking},
+        });
+
+        it.each([
+            ['admin', true],
+            ['member', true],
+            ['everyone', true],
+            ['creator', true],
+            ['sysadmin', false],
+            ['none', false],
+        ] as const)('value.write %s is fillable=%s and wins over the legacy keys', (write, expected) => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write}))).toBe(expected);
+        });
+
+        it('needs members to read the values and options', () => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'member', write: 'admin'}, 'member'))).toBe(true);
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'creator', write: 'admin'}))).toBe(false);
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}, 'creator'))).toBe(false);
+            expect(isChannelFieldFillableByCreators(withRestrictions({write: 'admin'}))).toBe(false);
+        });
+
+        it('is not fillable when masked', () => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}))).toBe(true);
+            const masked = withRestrictions({read: 'everyone', write: 'admin'}, 'everyone', {mask_by_field_id: 'x'});
+            expect(isChannelFieldFillableByCreators(masked)).toBe(false);
+        });
     });
 });

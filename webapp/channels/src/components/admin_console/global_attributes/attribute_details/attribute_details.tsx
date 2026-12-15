@@ -5,8 +5,8 @@ import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode} from 'react';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch} from 'react-redux';
-import {useParams} from 'react-router-dom';
+import {useDispatch, useSelector} from 'react-redux';
+import {useLocation, useParams} from 'react-router-dom';
 import type {Dispatch} from 'redux';
 
 import type {ClientError} from '@mattermost/client';
@@ -18,6 +18,7 @@ import type {FieldVisibility, PropertyField, PropertyFieldOption, PropertyPermis
 import {supportsHierarchy, supportsOptions} from '@mattermost/types/properties';
 import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
 
+import {getLicense, isChannelAttributesRequiredEnabled, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {formatPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
@@ -35,11 +36,12 @@ import Input from 'components/widgets/inputs/input/input';
 
 import {getHistory} from 'utils/browser_history';
 import Constants from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import {allOwnersAreUninstalledPlugins, CPA_FIELD_NAME_MAX_RUNES, filterCELIdentifier, slugifyForCEL, validateCPAFieldName} from 'utils/properties';
 import type {CPAFieldNameValidationError} from 'utils/properties';
 
 import AttributeAppliesTo from './attribute_applies_to';
-import {ALL_RESOURCE_TYPES, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';
+import {ALL_RESOURCE_TYPES, APPLIES_TO_ORDER, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';
 import type {ResourceObjectType, UserManagedValue} from './attribute_applies_to_constants';
 import AttributeExternalSource from './attribute_external_source';
 import AttributeOptionsRankValues from './attribute_options_rank_values';
@@ -51,12 +53,17 @@ import AttributeSelect from './attribute_select';
 import type {ExternalSource, ExternalSourceLinks} from './external_source';
 import {ALL_EXTERNAL_SOURCES, NO_EXTERNAL_SOURCE_LINKS, externalSourceLinksFromField, externalSourceMessages, hasExternalSourceLink, resolveExternalSource} from './external_source';
 import {GraphValues, hasBlankTrimmedOptionName, hasCaseInsensitiveDuplicateNames} from './graph';
+import type {OptionUsageCheck} from './use_option_removal_guard';
 
 import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldAttrs, buildChannelFieldPatch, isOrderedChangePolicy, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
+import {LIMIT_REFUSED_ERROR_ID, SERVER_VALUE_REFUSED_ERROR_ID, loadChannelsAboveLevel, loweringLock, serverValueRequest} from '../applies_to/channels/channels_above_level';
+import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
+import {DEFAULT_VALUE_RULES, buildValueRulesPayload, parseValueRules, withoutRankRules} from '../applies_to/value_rules';
+import type {LimitChoice, ValueRules, ValueRulesPayload} from '../applies_to/value_rules';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, canSyncAttributeType, getAttributeTypeDescriptor, toServerFieldType} from '../attribute_type';
-import {GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
+import {ATTRIBUTE_DETAILS_FROM_QUERY, GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
 import {getSourceKind, getTypeIcon, getTypeLabel, isClassificationMarkingsField} from '../global_attributes_table';
 import {findNameConflict, messages as nameConflictMessages, type NameConflict} from '../name_conflict';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
@@ -69,18 +76,42 @@ import {
     deleteLinkedAttributeField,
     fetchAttributeField,
     fetchLinkedFieldsForTemplate,
+    fetchSystemValue,
     isAttributeFieldType,
     linkedFieldsByResourceType,
     listPropertyFields,
     patchLinkedAttributeField,
+    saveSystemValue,
     syncUserAttributeFieldDelete,
     syncUserAttributeFieldUpsert,
     updateAttributeField,
 } from '../utils';
+import {prefetchAttributeFieldValueCounts} from '../value_count_cache';
+import type {AttributeFieldValueCountTarget} from '../value_count_cache';
 
 import './attribute_details.scss';
 
 const LIST_ROUTE = GLOBAL_ATTRIBUTES_LIST_ROUTE;
+
+// Resource fields whose stored values a Remove Applies-to / Delete confirm
+// may wipe. Templates are excluded: the count API rejects them, and a
+// template delete does not itself delete values while links remain.
+function valueCountPrefetchTargetsForEdit(
+    objectType: string,
+    fieldId: string,
+    linkedByType: Partial<Record<ResourceObjectType, PropertyField>>,
+): AttributeFieldValueCountTarget[] {
+    if (objectType === GLOBAL_ATTRIBUTES_OBJECT_TYPE) {
+        return ALL_RESOURCE_TYPES.flatMap((type) => {
+            const linked = linkedByType[type];
+            return linked ? [{objectType: type, fieldId: linked.id}] : [];
+        });
+    }
+    if (objectType === 'user' || objectType === 'channel' || objectType === 'post') {
+        return [{objectType, fieldId}];
+    }
+    return [];
+}
 
 // Whether any option in `options` has a name equal to another option's name.
 // Used defensively by canSave -- both options editors already block this
@@ -135,6 +166,45 @@ function fieldDisplayName(field: PropertyField): string {
     return (typeof field.attrs?.display_name === 'string' ? field.attrs.display_name : '') || '';
 }
 
+// Prefill label for Duplicate → create. Formats via i18n (`Copy of {name}`),
+// then shortens {name} until the whole string fits the display-name max so
+// locales with a longer/shorter wrapper still land under the input cap.
+function buildDuplicateDisplayName(sourceLabel: string, formatCopyOf: (name: string) => string): string {
+    const max = Constants.MAX_CUSTOM_ATTRIBUTE_NAME_LENGTH;
+    const label = sourceLabel.trim();
+    const full = formatCopyOf(label);
+    if (full.length <= max) {
+        return full;
+    }
+
+    let lo = 0;
+    let hi = label.length;
+    let best = formatCopyOf('').slice(0, max);
+    while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        const candidate = formatCopyOf(label.slice(0, mid));
+        if (candidate.length <= max) {
+            best = candidate;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return best;
+}
+
+// Create-from-duplicate keeps option names/ranks/parents but drops server ids
+// so Save mints new ones (and so a graph write never reuses foreign option ids).
+function optionsForCreateDraft(options: PropertyFieldOption[]): PropertyFieldOption[] {
+    return options.map(({name, rank, parents, color}) => ({
+        id: '',
+        name,
+        ...(rank === undefined ? {} : {rank}),
+        ...(parents === undefined ? {} : {parents}),
+        ...(color === undefined ? {} : {color}),
+    }));
+}
+
 type ErrorKind =
     | 'name_conflict' |
     'invalid_charset' |
@@ -144,6 +214,10 @@ type ErrorKind =
     'generic' |
     'type_change_with_dependents' |
     'required_channels_missing_values' |
+    'value_rules_refused' |
+    'system_value_refused' |
+    'required_unfillable' |
+    'option_in_use' |
     'applies_to_failed' |
     'applies_to_remove_failed' |
     'applies_to_remove_partial_save' |
@@ -186,7 +260,22 @@ function errorKindFromError(error: unknown): ErrorKind {
         return 'type_change_with_dependents';
     case 'api.property_field.required.channels_missing_values.app_error':
         return 'required_channels_missing_values';
+    case 'app.property_field.required_unfillable.app_error':
+        return 'required_unfillable';
+    case 'api.property_field.options.delete.in_use.app_error':
+        return 'option_in_use';
+    case 'app.property_field.delete.parent_rule_dependents.app_error':
+        return 'value_rules_refused';
     default:
+        // option_* refuses a rank change or option delete that stored values or a rule depend on.
+        if (['app.property_field.bounds_', 'app.property_field.mutability_', 'app.property_field.option_'].some((prefix) => serverErrorId?.startsWith(prefix))) {
+            return 'value_rules_refused';
+        }
+
+        // Only the System row's value is written from this page.
+        if (serverErrorId?.startsWith('app.property_value.')) {
+            return 'system_value_refused';
+        }
         return 'generic';
     }
 }
@@ -211,19 +300,44 @@ function appliesToErrorKindFromError(error: unknown): 'applies_to_name_conflict'
     }
 }
 
-// The server refuses Required while channels still lack a value, with a
-// message that says what to do; it is shown as is wherever the channel
-// field is created or patched.
-function requiredGateFailure(error: unknown): (SaveOutcome & {success: false}) | null {
-    if (errorKindFromError(error) !== 'required_channels_missing_values') {
+// The server refuses Required while channels still lack a value or while
+// channel creators cannot set one, a Limit or lock that stored values already
+// break (with a count and examples), removing a field another field's limit
+// compares with, and a System value its field or rules don't allow, each with
+// a message that says what to do; it is shown as is wherever a linked field or
+// the value is written, unless a breaches notice explains it. A retry would
+// only be refused again.
+function explainedFailure(error: unknown): (SaveOutcome & {success: false}) | null {
+    const errorKind = errorKindFromError(error);
+    if (errorKind !== 'required_channels_missing_values' && errorKind !== 'required_unfillable' && errorKind !== 'value_rules_refused' && errorKind !== 'system_value_refused') {
         return null;
     }
     return {
         success: false,
-        errorKind: 'required_channels_missing_values',
+        errorKind,
         serverErrorMessage: (error as ClientError | undefined)?.message ?? null,
         failedResourceTypes: null,
     };
+}
+
+// A refusal the breaches notice explains shows the canned copy instead of the
+// server's message, whose count and channel IDs the notice already gives.
+function withoutExplainedMessage(failure: (SaveOutcome & {success: false}) | null, breaches: ChannelsAboveLevel | null) {
+    return failure && breaches ? {...failure, serverErrorMessage: null} : failure;
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+    return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
+// Drops the option IDs not in keptIds from a select, multiselect or rank value;
+// a value with none left is unset.
+function withoutOptions(value: unknown, keptIds: Set<string>): unknown {
+    if (Array.isArray(value)) {
+        const kept = value.filter((id) => keptIds.has(id));
+        return kept.length > 0 ? kept : null;
+    }
+    return typeof value === 'string' && !keptIds.has(value) ? null : value;
 }
 
 // Formats a resource-type list for interpolation into an error banner, e.g.
@@ -256,7 +370,11 @@ async function rollbackLinkedFields(
     creationError: unknown,
 ): Promise<SaveOutcome & {success: false}> {
     const survivingTypes: ResourceObjectType[] = [];
-    for (const created of createdLinkedFields) {
+
+    // Newest first: the server refuses deleting a field while a field created
+    // after it compares with it (a Channels limit with System, a Posts limit
+    // with Channels).
+    for (const created of [...createdLinkedFields].reverse()) {
         try {
             // eslint-disable-next-line no-await-in-loop
             await deleteLinkedAttributeField(created.type, created.field.id);
@@ -298,7 +416,7 @@ async function rollbackLinkedFields(
     // CPA name-conflict / cap banners only make sense for a Users-linked
     // field (that namespace is shared with Custom Profile Attributes).
     // Channels/Posts use the generic applies-to-failed copy.
-    const gateFailure = requiredGateFailure(creationError);
+    const gateFailure = explainedFailure(creationError);
     if (gateFailure) {
         return gateFailure;
     }
@@ -356,7 +474,18 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const {field_id: fieldId} = useParams<{field_id?: string}>();
+    const {search} = useLocation();
     const isEditMode = Boolean(fieldId);
+
+    // Create-only: listing Duplicate lands here with ?from=<templateId> so the
+    // form is seeded as an unsaved draft. Edit URLs ignore this query.
+    const fromFieldId = useMemo(() => {
+        if (fieldId) {
+            return undefined;
+        }
+        const value = new URLSearchParams(search).get(ATTRIBUTE_DETAILS_FROM_QUERY);
+        return value || undefined;
+    }, [fieldId, search]);
 
     const isGraphEnabled = useGetFeatureFlagValue('PropertyFieldGraph') === 'true';
     const ALL_TYPES = useMemo(
@@ -369,7 +498,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         [isGraphEnabled],
     );
 
-    const [loading, setLoading] = useState(isEditMode);
+    // Edit and create-from-duplicate both fetch before painting the form.
+    const [loading, setLoading] = useState(isEditMode || Boolean(fromFieldId));
     const [isDirty, setIsDirty] = useState(false);
 
     // Set once from the loaded field's attrs and never re-derived afterward -- a
@@ -442,6 +572,22 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const [externalLinks, setExternalLinks] = useState<ExternalSourceLinks>(NO_EXTERNAL_SOURCE_LINKS);
 
     const allowedResourceTypes = useAllowedResourceTypes();
+    const requiredEnforcementEnabled = useSelector(isChannelAttributesRequiredEnabled);
+
+    // Whether linked fields are saved with bounds and mutability rather than
+    // change_policy. The server accepts them only while both flags are on.
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const rulesLicensed = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+
+    // System fields are looked up only while value rules are on; otherwise the
+    // page behaves as if they did not exist. Only a template offers System.
+    const lookupTypes = useMemo<ResourceObjectType[]>(() => (rulesEnabled ? ['system', ...allowedResourceTypes] : allowedResourceTypes), [rulesEnabled, allowedResourceTypes]);
+    const appliesToTypes = isNonTemplate ? allowedResourceTypes : lookupTypes;
+
+    // The server's own value, edited on the System row and written on Save.
+    // Kept while System is not in appliesTo, like the Channels settings.
+    const [systemValue, setSystemValue] = useState<unknown>(null);
+    const originalSystemValueRef = useRef<unknown>(null);
 
     // Pending Applies-to selection -- insertion order, not fixed Users/Channels/
     // Posts order (that fixed order only governs the picker's own offer list).
@@ -452,10 +598,19 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // reset the configuration.
     const [channelResource, setChannelResource] = useState<ChannelResourceConfig>({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
 
+    // What the Posts row edits, likewise kept while Posts is not in appliesTo.
+    const [postRules, setPostRules] = useState<ValueRules>(DEFAULT_VALUE_RULES);
+
     // Loaded linked fields, keyed by resource type. Add/Remove only mutate
     // appliesTo; Save diffs against this snapshot. Updated in place after each
     // successful DELETE/POST so a retry does not repeat a completed step.
     const persistedLinkedFieldsRef = useRef<Partial<Record<ResourceObjectType, PropertyField>>>({});
+
+    const postLimitAtChannelRemoveRef = useRef<LimitChoice>('none');
+    const channelLimitAtSystemRemoveRef = useRef<LimitChoice>('none');
+
+    // Required as stored on the channel field, restored when a save is refused.
+    const savedChannelRequiredRef = useRef(false);
     const originalNameRef = useRef('');
 
     // Template display_name as loaded (or last successfully saved). Used to decide
@@ -506,6 +661,22 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // ("Invalid property field attributes.") is less specific than ours.
     const [serverErrorMessage, setServerErrorMessage] = useState<string | null>(null);
 
+    // What a refused Channels limit, or a refused System value, would leave
+    // above the level, read back after the refusal. Cleared by the next Save.
+    const [limitBreaches, setLimitBreaches] = useState<ChannelsAboveLevel | null>(null);
+    const [systemBreaches, setSystemBreaches] = useState<ChannelsAboveLevel | null>(null);
+
+    // The System value the refused limit was checked against: the limit
+    // notice counts channels above that value, so it hides once it changes.
+    const limitBreachesSystemValueRef = useRef<unknown>(null);
+
+    // The Channels limit the refused System value was checked against: with
+    // the stored limit unpicked, Save drops it before writing the value, so
+    // the notice hides until that limit is picked again. Removing the Channels
+    // row doesn't hide it: when the draft deletes the option the stored value
+    // holds, Save writes the value before it deletes the channel field.
+    const systemBreachesLimitRef = useRef<LimitChoice | null>(null);
+
     // Guards the post-await side effects in handleSave below against firing
     // after the component has unmounted (e.g. the admin confirmed "leave
     // without saving" via the BlockableLink prompt while a request was still
@@ -515,6 +686,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     useEffect(() => () => {
         isMountedRef.current = false;
     }, []);
+
+    // Background-warm value counts for Remove Applies-to / Delete. See
+    // value_count_cache.ts. Empty until edit load finishes; never set for
+    // create or ?from= drafts (nothing persisted to count yet).
+    const [valueCountPrefetchTargets, setValueCountPrefetchTargets] = useState<AttributeFieldValueCountTarget[]>([]);
+    useEffect(() => prefetchAttributeFieldValueCounts(valueCountPrefetchTargets), [valueCountPrefetchTargets]);
 
     // The Source column's plugin-name resolution degrades to a raw plugin ID for
     // server-only plugins (no webapp bundle registered) until pluginStatuses has
@@ -535,6 +712,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
     useEffect(() => {
         if (!fieldId) {
+            setValueCountPrefetchTargets([]);
             return undefined;
         }
 
@@ -573,12 +751,18 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // child to parse config from).
                 let linkedByType: Partial<Record<ResourceObjectType, PropertyField>> = {};
                 if (field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE) {
-                    const linkedFields = await fetchLinkedFieldsForTemplate(fieldId, allowedResourceTypes);
+                    const linkedFields = await fetchLinkedFieldsForTemplate(fieldId, lookupTypes);
                     if (cancelled) {
                         return;
                     }
                     linkedByType = linkedFieldsByResourceType(linkedFields);
                 }
+                const loadedSystemValue = linkedByType.system ? await fetchSystemValue(linkedByType.system.id) : null;
+                if (cancelled) {
+                    return;
+                }
+                originalSystemValueRef.current = loadedSystemValue;
+                setSystemValue(loadedSystemValue);
                 persistedLinkedFieldsRef.current = linkedByType;
                 originalNameRef.current = field.name;
                 originalFieldTypeRef.current = field.type;
@@ -595,10 +779,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 originalExternalLinksRef.current = loadedLinks;
                 setExternalLinks(loadedLinks);
 
+                // Prefetch counts for linked resource fields (or this field when
+                // it is itself a user/channel/post row) — never the template.
+                setValueCountPrefetchTargets(valueCountPrefetchTargetsForEdit(field.object_type, field.id, linkedByType));
+
                 // A non-template field has no linked children: Applies-to is its
                 // own object type, so there is no other resource to add or remove.
                 setAppliesTo(
-                    field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE ? ALL_RESOURCE_TYPES.filter((type) => Boolean(linkedByType[type])) : ALL_RESOURCE_TYPES.filter((type) => type === field.object_type),
+                    field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE ? APPLIES_TO_ORDER.filter((type) => Boolean(linkedByType[type])) : APPLIES_TO_ORDER.filter((type) => type === field.object_type),
                 );
 
                 // Seed from a Users field if one exists, not from create-vs-edit:
@@ -620,7 +808,13 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // so without this seed a rename would overwrite them with defaults.
                 const channelConfigSource = field.object_type === 'channel' ? field : linkedByType.channel;
                 if (channelConfigSource) {
-                    setChannelResource(parseChannelFieldConfig(channelConfigSource));
+                    const loadedChannelResource = parseChannelFieldConfig(channelConfigSource);
+                    savedChannelRequiredRef.current = loadedChannelResource.required;
+                    setChannelResource(loadedChannelResource);
+                }
+                const postRulesSource = field.object_type === 'post' ? field : linkedByType.post;
+                if (postRulesSource) {
+                    setPostRules(parseValueRules(postRulesSource));
                 }
                 setLoading(false);
             } catch {
@@ -635,7 +829,117 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         return () => {
             cancelled = true;
         };
-    }, [fieldId, allowedResourceTypes]);
+    }, [fieldId, allowedResourceTypes, lookupTypes]);
+
+    // Duplicate → create (`?from=`): seed an unsaved draft from a template.
+    // Does not write anything; Save still creates. Sync links and plugin
+    // ownership stay on the source. Linked-field snapshot stays empty so Save
+    // uses the create+link path for every Applies-to resource.
+    useEffect(() => {
+        if (fieldId || !fromFieldId) {
+            return undefined;
+        }
+
+        let cancelled = false;
+
+        const loadFrom = async () => {
+            try {
+                const field = await fetchAttributeField(fromFieldId, allowedResourceTypes);
+                if (cancelled) {
+                    return;
+                }
+                if (
+                    !field ||
+                    field.object_type !== GLOBAL_ATTRIBUTES_OBJECT_TYPE ||
+                    isClassificationMarkingsField(field, field.group_id) ||
+                    !isAttributeFieldType(field.type) ||
+                    getSourceKind(field) === 'plugin' ||
+                    (field.type === 'graph' && !isGraphEnabled)
+                ) {
+                    getHistory().push(LIST_ROUTE);
+                    return;
+                }
+
+                const loadedOptions = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+                if (cancelled) {
+                    return;
+                }
+
+                const linkedFields = await fetchLinkedFieldsForTemplate(fromFieldId, lookupTypes);
+                if (cancelled) {
+                    return;
+                }
+                const linkedByType = linkedFieldsByResourceType(linkedFields);
+
+                // Create path: never treat source children as already persisted.
+                persistedLinkedFieldsRef.current = {};
+                originalNameRef.current = '';
+                originalDisplayNameRef.current = '';
+                originalExternalLinksRef.current = NO_EXTERNAL_SOURCE_LINKS;
+                setSourcePluginId(undefined);
+                setExternalLinks(NO_EXTERNAL_SOURCE_LINKS);
+                setObjectType(GLOBAL_ATTRIBUTES_OBJECT_TYPE);
+
+                // Ownership stays on the source; a draft must not look plugin- or
+                // owner-managed before anything is saved.
+                setOwners(NO_OWNERS);
+
+                const sourceLabel = fieldDisplayName(field) || field.name;
+                setDisplayName(buildDuplicateDisplayName(
+                    sourceLabel,
+                    (name) => formatMessage(messages.copyOfDisplayName, {name}),
+                ));
+                setManualName('');
+                setIsNameManuallyEdited(false);
+                setFieldType(getAttributeTypeDescriptor(field).id);
+                setOptions(optionsForCreateDraft(loadedOptions));
+
+                // Set Applies-to while still loading so the hydrate skip below
+                // can keep Display name autoFocus (same pattern as edit load).
+                // The copy starts with no System value, and without the license
+                // System can't be added at all.
+                setAppliesTo(APPLIES_TO_ORDER.filter((type) => Boolean(linkedByType[type]) && (type !== 'system' || rulesLicensed)));
+                originalSystemValueRef.current = null;
+                setSystemValue(null);
+
+                const userField = linkedByType.user;
+                const rawVisibility = userField?.attrs?.visibility;
+                const loadedVisibility: FieldVisibility = rawVisibility === 'always' || rawVisibility === 'when_set' || rawVisibility === 'hidden' ? rawVisibility : 'when_set';
+                const loadedManaged: UserManagedValue = userField?.attrs?.managed === 'admin' ? 'admin' : '';
+                setUserVisibility(loadedVisibility);
+                setUserManaged(loadedManaged);
+                originalUserVisibilityRef.current = 'when_set';
+                originalUserManagedRef.current = '';
+
+                const channelConfigSource = linkedByType.channel;
+                if (channelConfigSource) {
+                    setChannelResource(parseChannelFieldConfig(channelConfigSource));
+                } else {
+                    setChannelResource({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
+                }
+
+                // Without Enterprise Advanced the server refuses creating a field
+                // with any rule or lock, and the disabled rows can't clear one.
+                // Channels needs that license to be offered at all, so only Posts
+                // can bring rules here.
+                setPostRules(linkedByType.post && rulesLicensed ? parseValueRules(linkedByType.post) : DEFAULT_VALUE_RULES);
+
+                setIsDirty(true);
+                dispatch(setNavigationBlocked(true));
+                setLoading(false);
+            } catch {
+                if (!cancelled) {
+                    getHistory().push(LIST_ROUTE);
+                }
+            }
+        };
+
+        loadFrom();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [fieldId, fromFieldId, allowedResourceTypes, lookupTypes, isGraphEnabled, rulesLicensed, dispatch, formatMessage]);
 
     const autoSlugDisplay = useMemo(() => computeAutoSlugDisplay(displayName), [displayName]);
     const currentName = (isEditingName || isNameManuallyEdited) ? manualName : (autoSlugDisplay ?? '');
@@ -767,11 +1071,47 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             return;
         }
         setAppliesTo((prev) => [...prev, type]);
+
+        // Removing Channels cleared the post limit, but adding it back before
+        // saving keeps the stored channel field, so save would otherwise drop
+        // the limit without asking. This restores the draft's limit from before
+        // the remove, not the stored one, so an edit made before it survives.
+        // A type change still strips it.
+        if (type === 'channel' && persistedLinkedFieldsRef.current.channel && fieldType === 'rank') {
+            setPostRules((prev) => ({...prev, limit: postLimitAtChannelRemoveRef.current}));
+        }
+
+        // Removing System resets the channel limit, but the system field is only
+        // deleted on Save; re-added, it keeps the channel limit the draft held
+        // before the remove, or Save drops it unseen.
+        if (type === 'system' && persistedLinkedFieldsRef.current.system && fieldType === 'rank') {
+            setChannelResource((prev) => ({...prev, rules: {...prev.rules, limit: channelLimitAtSystemRemoveRef.current}}));
+        }
         markDirty();
-    }, [appliesTo, markDirty]);
+    }, [appliesTo, markDirty, fieldType]);
 
     const handleRemove = useCallback((type: ResourceObjectType) => {
         setAppliesTo((prev) => prev.filter((existing) => existing !== type));
+
+        // Every post limit compares with the channel field, so it goes with
+        // Channels; likewise a channel limit with System.
+        if (type === 'channel') {
+            postLimitAtChannelRemoveRef.current = postRules.limit;
+            if (postRules.limit !== 'none') {
+                setPostRules({...postRules, limit: 'none'});
+            }
+        }
+        if (type === 'system') {
+            channelLimitAtSystemRemoveRef.current = channelResource.rules.limit;
+            if (channelResource.rules.limit !== 'none') {
+                setChannelResource({...channelResource, rules: {...channelResource.rules, limit: 'none'}});
+            }
+        }
+        markDirty();
+    }, [markDirty, postRules, channelResource]);
+
+    const handleSystemValueChange = useCallback((next: unknown) => {
+        setSystemValue(next);
         markDirty();
     }, [markDirty]);
 
@@ -811,11 +1151,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // element instead. Looked up by data-testid (not id) since the row
     // doesn't otherwise need a stable element id.
     //
-    // Create starts hydrated. Edit skips the first populated commit so
-    // loading all three resource types does not look like "just added the
-    // last type" and steal autoFocus from Display name.
+    // Plain create starts hydrated. Edit and create-from-duplicate (`?from=`)
+    // skip the first populated commit so loading Applies-to does not look like
+    // "just added the last type" and steal autoFocus from Display name.
     const prevAppliesToLengthRef = useRef(appliesTo.length);
-    const appliesToHydratedRef = useRef(!isEditMode);
+    const appliesToHydratedRef = useRef(!(isEditMode || Boolean(fromFieldId)));
     useEffect(() => {
         if (loading) {
             prevAppliesToLengthRef.current = appliesTo.length;
@@ -829,12 +1169,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         const prevLength = prevAppliesToLengthRef.current;
         if (appliesTo.length < prevLength) {
             document.getElementById(ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID)?.focus();
-        } else if (appliesTo.length > prevLength && appliesTo.length === ALL_RESOURCE_TYPES.length) {
+        } else if (appliesTo.length > prevLength && appliesTo.length === appliesToTypes.length) {
             const lastAddedType = appliesTo[appliesTo.length - 1];
             document.querySelector<HTMLElement>(`[data-testid="attributeAppliesToRow-${lastAddedType}-toggle"]`)?.focus();
         }
         prevAppliesToLengthRef.current = appliesTo.length;
-    }, [appliesTo, loading]);
+    }, [appliesTo, appliesToTypes, loading]);
 
     // Switching into Rank from any other type (re)assigns rank = index + 1 to
     // every current option, overwriting any stale rank values -- mirrors CPA's
@@ -866,7 +1206,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         // Raise-only and lower-only compare ranks, so they cannot survive a move off
         // Rank: left in place they would save a policy the server can never evaluate.
         if (newType !== 'rank') {
-            setChannelResource((prev) => (isOrderedChangePolicy(prev.changePolicy) ? {...prev, changePolicy: 'any'} : prev));
+            setChannelResource((prev) => ({
+                ...prev,
+                changePolicy: isOrderedChangePolicy(prev.changePolicy) ? 'any' : prev.changePolicy,
+                rules: withoutRankRules(prev.rules),
+            }));
+            setPostRules(withoutRankRules);
         }
         setFieldType(newType);
     }, [fieldType, markDirty]);
@@ -888,9 +1233,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         markDirty();
         setExternalLinks((prev) => ({...prev, [source]: value}));
         if (value && !canSyncAttributeType(fieldType)) {
-            setFieldType('text');
+            // A full type change, so rules only Rank can hold are cleared too.
+            handleTypeChange('text');
         }
-    }, [externalLinks, fieldType, markDirty]);
+    }, [externalLinks, fieldType, handleTypeChange, markDirty]);
 
     const handleDisplayNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setDisplayName(e.target.value);
@@ -980,6 +1326,25 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const typeChanged = isEditMode && serverFieldType !== originalFieldTypeRef.current;
     const typeSupportsOptions = supportsOptions({type: serverFieldType});
 
+    // The System row's editor. A drafted option has no ID until the template is
+    // saved, so only options the server holds are offered, and on a new
+    // attribute only a text value can be set before its first save. Graph pages
+    // its options from the server, by the system field once there is one.
+    const persistedSystemField = persistedLinkedFieldsRef.current.system;
+    const systemValueDeferred = !isEditMode && serverFieldType !== 'text';
+    const systemEditorField = {
+        id: persistedSystemField?.id ?? fieldId ?? '',
+        type: serverFieldType,
+        object_type: persistedSystemField ? 'system' : GLOBAL_ATTRIBUTES_OBJECT_TYPE,
+        attrs: {options: options.filter((option) => option.id)},
+    };
+
+    // What the Channels limit compares with, and whether one was saved: the
+    // warning about removing it means nothing for a limit that never existed.
+    const serverLevelName = serverFieldType === 'rank' && appliesTo.includes('system') ? options.find((option) => option.id === systemValue)?.name : undefined;
+    const storedChannelField = persistedLinkedFieldsRef.current.channel;
+    const storedChannelLimit = storedChannelField ? parseValueRules(storedChannelField).limit : 'none';
+
     // A synced select or multiselect gets its options from the identity source:
     // the sync adds every value it is sent and removes those no user holds any
     // more, and the server refuses anyone else adding, renaming or removing one.
@@ -1053,6 +1418,26 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // mounted-check earlier, e.g. right after the template create, would skip
     // the linked-field loop and its rollback entirely if the admin navigated
     // away mid-save, leaving an orphaned template with no cleanup attempted.
+    // The server refused to drop an option channels use, so the editor goes
+    // back to the options it actually has instead of the list it was holding.
+    const reloadOptions = useCallback(async () => {
+        if (!fieldId) {
+            return;
+        }
+        try {
+            const field = await fetchAttributeField(fieldId, allowedResourceTypes);
+            if (!field || !isMountedRef.current) {
+                return;
+            }
+            const reloaded = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+            if (isMountedRef.current) {
+                setOptions(reloaded);
+            }
+        } catch {
+            // The save error is already shown; the list stays as the admin left it.
+        }
+    }, [fieldId, allowedResourceTypes]);
+
     const finalizeSave = useCallback((outcome: SaveOutcome) => {
         if (!isMountedRef.current) {
             return;
@@ -1062,11 +1447,19 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             getHistory().push(LIST_ROUTE);
             return;
         }
+        if (outcome.errorKind === 'required_unfillable') {
+            // Nothing was saved, so Required goes back to its stored value.
+            const savedRequired = savedChannelRequiredRef.current;
+            setChannelResource((prev) => (prev.required === savedRequired ? prev : {...prev, required: savedRequired}));
+        }
         setErrorKind(outcome.errorKind);
         setServerErrorMessage(outcome.serverErrorMessage);
         setFailedResourceTypes(outcome.failedResourceTypes);
         setSaving(false);
-    }, [dispatch]);
+        if (outcome.errorKind === 'option_in_use') {
+            reloadOptions();
+        }
+    }, [dispatch, reloadOptions]);
 
     const handleSave = useCallback(async () => {
         if (!canSave) {
@@ -1076,10 +1469,20 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         setErrorKind(null);
         setServerErrorMessage(null);
         setFailedResourceTypes(null);
+        setLimitBreaches(null);
+        setSystemBreaches(null);
+        const draftOptionNames = Object.fromEntries(options.map((option) => [option.id, option.name]));
+
+        // Until the template PATCH lands, an option deleted only in the draft is
+        // still on the server, and channels holding it are listed by its stored name.
+        const storedSystemField = persistedLinkedFieldsRef.current.system;
+        let optionNames = {
+            ...Object.fromEntries((storedSystemField ? optionsFromField(storedSystemField) : []).map((option) => [option.id, option.name])),
+            ...draftOptionNames,
+        };
 
         // Bundled into the Users linked field's create request below (never a
-        // bare create followed by an immediate patch) -- undefined for Posts,
-        // which has no config yet.
+        // bare create followed by an immediate patch).
         const userConfigAttrs = {visibility: userVisibility, managed: userManaged};
 
         // The field's actual write-permission tier, kept in sync with managed --
@@ -1091,18 +1494,36 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         // Dispatches each resource type's own config onto its create request --
         // Users' Profile display/Who can set the value, or Channels' own
         // required/change-policy attrs and pinned permission_values. Posts has
-        // no config panel yet, so it gets no attrs (server defaults) but does
-        // pin its permission_values.
+        // no attrs of its own (server defaults) but does pin its
+        // permission_values; its settings are its bounds and mutability, sent
+        // top-level by newResourceRulesFor.
         const newResourceAttrsFor = (type: ResourceObjectType): Record<string, unknown> | undefined => {
             switch (type) {
             case 'user':
                 return userConfigAttrs;
             case 'channel':
-                return buildChannelFieldAttrs(channelResource);
+                return buildChannelFieldAttrs(channelResource, rulesEnabled);
             default:
                 return undefined;
             }
         };
+        const newResourceRulesFor = (type: ResourceObjectType): ValueRulesPayload | undefined => {
+            if (!rulesEnabled) {
+                return undefined;
+            }
+            switch (type) {
+            case 'channel':
+                return buildValueRulesPayload(channelResource.rules);
+            case 'post':
+                return buildValueRulesPayload(postRules);
+            default:
+                return undefined;
+            }
+        };
+
+        // System, then Channels, then Posts: a limit is refused at save until the
+        // field it compares with exists.
+        const inResourceOrder = (types: ResourceObjectType[]) => APPLIES_TO_ORDER.filter((type) => types.includes(type));
         const newResourcePermissionValuesFor = (type: ResourceObjectType): PropertyPermissionLevel | undefined => {
             switch (type) {
             case 'user':
@@ -1139,7 +1560,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     patch.resourceAttrs = userConfigAttrs;
                     patch.permissionValues = userConfigPermissionValues;
                 } else if (objectType === 'channel') {
-                    patch.resourceAttrs = buildChannelFieldPatch(channelResource).attrs;
+                    patch.resourceAttrs = buildChannelFieldPatch(channelResource, rulesEnabled).attrs as Record<string, unknown>;
+                    patch.resourceRules = newResourceRulesFor('channel');
+                } else if (objectType === 'post') {
+                    patch.resourceRules = newResourceRulesFor('post');
                 }
                 try {
                     const updatedField = await updateAttributeField(objectType, fieldId, patch);
@@ -1159,25 +1583,190 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
             const persisted = persistedLinkedFieldsRef.current;
             const toDelete = (Object.keys(persisted) as ResourceObjectType[]).filter((type) => !appliesTo.includes(type) && !(userRemoveLocked && type === 'user'));
-            const toCreate = appliesTo.filter((type) => !persisted[type]);
+            const toCreate = inResourceOrder(appliesTo.filter((type) => !persisted[type]));
 
             // Removing a resource deletes every value stored under its linked
             // field -- unbounded and irreversible -- so confirm before doing
             // anything else. Declining aborts the whole save; nothing has been
             // deleted or patched yet at this point.
-            if (toDelete.length > 0 && !(await confirmRemoveAppliesTo(toDelete))) {
+            const toDeleteTargets = toDelete.flatMap((type) => {
+                const existing = persisted[type];
+                return existing ? [{resourceType: type, fieldId: existing.id}] : [];
+            });
+            if (toDeleteTargets.length > 0 && !(await confirmRemoveAppliesTo(toDeleteTargets))) {
                 setSaving(false);
                 return;
             }
 
+            const previousDisplayName = originalDisplayNameRef.current;
+            const nextDisplayName = displayName.trim();
+            const displayNameChanged = nextDisplayName !== previousDisplayName;
+            const displayNamePatchAttrs = {display_name: nextDisplayName || undefined};
+            const shouldCascadeLinkedDisplayName = (linked: PropertyField) => (
+                displayNameChanged && fieldDisplayName(linked) === previousDisplayName
+            );
+
+            // Posts' own settings are its bounds and mutability, written on every
+            // save while they can be set; otherwise only display_name, cascaded
+            // when it still matches the template's previous label.
+            const patchPersistedPostField = async (): Promise<boolean> => {
+                const persistedPostField = persistedLinkedFieldsRef.current.post;
+                if (!persistedPostField || !appliesTo.includes('post') || toCreate.includes('post')) {
+                    return true;
+                }
+                const postRulesPatch = newResourceRulesFor('post');
+                const cascadePostDisplayName = shouldCascadeLinkedDisplayName(persistedPostField);
+                if (!postRulesPatch && !cascadePostDisplayName) {
+                    return true;
+                }
+                try {
+                    persistedLinkedFieldsRef.current.post = await patchLinkedAttributeField(
+                        'post',
+                        persistedPostField.id,
+                        cascadePostDisplayName ? displayNamePatchAttrs : undefined,
+                        undefined,
+                        postRulesPatch,
+                    );
+                } catch (error) {
+                    finalizeSave(explainedFailure(error) ?? {
+                        success: false,
+                        errorKind: 'applies_to_partial_save',
+                        serverErrorMessage: null,
+                        failedResourceTypes: ['post'],
+                    });
+                    return false;
+                }
+                return true;
+            };
+
+            // An existing Channels row's own settings (required, change policy,
+            // display locations) are not part of the template patch, so a
+            // resource that was already applied still needs its own PATCH to
+            // pick up an edit to those settings. Fold display_name into the same
+            // PATCH when the linked label still matches the template's previous one.
+            const patchPersistedChannelField = async (): Promise<boolean> => {
+                const persistedChannelField = persistedLinkedFieldsRef.current.channel;
+                if (!persistedChannelField || !appliesTo.includes('channel') || toCreate.includes('channel')) {
+                    return true;
+                }
+                const rules = newResourceRulesFor('channel');
+                try {
+                    persistedLinkedFieldsRef.current.channel = await patchLinkedAttributeField(
+                        'channel',
+                        persistedChannelField.id,
+                        {
+                            ...buildChannelFieldPatch(channelResource, rulesEnabled).attrs,
+                            ...(shouldCascadeLinkedDisplayName(persistedChannelField) ? displayNamePatchAttrs : {}),
+                        },
+                        undefined,
+                        rules,
+                    );
+                } catch (error) {
+                    let breaches: ChannelsAboveLevel | null = null;
+                    if (rules && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
+                        breaches = await loadChannelsAboveLevel({
+                            request: {field: {id: persistedChannelField.id, ...rules}},
+                            level: serverLevelName ?? '',
+                            optionNames,
+                            lockedBy: loweringLock(persistedChannelField),
+                        });
+                        if (isMountedRef.current) {
+                            limitBreachesSystemValueRef.current = systemValue;
+                            setLimitBreaches(breaches);
+                        }
+                    }
+                    finalizeSave(withoutExplainedMessage(explainedFailure(error), breaches) ?? {
+                        success: false,
+                        errorKind: 'applies_to_partial_save',
+                        serverErrorMessage: null,
+                        failedResourceTypes: ['channel'],
+                    });
+                    return false;
+                }
+                return true;
+            };
+
+            const channelLimitStored = Boolean(persisted.channel && parseValueRules(persisted.channel).limit !== 'none');
+            const keptOptionIds = new Set((patch.options ?? []).map((option) => option.id));
+
+            // Without a Channels limit reading it, the server lets an option the
+            // System value holds be deleted and keeps the dead ID as the value,
+            // which a Channels limit added later is refused against. With a
+            // stored limit the server refuses the delete instead, and clearing
+            // the value here would silently lift the cap.
+            const systemValueToWrite = !typeChanged && typeSupportsOptions && patch.options !== undefined && !channelLimitStored ? withoutOptions(systemValue, keptOptionIds) : systemValue;
+
+            // Writes the System value only if it changed. The server checks it
+            // against any Channels limit, so the callers below place it before
+            // or after the channel PATCH. errorKind differs by position: before
+            // the template PATCH nothing has been saved yet.
+            const writeSystemValue = async (errorKind: 'applies_to_failed' | 'applies_to_partial_save'): Promise<boolean> => {
+                const systemField = persistedLinkedFieldsRef.current.system;
+                if (!systemField || !appliesTo.includes('system') || sameValue(systemValueToWrite, originalSystemValueRef.current)) {
+                    return true;
+                }
+                try {
+                    await saveSystemValue(systemField.id, systemValueToWrite);
+                    originalSystemValueRef.current = systemValueToWrite;
+                } catch (error) {
+                    let breaches: ChannelsAboveLevel | null = null;
+                    if (rulesEnabled && (error as ClientError | undefined)?.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
+                        breaches = await loadChannelsAboveLevel({
+                            request: serverValueRequest(systemField.id, systemValue),
+                            level: optionNames[systemValue as string] ?? '',
+                            optionNames,
+                            lockedBy: loweringLock(persistedLinkedFieldsRef.current.channel),
+                        });
+                        if (isMountedRef.current) {
+                            systemBreachesLimitRef.current = channelResource.rules.limit;
+                            setSystemBreaches(breaches);
+                        }
+                    }
+                    finalizeSave(withoutExplainedMessage(explainedFailure(error), breaches) ?? {
+                        success: false,
+                        errorKind,
+                        serverErrorMessage: null,
+                        failedResourceTypes: ['system'],
+                    });
+                    return false;
+                }
+                return true;
+            };
+
+            // The server refuses deleting the system field while a channel limit
+            // compares with it, so removing System writes the channel rules first.
+            const channelPatchFirst = toDelete.includes('system');
+
+            // A stored channel limit being dropped could refuse the new value, so
+            // the value waits for the channel PATCH; otherwise it goes before
+            // the creates and the channel PATCH, which may add a limit against it.
+            const valueAfterChannelPatch = channelLimitStored && appliesTo.includes('channel') && channelResource.rules.limit === 'none';
+
+            // The server refuses dropping an option the System value holds while
+            // a Channels limit reads it, so a value moving off a deleted option
+            // goes before the template PATCH. The new value already exists on the
+            // server: the editor offers only saved options.
+            const storedSystemOptionIds = [originalSystemValueRef.current].flat().filter((id): id is string => typeof id === 'string');
+            const valueBeforeTemplatePatch = !typeChanged && !valueAfterChannelPatch && typeSupportsOptions && patch.options !== undefined &&
+                storedSystemOptionIds.some((id) => !keptOptionIds.has(id));
+
+            // The server refuses deleting the channel field while a post limit
+            // compares with it, so removing Channels writes the post rules first.
+            // Otherwise they go after the creates: a new post limit needs a
+            // channel field this save may be creating.
+            const postPatchFirst = toDelete.includes('channel');
+
             // Deletes toDelete's linked fields, stopping (and reporting) at the
-            // first failure. Called from one of two positions below depending on
-            // typeChanged, never both -- errorKind differs by position because
-            // the two failures are not the same: before PATCH, nothing else has
-            // been saved yet; after PATCH has already succeeded, the template
-            // update is not lost, only the removal is.
+            // first failure. Posts goes before Channels: when both are removed no
+            // post rules PATCH runs, and the server refuses deleting the channel
+            // field while a post limit still compares with it. Called from one of
+            // two positions below depending on typeChanged, never both -- errorKind
+            // differs by position because the two failures are not the same:
+            // before PATCH, nothing else has been saved yet; after PATCH has
+            // already succeeded, the template update is not lost, only the
+            // removal is.
             const deleteRemovedLinkedFields = async (errorKind: 'applies_to_remove_failed' | 'applies_to_remove_partial_save'): Promise<boolean> => {
-                for (const type of toDelete) {
+                for (const type of inResourceOrder(toDelete).reverse()) {
                     const existing = persisted[type];
                     if (!existing) {
                         continue;
@@ -1187,8 +1776,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         await deleteLinkedAttributeField(type, existing.id);
                         syncUserAttributeFieldDelete(dispatch, type, existing.id);
                         delete persistedLinkedFieldsRef.current[type];
-                    } catch {
-                        finalizeSave({
+
+                        // The value went with the field; a System row re-added
+                        // after a failed save must write its draft again.
+                        if (type === 'system') {
+                            originalSystemValueRef.current = null;
+                        }
+                    } catch (error) {
+                        finalizeSave(explainedFailure(error) ?? {
                             success: false,
                             errorKind,
                             serverErrorMessage: null,
@@ -1208,12 +1803,23 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             // linked value -- irreversibly, for a save that just failed. So when
             // the type isn't changing, PATCH runs first and the delete only
             // happens once it's known to succeed.
+            if (typeChanged && postPatchFirst && !(await patchPersistedPostField())) {
+                return;
+            }
+            if (typeChanged && channelPatchFirst && !(await patchPersistedChannelField())) {
+                return;
+            }
             if (typeChanged && !(await deleteRemovedLinkedFields('applies_to_remove_failed'))) {
+                return;
+            }
+
+            if (valueBeforeTemplatePatch && !(await writeSystemValue('applies_to_failed'))) {
                 return;
             }
 
             try {
                 await updateAttributeField(GLOBAL_ATTRIBUTES_OBJECT_TYPE, fieldId, patch);
+                optionNames = draftOptionNames;
             } catch (error) {
                 finalizeSave({
                     success: false,
@@ -1244,7 +1850,16 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 }
             }
 
+            if (!typeChanged && postPatchFirst && !(await patchPersistedPostField())) {
+                return;
+            }
+            if (!typeChanged && channelPatchFirst && !(await patchPersistedChannelField())) {
+                return;
+            }
             if (!typeChanged && !(await deleteRemovedLinkedFields('applies_to_remove_partial_save'))) {
+                return;
+            }
+            if (!valueAfterChannelPatch && !valueBeforeTemplatePatch && !(await writeSystemValue('applies_to_partial_save'))) {
                 return;
             }
 
@@ -1259,6 +1874,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         fieldId,
                         newResourceAttrsFor(type),
                         newResourcePermissionValuesFor(type),
+                        newResourceRulesFor(type),
                     );
                     persistedLinkedFieldsRef.current[type] = linkedField;
                     syncUserAttributeFieldUpsert(dispatch, linkedField, true);
@@ -1268,12 +1884,19 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     }
                 } catch (error) {
                     const cpaErrorKind = type === 'user' ? appliesToErrorKindFromError(error) : null;
-                    finalizeSave(requiredGateFailure(error) ?? {
+                    finalizeSave(explainedFailure(error) ?? {
                         success: false,
                         errorKind: cpaErrorKind ?? 'applies_to_partial_save',
                         serverErrorMessage: null,
                         failedResourceTypes: [type],
                     });
+                    return;
+                }
+
+                // A new System field holds no value yet; a Channels field created
+                // after it may compare with the one written here.
+                // eslint-disable-next-line no-await-in-loop
+                if (type === 'system' && !(await writeSystemValue('applies_to_partial_save'))) {
                     return;
                 }
             }
@@ -1290,14 +1913,6 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             // template's previous label -- Channel Info / profile UIs read the
             // linked field's display_name, and the server does not cascade a
             // template rename onto dependents.
-            const previousDisplayName = originalDisplayNameRef.current;
-            const nextDisplayName = displayName.trim();
-            const displayNameChanged = nextDisplayName !== previousDisplayName;
-            const displayNamePatchAttrs = {display_name: nextDisplayName || undefined};
-            const shouldCascadeLinkedDisplayName = (linked: PropertyField) => (
-                displayNameChanged && fieldDisplayName(linked) === previousDisplayName
-            );
-
             const userIsUpdateCandidate = appliesTo.includes('user') && !toCreate.includes('user') && Boolean(persistedLinkedFieldsRef.current.user);
             if (userIsUpdateCandidate) {
                 const visibilityChanged = userVisibility !== originalUserVisibilityRef.current;
@@ -1353,54 +1968,15 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 }
             }
 
-            // An existing Channels row's own settings (required, change policy,
-            // display locations) are not part of the template patch above, so a
-            // resource that was already applied still needs its own PATCH to
-            // pick up an edit to those settings. Fold display_name into the same
-            // PATCH when the linked label still matches the template's previous one.
-            const persistedChannelField = persistedLinkedFieldsRef.current.channel;
-            if (persistedChannelField && appliesTo.includes('channel') && !toCreate.includes('channel')) {
-                try {
-                    const patchedChannelField = await patchLinkedAttributeField(
-                        'channel',
-                        persistedChannelField.id,
-                        {
-                            ...buildChannelFieldPatch(channelResource).attrs,
-                            ...(shouldCascadeLinkedDisplayName(persistedChannelField) ? displayNamePatchAttrs : {}),
-                        },
-                    );
-                    persistedLinkedFieldsRef.current.channel = patchedChannelField;
-                } catch (error) {
-                    finalizeSave(requiredGateFailure(error) ?? {
-                        success: false,
-                        errorKind: 'applies_to_partial_save',
-                        serverErrorMessage: null,
-                        failedResourceTypes: ['channel'],
-                    });
-                    return;
-                }
+            if (!channelPatchFirst && !(await patchPersistedChannelField())) {
+                return;
+            }
+            if (valueAfterChannelPatch && !(await writeSystemValue('applies_to_partial_save'))) {
+                return;
             }
 
-            // Posts has no config panel yet; only cascade display_name when it still
-            // matches the template's previous label.
-            const persistedPostField = persistedLinkedFieldsRef.current.post;
-            if (persistedPostField && appliesTo.includes('post') && !toCreate.includes('post') && shouldCascadeLinkedDisplayName(persistedPostField)) {
-                try {
-                    const patchedPostField = await patchLinkedAttributeField(
-                        'post',
-                        persistedPostField.id,
-                        displayNamePatchAttrs,
-                    );
-                    persistedLinkedFieldsRef.current.post = patchedPostField;
-                } catch {
-                    finalizeSave({
-                        success: false,
-                        errorKind: 'applies_to_partial_save',
-                        serverErrorMessage: null,
-                        failedResourceTypes: ['post'],
-                    });
-                    return;
-                }
+            if (!postPatchFirst && !(await patchPersistedPostField())) {
+                return;
             }
 
             originalDisplayNameRef.current = nextDisplayName;
@@ -1427,7 +2003,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         const createdLinkedFields: Array<{type: ResourceObjectType; field: PropertyField}> = [];
         let outcome: SaveOutcome = {success: true};
 
-        for (const type of appliesTo) {
+        for (const type of inResourceOrder(appliesTo)) {
             try {
                 // eslint-disable-next-line no-await-in-loop
                 const linkedField = await createLinkedAttributeField(
@@ -1438,9 +2014,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     templateField.id,
                     newResourceAttrsFor(type),
                     newResourcePermissionValuesFor(type),
+                    newResourceRulesFor(type),
                 );
                 createdLinkedFields.push({type, field: linkedField});
                 syncUserAttributeFieldUpsert(dispatch, linkedField, true);
+                if (type === 'system' && !systemValueDeferred && systemValue !== null) {
+                    // eslint-disable-next-line no-await-in-loop
+                    await saveSystemValue(linkedField.id, systemValue);
+                }
             } catch (error) {
                 // eslint-disable-next-line no-await-in-loop
                 outcome = await rollbackLinkedFields(dispatch, createdLinkedFields, templateField.id, type, error);
@@ -1449,10 +2030,15 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         finalizeSave(outcome);
-    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes]);
+    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes, systemValue, systemValueDeferred, typeSupportsOptions, serverLevelName]);
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig) => {
         setChannelResource(next);
+        markDirty();
+    }, [markDirty]);
+
+    const handlePostRulesChange = useCallback((next: ValueRules) => {
+        setPostRules(next);
         markDirty();
     }, [markDirty]);
 
@@ -1507,6 +2093,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
     const linkedSourceTitle = linkedExternalSource ? formatMessage(externalSourceMessages[linkedExternalSource].title) : '';
 
+    // Only a saved field applied to channels can have options in use there.
+    const optionUsageCheck: OptionUsageCheck | undefined = requiredEnforcementEnabled && fieldId && (objectType === 'channel' || (!isNonTemplate && persistedLinkedFieldsRef.current.channel)) ? {objectType, fieldId} : undefined;
+
     let optionsEditor: JSX.Element | null = null;
     if (isHierarchical) {
         optionsEditor = (
@@ -1554,12 +2143,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     <AttributeOptionsRankValues
                         options={options}
                         onOptionsChange={handleOptionsChange}
+                        usageCheck={optionUsageCheck}
                         disabled={saving || effectiveDisabled}
                     />
                 ) : (
                     <AttributeOptionsValues
                         options={options}
                         onOptionsChange={handleOptionsChange}
+                        usageCheck={optionUsageCheck}
                         disabled={saving || effectiveDisabled}
                     />
                 )}
@@ -1611,7 +2202,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             name: displayName,
             resources,
         }) : formatMessage(errorMessages.applies_to_template_rollback_failed, {name: displayName});
-    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values') && serverErrorMessage) {
+    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'required_unfillable' || errorKind === 'value_rules_refused' || errorKind === 'system_value_refused') && serverErrorMessage) {
         errorContent = serverErrorMessage;
     } else if (errorKind) {
         errorContent = formatMessage(errorMessages[errorKind]);
@@ -1710,7 +2301,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                             />
                                         ) : (
                                             <span
-                                                className={classNames({'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
+                                                className={classNames('AttributeDetails__uniqueNameValue', {'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
                                                 aria-describedby={nameDescribedBy}
                                                 data-testid='attributeUniqueNameValue'
                                             >
@@ -1868,10 +2459,13 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     </AdminPanel>
                     <AttributeAppliesTo
                         appliesTo={appliesTo}
-                        allowedTypes={allowedResourceTypes}
+                        allowedTypes={appliesToTypes}
                         disabled={saving || effectiveDisabled || standaloneRowLocked}
                         hideAddResource={isPluginOwned || isNonTemplate}
-                        blockedTypes={usersBlockedByNameConflict ? {user: formatMessage(nameConflictMessages.usersBlockedMenuLabel)} : undefined}
+                        blockedTypes={{
+                            ...(usersBlockedByNameConflict ? {user: formatMessage(nameConflictMessages.usersBlockedMenuLabel)} : {}),
+                            ...(rulesLicensed ? {} : {system: formatMessage(messages.systemLicenseHint)}),
+                        }}
                         lockedTooltip={appliesToLockedTooltip}
                         onAdd={handleAdd}
                         onRemove={handleRemove}
@@ -1884,9 +2478,22 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         removeLockedTooltips={removeLockedTooltips}
                         channelResource={channelResource}
                         onChannelResourceChange={handleChannelResourceChange}
+                        postRules={postRules}
+                        onPostRulesChange={handlePostRulesChange}
                         ordered={fieldType === 'rank'}
                         channelFieldId={objectType === 'channel' ? fieldId : persistedLinkedFieldsRef.current.channel?.id}
                         attributeDisplayName={displayName}
+                        system={{
+                            field: systemEditorField,
+                            value: systemValue,
+                            onValueChange: handleSystemValueChange,
+                            licensed: rulesLicensed,
+                            valueDeferred: systemValueDeferred,
+                            breaches: channelResource.rules.limit === systemBreachesLimitRef.current ? systemBreaches : null,
+                        }}
+                        serverLevelName={serverLevelName}
+                        warnWithoutLimit={storedChannelLimit === 'at_or_below_parent'}
+                        limitBreaches={sameValue(systemValue, limitBreachesSystemValueRef.current) ? limitBreaches : null}
                     />
                 </div>
             </div>
@@ -1932,6 +2539,7 @@ const messages = defineMessages({
     definitionTitle: {id: 'admin.global_attributes.attribute_details.definition.title', defaultMessage: 'Definition'},
     definitionSubtitle: {id: 'admin.global_attributes.attribute_details.definition.subtitle', defaultMessage: 'Display name, type, and options.'},
     displayNameLabel: {id: 'admin.global_attributes.attribute_details.display_name.label', defaultMessage: 'Display name'},
+    copyOfDisplayName: {id: 'admin.global_attributes.attribute_details.display_name.copy_of', defaultMessage: 'Copy of {name}'},
     displayNamePlaceholder: {id: 'admin.global_attributes.attribute_details.display_name.placeholder', defaultMessage: 'Add a display name'},
     uniqueNamePrefix: {id: 'admin.global_attributes.attribute_details.unique_name.prefix', defaultMessage: 'Unique name:'},
     editLink: {id: 'admin.global_attributes.attribute_details.unique_name.edit', defaultMessage: 'Edit'},
@@ -2034,6 +2642,10 @@ const messages = defineMessages({
         id: 'admin.global_attributes.attribute_details.applies_to.locked_plugin_orphaned_tooltip',
         defaultMessage: "This resource cannot be changed — this attribute was managed by a plugin that's no longer installed.",
     },
+    systemLicenseHint: {
+        id: 'admin.global_attributes.attribute_details.applies_to.system.license_hint',
+        defaultMessage: 'Needs an Enterprise Advanced license',
+    },
     appliesToLockedSingleResourceTooltip: {
         id: 'admin.global_attributes.attribute_details.applies_to.locked_single_resource_tooltip',
         defaultMessage: 'This resource cannot be changed — this attribute applies to only one resource.',
@@ -2129,6 +2741,22 @@ const errorMessages = defineMessages({
     generic: {
         id: 'admin.global_attributes.attribute_details.save_error.generic',
         defaultMessage: 'Something went wrong while saving this attribute. Please try again.',
+    },
+    option_in_use: {
+        id: 'admin.global_attributes.attribute_details.save_error.option_in_use',
+        defaultMessage: "An option you removed is applied to channels and can't be deleted. The options were reloaded; remove only options no channel uses.",
+    },
+    required_unfillable: {
+        id: 'admin.global_attributes.attribute_details.save_error.required_unfillable',
+        defaultMessage: "Channel creators can't set this attribute, so it can't be required.",
+    },
+    value_rules_refused: {
+        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
+        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.',
+    },
+    system_value_refused: {
+        id: 'admin.global_attributes.attribute_details.save_error.system_value_refused',
+        defaultMessage: 'The System value couldn\'t be saved. Please check it and try again.',
     },
     required_channels_missing_values: {
         id: 'admin.global_attributes.attribute_details.save_error.required_channels_missing_values',

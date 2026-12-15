@@ -8,6 +8,7 @@ import {Link} from 'react-router-dom';
 import semver from 'semver';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {MarketplaceLabel} from '@mattermost/types/marketplace';
 import type {PluginStatusRedux} from '@mattermost/types/plugins';
 
@@ -169,36 +170,38 @@ export const UpdateConfirmationModal = ({show, name, version, installedVersion, 
     if (!sameMajorVersion) {
         if (releaseNotesUrl) {
             messages.push(
-                <p
-                    className='alert alert-warning'
+                <SectionNotice
                     key='warning'
-                >
-                    <FormattedMessage
-                        id='marketplace_modal.list.update_confirmation.message.warning_major_version_with_release_notes'
-                        defaultMessage='This update may contain breaking changes. Consult the <a>release notes</a> before upgrading.'
-                        values={{
-                            a: (chunks) => (
-                                <ExternalLink
-                                    href={releaseNotesUrl as string}
-                                    location='plugin-marketplace'
-                                >
-                                    {chunks}
-                                </ExternalLink>
-                            )}}
-                    />
-                </p>,
+                    type='warning'
+                    title={
+                        <FormattedMessage
+                            id='marketplace_modal.list.update_confirmation.message.warning_major_version_with_release_notes'
+                            defaultMessage='This update may contain breaking changes. Consult the <a>release notes</a> before upgrading.'
+                            values={{
+                                a: (chunks) => (
+                                    <ExternalLink
+                                        href={releaseNotesUrl as string}
+                                        location='plugin-marketplace'
+                                    >
+                                        {chunks}
+                                    </ExternalLink>
+                                )}}
+                        />
+                    }
+                />,
             );
         } else {
             messages.push(
-                <p
-                    className='alert alert-warning'
+                <SectionNotice
                     key='warning'
-                >
-                    <FormattedMessage
-                        id='marketplace_modal.list.update_confirmation.message.warning_major_version'
-                        defaultMessage={'This update may contain breaking changes.'}
-                    />
-                </p>,
+                    type='warning'
+                    title={
+                        <FormattedMessage
+                            id='marketplace_modal.list.update_confirmation.message.warning_major_version'
+                            defaultMessage={'This update may contain breaking changes.'}
+                        />
+                    }
+                />,
             );
         }
     }

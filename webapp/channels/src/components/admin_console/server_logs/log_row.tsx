@@ -12,6 +12,7 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {LogNodeKey} from '@mattermost/types/admin';
 
+import useCopyText from 'components/common/hooks/useCopyText';
 import {useUser} from 'components/common/hooks/useUser';
 import Avatar from 'components/widgets/users/avatar';
 
@@ -20,7 +21,6 @@ import {getDisplayNameByUser, imageURLForUser} from 'utils/utils';
 import type {GlobalState} from 'types/store';
 
 import type {LogObjectWithAdditionalInfo} from './types';
-import useClipboardCopy from './use_clipboard_copy';
 import {formatLogRowTime, formatLogValue, levelGroup} from './utils';
 
 import './log_list.scss';
@@ -108,9 +108,11 @@ function highlightSearchTerm(text: string, searchTerm: string): React.ReactNode 
 
 const KNOWN_KEYS = new Set(['timestamp', 'level', 'msg', 'caller']);
 
+const COPY_FEEDBACK_TIMEOUT = 2000;
+
 function CopyButton({value}: {value: string}) {
     const intl = useIntl();
-    const [status, copy] = useClipboardCopy();
+    const {copiedRecently, copy} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
 
     const handleCopy = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -125,7 +127,7 @@ function CopyButton({value}: {value: string}) {
             onClick={handleCopy}
             aria-label={intl.formatMessage({id: 'admin.logs.copyToClipboard', defaultMessage: 'Copy to clipboard'})}
         >
-            <i className={status === 'copied' ? 'icon icon-check' : 'icon icon-content-copy'}/>
+            <i className={copiedRecently ? 'icon icon-check' : 'icon icon-content-copy'}/>
         </button>
     );
 }
@@ -196,10 +198,8 @@ function DetailValue({fieldKey, value}: {fieldKey: string; value: string}) {
 }
 
 function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, searchTerm, wrapText, showNode, timezone, timeFormat}: Props) {
-    const [copyJsonStatus, copyJson] = useClipboardCopy();
-    const [copyLineStatus, copyLine] = useClipboardCopy();
-    const copyJsonSuccess = copyJsonStatus === 'copied';
-    const copyLineSuccess = copyLineStatus === 'copied';
+    const {copiedRecently: copyJsonSuccess, copy: copyJson} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
+    const {copiedRecently: copyLineSuccess, copy: copyLine} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
     const levelConfig = LEVEL_CONFIG[log.level];
 
     // Levels such as fatal or trace keep their own name but take their group's color

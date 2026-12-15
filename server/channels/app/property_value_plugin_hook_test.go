@@ -221,8 +221,8 @@ func TestHookPropertyValuesHaveBeenUpdated(t *testing.T) {
 	pluginID := pluginIDs[0]
 
 	recorded := func() []hookPropertyValuesCall {
-		raw, appErr := th.App.GetPluginKey(pluginID, "calls")
-		require.Nil(t, appErr)
+		raw, err := th.App.GetPluginKey(pluginID, "calls")
+		require.NoError(t, err)
 		var calls []hookPropertyValuesCall
 		if raw != nil {
 			require.NoError(t, json.Unmarshal(raw, &calls))

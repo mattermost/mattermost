@@ -1,10 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useId, useState} from 'react';
+import classNames from 'classnames';
+import React, {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import {CloseIcon} from '@mattermost/compass-icons/components';
+import {CloseCircleIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -12,6 +13,7 @@ import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
 import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
+import {chipColorStyle, getOptionsChipColors} from 'utils/post_attribute_chip_colors';
 import {resolveFieldOptionChips} from 'utils/property_options';
 
 import PostAttributeChip from './post_attribute_chip';
@@ -26,7 +28,7 @@ import './post_attributes_composer.scss';
 
 type Props = {
 
-    // The chips to draw and what the `+ Add attribute` control offers. Both
+    // The chips to draw and what the `+ Add` control offers. Both
     // come from the editor's one `useComposerAttributes` call, shared with the
     // `+` in the action row.
     chips: PostAttribute[];
@@ -39,7 +41,7 @@ type Props = {
 
 /**
  * The attributes staged in the composer: a chip per attribute above the message
- * box, plus a trailing `+ Add attribute` once anything is shown. Reuses the edit
+ * box, plus a trailing `+ Add` once anything is shown. Reuses the edit
  * modal's controls so both agree on what a field may hold.
  *
  * Fully controlled by `useStagedPostAttributes`, which the editor owns so it can
@@ -131,7 +133,8 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
     // Only an option field needs this: its control is a button whose content
     // is the rendered chip, while a text input or user picker reads out its own
     // value.
-    const optionLabels = isOptionType && value ? resolveFieldOptionChips(field, value.value).map((chip) => chip.label) : [];
+    const optionChips = isOptionType && value ? resolveFieldOptionChips(field, value.value) : [];
+    const optionLabels = optionChips.map((chip) => chip.label);
     let ariaLabel: string | undefined;
     if (optionLabels.length > 0) {
         ariaLabel = formatMessage(
@@ -146,14 +149,42 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
     }
 
     const handleRemove = useCallback(() => onRemove(field.id), [field.id, onRemove]);
+
+    // Until the field has a value the chip is only its name, in a dashed
+    // outline, with nothing to remove: it leaves by being closed empty.
+    const hasValue = Boolean(value);
+
+    // A text or user chip whose editor was left with no value is un-staged, as
+    // an option chip is when its menu closes empty. Read from an effect so the
+    // value written by the same blur has already reached `value`.
+    const wasEditing = useRef(false);
+    useEffect(() => {
+        if (editing) {
+            wasEditing.current = true;
+            return;
+        }
+
+        if (wasEditing.current && !isOptionType && !hasValue) {
+            onRemove(field.id);
+        }
+        wasEditing.current = false;
+    }, [editing, isOptionType, hasValue, field.id, onRemove]);
     const removeLabel = formatMessage(
         {id: 'post_attributes.composer.remove', defaultMessage: 'Remove {attribute}', description: 'Accessible label of the × button on an attribute chip in the message composer; {attribute} is the attribute\'s name. Verb.'},
         {attribute: label},
     );
 
+    // The wrapper draws the chip's background, so it carries the option's
+    // colour, the same one the chip under the sent post will show.
+    const colors = getOptionsChipColors(optionChips);
+
     return (
         <div
-            className='PostAttributesComposerChip'
+            className={classNames('PostAttributesComposerChip', {
+                'PostAttributesComposerChip--empty': !hasValue,
+                'PostAttributesComposerChip--colored': colors,
+            })}
+            style={chipColorStyle(colors)}
             data-testid={`post-attribute-chip-${field.name}`}
         >
             {!isOptionType && !editing ? (
@@ -207,31 +238,34 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
 
                         // Only a filled option chip: an empty one already reads as
                         // the field's name, and text and user chips get theirs at rest.
-                        tooltip={isOptionType && value ? label : undefined}
+                        tooltip={isOptionType && hasValue ? label : undefined}
                         menuMinWidth='180px'
+                        menuPlacement='above'
                     />
                 </span>
             )}
 
-            <WithTooltip title={removeLabel}>
-                <IconButton
-                    size='x-small'
-                    padding='compact'
-                    className='PostAttributesComposerChip__remove'
-                    data-testid={`post-attribute-remove-${field.name}`}
-                    icon={<Icon glyph={<CloseIcon/>}/>}
+            {hasValue && (
+                <WithTooltip title={removeLabel}>
+                    <IconButton
+                        size='x-small'
+                        padding='compact'
+                        className='PostAttributesComposerChip__remove'
+                        data-testid={`post-attribute-remove-${field.name}`}
+                        icon={<Icon glyph={<CloseCircleIcon/>}/>}
 
-                    // Named after the attribute, so a row of chips does not
-                    // hand a screen reader several buttons called "Remove".
-                    aria-label={removeLabel}
+                        // Named after the attribute, so a row of chips does not
+                        // hand a screen reader several buttons called "Remove".
+                        aria-label={removeLabel}
 
-                    // Pressing the × would otherwise blur a text chip's input,
-                    // which shrinks the chip back to rest and moves the × out
-                    // from under the pointer before the click lands.
-                    onMouseDown={preventDefault}
-                    onClick={handleRemove}
-                />
-            </WithTooltip>
+                        // Pressing the × would otherwise blur a text chip's input,
+                        // which shrinks the chip back to rest and moves the × out
+                        // from under the pointer before the click lands.
+                        onMouseDown={preventDefault}
+                        onClick={handleRemove}
+                    />
+                </WithTooltip>
+            )}
         </div>
     );
 }

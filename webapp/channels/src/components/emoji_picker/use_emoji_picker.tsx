@@ -18,15 +18,40 @@ import {
 import React, {useCallback} from 'react';
 import {useSelector} from 'react-redux';
 
+import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
 import type {Emoji} from '@mattermost/types/emojis';
 
 import {getIsMobileView} from 'selectors/views/browser';
+
+import {useCompassMenuPresence} from 'components/menu/compass_menu_motion';
 
 import {RootHtmlPortalId} from 'utils/constants';
 
 import EmojiPickerTabs from './emoji_picker_tabs';
 
 export const useEmojiPickerOffset = 4;
+
+// The edge of the picker that stays against its reference while it scales in and out.
+export function getTransformOrigin(placement: string): string {
+    const [side, alignment] = placement.split('-');
+    let crossAxis = 'center';
+    if (alignment === 'start') {
+        crossAxis = 'left';
+    } else if (alignment === 'end') {
+        crossAxis = 'right';
+    }
+
+    switch (side) {
+    case 'top':
+        return `${crossAxis} bottom`;
+    case 'bottom':
+        return `${crossAxis} top`;
+    case 'left':
+        return 'right center';
+    default:
+        return 'left center';
+    }
+}
 
 type UseEmojiPickerOptions = {
     showEmojiPicker: boolean;
@@ -41,6 +66,11 @@ type UseEmojiPickerOptions = {
      * Replaces the middleware for positioning the emoji picker in cases where we want it positioned differently.
      */
     overrideMiddleware?: UseFloatingOptions['middleware'];
+
+    /**
+     * Where the picker sits relative to its reference. Defaults to centered above it.
+     */
+    placement?: UseFloatingOptions['placement'];
 };
 
 type UseEmojiPickerReturn = {
@@ -59,8 +89,18 @@ export default function useEmojiPicker({
     onGifClick,
 
     overrideMiddleware,
+    placement = 'top',
 }: UseEmojiPickerOptions): UseEmojiPickerReturn {
     const isMobileView = useSelector(getIsMobileView);
+
+    // Keeps the picker mounted while Compass plays its exit transition. Mobile is fullscreen and doesn't animate.
+    const {present, onExited} = useCompassMenuPresence(showEmojiPicker);
+
+    // Mobile never renders PopoverMenu, so nothing reports its exit. Reset here, or a stale `present` would mount a
+    // closed picker (and its focus manager) if the window later resizes to desktop.
+    if (isMobileView && !showEmojiPicker && present) {
+        onExited();
+    }
 
     const hideEmojiPicker = useCallback(() => setShowEmojiPicker(false), [setShowEmojiPicker]);
 
@@ -86,7 +126,7 @@ export default function useEmojiPicker({
         onOpenChange: setShowEmojiPicker,
 
         middleware,
-        placement: 'top',
+        placement,
     });
 
     const clickInteractions = useClick(floatingContext);
@@ -99,7 +139,7 @@ export default function useEmojiPicker({
         role,
     ]);
 
-    let emojiPicker = (
+    const emojiPickerTabs = (
         <EmojiPickerTabs
             enableGifPicker={enableGifPicker}
             onAddCustomEmojiClick={onAddCustomEmojiClick}
@@ -109,12 +149,13 @@ export default function useEmojiPicker({
         />
     );
 
+    let emojiPicker;
     if (isMobileView) {
         // On mobile, we use Floating UI to manage the portal and opening/closing the picker, but we don't use its
         // position because the picker is fullscreen
         emojiPicker = (
             <div ref={refs.setFloating}>
-                {emojiPicker}
+                {emojiPickerTabs}
             </div>
         );
     } else {
@@ -123,15 +164,26 @@ export default function useEmojiPicker({
                 ref={refs.setFloating}
                 style={{...floatingStyles}}
                 {...getFloatingProps()}
+
+                // While the picker is only mounted for its exit transition, take it out of the tab order and accessibility tree.
+                // Not aria-hidden: that clashes with the aria-hidden Floating UI sets on everything outside the picker.
+                inert={!showEmojiPicker}
             >
-                {emojiPicker}
+                <PopoverMenu
+                    className='emoji-picker-popover'
+                    style={{transformOrigin: getTransformOrigin(floatingContext.placement)}}
+                    open={showEmojiPicker}
+                    onExited={onExited}
+                >
+                    {emojiPickerTabs}
+                </PopoverMenu>
             </div>
         );
     }
 
     return {
         emojiPicker: (
-            showEmojiPicker && <FloatingPortal id={RootHtmlPortalId}>
+            (isMobileView ? showEmojiPicker : present) && <FloatingPortal id={RootHtmlPortalId}>
                 <FloatingOverlay className='emoji-picker-overlay'>
                     <FloatingFocusManager context={floatingContext}>
                         {emojiPicker}

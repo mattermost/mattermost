@@ -73,6 +73,7 @@ ul.findings .icon { margin-top: 1px; color: var(--tone); }
 ul.findings .title { font-size: 14px; }
 .remediation { margin-top: 6px; overflow-wrap: anywhere; }
 .remediation .label { margin-right: 4px; }
+.message code, .remediation code, .detail p code { padding: 1px 4px; border-radius: 4px; background: var(--neutral-bg); overflow-wrap: anywhere; }
 @media print {
   @page {
     margin: 14mm 12mm;
@@ -114,7 +115,7 @@ ul.findings .title { font-size: 14px; }
 <main>
 <dl class="header card">
 <div><dt>Generated</dt><dd>2026-11-18 09:50 UTC</dd></div>
-<div><dt>Last evaluated</dt><dd>Not evaluated yet</dd></div>
+<div><dt>Last checked</dt><dd>Not checked yet</dd></div>
 <div><dt>Site URL</dt><dd>https://chat.example.com</dd></div>
 <div><dt>Server version</dt><dd>12.3.0</dd></div>
 <div><dt>License</dt><dd>Enterprise</dd></div>
@@ -122,7 +123,7 @@ ul.findings .title { font-size: 14px; }
 </dl>
 <div class="summary card">
 <h2>Summary</h2>
-<p>The first health check runs within an hour of enabling the feature.</p>
+<p>No health check has run yet.</p>
 </div>
 
 </main>

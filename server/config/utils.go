@@ -313,12 +313,6 @@ func fixRetiredFeatureFlags(cfg *model.Config) bool {
 		changed = true
 	}
 
-	if cfg.FeatureFlags.MoveThreadsEnabled {
-		mlog.Warn("The MoveThreadsEnabled feature flag is no longer supported. Setting MoveThreadsEnabled to false.")
-		cfg.FeatureFlags.MoveThreadsEnabled = false
-		changed = true
-	}
-
 	return changed
 }
 

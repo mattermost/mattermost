@@ -141,8 +141,7 @@ func GetPostTemplate(cfg *model.Config, opts ...func(*types.IndexTemplateMapping
 					},
 					"mm_url": map[string]any{
 						"tokenizer": "pattern",
-						"pattern":   "\\W",
-						"lowercase": true,
+						"filter":    []string{"lowercase"},
 					},
 				},
 				Filter: map[string]types.TokenFilter{
@@ -286,6 +285,9 @@ func GetChannelTemplate(cfg *model.Config) *putindextemplate.Request {
 			},
 			"delete_at": types.LongNumberProperty{
 				Type: "long",
+			},
+			"hidden_from_channel_list": types.BooleanProperty{
+				Type: "boolean",
 			},
 		},
 	}

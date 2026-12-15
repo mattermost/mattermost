@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
 
@@ -61,6 +62,16 @@ func enableSessionAttributesCollection(t *testing.T, th *TestHelper) {
 
 func enableSessionAttributeFields(t *testing.T, th *TestHelper, fieldNames ...string) {
 	t.Helper()
+	setSessionAttributeFieldsEnabled(t, th, true, fieldNames...)
+}
+
+func disableSessionAttributeFields(t *testing.T, th *TestHelper, fieldNames ...string) {
+	t.Helper()
+	setSessionAttributeFieldsEnabled(t, th, false, fieldNames...)
+}
+
+func setSessionAttributeFieldsEnabled(t *testing.T, th *TestHelper, enabled bool, fieldNames ...string) {
+	t.Helper()
 	require.NoError(t, th.Server.doSetupSessionAttributesProperties())
 
 	group, appErr := th.App.GetPropertyGroup(th.Context, model.SessionAttributesPropertyGroupName)
@@ -85,7 +96,7 @@ func enableSessionAttributeFields(t *testing.T, th *TestHelper, fieldNames ...st
 		if field.Attrs == nil {
 			field.Attrs = model.StringInterface{}
 		}
-		field.Attrs["enabled"] = true
+		field.Attrs["enabled"] = enabled
 		toUpdate = append(toUpdate, field)
 	}
 	require.Len(t, toUpdate, len(fieldNames))
@@ -129,6 +140,13 @@ func newSessionAttributesRequest(t *testing.T, userAgent, remoteAddr string) *ht
 		r.RemoteAddr = remoteAddr
 	}
 	return r
+}
+
+func evaluatedRequestSessionAttributes(t *testing.T, th *TestHelper, rctx request.CTX) map[string]any {
+	t.Helper()
+	attrs, err := th.App.requestScopedSessionAttributes(rctx)
+	require.NoError(t, err)
+	return attrs
 }
 
 func sessionAttributeValuesByFieldName(t *testing.T, th *TestHelper, sessionID string) map[string]string {
@@ -266,7 +284,7 @@ func TestProcessSessionAttributesRequest(t *testing.T) {
 		require.Empty(t, sessionAttributeValuesByFieldName(t, th, session.Id))
 	})
 
-	t.Run("creates session attributes when none exist", func(t *testing.T) {
+	t.Run("server-derived attributes are request-scoped not cached", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 		enableSessionAttributesCollection(t, th)
 
@@ -275,17 +293,26 @@ func TestProcessSessionAttributesRequest(t *testing.T) {
 		rctx := th.Context.WithSession(session)
 
 		r := newSessionAttributesRequest(t, testUserAgentChrome, "192.0.2.10:1234")
-		th.App.ProcessSessionAttributesRequest(rctx, r)
+		requestCtx := th.App.ProcessSessionAttributesRequest(rctx, r)
 
+		// Server-derived attributes should NOT be cached
 		valuesByName := sessionAttributeValuesByFieldName(t, th, session.Id)
-		assert.Equal(t, "Macintosh", valuesByName[model.SessionAttributesPropertyFieldUserAgentPlatform])
-		assert.Equal(t, "Mac OS", valuesByName[model.SessionAttributesPropertyFieldUserAgentOS])
-		assert.Equal(t, "Chrome", valuesByName[model.SessionAttributesPropertyFieldUserAgentBrowserName])
-		assert.Equal(t, "60.0.3112", valuesByName[model.SessionAttributesPropertyFieldUserAgentBrowserVersion])
-		assert.Equal(t, "192.0.2.10", valuesByName[model.SessionAttributesPropertyFieldIPAddress])
+		assert.NotContains(t, valuesByName, model.SessionAttributesPropertyFieldUserAgentPlatform)
+		assert.NotContains(t, valuesByName, model.SessionAttributesPropertyFieldUserAgentOS)
+		assert.NotContains(t, valuesByName, model.SessionAttributesPropertyFieldUserAgentBrowserName)
+		assert.NotContains(t, valuesByName, model.SessionAttributesPropertyFieldUserAgentBrowserVersion)
+		assert.NotContains(t, valuesByName, model.SessionAttributesPropertyFieldIPAddress)
+
+		// But should be present in the request context
+		serverDerived := evaluatedRequestSessionAttributes(t, th, requestCtx)
+		assert.Equal(t, "Macintosh", serverDerived[model.SessionAttributesPropertyFieldUserAgentPlatform])
+		assert.Equal(t, "Mac OS", serverDerived[model.SessionAttributesPropertyFieldUserAgentOS])
+		assert.Equal(t, "Chrome", serverDerived[model.SessionAttributesPropertyFieldUserAgentBrowserName])
+		assert.Equal(t, "60.0.3112", serverDerived[model.SessionAttributesPropertyFieldUserAgentBrowserVersion])
+		assert.Equal(t, "192.0.2.10", serverDerived[model.SessionAttributesPropertyFieldIPAddress])
 	})
 
-	t.Run("stores Android as the platform of an Android session", func(t *testing.T) {
+	t.Run("Android platform is request-scoped not cached", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 		enableSessionAttributesCollection(t, th)
 
@@ -294,14 +321,74 @@ func TestProcessSessionAttributesRequest(t *testing.T) {
 		rctx := th.Context.WithSession(session)
 
 		r := newSessionAttributesRequest(t, testUserAgentAndroid, "192.0.2.10:1234")
-		th.App.ProcessSessionAttributesRequest(rctx, r)
+		requestCtx := th.App.ProcessSessionAttributesRequest(rctx, r)
 
+		// Server-derived attributes should be in context, not cache
+		serverDerived := evaluatedRequestSessionAttributes(t, th, requestCtx)
+		assert.Equal(t, "Android", serverDerived[model.SessionAttributesPropertyFieldUserAgentPlatform])
+		assert.Equal(t, "Android", serverDerived[model.SessionAttributesPropertyFieldUserAgentOS])
+
+		// Not in cache
 		valuesByName := sessionAttributeValuesByFieldName(t, th, session.Id)
-		assert.Equal(t, "Android", valuesByName[model.SessionAttributesPropertyFieldUserAgentPlatform])
-		assert.Equal(t, "Android", valuesByName[model.SessionAttributesPropertyFieldUserAgentOS])
+		assert.NotContains(t, valuesByName, model.SessionAttributesPropertyFieldUserAgentPlatform)
+		assert.NotContains(t, valuesByName, model.SessionAttributesPropertyFieldUserAgentOS)
 	})
 
-	t.Run("each call overwrites cached attributes with the latest request values", func(t *testing.T) {
+	t.Run("mobile request without a user agent uses the session's login metadata", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		enableSessionAttributesCollection(t, th)
+
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:   th.BasicUser.Id,
+			DeviceId: "apple_rn-v2:device",
+			Props: model.StringMap{
+				model.SessionPropPlatform: "iPhone",
+				model.SessionPropOs:       "iOS",
+				model.SessionPropBrowser:  "Mobile App/2.30.0",
+			},
+		})
+		require.Nil(t, appErr)
+
+		requestCtx := th.App.ProcessSessionAttributesRequest(th.Context.WithSession(session), newSessionAttributesRequest(t, "", "192.0.2.10:1234"))
+
+		assert.Equal(t, model.SessionAttributePlatformMobile, RequestSessionAttributes(requestCtx).Platform)
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldIPAddress:               "192.0.2.10",
+			model.SessionAttributesPropertyFieldUserAgentPlatform:       "iPhone",
+			model.SessionAttributesPropertyFieldUserAgentOS:             "iOS",
+			model.SessionAttributesPropertyFieldUserAgentBrowserName:    "Mobile App",
+			model.SessionAttributesPropertyFieldUserAgentBrowserVersion: "2.30.0",
+		}, evaluatedRequestSessionAttributes(t, th, requestCtx))
+	})
+
+	t.Run("request attributes are checked against the schema when evaluated", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		enableSessionAttributesCollection(t, th)
+		enableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldTLSDDeviceID)
+		disableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldIPAddress, model.SessionAttributesPropertyFieldTLSDDeviceID)
+		setSessionAttributesAccessControlSettings(t, th, true, false)
+
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+
+		r := newSessionAttributesRequest(t, testUserAgentChrome, "192.0.2.10:1234")
+		r.Header.Set(model.SessionAttributeHeaderProxyDeviceID, "proxy-device-id")
+		requestCtx := th.App.ProcessSessionAttributesRequest(th.Context.WithSession(session), r)
+
+		attrs := evaluatedRequestSessionAttributes(t, th, requestCtx)
+		assert.NotContains(t, attrs, model.SessionAttributesPropertyFieldIPAddress)
+		assert.NotContains(t, attrs, model.SessionAttributesPropertyFieldTLSDDeviceID)
+		assert.Equal(t, "Chrome", attrs[model.SessionAttributesPropertyFieldUserAgentBrowserName])
+
+		// A websocket connection keeps its upgrade request's context for its lifetime,
+		// so fields enabled later must apply to it without a reconnect.
+		enableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldIPAddress, model.SessionAttributesPropertyFieldTLSDDeviceID)
+		attrs = evaluatedRequestSessionAttributes(t, th, requestCtx)
+		assert.Equal(t, "192.0.2.10", attrs[model.SessionAttributesPropertyFieldIPAddress])
+		assert.Equal(t, "proxy-device-id", attrs[model.SessionAttributesPropertyFieldTLSDDeviceID])
+	})
+
+	t.Run("each request has its own server-derived attributes in context", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 		enableSessionAttributesCollection(t, th)
 
@@ -310,19 +397,24 @@ func TestProcessSessionAttributesRequest(t *testing.T) {
 		rctx := th.Context.WithSession(session)
 
 		firstRequest := newSessionAttributesRequest(t, testUserAgentChrome, "192.0.2.10:1234")
-		th.App.ProcessSessionAttributesRequest(rctx, firstRequest)
+		firstCtx := th.App.ProcessSessionAttributesRequest(rctx, firstRequest)
 
-		initial := sessionAttributeValuesByFieldName(t, th, session.Id)
-		assert.Equal(t, "192.0.2.10", initial[model.SessionAttributesPropertyFieldIPAddress])
-		assert.Equal(t, "Chrome", initial[model.SessionAttributesPropertyFieldUserAgentBrowserName])
+		firstAttrs := evaluatedRequestSessionAttributes(t, th, firstCtx)
+		assert.Equal(t, "192.0.2.10", firstAttrs[model.SessionAttributesPropertyFieldIPAddress])
+		assert.Equal(t, "Chrome", firstAttrs[model.SessionAttributesPropertyFieldUserAgentBrowserName])
 
 		const otherUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:89.0) Gecko/20100101 Firefox/89.0"
 		secondRequest := newSessionAttributesRequest(t, otherUserAgent, "203.0.113.42:1234")
-		th.App.ProcessSessionAttributesRequest(rctx, secondRequest)
+		secondCtx := th.App.ProcessSessionAttributesRequest(rctx, secondRequest)
 
-		after := sessionAttributeValuesByFieldName(t, th, session.Id)
-		assert.Equal(t, "203.0.113.42", after[model.SessionAttributesPropertyFieldIPAddress])
-		assert.Equal(t, "Firefox", after[model.SessionAttributesPropertyFieldUserAgentBrowserName])
+		secondAttrs := evaluatedRequestSessionAttributes(t, th, secondCtx)
+		assert.Equal(t, "203.0.113.42", secondAttrs[model.SessionAttributesPropertyFieldIPAddress])
+		assert.Equal(t, "Firefox", secondAttrs[model.SessionAttributesPropertyFieldUserAgentBrowserName])
+
+		// Server-derived attributes should NOT be cached
+		cached := sessionAttributeValuesByFieldName(t, th, session.Id)
+		assert.NotContains(t, cached, model.SessionAttributesPropertyFieldIPAddress)
+		assert.NotContains(t, cached, model.SessionAttributesPropertyFieldUserAgentBrowserName)
 	})
 
 	t.Run("accepts valid client session attribute values and rejects invalid ones", func(t *testing.T) {
@@ -387,10 +479,11 @@ func TestProcessSessionAttributesRequest(t *testing.T) {
 		r := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
 		r.Header.Set(model.SessionAttributeHeaderProxyDeviceID, "proxy-device-id")
 
-		th.App.ProcessSessionAttributesRequest(rctx, r)
+		requestCtx := th.App.ProcessSessionAttributesRequest(rctx, r)
 
 		values := sessionAttributeValuesByFieldName(t, th, session.Id)
 		assert.NotContains(t, values, model.SessionAttributesPropertyFieldTLSDDeviceID)
+		assert.NotContains(t, evaluatedRequestSessionAttributes(t, th, requestCtx), model.SessionAttributesPropertyFieldTLSDDeviceID)
 	})
 
 	t.Run("accepts proxy device ID header when TrustProxyDeviceIdentityHeader is enabled", func(t *testing.T) {
@@ -406,10 +499,29 @@ func TestProcessSessionAttributesRequest(t *testing.T) {
 		r := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
 		r.Header.Set(model.SessionAttributeHeaderProxyDeviceID, "proxy-device-id")
 
-		th.App.ProcessSessionAttributesRequest(rctx, r)
+		requestCtx := th.App.ProcessSessionAttributesRequest(rctx, r)
 
 		values := sessionAttributeValuesByFieldName(t, th, session.Id)
 		assert.Equal(t, "proxy-device-id", values[model.SessionAttributesPropertyFieldTLSDDeviceID])
+		assert.Equal(t, "proxy-device-id", evaluatedRequestSessionAttributes(t, th, requestCtx)[model.SessionAttributesPropertyFieldTLSDDeviceID])
+	})
+
+	t.Run("ignores proxy device ID header when tls_device_id is not enabled", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		enableSessionAttributesCollection(t, th)
+		setSessionAttributesAccessControlSettings(t, th, true, false)
+
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		rctx := th.Context.WithSession(session)
+
+		r := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		r.Header.Set(model.SessionAttributeHeaderProxyDeviceID, "proxy-device-id")
+
+		requestCtx := th.App.ProcessSessionAttributesRequest(rctx, r)
+
+		assert.NotContains(t, sessionAttributeValuesByFieldName(t, th, session.Id), model.SessionAttributesPropertyFieldTLSDDeviceID)
+		assert.NotContains(t, evaluatedRequestSessionAttributes(t, th, requestCtx), model.SessionAttributesPropertyFieldTLSDDeviceID)
 	})
 
 	t.Run("revokes session on device ID mismatch when EnforceDeviceIDConsistency is enabled", func(t *testing.T) {
@@ -484,51 +596,60 @@ func TestProcessSessionAttributesRequest(t *testing.T) {
 func TestGetSessionAttributeFieldsByName(t *testing.T) {
 	th := Setup(t)
 	enableSessionAttributesCollection(t, th)
-	ipName := model.SessionAttributesPropertyFieldIPAddress
+	fieldName := model.SessionAttributesPropertyFieldClientIPAddress
 
 	first, appErr := th.App.getSessionAttributeFieldsByName(th.Context)
 	require.Nil(t, appErr)
 	second, appErr := th.App.getSessionAttributeFieldsByName(th.Context)
 	require.Nil(t, appErr)
-	require.Same(t, first[ipName], second[ipName], "the parsed schema must be reused while no field changes")
+	require.Same(t, first[fieldName], second[fieldName], "the parsed schema must be reused while no field changes")
 
 	group, appErr := th.App.GetPropertyGroup(th.Context, model.SessionAttributesPropertyGroupName)
 	require.Nil(t, appErr)
-	ipField, appErr := th.App.GetPropertyFieldByName(th.Context, group.ID, "", ipName)
+	field, appErr := th.App.GetPropertyFieldByName(th.Context, group.ID, "", fieldName)
 	require.Nil(t, appErr)
-	ipField.Attrs[model.SAAttrTTLSeconds] = 60
-	_, _, appErr = th.App.UpdatePropertyField(th.Context, group.ID, ipField, true, "")
+	field.Attrs[model.SAAttrTTLSeconds] = 120
+	_, _, appErr = th.App.UpdatePropertyField(th.Context, group.ID, field, true, "")
 	require.Nil(t, appErr)
 
 	third, appErr := th.App.getSessionAttributeFieldsByName(th.Context)
 	require.Nil(t, appErr)
-	require.NotSame(t, first[ipName], third[ipName])
-	require.Equal(t, 60, third[ipName].Attrs.TTLSeconds)
+	require.NotSame(t, first[fieldName], third[fieldName])
+	require.Equal(t, 120, third[fieldName].Attrs.TTLSeconds)
 }
 
 func TestProcessSessionAttributesRequestSkipsUnchangedWrites(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	enableSessionAttributesCollection(t, th)
+	enableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldClientIPAddress, model.SessionAttributesPropertyFieldTLSDDeviceID)
+	setSessionAttributesAccessControlSettings(t, th, true, false)
 	saStore := th.App.Srv().Store().SessionAttribute()
-	ipName := model.SessionAttributesPropertyFieldIPAddress
+	ipName := model.SessionAttributesPropertyFieldClientIPAddress
+
+	newRequest := func(t *testing.T, clientIP string) *http.Request {
+		r := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		r.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{ipName: clientIP}))
+		r.Header.Set(model.SessionAttributeHeaderProxyDeviceID, "proxy-device-id")
+		return r
+	}
 
 	// process stores what a first request collects as if it was written
-	// ageMillis ago, then processes a request from remoteAddr and returns what
+	// ageMillis ago, then processes a request reporting clientIP and returns what
 	// ends up stored.
-	process := func(t *testing.T, ageMillis int64, remoteAddr string) (int64, map[string]any, map[string]int64) {
+	process := func(t *testing.T, ageMillis int64, clientIP string) (int64, map[string]any, map[string]int64) {
 		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
 		require.Nil(t, appErr)
 		rctx := th.Context.WithSession(session)
-		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentChrome, "192.0.2.10:1234"))
+		th.App.ProcessSessionAttributesRequest(rctx, newRequest(t, "10.0.0.10"))
 
 		seeded, _, err := saStore.Get(session.Id)
 		require.NoError(t, err)
-		require.Len(t, seeded, len(model.SessionAttributesRequestDerivedFieldNames))
+		require.Len(t, seeded, 2)
 		require.NoError(t, saStore.Invalidate(session.Id))
 		seededAt := model.GetMillis() - ageMillis
 		require.NoError(t, saStore.Refresh(session.Id, seeded, seededAt))
 
-		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentChrome, remoteAddr))
+		th.App.ProcessSessionAttributesRequest(rctx, newRequest(t, clientIP))
 		attrs, timestamps, err := saStore.Get(session.Id)
 		require.NoError(t, err)
 		return seededAt, attrs, timestamps
@@ -545,27 +666,27 @@ func TestProcessSessionAttributesRequestSkipsUnchangedWrites(t *testing.T) {
 	}
 
 	t.Run("an unchanged request rewrites nothing", func(t *testing.T) {
-		seededAt, _, timestamps := process(t, 1000, "192.0.2.10:1234")
+		seededAt, _, timestamps := process(t, 1000, "10.0.0.10")
 		for name, timestamp := range timestamps {
 			assert.Equal(t, seededAt, timestamp, name)
 		}
 	})
 
 	t.Run("a changed IP is rewritten on its own", func(t *testing.T) {
-		seededAt, attrs, timestamps := process(t, 1000, "192.0.2.20:1234")
-		assert.Equal(t, "192.0.2.20", attrs[ipName])
+		seededAt, attrs, timestamps := process(t, 1000, "10.0.0.20")
+		assert.Equal(t, "10.0.0.20", attrs[ipName])
 		requireOnlyIPRewritten(t, seededAt, timestamps)
 	})
 
-	t.Run("an IP older than half its TTL is rewritten, fresher user agent fields are not", func(t *testing.T) {
+	t.Run("an IP older than half its TTL is rewritten, a fresher device ID is not", func(t *testing.T) {
 		// Derived from the defaults rather than hardcoded: an age past half the IP's
-		// TTL but short of half the user agent fields' TTL.
+		// TTL but short of half the device ID's TTL.
 		ipHalfTTL := int64(model.SessionAttributeDefaultTTLNetworkIdentity) * 500
-		userAgentHalfTTL := int64(model.SessionAttributeDefaultTTLIdentity) * 500
-		require.Less(t, ipHalfTTL, userAgentHalfTTL, "the IP must go stale before the user agent fields for this case to mean anything")
-		age := (ipHalfTTL + userAgentHalfTTL) / 2
+		deviceIDHalfTTL := int64(model.SessionAttributeDefaultTTLIdentity) * 500
+		require.Less(t, ipHalfTTL, deviceIDHalfTTL, "the IP must go stale before the device ID for this case to mean anything")
+		age := (ipHalfTTL + deviceIDHalfTTL) / 2
 
-		seededAt, _, timestamps := process(t, age, "192.0.2.10:1234")
+		seededAt, _, timestamps := process(t, age, "10.0.0.10")
 		requireOnlyIPRewritten(t, seededAt, timestamps)
 	})
 }
@@ -629,6 +750,8 @@ func TestFilterStaleSessionAttributes(t *testing.T) {
 func TestRevokeAllSessionsInvalidatesSessionAttributes(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	enableSessionAttributesCollection(t, th)
+	enableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldTLSDDeviceID)
+	setSessionAttributesAccessControlSettings(t, th, true, false)
 
 	session1, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
 	require.Nil(t, appErr)
@@ -637,8 +760,10 @@ func TestRevokeAllSessionsInvalidatesSessionAttributes(t *testing.T) {
 
 	for _, session := range []*model.Session{session1, session2} {
 		rctx := th.Context.WithSession(session)
-		r := newSessionAttributesRequest(t, testUserAgentChrome, "192.0.2.10:1234")
+		r := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		r.Header.Set(model.SessionAttributeHeaderProxyDeviceID, "test-device-id")
 		th.App.ProcessSessionAttributesRequest(rctx, r)
+		// tls_device_id is cached for device ID consistency checks
 		require.NotEmpty(t, sessionAttributeValuesByFieldName(t, th, session.Id))
 	}
 
@@ -651,12 +776,14 @@ func TestRevokeAllSessionsInvalidatesSessionAttributes(t *testing.T) {
 func TestClusterUpdateSessionAttributesHandler(t *testing.T) {
 	th := Setup(t)
 	ps := th.App.Srv().Platform()
+	enableSessionAttributesCollection(t, th)
+	enableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldNetworkInterfaceType)
 
-	t.Run("valid payload merges attributes into the cache", func(t *testing.T) {
+	t.Run("valid payload merges client attributes into the cache", func(t *testing.T) {
 		sessionID := model.NewId()
 		data, err := json.Marshal(model.SessionAttributesClusterPayload{
 			SessionID: sessionID,
-			Attrs:     map[string]any{model.SessionAttributesPropertyFieldIPAddress: "192.0.2.10"},
+			Attrs:     map[string]any{model.SessionAttributesPropertyFieldNetworkInterfaceType: "wifi"},
 			Timestamp: model.GetMillis(),
 		})
 		require.NoError(t, err)
@@ -666,7 +793,7 @@ func TestClusterUpdateSessionAttributesHandler(t *testing.T) {
 			Data:  data,
 		})
 
-		assert.Equal(t, "192.0.2.10", sessionAttributeRawValues(t, th, sessionID)[model.SessionAttributesPropertyFieldIPAddress])
+		assert.Equal(t, "wifi", sessionAttributeRawValues(t, th, sessionID)[model.SessionAttributesPropertyFieldNetworkInterfaceType])
 	})
 
 	t.Run("malformed JSON is ignored without panic", func(t *testing.T) {
@@ -679,5 +806,180 @@ func TestClusterUpdateSessionAttributesHandler(t *testing.T) {
 		})
 
 		assert.Empty(t, sessionAttributeRawValues(t, th, sessionID))
+	})
+}
+
+func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	enableSessionAttributesCollection(t, th)
+	enableSessionAttributeFields(t, th,
+		model.SessionAttributesPropertyFieldVPNActive,
+		model.SessionAttributesPropertyFieldSSID,
+		model.SessionAttributesPropertyFieldHardwareID,
+		model.SessionAttributesPropertyFieldOSVersion,
+	)
+	capture := startPluginAuditCapture(t, th)
+
+	newSession := func(t *testing.T) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		return session
+	}
+
+	t.Run("logs initial observation, skips TTL refreshes, and logs batched diffs on change", func(t *testing.T) {
+		session := newSession(t)
+		rctx := th.Context.WithSession(session).WithPath("/api/v4/posts").WithIPAddress("192.0.2.10").WithUserAgent(testUserAgentDesktop)
+
+		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
+
+		// Request with only server-derived attributes (request-scoped, not cached): no audit record.
+		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234"))
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
+
+		// First client attributes arrive: single "observed" batch.
+		firstReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		firstReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
+
+		records := capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+1)
+		rec := records[len(records)-1]
+
+		assert.Equal(t, model.AuditStatusSuccess, rec[model.AuditKeyStatus])
+		assert.Equal(t, model.SessionAttributesPropertyGroupName, auditMeta(t, rec, "group"))
+		assert.Equal(t, SessionAttributeAuditActionObserved, auditMeta(t, rec, "action"))
+		assert.Equal(t, "/api/v4/posts", auditMeta(t, rec, model.AuditKeyAPIPath))
+
+		actor := rec[model.AuditKeyActor].(map[string]any)
+		assert.Equal(t, th.BasicUser.Id, actor[model.AuditKeyUserID])
+		assert.Equal(t, session.Id, actor[model.AuditKeySessionID])
+		assert.Equal(t, "192.0.2.10", actor[model.AuditKeyIPAddress])
+		assert.Equal(t, testUserAgentDesktop, actor[model.AuditKeyClient])
+
+		event := rec[model.AuditKeyEvent].(map[string]any)
+		assert.Equal(t, model.PropertyFieldObjectTypeSession, event["object_type"])
+		assert.Empty(t, event["prior_state"])
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}, event["resulting_state"])
+
+		// Identical request within half-TTL: no audit record.
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before+1)
+
+		// Identical request past half-TTL (TTL refresh write): still no audit record.
+		saStore := th.App.Srv().Store().SessionAttribute()
+		seeded, _, err := saStore.Get(session.Id)
+		require.NoError(t, err)
+		require.NoError(t, saStore.Invalidate(session.Id))
+		pastHalfTTL := model.GetMillis() - int64(model.SessionAttributeDefaultTTLIdentity)*1000
+		require.NoError(t, saStore.Refresh(session.Id, seeded, pastHalfTTL))
+
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before+1)
+
+		// New client attribute arrives alongside unchanged ones: single "observed" batch with only new key.
+		addReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		addReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+			model.SessionAttributesPropertyFieldSSID:       "CorpWiFi",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, addReq)
+
+		records = capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+2)
+		rec = records[len(records)-1]
+		assert.Equal(t, SessionAttributeAuditActionObserved, auditMeta(t, rec, "action"))
+		event = rec[model.AuditKeyEvent].(map[string]any)
+		assert.Empty(t, event["prior_state"])
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldSSID: "CorpWiFi",
+		}, event["resulting_state"])
+
+		// Mixed change (vpn_active and ssid mutate, os_version newly added, hardware_id unchanged): single "changed" batch.
+		changeReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.99:1234")
+		changeReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "true",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+			model.SessionAttributesPropertyFieldSSID:       "CoffeeShopWiFi",
+			model.SessionAttributesPropertyFieldOSVersion:  "15.0",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, changeReq)
+
+		records = capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+3)
+		rec = records[len(records)-1]
+		assert.Equal(t, SessionAttributeAuditActionChanged, auditMeta(t, rec, "action"))
+		event = rec[model.AuditKeyEvent].(map[string]any)
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive: "false",
+			model.SessionAttributesPropertyFieldSSID:      "CorpWiFi",
+		}, event["prior_state"])
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive: "true",
+			model.SessionAttributesPropertyFieldSSID:      "CoffeeShopWiFi",
+			model.SessionAttributesPropertyFieldOSVersion: "15.0",
+		}, event["resulting_state"])
+
+		// After cache eviction/restart, re-observation is tagged "observed" rather than "changed".
+		require.NoError(t, saStore.Invalidate(session.Id))
+		th.App.ProcessSessionAttributesRequest(rctx, changeReq)
+
+		records = capture.recordsFor(model.AuditEventSessionAttributesChange)
+		require.Len(t, records, before+4)
+		rec = records[len(records)-1]
+		assert.Equal(t, SessionAttributeAuditActionObserved, auditMeta(t, rec, "action"))
+		event = rec[model.AuditKeyEvent].(map[string]any)
+		assert.Empty(t, event["prior_state"])
+	})
+
+	t.Run("cluster replication does not emit duplicate audit records", func(t *testing.T) {
+		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
+
+		data, err := json.Marshal(model.SessionAttributesClusterPayload{
+			SessionID: model.NewId(),
+			Attrs:     map[string]any{model.SessionAttributesPropertyFieldVPNActive: "true"},
+			Timestamp: model.GetMillis(),
+		})
+		require.NoError(t, err)
+
+		th.App.Srv().Platform().ClusterUpdateSessionAttributesHandler(&model.ClusterMessage{
+			Event: model.ClusterEventUpdateSessionAttributes,
+			Data:  data,
+		})
+
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
+	})
+
+	t.Run("device ID mismatch revocation does not emit sessionAttributesChange", func(t *testing.T) {
+		setSessionAttributesAccessControlSettings(t, th, false, true)
+		t.Cleanup(func() {
+			setSessionAttributesAccessControlSettings(t, th, false, false)
+		})
+
+		session := newSession(t)
+		rctx := th.Context.WithSession(session)
+
+		req1 := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		req1.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, req1)
+
+		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
+
+		req2 := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		req2.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldHardwareID: "hw-2",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, req2)
+
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
 	})
 }

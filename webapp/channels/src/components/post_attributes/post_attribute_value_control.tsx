@@ -34,7 +34,7 @@ type Props = {
     // Replaces the field label as `OptionMenu`'s accessible name. The composer's
     // chip shows only the value, so it passes "Field: value" for screen readers.
     // `TextInput` and `UserPicker` ignore it: their content already reads out
-    // the value.
+    // the value, and `UserPicker` names its input after the field.
     ariaLabel?: string;
 
     // Replaces `OptionMenu`'s plain-text `PostAttributeText` display of the
@@ -66,7 +66,22 @@ type Props = {
     // narrower than the chip row around it. The composer passes one; the
     // modal's menus size to their content.
     menuMinWidth?: string;
+
+    // Where `OptionMenu`'s menu opens relative to its trigger. The composer's
+    // chips sit right above the message box, so it opens them upward rather
+    // than over the box and the chip itself; the modal passes nothing and keeps
+    // the menu's own downward placement. `UserPicker`'s menu follows the same
+    // rule, see there.
+    menuPlacement?: 'above';
 };
+
+// Opens above the trigger, left edges aligned.
+const ABOVE_ANCHOR = {vertical: 'top', horizontal: 'left'} as const;
+const ABOVE_TRANSFORM = {vertical: 'bottom', horizontal: 'left'} as const;
+
+// What `UserPicker` hands react-select to open its menu above the control, as
+// react-select's props.
+const ABOVE_USER_MENU = {menuPlacement: 'top', menuPosition: 'fixed', menuShouldScrollIntoView: false} as const;
 
 /**
  * The control a modal row uses to write one attribute.
@@ -77,7 +92,7 @@ type Props = {
  * websocket — the row reads the store, always. The text control keeps a draft of
  * what is being typed, which is not the same thing — see `TextInput`.
  */
-export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth}: Props) {
+export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
     switch (field.type) {
     case 'select':
     case 'rank':
@@ -95,6 +110,7 @@ export default function PostAttributeValueControl({field, value, disabled, onCha
                 onCloseEmpty={onCloseEmpty}
                 tooltip={tooltip}
                 menuMinWidth={menuMinWidth}
+                menuPlacement={menuPlacement}
             />
         );
 
@@ -107,6 +123,7 @@ export default function PostAttributeValueControl({field, value, disabled, onCha
                 disabled={disabled}
                 onChange={onChange}
                 autoOpen={autoOpen}
+                menuPlacement={menuPlacement}
             />
         );
 
@@ -140,9 +157,10 @@ function sameEntries(left: string[], right: string[]): boolean {
 /**
  * A menu of the field's options with a check on each chosen one.
  */
-function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth}: Props) {
+function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
     const label = ariaLabel ?? getPropertyFieldLabel(field);
     const isMulti = field.type === 'multiselect';
+    const opensAbove = menuPlacement === 'above';
     const options = getPropertyFieldOptions(field);
     const entries = storedEntries(value);
 
@@ -241,8 +259,14 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
                 children: displayValue,
             }}
             menuButtonTooltip={tooltip ? {text: tooltip} : undefined}
+            anchorOrigin={opensAbove ? ABOVE_ANCHOR : undefined}
+            transformOrigin={opensAbove ? ABOVE_TRANSFORM : undefined}
             menu={{
                 id: `postAttributeValueMenu-${field.id}-${instanceId}`,
+
+                // A long list scrolls within a capped height, rather than
+                // running off the window.
+                className: opensAbove ? 'PostAttributesComposerChip__menu' : undefined,
                 'aria-label': label,
                 isMenuOpen: isOpen,
                 onToggle: handleToggle,
@@ -350,7 +374,7 @@ function TextInput({field, value, disabled, onChange, autoOpen}: Props) {
  * must not copy it.
  *
  * `multiuser` writes an array of ids and `user` writes a single id string,
- * which is the same split `storedEntries`, `MULTI_VALUED_TYPES` and `chipCount`
+ * which is the same split `storedEntries` and `hasChipContent`
  * already make.
  *
  * The search is deliberately **unscoped** — no `searchFunc`, so `UserSelector`
@@ -358,7 +382,7 @@ function TextInput({field, value, disabled, onChange, autoOpen}: Props) {
  * members. Naming someone in a post attribute is not a claim that they can read
  * the channel, so membership is the wrong constraint.
  */
-function UserPicker({field, value, disabled, onChange, autoOpen}: Props) {
+function UserPicker({field, value, disabled, onChange, autoOpen, menuPlacement}: Props) {
     const {formatMessage} = useIntl();
     const isMulti = field.type === 'multiuser';
 
@@ -475,7 +499,22 @@ function UserPicker({field, value, disabled, onChange, autoOpen}: Props) {
                 id={`postAttributeValueUser-${field.id}`}
                 isMulti={isMulti}
                 disabled={disabled}
+
+                // Nothing next to the search input names it, so a screen reader
+                // would announce an unlabelled combobox.
+                ariaLabel={getPropertyFieldLabel(field)}
                 showDropdownIndicator={true}
+
+                // In the composer, which sits at the bottom of the window, the
+                // menu would open downward past the window, and react-select
+                // then scrolls the whole page to bring it into view. There it
+                // always opens above, as the option menus do, is placed
+                // against the window so it cannot grow the page, and never
+                // scrolls it. Not `auto`: react-select picks the side while the
+                // async menu only says "Loading...", so the first search opens
+                // below and keeps that once the results make it taller. The
+                // modal keeps react-select's own behaviour.
+                {...(menuPlacement === 'above' ? ABOVE_USER_MENU : undefined)}
                 placeholder={placeholder}
                 singleSelectInitialValue={isMulti ? undefined : shown[0]}
                 singleSelectOnChange={isMulti ? undefined : handleSingleChange}
