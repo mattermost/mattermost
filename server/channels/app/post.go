@@ -1075,8 +1075,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	// A caller that sends back the stored message (a pin, or a plugin update) did not edit it,
-	// so a legacy message that still contains U+FFFC is not rejected and does not count as an
-	// edit. The store still sanitizes it when it saves the post.
+	// so a legacy message that still contains U+FFFC is kept as it is and not rejected.
 	if receivedMessage == oldPost.Message {
 		receivedUpdatedPost.Message = oldPost.Message
 		onlyRemovedCharacters = false

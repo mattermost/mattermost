@@ -9642,7 +9642,7 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, pinned.IsPinned)
 		require.Zero(t, pinned.EditAt)
-		require.Empty(t, pinned.Message, "the store sanitizes the legacy message when it saves the pin")
+		require.Equal(t, "￼", pinned.Message, "pinning does not rewrite the legacy message")
 	})
 
 	t.Run("empty message without files is still accepted", func(t *testing.T) {
