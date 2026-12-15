@@ -43,7 +43,7 @@ const PostImage = ({
             modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
             dialogType: FilePreviewModal,
             dialogProps: {
-                post,
+                postId: post.id,
                 startIndex: 0,
                 fileInfos: [
                     {
@@ -55,7 +55,7 @@ const PostImage = ({
                 ],
             },
         });
-    }, [openModal, imageMetadata.format, post]);
+    }, [openModal, imageMetadata.format, post.id]);
 
     return (
         <div className='post__embed-container'>
