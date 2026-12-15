@@ -7,7 +7,7 @@ import type {RefObject} from 'react';
 import type {MessageDescriptor, IntlShape} from 'react-intl';
 import {FormattedMessage, defineMessages} from 'react-intl';
 import {components} from 'react-select';
-import type {FormatOptionLabelMeta, InputActionMeta, InputProps, Options, StylesConfig, SelectInstance, MultiValue, SingleValue, OptionsOrGroups, GroupBase, MultiValueRemoveProps} from 'react-select';
+import type {FormatOptionLabelMeta, InputActionMeta, InputProps, OptionProps, Options, StylesConfig, SelectInstance, MultiValue, SingleValue, OptionsOrGroups, GroupBase, MultiValueRemoveProps} from 'react-select';
 import AsyncCreatable from 'react-select/async-creatable';
 
 import type {UserProfile} from '@mattermost/types/users';
@@ -51,6 +51,11 @@ type Props = {
     suppressNoOptionsMessage?: boolean;
     onPaste?: (e: ClipboardEvent) => void;
     intl: IntlShape;
+    isUserDisabled?: (user: UserProfile) => boolean;
+    disabledUserReason?: (user: UserProfile) => React.ReactNode;
+    onBlockedUser?: (user: UserProfile) => void;
+    invalid?: boolean;
+    describedBy?: string;
 };
 
 export type EmailInvite = {
@@ -189,16 +194,25 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
             if ((user as EmailInvite).value && isEmail((user as EmailInvite).value)) {
                 return this.getCreateLabel((user as EmailInvite).value);
             }
+            const profile = user as UserProfile;
+            const disabledReason = this.props.isUserDisabled?.(profile) ? this.props.disabledUserReason?.(profile) : null;
             return (
                 <>
                     <Avatar
                         size='lg'
-                        username={(user as UserProfile).username}
+                        username={profile.username}
                         url={profileImg}
                     />
-                    {this.renderUserName(user as UserProfile)}
-                    {botBadge}
-                    {guestBadge}
+                    <span className='users-emails-input__user'>
+                        {this.renderUserName(profile)}
+                        {botBadge}
+                        {guestBadge}
+                        {disabledReason && (
+                            <span className='users-emails-input__disabled-reason'>
+                                {disabledReason}
+                            </span>
+                        )}
+                    </span>
                 </>
             );
         }
@@ -226,19 +240,41 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         );
     };
 
-    onChange = (value: MultiValue<EmailInvite | UserProfile> | SingleValue<EmailInvite | UserProfile>) => {
-        if (this.props.onChange) {
-            if (value) {
-                this.props.onChange((value as Array<UserProfile | EmailInvite>).map((v) => {
-                    if (this.isUserProfile(v)) {
-                        return v;
-                    }
-                    return v.value;
-                }));
-            } else {
-                this.props.onChange([]);
-            }
+    private selectionKey = (value: UserProfile | string): string => {
+        return typeof value === 'string' ? `email:${value}` : `user:${value.id}`;
+    };
+
+    private isSameSelection = (next: Array<UserProfile | string>): boolean => {
+        const current = this.props.value;
+        if (current.length !== next.length) {
+            return false;
         }
+        return current.every((value, index) => this.selectionKey(value) === this.selectionKey(next[index]));
+    };
+
+    onChange = (value: MultiValue<EmailInvite | UserProfile> | SingleValue<EmailInvite | UserProfile>) => {
+        if (!this.props.onChange) {
+            return;
+        }
+        if (!value) {
+            this.props.onChange([]);
+            return;
+        }
+
+        const next: Array<UserProfile | string> = [];
+        const blocked: UserProfile[] = [];
+        for (const entry of value as Array<UserProfile | EmailInvite>) {
+            if (this.isUserProfile(entry) && this.props.isUserDisabled?.(entry)) {
+                blocked.push(entry);
+                continue;
+            }
+            next.push(this.isUserProfile(entry) ? entry : entry.value);
+        }
+
+        if (!this.isSameSelection(next)) {
+            this.props.onChange(next);
+        }
+        blocked.forEach((user) => this.props.onBlockedUser?.(user));
     };
 
     getCreateLabel = (value: string) => (
@@ -267,9 +303,16 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
             }
         };
 
+        const inputDescribedBy = (props as InputProps<EmailInvite | UserProfile, true> & {'aria-describedby'?: string})['aria-describedby'];
+        const describedBy = [inputDescribedBy, this.props.describedBy].filter(Boolean).join(' ');
+        const showFieldError = Boolean(this.props.showError || this.props.invalid);
+
         return (
             <components.Input
                 {...props}
+                aria-describedby={describedBy || undefined}
+                aria-errormessage={showFieldError ? this.props.describedBy : undefined}
+                aria-invalid={showFieldError || undefined}
 
                 // The onPaste is not part of the InputProps type definition. It's fixed in v5 of react-select.
                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -277,6 +320,34 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 onPaste={handlePaste}
             />
         );
+    };
+
+    Option = (props: OptionProps<EmailInvite | UserProfile, true>) => {
+        return (
+            <components.Option
+                {...props}
+                innerProps={{
+                    ...props.innerProps,
+                    onClick: (event) => {
+                        if (props.isDisabled && this.isUserProfile(props.data)) {
+                            this.props.onBlockedUser?.(props.data);
+                        }
+                        props.innerProps.onClick?.(event);
+                    },
+                }}
+            />
+        );
+    };
+
+    onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== 'Enter') {
+            return;
+        }
+
+        const focused = (this.selectRef.current as {state?: {focusedOption?: UserProfile | EmailInvite}} | null)?.state?.focusedOption;
+        if (focused && this.isUserProfile(focused) && this.props.isUserDisabled?.(focused)) {
+            this.props.onBlockedUser?.(focused);
+        }
     };
 
     NoOptionsMessage = (props: Record<string, any>) => {
@@ -343,6 +414,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         MultiValueRemove: this.MultiValueRemove,
         IndicatorsContainer: () => null,
         Input: this.Input,
+        Option: this.Option,
     };
 
     handleInputChange = async (inputValue: string, action: InputActionMeta) => {
@@ -356,6 +428,15 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
             );
 
             if (option) {
+                if (this.props.isUserDisabled?.(option)) {
+                    this.props.onInputChange('');
+                    this.props.onBlockedUser?.(option);
+                    this.setState((state) => ({
+                        ...state,
+                        prevValue: action.prevInputValue,
+                    }));
+                    return;
+                }
                 this.onChange([...values, option]);
                 this.props.onInputChange('');
                 this.setState((state) => ({
@@ -491,6 +572,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         });
 
         const newValues: Array<UserProfile | EmailInvite> = [];
+        const blockedUsers: UserProfile[] = [];
 
         (await Promise.allSettled(promises)).reduce((acc, v) => {
             if (v.status === 'fulfilled') {
@@ -513,6 +595,11 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 return;
             }
 
+            if (this.isUserProfile(v) && this.props.isUserDisabled?.(v)) {
+                blockedUsers.push(v);
+                return;
+            }
+
             newValues.push(v);
         });
 
@@ -528,15 +615,24 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 return false;
             }
 
-            return !newValues.some((value) => {
+            const matchesResolved = (username?: string, email?: string) => {
+                return cleanedEntry === username || cleanedEntry === email;
+            };
+
+            if (newValues.some((value) => {
                 if (this.isEmailInvite(value)) {
                     return value.value === cleanedEntry;
                 }
-                return value.username === cleanedEntry || value.email === cleanedEntry;
-            });
+                return matchesResolved(value.username, value.email);
+            })) {
+                return false;
+            }
+
+            return !blockedUsers.some((user) => matchesResolved(user.username, user.email));
         });
 
         this.props.onInputChange(unresolvedEntries.join(' '));
+        blockedUsers.forEach((user) => this.props.onBlockedUser?.(user));
 
         return newValues.length;
     };
@@ -571,6 +667,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
 
     render() {
         const values = this.formatValuesForCreatable();
+        const invalid = Boolean(this.props.showError || this.props.invalid);
 
         const Msg: any = components.NoOptionsMessage;
 
@@ -605,9 +702,10 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                     isValidNewOption={this.showAddEmail}
                     isMulti={true}
                     isClearable={false}
+                    isOptionDisabled={(option) => this.isUserProfile(option) && Boolean(this.props.isUserDisabled?.(option))}
                     className={classNames(
                         'UsersEmailsInput',
-                        this.props.showError ? 'error' : '',
+                        invalid ? 'error' : '',
                         {empty: this.props.inputValue === ''},
                         {'no-selections': values.length === 0},
                     )}
@@ -627,6 +725,9 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                     tabSelectsValue={true}
                     value={values}
                     aria-label={this.props.ariaLabel}
+                    aria-invalid={invalid || undefined}
+                    aria-errormessage={invalid ? this.props.describedBy : undefined}
+                    onKeyDown={this.onKeyDown}
                     autoFocus={this.props.autoFocus}
                     styles={styles}
                 />

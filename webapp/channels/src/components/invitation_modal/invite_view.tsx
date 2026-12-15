@@ -2,12 +2,14 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {useEffect, useMemo} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {Modal} from 'react-bootstrap';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckIcon, CloseIcon, LinkVariantIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
+import {FieldMessage} from '@mattermost/compass-ui/components/field-message';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -16,7 +18,11 @@ import type {LockProfileFieldsSetting} from '@mattermost/types/config';
 import type {MemberInviteProfile, Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {getRoleByName} from 'mattermost-redux/actions/roles';
+import {General} from 'mattermost-redux/constants';
+import {getRoles} from 'mattermost-redux/selectors/entities/roles';
 import deepFreeze from 'mattermost-redux/utils/deep_freeze';
+import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import AlertBanner from 'components/alert_banner';
 import useAccessControlAttributes, {EntityType} from 'components/common/hooks/useAccessControlAttributes';
@@ -29,13 +35,14 @@ import {Constants} from 'utils/constants';
 import {formatAttributeName} from 'utils/format_attribute_name';
 import {getEmailsToPreset, getProfileForEmail, profileHasInput} from 'utils/member_invite_profiles';
 import {getSiteURL} from 'utils/url';
-import {isValidUsername} from 'utils/utils';
+import {getDisplayName, isValidUsername} from 'utils/utils';
 
 import AddToChannels, {defaultCustomMessage, defaultInviteChannels} from './add_to_channels';
 import type {CustomMessageProps, InviteChannels} from './add_to_channels';
 import InviteAs, {InviteType} from './invite_as';
 import MemberProfileInputs from './member_profile_inputs';
 import OverageUsersBannerNotice from './overage_users_banner_notice';
+import {guestBlockedFieldMessage, guestBlockedRowMessage, memberDisabledMessage, whoCanAddMembers} from './who_can_add_members';
 
 import './invite_view.scss';
 
@@ -95,6 +102,22 @@ export type Props = InviteState & {
 };
 
 export default function InviteView(props: Props) {
+    const dispatch = useDispatch();
+    const roles = useSelector(getRoles);
+    const who = whoCanAddMembers(props.currentTeam, roles[General.TEAM_ADMIN_ROLE]);
+    const [blockedUser, setBlockedUser] = useState<UserProfile | null>(null);
+
+    useEffect(() => {
+        if (props.canAddUsers || props.currentTeam.scheme_id || roles[General.TEAM_ADMIN_ROLE]) {
+            return;
+        }
+        dispatch(getRoleByName(General.TEAM_ADMIN_ROLE));
+    }, [dispatch, props.canAddUsers, props.currentTeam.scheme_id, roles]);
+
+    useEffect(() => {
+        setBlockedUser(null);
+    }, [props.inviteType]);
+
     useEffect(() => {
         if (!props.currentTeam.invite_id) {
             props.regenerateTeamInviteId(props.currentTeam.id);
@@ -335,23 +358,53 @@ export default function InviteView(props: Props) {
                         defaultMessage: 'Invite People',
                     })}
                     onChange={(usersEmails: Array<UserProfile | string>) => {
+                        setBlockedUser(null);
                         props.onChangeUsersEmails(usersEmails);
                     }}
                     value={props.usersEmails}
                     validAddressMessage={validAddressMessage}
                     noMatchMessage={noMatchMessage}
-                    onInputChange={props.onUsersInputChange}
+                    onInputChange={(value) => {
+                        setBlockedUser(null);
+                        props.onUsersInputChange(value);
+                    }}
                     inputValue={props.usersEmailsSearch}
                     emailInvitationsEnabled={props.emailInvitationsEnabled}
                     autoFocus={true}
                     onPaste={props.onPaste}
+                    invalid={blockedUser !== null}
+                    describedBy={blockedUser ? 'invite-to-error' : undefined}
+                    isUserDisabled={props.inviteType === InviteType.GUEST ? (user) => !isGuest(user.roles) : undefined}
+                    disabledUserReason={() => (
+                        <FormattedMessage {...guestBlockedRowMessage(props.canAddUsers, who)}/>
+                    )}
+                    onBlockedUser={setBlockedUser}
                 />
-                {props.canInviteGuests && props.canAddUsers &&
+                {blockedUser && (
+                    <FieldMessage
+                        id='invite-to-error'
+                        tone='error'
+                        message={(
+                            <FormattedMessage
+                                {...guestBlockedFieldMessage(props.canAddUsers, who)}
+                                values={{name: getDisplayName(blockedUser)}}
+                            />
+                        )}
+                    />
+                )}
+                {props.canInviteGuests &&
                 <InviteAs
                     inviteType={props.inviteType}
                     setInviteAs={props.setInviteAs}
                     titleClass='InviteView__sectionTitle'
                     canInviteGuests={props.canInviteGuests}
+                    canAddUsers={props.canAddUsers}
+                    memberHelp={(
+                        <FormattedMessage
+                            {...memberDisabledMessage(who)}
+                            values={{team: props.currentTeam.display_name}}
+                        />
+                    )}
                 />
                 }
                 {showMemberProfileInputs && (

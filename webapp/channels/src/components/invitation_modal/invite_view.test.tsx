@@ -189,12 +189,15 @@ describe('InviteView', () => {
             state,
         );
         expect(screen.getByText('Invite as')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('MEMBER')).toBeEnabled();
+        expect(screen.getByText('Limited to select channels and teams')).toBeInTheDocument();
     });
 
-    it('hides InviteAs component when user can not choose members option', async () => {
+    it('shows Member disabled when the user can invite guests but cannot add members', async () => {
         props = {
             ...defaultProps,
             canAddUsers: false,
+            currentTeam: {id: 'team-id', display_name: 'Partners', scheme_id: 'scheme-id'} as Team,
         };
 
         renderWithContext(
@@ -202,7 +205,11 @@ describe('InviteView', () => {
             state,
         );
 
-        expect(screen.queryByText('Invite as')).not.toBeInTheDocument();
+        expect(screen.getByText('Invite as')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('MEMBER')).toBeDisabled();
+        expect(screen.getByDisplayValue('GUEST')).toBeEnabled();
+        expect(screen.getByText('Only admins can invite members to Partners')).toBeInTheDocument();
+        expect(screen.getByText('Limited to select channels and teams')).toBeInTheDocument();
     });
 
     it('hides InviteAs component when user can not choose guests option', async () => {

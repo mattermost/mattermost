@@ -1,16 +1,21 @@
 .InviteAs {
     &__label {
         color: var(--center-channel-color);
-
-        &--parenthetical {
-            color: rgba(var(--center-channel-color-rgb), 0.8);
-        }
     }
 
     .radio-list__option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
+        .radio-list__control {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+
+        .radio-list__help {
+            padding-left: var(--spacing-xxl);
+            color: rgba(var(--center-channel-color-rgb), 0.72);
+            font-size: var(--font-size-75);
+            line-height: var(--line-height-75);
+        }
 
         .disabled-legend {
             opacity: 0.73;

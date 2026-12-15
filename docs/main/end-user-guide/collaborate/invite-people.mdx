@@ -51,6 +51,8 @@ Anyone can invite people to Mattermost teams and channels, unless your system ad
 
 - Can't share invitation links? Contact your Mattermost system admin for assistance. An [SSL certificate (or a self-signed certificate)](/administration-guide/onboard/ssl-client-certificate) may be required for link-based invitations to work.
 - When inviting guests, you must select at least one channel they can access. Guests are limited to the channels you specify and cannot discover other channels.
+- If you can invite guests but not members, **Member** stays visible and disabled. The note under it says whether team admins, system admins, or admins can invite members to this team.
+- People who already have a member account cannot be invited as guests. They stay disabled in the people list, with a short explanation of who can add them as members.
 - An invite link can be used by anyone and doesn’t change unless it’s re-generated or revoked by a system admin or team admin via **Team Settings \> Access \> Invite Code**.
 - Your system admin must [enable email invitations](/administration-guide/configure/authentication-configuration-settings#enable-email-invitations) and configure [email](/administration-guide/configure/environment-configuration-settings#smtp) for Mattermost to send email-based invitations.
   - Invitation links sent by email expire after 48 hours and can only be used once.

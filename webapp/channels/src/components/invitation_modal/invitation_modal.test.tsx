@@ -17,6 +17,7 @@ import {generateId} from 'utils/utils';
 
 import InvitationModal, {View} from './invitation_modal';
 import type {Props} from './invitation_modal';
+import {InviteType} from './invite_as';
 
 const defaultProps: Props = deepFreeze({
     actions: {
@@ -139,6 +140,59 @@ describe('InvitationModal', () => {
         );
 
         expect(screen.getByTestId('confirm-done')).toBeInTheDocument();
+    });
+
+    it('reports an existing member instead of inviting them as a guest', async () => {
+        const sendGuestsInvites = jest.fn().mockResolvedValue({data: {sent: [], notSent: []}});
+        const ref = React.createRef<InvitationModal>();
+        renderWithContext(
+            <InvitationModal
+                {...props}
+                ref={ref}
+                currentTeam={{id: 'team-id', display_name: 'Partners', scheme_id: 'scheme'} as Team}
+                canAddUsers={false}
+                actions={{
+                    ...props.actions,
+                    sendGuestsInvites,
+                }}
+                whoCanAdd='teamAdmins'
+            />,
+            state,
+        );
+
+        const member = TestHelper.getUserMock({
+            id: 'member-id',
+            username: 'leila',
+            roles: 'system_user',
+            nickname: '',
+            first_name: '',
+            last_name: '',
+        });
+
+        act(() => {
+            ref.current!.setState({
+                invite: {
+                    ...ref.current!.state.invite,
+                    inviteType: InviteType.GUEST,
+                    usersEmails: [member, 'new@example.com'],
+                },
+            });
+        });
+
+        await act(async () => {
+            await ref.current!.invite();
+        });
+
+        expect(sendGuestsInvites).toHaveBeenCalledWith(
+            'team-id',
+            [],
+            [],
+            ['new@example.com'],
+            '',
+            false,
+        );
+        expect(screen.getByText('leila')).toBeInTheDocument();
+        expect(screen.getByText('Already has an account, so they can only be added as a member by team admins.')).toBeInTheDocument();
     });
 
     it('filters out policy_enforced channels when inviting guests', async () => {

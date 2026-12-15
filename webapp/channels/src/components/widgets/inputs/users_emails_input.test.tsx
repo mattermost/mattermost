@@ -336,6 +336,116 @@ describe('components/widgets/inputs/UsersEmailsInput', () => {
             expect(input).toHaveValue('first@example.com word second@example.com');
         });
 
+        it('rejects a user the caller has disabled and leaves the current selection', () => {
+            const onChange = jest.fn();
+            const onBlockedUser = jest.fn();
+            const user = {
+                id: 'user-1',
+                username: 'ada',
+                email: 'ada@example.com',
+                roles: 'system_user',
+            } as UserProfile;
+            const ref = React.createRef<UsersEmailsInput>();
+
+            renderWithContext(
+                <UsersEmailsInput
+                    {...baseProps}
+                    ref={ref}
+                    onChange={onChange}
+                    isUserDisabled={() => true}
+                    onBlockedUser={onBlockedUser}
+                />,
+            );
+
+            ref.current!.onChange([user]);
+
+            expect(onBlockedUser).toHaveBeenCalledWith(user);
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
+        it('removes blocked users from a pasted draft and keeps text that did not match', async () => {
+            const ada = {
+                id: 'user-1',
+                username: 'ada',
+                email: 'ada@example.com',
+                roles: 'system_user',
+                delete_at: 0,
+            } as UserProfile;
+            jest.spyOn(Client4, 'getUserByUsername').mockImplementation(async (username: string) => {
+                if (username === 'ada') {
+                    return ada;
+                }
+                throw new Error('not found');
+            });
+            jest.spyOn(Client4, 'getUserByEmail').mockRejectedValue(new Error('not found'));
+
+            const onChange = jest.fn();
+            const onInputChange = jest.fn();
+            const onBlockedUser = jest.fn();
+            const ref = React.createRef<UsersEmailsInput>();
+            renderWithContext(
+                <UsersEmailsInput
+                    {...baseProps}
+                    ref={ref}
+                    onChange={onChange}
+                    onInputChange={onInputChange}
+                    isUserDisabled={() => true}
+                    onBlockedUser={onBlockedUser}
+                />,
+            );
+
+            const count = await ref.current!.appendDelimitedValues('ada nobody new@example.com', /[\s,;]+/);
+
+            expect(count).toBe(1);
+            expect(onChange).toHaveBeenCalledWith(['new@example.com']);
+            expect(onInputChange).toHaveBeenCalledWith('nobody');
+            expect(onBlockedUser).toHaveBeenCalledWith(expect.objectContaining({username: 'ada'}));
+        });
+
+        it('reports a click on a disabled member', async () => {
+            const ada = {
+                id: 'user-1',
+                username: 'ada',
+                email: 'ada@example.com',
+                roles: 'system_user',
+            } as UserProfile;
+            const onBlockedUser = jest.fn();
+            const usersLoader = jest.fn().mockImplementation((_search: string, callback: (users: UserProfile[]) => void) => {
+                callback([ada]);
+                return Promise.resolve([ada]);
+            });
+            renderWithContext(
+                <UsersEmailsInput
+                    {...baseProps}
+                    usersLoader={usersLoader}
+                    isUserDisabled={() => true}
+                    onBlockedUser={onBlockedUser}
+                />,
+            );
+
+            const user = userEvent.setup();
+            await user.type(screen.getByRole('combobox'), 'ada');
+            await user.click(await screen.findByRole('option', {name: /ada/}));
+
+            expect(onBlockedUser).toHaveBeenCalledWith(expect.objectContaining({username: 'ada'}));
+            expect(baseProps.onChange).not.toHaveBeenCalled();
+        });
+
+        it('associates the field error with the combobox', () => {
+            renderWithContext(
+                <UsersEmailsInput
+                    {...baseProps}
+                    invalid={true}
+                    describedBy='invite-to-error'
+                />,
+            );
+
+            const input = screen.getByRole('combobox');
+            expect(input).toHaveAttribute('aria-invalid', 'true');
+            expect(input).toHaveAttribute('aria-errormessage', 'invite-to-error');
+            expect(input.getAttribute('aria-describedby')).toContain('invite-to-error');
+        });
+
         it('should preserve space-separated draft text on blur when it is not a valid single email', async () => {
             const user = userEvent.setup();
             const {onInputChange} = renderControlledInput();
