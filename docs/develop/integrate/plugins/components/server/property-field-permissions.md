@@ -90,7 +90,7 @@ A field's creator counts as `creator` only while they can still access the team 
 
 User attributes are defined for the whole system, and their values belong to users. So for a user attribute, `member` means any logged-in user, and `admin` means a system admin.
 
-No level means "the user the value belongs to". For example, `value.read: sysadmin` on a user attribute also hides each user's own value from them. For writes, the REST API adds its own check: changing another user's values needs the `edit_other_users` permission. So `value.write: member` on a user attribute lets each user set only their own value. See [REST API checks](#rest-api-checks).
+No level means "the user the value belongs to". For example, `value.read: sysadmin` on a user attribute also hides each user's own value from them. For writes, the REST API adds its own check. So with `value.write: member` on a user attribute, each user can set their own value, but changing another user's value also needs the `edit_other_users` permission. For a bot, managing the bot is enough. See [REST API checks](#rest-api-checks).
 
 Local-mode sessions, such as [mmctl](/administration-guide/manage/mmctl-command-line-tool) run with `--local`, meet every level, with two exceptions. They can't write values on a field that's synced from an identity provider, owned by a plugin or service, or protected. And masking still applies to them.
 
@@ -242,7 +242,7 @@ Things to know when you set permissions from a plugin:
 
 - **Grant your plugin access.** When you set `Permissions`, Mattermost doesn't add a grant for your plugin. If you leave your plugin out, it can't read or change its own field afterwards.
 - **Set `Permissions` explicitly.** A field created without it gets [default permissions](#fields-created-without-permissions), which include a grant that lets every installed plugin change the field.
-- **Set all five levels in `restrictions`.** The plugin API stores a level you leave out as `none`. The REST API refuses the request instead.
+- **Set all five levels in `restrictions`.** A level you leave out is stored as `none`. The REST API only refuses a partial `restrictions` when you change a field, not when you create one.
 - **Plugin reads return the whole object.** Unlike the REST API, the plugin API doesn't hide parts of `permissions` from the caller. Options are still filtered by `option.read` and masking.
 - **Change `Permissions`, not the earlier settings.** Plugin reads still return `protected`, `permission_field`, `permission_values`, `permission_options`, and `owners` and `access_mode` in `Attrs`, worked out from `Permissions`, so older plugin code keeps working. Changing one of them rewrites part of `Permissions`. An update that changes both them and `Permissions` is refused.
 
@@ -252,7 +252,7 @@ The [properties endpoints](/api/reference/properties) return and accept `permiss
 
 ### Create a field
 
-Only system admins can include `permissions` when they create a field. `field.write` can't be `none`, and the permissions must let you change the field you create.
+Only system admins can include `permissions` when they create a field. `field.write` can't be `none`, and the permissions must let you change the field you create. A level you leave out of `restrictions` is stored as `none`.
 
 ### Change a field's permissions
 
@@ -270,7 +270,9 @@ A few rules keep the field within reach:
 - `restrictions` can't be removed, and `field.write` can't be set to `none`.
 - You must still have `field.write` after the change.
 
-If you send back the `permissions` object exactly as you read it, that isn't a change. So you can send the whole field back with other changes, such as new options, without needing `field.write`.
+If you send back the `permissions` object exactly as you read it, that isn't a change, and needs no extra permission. But if the object you read has `filtered: true`, it's missing parts, so leave `permissions` out of your patch.
+
+To change only a field's options, send only `attrs.options` in the patch. That needs `option.write`, not `field.write`. Sending other keys, such as `name`, makes it a field change, even if their values are the same.
 
 ### Read a field's permissions
 
@@ -285,7 +287,7 @@ A field linked to a masked template always shows masking as `{}`, because the te
 
 ## Fields created without permissions
 
-A field created without a `permissions` object gets one worked out from the earlier settings. For a new user attribute, that's:
+A field created without a `permissions` object gets one worked out from the earlier settings. For a new user attribute that isn't linked to a template, that's:
 
 ```json
 {
@@ -305,6 +307,8 @@ A field created without a `permissions` object gets one worked out from the earl
 ```
 
 When the attribute isn't [editable by users](/administration-guide/manage/admin/user-attributes#admin-managed-vs-user-editable-attributes), `value.write` is `sysadmin` instead. The grant to `*` gives every plugin the access plugins had before v12.2. Change or remove it if other plugins shouldn't touch the field.
+
+A user attribute linked to a template can get less. Its `option.read` can't be higher than the template's, and its grants leave out `option.read`, because its options belong to the template.
 
 ## Earlier versions
 

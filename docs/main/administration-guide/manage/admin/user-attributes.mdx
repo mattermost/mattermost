@@ -186,7 +186,7 @@ From Mattermost v12.2, plugins no longer set an access mode. Instead, they set t
 - An attribute whose values or options no person can read behaves as source only.
 - Any other attribute is public.
 
-When you upgrade to v12.2, each attribute's `protected` and `access_mode` settings are converted into its permissions, so it keeps the same access mode. Attributes created through the System Console are still public.
+When you upgrade to v12.2, each attribute's `protected` and `access_mode` settings are converted into its permissions, so it keeps the same access mode. There's one exception: a shared only attribute linked to a template that isn't shared only becomes source only, and Mattermost logs a warning. Attributes created through the System Console are still public.
 
 ## Sync attributes with your identity provider
 

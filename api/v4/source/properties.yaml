@@ -661,7 +661,7 @@
         **Propagation:** When a template field's options are updated, the changes propagate atomically to all fields that link to it.
 
 
-        **Permissions object:** From server version 12.2, you can patch `permissions` on fields in version 3 property groups, such as `access_control` (400 otherwise). Changing it requires `field.write` on the field, and you must still have `field.write` after the change (403 otherwise). A partial `restrictions`, `"restrictions": null`, or `restrictions.field.write` set to `none` returns 400. Sending back the `permissions` object exactly as you read it isn't a change, and needs no extra permission.
+        **Permissions object:** From server version 12.2, you can patch `permissions` on fields in version 3 property groups, such as `access_control` (400 otherwise). Changing it requires `field.write` on the field, and you must still have `field.write` after the change (403 otherwise). A partial `restrictions`, `"restrictions": null`, or `restrictions.field.write` set to `none` returns 400. Sending back the `permissions` object exactly as you read it isn't a change, and needs no extra permission, unless it has `filtered: true`; leave out a filtered object. To change only the options, send only `attrs.options`, which needs `option.write` rather than `field.write`.
 
 
         __Minimum server version__: 11.7
