@@ -60,6 +60,12 @@ func DefaultPolicy() Policy {
 // the caller's context is still live. That is a transient attempt timeout and
 // should be retried, not classified as KindCancelled.
 func Classify(ctx context.Context, err error, status int) (Kind, error) {
+	// A delivery that already succeeded stays successful even if the caller
+	// cancels before classification. Only failed attempts are subject to the
+	// caller-cancellation check below.
+	if err == nil && status >= 200 && status < 300 {
+		return KindNone, nil
+	}
 	if ctx != nil && ctx.Err() != nil {
 		return KindCancelled, ctx.Err()
 	}
