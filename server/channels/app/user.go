@@ -47,7 +47,7 @@ const (
 
 func (a *App) CreateUserWithToken(rctx request.CTX, user *model.User, token *model.Token) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !token.IsInvitationToken() {
@@ -239,7 +239,7 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 
 func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteId, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	team, nErr := a.Srv().Store().Team().GetByInviteId(inviteId)
@@ -298,7 +298,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 
 func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !a.IsFirstUserAccount() && !*a.Config().TeamSettings.EnableOpenServer {
@@ -320,7 +320,7 @@ func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect 
 	return ruser, nil
 }
 
-func (a *App) IsUserSignUpAllowed() *model.AppError {
+func (a *App) IsUserSignUpAllowed() error {
 	if !*a.Config().EmailSettings.EnableSignUpWithEmail || !*a.Config().TeamSettings.EnableUserCreation {
 		err := model.NewAppError("IsUserSignUpAllowed", "api.user.create_user.signup_email_disabled.app_error", nil, "", http.StatusNotImplemented)
 		return err
@@ -3057,7 +3057,7 @@ func (a *App) DemoteUserToGuest(rctx request.CTX, user *model.User) *model.AppEr
 	return nil
 }
 
-func (a *App) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
+func (a *App) PublishUserTyping(userID, channelID, parentId string) error {
 	omitUsers := make(map[string]bool, 1)
 	omitUsers[userID] = true
 
