@@ -23,6 +23,7 @@ Platform and OS scope reflects reported and tested environments and may not repr
   - Pre-packaged Microsoft Calendar plugin version [v2.0.1](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v2.0.1).
   - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
   - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
+  - Added the ``SamlSettings.VerifyAudience`` configuration setting. When enabled, SAML logins are accepted only when the Audience of the SAML assertion matches the Service Provider Identifier, Site URL, or Service Provider Login URL. It defaults to ``true`` for new installations and upgrades without SAML enabled, and to ``false`` for upgrades with SAML enabled, where mismatched logins are accepted and logged as warnings. See the [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html) for more details.
   - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
   - Updated channel update handling.
   - Updated group syncable handling for teams and channels that sync group members.
@@ -30,6 +31,7 @@ Platform and OS scope reflects reported and tested environments and may not repr
   - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination and match only by username are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated. Accounts matched by SAML ``auth_data`` are still updated from the export.
   - Updated input handling for plugin post updates and plugin API flow dialogs.
   - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Updated AD/LDAP synchronization to ignore the Admin Filter and Guest Filter while their features are disabled.
   - Updated request URL length handling.
   - Updated OAuth data handling in session management.
   - Updated ``Content-Type`` request header length handling.
@@ -220,6 +222,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-1-control-that-g
   - Pre-packaged Microsoft Calendar plugin version [v2.0.1](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v2.0.1).
   - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
   - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
+  - Added the ``SamlSettings.VerifyAudience`` configuration setting. When enabled, SAML logins are accepted only when the Audience of the SAML assertion matches the Service Provider Identifier, Site URL, or Service Provider Login URL. It defaults to ``true`` for new installations and upgrades without SAML enabled, and to ``false`` for upgrades with SAML enabled, where mismatched logins are accepted and logged as warnings. See the [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html) for more details.
   - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
   - Updated channel update handling.
   - Updated group syncable handling for teams and channels that sync group members.
@@ -227,6 +230,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-1-control-that-g
   - Updated team and channel scoped import handling of existing accounts. Accounts and bots that already exist on the destination and match only by username are now linked for content and memberships, and listed in the import report as ``linked_existing``, instead of being updated. Accounts matched by SAML ``auth_data`` are still updated from the export.
   - Updated input handling for plugin post updates and plugin API flow dialogs.
   - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Updated AD/LDAP synchronization to ignore the Admin Filter and Guest Filter while their features are disabled.
   - Updated request URL length handling.
   - Updated OAuth data handling in session management.
   - Updated ``Content-Type`` request header length handling.
