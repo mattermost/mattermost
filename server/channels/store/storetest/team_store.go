@@ -191,6 +191,61 @@ func testTeamStorePolicyEnforced(t *testing.T, rctx request.CTX, ss store.Store)
 		require.Contains(t, byID, plain.Id)
 		require.False(t, byID[plain.Id].PolicyEnforced)
 	})
+
+	// An archived team keeps its policy row, so the directory's widening to
+	// governed private teams must not bring archived ones back in.
+	t.Run("directory widening skips archived governed teams", func(t *testing.T) {
+		term := NewTestID()
+		saveGovernedPrivateTeam := func() *model.Team {
+			team, err := ss.Team().Save(&model.Team{
+				DisplayName: term,
+				Name:        NewTestID(),
+				Email:       MakeEmail(),
+				Type:        model.TeamOpen,
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { ss.Team().PermanentDelete(team.Id) })
+			require.False(t, team.AllowOpenInvite)
+			savePolicy(team.Id, model.AccessControlPolicyTypeTeam, true)
+			return team
+		}
+		active := saveGovernedPrivateTeam()
+		archived := saveGovernedPrivateTeam()
+
+		widened := func() *model.TeamSearch {
+			return &model.TeamSearch{AllowOpenInvite: new(true), IncludePolicyEnforced: new(true)}
+		}
+
+		countBefore, err := ss.Team().AnalyticsTeamCount(widened())
+		require.NoError(t, err)
+
+		archived.DeleteAt = model.GetMillis()
+		_, err = ss.Team().Update(archived)
+		require.NoError(t, err)
+
+		ids := func(teams []*model.Team) []string {
+			out := make([]string, 0, len(teams))
+			for _, tm := range teams {
+				out = append(out, tm.Id)
+			}
+			return out
+		}
+
+		listed, err := ss.Team().GetAllPage(0, 1000, widened())
+		require.NoError(t, err)
+		require.Contains(t, ids(listed), active.Id)
+		require.NotContains(t, ids(listed), archived.Id, "GetAllPage must not widen to an archived governed team")
+
+		opts := widened()
+		opts.Term = term
+		searched, err := ss.Team().SearchOpen(opts)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{active.Id}, ids(searched), "SearchOpen must not widen to an archived governed team")
+
+		countAfter, err := ss.Team().AnalyticsTeamCount(widened())
+		require.NoError(t, err)
+		require.Equal(t, countBefore-1, countAfter, "AnalyticsTeamCount must drop the archived governed team")
+	})
 }
 
 func testTeamStoreSave(t *testing.T, rctx request.CTX, ss store.Store) {

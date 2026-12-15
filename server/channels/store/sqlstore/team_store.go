@@ -248,11 +248,17 @@ func prefixedTeamSliceColumns(isSelect bool, prefix string) []string {
 	return columns
 }
 
-// teamPolicyEnforcedExpr matches teams governed by an access control policy,
-// mirroring the PolicyEnforced column's EXISTS subquery. tableName is the Teams
-// table name or alias used by the surrounding query.
-func teamPolicyEnforcedExpr(tableName string) sq.Sqlizer {
-	return sq.Expr(fmt.Sprintf("EXISTS (SELECT 1 FROM AccessControlPolicies acp WHERE acp.ID = %s.Id AND acp.Type = 'team')", tableName))
+// activeGovernedTeamExpr matches unarchived teams governed by an access control
+// policy, mirroring the PolicyEnforced column's EXISTS subquery: the teams a
+// directory listing widens to include. An archived team keeps its policy row,
+// so without the DeleteAt check an archived private team would enter the
+// listing through its policy alone. tableName is the Teams table name or alias
+// used by the surrounding query.
+func activeGovernedTeamExpr(tableName string) sq.Sqlizer {
+	return sq.And{
+		sq.Expr(fmt.Sprintf("EXISTS (SELECT 1 FROM AccessControlPolicies acp WHERE acp.ID = %s.Id AND acp.Type = 'team')", tableName)),
+		sq.Eq{tableName + ".DeleteAt": 0},
+	}
 }
 
 func newSqlTeamStore(sqlStore *SqlStore) store.TeamStore {
@@ -558,7 +564,7 @@ func (s SqlTeamStore) teamSearchQuery(opts *model.TeamSearch, countQuery bool) s
 		// Widen the (public or private) listing to also surface governed teams so
 		// the directory filter can evaluate them; ungoverned teams the caller
 		// couldn't otherwise list stay excluded.
-		governed := teamPolicyEnforcedExpr("t")
+		governed := activeGovernedTeamExpr("t")
 		if teamFilters == nil {
 			teamFilters = governed
 		} else {
@@ -686,7 +692,7 @@ func (s SqlTeamStore) GetAllPage(offset int, limit int, opts *model.TeamSearch) 
 				// filter can evaluate them; ungoverned private teams stay excluded.
 				builder = builder.Where(sq.Or{
 					sq.Eq{"AllowOpenInvite": *opts.AllowOpenInvite},
-					teamPolicyEnforcedExpr("Teams"),
+					activeGovernedTeamExpr("Teams"),
 				})
 			} else {
 				builder = builder.Where(sq.Eq{"AllowOpenInvite": *opts.AllowOpenInvite})
@@ -770,7 +776,7 @@ func (s SqlTeamStore) AnalyticsTeamCount(opts *model.TeamSearch) (int64, error) 
 		if opts.IncludePolicyEnforced != nil && *opts.IncludePolicyEnforced {
 			query = query.Where(sq.Or{
 				sq.Eq{"AllowOpenInvite": *opts.AllowOpenInvite},
-				teamPolicyEnforcedExpr("Teams"),
+				activeGovernedTeamExpr("Teams"),
 			})
 		} else {
 			query = query.Where(sq.Eq{"AllowOpenInvite": *opts.AllowOpenInvite})

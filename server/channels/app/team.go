@@ -2037,7 +2037,7 @@ func (a *App) PermanentDeleteTeam(rctx request.CTX, team *model.Team) *model.App
 		return model.NewAppError("PermanentDeleteTeam", "app.team.permanent_delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	a.cleanupTeamAccessControlPolicy(rctx, team, "delete")
+	a.cleanupTeamAccessControlPolicy(rctx, team)
 
 	if err := a.sendTeamEvent(team, model.WebsocketEventDeleteTeam); err != nil {
 		return model.AsAppError(err)
@@ -2068,7 +2068,9 @@ func (a *App) SoftDeleteTeam(teamID string) *model.AppError {
 		return model.NewAppError("SoftDeleteTeam", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
-	a.cleanupTeamAccessControlPolicy(request.EmptyContext(a.Log()), team, "archive")
+	// The team's policy outlives the archive, as a channel's does (see DeleteChannel): a
+	// restore brings the policy back with the team. The membership sync skips archived
+	// teams. Only a permanent delete removes the policy row.
 
 	if err := a.sendTeamEvent(team, model.WebsocketEventDeleteTeam); err != nil {
 		return model.AsAppError(err)
@@ -2078,11 +2080,12 @@ func (a *App) SoftDeleteTeam(teamID string) *model.AppError {
 }
 
 // cleanupTeamAccessControlPolicy removes the team-scope ABAC policy row, if
-// any, for a team being archived or permanently deleted. Mirrors
+// any, for a team being permanently deleted. Mirrors
 // cleanupChannelAccessControlPolicy: an orphaned policy row would still be
-// picked up by the sync worker and surface in policy-enforced searches.
-// Failures are logged but never returned — deleting/archiving a team must not
-// be blocked by an ABAC cleanup error.
+// picked up by the sync worker and surface in policy-enforced searches. An
+// archived team keeps its row; see SoftDeleteTeam. Failures are logged but
+// never returned — deleting a team must not be blocked by an ABAC cleanup
+// error.
 //
 // We deliberately do not gate on team.PolicyEnforced: that flag is derived
 // from the AccessControlPolicies table and can be stale, which would cause us
@@ -2090,7 +2093,7 @@ func (a *App) SoftDeleteTeam(teamID string) *model.AppError {
 // exists, so calling it unconditionally is safe. When the enterprise service
 // is unavailable or reports the op unsupported, we fall back to deleting the
 // row directly through the store.
-func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team, trigger string) {
+func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team) {
 	if team == nil || team.Id == "" {
 		return
 	}
@@ -2103,7 +2106,7 @@ func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team,
 		auditRec = a.MakeAuditRecord(rctx, model.AuditEventDeleteTeamAccessPolicy, model.AuditStatusFail)
 		defer a.LogAuditRec(rctx, auditRec, nil)
 		model.AddEventParameterToAuditRec(auditRec, "team_id", team.Id)
-		model.AddEventParameterToAuditRec(auditRec, "trigger", trigger)
+		model.AddEventParameterToAuditRec(auditRec, "trigger", "delete")
 	}
 
 	useStoreFallback := false
@@ -2115,7 +2118,7 @@ func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team,
 		case http.StatusNotImplemented, http.StatusNotAcceptable:
 			useStoreFallback = true
 		default:
-			rctx.Logger().Warn("Failed to delete team ABAC policy during team delete/archive",
+			rctx.Logger().Warn("Failed to delete team ABAC policy during team permanent delete",
 				mlog.String("team_id", team.Id),
 				mlog.Err(appErr),
 			)
@@ -2126,7 +2129,7 @@ func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team,
 
 	if useStoreFallback {
 		if err := a.Srv().Store().AccessControlPolicy().Delete(rctx, team.Id); err != nil {
-			rctx.Logger().Warn("Failed to delete team ABAC policy during team delete/archive",
+			rctx.Logger().Warn("Failed to delete team ABAC policy during team permanent delete",
 				mlog.String("team_id", team.Id),
 				mlog.Err(err),
 			)
