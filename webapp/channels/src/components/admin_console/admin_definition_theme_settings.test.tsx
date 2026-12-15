@@ -114,9 +114,9 @@ describe('AdminDefinition - default light and dark themes', () => {
     };
 
     test.each([
-        ['ThemeSettings.DefaultLightTheme', ['denim', 'sapphire', 'quartz']],
-        ['ThemeSettings.DefaultDarkTheme', ['indigo', 'onyx']],
-    ])('%s offers only presets of its scheme and saves the choice', (key, values) => {
+        ['ThemeSettings.DefaultLightTheme', ['', 'denim', 'sapphire', 'quartz']],
+        ['ThemeSettings.DefaultDarkTheme', ['', 'indigo', 'onyx']],
+    ])('%s offers Automatic and only presets of its scheme, and saves the choice', (key, values) => {
         const setting = findSetting(customizationSettings, key) as Extract<AdminDefinitionSetting, {type: 'dropdown'}>;
         expect(setting.options.map((option) => option.value)).toEqual(values);
 
@@ -126,15 +126,17 @@ describe('AdminDefinition - default light and dark themes', () => {
         expect((config.ThemeSettings as unknown as Record<string, unknown>)[field]).toBe(values[1]);
     });
 
-    test.each([
-        ['unset with a light Default Theme', {DefaultTheme: 'quartz', DefaultLightTheme: '', DefaultDarkTheme: ''}, 'quartz', 'onyx'],
-        ['unset with a dark Default Theme', {DefaultTheme: 'indigo'}, 'denim', 'indigo'],
-        ['unset with the legacy Default Theme', {DefaultTheme: 'default'}, 'denim', 'onyx'],
-        ['configured', {DefaultTheme: 'quartz', DefaultLightTheme: 'sapphire', DefaultDarkTheme: 'indigo'}, 'sapphire', 'indigo'],
-        ['configured with the other scheme', {DefaultTheme: 'quartz', DefaultLightTheme: 'onyx', DefaultDarkTheme: 'denim'}, 'quartz', 'onyx'],
-    ])('shows the effective light and dark themes when %s', (_, themeSettings, light, dark) => {
-        expect(loadValue('ThemeSettings.DefaultLightTheme', themeSettings)).toBe(light);
-        expect(loadValue('ThemeSettings.DefaultDarkTheme', themeSettings)).toBe(dark);
+    test.each(['ThemeSettings.DefaultLightTheme', 'ThemeSettings.DefaultDarkTheme'])('%s keeps an unset value unset when the page is saved', (key) => {
+        const setting = findSetting(customizationSettings, key) as AdminDefinitionSetting;
+        const schema = {...customizationSchema, settings: [setting]} as AdminDefinitionSubSectionSchema;
+        const field = key.split('.')[1];
+        const base = {ThemeSettings: {DefaultTheme: 'quartz', [field]: ''}} as unknown as Partial<AdminConfig>;
+
+        const state = getStateFromConfig(base, schema);
+        expect(state[key]).toBe('');
+
+        const config = getConfigFromState(base, state, schema, () => false);
+        expect((config.ThemeSettings as unknown as Record<string, unknown>)[field]).toBe('');
     });
 
     test('Follow OS appearance by default round-trips through the admin console', () => {
@@ -144,8 +146,8 @@ describe('AdminDefinition - default light and dark themes', () => {
     });
 
     test.each([
-        ['following the OS', true, true, {DefaultTheme: true, DefaultLightTheme: false, DefaultDarkTheme: false}, false],
-        ['not following the OS', true, false, {DefaultTheme: false, DefaultLightTheme: true, DefaultDarkTheme: true}, false],
+        ['following the OS', true, true, {DefaultTheme: false, DefaultLightTheme: false, DefaultDarkTheme: false}, false],
+        ['not following the OS', true, false, {DefaultTheme: false, DefaultLightTheme: false, DefaultDarkTheme: false}, false],
         ['theme selection disabled', false, true, {DefaultTheme: false, DefaultLightTheme: true, DefaultDarkTheme: true}, true],
     ])('shows the right theme fields when %s', (_, selection, follow, hidden, followDisabled) => {
         const state = {'ThemeSettings.EnableThemeSelection': selection, 'ThemeSettings.DefaultFollowOSAppearance': follow};
@@ -158,7 +160,7 @@ describe('AdminDefinition - default light and dark themes', () => {
 
     test.each([
         ['ThemeSettings.DefaultFollowOSAppearance', true],
-        ['ThemeSettings.DefaultTheme', false],
+        ['ThemeSettings.DefaultTheme', true],
         ['ThemeSettings.DefaultLightTheme', true],
         ['ThemeSettings.DefaultDarkTheme', true],
     ])('%s is hidden without a qualifying license', (key, follow) => {

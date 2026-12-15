@@ -12,7 +12,6 @@ import {AccountMultipleOutlineIcon, ChartBarIcon, CogOutlineIcon, CreditCardOutl
 
 import {Posts} from 'mattermost-redux/constants';
 import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
-import {getDefaultSchemeThemeKey, toDefaultThemeKey} from 'mattermost-redux/selectors/entities/preferences';
 
 import {
     getSamlMetadataFromIdp,
@@ -2801,7 +2800,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'bool',
                             key: 'ThemeSettings.DefaultFollowOSAppearance',
                             label: defineMessage({id: 'admin.customization.defaultFollowOSAppearanceTitle', defaultMessage: 'Follow OS Appearance by Default:'}),
-                            help_text: defineMessage({id: 'admin.customization.defaultFollowOSAppearanceDesc', defaultMessage: 'When true, new users follow their operating system\'s light or dark appearance with the **Default Light Theme** and **Default Dark Theme**. When false, new users get the **Default Theme**. This only sets the default: users can still turn **Sync with OS appearance** on or off in **Settings > Display > Theme**, and themes users have chosen are never overridden. When **Enable Theme Selection** is false, everyone gets the **Default Theme**.'}),
+                            help_text: defineMessage({id: 'admin.customization.defaultFollowOSAppearanceDesc', defaultMessage: 'When true, new accounts are created with **Sync with OS appearance** turned on. Existing accounts keep their setting, and users can change it in **Settings > Display > Theme**.'}),
                             help_text_markdown: true,
                             isHidden: it.any(
                                 it.not(it.licensed),
@@ -2816,7 +2815,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'dropdown',
                             key: 'ThemeSettings.DefaultTheme',
                             label: defineMessage({id: 'admin.customization.defaultThemeTitle', defaultMessage: 'Default Theme:'}),
-                            help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Set the theme for users who haven\'t chosen one and don\'t follow their operating system\'s appearance. When **Enable Theme Selection** is false, everyone gets this theme.'}),
+                            help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Theme for users who don\'t follow their operating system\'s appearance and haven\'t chosen a theme, and for the mobile apps. When **Enable Theme Selection** is false, everyone gets this theme.'}),
                             help_text_markdown: true,
                             options: [
                                 {
@@ -2843,10 +2842,6 @@ const AdminDefinition: AdminDefinitionType = {
                             isHidden: it.any(
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
-                                it.all(
-                                    it.stateIsTrue('ThemeSettings.EnableThemeSelection'),
-                                    it.stateIsTrue('ThemeSettings.DefaultFollowOSAppearance'),
-                                ),
                             ),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                         },
@@ -2854,10 +2849,13 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'dropdown',
                             key: 'ThemeSettings.DefaultLightTheme',
                             label: defineMessage({id: 'admin.customization.defaultLightThemeTitle', defaultMessage: 'Default Light Theme:'}),
-                            help_text: defineMessage({id: 'admin.customization.defaultLightThemeDesc', defaultMessage: 'Set the light theme for users who follow their operating system\'s appearance and haven\'t chosen a light theme. Themes users have chosen are never overridden.'}),
+                            help_text: defineMessage({id: 'admin.customization.defaultLightThemeDesc', defaultMessage: 'Set the light theme for users who follow their operating system\'s appearance and haven\'t chosen a light theme. Themes users have chosen are never overridden. **Automatic** uses the **Default Theme** if it\'s a light theme, otherwise Denim.'}),
                             help_text_markdown: true,
-                            onConfigLoad: (value, config) => getDefaultSchemeThemeKey(value, toDefaultThemeKey(config.ThemeSettings?.DefaultTheme), 'light'),
                             options: [
+                                {
+                                    value: '',
+                                    display_name: defineMessage({id: 'admin.customization.defaultSchemeTheme.options.automatic', defaultMessage: 'Automatic'}),
+                                },
                                 {
                                     value: 'denim',
                                     display_name: defineMessage({id: 'admin.customization.defaultTheme.options.denim', defaultMessage: 'Denim'}),
@@ -2875,7 +2873,6 @@ const AdminDefinition: AdminDefinitionType = {
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
                                 it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
-                                it.stateIsFalse('ThemeSettings.DefaultFollowOSAppearance'),
                             ),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                         },
@@ -2883,10 +2880,13 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'dropdown',
                             key: 'ThemeSettings.DefaultDarkTheme',
                             label: defineMessage({id: 'admin.customization.defaultDarkThemeTitle', defaultMessage: 'Default Dark Theme:'}),
-                            help_text: defineMessage({id: 'admin.customization.defaultDarkThemeDesc', defaultMessage: 'Set the dark theme for users who follow their operating system\'s appearance and haven\'t chosen a dark theme. Themes users have chosen are never overridden.'}),
+                            help_text: defineMessage({id: 'admin.customization.defaultDarkThemeDesc', defaultMessage: 'Set the dark theme for users who follow their operating system\'s appearance and haven\'t chosen a dark theme. Themes users have chosen are never overridden. **Automatic** uses the **Default Theme** if it\'s a dark theme, otherwise Onyx.'}),
                             help_text_markdown: true,
-                            onConfigLoad: (value, config) => getDefaultSchemeThemeKey(value, toDefaultThemeKey(config.ThemeSettings?.DefaultTheme), 'dark'),
                             options: [
+                                {
+                                    value: '',
+                                    display_name: defineMessage({id: 'admin.customization.defaultSchemeTheme.options.automatic', defaultMessage: 'Automatic'}),
+                                },
                                 {
                                     value: 'indigo',
                                     display_name: defineMessage({id: 'admin.customization.defaultTheme.options.indigo', defaultMessage: 'Indigo'}),
@@ -2900,7 +2900,6 @@ const AdminDefinition: AdminDefinitionType = {
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
                                 it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
-                                it.stateIsFalse('ThemeSettings.DefaultFollowOSAppearance'),
                             ),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                         },

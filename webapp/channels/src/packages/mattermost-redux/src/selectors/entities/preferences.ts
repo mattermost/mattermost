@@ -162,7 +162,7 @@ export type Theme = {
     codeTheme: string;
 };
 
-export function toDefaultThemeKey(defaultTheme: string | undefined): ThemeKey {
+function toDefaultThemeKey(defaultTheme: string | undefined): ThemeKey {
     return defaultTheme && Object.hasOwn(Preferences.THEMES, defaultTheme) ? defaultTheme as ThemeKey : 'denim';
 }
 
@@ -174,7 +174,7 @@ const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDef
 
 // getDefaultSchemeThemeKey returns the configured default light or dark theme, or else the default theme if
 // it has that scheme, or else Denim (light) or Onyx (dark).
-export function getDefaultSchemeThemeKey(configured: string | undefined, defaultKey: ThemeKey, scheme: ThemeScheme): ThemeKey {
+function getDefaultSchemeThemeKey(configured: string | undefined, defaultKey: ThemeKey, scheme: ThemeScheme): ThemeKey {
     const key = configured?.trim().toLowerCase();
     if (key && Object.hasOwn(Preferences.THEMES, key) && getThemeScheme(Preferences.THEMES[key as ThemeKey]) === scheme) {
         return key as ThemeKey;
