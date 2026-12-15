@@ -201,6 +201,23 @@ func assertNoFakeSettings(t *testing.T, v reflect.Value, path string) {
 	}
 }
 
+func TestFixInvalidLocalesMigratesRenamedLocales(t *testing.T) {
+	_ = utils.TranslationsPreInit()
+
+	cfg := &model.Config{}
+	cfg.SetDefaults()
+	*cfg.LocalizationSettings.DefaultServerLocale = "pt"
+	*cfg.LocalizationSettings.DefaultClientLocale = "pt"
+	*cfg.LocalizationSettings.AvailableLocales = "en,pt,pt-BR"
+
+	assert.True(t, fixInvalidLocales(cfg))
+	assert.Equal(t, "pt-PT", *cfg.LocalizationSettings.DefaultServerLocale)
+	assert.Equal(t, "pt-PT", *cfg.LocalizationSettings.DefaultClientLocale)
+	assert.Equal(t, "en,pt-PT,pt-BR", *cfg.LocalizationSettings.AvailableLocales)
+
+	assert.False(t, fixInvalidLocales(cfg))
+}
+
 func TestFixInvalidLocales(t *testing.T) {
 	// utils.TranslationsPreInit errors when TestFixInvalidLocales is run as part of testing the package,
 	// but doesn't error when the test is run individually.
