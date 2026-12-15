@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Locator} from '@playwright/test';
+
 import type {Channel} from '@mattermost/types/channels';
 import type {Team} from '@mattermost/types/teams';
 
@@ -241,6 +243,85 @@ test('should be able to rename channel from About area', {tag: '@channel'}, asyn
     // * The channel URL and header use the new name
     await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/${nextUrl}`));
     await channelsPage.centerView.header.toHaveTitle('Renamed Channel');
+});
+
+function aboutAreaEditButton(rhs: Locator, content: string) {
+    return rhs
+        .locator('div')
+        .filter({has: rhs.page().getByText(content, {exact: true})})
+        .filter({has: rhs.page().getByRole('button', {name: 'Edit'})})
+        .last()
+        .getByRole('button', {name: 'Edit'});
+}
+
+for (const {field, input} of [
+    {field: 'purpose', input: 'purposeInput'},
+    {field: 'header', input: 'headerInput'},
+] as const) {
+    /**
+     * @objective Verify editing the channel purpose or header from channel info opens Channel Settings
+     * with that field focused, and that saving there updates channel info.
+     */
+    test(`should edit channel ${field} from About area in Channel Settings`, {tag: '@channel'}, async ({pw}) => {
+        const {adminClient, team, user} = await pw.initSetup();
+        const channel = await adminClient.createChannel(
+            pw.random.channel({
+                teamId: team.id,
+                name: `info-edit-${field}`,
+                displayName: `Info Edit ${field}`,
+                type: 'O',
+                unique: true,
+            }),
+        );
+        await adminClient.addToChannel(user.id, channel.id);
+        await adminClient.patchChannel(channel.id, {purpose: 'old purpose', header: 'old header'});
+
+        const {channelsPage} = await pw.testBrowser.login(user);
+        const rhs = await openInfo(channelsPage, team.name, channel.name);
+
+        // # Click Edit next to the current value
+        await aboutAreaEditButton(rhs.container, `old ${field}`).click();
+
+        // * Channel Settings opens on the Info tab with the field focused and the caret at the end
+        const modal = channelsPage.channelSettingsModal;
+        await modal.toBeVisible();
+        await expect(modal.infoTab).toHaveAttribute('aria-selected', 'true');
+        const textbox = modal.infoSettings[input];
+        await expect(textbox).toBeFocused();
+        expect(await textbox.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(`old ${field}`.length);
+
+        // # Type a new value straight away and save
+        await textbox.pressSequentially(' updated');
+        await modal.infoSettings.save();
+        await modal.close();
+
+        // * Channel info shows the new value
+        await expect(rhs.container.getByText(`old ${field} updated`, {exact: true})).toBeVisible();
+    });
+}
+
+/**
+ * @objective Verify editing a direct message header from channel info still uses the header modal,
+ * since Channel Settings is not offered for direct messages.
+ */
+test('direct channel should edit header from About area in the header modal', {tag: '@channel'}, async ({pw}) => {
+    const {adminClient, userClient, team, user} = await pw.initSetup();
+    const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
+    await adminClient.addToTeam(team.id, other.id);
+    const dm = await userClient.createDirectChannel([user.id, other.id]);
+    await userClient.patchChannel(dm.id, {header: 'old dm header'});
+
+    const {channelsPage} = await pw.testBrowser.login(user);
+    const rhs = await openConversationInfo(channelsPage, team, dm);
+
+    // # Click Edit next to the header
+    await aboutAreaEditButton(rhs.container, 'old dm header').click();
+
+    // * The header modal opens, not Channel Settings, and saving updates channel info
+    await channelsPage.editChannelHeaderModal.toBeVisible();
+    await expect(channelsPage.channelSettingsModal.container).not.toBeVisible();
+    await channelsPage.editChannelHeaderModal.setHeader('new dm header');
+    await expect(rhs.container.getByText('new dm header', {exact: true})).toBeVisible();
 });
 
 /**
