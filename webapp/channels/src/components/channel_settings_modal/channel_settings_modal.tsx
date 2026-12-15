@@ -175,7 +175,6 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
         return haveIChannelPermissionRBACOnly(state, channel.team_id, channel.id, permissionToCheck);
     });
 
-    const canManageBanner = channelBannerEnabled && hasManageChannelBannerPermission;
     const canManageChannelProperties = useSelector((state: GlobalState) => {
         if (isDMorGM) {
             return true;
@@ -183,6 +182,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
         const permission = channel.type === Constants.PRIVATE_CHANNEL ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES;
         return haveIChannelPermissionRBACOnly(state, channel.team_id, channel.id, permission);
     });
+    const canManageBanner = channelBannerEnabled && hasManageChannelBannerPermission && canManageChannelProperties;
     const canManageSharedChannels = useSelector((state: GlobalState) => {
         const config = getConfig(state);
         const connectedWorkspacesEnabled = config?.ExperimentalSharedChannels === 'true';

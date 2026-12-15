@@ -54,10 +54,10 @@ export function canAccessChannelSettings(state: GlobalState, channelId: string):
         infoPermission,
     );
 
-    // Configuration tab (banner) permissions
+    // Configuration tab (banner) permissions; the banner is a channel setting, so it also needs the Info tab permission
     const bannerPermission = isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_BANNER : Permissions.MANAGE_PUBLIC_CHANNEL_BANNER;
 
-    const hasBannerPermission = haveIChannelPermission(
+    const hasBannerPermission = hasInfoPermission && haveIChannelPermission(
         state,
         teamId,
         channelId,
