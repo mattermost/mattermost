@@ -9496,13 +9496,6 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		require.Equal(t, want, stored.Message)
 	}
 
-	uploadFile := func(t *testing.T) string {
-		t.Helper()
-		fileResp, _, err := client.UploadFile(context.Background(), []byte("data"), th.BasicChannel.Id, "test")
-		require.NoError(t, err)
-		return fileResp.FileInfos[0].Id
-	}
-
 	t.Run("create, full update and patch return and store the stripped message", func(t *testing.T) {
 		created, resp, err := client.CreatePost(context.Background(), &model.Post{
 			ChannelId: th.BasicChannel.Id,
@@ -9539,89 +9532,8 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		require.Zero(t, patched.EditAt)
 	})
 
-	t.Run("message of only object replacement characters without files is rejected", func(t *testing.T) {
-		_, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "\uFFFC\uFFFC"})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
-
-		_, resp, err = client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "\uFFFC \n"})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
-
-		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "original"})
-		require.NoError(t, err)
-
-		_, resp, err = client.PatchPost(context.Background(), created.Id, &model.PostPatch{Message: new("\uFFFC")})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
-
-		created.Message = "\uFFFC"
-		_, resp, err = client.UpdatePost(context.Background(), created.Id, created)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
-
-		assertStored(t, created.Id, "original")
-	})
-
-	t.Run("message of only object replacement characters with a file is kept as a file post", func(t *testing.T) {
-		fileID := uploadFile(t)
-		created, resp, err := client.CreatePost(context.Background(), &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "\uFFFC",
-			FileIds:   model.StringArray{fileID},
-		})
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-		require.Empty(t, created.Message)
-		require.Equal(t, model.StringArray{fileID}, created.FileIds)
-		assertStored(t, created.Id, "")
-
-		withText, _, err := client.CreatePost(context.Background(), &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "caption",
-			FileIds:   model.StringArray{uploadFile(t)},
-		})
-		require.NoError(t, err)
-		patched, resp, err := client.PatchPost(context.Background(), withText.Id, &model.PostPatch{Message: new("\uFFFC")})
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		require.Empty(t, patched.Message)
-		require.Equal(t, withText.FileIds, patched.FileIds)
-		assertStored(t, withText.Id, "")
-	})
-
-	t.Run("rejected edit that removes files leaves the attachments in place", func(t *testing.T) {
-		created, _, err := client.CreatePost(context.Background(), &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "caption",
-			FileIds:   model.StringArray{uploadFile(t)},
-		})
-		require.NoError(t, err)
-
-		_, resp, err := client.PatchPost(context.Background(), created.Id, &model.PostPatch{
-			Message: new("\uFFFC"),
-			FileIds: &model.StringArray{},
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "api.post.object_replacement_characters_only.app_error")
-
-		infos, _, err := client.GetFileInfosForPost(context.Background(), created.Id, "")
-		require.NoError(t, err)
-		require.Len(t, infos, 1)
-		assertStored(t, created.Id, "caption")
-	})
-
-	t.Run("message of only object replacement characters with attachments is kept", func(t *testing.T) {
-		created, resp, err := client.CreatePost(context.Background(), &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "\uFFFC",
-			Props:     model.StringInterface{model.PostPropsAttachments: []any{map[string]any{"text": "attachment"}}},
-		})
+	t.Run("message of only object replacement characters is stored as an empty message", func(t *testing.T) {
+		created, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "\uFFFC\uFFFC"})
 		require.NoError(t, err)
 		CheckCreatedStatus(t, resp)
 		require.Empty(t, created.Message)
@@ -9642,13 +9554,6 @@ func TestPostMessageObjectReplacementCharacters(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, pinned.IsPinned)
 		require.Zero(t, pinned.EditAt)
-		require.Equal(t, "￼", pinned.Message, "pinning does not rewrite the legacy message")
-	})
-
-	t.Run("empty message without files is still accepted", func(t *testing.T) {
-		created, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: ""})
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-		assertStored(t, created.Id, "")
+		require.Equal(t, "\uFFFC", pinned.Message, "pinning does not rewrite the legacy message")
 	})
 }
