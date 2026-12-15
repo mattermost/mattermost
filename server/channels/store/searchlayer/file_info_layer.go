@@ -190,6 +190,7 @@ func (s SearchFileInfoStore) Search(rctx request.CTX, paramsList []*model.Search
 		if engine.IsSearchEnabled() {
 			userChannels, nErr := s.rootStore.Channel().GetChannels(teamId, userId, &model.ChannelSearchOpts{
 				IncludeDeleted: paramsList[0].IncludeDeletedChannels,
+				IncludeHidden:  true,
 				LastDeleteAt:   0,
 			})
 			if nErr != nil {

@@ -1523,6 +1523,26 @@ func (c *CommonTestSuite) TestPurgeIndexList() {
 	})
 }
 
+func (c *CommonTestSuite) TestSearchChannelsExcludesHiddenFromChannelList() {
+	visible := createChannel(c.TH.BasicTeam.Id, "hiddentest-visible", "Hiddentest Visible", model.ChannelTypeOpen)
+	hidden := createChannel(c.TH.BasicTeam.Id, "hiddentest-page", "Hiddentest Page", model.ChannelTypeOpen)
+	hidden.HiddenFromChannelList = true
+	for _, ch := range []*model.Channel{visible, hidden} {
+		c.Nil(c.ESImpl.IndexChannel(c.TH.Context, ch, []string{}, []string{c.TH.BasicUser.Id}))
+	}
+	c.NoError(c.RefreshIndexFn())
+
+	found, _, err := c.GetDocumentFn(IndexBaseChannels, hidden.Id)
+	c.NoError(err)
+	c.True(found, "hidden channels should stay in the index")
+
+	for _, teamID := range []string{c.TH.BasicTeam.Id, ""} {
+		ids, appErr := c.ESImpl.SearchChannels(teamID, c.TH.BasicUser.Id, "hiddentest", false, false)
+		c.Nil(appErr)
+		c.Equal([]string{visible.Id}, ids, "hidden channels must not be returned by channel search")
+	}
+}
+
 func (c *CommonTestSuite) TestSearchChannels() {
 	// Create and index a channel
 	channel := createChannel(c.TH.BasicTeam.Id, "channel", "Channel Open", model.ChannelTypeOpen)
