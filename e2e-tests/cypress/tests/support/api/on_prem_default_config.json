@@ -300,6 +300,7 @@
     "ThemeSettings": {
         "EnableThemeSelection": true,
         "DefaultTheme": "default",
+        "DefaultFollowOSAppearance": true,
         "DefaultLightTheme": "",
         "DefaultDarkTheme": "",
         "AllowCustomThemes": true,
