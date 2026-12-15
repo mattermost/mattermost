@@ -62,6 +62,13 @@ function ResizableRhs({
         }, 1000);
     };
 
+    // Disabling the divider mid-drag ends the drag without calling onResizeEnd
+    useEffect(() => {
+        if (isResizeDisabled) {
+            rightWidthHolderRef.current?.style.removeProperty(`--${CssVarKeyForResizable.RHS}`);
+        }
+    }, [isResizeDisabled, rightWidthHolderRef]);
+
     // If max-width is applied immediately when expanded is collapsed, the transition will not work correctly.
     useEffect(() => {
         const containerRefElement = containerRef.current;
