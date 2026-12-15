@@ -345,6 +345,7 @@
     "ThemeSettings": {
         "EnableThemeSelection": null,
         "DefaultTheme": null,
+        "DefaultFollowOSAppearance": null,
         "DefaultLightTheme": null,
         "DefaultDarkTheme": null,
         "AllowCustomThemes": null,

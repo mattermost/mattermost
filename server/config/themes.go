@@ -40,6 +40,34 @@ func ValidateAllowedThemesChange(active, proposed *model.Config) *model.AppError
 	return model.NewAppError("ValidateAllowedThemesChange", "app.save_config.allowed_themes.app_error", nil, "", http.StatusBadRequest)
 }
 
+// ValidateDefaultSchemeThemesChange rejects a changed DefaultLightTheme that isn't a light preset or a
+// changed DefaultDarkTheme that isn't a dark preset. Empty values are unset. Like
+// ValidateAllowedThemesChange, it applies on save so that older configurations keep loading.
+func ValidateDefaultSchemeThemesChange(active, proposed *model.Config) *model.AppError {
+	if proposed == nil {
+		return nil
+	}
+	var activeLight, activeDark *string
+	if active != nil {
+		activeLight, activeDark = active.ThemeSettings.DefaultLightTheme, active.ThemeSettings.DefaultDarkTheme
+	}
+	if !isValidSchemeThemeChange(activeLight, proposed.ThemeSettings.DefaultLightTheme, "denim", "sapphire", "quartz") {
+		return model.NewAppError("ValidateDefaultSchemeThemesChange", "app.save_config.default_light_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !isValidSchemeThemeChange(activeDark, proposed.ThemeSettings.DefaultDarkTheme, "indigo", "onyx") {
+		return model.NewAppError("ValidateDefaultSchemeThemesChange", "app.save_config.default_dark_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
+}
+
+func isValidSchemeThemeChange(active, proposed *string, presets ...string) bool {
+	if proposed == nil || (active != nil && *active == *proposed) {
+		return true
+	}
+	key := strings.ToLower(strings.TrimSpace(*proposed))
+	return key == "" || slices.Contains(presets, key)
+}
+
 func themeKeys(themes []string) []string {
 	var keys []string
 	for name := range strings.SplitSeq(strings.Join(themes, ","), ",") {

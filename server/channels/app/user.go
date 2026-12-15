@@ -345,6 +345,16 @@ func (a *App) CreateGuest(rctx request.CTX, user *model.User) (*model.User, *mod
 	return a.createUserOrGuest(rctx, user, true)
 }
 
+// followOSAppearanceByDefault reports whether new accounts start synced with the OS appearance.
+// Like the other theme settings, the admin's choice applies only with theme management licensed.
+func (a *App) followOSAppearanceByDefault() bool {
+	license := a.License()
+	if license == nil || !*license.Features.ThemeManagement {
+		return true
+	}
+	return *a.Config().ThemeSettings.DefaultFollowOSAppearance
+}
+
 func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) (*model.User, *model.AppError) {
 	atUserLimit, limitErr := a.isAtUserLimit()
 	if limitErr != nil {
@@ -433,7 +443,7 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	}
 
 	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref, wysiwygEditorPref}
-	if !ruser.IsBot && !ruser.IsRemote() {
+	if !ruser.IsBot && !ruser.IsRemote() && a.followOSAppearanceByDefault() {
 		preferences = append(preferences, model.Preference{
 			UserId:   ruser.Id,
 			Category: model.PreferenceCategoryDisplaySettings,

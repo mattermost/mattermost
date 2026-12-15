@@ -2696,15 +2696,17 @@ func (s *AnnouncementSettings) isValid() *AppError {
 	return nil
 }
 
+// DefaultFollowOSAppearance decides whether new accounts start synced with the OS appearance.
 // DefaultLightTheme and DefaultDarkTheme apply to users who sync their theme with the OS. When empty,
 // clients use DefaultTheme if it has the matching scheme, or else Denim (light) or Onyx (dark).
 type ThemeSettings struct {
-	EnableThemeSelection *bool    `access:"site_customization"`
-	DefaultTheme         *string  `access:"site_customization"`
-	DefaultLightTheme    *string  `access:"site_customization"`
-	DefaultDarkTheme     *string  `access:"site_customization"`
-	AllowCustomThemes    *bool    `access:"site_customization"`
-	AllowedThemes        []string `access:"site_customization"`
+	EnableThemeSelection      *bool    `access:"site_customization"`
+	DefaultTheme              *string  `access:"site_customization"`
+	DefaultFollowOSAppearance *bool    `access:"site_customization"`
+	DefaultLightTheme         *string  `access:"site_customization"`
+	DefaultDarkTheme          *string  `access:"site_customization"`
+	AllowCustomThemes         *bool    `access:"site_customization"`
+	AllowedThemes             []string `access:"site_customization"`
 }
 
 func (s *ThemeSettings) SetDefaults() {
@@ -2714,6 +2716,10 @@ func (s *ThemeSettings) SetDefaults() {
 
 	if s.DefaultTheme == nil {
 		s.DefaultTheme = new(TeamSettingsDefaultTeamText)
+	}
+
+	if s.DefaultFollowOSAppearance == nil {
+		s.DefaultFollowOSAppearance = new(true)
 	}
 
 	if s.DefaultLightTheme == nil {
