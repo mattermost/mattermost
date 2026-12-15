@@ -113,7 +113,7 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 	functions := map[string]func(request.CTX) (*model.FileData, error){
 		"diagnostics": func(rctx request.CTX) (*model.FileData, error) {
 			nodeDiagnostics, err := ps.GetSupportPacketDiagnostics(rctx)
-			return supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, err)
+			return supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, err, time.Local)
 		},
 		"config": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketConfigFile(ps.GetSupportPacketConfig(rctx))
@@ -171,8 +171,14 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 	return fileDatas, rErr.ErrorOrNil()
 }
 
-func supportPacketDiagnosticsFile(d *model.SupportPacketDiagnostics, err error) (*model.FileData, error) {
-	return YAMLFile(model.SupportPacketDiagnosticsFileName, d, err, yaml.WithComment(diagnosticsYAMLComments))
+// supportPacketDiagnosticsFile writes every time in loc, the server's time zone in a packet, so
+// that diagnostics.yaml agrees with jobs.yaml and the server log.
+func supportPacketDiagnosticsFile(d *model.SupportPacketDiagnostics, err error, loc *time.Location) (*model.FileData, error) {
+	return YAMLFile(model.SupportPacketDiagnosticsFileName, d, err,
+		yaml.WithComment(diagnosticsYAMLComments),
+		yaml.CustomMarshaler[time.Time](func(t time.Time) ([]byte, error) { return t.In(loc).MarshalText() }),
+		yaml.CustomMarshaler[*time.Time](func(t *time.Time) ([]byte, error) { return t.In(loc).MarshalText() }),
+	)
 }
 
 func supportPacketConfigFile(c *model.SupportPacketConfig, err error) (*model.FileData, error) {
@@ -213,7 +219,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.License.IsGovSKU = license.IsGovSku
 		d.License.IsNonProduction = license.IsNonProduction
 		d.License.IsCloud = license.IsCloud()
-		d.License.ExpiresAt = license.ExpiresAt
+		d.License.ExpiresAt = model.SupportPacketTimeFromMillis(license.ExpiresAt)
 		d.License.IsSeatCountEnforced = license.IsSeatCountEnforced
 		d.License.ExtraUsers = license.ExtraUsers
 		d.License.Features = license.Features

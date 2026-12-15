@@ -125,13 +125,14 @@ type ESFile struct {
 }
 
 type ESChannel struct {
-	Id            string            `json:"id"`
-	Type          model.ChannelType `json:"type"`
-	DeleteAt      int64             `json:"delete_at"`
-	UserIDs       []string          `json:"user_ids"`
-	TeamId        string            `json:"team_id"`
-	TeamMemberIDs []string          `json:"team_member_ids"`
-	NameSuggest   []string          `json:"name_suggestions"`
+	Id                    string            `json:"id"`
+	Type                  model.ChannelType `json:"type"`
+	DeleteAt              int64             `json:"delete_at"`
+	UserIDs               []string          `json:"user_ids"`
+	TeamId                string            `json:"team_id"`
+	TeamMemberIDs         []string          `json:"team_member_ids"`
+	NameSuggest           []string          `json:"name_suggestions"`
+	HiddenFromChannelList bool              `json:"hidden_from_channel_list"`
 }
 
 type ESUser struct {
@@ -251,13 +252,14 @@ func ESChannelFromChannel(channel *model.Channel, userIDs, teamMemberIDs []strin
 	nameInputs := searchengine.GetSuggestionInputsSplitByMultiple(channel.Name, []string{"-", "_"})
 
 	return &ESChannel{
-		Id:            channel.Id,
-		Type:          channel.Type,
-		DeleteAt:      channel.DeleteAt,
-		UserIDs:       userIDs,
-		TeamId:        channel.TeamId,
-		TeamMemberIDs: teamMemberIDs,
-		NameSuggest:   append(displayNameInputs, nameInputs...),
+		Id:                    channel.Id,
+		Type:                  channel.Type,
+		DeleteAt:              channel.DeleteAt,
+		UserIDs:               userIDs,
+		TeamId:                channel.TeamId,
+		TeamMemberIDs:         teamMemberIDs,
+		NameSuggest:           append(displayNameInputs, nameInputs...),
+		HiddenFromChannelList: channel.HiddenFromChannelList,
 	}
 }
 
@@ -331,6 +333,15 @@ func BuildPostIndexName(aggregateAfterDays int, unaggregatedBase string, aggrega
 	}
 
 	return fmt.Sprintf("%v_%d_%02d_%02d", unaggregatedBase, postTime.Year(), postTime.Month(), postTime.Day())
+}
+
+// BulkRequestTimeoutFloor is the minimum timeout applied to a _bulk request,
+// whatever the configured request timeout is.
+const BulkRequestTimeoutFloor = 120 * time.Second
+
+// BulkRequestTimeout returns the bulk timeout for the configured seconds.
+func BulkRequestTimeout(seconds int) time.Duration {
+	return max(time.Duration(seconds)*time.Second, BulkRequestTimeoutFloor)
 }
 
 func NumIndexWorkers() int {

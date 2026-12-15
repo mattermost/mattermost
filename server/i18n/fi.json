@@ -6356,7 +6356,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Lähetetyn lisäosan koko ylittää rajan. Rajaa voi muuttaa järjestelmäkonsolissa kohdassa Tiedostojen tallennus > Suurin tiedostokoko"
+    "translation": "Lähetetty lisäosa on liian suuri. Lisäosien lähetykset on rajoitettu 1 Gt:hen tai Suurin tiedostokoko -asetuksen arvoon, jos se on suurempi."
   },
   {
     "id": "api.plugin.verify_plugin.app_error",
@@ -6473,14 +6473,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Kanavaa ei löytynyt"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Ketjujen siirtäminen on poistettu käytöstä"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Sinulla ei ole oikeutta siirtää tätä ketjua."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -9302,11 +9294,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSO-käyttäjän tuontitiedoista puuttuu pakollisia kenttiä (käyttäjänimi tai sähköposti)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Tunnistautumispalvelua {{.Service}} ei ole määritetty tällä palvelimella: {{.Detail}}"
+    "translation": "SSO-käyttäjän tuontitiedoista puuttuu pakollisia kenttiä (username, email, auth_service tai auth_data)."
   },
   {
     "id": "app.import.profile_image.open.app_error",
@@ -10141,30 +10129,6 @@
     "translation": "Viestin sarjallistaminen epäonnistui."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Tämä ketju siirrettiin toisesta kanavasta"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Ketju, jossa on {{.NumMessages}} viestiä, on siirretty: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Viesti on siirretty: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Ketju, jossa on {{.NumMessages}} viestiä, on siirretty suora- tai ryhmäviestiin\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Viesti on siirretty suora- tai ryhmäviestiin\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Ketjua ei voitu poistaa"
-  },
-  {
     "id": "app.post.overwrite.app_error",
     "translation": "Viestiä ei voitu korvata."
   },
@@ -10527,18 +10491,6 @@
   {
     "id": "app.property_group.register.app_error",
     "translation": "Ominaisuusryhmää ei voitu rekisteröidä."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Tätä attribuuttia voi vain laskea, ei koskaan nostaa."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Tätä attribuuttia ei voi muuttaa sen jälkeen, kun se on asetettu."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Tätä attribuuttia voi vain nostaa, ei koskaan laskea."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -13075,10 +13027,6 @@
     "translation": "AppsEnabled-ominaisuuslippua ei enää tueta, ja se on poistettava käytöstä."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "MoveThreadsEnabled-ominaisuuslippua ei enää tueta, ja se on poistettava käytöstä."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Monivaiheista tunnistautumista ei voi pakottaa vierastileille, kun taikalinkkitunnistautuminen on käytössä."
   },
@@ -13221,10 +13169,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Virheellinen offline-säilytysajastimen arvo. On oltava välillä {{.Min}}–{{.Max}} tuntia."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Virheellinen verkkotunnus ketjun siirtämisen asetuksissa"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -14765,10 +14709,6 @@
     "translation": "Tämä kenttä on peitetyn mallinsa omien arvojen lähde, joten sen arvon kirjoitustaso ei voi olla '{{.ValueWrite}}'. Muuten mallin suodattamat käyttäjät voisivat muokata omia arvojaan ja laajentaa sitä, mitä he näkevät."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Muutettavuutta, jossa arvo asetetaan vain luotaessa, ei vielä tueta."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "OpenID Connectista synkronoitua attribuuttia ei voi synkronoida myös AD/LDAP:sta tai SAML:sta."
   },
@@ -14810,7 +14750,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Tämän arvon voi asettaa vain, kun objekti luodaan."
+    "translation": "Attribuutin {{.FieldName}} arvon voi asettaa vain, kun viesti luodaan."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15186,7 +15126,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Jos pyyntöjen jonoutumista havaitaan sovelluksen puolella, kasvata `SqlSettings.MaxOpenConns`-arvoa seurannassa havaitun tarpeen mukaan (oletusarvot 100/50 ovat lähtötaso). Tietokannan todellinen yläraja on `MaxOpenConns` x solmut x tietolähteet, joten varmista ennen kasvattamista, että tietokannan `max_connections` kattaa tämän kokonaismäärän."
+    "translation": "Jos pyyntöjen jonoutumista havaitaan sovelluksen puolella, kasvata `SqlSettings.MaxOpenConns`-arvoa seurannassa havaitun tarpeen mukaan (oletusarvot 100/50 ovat lähtötaso). Tietokannan todellinen yläraja on `MaxOpenConns` × solmut × tietolähteet, joten varmista ennen kasvattamista, että tietokannan `max_connections` kattaa tämän kokonaismäärän."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15769,10 +15709,6 @@
     "translation": "Mattermost ei tallenna suorituskykymittareita, kuten tietokantayhteyksiä, pyyntöjen viivettä ja palvelimen kuormitusta. Ilman niitä ei ole historiaa, josta katsoa taaksepäin, kun käyttäjät raportoivat hitaudesta, eikä mitään, mitä jakaa Mattermostin tuelle."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Ota Suorituskyvyn valvonta (Performance Monitoring) käyttöön järjestelmäkonsolissa ja tarkista, että Metrics-lisäosa on käytössä kohdassa Lisäosat > Lisäosien hallinta. Lisäosa säilyttää 15 päivän mittarit palvelimella, eikä Prometheusta tarvita. Jos käytät Prometheusta, osoita se mittarien kuuntelijaan (oletuksena portti `8067`)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "Suorituskyvyn valvonta ei ole käytössä"
   },
@@ -16050,7 +15986,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Suosi tunnistetta, jota ei koskaan anneta uudelleen, kuten `objectGUID` (AD) tai muuttumaton tunniste (Microsoft Entra ID), ja tarkista identiteetintarjoajan (IdP) käytäntö tunnisteiden uudelleenkäytöstä."
+    "translation": "Suosi tunnistetta, jota ei koskaan anneta uudelleen, kuten `objectGUID` (AD) tai muuttumaton tunniste (Microsoft Entra ID), ja tarkista identiteetintarjoajan (IdP) käytäntö tunnisteiden uudelleenkäytöstä. `IdAttribute`-arvon muuttaminen lukitsee olemassa olevat SAML-käyttäjät ulos: heidän tilinsä pysyvät sidottuina vanhaan tunnisteeseen, eikä kirjautuminen palaa käyttämään sähköpostia. Päivitä ennen vaihtoa jokaisen käyttäjän todennustiedot komennolla `mmctl user edit authdata` joko hänen uudeksi tunnisteekseen tai hänen sähköpostiosoitteekseen pienillä kirjaimilla, jonka hänen seuraava kirjautumisensa korvaa uudella tunnisteella."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16322,7 +16258,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Käyttöoikeuskäytännön kanavan käyttötoimintoja voi soveltaa vain järjestelmäkäyttäjän, järjestelmävieraan tai järjestelmänvalvojan rooliin."
+    "translation": "Käyttöoikeuskäytännön kanavan käyttötoimintoja voi soveltaa vain järjestelmäkäyttäjän, järjestelmävieraan, järjestelmänvalvojan tai Bottitilit-rooliin."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16432,7 +16368,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Sivukohdistimen on yksilöitävä vaihtoehto, jonka jälkeen sivu jatkuu, sekä sen tunnisteella että sen luontiajalla."
+    "translation": "Sivukohdistimen on annettava sekä vaihtoehdon tunniste että sen luontiaika."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16523,7 +16459,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Kentällä {{.FieldId}} on jo paikallinen vaihtoehto nimeltä \"{{.Name}}\", ja se käyttää myös tämän kentän vaihtoehtoja, joten nimi viittaisi siellä kahteen vaihtoehtoon."
+    "translation": "Kentällä {{.FieldId}} on jo paikallinen vaihtoehto nimeltä \"{{.Name}}\", ja kyseinen kenttä käyttää myös tämän kentän vaihtoehtoja, joten nimi viittaisi siellä kahteen vaihtoehtoon."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16539,7 +16475,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Vaihtoehtojen sivua pyydettäessä sivukoon on oltava positiivinen."
+    "translation": "Sivukoon on oltava suurempi kuin nolla."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16653,10 +16589,265 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Näyttönimessä saa olla enintään {{.MaxLength}} merkkiä."
+    "translation": {
+      "one": "Näyttönimessä saa olla enintään {{.MaxLength}} merkki.",
+      "other": "Näyttönimessä saa olla enintään {{.MaxLength}} merkkiä."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "DefaultMessageEditor-asetuksen on oltava joko markdown tai rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Mallia ei voi asettaa kanavalle, koska annettu malli ei ole kanavamalli."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Linkitä kanavaan vähintään yksi ryhmä, ennen kuin otat group_constrained-asetuksen käyttöön."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Tämä pyyntö on istunnon laajuuden ulkopuolella."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Merkityn viestin raporttitiedoston tarkistussumman laskeminen epäonnistui."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Lisäosapaketti on liian suuri. URL-osoitteesta asennettujen lisäosien koko on rajoitettu 1 Gt:hen tai Suurin tiedostokoko -asetuksen arvoon, jos se on suurempi."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Et voi luetella viestejä, joihin tämä muutos vaikuttaisi, koska et näe kaikkia niiden arvoja."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Rajojen ulkopuolelle jäävien arvojen luettelointi ei ole käytettävissä tällä palvelimella."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Pyynnössä on oltava täsmälleen yksi ehdotettu muutos: kentän uudet säännöt tai uusi arvo."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy- ja editable-arvoja ei voi tyhjentää null-arvolla. Avaa kentän lukitus lähettämällä sen sijaan change_policy \"any\" tai asettamalla mutability-arvoksi \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} latasi altistumisraportin karanteeniin asetetusta viestistä.\n\nTiedosto: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} loi raportin karanteeniin asetetusta viestistä.\n\nTiedosto: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} määritti käyttäjän @{{.ReviewerUsername}} tarkastajaksi"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "@{{.Username}} poisti karanteeniin asetetun viestin"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "@{{.Username}} säilytti karanteeniin asetetun viestin"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Kommentti:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Vienti sisältää käyttäjiä, jotka kirjautuvat palvelulla {{.Provider}}, mutta kirjautuminen palvelulla {{.Provider}} ei ole käytössä tällä palvelimella."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Vienti sisältää AD/LDAP-käyttäjiä, mutta AD/LDAP-asetusta ID attribuutti ei ole määritetty tällä palvelimella, joten käyttäjiä ei voida yhdistää heidän hakemistotileihinsä."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Käyttäjän kenttä {{.Field}} on virheellinen: arvon on oltava JSON-muotoinen teemaobjekti."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Käyttäjän sync_theme_with_os-asetus on virheellinen: arvon on oltava \"true\" tai \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Sääntöä ei voida tarkistaa jo tallennettuja arvoja vasten."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Rajoja ja lukitsevaa muutettavuutta voi lisätä kenttään vain Enterprise Advanced -lisenssillä."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Tallennettuja arvoja, jotka jo rikkovat tämän säännön: {{.Count}}, esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy on ristiriidassa saman pyynnön muutettavuuden tai rajojen kanssa. Lähetä vain muutettavuus ja rajat."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Tämän kentän sääntöjä ei voi ilmaista change_policy-arvolla. Aseta sen sijaan muutettavuus ja rajat."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Arvoja, jotka viittaavat poistettuun vaihtoehtoon: {{.Count}}, esimerkiksi kohteissa {{.Examples}}. Korjaa tai tyhjennä ne ennen kentän lukitsemista."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Arvot, joita vasten muita arvoja tarkistetaan, sisältävät poistettavia vaihtoehtoja (kentät: {{.FieldNames}}). Muuta näitä arvoja tai poista niitä vertaava yläsääntö ennen näiden vaihtoehtojen poistamista."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Arvoja ei voi muuttaa, ja ne sisältävät poistettavia vaihtoehtoja (kentät: {{.FieldNames}}). Salli kenttien {{.FieldNames}} arvojen muuttaminen ennen näiden vaihtoehtojen poistamista."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Arvoja voi vain nostaa tai laskea, ja ne sisältävät poistettavia vaihtoehtoja (kentät: {{.FieldNames}}). Poista vain nosto- tai vain laskusääntö kentiltä {{.FieldNames}} ennen näiden vaihtoehtojen poistamista."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Näiden järjestysarvojen muuttaminen veisi tallennettuja arvoja rajojen ulkopuolelle (yhteensä {{.Count}}), esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Arvoja, jotka tämä muutos jättäisi rajojen ulkopuolelle, ei voitu luetella."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Tämän muutoksen jälkeen sen alaisia arvoja olisi rajojen ulkopuolella (yhteensä {{.Count}}), esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Tämän kanavan viestit jäisivät tämän muutoksen jälkeen rajojen ulkopuolelle. Muuta ensin nämä arvot."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Tämän attribuutin tallennettuja arvoja ei voitu laskea."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Attribuutin {{.FieldName}} arvoa ei voi muuttaa."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Attribuutin {{.FieldName}} arvon voi asettaa vain, kun kanava luodaan."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Sallitut teemat -asetuksessa on oltava vähintään yksi teemoista denim, sapphire, quartz, indigo tai onyx. Jätä se tyhjäksi salliaksesi kaikki teemat."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Rajattuja istuntoja voi luoda vain CreateScopedSession-funktiolla."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Rajatun istunnon kanavien on oltava olemassa, eivätkä ne voi olla suora- tai ryhmäviestejä."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Rajattujen istuntojen on vanhennuttava tulevaisuudessa ja 24 tunnin kuluessa luomisesta."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Rajatun istunnon luominen edellyttää laajuutta."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Rajatun istunnon tiimien on oltava olemassa."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Rajattuja istuntoja voi luoda vain aktiivisille paikallisille käyttäjille."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Rajattuja istuntoja ei voitu kumota (yhteensä {{.Count}})."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Identiteetintarjoajalta saatiin vastaus, jota ei ole myönnetty tälle Mattermost-instanssille. Ota yhteys järjestelmänvalvojaan."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Tämä palvelin käyttää MySQL-tietokantaa. Mattermost v11 ja uudemmat toimivat vain PostgreSQL:n kanssa, joten tätä palvelinta ei voi päivittää versioon v11 tai uudempaan, ennen kuin sen tiedot on siirretty PostgreSQL-tietokantaan."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Siirrä tietokanta PostgreSQL:ään ennen päivittämistä. Siirto vaatii suunnitellun käyttökatkon, joten ajoita se pian: tämän palvelimen versio ei enää saa tietoturvapäivityksiä."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Tietokanta käyttää MySQL:ää, jota Mattermost ei enää tue"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM kirjautuu SAML:n kautta, ja AD/LDAP-synkronointi korvaa SAML-sidontatiedot LDAP:n ID-attribuutilla, joka on `{{.attribute}}` eikä `msDS-aadObjectId`. Jokainen synkronointi korvaa siten käyttäjän SAML-tunnisteen LDAP-arvolla, joka eroaa Microsoft Entra ID -objektitunnisteesta, jolla Intune kirjaa käyttäjät sisään, joten Intune-kirjautuminen mobiilissa ei löydä vastaavaa tiliä."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Aseta AD/LDAP:n ID-attribuutiksi `msDS-aadObjectId`, Microsoft Entra ID Domain Services -attribuutti, joka tallentaa Entra ID -objektitunnisteen. Älä käytä attribuuttia `objectGUID`: se sisältää eri arvon eikä vastaa. Vaihtoehtoisesti poista käytöstä asetus Korvaa SAML-sidontatiedot AD/LDAP-tiedoilla, jotta synkronointi säilyttää SAML-tunnisteen."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP:n ID-attribuutti ei vastaa Entra ID -objektitunnistetta, jota Intune MAM käyttää"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` on `{{.attribute}}`, joka ei näytä Microsoft Entra ID -objektitunnisteen väitteeltä (claim). Intune MAM kirjaa käyttäjät sisään heidän Microsoft-tokenissaan olevan objektitunnisteen perusteella, joten kun SAML-tilit on sidottu muuhun arvoon, Intune-kirjautuminen mobiilissa ei löydä vastaavaa tiliä."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Aseta `IdAttribute`-arvoksi SAML-väite, joka sisältää Microsoft Entra ID -objektitunnisteen, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Älä käytä attribuuttia `objectGUID`: se sisältää eri arvon eikä vastaa. Jos määritetty väite sisältää jo objektitunnisteen toisella nimellä, ohita tämä havainto. `IdAttribute`-arvon muuttaminen lukitsee olemassa olevat SAML-käyttäjät ulos: heidän tilinsä pysyvät sidottuina vanhaan tunnisteeseen, eikä kirjautuminen palaa käyttämään sähköpostia. Päivitä ennen vaihtoa jokaisen käyttäjän todennustiedot komennolla `mmctl user edit authdata` joko hänen objektitunnisteekseen tai hänen sähköpostiosoitteekseen pienillä kirjaimilla, jonka hänen seuraava kirjautumisensa korvaa objektitunnisteella."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML:n IdAttribute ei ehkä vastaa Entra ID -objektitunnistetta, jota Intune MAM käyttää"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM on määritetty kirjautumaan SAML:n kautta, mutta `IdAttribute` on tyhjä, joten palvelin pitää Intune MAM:n pois käytöstä. Mobiilisovellus tarjoaa silti Intune-kirjautumista, ja jokainen yritys hylätään."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Aseta `IdAttribute`-arvoksi SAML-väite, joka sisältää Microsoft Entra ID -objektitunnisteen, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Älä käytä attribuuttia `objectGUID`: se sisältää eri arvon eikä vastaa."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM on pois käytöstä, koska SAML:n IdAttribute on tyhjä"
+  },
+  {
+    "id": "health.rule.metrics_off.remediation",
+    "translation": "Ota käyttöön Suorituskyvyn seuranta järjestelmäkonsolissa ja tarkista, että Metrics-lisäosa on käytössä kohdassa Lisäosat > Lisäosien hallinta. Lisäosa säilyttää 15 päivän mittausdatan palvelimella, eikä Prometheusta tarvita. Jos käytät Prometheusta, osoita se metriikkakuuntelijaan (oletuksena portti `8067`)."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Istunnon laajuuden kanavatunnisteiden on oltava kelvollisia, ja niitä saa olla enintään {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Istunnon laajuudessa on nimettävä lisäosa, joka loi sen."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Istunnon laajuuden käyttäjätunniste, jonka puolesta toimitaan, on virheellinen."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Istunnon laajuuden käyttöoikeuksien on oltava luettelo lukuoikeuksia, joka ei ole tyhjä."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Istunnon laajuuden tiimitunnisteiden on oltava kelvollisia, ja niitä saa olla enintään {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Viestiä ei voitu päivittää, koska viestiä ei annettu."
   }
 ]

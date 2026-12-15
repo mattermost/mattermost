@@ -293,6 +293,29 @@ describe('components/threading/ThreadViewer', () => {
         expect(actions.fetchRHSAppsBindings).toHaveBeenCalledWith('channel_id', 'id');
     });
 
+    test('should render with canReply false without error', async () => {
+        renderWithContext(
+            <ThreadViewer
+                {...baseProps}
+                canReply={false}
+            />,
+        );
+
+        await screen.findByTestId('virtualized-thread-viewer');
+    });
+
+    test('should render with canReply false and replyDisabledPlaceholder without error', async () => {
+        renderWithContext(
+            <ThreadViewer
+                {...baseProps}
+                canReply={false}
+                replyDisabledPlaceholder='You cannot reply to this thread.'
+            />,
+        );
+
+        await screen.findByTestId('virtualized-thread-viewer');
+    });
+
     test('should not call fetchRHSAppsBindings on mount if not appsEnabled', () => {
         const {actions} = baseProps;
 

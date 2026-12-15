@@ -439,5 +439,42 @@
   },
   "message options": {
     "target": "message options"
+  },
+  "Support Packet": {
+    "target": "Support Packet"
+  },
+  "revoke": {
+    "target": "revoke"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "scoped session",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a scoped-session string yet. Session stays session, as in activity_log.sessionsDescription."
+  },
+  "session scope": {
+    "target": "session scope",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a session-scope string yet."
+  },
+  "server classification level": {
+    "target": "server classification level",
+    "note": "Localisation, not translation: the English term. Classification level stays classification level, as in channel_modal.classification.level_label and channel_settings.classification.level_label. The en-AU strings of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and still say global classification level; follow the new English, not their global."
+  },
+  "server level": {
+    "target": "server level",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a server-level string yet."
   }
 }

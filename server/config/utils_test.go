@@ -309,15 +309,6 @@ func TestFixRetiredFeatureFlags(t *testing.T) {
 		assert.True(t, fixRetiredFeatureFlags(cfg))
 		assert.False(t, cfg.FeatureFlags.AppsEnabled)
 	})
-
-	t.Run("MoveThreadsEnabled on", func(t *testing.T) {
-		cfg := &model.Config{}
-		cfg.SetDefaults()
-		cfg.FeatureFlags.MoveThreadsEnabled = true
-
-		assert.True(t, fixRetiredFeatureFlags(cfg))
-		assert.False(t, cfg.FeatureFlags.MoveThreadsEnabled)
-	})
 }
 
 func TestFixTLSMinVer(t *testing.T) {

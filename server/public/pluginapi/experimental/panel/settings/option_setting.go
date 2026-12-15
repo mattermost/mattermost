@@ -16,14 +16,12 @@ type optionSetting struct {
 // NewOptionSetting creates a new setting input to select from a dropdown
 func NewOptionSetting(id, title, description, dependsOn string, options []string, store SettingStore) Setting {
 	return &optionSetting{
-		baseSetting: baseSetting{
-			title:       title,
-			description: description,
-			id:          id,
-			dependsOn:   dependsOn,
-		},
-		options: options,
-		store:   store,
+		title:       title,
+		description: description,
+		id:          id,
+		dependsOn:   dependsOn,
+		options:     options,
+		store:       store,
 	}
 }
 

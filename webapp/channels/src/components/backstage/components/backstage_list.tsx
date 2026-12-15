@@ -33,6 +33,7 @@ type Props = {
     page?: number;
     pageSize?: number;
     total?: number;
+    hideFooter?: boolean;
 };
 
 const getPaging = (remainingProps: Props, childCount: number, hasFilter: boolean) => {
@@ -179,27 +180,29 @@ const BackstageList = (remainingProps: Props) => {
             <div className='backstage-list'>
                 {childrenToDisplay}
             </div>
-            <div className='backstage-footer'>
-                <div className='backstage-footer__cell'>
-                    <FormattedMessage
-                        id='backstage_list.paginatorCount'
-                        defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
-                        values={{
-                            startCount,
-                            endCount,
-                            total,
-                        }}
-                    />
-                    <PaginationButtons
-                        onPrevious={previousPageFn}
-                        onNext={nextPageFn}
-                        disablePrevious={isFirstPage}
-                        disableNext={isLastPage}
-                        previousButtonClassName='ml-2 prev'
-                        nextButtonClassName='next'
-                    />
+            {!remainingProps.hideFooter && (
+                <div className='backstage-footer'>
+                    <div className='backstage-footer__cell'>
+                        <FormattedMessage
+                            id='backstage_list.paginatorCount'
+                            defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
+                            values={{
+                                startCount,
+                                endCount,
+                                total,
+                            }}
+                        />
+                        <PaginationButtons
+                            onPrevious={previousPageFn}
+                            onNext={nextPageFn}
+                            disablePrevious={isFirstPage}
+                            disableNext={isLastPage}
+                            previousButtonClassName='ml-2 prev'
+                            nextButtonClassName='next'
+                        />
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 };

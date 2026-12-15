@@ -6,7 +6,9 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -120,15 +122,29 @@ func (a *App) UpdateSidebarCategoryOrder(rctx request.CTX, userID, teamID string
 	return nil
 }
 
+// UpdateSidebarCategories replaces the channels of each given category with the ones it lists,
+// except for channels the user can't read right now: those stay in the category they are stored
+// in (see keepReadDeniedSidebarChannels). The returned categories hold every stored channel,
+// readable or not; callers that answer a client must filter them.
 func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, *model.AppError) {
+	categories, keepErr := a.keepReadDeniedSidebarChannels(rctx, userID, teamID, categories)
+	if keepErr != nil {
+		return nil, model.AsAppError(keepErr)
+	}
+
 	updatedCategories, originalCategories, err := a.Srv().Store().Channel().UpdateSidebarCategories(userID, teamID, categories)
 	if err != nil {
 		return nil, model.NewAppError("UpdateSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	// The event goes to the user's clients, which must not learn of a channel they can't read.
+	// Muting works from the same view: muting a category leaves its hidden channels as they
+	// were, since muting one would send the user a channel_member_updated event for it.
+	visibleCategories := a.filterSidebarCategoriesByReadAccess(rctx, userID, updatedCategories)
+
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryUpdated, teamID, "", userID, nil, "")
 
-	updatedCategoriesJSON, jsonErr := json.Marshal(updatedCategories)
+	updatedCategoriesJSON, jsonErr := json.Marshal(visibleCategories)
 	if jsonErr != nil {
 		return nil, model.NewAppError("UpdateSidebarCategories", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(jsonErr)
 	}
@@ -137,9 +153,157 @@ func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, c
 
 	a.Publish(message)
 
-	a.muteChannelsForUpdatedCategories(rctx, userID, updatedCategories, originalCategories)
+	a.muteChannelsForUpdatedCategories(rctx, userID, visibleCategories, originalCategories)
 
 	return updatedCategories, nil
+}
+
+// keepReadDeniedSidebarChannels puts back the channels that an update would take out of a
+// category only because the user can't read them right now. A client is sent only the channels
+// it may read, and the store replaces a category's channels with the ones the update lists, so
+// without this a reorder, collapse, rename or favorite made while a channel is denied would drop
+// that channel from its category: it would come back in the Channels category, and no longer a
+// favorite, once access returned.
+//
+// A stored channel is put back when the update places it in no category and either the user or
+// the requester is denied reading it. The requester counts too because the client they used was
+// sent only what they may read. Put-back channels go to the bottom of the category they are
+// stored in, keeping their stored order. The given categories are not modified.
+func (a *App) keepReadDeniedSidebarChannels(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, error) {
+	if len(categories) == 0 || !a.ChannelAccessEnforcementActive() {
+		return categories, nil
+	}
+
+	stored, err := a.Srv().Store().Channel().GetSidebarCategories(userID, teamID)
+	if err != nil {
+		return nil, model.NewAppError("UpdateSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	storedByID := make(map[string]*model.SidebarCategoryWithChannels, len(stored.Categories))
+	for _, category := range stored.Categories {
+		storedByID[category.Id] = category
+	}
+
+	placed := make(map[string]struct{})
+	for _, category := range categories {
+		for _, channelID := range category.Channels {
+			placed[channelID] = struct{}{}
+		}
+	}
+
+	// leftOut holds, per category in the update, the stored channels that the update places nowhere.
+	leftOut := make(map[string][]string)
+	var candidates []string
+	for _, category := range categories {
+		storedCategory, ok := storedByID[category.Id]
+		// The store doesn't keep channels for the Direct Messages category, and DMs and GMs
+		// are never read-denied anyway.
+		if !ok || storedCategory.Type == model.SidebarCategoryDirectMessages {
+			continue
+		}
+
+		for _, channelID := range storedCategory.Channels {
+			if _, ok := placed[channelID]; !ok {
+				leftOut[category.Id] = append(leftOut[category.Id], channelID)
+				candidates = append(candidates, channelID)
+			}
+		}
+	}
+
+	if len(candidates) == 0 {
+		return categories, nil
+	}
+
+	denied := a.readDeniedChannelIDs(rctx, userID, candidates)
+	if requesterID := rctx.Session().UserId; requesterID != "" && requesterID != userID {
+		maps.Copy(denied, a.readDeniedChannelIDs(rctx, requesterID, candidates))
+	}
+
+	if len(denied) == 0 {
+		return categories, nil
+	}
+
+	result := make([]*model.SidebarCategoryWithChannels, len(categories))
+	for i, category := range categories {
+		result[i] = category
+
+		var kept []string
+		for _, channelID := range leftOut[category.Id] {
+			if _, ok := denied[channelID]; !ok {
+				continue
+			}
+			// Marking it placed keeps a category listed twice in the update from getting it twice.
+			if _, ok := placed[channelID]; ok {
+				continue
+			}
+			placed[channelID] = struct{}{}
+			kept = append(kept, channelID)
+		}
+
+		if len(kept) == 0 {
+			continue
+		}
+
+		withKept := *category
+		withKept.Channels = append(slices.Clone(category.Channels), kept...)
+		result[i] = &withKept
+	}
+
+	return result, nil
+}
+
+// readDeniedChannelIDs returns the channels among channelIDs that userID may not read.
+func (a *App) readDeniedChannelIDs(rctx request.CTX, userID string, channelIDs []string) map[string]struct{} {
+	allowed := a.FilterChannelIDsByReadAccess(WithChannelAccessMemo(rctx), userID, channelIDs)
+
+	denied := make(map[string]struct{})
+	if len(allowed) == len(channelIDs) {
+		return denied
+	}
+
+	allowedSet := make(map[string]struct{}, len(allowed))
+	for _, channelID := range allowed {
+		allowedSet[channelID] = struct{}{}
+	}
+	for _, channelID := range channelIDs {
+		if _, ok := allowedSet[channelID]; !ok {
+			denied[channelID] = struct{}{}
+		}
+	}
+
+	return denied
+}
+
+// filterSidebarCategoriesByReadAccess returns copies of the categories without the channels
+// userID may not read. The given categories are not modified.
+func (a *App) filterSidebarCategoriesByReadAccess(rctx request.CTX, userID string, categories []*model.SidebarCategoryWithChannels) []*model.SidebarCategoryWithChannels {
+	if !a.ChannelAccessEnforcementActive() {
+		return categories
+	}
+
+	var channelIDs []string
+	for _, category := range categories {
+		channelIDs = append(channelIDs, category.Channels...)
+	}
+
+	denied := a.readDeniedChannelIDs(rctx, userID, channelIDs)
+	if len(denied) == 0 {
+		return categories
+	}
+
+	filtered := make([]*model.SidebarCategoryWithChannels, len(categories))
+	for i, category := range categories {
+		visible := *category
+		visible.Channels = make([]string, 0, len(category.Channels))
+		for _, channelID := range category.Channels {
+			if _, ok := denied[channelID]; !ok {
+				visible.Channels = append(visible.Channels, channelID)
+			}
+		}
+		filtered[i] = &visible
+	}
+
+	return filtered
 }
 
 func (a *App) muteChannelsForUpdatedCategories(rctx request.CTX, userID string, updatedCategories []*model.SidebarCategoryWithChannels, originalCategories []*model.SidebarCategoryWithChannels) {

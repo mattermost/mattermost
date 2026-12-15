@@ -13,6 +13,23 @@ const scripts = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const realStyle = JSON.parse(fs.readFileSync(path.join(scripts, '../style.json'), 'utf8'));
 
 export const json = (body) => JSON.stringify(body, null, 2) + '\n';
+
+// The monorepo's two surfaces, with no checkers to run.
+export const coreConfig = {
+    core: true,
+    upstream: 'origin/master',
+    surfaces: {
+        webapp: {dir: 'webapp/channels/src/i18n', format: 'icu'},
+        server: {dir: 'server/i18n', format: 'go'},
+    },
+    checks: [],
+};
+
+/** Write i18n/config.json in root: the core project's, or config. */
+export function writeConfig(root, config = coreConfig) {
+    fs.mkdirSync(path.join(root, 'i18n'), {recursive: true});
+    fs.writeFileSync(path.join(root, 'i18n/config.json'), json(config));
+}
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
 export const webappSource = (entries) => json(Object.fromEntries(Object.entries(entries).map(([k, [defaultMessage, description]]) => [k, {defaultMessage, description}])));
 export const serverSource = (entries) => json(Object.entries(entries).map(([id, [translation, description]]) => ({id, translation, description})));
@@ -31,9 +48,15 @@ export function makeRepo() {
         git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', message);
         return git('rev-parse', 'HEAD');
     };
-    const run = (script, ...args) => spawnSync(process.execPath, [path.join(scripts, script), ...args], {cwd: root, encoding: 'utf8'});
+
+    // The scripts go by the branch unless told otherwise. CI tells them, and
+    // these tests run in CI, so the variable it sets is cleared here.
+    // eslint-disable-next-line no-process-env
+    const runWith = (env, script, ...args) => spawnSync(process.execPath, [path.join(scripts, script), ...args], {cwd: root, encoding: 'utf8', env: {...process.env, I18N_TRANSLATION_RUN: '', ...env}});
+    const run = (script, ...args) => runWith({}, script, ...args);
     git('init', '-q', '-b', 'master');
-    return {root, git, write, read, commit, run};
+    writeConfig(root);
+    return {root, git, write, read, commit, run, runWith};
 }
 
 // Commit A is translated; B records A as every locale's baseline; C is

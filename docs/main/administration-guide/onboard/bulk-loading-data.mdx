@@ -787,7 +787,28 @@ For clarity, the object is shown using regular JSON formatting, but in the data 
   <tr class="row-odd">
     <td valign="middle">theme</td>
     <td valign="middle">string</td>
-    <td>The user’s theme. Formatted as a Mattermost theme string.</td>
+    <td>The user’s theme when OS appearance sync is off. Formatted as a Mattermost theme string.</td>
+    <td align="center" valign="middle">No</td>
+    <td align="center" valign="middle">No</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">light_theme</td>
+    <td valign="middle">string</td>
+    <td>The Mattermost theme JSON string for light mode when OS appearance sync is on.</td>
+    <td align="center" valign="middle">No</td>
+    <td align="center" valign="middle">No</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">dark_theme</td>
+    <td valign="middle">string</td>
+    <td>The Mattermost theme JSON string for dark mode when OS appearance sync is on.</td>
+    <td align="center" valign="middle">No</td>
+    <td align="center" valign="middle">No</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">sync_theme_with_os</td>
+    <td valign="middle">string</td>
+    <td><kbd>"true"</kbd> to follow the device’s appearance; <kbd>"false"</kbd> for manual selection. If omitted, import leaves the preference unset or unchanged.</td>
     <td align="center" valign="middle">No</td>
     <td align="center" valign="middle">No</td>
   </tr>
