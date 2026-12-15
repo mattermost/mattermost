@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -303,5 +304,35 @@ func TestActionsRegisterAndServe(t *testing.T) {
 		result, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "create_page"})
 		require.NoError(t, err)
 		assert.Equal(t, "first", actions.Fields(result.Fields).Text("v"))
+	})
+
+	t.Run("a failed registration does not undo a later one", func(t *testing.T) {
+		client, api := newEventTestClient(t)
+		started, release := make(chan struct{}), make(chan struct{})
+		api.On("RegisterAction", descriptor).Run(func(mock.Arguments) {
+			close(started)
+			<-release
+		}).Return(errors.New("rejected")).Once()
+		api.On("RegisterAction", descriptor).Return(nil).Once()
+		handler := func(v string) actions.Handler {
+			return func(*actions.Context, actions.Fields) (actions.Fields, error) {
+				return actions.Fields{"v": actions.Text(v)}, nil
+			}
+		}
+
+		first := make(chan error)
+		go func() { first <- client.Actions.Register(descriptor, handler("first")) }()
+		<-started
+		second := make(chan error)
+		go func() { second <- client.Actions.Register(descriptor, handler("second")) }()
+		// Gives the second call time to overlap the first; it can't be observed while it waits.
+		time.Sleep(50 * time.Millisecond)
+		close(release)
+		require.Error(t, <-first)
+		require.NoError(t, <-second)
+
+		result, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "create_page"})
+		require.NoError(t, err)
+		assert.Equal(t, "second", actions.Fields(result.Fields).Text("v"))
 	})
 }

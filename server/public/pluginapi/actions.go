@@ -19,6 +19,10 @@ type ActionService struct {
 	api     plugin.API
 	support *eventBusSupport
 
+	// registerMu serializes Register, so a failed registration can't roll back a newer handler.
+	// ServeActionCall only takes mu, so calls are still dispatched during registration.
+	registerMu sync.Mutex
+
 	mu       sync.RWMutex
 	handlers map[string]actions.Handler
 }
@@ -34,6 +38,8 @@ func (a *ActionService) Register(descriptor model.ActionDescriptor, handler acti
 	if err := a.support.check(a.api); err != nil {
 		return err
 	}
+	a.registerMu.Lock()
+	defer a.registerMu.Unlock()
 
 	// The handler is stored first, since calls can arrive as soon as the server has the action.
 	a.mu.Lock()

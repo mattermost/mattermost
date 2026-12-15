@@ -110,6 +110,8 @@ func TestCauseCodec(t *testing.T) {
 func TestBusWithoutCauseKey(t *testing.T) {
 	var loaded atomic.Bool
 	tb := newActionBusWith(t, func(o *Options) {
+		// One token per plugin and a frozen clock, so recovery fails if a refusal spent it.
+		o.Settings = func() Settings { return Settings{RootRate: 1, RootBurst: 1} }
 		o.CauseKey = func() []byte {
 			if loaded.Load() {
 				return []byte("test-cause-key")
