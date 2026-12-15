@@ -957,6 +957,8 @@ func (a *App) CompleteSwitchWithOAuth(rctx request.CTX, service string, userData
 		}
 	}
 
+	a.InvalidateCacheForUser(user.Id)
+
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendSignInChangeEmail(user.Email, strings.Title(service)+" SSO", user.Locale, a.GetSiteURL()); err != nil {
 			rctx.Logger().Error("error sending signin change email", mlog.Err(err))
