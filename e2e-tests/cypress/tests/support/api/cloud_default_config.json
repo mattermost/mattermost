@@ -211,6 +211,8 @@
     "ThemeSettings": {
         "EnableThemeSelection": true,
         "DefaultTheme": "default",
+        "DefaultLightTheme": "",
+        "DefaultDarkTheme": "",
         "AllowCustomThemes": true,
         "AllowedThemes": []
     },

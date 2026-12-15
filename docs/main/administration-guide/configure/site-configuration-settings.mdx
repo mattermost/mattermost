@@ -179,6 +179,40 @@ Access the following configuration settings in the System Console by going to **
 </tbody>
 </table>
 
+### Default light theme
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Set the light theme for users who <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>sync their theme with their OS appearance</a> and haven't chosen a light theme. Requires <a href="#enable-theme-selection">Enable theme selection</a>.</p><p>String input. One of <code>denim</code>, <code>sapphire</code>, or <code>quartz</code>. Default is empty (<strong>Automatic</strong>), which uses the <a href="#default-theme">default theme</a> when it is light, and Denim otherwise.</p></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultLightTheme</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTLIGHTTHEME</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Default dark theme
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Set the dark theme for users who <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>sync their theme with their OS appearance</a> and haven't chosen a dark theme. Requires <a href="#enable-theme-selection">Enable theme selection</a>.</p><p>String input. One of <code>indigo</code> or <code>onyx</code>. Default is empty (<strong>Automatic</strong>), which uses the <a href="#default-theme">default theme</a> when it is dark, and Onyx otherwise.</p></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultDarkTheme</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTDARKTHEME</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Enable Ask Community link
 
 <table>
