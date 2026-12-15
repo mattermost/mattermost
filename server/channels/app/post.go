@@ -179,9 +179,10 @@ func sanitizePostMessage(post *model.Post) bool {
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
-	// A remote on an older version still sends such posts, and rejecting them only makes
-	// shared channel sync retry a post that has no content.
-	if sanitizePostMessage(post) && !post.IsRemote() && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
+	onlyRemovedCharacters := sanitizePostMessage(post)
+	// A remote on an older version still sends posts that contain only U+FFFC, and rejecting
+	// them only makes shared channel sync retry a post that has no content.
+	if onlyRemovedCharacters && !post.IsRemote() && len(post.FileIds) == 0 && len(post.Attachments()) == 0 {
 		return nil, false, model.NewAppError("CreatePost", "api.post.object_replacement_characters_only.app_error", nil, "", http.StatusBadRequest)
 	}
 
