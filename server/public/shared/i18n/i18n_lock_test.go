@@ -61,9 +61,9 @@ func TestGetTranslationsAndLocaleFromRequestHeaderValues(t *testing.T) {
 		{name: "traditional chinese script", acceptLanguage: "zh-Hant", expected: "zh-TW"},
 		{name: "norwegian", acceptLanguage: "no", expected: "nb-NO"},
 		{name: "norwegian bokmal", acceptLanguage: "nb", expected: "nb-NO"},
-		{name: "european portuguese", acceptLanguage: "pt-PT", expected: "pt"},
-		{name: "supported locale as is", acceptLanguage: "pt", expected: "pt"},
+		{name: "european portuguese", acceptLanguage: "pt-PT", expected: "pt-PT"},
 		{name: "brazilian portuguese", acceptLanguage: "pt-BR", expected: "pt-BR"},
+		{name: "portuguese, as CLDR reads it", acceptLanguage: "pt", expected: "pt-BR"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodGet, "/", nil)

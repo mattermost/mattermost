@@ -4,7 +4,6 @@
 package i18n
 
 import (
-	"cmp"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -289,16 +288,10 @@ func GetTranslationsAndLocaleFromRequest(r *http.Request) (TranslateFunc, string
 // its header (MM-72216). Browsers send far less.
 const maxAcceptLanguageLength = 256
 
-// cldrTags gives the language tag of a locale that CLDR reads differently:
-// CLDR's "pt" is Brazilian Portuguese.
-var cldrTags = map[string]string{
-	"pt": "pt-PT",
-}
-
 var localeMatcher = sync.OnceValue(func() language.Matcher {
 	tags := make([]language.Tag, len(supportedLocales))
 	for i, locale := range supportedLocales {
-		tags[i] = language.MustParse(cmp.Or(cldrTags[locale], locale))
+		tags[i] = language.MustParse(locale)
 	}
 	return language.NewMatcher(tags)
 })
@@ -315,11 +308,6 @@ func matchLocale(acceptLanguage string) string {
 	wanted, _, err := language.ParseAcceptLanguage(acceptLanguage)
 	if err != nil || len(wanted) == 0 {
 		return ""
-	}
-
-	// Mattermost clients send the user's locale as it is, such as "pt".
-	if first := wanted[0].String(); slices.Contains(supportedLocales, first) {
-		return first
 	}
 
 	_, index, confidence := localeMatcher().Match(wanted...)
