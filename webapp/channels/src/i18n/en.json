@@ -1079,6 +1079,90 @@
     "defaultMessage": "Contact sales to use",
     "description": "Button on the AD/LDAP upsell banner shown when a trial was already used; opens the contact-sales page."
   },
+  "admin.customization.allowedThemes.noDark": {
+    "defaultMessage": "Add a dark theme. Users who sync with their OS need one, so they get Onyx until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Onyx is a theme brand name, which stays in English."
+  },
+  "admin.customization.allowedThemes.noLight": {
+    "defaultMessage": "Add a light theme. Users who sync with their OS need one, so they get Denim until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Denim is a theme brand name, which stays in English."
+  },
+  "admin.customization.allowedThemes.placeholder": {
+    "defaultMessage": "All themes are allowed",
+    "description": "Placeholder in the 'Allowed themes' field in System Console > Site Configuration > Customization when no theme is picked, which allows every theme."
+  },
+  "admin.customization.allowedThemes.selections": {
+    "defaultMessage": "Allowed themes",
+    "description": "Accessible name for the group of chips in the 'Allowed themes' field in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.defaultSyncThemesDesc": {
+    "defaultMessage": "Users who sync with their OS switch between these two. Users can change their theme in **Settings > Display > Theme**.",
+    "description": "Help text for the 'Default Themes for users who sync with their OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
+  },
+  "admin.customization.defaultSyncThemesDisabledDesc": {
+    "defaultMessage": "Users who sync with their OS switch between these two.",
+    "description": "Help text for the 'Default themes for users who sync with their OS' setting in System Console > Site Configuration > Customization, shown when the setting is disabled."
+  },
+  "admin.customization.defaultSyncThemesTitle": {
+    "defaultMessage": "Default themes for users who sync with their OS:",
+    "description": "Label for the light and dark theme pickers in System Console > Site Configuration > Customization that set the themes used by users who sync their theme with their operating system's appearance."
+  },
+  "admin.customization.defaultThemeDescNoThemeSelection": {
+    "defaultMessage": "Used by users who don't sync with their OS appearance, and by the mobile apps. Choose any allowed theme, light or dark.",
+    "description": "Help text for the 'Default theme for users that don't sync with OS' setting in System Console > Site Configuration > Customization, shown when Enable Theme Selection is false."
+  },
+  "admin.customization.sections.apps.description": {
+    "defaultMessage": "Where users download the apps, and which desktop app versions can connect.",
+    "description": "Description under the 'Desktop and mobile apps' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.apps.title": {
+    "defaultMessage": "Desktop and mobile apps",
+    "description": "Title of the 'Desktop and mobile apps' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.branding.description": {
+    "defaultMessage": "Your site's name and description, and the custom branding shown on the sign-in page.",
+    "description": "Description under the 'Branding' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.branding.title": {
+    "defaultMessage": "Branding",
+    "description": "Title of the 'Branding' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.onboarding.description": {
+    "defaultMessage": "What new users see when they first sign in.",
+    "description": "Description under the 'Onboarding' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.onboarding.title": {
+    "defaultMessage": "Onboarding",
+    "description": "Title of the 'Onboarding' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.support.description": {
+    "defaultMessage": "Where users go for help, and the documents they agree to.",
+    "description": "Description under the 'Help and support' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.support.title": {
+    "defaultMessage": "Help and support",
+    "description": "Title of the 'Help and support' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.themes.description": {
+    "defaultMessage": "The themes users can choose from, and the themes they start with.",
+    "description": "Description under the 'Themes' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.themes.title": {
+    "defaultMessage": "Themes",
+    "description": "Title of the 'Themes' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.dark": {
+    "defaultMessage": "Dark",
+    "description": "Caption above the dark theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.light": {
+    "defaultMessage": "Light",
+    "description": "Caption above the light theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.switched": {
+    "defaultMessage": "{previous} isn't allowed any more, so this is now {theme}.",
+    "description": "Note under a default theme picker in System Console > Site Configuration > Customization after the admin removed its theme from Allowed themes. {previous} and {theme} are theme brand names such as Onyx, which stay in English."
+  },
   "admin_settings.save_unsaved_changes": {
     "defaultMessage": "Please save unsaved changes first",
     "description": "Error shown to system admins when they click an action/test button in the System Console while the settings form still has unsaved changes."
@@ -3840,15 +3924,11 @@
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
   "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.",
-    "description": "Help text under the 'Allowed Themes' field in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog, and the backticked theme names (denim, sapphire, quartz, indigo, onyx) are literal config values that must not be translated."
-  },
-  "admin.customization.allowedThemesPlaceholder": {
-    "defaultMessage": "E.g.: \"denim,onyx\"",
-    "description": "Placeholder text in the 'Allowed Themes' input in System Console > Site Configuration > Customization. 'E.g.:' introduces a sample value; the theme names inside the quotes are literal and stay in English."
+    "defaultMessage": "The themes users can choose from in **Settings > Display > Theme**. Include at least one light and one dark theme.",
+    "description": "Help text for the 'Allowed themes' setting in System Console > Site Configuration > Customization, addressed to a system admin. Settings > Display > Theme is the theme tab in user Settings."
   },
   "admin.customization.allowedThemesTitle": {
-    "defaultMessage": "Allowed Themes:",
+    "defaultMessage": "Allowed themes:",
     "description": "Label of the comma-separated theme list field in System Console > Site Configuration > Customization. Keep the trailing colon."
   },
   "admin.customization.allowSyncedDrafts": {
@@ -3931,60 +4011,24 @@
     "defaultMessage": "E.g.: \"git,smtp\"",
     "description": "Placeholder example for the Custom URL Schemes input, showing the comma-separated format."
   },
-  "admin.customization.defaultDarkThemeDesc": {
-    "defaultMessage": "Set the dark theme for users who follow their operating system's appearance and haven't chosen a dark theme. Themes users have chosen are never overridden. **Automatic** uses the **Default Theme** if it's a dark theme, otherwise Onyx.",
-    "description": "Help text for the 'Default Dark Theme' dropdown in System Console > Site Configuration > Customization. **Automatic** refers to the dropdown option of that name; Default Theme refers to the setting above; Onyx is a theme brand name — keep it in English."
-  },
   "admin.customization.defaultDarkThemeTitle": {
     "defaultMessage": "Default Dark Theme:",
     "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the dark theme used by default for users who sync their theme with their operating system's appearance."
   },
   "admin.customization.defaultFollowOSAppearanceDesc": {
-    "defaultMessage": "When true, new accounts are created with **Sync with OS appearance** turned on. Existing accounts keep their setting, and users can change it in **Settings > Display > Theme**.",
+    "defaultMessage": "When true, new accounts automatically switch between the light and dark themes below. Existing accounts keep their setting.",
     "description": "Help text for the 'Follow OS Appearance by Default' true/false setting in System Console > Site Configuration > Customization. 'Sync with OS appearance' is the option in user Settings > Display > Theme."
   },
   "admin.customization.defaultFollowOSAppearanceTitle": {
-    "defaultMessage": "Follow OS Appearance by Default:",
+    "defaultMessage": "Sync with OS appearance for new accounts:",
     "description": "Label for the true/false setting in System Console > Site Configuration > Customization that decides whether new users start with their theme following their operating system's light or dark appearance."
   },
-  "admin.customization.defaultLightThemeDesc": {
-    "defaultMessage": "Set the light theme for users who follow their operating system's appearance and haven't chosen a light theme. Themes users have chosen are never overridden. **Automatic** uses the **Default Theme** if it's a light theme, otherwise Denim.",
-    "description": "Help text for the 'Default Light Theme' dropdown in System Console > Site Configuration > Customization. **Automatic** refers to the dropdown option of that name; Default Theme refers to the setting above; Denim is a theme brand name — keep it in English."
-  },
-  "admin.customization.defaultLightThemeTitle": {
-    "defaultMessage": "Default Light Theme:",
-    "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the light theme used by default for users who sync their theme with their operating system's appearance."
-  },
-  "admin.customization.defaultSchemeTheme.options.automatic": {
-    "defaultMessage": "Automatic",
-    "description": "Option in the 'Default Light Theme' and 'Default Dark Theme' dropdowns in System Console > Site Configuration > Customization that derives the theme from the Default Theme setting instead of a fixed theme."
-  },
-  "admin.customization.defaultTheme.options.denim": {
-    "defaultMessage": "Denim",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
-  },
-  "admin.customization.defaultTheme.options.indigo": {
-    "defaultMessage": "Indigo",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
-  },
-  "admin.customization.defaultTheme.options.onyx": {
-    "defaultMessage": "Onyx",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
-  },
-  "admin.customization.defaultTheme.options.quartz": {
-    "defaultMessage": "Quartz",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
-  },
-  "admin.customization.defaultTheme.options.sapphire": {
-    "defaultMessage": "Sapphire",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
-  },
   "admin.customization.defaultThemeDesc": {
-    "defaultMessage": "Theme for users who don't follow their operating system's appearance and haven't chosen a theme, and for the mobile apps. When **Enable Theme Selection** is false, OS appearance sync is off for everyone, and users who haven't saved a theme get this one.",
-    "description": "Help text under the 'Default Theme' dropdown in System Console > Site Configuration > Customization, addressed to a system admin. **Enable Theme Selection** names the setting above; 'OS appearance sync' is the Sync with OS appearance option in user Settings > Display > Theme."
+    "defaultMessage": "Used by users who don't sync with their OS appearance, and by the mobile apps. Choose any allowed theme, light or dark. Users can change their theme in **Settings > Display > Theme**.",
+    "description": "Help text for the 'Default theme for users that don't sync with OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
   "admin.customization.defaultThemeTitle": {
-    "defaultMessage": "Default Theme:",
+    "defaultMessage": "Default theme for users that don't sync with OS:",
     "description": "Label of the theme dropdown in System Console > Site Configuration > Customization. Keep the trailing colon."
   },
   "admin.customization.enableCustomEmojiDesc": {
