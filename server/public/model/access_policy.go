@@ -267,6 +267,7 @@ type GetAccessControlPolicyOptions struct {
 type AccessControlPolicySearch struct {
 	Term            string                    `json:"term"`
 	Type            string                    `json:"type"`
+	ExcludeTypes    []string                  `json:"-"`
 	ParentID        string                    `json:"parent_id"`
 	IDs             []string                  `json:"ids"`
 	Cursor          AccessControlPolicyCursor `json:"cursor"`
@@ -1163,7 +1164,7 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_6() *AppError {
 
 func (p *AccessControlPolicy) Inherit(parent *AccessControlPolicy) *AppError {
 	if p.Type == AccessControlPolicyTypeSystemSetting || parent.Type == AccessControlPolicyTypeSystemSetting {
-		return NewAppError("AccessControlPolicy.Inherit", "model.access_policy.inherit.permission.app_error", nil, "", 400)
+		return NewAppError("AccessControlPolicy.Inherit", "model.access_policy.inherit.system_setting.app_error", nil, "", 400)
 	}
 
 	rules := make([]AccessControlPolicyRule, len(p.Rules))

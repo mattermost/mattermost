@@ -267,7 +267,7 @@ func (s *SqlAccessControlPolicyStore) Save(rctx request.CTX, policy *model.Acces
 
 	if existingPolicy != nil {
 		if existingPolicy.Type != policy.Type {
-			return nil, errors.New("cannot change type of existing policy")
+			return nil, store.NewErrInvalidInput("AccessControlPolicy", "Type", policy.Type).Wrap(errors.New("cannot change type of existing policy"))
 		}
 
 		// move existing policy to history
@@ -328,6 +328,9 @@ func (s *SqlAccessControlPolicyStore) Save(rctx request.CTX, policy *model.Acces
 		existingPolicy, err = s.getHistoryT(rctx, tx, policy.ID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.Wrapf(err, "failed to fetch policy with id=%s", policy.ID)
+		}
+		if existingPolicy != nil && existingPolicy.Type != policy.Type {
+			return nil, store.NewErrInvalidInput("AccessControlPolicy", "Type", policy.Type).Wrap(errors.New("cannot change type of existing policy"))
 		}
 	}
 
@@ -703,6 +706,12 @@ func (s *SqlAccessControlPolicyStore) SearchPolicies(rctx request.CTX, opts mode
 
 	if opts.Type != "" {
 		condition := sq.Eq{"Type": opts.Type}
+		query = query.Where(condition)
+		count = count.Where(condition)
+	}
+
+	if len(opts.ExcludeTypes) > 0 {
+		condition := sq.NotEq{"Type": opts.ExcludeTypes}
 		query = query.Where(condition)
 		count = count.Where(condition)
 	}

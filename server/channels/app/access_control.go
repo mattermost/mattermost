@@ -127,8 +127,21 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		return nil, model.NewAppError("CreateAccessControlPolicy", "app.pap.create_access_control_policy.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
 	}
 
+	var stored *model.AccessControlPolicy
 	if policy.ID == "" {
 		policy.ID = model.NewId()
+	} else {
+		existing, err := a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
+		switch {
+		case err == nil:
+			if existing.Type != policy.Type {
+				return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.type_immutable.app_error", nil, "cannot change type of existing policy", http.StatusBadRequest)
+			}
+			stored = existing
+		case errors.As(err, new(*store.ErrNotFound)):
+		default:
+			return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
 	}
 
 	// Channel-scope policies are pinned to a single channel by ID. Validate
@@ -180,8 +193,8 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	// The update event lists the actions the change touched, including any the save
 	// removes, so read the stored version before it is replaced. A new policy has none.
 	var previous *model.AccessControlPolicy
-	if policy.Type == model.AccessControlPolicyTypePermission && policy.ID != "" {
-		previous, _ = a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
+	if policy.Type == model.AccessControlPolicyTypePermission {
+		previous = stored
 	}
 
 	policy, appErr = acs.SavePolicy(rctx, policy)
@@ -221,6 +234,9 @@ func (a *App) reconcileServerOwnedPolicyFields(rctx request.CTX, policy *model.A
 	stored, err := a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
 	switch {
 	case err == nil:
+		if stored.Type != policy.Type {
+			return model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.type_immutable.app_error", nil, "cannot change type of existing policy", http.StatusBadRequest)
+		}
 		storedActive = stored.Active
 		storedAutoAdd = stored.AutoAddMode()
 	case errors.As(err, new(*store.ErrNotFound)):
@@ -357,25 +373,29 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		}
 		return false, appErr
 	}
+	if existingPolicy.Type != policy.Type {
+		return false, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.type_immutable.app_error", nil, "cannot change type of existing policy", http.StatusBadRequest)
+	}
 
-	// Pair submitted and stored rules by Name so that a reorder /
-	// insert / delete in the editor doesn't swap one rule's masked
-	// values into a sibling rule's expression. v0.4 permission rules
-	// are required to carry a unique Name; the membership rule (no
-	// Name) is pinned by its membership Action so it round-trips
-	// through reorders too.
+	// Pair submitted and stored rules so that a reorder / insert / delete in
+	// the editor doesn't swap one rule's masked values into a sibling rule's
+	// expression. System-setting policies do not require unique rule names,
+	// whereas Actions (setting keys) are enforced unique across all rules in
+	// the policy, so system-setting rules are matched strictly by Actions.
+	// v0.4+ permission rules are required to carry a unique Name; the
+	// membership rule (no Name) is pinned by its membership Action.
 	storedByName := make(map[string]*model.AccessControlPolicyRule, len(existingPolicy.Rules))
 	storedSystemSettingByAction := make(map[string]int, len(existingPolicy.Rules))
 	var storedMembership *model.AccessControlPolicyRule
 	for i := range existingPolicy.Rules {
 		r := &existingPolicy.Rules[i]
 		switch {
-		case r.Name != "":
-			storedByName[r.Name] = r
-		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting && len(r.Actions) > 0:
+		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting:
 			for _, action := range r.Actions {
 				storedSystemSettingByAction[action] = i
 			}
+		case r.Name != "":
+			storedByName[r.Name] = r
 		case r.IsMembershipRule():
 			if storedMembership == nil {
 				storedMembership = r
@@ -392,18 +412,18 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		rule := &policy.Rules[i]
 		var stored *model.AccessControlPolicyRule
 		switch {
-		case rule.Name != "":
-			stored = storedByName[rule.Name]
-			if stored != nil {
-				pairedNames[rule.Name] = true
-			}
-		case policy.Type == model.AccessControlPolicyTypeSystemSetting && len(rule.Actions) > 0:
+		case policy.Type == model.AccessControlPolicyTypeSystemSetting:
 			for _, action := range rule.Actions {
 				if idx, ok := storedSystemSettingByAction[action]; ok && !pairedSystemSettingRules[idx] {
 					stored = &existingPolicy.Rules[idx]
 					pairedSystemSettingRules[idx] = true
 					break
 				}
+			}
+		case rule.Name != "":
+			stored = storedByName[rule.Name]
+			if stored != nil {
+				pairedNames[rule.Name] = true
 			}
 		case rule.IsMembershipRule():
 			if !membershipPaired {
@@ -456,12 +476,12 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 	for i := range existingPolicy.Rules {
 		stored := &existingPolicy.Rules[i]
 		switch {
-		case stored.Name != "":
-			if pairedNames[stored.Name] {
+		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting:
+			if len(stored.Actions) == 0 || pairedSystemSettingRules[i] {
 				continue
 			}
-		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting && len(stored.Actions) > 0:
-			if pairedSystemSettingRules[i] {
+		case stored.Name != "":
+			if pairedNames[stored.Name] {
 				continue
 			}
 		case stored.IsMembershipRule():
@@ -2030,6 +2050,32 @@ func (a *App) SearchAccessControlPolicies(rctx request.CTX, opts model.AccessCon
 	acs := a.Srv().ch.AccessControl
 	if acs == nil {
 		return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.search_access_control_policies.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
+	}
+
+	flags := a.Config().FeatureFlags
+	permissionPoliciesEnabled := flags != nil && flags.PermissionPolicies
+	systemSettingPoliciesEnabled := flags != nil && flags.SystemSettingPolicies
+
+	switch opts.Type {
+	case model.AccessControlPolicyTypePermission:
+		if !permissionPoliciesEnabled {
+			return []*model.AccessControlPolicy{}, 0, nil
+		}
+	case model.AccessControlPolicyTypeSystemSetting:
+		if !systemSettingPoliciesEnabled {
+			return []*model.AccessControlPolicy{}, 0, nil
+		}
+	case "":
+		var excluded []string
+		if !permissionPoliciesEnabled && !slices.Contains(opts.ExcludeTypes, model.AccessControlPolicyTypePermission) {
+			excluded = append(excluded, model.AccessControlPolicyTypePermission)
+		}
+		if !systemSettingPoliciesEnabled && !slices.Contains(opts.ExcludeTypes, model.AccessControlPolicyTypeSystemSetting) {
+			excluded = append(excluded, model.AccessControlPolicyTypeSystemSetting)
+		}
+		if len(excluded) > 0 {
+			opts.ExcludeTypes = append(slices.Clone(opts.ExcludeTypes), excluded...)
+		}
 	}
 
 	policies, total, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, opts)

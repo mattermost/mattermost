@@ -2896,7 +2896,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			sysChild.Version = version
 			err := sysChild.Inherit(parent)
 			require.NotNil(t, err, version)
-			require.Equal(t, "model.access_policy.inherit.permission.app_error", err.Id, version)
+			require.Equal(t, "model.access_policy.inherit.system_setting.app_error", err.Id, version)
 			require.Empty(t, sysChild.Imports, version)
 
 			chanChild := &AccessControlPolicy{
@@ -2907,7 +2907,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			}
 			err = chanChild.Inherit(validPolicy())
 			require.NotNil(t, err, version)
-			require.Equal(t, "model.access_policy.inherit.permission.app_error", err.Id, version)
+			require.Equal(t, "model.access_policy.inherit.system_setting.app_error", err.Id, version)
 			require.Empty(t, chanChild.Imports, version)
 		}
 	})

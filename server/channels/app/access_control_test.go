@@ -168,6 +168,46 @@ func TestCreateOrUpdateAccessControlPolicy(t *testing.T) {
 		mockAccessControl.AssertExpectations(t)
 	})
 
+	t.Run("Rejects changing Type of an existing policy", func(t *testing.T) {
+		registerTestSystemSettingDefs(t)
+
+		mockAccessControl := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockAccessControl
+
+		existing, saveErr := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+			ID:       model.NewId(),
+			Name:     "Immutable Permission Policy " + model.NewId()[:8],
+			Type:     model.AccessControlPolicyTypePermission,
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_3,
+			Roles:    []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{{
+				Actions:    []string{model.AccessControlPolicyActionUploadFileAttachment},
+				Expression: "true",
+			}},
+		})
+		require.NoError(t, saveErr)
+		t.Cleanup(func() {
+			require.NoError(t, th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, existing.ID))
+		})
+
+		retyped := &model.AccessControlPolicy{
+			ID:    existing.ID,
+			Name:  existing.Name,
+			Type:  model.AccessControlPolicyTypeSystemSetting,
+			Roles: []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{
+				newSystemSettingRule("true", map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
+			},
+		}
+		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(th.Context, retyped)
+		require.Nil(t, result)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.type_immutable.app_error", appErr.Id)
+		mockAccessControl.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
 	t.Run("Channel-type policy broadcasts policy enforced update", func(t *testing.T) {
 		thMock := storeMockWithMaskingOff(t)
 
@@ -906,6 +946,99 @@ func TestSearchAccessControlPolicies(t *testing.T) {
 			require.Empty(t, policies)
 			require.Equal(t, int64(0), total)
 		})
+	})
+
+	t.Run("Excludes disabled system_setting policies in SQL with full pages and exact total", func(t *testing.T) {
+		registerTestSystemSettingDefs(t)
+
+		prevFlag := th.App.Config().FeatureFlags.SystemSettingPolicies
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.SystemSettingPolicies = false
+		})
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.FeatureFlags.SystemSettingPolicies = prevFlag
+			})
+		})
+
+		prefix := "DisabledFlagPage_" + model.NewId()[:8] + "_"
+		idBase := model.NewId()[:25]
+		var expectedParentIDs []string
+		mockAccessControl := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockAccessControl
+
+		for i, suffix := range []string{"1", "2", "3", "4", "5", "6"} {
+			id := idBase + suffix
+			isSystemSetting := i%2 == 0
+			var toSave *model.AccessControlPolicy
+			if isSystemSetting {
+				toSave = &model.AccessControlPolicy{
+					ID:       id,
+					Name:     prefix + suffix,
+					Type:     model.AccessControlPolicyTypeSystemSetting,
+					Revision: 1,
+					Version:  model.AccessControlPolicyVersionV0_6,
+					Roles:    []string{model.SystemUserRoleId},
+					Rules: []model.AccessControlPolicyRule{
+						newSystemSettingRule("true", map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
+					},
+				}
+			} else {
+				expectedParentIDs = append(expectedParentIDs, id)
+				toSave = &model.AccessControlPolicy{
+					ID:       id,
+					Name:     prefix + suffix,
+					Type:     model.AccessControlPolicyTypeParent,
+					Revision: 1,
+					Version:  model.AccessControlPolicyVersionV0_3,
+					Rules: []model.AccessControlPolicyRule{{
+						Actions:    []string{model.AccessControlPolicyActionMembership},
+						Expression: "true",
+					}},
+				}
+			}
+			saved, saveErr := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, toSave)
+			require.NoError(t, saveErr)
+			if !isSystemSetting {
+				mockAccessControl.On("NormalizePolicy", th.Context, mock.MatchedBy(func(p *model.AccessControlPolicy) bool {
+					return p.ID == saved.ID
+				})).Return(saved, nil).Once()
+			}
+			t.Cleanup(func() {
+				require.NoError(t, th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, id))
+			})
+		}
+
+		explicitPolicies, explicitTotal, appErr := th.App.SearchAccessControlPolicies(th.Context, model.AccessControlPolicySearch{
+			Term:  prefix,
+			Type:  model.AccessControlPolicyTypeSystemSetting,
+			Limit: 10,
+		})
+		require.Nil(t, appErr)
+		require.Empty(t, explicitPolicies)
+		require.Equal(t, int64(0), explicitTotal)
+
+		page1, total1, appErr := th.App.SearchAccessControlPolicies(th.Context, model.AccessControlPolicySearch{
+			Term:  prefix,
+			Limit: 2,
+		})
+		require.Nil(t, appErr)
+		require.Equal(t, int64(3), total1)
+		require.Len(t, page1, 2)
+		assert.Equal(t, expectedParentIDs[0], page1[0].ID)
+		assert.Equal(t, expectedParentIDs[1], page1[1].ID)
+
+		page2, total2, appErr := th.App.SearchAccessControlPolicies(th.Context, model.AccessControlPolicySearch{
+			Term:   prefix,
+			Cursor: model.AccessControlPolicyCursor{ID: page1[len(page1)-1].ID},
+			Limit:  2,
+		})
+		require.Nil(t, appErr)
+		require.Equal(t, int64(3), total2)
+		require.Len(t, page2, 1)
+		assert.Equal(t, expectedParentIDs[2], page2[0].ID)
+
+		mockAccessControl.AssertExpectations(t)
 	})
 }
 
@@ -5847,6 +5980,151 @@ func TestMergeStoredPolicyExpressions_ActionsEditableWhenNoMasking(t *testing.T)
 	// Actions must NOT be locked — caller's submitted value stands.
 	assert.Equal(t, []string{model.AccessControlPolicyActionUploadFileAttachment}, submittedPolicy.Rules[0].Actions)
 	mockACS.AssertExpectations(t)
+}
+
+// TestMergeStoredPolicyExpressions_SystemSettingMatchesByActionsNotName verifies
+// that system_setting rules are paired strictly by Actions rather than Name:
+// two stored system_setting rules may share the same non-empty Name, and
+// submitting only the unmasked rule with that Name must still trigger the
+// masked-rule deletion guard for the dropped sibling rule.
+func TestMergeStoredPolicyExpressions_SystemSettingMatchesByActionsNotName(t *testing.T) {
+	registerTestSystemSettingDefs(t)
+
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	rctx := request.TestContext(t)
+	callerID := model.NewId()
+	policyID := model.NewId()
+
+	sharedRuleName := "override"
+	maskedStoredExpr := `user.attributes.Secret == "TopSecret"`
+	maskedWireExpr := `user.attributes.Secret == "` + maskedTokenValue + `"`
+	visibleExpr := `user.attributes.Department == "Finance"`
+
+	maskedRule := newSystemSettingRule(maskedStoredExpr, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics)
+	maskedRule.Name = sharedRuleName
+	visibleRule := newSystemSettingRule(visibleExpr, map[string]any{testSettingKeyScreenCapture: true}, testSettingKeyScreenCapture)
+	visibleRule.Name = sharedRuleName
+
+	t.Run("duplicate non-empty Name cannot drop masked first rule", func(t *testing.T) {
+		storedPolicy := &model.AccessControlPolicy{
+			ID:      policyID,
+			Name:    "Duplicate Rule Name Policy",
+			Type:    model.AccessControlPolicyTypeSystemSetting,
+			Version: model.AccessControlPolicyVersionV0_6,
+			Roles:   []string{model.SystemUserRoleId},
+			Rules:   []model.AccessControlPolicyRule{maskedRule, visibleRule},
+		}
+
+		onlyVisible := newSystemSettingRule(visibleExpr, map[string]any{testSettingKeyScreenCapture: true}, testSettingKeyScreenCapture)
+		onlyVisible.Name = sharedRuleName
+		submittedPolicy := &model.AccessControlPolicy{
+			ID:      policyID,
+			Name:    "Duplicate Rule Name Policy",
+			Type:    model.AccessControlPolicyTypeSystemSetting,
+			Version: model.AccessControlPolicyVersionV0_6,
+			Roles:   []string{model.SystemUserRoleId},
+			Rules:   []model.AccessControlPolicyRule{onlyVisible},
+		}
+
+		resolver, resolverErr := newMaskingResolver(th.App, rctx, callerID)
+		require.Nil(t, resolverErr)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		mockACS.On("GetPolicy", mock.Anything, policyID).Return(storedPolicy, nil).Once()
+		mockACS.On("MergeExpressionWithMaskedValuesCanonical", mock.Anything, visibleExpr, visibleExpr, mock.Anything).
+			Return(visibleExpr, nil).Once()
+		mockACS.On("HasMaskedValuesForCaller", mock.Anything, maskedStoredExpr, mock.Anything).
+			Return(true, nil).Once()
+
+		_, mergeErr := th.App.mergeStoredPolicyExpressions(th.Context, submittedPolicy, resolver)
+		require.NotNil(t, mergeErr)
+		assert.Equal(t, http.StatusForbidden, mergeErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.forbidden", mergeErr.Id)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("duplicate non-empty Name cannot drop masked second rule", func(t *testing.T) {
+		storedPolicy := &model.AccessControlPolicy{
+			ID:      policyID,
+			Name:    "Duplicate Rule Name Policy",
+			Type:    model.AccessControlPolicyTypeSystemSetting,
+			Version: model.AccessControlPolicyVersionV0_6,
+			Roles:   []string{model.SystemUserRoleId},
+			Rules:   []model.AccessControlPolicyRule{visibleRule, maskedRule},
+		}
+
+		onlyVisible := newSystemSettingRule(visibleExpr, map[string]any{testSettingKeyScreenCapture: true}, testSettingKeyScreenCapture)
+		onlyVisible.Name = sharedRuleName
+		submittedPolicy := &model.AccessControlPolicy{
+			ID:      policyID,
+			Name:    "Duplicate Rule Name Policy",
+			Type:    model.AccessControlPolicyTypeSystemSetting,
+			Version: model.AccessControlPolicyVersionV0_6,
+			Roles:   []string{model.SystemUserRoleId},
+			Rules:   []model.AccessControlPolicyRule{onlyVisible},
+		}
+
+		resolver, resolverErr := newMaskingResolver(th.App, rctx, callerID)
+		require.Nil(t, resolverErr)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		mockACS.On("GetPolicy", mock.Anything, policyID).Return(storedPolicy, nil).Once()
+		mockACS.On("MergeExpressionWithMaskedValuesCanonical", mock.Anything, visibleExpr, visibleExpr, mock.Anything).
+			Return(visibleExpr, nil).Once()
+		mockACS.On("HasMaskedValuesForCaller", mock.Anything, maskedStoredExpr, mock.Anything).
+			Return(true, nil).Once()
+
+		_, mergeErr := th.App.mergeStoredPolicyExpressions(th.Context, submittedPolicy, resolver)
+		require.NotNil(t, mergeErr)
+		assert.Equal(t, http.StatusForbidden, mergeErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.forbidden", mergeErr.Id)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("renaming a masked system_setting rule still pairs by Actions and re-injects hidden values", func(t *testing.T) {
+		storedPolicy := &model.AccessControlPolicy{
+			ID:      policyID,
+			Name:    "Renamed Rule Policy",
+			Type:    model.AccessControlPolicyTypeSystemSetting,
+			Version: model.AccessControlPolicyVersionV0_6,
+			Roles:   []string{model.SystemUserRoleId},
+			Rules:   []model.AccessControlPolicyRule{maskedRule},
+		}
+
+		renamedSubmitted := newSystemSettingRule(maskedWireExpr, map[string]any{testSettingKeyBiometrics: false}, testSettingKeyBiometrics)
+		renamedSubmitted.Name = "different-name"
+		submittedPolicy := &model.AccessControlPolicy{
+			ID:      policyID,
+			Name:    "Renamed Rule Policy",
+			Type:    model.AccessControlPolicyTypeSystemSetting,
+			Version: model.AccessControlPolicyVersionV0_6,
+			Roles:   []string{model.SystemUserRoleId},
+			Rules:   []model.AccessControlPolicyRule{renamedSubmitted},
+		}
+
+		resolver, resolverErr := newMaskingResolver(th.App, rctx, callerID)
+		require.Nil(t, resolverErr)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		mockACS.On("GetPolicy", mock.Anything, policyID).Return(storedPolicy, nil).Once()
+		mockACS.On("MergeExpressionWithMaskedValuesCanonical", mock.Anything, maskedWireExpr, maskedStoredExpr, mock.Anything).
+			Return(maskedStoredExpr, nil).Once()
+
+		mergedHidden, mergeErr := th.App.mergeStoredPolicyExpressions(th.Context, submittedPolicy, resolver)
+		require.Nil(t, mergeErr)
+		assert.True(t, mergedHidden)
+		assert.Equal(t, maskedStoredExpr, submittedPolicy.Rules[0].Expression)
+		assert.Equal(t, map[string]any{testSettingKeyBiometrics: true}, submittedPolicy.Rules[0].Values())
+		mockACS.AssertExpectations(t)
+	})
 }
 
 // TestRejectMaskedTokens_NewPolicy verifies that a surviving masked token in a

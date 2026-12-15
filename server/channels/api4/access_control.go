@@ -881,8 +881,6 @@ func searchAccessControlPolicies(c *Context, w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	permissionPoliciesEnabled := c.App.Config().FeatureFlags.PermissionPolicies
-	systemSettingPoliciesEnabled := c.App.Config().FeatureFlags.SystemSettingPolicies
 	var policies []*model.AccessControlPolicy
 	var total int64
 	var appErr *model.AppError
@@ -900,11 +898,12 @@ func searchAccessControlPolicies(c *Context, w http.ResponseWriter, r *http.Requ
 		requesterID := c.AppContext.Session().UserId
 		policies, total, appErr = c.App.SearchTeamAccessPolicies(c.AppContext, props.TeamID, requesterID, *props)
 	} else {
-		if props.Type == model.AccessControlPolicyTypePermission && !permissionPoliciesEnabled {
+		flags := c.App.Config().FeatureFlags
+		if props.Type == model.AccessControlPolicyTypePermission && !flags.PermissionPolicies {
 			c.Err = model.NewAppError("searchAccessControlPolicies", "api.access_control_policy.permission_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 			return
 		}
-		if props.Type == model.AccessControlPolicyTypeSystemSetting && !systemSettingPoliciesEnabled {
+		if props.Type == model.AccessControlPolicyTypeSystemSetting && !flags.SystemSettingPolicies {
 			c.Err = model.NewAppError("searchAccessControlPolicies", "api.access_control_policy.system_setting_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 			return
 		}
@@ -920,21 +919,6 @@ func searchAccessControlPolicies(c *Context, w http.ResponseWriter, r *http.Requ
 	if appErr != nil {
 		c.Err = appErr
 		return
-	}
-
-	if (!permissionPoliciesEnabled || !systemSettingPoliciesEnabled) && props.Type == "" {
-		filtered := make([]*model.AccessControlPolicy, 0, len(policies))
-		for _, p := range policies {
-			if !permissionPoliciesEnabled && p.Type == model.AccessControlPolicyTypePermission {
-				continue
-			}
-			if !systemSettingPoliciesEnabled && p.Type == model.AccessControlPolicyTypeSystemSetting {
-				continue
-			}
-			filtered = append(filtered, p)
-		}
-		total -= int64(len(policies) - len(filtered))
-		policies = filtered
 	}
 
 	if shouldRedactExpressions(c) {
