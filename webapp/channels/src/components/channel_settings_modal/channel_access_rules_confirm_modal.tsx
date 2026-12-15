@@ -118,9 +118,7 @@ function ChannelAccessRulesConfirmModal({
 
         const requestId = ++searchRequestId.current;
 
-        // Allowed users are team members outside the channel and restricted users are current
-        // channel members, so the server search is scoped the same way before keeping only the
-        // users affected by the rules.
+        // Allowed users are team members outside the channel; restricted users are channel members.
         const affectedUserIds = new Set(activeTab === 'allowed' ? usersToAdd : usersToRemove);
         const scope = activeTab === 'allowed' ? {team_id: teamId, not_in_channel_id: channelId} : {in_channel_id: channelId};
         const result = await dispatch(searchProfiles(term, {...scope, allow_inactive: true, limit: USERS_SEARCH_LIMIT}) as any) as ActionResult<UserProfile[]>;
