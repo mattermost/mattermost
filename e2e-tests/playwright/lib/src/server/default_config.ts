@@ -119,6 +119,8 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             CollapsedThreads: CollapsedThreads.ALWAYS_ON,
             // Server default, listed so the mm_blocks override specs don't leave webhook posts authored as "webhook".
             EnablePostUsernameOverride: false,
+            // Server default, listed so the self-deleting messages specs don't leave a shorter burn-on-read timer.
+            BurnOnReadDurationSeconds: 600,
             // Specs drive the classic textarea composer; rich text specs opt in per user.
             DefaultMessageEditor: 'markdown',
             EnableTutorial: true,
@@ -137,6 +139,8 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             MaxUsersPerTeam: 2000,
             EnableUserCreation: true,
             RestrictCreationToDomains: '',
+            // Server default, listed so the DM restriction specs don't leave DM search scoped to the current team.
+            RestrictDirectMessage: 'any',
         },
         // Disabled by default; SSO specs enable them.
         GitLabSettings: {Enable: false},
