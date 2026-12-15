@@ -60,6 +60,8 @@ func TestGetClientConfig(t *testing.T) {
 				ThemeSettings: model.ThemeSettings{
 					// Ignored, since not licensed.
 					AllowCustomThemes: new(false),
+					DefaultLightTheme: new("quartz"),
+					DefaultDarkTheme:  new("indigo"),
 				},
 			},
 			"tag1",
@@ -72,6 +74,8 @@ func TestGetClientConfig(t *testing.T) {
 				"DiagnosticId":                  "tag1",
 				"EmailNotificationContentsType": "full",
 				"AllowCustomThemes":             "true",
+				"DefaultLightTheme":             "",
+				"DefaultDarkTheme":              "",
 			},
 			nil,
 		},
@@ -83,6 +87,8 @@ func TestGetClientConfig(t *testing.T) {
 				},
 				ThemeSettings: model.ThemeSettings{
 					AllowCustomThemes: new(false),
+					DefaultLightTheme: new("quartz"),
+					DefaultDarkTheme:  new("indigo"),
 				},
 			},
 			"tag2",
@@ -95,6 +101,8 @@ func TestGetClientConfig(t *testing.T) {
 				"DiagnosticId":                  "tag2",
 				"EmailNotificationContentsType": "full",
 				"AllowCustomThemes":             "false",
+				"DefaultLightTheme":             "quartz",
+				"DefaultDarkTheme":              "indigo",
 			},
 			nil,
 		},
