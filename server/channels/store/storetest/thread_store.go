@@ -861,6 +861,14 @@ func testGetTeamsUnreadForUser(t *testing.T, rctx request.CTX, ss store.Store) {
 
 	t.Run("threads in channels the user has left are not counted", func(t *testing.T) {
 		require.NoError(t, ss.Channel().RemoveMember(rctx, channel2.Id, userID))
+		t.Cleanup(func() {
+			_, err := ss.Channel().SaveMember(rctx, &model.ChannelMember{
+				ChannelId:   channel2.Id,
+				UserId:      userID,
+				NotifyProps: model.GetDefaultChannelNotifyProps(),
+			})
+			require.NoError(t, err)
+		})
 
 		teamsUnread, err := ss.Thread().GetTeamsUnreadForUser(userID, []string{team1.Id, team2.Id}, true, nil)
 		require.NoError(t, err)
