@@ -26,17 +26,6 @@
         margin-top: max(0px, min(max(24px, 15vh), calc(50vh - 112.5px)));
     }
 
-    .channel-switcher {
-        .suggestion-list {
-            position: relative;
-        }
-
-        .suggestion-list__content {
-            height: calc(100vh - 110px);
-            max-height: 100%;
-        }
-    }
-
     .channel-switcher__suggestion-box {
         position: relative;
         display: flex;
@@ -79,6 +68,7 @@
         }
 
         .suggestion-list {
+            position: relative;
             padding-top: 0.6rem;
             border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
             margin-top: 2.3rem;
@@ -95,6 +85,7 @@
             overflow: auto;
             width: 100%;
             height: auto;
+            max-height: clamp(40px, calc(70vh - 185px), 592px);
             padding: 0;
             border: none;
             border-radius: 0 0 11px 11px;

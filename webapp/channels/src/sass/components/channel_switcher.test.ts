@@ -49,6 +49,13 @@ describe('channel switcher styles', () => {
         expect(rule).toContain('max-height: clamp(112px');
     });
 
+    test('caps the scrollable results without a fixed viewport height', () => {
+        const rule = cssRule(compileChannelSwitcher(), '.modal .channel-switcher__suggestion-box .suggestion-list__content');
+
+        expect(rule).toContain('max-height: clamp(40px, 70vh - 185px, 592px)');
+        expect(rule).toContain('overflow: auto');
+    });
+
     test('keeps suggestion list content in the modal layout flow with rounded bottom corners', () => {
         const rule = cssRule(compileChannelSwitcher(), '.modal .channel-switcher__suggestion-box .suggestion-list__content');
 

@@ -31,7 +31,7 @@ describe('components/suggestion/SuggestionList', () => {
         Object.defineProperty(window, 'innerHeight', {value: 1000, configurable: true, writable: true});
     });
 
-    function renderSuggestionList(maxHeight?: number) {
+    function renderSuggestionList(maxHeight?: Props['maxHeight']) {
         const props: Props = {
             inputRef,
             open: true,
@@ -63,6 +63,12 @@ describe('components/suggestion/SuggestionList', () => {
         renderSuggestionList(592);
 
         expect(document.querySelector('#suggestionList')).toHaveStyle('max-height: 592px');
+    });
+
+    test('omits the inline maximum height when CSS controls sizing', () => {
+        renderSuggestionList('css');
+
+        expect(document.getElementById('suggestionList')?.style.maxHeight).toBe('');
     });
 
     test('limits a provided maximum height to the available viewport space', () => {

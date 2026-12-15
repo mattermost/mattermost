@@ -23,8 +23,8 @@ export interface Props {
     results: SuggestionResults;
     selection: string;
 
-    // Optional override for the maximum height of the suggestion list.
-    maxHeight?: number;
+    // Use 'css' to leave sizing to the stylesheet.
+    maxHeight?: number | 'css';
 
     // suggestionBoxAlgn is an optional object that can be passed to align the SuggestionList with the keyboard caret
     // as the user is typing.
@@ -68,7 +68,8 @@ export default class SuggestionList extends React.PureComponent<Props> {
     }
 
     updateMaxHeight = () => {
-        if (!this.props.inputRef?.current) {
+        const {maxHeight} = this.props;
+        if (maxHeight === 'css' || !this.props.inputRef?.current) {
             return;
         }
 
@@ -76,7 +77,7 @@ export default class SuggestionList extends React.PureComponent<Props> {
 
         this.maxHeight = Math.min(
             window.innerHeight - (inputHeight + Constants.POST_MODAL_PADDING),
-            this.props.maxHeight ?? Constants.SUGGESTION_LIST_MAXHEIGHT,
+            maxHeight ?? Constants.SUGGESTION_LIST_MAXHEIGHT,
         );
 
         if (this.contentRef.current) {
@@ -177,7 +178,7 @@ export default class SuggestionList extends React.PureComponent<Props> {
         const mainClass = 'suggestion-list suggestion-list--' + this.props.position;
         const contentClass = 'suggestion-list__content suggestion-list__content--' + this.props.position;
         const contentStyle = {
-            maxHeight: this.maxHeight,
+            maxHeight: this.props.maxHeight === 'css' ? undefined : this.maxHeight,
             ...this.getTransform(),
         };
 
