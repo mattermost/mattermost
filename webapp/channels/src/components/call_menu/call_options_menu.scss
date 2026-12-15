@@ -1,15 +1,14 @@
 // * The profile popover's overlay sits above menus, so its call menu has to sit above the overlay
 // or clicks on the menu land on the overlay and close the popover instead.
-// * The Copy call link toast is anchored to this wrapper, so it hugs the button.
+// * The Copy call link toast is placed under the call button by Floating UI, above the profile popover.
 .MuiPopover-root:has(#profilePopoverStartCallMenu), .CallLinkCopyToast {
     z-index: calc(var(--z-index-popover) + 1);
 }
 
+// The Copy call link toast is anchored to this wrapper, so it hugs the button.
 .CallMenuButton {
     display: inline-flex;
 }
-
-// Placed under the call button by Floating UI, above the profile popover.
 
 .StartCallMenu__button {
     // Compass IconButton is square; this one holds a phone and a chevron.
