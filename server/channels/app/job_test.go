@@ -745,15 +745,15 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 	testCases := []struct {
 		name          string
 		teamFlag      bool
-		teamChild     bool
+		teamChildren  int
 		channelChild  bool
 		requesterData map[string]string
 		wantTeamSync  bool
 	}{
 		{
-			name:          "system admin apply on parent with team children starts a team sync",
+			name:          "system admin apply on parent with team children starts a team sync per team",
 			teamFlag:      true,
-			teamChild:     true,
+			teamChildren:  2,
 			channelChild:  true,
 			requesterData: map[string]string{"requester_id": model.NewId(), "requester_is_admin": "true"},
 			wantTeamSync:  true,
@@ -761,7 +761,7 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 		{
 			name:         "server-internal request on parent with team children starts a team sync",
 			teamFlag:     true,
-			teamChild:    true,
+			teamChildren: 1,
 			wantTeamSync: true,
 		},
 		{
@@ -773,14 +773,14 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 		{
 			name:          "team membership access control off starts no team sync",
 			teamFlag:      false,
-			teamChild:     true,
+			teamChildren:  1,
 			channelChild:  true,
 			requesterData: map[string]string{"requester_id": model.NewId(), "requester_is_admin": "true"},
 		},
 		{
 			name:          "non-admin requester starts no team sync",
 			teamFlag:      true,
-			teamChild:     true,
+			teamChildren:  1,
 			requesterData: map[string]string{"requester_id": model.NewId()},
 		},
 	}
@@ -791,8 +791,14 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 
 			parent := &model.AccessControlPolicy{ID: model.NewId(), Name: "parent-" + model.NewId(), Type: model.AccessControlPolicyTypeParent}
 			savePolicy(t, th, parent)
-			if tc.teamChild {
-				savePolicy(t, th, &model.AccessControlPolicy{ID: th.BasicTeam.Id, Name: th.BasicTeam.Id, Type: model.AccessControlPolicyTypeTeam, Imports: []string{parent.ID}})
+			var teamIDs []string
+			for i := range tc.teamChildren {
+				team := th.BasicTeam
+				if i > 0 {
+					team = th.CreateTeam(t)
+				}
+				teamIDs = append(teamIDs, team.Id)
+				savePolicy(t, th, &model.AccessControlPolicy{ID: team.Id, Name: team.Id, Type: model.AccessControlPolicyTypeTeam, Imports: []string{parent.ID}})
 			}
 			if tc.channelChild {
 				channel := th.CreatePrivateChannel(t, th.BasicTeam)
@@ -806,11 +812,13 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 			assert.Equal(t, model.JobTypeAccessControlSync, job.Type)
 			assert.Len(t, activeJobs(t, th, model.JobTypeAccessControlSync, parent.ID), 1)
 
-			teamJobs := activeJobs(t, th, model.JobTypeAccessControlTeamSync, parent.ID)
-			if tc.wantTeamSync {
-				assert.Len(t, teamJobs, 1)
-			} else {
-				assert.Empty(t, teamJobs)
+			for _, teamID := range teamIDs {
+				teamJobs := activeJobs(t, th, model.JobTypeAccessControlTeamSync, teamID)
+				if tc.wantTeamSync {
+					assert.Len(t, teamJobs, 1, "team %s should have one pending team sync", teamID)
+				} else {
+					assert.Empty(t, teamJobs, "team %s should have no team sync", teamID)
+				}
 			}
 		})
 	}
@@ -827,7 +835,7 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 			require.Nil(t, appErr)
 		}
 
-		assert.Len(t, activeJobs(t, th, model.JobTypeAccessControlTeamSync, parent.ID), 1)
+		assert.Len(t, activeJobs(t, th, model.JobTypeAccessControlTeamSync, th.BasicTeam.Id), 1)
 	})
 }
 

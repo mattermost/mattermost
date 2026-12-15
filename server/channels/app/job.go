@@ -144,7 +144,7 @@ func (a *App) CreateAccessControlSyncJob(rctx request.CTX, jobData map[string]st
 	// Assigning policies to teams and creating team syncs are system-level, so
 	// only system admin (or server-internal) requests chain a team sync.
 	if policyID != "" && (requesterID == "" || isAdmin) {
-		if appErr := a.createTeamSyncJobForParentPolicy(rctx, policyID); appErr != nil {
+		if appErr := a.createTeamSyncJobsForParentPolicy(rctx, policyID); appErr != nil {
 			return nil, appErr
 		}
 	}
@@ -152,10 +152,10 @@ func (a *App) CreateAccessControlSyncJob(rctx request.CTX, jobData map[string]st
 	return job, nil
 }
 
-// createTeamSyncJobForParentPolicy enqueues a team sync for a parent policy that
-// teams import. The channel sync worker skips team children, so without this
-// those teams would wait for the next periodic team sync.
-func (a *App) createTeamSyncJobForParentPolicy(rctx request.CTX, policyID string) *model.AppError {
+// createTeamSyncJobsForParentPolicy enqueues a team sync for each team that
+// imports a parent policy. The channel sync worker skips team children, so
+// without this those teams would wait for the next periodic team sync.
+func (a *App) createTeamSyncJobsForParentPolicy(rctx request.CTX, policyID string) *model.AppError {
 	if !a.TeamMembershipAccessControlEnabled() {
 		return nil
 	}
@@ -165,26 +165,36 @@ func (a *App) createTeamSyncJobForParentPolicy(rctx request.CTX, policyID string
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil
 		}
-		return model.NewAppError("createTeamSyncJobForParentPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return model.NewAppError("createTeamSyncJobsForParentPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	if policy.Type != model.AccessControlPolicyTypeParent {
 		return nil
 	}
 
-	teamChildren, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+	search := model.AccessControlPolicySearch{
 		ParentID: policyID,
 		Type:     model.AccessControlPolicyTypeTeam,
-		Limit:    1,
-	})
-	if err != nil {
-		return model.NewAppError("createTeamSyncJobForParentPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		Limit:    teamPoliciesMaxFetch,
 	}
-	if len(teamChildren) == 0 {
-		return nil
-	}
+	for {
+		teamChildren, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, search)
+		if err != nil {
+			return model.NewAppError("createTeamSyncJobsForParentPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
 
-	_, appErr := a.CreateAccessControlTeamSyncJob(rctx, map[string]string{"policy_id": policyID})
-	return appErr
+		// A team policy's ID is its team ID, so each job matches the one
+		// "Sync now" creates for that team and shares its deduplication.
+		for _, child := range teamChildren {
+			if _, appErr := a.CreateAccessControlTeamSyncJob(rctx, map[string]string{"policy_id": child.ID}); appErr != nil {
+				return appErr
+			}
+		}
+
+		if len(teamChildren) < search.Limit {
+			return nil
+		}
+		search.Cursor.ID = teamChildren[len(teamChildren)-1].ID
+	}
 }
 
 // CreateAccessControlTeamSyncJob creates a team membership sync job, first
