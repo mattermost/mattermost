@@ -144,8 +144,8 @@ func (a *App) CreateAccessControlSyncJob(rctx request.CTX, jobData map[string]st
 	// Assigning policies to teams and creating team syncs are system-level, so
 	// only system admin (or server-internal) requests chain a team sync.
 	if policyID != "" && (requesterID == "" || isAdmin) {
-		if appErr := a.createTeamSyncJobsForParentPolicy(rctx, policyID); appErr != nil {
-			return nil, appErr
+		if err := a.createTeamSyncJobsForParentPolicy(rctx, policyID); err != nil {
+			return nil, model.AsAppError(err)
 		}
 	}
 
@@ -155,7 +155,7 @@ func (a *App) CreateAccessControlSyncJob(rctx request.CTX, jobData map[string]st
 // createTeamSyncJobsForParentPolicy enqueues a team sync for each team that
 // imports a parent policy. The channel sync worker skips team children, so
 // without this those teams would wait for the next periodic team sync.
-func (a *App) createTeamSyncJobsForParentPolicy(rctx request.CTX, policyID string) *model.AppError {
+func (a *App) createTeamSyncJobsForParentPolicy(rctx request.CTX, policyID string) error {
 	if !a.TeamMembershipAccessControlEnabled() {
 		return nil
 	}
