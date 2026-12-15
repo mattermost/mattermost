@@ -222,7 +222,7 @@ describe('TourTip', () => {
         originalMeasures = 0;
         remountedMeasures = 0;
 
-        // Poll rebinds to the new node; autoUpdate then measures remounted, not the original.
+        // MutationObserver rebinds to the new node; autoUpdate then measures remounted.
         await waitFor(() => {
             expect(dialog).toBeInTheDocument();
             expect(document.getElementById('tour-tip-menu-anchor')).toBe(remounted);
@@ -231,6 +231,17 @@ describe('TourTip', () => {
         expect(originalMeasures).toBe(0);
 
         remounted.remove();
+    });
+
+    test('falls back to the pulsating dot when floatingReferenceId never appears', async () => {
+        renderTourTip({
+            show: true,
+            floatingReferenceId: 'tour-tip-missing-menu',
+            placement: 'right-start',
+            offset: [0, 12],
+        });
+
+        expect(await screen.findByRole('dialog', {}, {timeout: 1500})).toBeInTheDocument();
     });
 
     // appearance='inverted' resolves to --sidebar-text, which is dark on Quartz.

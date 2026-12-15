@@ -114,9 +114,22 @@ type MenuProps = {
     /**
      * When true, hides the MUI Popover backdrop so elements behind the
      * menu remain interactive (e.g. during drag-and-drop or a tour tip).
-     * Click-away closes are ignored; Escape still closes the menu.
+     * Blocks MUI-initiated closes unless allowEscapeClose is also set.
      */
     hideBackdrop?: boolean;
+
+    /**
+     * With hideBackdrop, allow Escape to close while still ignoring click-away.
+     * Used by the composer plus tour; leave unset for DnD so Escape does not
+     * dismiss the menu mid-drag.
+     */
+    allowEscapeClose?: boolean;
+
+    /**
+     * When true, focus can leave the menu while it is open (e.g. Tab to a tour tip).
+     * Do not pair this with DnD hideBackdrop — that path keeps focus trapped.
+     */
+    disableEnforceFocus?: boolean;
 
     /**
      * When true, the modal root does not capture pointer events, so the
@@ -350,10 +363,14 @@ export function Menu(props: Props) {
 
     // Callback when MUI closes the menu (escapeKeyDown or backdropClick).
     function handleMenuClose(event: Event | SyntheticEvent, reason?: 'backdropClick' | 'escapeKeyDown') {
-        // hideBackdrop only blocks click-away; Escape still closes (plus tour / DnD).
-        if (props.menu.hideBackdrop && reason === 'backdropClick') {
-            event.preventDefault();
-            return;
+        // hideBackdrop (DnD) blocks all MUI closes. allowEscapeClose (plus tour) still
+        // ignores click-away but lets Escape dismiss the menu.
+        if (props.menu.hideBackdrop) {
+            const allowEscape = props.menu.allowEscapeClose && reason === 'escapeKeyDown';
+            if (!allowEscape) {
+                event.preventDefault();
+                return;
+            }
         }
 
         event.preventDefault();
@@ -635,10 +652,10 @@ export function Menu(props: Props) {
                         disableRestoreFocus={props.menu.disableRestoreFocus || openedByHover}
 
                         // Opened by hovering, the menu leaves focus and scrolling where they were.
-                        // hideBackdrop (composer plus tour) also drops enforce-focus so Tab can
-                        // reach the tip card in its separate portal.
+                        // Tour tips opt in via menu.disableEnforceFocus so Tab can reach Got it / X.
+                        // DnD hideBackdrop must not set this — bookmarks keep focus trapped.
                         disableAutoFocus={openedByHover}
-                        disableEnforceFocus={openedByHover || Boolean(props.menu.hideBackdrop)}
+                        disableEnforceFocus={openedByHover || Boolean(props.menu.disableEnforceFocus)}
                         disableScrollLock={openedByHover}
 
                         // hideBackdrop (DnD) and allowTriggerInteraction (chip
