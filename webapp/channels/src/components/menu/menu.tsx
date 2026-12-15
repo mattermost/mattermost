@@ -140,7 +140,13 @@ type MenuProps = {
     /**
      * When true, the arrow keys also stop on disabled items, so a screen reader can read a disabled
      * item and what it points to with aria-describedby, such as why it is disabled. Pass
-     * disableCloseOnSelect to such an item so Enter on it doesn't close the menu.
+     * disableCloseOnSelect to such an item so Enter on it doesn't close the menu. MenuItem draws the
+     * menu's focus ring on a focused disabled item, which MUI otherwise leaves without one.
+     *
+     * Turn it on when a disabled item must stay discoverable, as the WAI-ARIA Authoring Practices
+     * recommend for menu items: "Disabled menu items are focusable but cannot be activated."
+     * - https://www.w3.org/WAI/ARIA/apg/patterns/menubar/ (Keyboard Interaction)
+     * - https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols
      */
     disabledItemsFocusable?: boolean;
 

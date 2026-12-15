@@ -17,13 +17,17 @@ type Props = {
     anchor: HTMLElement | null;
     copied: boolean;
     onDismiss: () => void;
+
+    // The pointer moved onto or off the toast, which holds its auto-dismiss timer meanwhile.
+    onPause: () => void;
+    onResume: () => void;
 };
 
 /**
  * Confirms Copy call link from the Start call menu, shown under the call button. It is portalled to the page, so a
  * scrolling container such as the profile popover doesn't clip it.
  */
-const CallLinkToast = ({anchor, copied, onDismiss}: Props) => {
+const CallLinkToast = ({anchor, copied, onDismiss, onPause, onResume}: Props) => {
     const {formatMessage} = useIntl();
     const dismissLabel = formatMessage({id: 'general_button.close', defaultMessage: 'Close'});
     const {refs, floatingStyles} = useFloating({
@@ -38,8 +42,7 @@ const CallLinkToast = ({anchor, copied, onDismiss}: Props) => {
     if (copied) {
         toast = (
             <Toast
-                className='CallLinkToast__toast'
-                type='success'
+                type='general'
                 message={
                     <FormattedMessage
                         id='start_call_menu.call_link_copied'
@@ -54,7 +57,6 @@ const CallLinkToast = ({anchor, copied, onDismiss}: Props) => {
     } else {
         toast = (
             <Toast
-                className='CallLinkToast__toast'
                 type='danger'
                 message={
                     <FormattedMessage
@@ -75,6 +77,8 @@ const CallLinkToast = ({anchor, copied, onDismiss}: Props) => {
                 ref={refs.setFloating}
                 className='CallLinkToast'
                 style={floatingStyles}
+                onMouseEnter={onPause}
+                onMouseLeave={onResume}
             >
                 {toast}
             </div>

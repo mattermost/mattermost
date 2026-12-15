@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import classNames from 'classnames';
 import React, {useState} from 'react';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 
@@ -11,9 +10,9 @@ import CogOutlineIcon from '@mattermost/compass-icons/components/cog-outline';
 import LinkVariantIcon from '@mattermost/compass-icons/components/link-variant';
 import PhoneIcon from '@mattermost/compass-icons/components/phone';
 import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
+import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
-import {IconButton} from '@mattermost/compass-ui/components/icon-button';
-import {Spinner} from '@mattermost/compass-ui/components/spinner';
+import {SplitButton, SplitButtonTrigger} from '@mattermost/compass-ui/components/split-button';
 
 import * as Menu from 'components/menu';
 import {createMenuIconButtonTrigger} from 'components/menu';
@@ -60,6 +59,8 @@ const joiningCallMessage = defineMessage({
 });
 
 export type CallConnecting = 'start' | 'join';
+
+type MenuButtonProps = NonNullable<React.ComponentProps<typeof Menu.Container>['menuButton']>;
 
 type Props = {
     menuId: string;
@@ -149,45 +150,40 @@ const StartCallMenu = ({
     const otherCallsHeadingId = `${menuId}-otherCallsHeading`;
 
     const callOptionsLabel = formatMessage(callOptionsMessage);
-    const stateClass = getButtonClass(inCall, connecting);
-    const [splitGroup, setSplitGroup] = useState<HTMLSpanElement | null>(null);
+    const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
 
     // In a split button the left half takes the call state, so the chevron only names the menu. A reason Start
-    // call is unavailable belongs to the left half, the button it explains.
-    const menuButton = split ? {
-        id: buttonId,
-        as: CallOptionsButton,
-        'aria-label': callOptionsLabel,
-        disabled,
-        loading: Boolean(connecting),
-        class: classNames('StartCallMenu__options', stateClass),
-        children: (
-            <Icon
-                className='StartCallMenu__chevron'
-                glyph={<ChevronDownIcon/>}
-            />
-        ),
-    } : {
-        id: buttonId,
-        as: StartCallMenuButton,
-        'aria-label': label,
-        'aria-describedby': startReason ? buttonReasonId : undefined,
-        disabled,
+    // call is unavailable belongs to the left half, the button it explains. SplitButton disables the chevron itself
+    // while the call connects.
+    let menuButton: MenuButtonProps;
+    if (split) {
+        menuButton = {
+            id: buttonId,
+            as: CallOptionsTrigger,
+            'aria-label': callOptionsLabel,
+            disabled,
+        };
+    } else {
+        menuButton = {
+            id: buttonId,
+            as: IconButtonTrigger,
+            'aria-label': label,
+            'aria-describedby': startReason ? buttonReasonId : undefined,
+            disabled,
 
-        // Shows a spinner and ignores clicks while connecting, without disabling the button: a disabled
-        // button drops keyboard focus, and it has focus here right after Start or Join call is chosen.
-        loading: Boolean(connecting),
-        class: stateClass,
-        children: (
-            <>
-                <Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>
-                <Icon
-                    className='StartCallMenu__chevron'
-                    glyph={<ChevronDownIcon/>}
-                />
-            </>
-        ),
-    };
+            // IconButton shows its spinner in place of the icons and disables itself while the call connects.
+            loading: Boolean(connecting),
+            children: (
+                <>
+                    <Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>
+                    <Icon
+                        className='StartCallMenu__chevron'
+                        glyph={<ChevronDownIcon/>}
+                    />
+                </>
+            ),
+        };
+    }
 
     const menu = (
         <Menu.Container
@@ -199,7 +195,6 @@ const StartCallMenu = ({
             menu={{
                 id: menuId,
                 'aria-label': split ? callOptionsLabel : label,
-                className: 'StartCallMenu__list',
                 minWidth: '240px',
                 disabledItemsFocusable: true,
                 autoFocusItem: !focusFirstRow,
@@ -374,60 +369,35 @@ const StartCallMenu = ({
         );
     }
 
-    // In call, connecting, or Start call unavailable: the left half stays focusable, so it is still read, but does
-    // nothing. It is the same element in every state, so it keeps focus as the call starts.
+    // In call or Start call unavailable, the left half is disabled; the chevron still opens the menu, where the In call
+    // row, or the Start call row with its reason, can be reached and read. While connecting, SplitButton shows its
+    // spinner on the left half and disables both halves.
     const primaryAction = connecting || inCall ? undefined : onJoinCall ?? onStartCall;
 
-    // Smaller than IconButton's own icon size, to sit beside the 12px label. The spinner matches it, so the label
-    // doesn't shift when the call starts connecting.
-    let primaryIcon = (
-        <Icon
-            size='16'
-            glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}
-        />
-    );
-    if (connecting) {
-        primaryIcon = <Spinner size='16'/>;
-    }
-
     return (
-        <span
-            ref={setSplitGroup}
-            role='group'
-            className='StartCallMenu__split'
-        >
-            <IconButton
-                id={`${buttonId}-primary`}
+        <>
+            <SplitButton
+                ref={setSplitGroup}
+                emphasis='quaternary'
                 size='small'
-                className={classNames('StartCallMenu__button', 'StartCallMenu__primary', stateClass, {
-                    'StartCallMenu__primary--unavailable': !primaryAction && !inCall && !connecting,
-                })}
                 disabled={disabled}
-
-                // IconButton hides its icon slot, label included, from screen readers, so name it with that label.
-                aria-label={label}
-                aria-disabled={(!disabled && !primaryAction) || undefined}
-                aria-describedby={startReason ? buttonReasonId : undefined}
-                onClick={primaryAction}
-                icon={
-                    <span className='StartCallMenu__primaryContent'>
-                        {primaryIcon}
-                        <span className='StartCallMenu__label'>{label}</span>
-                    </span>
-                }
-            />
-            {menu}
+                loading={Boolean(connecting)}
+            >
+                <Button
+                    id={`${buttonId}-primary`}
+                    leadingIcon={<Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>}
+                    disabled={!primaryAction}
+                    aria-describedby={startReason ? buttonReasonId : undefined}
+                    onClick={primaryAction}
+                >
+                    {label}
+                </Button>
+                {menu}
+            </SplitButton>
             {reason}
-        </span>
+        </>
     );
 };
-
-function getButtonClass(inCall: boolean, connecting?: CallConnecting) {
-    if (connecting) {
-        return 'StartCallMenu__button--connecting';
-    }
-    return inCall ? 'StartCallMenu__button--inCall' : undefined;
-}
 
 function joinIds(...ids: Array<string | undefined>) {
     return ids.filter(Boolean).join(' ') || undefined;
@@ -448,28 +418,15 @@ function withReason(label: React.ReactElement, reason: React.ReactNode, reasonId
 
 const IconButtonTrigger = createMenuIconButtonTrigger({size: 'small', className: 'StartCallMenu__button'});
 
-// IconButton disables itself while loading, which would drop focus to the page. This trigger draws the spinner itself
-// and marks the button aria-disabled instead, so focus stays on it while the call connects.
-function StartCallMenuButton({loading, onClick, children, ...props}: MenuButtonComponentProps) {
+// The split button's chevron, as the menu's trigger. SplitButtonTrigger sets aria-expanded from open, so pass the
+// menu's open state through. It draws its own chevron, and SplitButton handles loading.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: SplitButtonTrigger takes none of them
+function CallOptionsTrigger({children, count, loading, ...props}: MenuButtonComponentProps) {
+    const open = props['aria-expanded'] === true || props['aria-expanded'] === 'true';
     return (
-        <IconButtonTrigger
+        <SplitButtonTrigger
             {...props}
-            aria-disabled={loading || undefined}
-            onClick={loading ? undefined : onClick}
-        >
-            {loading ? <Spinner size='16'/> : children}
-        </IconButtonTrigger>
-    );
-}
-
-// The split button's chevron. While the call connects the left half shows the spinner, so this only stops opening
-// the menu, marked aria-disabled rather than disabled so it keeps focus.
-function CallOptionsButton({loading, onClick, ...props}: MenuButtonComponentProps) {
-    return (
-        <IconButtonTrigger
-            {...props}
-            aria-disabled={loading || undefined}
-            onClick={loading ? undefined : onClick}
+            open={open}
         />
     );
 }

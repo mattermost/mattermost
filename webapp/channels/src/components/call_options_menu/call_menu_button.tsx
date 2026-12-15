@@ -81,6 +81,10 @@ const CallMenuButton = ({
     const [callLinkCopied, setCallLinkCopied] = useState<boolean>();
     const callLinkToastTimer = useRef<number | undefined>(undefined);
 
+    // When the toast is due to hide, and how long it had left when the pointer paused it.
+    const callLinkToastHidesAt = useRef(0);
+    const callLinkToastRemaining = useRef(CALL_LINK_TOAST_DURATION);
+
     const [toastAnchor, setToastAnchor] = useState<HTMLSpanElement | null>(null);
     useEffect(() => () => window.clearTimeout(callLinkToastTimer.current), []);
 
@@ -112,8 +116,23 @@ const CallMenuButton = ({
             // Report link and clipboard failures through the same toast.
         }
         setCallLinkCopied(copied);
+        hideCallLinkToastIn(CALL_LINK_TOAST_DURATION);
+    }
+
+    function hideCallLinkToastIn(duration: number) {
         window.clearTimeout(callLinkToastTimer.current);
-        callLinkToastTimer.current = window.setTimeout(() => setCallLinkCopied(undefined), CALL_LINK_TOAST_DURATION);
+        callLinkToastHidesAt.current = Date.now() + duration;
+        callLinkToastTimer.current = window.setTimeout(() => setCallLinkCopied(undefined), duration);
+    }
+
+    // The toast waits while the pointer is over it, so it isn't hidden mid-read, and then takes up where it left off.
+    function pauseCallLinkToast() {
+        window.clearTimeout(callLinkToastTimer.current);
+        callLinkToastRemaining.current = Math.max(callLinkToastHidesAt.current - Date.now(), 0);
+    }
+
+    function resumeCallLinkToast() {
+        hideCallLinkToastIn(callLinkToastRemaining.current);
     }
 
     function dismissCallLinkToast() {
@@ -163,6 +182,8 @@ const CallMenuButton = ({
                     anchor={toastAnchor}
                     copied={callLinkCopied}
                     onDismiss={dismissCallLinkToast}
+                    onPause={pauseCallLinkToast}
+                    onResume={resumeCallLinkToast}
                 />
             )}
         </span>
