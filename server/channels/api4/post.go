@@ -1249,6 +1249,10 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if rejectPriorityChange(c, &post) {
+		return
+	}
+
 	if c.AppContext.Session().UserId != originalPost.UserId {
 		// We don't need to check the member here, since we already checked it above
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), originalPost.ChannelId, model.PermissionEditOthersPosts); !ok {
@@ -1286,6 +1290,33 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := rpost.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// rejectPriorityChange reports whether the update tries to change a post's priority,
+// which cannot be edited after the post is created.
+func rejectPriorityChange(c *Context, post *model.Post) bool {
+	requested := post.GetPriority()
+	if requested == nil {
+		return false
+	}
+
+	stored, err := c.App.GetPriorityForPostWithContext(c.AppContext.With(app.RequestContextWithMaster), post.Id)
+	if err != nil {
+		c.Err = err
+		return true
+	}
+	if stored == nil {
+		stored = &model.PostPriority{}
+	}
+
+	if model.SafeDereference(requested.Priority) == model.SafeDereference(stored.Priority) &&
+		model.SafeDereference(requested.RequestedAck) == model.SafeDereference(stored.RequestedAck) &&
+		model.SafeDereference(requested.PersistentNotifications) == model.SafeDereference(stored.PersistentNotifications) {
+		return false
+	}
+
+	c.Err = model.NewAppError("updatePost", "api.post.update_post.priority_immutable.app_error", nil, "", http.StatusBadRequest)
+	return true
 }
 
 func patchPost(c *Context, w http.ResponseWriter, r *http.Request) {
