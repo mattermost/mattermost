@@ -635,21 +635,51 @@ func TestCleanupTeamAccessControlPolicyOnDelete(t *testing.T) {
 				{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"},
 			},
 		}
+		policy.SetAutoAddMode(model.AccessControlAutoAddAlways)
 		_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, policy)
 		require.NoError(t, err)
 	}
 
+	// An archived team keeps its policy, as an archived channel does, so a
+	// restore brings it back in force.
+	t.Run("archive keeps the team policy row and restore brings it back", func(t *testing.T) {
+		team := th.CreateTeam(t)
+		saveTeamPolicy(t, team.Id)
+		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, team.Id) })
+
+		appErr := th.App.SoftDeleteTeam(team.Id)
+		require.Nil(t, appErr)
+
+		policy, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, team.Id)
+		require.NoError(t, err, "archiving a team must keep its policy row")
+		require.Equal(t, model.AccessControlPolicyTypeTeam, policy.Type)
+
+		appErr = th.App.RestoreTeam(team.Id)
+		require.Nil(t, appErr)
+
+		restored, appErr := th.App.GetTeam(team.Id)
+		require.Nil(t, appErr)
+		require.Zero(t, restored.DeleteAt)
+		require.True(t, restored.PolicyEnforced, "a restored team must come back under its policy")
+		require.True(t, restored.PolicyAutoAdd, "a restored team must keep its auto-add setting")
+	})
+
 	// With no enterprise access control service wired, cleanup falls back to
 	// deleting the policy row directly through the store.
-	t.Run("archive removes the team policy row", func(t *testing.T) {
+	t.Run("permanent delete of an archived team removes the team policy row", func(t *testing.T) {
 		team := th.CreateTeam(t)
 		saveTeamPolicy(t, team.Id)
 
 		appErr := th.App.SoftDeleteTeam(team.Id)
 		require.Nil(t, appErr)
 
+		archived, appErr := th.App.GetTeam(team.Id)
+		require.Nil(t, appErr)
+		appErr = th.App.PermanentDeleteTeam(th.Context, archived)
+		require.Nil(t, appErr)
+
 		_, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, team.Id)
-		require.Error(t, err, "archiving a team must not leave an orphan policy row")
+		require.Error(t, err, "permanently deleting an archived team must not leave an orphan policy row")
 		require.IsType(t, &store.ErrNotFound{}, err)
 	})
 
