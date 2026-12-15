@@ -49,12 +49,34 @@ func TestPreferenceIsValid(t *testing.T) {
 		require.Nil(t, preference.IsValid())
 	})
 
-	t.Run("should validate that a theme preference's value is a map", func(t *testing.T) {
-		preference.Category = PreferenceCategoryTheme
-		require.NotNil(t, preference.IsValid())
+	for _, category := range []string{PreferenceCategoryTheme, PreferenceCategoryLightTheme, PreferenceCategoryDarkTheme} {
+		t.Run(category, func(t *testing.T) {
+			pref := Preference{UserId: NewId(), Category: category, Value: `{"color":"#faf"}`}
+			require.Nil(t, pref.IsValid())
 
-		preference.Value = `{"color": "#ff0000", "color2": "#faf"}`
-		require.Nil(t, preference.IsValid())
+			for _, invalid := range []string{`garbage`, `{"color":123}`, `[]`, `{} trailing`} {
+				pref.Value = invalid
+				require.NotNil(t, pref.IsValid(), invalid)
+
+				// The store calls PreUpdate before IsValid; invalid JSON must not become a valid preference.
+				pref.PreUpdate()
+				require.NotNil(t, pref.IsValid(), invalid)
+			}
+		})
+	}
+
+	t.Run("null is only allowed for legacy global and team-specific themes", func(t *testing.T) {
+		for _, name := range []string{"", NewId()} {
+			pref := Preference{UserId: NewId(), Category: PreferenceCategoryTheme, Name: name, Value: `null`}
+			pref.PreUpdate()
+			require.Nil(t, pref.IsValid())
+			require.Equal(t, "null", pref.Value)
+		}
+		for _, category := range []string{PreferenceCategoryLightTheme, PreferenceCategoryDarkTheme} {
+			pref := Preference{UserId: NewId(), Category: category, Value: `null`}
+			pref.PreUpdate()
+			require.NotNil(t, pref.IsValid(), category)
+		}
 	})
 
 	t.Run("MM-57913 should be able to store an array of 200 IDs for the team sidebar order preference", func(t *testing.T) {
@@ -101,19 +123,18 @@ func TestPreferenceIsValid(t *testing.T) {
 }
 
 func TestPreferencePreUpdate(t *testing.T) {
-	preference := Preference{
-		Category: PreferenceCategoryTheme,
-		Value:    `{"color": "#ff0000", "color2": "#faf", "codeTheme": "github", "invalid": "invalid"}`,
+	for _, category := range []string{PreferenceCategoryTheme, PreferenceCategoryLightTheme, PreferenceCategoryDarkTheme} {
+		t.Run(category, func(t *testing.T) {
+			preference := Preference{
+				UserId:   NewId(),
+				Category: category,
+				Value:    `{"color":"#ff0000","color2":"#FaF","codeTheme":"github","image":"theme.png","type":"custom","invalid":"invalid"}`,
+			}
+
+			preference.PreUpdate()
+
+			require.Nil(t, preference.IsValid())
+			require.JSONEq(t, `{"color":"#ff0000","color2":"#FaF","codeTheme":"github","image":"theme.png","type":"custom","invalid":"#ffffff"}`, preference.Value)
+		})
 	}
-
-	preference.PreUpdate()
-
-	var props map[string]string
-	require.NoError(t, json.NewDecoder(strings.NewReader(preference.Value)).Decode(&props))
-
-	require.Equal(t, "#ff0000", props["color"], "shouldn't have changed valid props")
-	require.Equal(t, "#faf", props["color2"], "shouldn't have changed valid props")
-	require.Equal(t, "github", props["codeTheme"], "shouldn't have changed valid props")
-
-	require.NotEqual(t, "invalid", props["invalid"], "should have changed invalid prop")
 }

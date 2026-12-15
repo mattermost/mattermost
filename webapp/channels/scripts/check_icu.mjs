@@ -53,8 +53,13 @@
  * runtime defect either way, because react-intl falls back to the source
  * message.
  *
+ * --source-only checks en.json alone, that every message parses, and skips the
+ * locale catalogs. Outside a translation run, a change to en.json can leave
+ * them out of step until the next run brings them back, so only the English
+ * is held to account there.
+ *
  * Usage:
- *   node scripts/check_icu.mjs <i18n-dir> [--warn-missing-keys]
+ *   node scripts/check_icu.mjs <i18n-dir> [--warn-missing-keys] [--source-only]
  */
 
 import fs from 'fs';
@@ -65,11 +70,13 @@ import {analyzeSource, checkMessage} from './icu_rules.mjs';
 const SOURCE = 'en.json';
 
 const argv = process.argv.slice(2);
+const FLAGS = ['--warn-missing-keys', '--source-only'];
 const warnMissingKeys = argv.includes('--warn-missing-keys');
-const [i18nDir, ...extra] = argv.filter((a) => a !== '--warn-missing-keys');
+const sourceOnly = argv.includes('--source-only');
+const [i18nDir, ...extra] = argv.filter((a) => !FLAGS.includes(a));
 
 if (!i18nDir || extra.length) {
-    console.error('usage: node scripts/check_icu.mjs <i18n-dir> [--warn-missing-keys]');
+    console.error('usage: node scripts/check_icu.mjs <i18n-dir> [--warn-missing-keys] [--source-only]');
     process.exit(2);
 }
 
@@ -79,7 +86,7 @@ const readCatalog = (name) => fs.readFileSync(path.join(i18nDir, name), 'utf8');
 // be stable across runs and diffable between them.
 let localeNames;
 try {
-    localeNames = fs.readdirSync(i18nDir, {withFileTypes: true}).
+    localeNames = sourceOnly ? [] : fs.readdirSync(i18nDir, {withFileTypes: true}).
         filter((entry) => entry.isFile() && path.extname(entry.name) === '.json' && entry.name !== SOURCE).
         map((entry) => entry.name).
         sort();
@@ -88,7 +95,7 @@ try {
     process.exit(2);
 }
 
-if (localeNames.length === 0) {
+if (localeNames.length === 0 && !sourceOnly) {
     console.error(`no locale catalogs beside ${SOURCE} in ${i18nDir}`);
     process.exit(2);
 }
@@ -229,6 +236,8 @@ if (errors.length) {
     console.error(errors.join('\n'));
     console.error(`\n${errors.length} error(s) across ${localeNames.length} locale file(s)`);
     process.exitCode = 1;
+} else if (sourceOnly) {
+    console.log(`OK: ${path.join(i18nDir, SOURCE)} checked; locale catalogs skipped outside a translation run`);
 } else {
     console.log(`OK: ${localeNames.length} locale files checked against ${path.join(i18nDir, SOURCE)}`);
 }

@@ -233,7 +233,7 @@
   },
   "mute": {
     "target": "заглушаване",
-    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'."
+    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'. For a Site health finding the dashboard says 'Заглуши'; muted = 'заглушена'; unmute = 'Отмени заглушаването'."
   },
   "follow": {
     "target": "следване",
@@ -286,7 +286,7 @@
   },
   "permission": {
     "target": "право",
-    "note": "Established: 'Права' (plural) for the Permissions section."
+    "note": "Established: 'Права' (plural) for the Permissions section. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "схема",
@@ -537,5 +537,43 @@
   "message options": {
     "target": "опции за съобщението",
     "note": "Follows the catalog's „Опции за …“ for menus named „… options“ („Опции за продукта“, „Опции за дъската“). Not „Действия със съобщението“, which is Message actions."
+  },
+  "Support Packet": {
+    "target": "пакет за поддръжка"
+  },
+  "revoke": {
+    "target": "анулиране",
+    "note": "Button 'Анулиране'; token strings also use 'отмяна'. Never 'Откажи', the Cancel button."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "сесия с ограничен обхват",
+    "note": "No catalog translates the strings that use the term yet (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`). Built from the parts: сесия, as in `api.context.session_expired.app_error`, `app.session.save.app_error`, `app.session.get.app_error` and `app.session.extend_session_expiry.app_error`; and обхват for scope, which the catalogs use consistently, as in `model.access_policy.is_valid.scope.app_error`, `app.import.import_scheme.scope_change.error`, `app.role.send_updated_role_event.unknown_scope` and `app.team.access_policies.reconcile_scope.app_error`. Plural: сесии с ограничен обхват; definite: сесията с ограничен обхват."
+  },
+  "session scope": {
+    "target": "обхват на сесията",
+    "note": "No catalog translates the strings that use the term yet (`model.session_scope.is_valid.*`). Обхват for scope as in `model.access_policy.is_valid.scope.app_error` and „обхвата на екипа“ in `app.team.access_policies.reconcile_scope.app_error`; „на сесията“ as in „Продължителността на сесията“ in `app.session.extend_session_expiry.app_error`. Definite: обхватът на сесията. Pairs with „сесия с ограничен обхват“."
+  },
+  "server classification level": {
+    "target": "класификационно ниво на сървъра",
+    "note": "„Класификационно ниво“ as on the Classification Markings page, where this level is set: `admin.classification_markings.levels.title`, `admin.classification_markings.levels.table.text.input`, `admin.classification_markings.global_banner.level.description` and `admin.classification_markings.error.empty_name`; „на сървъра“ as in `about.serverVersion`. Departs from „ниво на класификация“ in `channel_modal.classification.level_label` and `channel_settings.classification.level_label`: those are channel dialogs, and „ниво на класификация на сървъра“ would stack two на-phrases. The five keys whose English now says \"server classification level\" (`admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title`, `admin.classification_markings.global_banner.section_description`) still say „глобално класификационно ниво“ or „глобален банер“: their translations predate the rename from \"Global classification level\". Keep their „класификационно ниво“, drop „глобално“. Definite: класификационното ниво на сървъра."
+  },
+  "server level": {
+    "target": "ниво на сървъра",
+    "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of „класификационно ниво на сървъра“: ниво as in `admin.classification_markings.global_banner.level.description` and `channel_settings.classification.level_label`, „на сървъра“ as in `about.serverVersion`. Definite: нивото на сървъра (e.g. „над нивото на сървъра“)."
   }
 }

@@ -80,6 +80,10 @@ function serverVersion(state = '', action: MMReduxAction) {
     }
 }
 
+function systemDarkMode(state = false, action: MMReduxAction): boolean {
+    return action.type === GeneralTypes.SYSTEM_DARK_MODE_CHANGED ? action.data : state;
+}
+
 function firstAdminVisitMarketplaceStatus(state = false, action: MMReduxAction) {
     switch (action.type) {
     case GeneralTypes.FIRST_ADMIN_VISIT_MARKETPLACE_STATUS_RECEIVED:
@@ -122,6 +126,7 @@ export default combineReducers({
     license,
     customProfileAttributes,
     serverVersion,
+    systemDarkMode,
     firstAdminVisitMarketplaceStatus,
     firstAdminCompleteSetup,
     cwsAvailability,

@@ -36,6 +36,61 @@ func failSection(s *healthcheck.Snapshot, section model.NodeSection) *healthchec
 	return s
 }
 
+func withServerVersion(s *healthcheck.Snapshot, version string) *healthcheck.Snapshot {
+	s.Version.Current = version
+	return s
+}
+
+func TestMinimumPostgres(t *testing.T) {
+	t.Parallel()
+
+	// Bumping model.MinimumPostgresMajorVersion without a postgresMinimums entry fails here.
+	t.Run("the newest entry is this build's minimum", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, model.MinimumPostgresMajorVersion, postgresMinimums[0].postgres, "add a postgresMinimums entry for the release that ships the new minimum")
+	})
+
+	t.Run("entries run newest release first", func(t *testing.T) {
+		t.Parallel()
+		for i := 1; i < len(postgresMinimums); i++ {
+			prev, cur := postgresMinimums[i-1], postgresMinimums[i]
+			assert.Positive(t, prev.since.Compare(cur.since), "entry %d", i)
+			assert.Greater(t, prev.postgres, cur.postgres, "entry %d", i)
+		}
+	})
+
+	// The minimums come from minimumRequiredPostgresVersion in sqlstore at each release tag.
+	testCases := []struct {
+		serverVersion string
+		want          int
+	}{
+		{"", model.MinimumPostgresMajorVersion},
+		{"garbage", model.MinimumPostgresMajorVersion},
+		{"11", model.MinimumPostgresMajorVersion},
+		{"v11.7.15", model.MinimumPostgresMajorVersion},
+		{"5.37.10", 10},
+		{"6.0.0", 10},
+		{"7.8.15", 10},
+		{"8.0.0", 11},
+		{"10.5.7", 11},
+		{"10.6.0", 13},
+		{"10.11.23", 13},
+		{"10.12.4", 13},
+		{"11.0.1", 14},
+		{"11.7.15", 14},
+		{"11.11.5", 14},
+		{"12.0.0", 15},
+		{"12.1.1", 15},
+		{"13.0.0", 15},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.serverVersion, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tc.want, minimumPostgres(tc.serverVersion))
+		})
+	}
+}
+
 func TestDBPostgresUnsupported(t *testing.T) {
 	t.Parallel()
 
@@ -55,7 +110,10 @@ func TestDBPostgresUnsupported(t *testing.T) {
 		{"garbage", newSnapshot(defaultConfig(), nil, versionDiag(new("garbage"))), unknownDiagWant},
 		{"empty", newSnapshot(defaultConfig(), nil, versionDiag(new(""))), unknownDiagWant},
 		{"type not collected", newSnapshot(defaultConfig(), nil, typedVersionDiag(nil, new("14.9"))), unknownDiagWant},
-		{"mysql type", newSnapshot(defaultConfig(), nil, typedVersionDiag(new("mysql"), new("8.0.36"))), unknownDiagWant},
+		{"mysql type", newSnapshot(defaultConfig(), nil, typedVersionDiag(new("mysql"), new("8.0.36"))), resolvedWant},
+		{"14.12 on 11.7, which requires 14", withServerVersion(newSnapshot(defaultConfig(), nil, versionDiag(new("14.12"))), "11.7.15"), resolvedWant},
+		{"14.12 on 12.0, which requires 15", withServerVersion(newSnapshot(defaultConfig(), nil, versionDiag(new("14.12"))), "12.0.0"), firing},
+		{"13.9 on 11.7, which requires 14", withServerVersion(newSnapshot(defaultConfig(), nil, versionDiag(new("13.9"))), "11.7.15"), firing},
 	}
 
 	for _, tc := range testCases {
@@ -68,6 +126,33 @@ func TestDBPostgresUnsupported(t *testing.T) {
 	results := dbPostgresUnsupported.Eval(newSnapshot(nil, nil, versionDiag(new("14.9"))))
 	require.Len(t, results, 1)
 	assert.Equal(t, map[string]string{"version": "14.9", "minimum": "15"}, results[0].Details)
+
+	results = dbPostgresUnsupported.Eval(withServerVersion(newSnapshot(nil, nil, versionDiag(new("13.9"))), "11.7.15"))
+	require.Len(t, results, 1)
+	assert.Equal(t, map[string]string{"version": "13.9", "minimum": "14"}, results[0].Details)
+}
+
+func TestDBMySQLUnsupported(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		snapshot *healthcheck.Snapshot
+		want     want
+	}{
+		{"leader diagnostics absent", newSnapshot(defaultConfig(), nil, nil), unknownDiagWant},
+		{"identity section failed", failSection(newSnapshot(defaultConfig(), nil, typedVersionDiag(new("mysql"), new("8.0.36"))), model.SectionDatabaseIdentity), unknownDiagWant.withError("boom")},
+		{"type not collected", newSnapshot(defaultConfig(), nil, typedVersionDiag(nil, new("8.0.36"))), unknownDiagWant},
+		{"mysql", newSnapshot(defaultConfig(), nil, typedVersionDiag(new("mysql"), new("8.0.36"))), firingWant("health.rule.db_mysql_unsupported.message")},
+		{"postgres", newSnapshot(defaultConfig(), nil, versionDiag(new("16.4"))), resolvedWant},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertResult(t, dbMySQLUnsupported, tc.snapshot, tc.want)
+		})
+	}
 }
 
 func TestDBPoolSaturated(t *testing.T) {

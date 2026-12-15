@@ -298,7 +298,7 @@
   },
   "permission": {
     "target": "tillatelse",
-    "note": "Plural 'tillatelser'. Not 'rettighet'."
+    "note": "Plural 'tillatelser'. Not 'rettighet'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "skjema",
@@ -550,5 +550,44 @@
   "message options": {
     "target": "meldingsalternativer",
     "note": "Compounded like the catalog's menu labels 'Samtalealternativer', 'Produktalternativer' and 'Tavlealternativer'. Keep distinct from 'Meldingshandlinger' (Message actions, post_info.tooltip.actions), the menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpakke",
+    "note": "Definite supportpakken."
+  },
+  "revoke": {
+    "target": "tilbakekalle",
+    "note": "Button 'Tilbakekall'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "avgrenset sesjon",
+    "note": "No precedent for the term; built from its parts. 'sesjon' as in the session term and app.session.get.app_error, app.session.remove.app_error and activity_log.sessionsDescription. 'avgrenset' follows the catalog's 'avgrensning' for scope in api.property_field.get.scope_required.app_error and app.export.export_version.scope_marshal.error; 'omfang', the other rendering of scope, has no adjective form. Masculine: en avgrenset sesjon, den avgrensede sesjonen, avgrensede sesjoner. Keep distinct from an ordinary login 'sesjon'."
+  },
+  "session scope": {
+    "target": "sesjonsomfang",
+    "note": "No precedent for the term; built from its parts. Compounded like 'Skjemaomfang' (app.import.validate_scheme_import_data.null_scope.error) and 'teamomfanget' (app.team.access_policies.reconcile_scope.app_error), with 'omfang' for scope as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error and model.config.is_valid.sso_additional_scopes.app_error, and 'sesjon' as in the session term. Neuter: sesjonsomfanget. Do not follow the English 'scope' left in model.authorize.is_valid.scope.app_error."
+  },
+  "server classification level": {
+    "target": "serverens klassifiseringsnivå",
+    "note": "'klassifiseringsnivå' as in admin.classification_markings.levels.title, admin.classification_markings.error.duplicate_name, admin.classification_markings.levels.table.text.input and channel_settings.classification.level_label; 'serveren' as in the server term. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say 'globalt klassifiseringsnivå' or only mention the global banner: follow their 'klassifiseringsnivå', not 'globalt'. Label: 'Serverens klassifiseringsnivå'."
+  },
+  "server level": {
+    "target": "servernivå",
+    "note": "No precedent for the term; built from its parts. 'server' as in the server term, and 'nivå' as in admin.classification_markings.global_banner.level.missing_error and 'klassifiseringsnivå' (admin.classification_markings.levels.title). Neuter: servernivået. Short for 'serverens klassifiseringsnivå' on the classification attribute."
   }
 }

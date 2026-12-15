@@ -13,8 +13,9 @@
 //      item a locale with payloads leaves unanswered, applies nothing
 //   3. for every catalog, whatever the payloads hold: prune the keys en.json no
 //      longer has, carry renamed keys, and write the payload's answers
-//   4. run both CI checkers over the result, and restore every file if either
-//      fails. --no-verify skips this, for the pipeline's own tests.
+//   4. run the project's checkers over the result, the checks in
+//      i18n/config.json, and restore every file if any fails. --no-verify skips
+//      this, for the pipeline's own tests.
 //   5. advance i18n/baseline.json to the plan's base for each surface and locale
 //      with nothing left to do: one with a payload, or a worklist of repairs at
 //      most, since a repair is never owed. A locale left out keeps its
@@ -26,16 +27,20 @@
 // until finalize has finished, and changes nothing: the run is complete.
 //
 // Writes <workdir>/report.md, a summary for the pull request,
-// <workdir>/notes.md, the translators' notes by kind, and <workdir>/pruned.json,
-// the translations pruning removed. The notes of a large run outgrow a pull
-// request description, so they are kept apart, to post as comments.
+// <workdir>/notes.md, the translators' notes that are follow-up work, by kind,
+// <workdir>/choices.md, their choice notes, and <workdir>/pruned.json, the
+// translations pruning removed. The notes of a large run outgrow a pull
+// request description, so they are kept apart, to post as comments. The
+// choice notes are for the orchestrator to read, not for the pull request.
+import './lib/select_project.mjs';
+
 import {execFileSync} from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, parseCatalog, readBaseline, same, serializeBaseline, serializeCatalog} from './lib/catalogs.mjs';
-import {formatNotes} from './lib/notes.mjs';
+import {BASELINE, catalogPath, parseCatalog, PROJECT, readBaseline, same, serializeBaseline, serializeCatalog} from './lib/catalogs.mjs';
+import {formatChoices, formatFollowUps} from './lib/notes.mjs';
 import {commitTree, workingTree} from './lib/repo.mjs';
 import {mergePayloads, unanswered, validatePayload} from './lib/validate.mjs';
 import {answerFiles, digest, paths, PLAN_VERSION, readJSON, writeJSON} from './lib/workdir.mjs';
@@ -114,11 +119,12 @@ if (invalid) {
     process.exit(1);
 }
 
-// 3. Every catalog.
+// 3. Every catalog. A file the run creates, such as a project's first
+// baseline, is null among the originals, and restoring removes it.
 const originals = new Map();
 const write = (rel, text) => {
     const file = path.join(root, rel);
-    const before = fs.readFileSync(file, 'utf8');
+    const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
     if (before !== text) {
         if (!originals.has(file)) {
             originals.set(file, before);
@@ -130,7 +136,9 @@ const restore = () => {
     const failed = [];
     for (const [file, text] of originals) {
         try {
-            if (fs.readFileSync(file, 'utf8') !== text) {
+            if (text === null) {
+                fs.rmSync(file, {force: true});
+            } else if (fs.readFileSync(file, 'utf8') !== text) {
                 fs.writeFileSync(file, text);
             }
         } catch (e) {
@@ -202,7 +210,7 @@ try {
         }
     }
 
-    // 4. The real checkers, as CI runs them.
+    // 4. The project's checkers, as its CI runs them.
     if (!options.values['no-verify']) {
         const run = (cmd, args, cwd) => {
             try {
@@ -212,15 +220,15 @@ try {
                 return `${e.stdout || ''}${e.stderr || e.message}`;
             }
         };
-        const failures = [
-            ['check_icu.mjs', run(process.execPath, ['scripts/check_icu.mjs', 'src/i18n', '--warn-missing-keys'], path.join(root, 'webapp/channels'))],
-            ['mmgotool i18n verify', run('go', ['run', '.', 'i18n', 'verify', '--warn-missing-ids', `--server-dir=${path.join(root, 'server')}`], path.join(root, 'tools/mmgotool'))],
-        ].filter(([, out]) => out !== null);
+        const failures = PROJECT.checks.map(({name, command: [cmd, ...args], cwd}) => [name, run(cmd === 'node' ? process.execPath : cmd, args, path.join(root, cwd || '.'))]).
+            filter(([, out]) => out !== null);
 
-        // Both checkers print their warnings, then "<n> warning(s)", then their errors.
+        // The monorepo's checkers print their warnings, then "<n> warning(s)",
+        // then their errors; for any other, the end of what it printed.
         const errorsIn = (out) => {
             const lines = out.split('\n');
-            return lines.slice(lines.findLastIndex((line) => (/^\d+ warning\(s\)$/).test(line)) + 1).filter(Boolean).slice(0, 30).join('\n');
+            const marker = lines.findLastIndex((line) => (/^\d+ warning\(s\)$/).test(line));
+            return (marker === -1 ? lines.slice(-30) : lines.slice(marker + 1)).filter(Boolean).slice(0, 30).join('\n');
         };
         if (failures.length) {
             abort(failures.map(([name, out]) => `${name} failed:\n${errorsIn(out)}`).join('\n'));
@@ -245,22 +253,28 @@ try {
 } catch (e) {
     abort(e.stack || String(e));
 }
-console.log(`\n${originals.size} files changed. Report: ${p.report}. Notes: ${p.notes}`);
+console.log(`\n${originals.size} files changed. Report: ${p.report}. Notes: ${p.notes}. Choice notes: ${p.choices}`);
 
 // pruned.json, the report and notes.md, written before anything is kept, so
 // that a run whose report could not be written is restored with the rest.
 function writeOutputs() {
     writeJSON(p.pruned, pruned);
-    const notes = formatNotes(Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.notes])));
+    const byLocale = Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.notes]));
+    const notes = formatFollowUps(byLocale);
+    const choices = formatChoices(byLocale);
     const report = formatReport(notes.counts);
     fs.writeFileSync(p.report, report);
     fs.writeFileSync(p.notes, notes.text);
+    fs.writeFileSync(p.choices, choices.text);
     console.log(report);
+    if (choices.several.length) {
+        console.log(`${choices.several.length} string(s) drew a choice note from several locales; read them at the top of ${p.choices} before the pull request.`);
+    }
 }
 
 // The report: what a reviewer, who reads few of these languages, can check.
 // It stays short whatever the size of the run: counts per locale, the locales
-// left for the next run, and how many notes of each kind notes.md holds.
+// left for the next run, and how many follow-ups of each kind notes.md holds.
 function formatReport(noteCounts) {
     const acknowledgedBy = Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.acknowledged.length]));
     const lines = [`Translation run against ${plan.base}.`, ''];
@@ -280,7 +294,7 @@ function formatReport(noteCounts) {
 
     const counts = Object.entries(noteCounts).map(([kind, n]) => `${n} ${kind}`);
     if (counts.length) {
-        lines.push('', `The translators' notes, by kind, are in notes.md: ${counts.join(', ')} string(s).`);
+        lines.push('', `The follow-ups the translators raised, by kind, are in the comments below: ${counts.join(', ')} string(s).`);
     }
     return lines.join('\n') + '\n';
 }

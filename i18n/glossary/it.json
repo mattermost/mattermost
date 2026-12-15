@@ -288,7 +288,7 @@
   },
   "permission": {
     "target": "permesso",
-    "note": "Existing consistent: 'Permessi', 'Schemi di Permesso'. The alternative 'autorizzazione' is not used in this product."
+    "note": "Existing consistent: 'Permessi', 'Schemi di Permesso'. The alternative 'autorizzazione' is not used in this product. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schema",
@@ -536,5 +536,44 @@
   "message options": {
     "target": "opzioni del messaggio",
     "note": "Feminine plural; as a label \"Opzioni del messaggio\". No precedent; built like \"priorità del messaggio\" (message priority) with the catalog's \"opzioni\". \"Messaggio\", not \"pubblicazione\": the menu acts on the message being written, not a posted one. Keep distinct from \"Azioni messaggio\" (message actions)."
+  },
+  "Support Packet": {
+    "target": "Support Packet",
+    "note": "Kept in English, as throughout the catalog: il Support Packet."
+  },
+  "revoke": {
+    "target": "revocare",
+    "note": "Button 'Revoca'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sessione con ambito limitato",
+    "note": "Feminine; plural \"sessioni con ambito limitato\". No translated string uses the term yet. \"sessione\" as for a login session in api.context.invalid_session.error, app.session.remove.app_error and api.push_notifications.session.expired; \"con ambito\" for scoped as in api.property_field.create.target_id_required.app_error and app.pap.simulate.missing_channel_id (\"con ambito canale\"), with the \"ambito\" of session scope. Keep distinct from an ordinary session."
+  },
+  "session scope": {
+    "target": "ambito della sessione",
+    "note": "Masculine. No translated string uses the term yet. \"ambito\" as in model.access_policy.is_valid.scope_id.app_error, model.access_policy.is_valid.scope_id_without_scope.app_error, app.import.bulk_import.destination_channel_requires_channel_scope.error, admin.access_control.simulate_access.subtitle and admin.access_control.simulate_access.details.multi_policy_explainer_mixed; \"sessione\" as in api.context.invalid_session.error. Departs from \"scopo\" in model.authorize.is_valid.scope.app_error, app.import.validate_scheme_import_data.null_scope.error, app.import.validate_scheme_import_data.unknown_scheme.error, app.import.import_team.scheme_wrong_scope.error and app.import.import_channel.scheme_wrong_scope.error: \"scopo\" means purpose, and the glossary already uses it for channel purpose. admin.openid.additionalScopesTitle keeps \"scope\" in English only as the OpenID parameter name."
+  },
+  "server classification level": {
+    "target": "livello di classificazione del server",
+    "note": "Masculine. \"livello di classificazione\" as in admin.classification_markings.global_banner.level.title, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.levels.title and channel_modal.classification.level_label; \"server\" kept in English as in admin.environment.webServer. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from \"Global classification level\" and say \"livello di classificazione globale\" or \"banner globale\": do not follow their \"globale\"."
+  },
+  "server level": {
+    "target": "livello del server",
+    "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"livello\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Livello di classificazione\"); \"server\" as in admin.environment.webServer. Not \"livello globale\"."
   }
 }

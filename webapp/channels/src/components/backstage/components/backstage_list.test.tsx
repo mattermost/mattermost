@@ -65,4 +65,44 @@ describe('components/backstage/components/BackstageList', () => {
         expect(screen.getByText('No things match zzz')).toBeInTheDocument();
         expect(screen.getByTestId('empty-illustration')).toBeInTheDocument();
     });
+
+    describe('footer', () => {
+        const Item = ({name}: {name: string}) => <div>{name}</div>;
+        const items = [
+            <Item
+                key='1'
+                name='Thing 1'
+            />,
+            <Item
+                key='2'
+                name='Thing 2'
+            />,
+        ];
+
+        it('shows the item count in the footer by default', () => {
+            renderWithContext(
+                <BackstageList {...baseProps}>
+                    {items}
+                </BackstageList>,
+            );
+
+            expect(screen.getByText('1 - 2 of 2')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Next page'})).toBeInTheDocument();
+        });
+
+        it('leaves out the footer when hideFooter is set', () => {
+            renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    hideFooter={true}
+                >
+                    {items}
+                </BackstageList>,
+            );
+
+            expect(screen.getByText('Thing 1')).toBeInTheDocument();
+            expect(screen.queryByText('1 - 2 of 2')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Next page'})).not.toBeInTheDocument();
+        });
+    });
 });

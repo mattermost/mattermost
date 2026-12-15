@@ -247,6 +247,21 @@ type ChannelStore interface {
 	GetDeletedByName(teamID string, name string) (*model.Channel, error)
 	GetDeleted(teamID string, offset int, limit int, userID string, skipTeamMembershipCheck bool) (model.ChannelList, error)
 	GetChannels(teamID, userID string, opts *model.ChannelSearchOpts) (model.ChannelList, error)
+	// GetChannelIDsInSessionScope returns the IDs of the channels in a session
+	// scope's resources, ordered by display name, on teamID when it is set and
+	// only public ones when publicOnly is set.
+	GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error)
+	// GetPublicChannelsForTeamInSessionScope is GetPublicChannelsForTeam limited
+	// to the public channels in a session scope's resources, paged in SQL.
+	GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error)
+	// SearchInTeamInSessionScope is SearchInTeam limited to the channels in a
+	// session scope's resources.
+	SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error)
+	// AutocompleteInSessionScope is Autocomplete limited to the channels in a
+	// session scope's resources, on teamID when it is set. Of opts it applies
+	// Public, Private (which leaves out shared channels), and
+	// ExcludeGroupConstrained, before the result limit.
+	AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error)
 	GetChannelsByUser(userID string, includeDeleted bool, lastDeleteAt, pageSize int, fromChannelID string) (model.ChannelList, error)
 	GetAllChannelMemberIdsByChannelId(id string) ([]string, error)
 	// GetAllChannelMemberIdsByChannelIds returns member user IDs keyed by channel ID.
@@ -629,6 +644,8 @@ type SessionStore interface {
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
 	GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error)
 	GetSessionsExpired(thresholdMillis int64, mobileOnly bool, unnotifiedOnly bool) ([]*model.Session, error)
+	// GetScopedSessions returns every unexpired session that carries a scope.
+	GetScopedSessions(rctx request.CTX) ([]*model.Session, error)
 	UpdateExpiredNotify(sessionid string, notified bool) error
 	Remove(sessionIDOrToken string) error
 	RemoveAllSessions() error
@@ -1347,6 +1364,18 @@ type PostValueScope struct {
 	ChannelValue string
 }
 
+// OutsideOptionsQuery matches the live, non-empty values of a field that name
+// an option outside OptionIDs: a string value whose text is not listed, an
+// array with an element that is not listed, or any other non-empty value. A
+// nil Scope matches every value of the field; a scope only values on live
+// posts that match it.
+type OutsideOptionsQuery struct {
+	GroupID   string
+	FieldID   string
+	OptionIDs []string
+	Scope     *PostValueScope
+}
+
 type PropertyValueStore interface {
 	Create(value *model.PropertyValue) (*model.PropertyValue, error)
 	CreateMany(values []*model.PropertyValue) ([]*model.PropertyValue, error)
@@ -1384,13 +1413,27 @@ type PropertyValueStore interface {
 	// template together with the fields linking to it to cover every value
 	// that points at the template's options.
 	GetReferencedOptionIDs(groupID string, fieldIDs []string) ([]string, error)
-	// CountValuesOutsideOptions counts the live, non-empty values of a field
-	// that name an option outside optionIDs: a string value whose text is not
-	// listed, an array with an element that is not listed, or any other
-	// non-empty value. It returns that count and the target IDs of up to
-	// examples of them, lowest first. A nil scope counts every value of the
-	// field; a scope counts only values on live posts that match it.
-	CountValuesOutsideOptions(groupID, fieldID string, optionIDs []string, scope *PostValueScope, examples int) (int64, []string, error)
+	// CountForField counts live, non-empty PropertyValue rows for one field
+	// across every target. Empty is the same set ListValuesOutsideOptions
+	// skips (null, "" and []). The read is from master: callers warn before a
+	// destructive delete, so a lagging replica must not hide a value just written.
+	CountForField(groupID, fieldID string) (int64, error)
+	// ListValuesOutsideOptions returns how many values the queries match
+	// together, by target type, and the limit of them that follow the first
+	// offset, ordered by the rank ranks gives the option a value names,
+	// highest first (a value with no rank, such as an array, last), then by
+	// target ID and field ID. A non-empty targetType narrows the page, not
+	// the counts, to values of that target type. A value two queries match is
+	// counted and listed twice. No queries match nothing.
+	ListValuesOutsideOptions(queries []OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error)
+	// CountValuesHoldingOptions counts the live values of a field that name
+	// one of optionIDs: a string value whose text is listed, or an array with
+	// a listed element. Empty values and values of any other shape never
+	// count. It returns that count and the target IDs of up to examples of
+	// them, lowest first. A nil scope counts every value of the field; a
+	// scope counts only values on live posts that match it. optionIDs must
+	// not be empty.
+	CountValuesHoldingOptions(groupID, fieldID string, optionIDs []string, scope *PostValueScope, examples int) (int64, []string, error)
 	// SelectOptionIDsInUse returns the subset of optionIDs that a live value of
 	// one of the given fields holds on a channel, archived or not. A value
 	// counts when it is the option's ID or a JSON array containing it.
@@ -1566,6 +1609,7 @@ type ChannelSearchOpts struct {
 	Term                               string
 	NotAssociatedToGroup               string
 	IncludeDeleted                     bool
+	IncludeHidden                      bool
 	Deleted                            bool
 	ExcludeChannelNames                []string
 	TeamIds                            []string

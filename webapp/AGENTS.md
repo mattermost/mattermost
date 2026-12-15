@@ -29,6 +29,7 @@ Follow `webapp/STYLE_GUIDE.md` for canonical style, accessibility, and testing s
 - Do not add `isMounted` refs only to avoid setState after unmount; React ignores those updates. To drop stale async results, use a request sequence check or an `AbortController`.
 - To adjust state when a prop changes, compare it with a stored previous value and set state during render instead of syncing it in a `useEffect`.
 - A small English wording fix to a `defaultMessage` keeps its message ID when the meaning is unchanged. Use a new ID only when the meaning changes.
+- Change only `channels/src/i18n/en.json`. Never edit another locale's catalog outside a translation run on a `translations/*` branch, even to remove keys `en.json` dropped or to fix a translation your English change broke: CI fails the PR, and the next run does both.
 - In mobile view, `components/menu` copies its children, header and footer into a modal when it opens, and later renders of the owner do not update them. Render content that must update while the menu is open (such as a search input) as its own connected component.
 
 ## Plugin-facing surface on `window.WebappUtils`

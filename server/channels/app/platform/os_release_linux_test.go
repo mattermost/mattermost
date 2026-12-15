@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -294,7 +295,7 @@ func TestGetSupportPacketDiagnosticsOSRelease(t *testing.T) {
 		require.ErrorContains(t, nodeDiagnostics.Errors[model.SectionServerHost], "error while detecting container")
 		assert.Nil(t, nodeDiagnostics.Diagnostics.Server.RunningInContainer)
 
-		fileData, err := supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, nil)
+		fileData, err := supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, nil, time.Local)
 		require.NoError(t, err)
 		assert.NotContains(t, string(fileData.Body), "\n  running_in_container:")
 	})
@@ -316,7 +317,7 @@ func TestGetSupportPacketDiagnosticsOSRelease(t *testing.T) {
 		assert.NotNil(t, serverDiagnostics.KernelRelease)
 		assert.NotNil(t, serverDiagnostics.RunningInContainer)
 
-		fileData, err := supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, nil)
+		fileData, err := supportPacketDiagnosticsFile(nodeDiagnostics.Diagnostics, nil, time.Local)
 		require.NoError(t, err)
 		assert.NotContains(t, string(fileData.Body), "os_release")
 		assert.Contains(t, string(fileData.Body), "kernel_release: "+*serverDiagnostics.KernelRelease)

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -16,6 +16,7 @@ import {sortFileInfos} from 'mattermost-redux/utils/file_utils';
 import {getCurrentLocale} from 'selectors/i18n';
 
 import {useRenderPermission} from 'components/common/hooks/useRenderPermission';
+import {FileDropTargetContext} from 'components/file_drop_zone/file_drop_zone_context';
 import FilePreview from 'components/file_preview';
 import type {FilePreviewInfo} from 'components/file_preview/file_preview';
 import FileUpload from 'components/file_upload';
@@ -54,6 +55,7 @@ const useUploadFiles = (
     // button disabled on every first visit to a channel.
     const uploadAllowedByPolicy = useRenderPermission({resourceType: 'channel', resourceId: channelId, action: 'upload_file_attachment'}, true);
 
+    const dropTarget = useContext(FileDropTargetContext);
     const [uploadsProgressPercent, setUploadsProgressPercent] = useState<{[clientID: string]: FilePreviewInfo}>({});
 
     const fileUploadRef = useRef<FileUploadClass>(null);
@@ -198,6 +200,7 @@ const useUploadFiles = (
             channelId={channelId}
             postType={postType}
             disabledByPolicy={!uploadAllowedByPolicy}
+            dropTarget={dropTarget}
         />
     );
 
