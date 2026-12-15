@@ -9,7 +9,7 @@ import {copyToClipboard} from 'utils/utils';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
-import CallLinkToast from './call_link_toast';
+import {CallLinkCopyToast} from './call_link_copy_toast';
 import {getCallPluginItems} from './call_plugin_items';
 import StartCallMenu from './start_call_menu';
 import type {CallConnecting} from './start_call_menu';
@@ -178,7 +178,7 @@ const CallMenuButton = ({
                 onOpenCallSettings={handleOpenCallSettings}
             />
             {callLinkCopied !== undefined && (
-                <CallLinkToast
+                <CallLinkCopyToast
                     anchor={toastAnchor}
                     copied={callLinkCopied}
                     onDismiss={dismissCallLinkToast}

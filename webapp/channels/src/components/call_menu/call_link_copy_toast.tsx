@@ -27,11 +27,11 @@ type Props = {
  * Confirms Copy call link from the Start call menu, shown under the call button. It is portalled to the page, so a
  * scrolling container such as the profile popover doesn't clip it.
  */
-const CallLinkToast = ({anchor, copied, onDismiss, onPause, onResume}: Props) => {
+export const CallLinkCopyToast = (props: Props) => {
     const {formatMessage} = useIntl();
-    const dismissLabel = formatMessage({id: 'general_button.close', defaultMessage: 'Close'});
+
     const {refs, floatingStyles} = useFloating({
-        elements: {reference: anchor},
+        elements: {reference: props.anchor},
         placement: 'bottom-end',
         strategy: 'fixed',
         middleware: [offset(GAP), flip(), shift({padding: EDGE_PADDING})],
@@ -39,7 +39,7 @@ const CallLinkToast = ({anchor, copied, onDismiss, onPause, onResume}: Props) =>
     });
 
     let toast;
-    if (copied) {
+    if (props.copied) {
         toast = (
             <Toast
                 type='general'
@@ -50,8 +50,8 @@ const CallLinkToast = ({anchor, copied, onDismiss, onPause, onResume}: Props) =>
                         description='Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard.'
                     />
                 }
-                dismissLabel={dismissLabel}
-                onDismiss={onDismiss}
+                dismissLabel={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
+                onDismiss={props.onDismiss}
             />
         );
     } else {
@@ -65,8 +65,8 @@ const CallLinkToast = ({anchor, copied, onDismiss, onPause, onResume}: Props) =>
                         description='Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it.'
                     />
                 }
-                dismissLabel={dismissLabel}
-                onDismiss={onDismiss}
+                dismissLabel={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
+                onDismiss={props.onDismiss}
             />
         );
     }
@@ -75,15 +75,13 @@ const CallLinkToast = ({anchor, copied, onDismiss, onPause, onResume}: Props) =>
         <FloatingPortal>
             <div
                 ref={refs.setFloating}
-                className='CallLinkToast'
+                className='CallLinkCopyToast'
                 style={floatingStyles}
-                onMouseEnter={onPause}
-                onMouseLeave={onResume}
+                onMouseEnter={props.onPause}
+                onMouseLeave={props.onResume}
             >
                 {toast}
             </div>
         </FloatingPortal>
     );
 };
-
-export default CallLinkToast;

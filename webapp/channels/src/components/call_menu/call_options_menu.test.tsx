@@ -1027,13 +1027,13 @@ describe('Copy call link', () => {
             act(() => {
                 jest.advanceTimersByTime(1000);
             });
-            fireEvent.mouseEnter(toast.closest('.CallLinkToast')!);
+            fireEvent.mouseEnter(toast.closest('.CallLinkCopyToast')!);
             act(() => {
                 jest.advanceTimersByTime(10000);
             });
             expect(screen.getByRole('status')).toBeInTheDocument();
 
-            fireEvent.mouseLeave(toast.closest('.CallLinkToast')!);
+            fireEvent.mouseLeave(toast.closest('.CallLinkCopyToast')!);
             act(() => {
                 jest.advanceTimersByTime(1999);
             });
