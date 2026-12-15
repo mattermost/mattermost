@@ -196,6 +196,17 @@ export const languages = {
     },
 };
 
+// CLDR's `pt` is Brazilian Portuguese, so European Portuguese needs `pt-PT`
+// for its plural rules and date and number formats.
+const intlLocales: Record<string, string> = {
+    pt: 'pt-PT',
+};
+
+// The tag that selects a language's locale data in react-intl and Intl.
+export function toIntlLocale(locale: string): string {
+    return intlLocales[locale] ?? locale;
+}
+
 export function getAllLanguages(): Record<string, Language> {
     return languages;
 }

@@ -3,7 +3,7 @@
 
 import type {GlobalState} from 'types/store';
 
-import {getAllLanguages, getLanguageInfo, getLanguages, isLanguageAvailable, languages} from './i18n';
+import {getAllLanguages, getLanguageInfo, getLanguages, isLanguageAvailable, languages, toIntlLocale} from './i18n';
 
 describe('i18n', () => {
     test('getAllLanguages', () => {
@@ -76,5 +76,13 @@ describe('i18n', () => {
 
         expect(isLanguageAvailable(state, 'de')).toBe(true);
         expect(isLanguageAvailable(state, 'fy')).toBe(false);
+    });
+
+    test.each([
+        ['pt', 'pt-PT'],
+        ['pt-BR', 'pt-BR'],
+        ['en', 'en'],
+    ])('toIntlLocale gives %s as %s', (locale, expected) => {
+        expect(toIntlLocale(locale)).toBe(expected);
     });
 });

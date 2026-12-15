@@ -168,5 +168,26 @@ describe('components/IntlProvider', () => {
 
         expect(document.documentElement.lang).toBe('fr');
     });
-});
 
+    test('should give European Portuguese its own plural rules and lang attribute', () => {
+        const props = {
+            ...baseProps,
+            locale: 'pt',
+            translations: {
+                'test.remaining': '{count, plural, one {falta # s} other {faltam # s}}',
+            },
+            children: (
+                <FormattedMessage
+                    id='test.remaining'
+                    defaultMessage='{count, plural, one {# sec remaining} other {# secs remaining}}'
+                    values={{count: 0}}
+                />
+            ),
+        };
+
+        render(<IntlProvider {...props}/>);
+
+        expect(screen.getByText('faltam 0 s')).toBeInTheDocument();
+        expect(document.documentElement.lang).toBe('pt-PT');
+    });
+});
