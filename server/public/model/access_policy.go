@@ -47,6 +47,7 @@ const (
 	AccessControlPolicyVersionV0_3 = "v0.3"
 	AccessControlPolicyVersionV0_4 = "v0.4"
 	AccessControlPolicyVersionV0_5 = "v0.5"
+	AccessControlPolicyVersionV0_6 = "v0.6"
 
 	AccessControlPolicyActionMembership              = "membership"
 	AccessControlPolicyActionUploadFileAttachment    = "upload_file_attachment"
@@ -620,6 +621,8 @@ func (p *AccessControlPolicy) IsValid() *AppError {
 		return p.accessPolicyVersionV0_4()
 	case AccessControlPolicyVersionV0_5:
 		return p.accessPolicyVersionV0_5()
+	case AccessControlPolicyVersionV0_6:
+		return p.accessPolicyVersionV0_6()
 	default:
 		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.version.app_error", nil, "", 400)
 	}
@@ -748,7 +751,7 @@ func validatePermissionPolicyRoles(roles []string) *AppError {
 }
 
 func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
-	if !slices.Contains([]string{AccessControlPolicyTypeParent, AccessControlPolicyTypeChannel, AccessControlPolicyTypePermission, AccessControlPolicyTypeTeam, AccessControlPolicyTypeSystemSetting}, p.Type) {
+	if !slices.Contains([]string{AccessControlPolicyTypeParent, AccessControlPolicyTypeChannel, AccessControlPolicyTypePermission, AccessControlPolicyTypeTeam}, p.Type) {
 		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.type.app_error", nil, "", 400)
 	}
 
@@ -756,7 +759,7 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.id.app_error", nil, "", 400)
 	}
 
-	if (p.Type == AccessControlPolicyTypeParent || p.Type == AccessControlPolicyTypePermission || p.Type == AccessControlPolicyTypeSystemSetting) && (p.Name == "" || len(p.Name) > MaxPolicyNameLength) {
+	if (p.Type == AccessControlPolicyTypeParent || p.Type == AccessControlPolicyTypePermission) && (p.Name == "" || len(p.Name) > MaxPolicyNameLength) {
 		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.name.app_error", nil, "", 400)
 	}
 
@@ -799,73 +802,6 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 		if len(p.Imports) > 0 {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.imports.app_error", nil, "", 400)
 		}
-	case AccessControlPolicyTypeSystemSetting:
-		if len(p.Rules) == 0 {
-			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rules.app_error", nil, "", 400)
-		}
-
-		if err := validatePermissionPolicyRoles(p.Roles); err != nil {
-			return err
-		}
-		switch p.Roles[0] {
-		case SystemUserRoleId, SystemAdminRoleId, SystemGuestRoleId:
-		default:
-			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_role.app_error", nil, fmt.Sprintf("invalid system_setting role: %s", p.Roles[0]), 400)
-		}
-
-		if len(p.Imports) > 0 {
-			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.imports.app_error", nil, "", 400)
-		}
-
-		if p.Scope != "" || p.ScopeID != "" {
-			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.scope.app_error", nil, "", 400)
-		}
-
-		seenKeys := make(map[string]struct{}, len(p.Rules))
-		for i, rule := range p.Rules {
-			if len(rule.Actions) == 0 {
-				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.app_error", nil, "actions must not be empty", 400)
-			}
-			for _, key := range rule.Actions {
-				if _, ok := LookupSystemSettingDefinition(key); !ok {
-					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_key.app_error", map[string]any{"Key": key}, fmt.Sprintf("unrecognized system setting key: %s", key), 400)
-				}
-				if _, dup := seenKeys[key]; dup {
-					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_duplicate_key.app_error", map[string]any{"Key": key}, fmt.Sprintf("duplicate system setting key: %s", key), 400)
-				}
-				seenKeys[key] = struct{}{}
-			}
-
-			if rule.Role != "" {
-				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_role.app_error", nil, "system_setting rules must not have a role", 400)
-			}
-			if len(rule.Name) > MaxPolicyNameLength {
-				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_name.app_error", nil, "rule name exceeds the policy max length", 400)
-			}
-			if appErr := rule.validateRuleContract(p.Type); appErr != nil {
-				return appErr
-			}
-
-			values := rule.Values()
-			for _, key := range rule.Actions {
-				def, _ := LookupSystemSettingDefinition(key)
-				val, hasVal := values[key]
-				if !hasVal {
-					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_value.app_error", map[string]any{"Key": key}, fmt.Sprintf("missing value for system setting %s", key), 400)
-				}
-				if err := def.ValidateValue(val); err != nil {
-					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_value.app_error", map[string]any{"Key": key}, err.Error(), 400)
-				}
-			}
-			if len(values) != len(rule.Actions) {
-				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_metadata_values_mismatch.app_error", nil, "rule metadata values keys must match rule actions", 400)
-			}
-			if i > 0 && rule.Expression != p.Rules[0].Expression {
-				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_expression_mismatch.app_error", nil, "all rules in a system_setting policy must share the same expression", 400)
-			}
-		}
-
-		return nil
 	}
 
 	for _, rule := range p.Rules {
@@ -923,9 +859,9 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 	return nil
 }
 
-// validateRuleContract holds the per-rule checks shared by v0.3 and v0.4: the
-// metadata contract, plus the rule that an expression-less rule is only
-// meaningful on the membership slot, where it acts as a metadata carrier.
+// validateRuleContract holds the per-rule checks shared by v0.3, v0.4, and
+// v0.6: the metadata contract, plus the rule that an expression-less rule is
+// only meaningful on the membership slot, where it acts as a metadata carrier.
 // Anywhere else an empty expression governs nothing and is an authoring error.
 func (r *AccessControlPolicyRule) validateRuleContract(policyType string) *AppError {
 	if appErr := r.validateMetadata(policyType); appErr != nil {
@@ -1126,6 +1062,99 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_5() *AppError {
 		// outright and keeps the metadata bag to known keys here too.
 		if appErr := rule.validateMetadata(p.Type); appErr != nil {
 			return appErr
+		}
+	}
+
+	return nil
+}
+
+// accessPolicyVersionV0_6 validates a v0.6 policy. v0.6 is the lane for
+// system_setting policies, whose rules target policy-configurable ClientConfig
+// keys paired with typed override values in rule metadata rather than core
+// access actions.
+func (p *AccessControlPolicy) accessPolicyVersionV0_6() *AppError {
+	if p.Type != AccessControlPolicyTypeSystemSetting {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.type.app_error", nil, "", 400)
+	}
+
+	if !IsValidId(p.ID) {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.id.app_error", nil, "", 400)
+	}
+
+	if p.Name == "" || len(p.Name) > MaxPolicyNameLength {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.name.app_error", nil, "", 400)
+	}
+
+	if p.Revision < 0 {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.revision.app_error", nil, "", 400)
+	}
+
+	if !semver.IsValid(p.Version) {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.version.app_error", nil, "", 400)
+	}
+
+	if len(p.Rules) == 0 {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rules.app_error", nil, "", 400)
+	}
+
+	if err := validatePermissionPolicyRoles(p.Roles); err != nil {
+		return err
+	}
+	switch p.Roles[0] {
+	case SystemUserRoleId, SystemAdminRoleId, SystemGuestRoleId:
+	default:
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_role.app_error", nil, fmt.Sprintf("invalid system_setting role: %s", p.Roles[0]), 400)
+	}
+
+	if len(p.Imports) > 0 {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.imports.app_error", nil, "", 400)
+	}
+
+	if p.Scope != "" || p.ScopeID != "" {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.scope.app_error", nil, "", 400)
+	}
+
+	seenKeys := make(map[string]struct{}, len(p.Rules))
+	for i, rule := range p.Rules {
+		if len(rule.Actions) == 0 {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.app_error", nil, "actions must not be empty", 400)
+		}
+		for _, key := range rule.Actions {
+			if _, ok := LookupSystemSettingDefinition(key); !ok {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_key.app_error", map[string]any{"Key": key}, fmt.Sprintf("unrecognized system setting key: %s", key), 400)
+			}
+			if _, dup := seenKeys[key]; dup {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_duplicate_key.app_error", map[string]any{"Key": key}, fmt.Sprintf("duplicate system setting key: %s", key), 400)
+			}
+			seenKeys[key] = struct{}{}
+		}
+
+		if rule.Role != "" {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_role.app_error", nil, "system_setting rules must not have a role", 400)
+		}
+		if len(rule.Name) > MaxPolicyNameLength {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_name.app_error", nil, "rule name exceeds the policy max length", 400)
+		}
+		if appErr := rule.validateRuleContract(p.Type); appErr != nil {
+			return appErr
+		}
+
+		values := rule.Values()
+		for _, key := range rule.Actions {
+			def, _ := LookupSystemSettingDefinition(key)
+			val, hasVal := values[key]
+			if !hasVal {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_value.app_error", map[string]any{"Key": key}, fmt.Sprintf("missing value for system setting %s", key), 400)
+			}
+			if err := def.ValidateValue(val); err != nil {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_value.app_error", map[string]any{"Key": key}, err.Error(), 400)
+			}
+		}
+		if len(values) != len(rule.Actions) {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_metadata_values_mismatch.app_error", nil, "rule metadata values keys must match rule actions", 400)
+		}
+		if i > 0 && rule.Expression != p.Rules[0].Expression {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.system_setting_expression_mismatch.app_error", nil, "all rules in a system_setting policy must share the same expression", 400)
 		}
 	}
 

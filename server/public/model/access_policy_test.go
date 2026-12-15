@@ -1728,6 +1728,7 @@ func TestAccessPolicyVersionV0_5(t *testing.T) {
 		{"legacy parent type rejected", func(p *AccessControlPolicy) { p.Type = AccessControlPolicyTypeParent }, "model.access_policy.is_valid.plugin_type.app_error"},
 		{"legacy permission type rejected", func(p *AccessControlPolicy) { p.Type = AccessControlPolicyTypePermission }, "model.access_policy.is_valid.plugin_type.app_error"},
 		{"legacy team type rejected", func(p *AccessControlPolicy) { p.Type = AccessControlPolicyTypeTeam }, "model.access_policy.is_valid.plugin_type.app_error"},
+		{"system_setting type rejected", func(p *AccessControlPolicy) { p.Type = AccessControlPolicyTypeSystemSetting }, "model.access_policy.is_valid.plugin_type.app_error"},
 		{"unprefixed type rejected", func(p *AccessControlPolicy) { p.Type = "some-plugin.widget" }, "model.access_policy.is_valid.plugin_type.app_error"},
 		{"empty resource-type segment rejected", func(p *AccessControlPolicy) { p.Type = "mattermost-ai:" }, "model.access_policy.is_valid.plugin_type.app_error"},
 		{"empty plugin-ID segment rejected", func(p *AccessControlPolicy) { p.Type = ":agent" }, "model.access_policy.is_valid.plugin_type.app_error"},
@@ -2422,7 +2423,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			Name:     "Scoped settings for Finance",
 			Type:     AccessControlPolicyTypeSystemSetting,
 			Revision: 0,
-			Version:  AccessControlPolicyVersionV0_3,
+			Version:  AccessControlPolicyVersionV0_6,
 			Roles:    []string{SystemUserRoleId},
 			Rules: []AccessControlPolicyRule{
 				newRule(`user.attributes.Department == "Finance"`, map[string]any{testBoolKey: true}, testBoolKey),
@@ -2542,8 +2543,13 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		require.Nil(t, multiRulePolicy.IsValid())
 	})
 
-	t.Run("rejects system_setting type outside v0.3", func(t *testing.T) {
-		for _, version := range []string{AccessControlPolicyVersionV0_1, AccessControlPolicyVersionV0_2, AccessControlPolicyVersionV0_4} {
+	t.Run("rejects system_setting type outside v0.6", func(t *testing.T) {
+		for _, version := range []string{
+			AccessControlPolicyVersionV0_1,
+			AccessControlPolicyVersionV0_2,
+			AccessControlPolicyVersionV0_3,
+			AccessControlPolicyVersionV0_4,
+		} {
 			p := validPolicy()
 			p.Version = version
 			err := p.IsValid()
@@ -2556,6 +2562,42 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		err := p.IsValid()
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.plugin_type.app_error", err.Id)
+	})
+
+	t.Run("rejects non-system_setting types on v0.6", func(t *testing.T) {
+		for _, policyType := range []string{
+			AccessControlPolicyTypeChannel,
+			AccessControlPolicyTypeParent,
+			AccessControlPolicyTypeTeam,
+			AccessControlPolicyTypePermission,
+			testPluginPolicyType,
+		} {
+			p := validPolicy()
+			p.Type = policyType
+			err := p.IsValid()
+			require.NotNil(t, err, policyType)
+			require.Equal(t, "model.access_policy.is_valid.type.app_error", err.Id, policyType)
+		}
+	})
+
+	t.Run("rejects invalid id, negative revision, and invalid semver on v0.6", func(t *testing.T) {
+		p := validPolicy()
+		p.ID = "short"
+		err := p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.id.app_error", err.Id)
+
+		p = validPolicy()
+		p.Revision = -1
+		err = p.IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.revision.app_error", err.Id)
+
+		p = validPolicy()
+		p.Version = "not-semver"
+		err = p.accessPolicyVersionV0_6()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.version.app_error", err.Id)
 	})
 
 	t.Run("requires non-empty name within max length", func(t *testing.T) {
@@ -2629,7 +2671,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 
 		p = validPolicy()
 		p.ScopeID = NewId()
-		err = p.accessPolicyVersionV0_3()
+		err = p.accessPolicyVersionV0_6()
 		require.NotNil(t, err)
 		require.Equal(t, "model.access_policy.is_valid.scope.app_error", err.Id)
 	})
@@ -2833,7 +2875,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		}
 	})
 
-	t.Run("rejects inherit involving system_setting policy across v0.1 through v0.4", func(t *testing.T) {
+	t.Run("rejects inherit involving system_setting policy across v0.1 through v0.6", func(t *testing.T) {
 		parent := &AccessControlPolicy{
 			ID:      NewId(),
 			Name:    "Parent",
@@ -2847,6 +2889,8 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			AccessControlPolicyVersionV0_2,
 			AccessControlPolicyVersionV0_3,
 			AccessControlPolicyVersionV0_4,
+			AccessControlPolicyVersionV0_5,
+			AccessControlPolicyVersionV0_6,
 		} {
 			sysChild := validPolicy()
 			sysChild.Version = version

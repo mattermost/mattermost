@@ -19,23 +19,24 @@ import (
 
 func TestEvaluateClientConfigOverrides(t *testing.T) {
 	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelPermissionActions = false
 		cfg.FeatureFlags.SystemSettingPolicies = true
 	}).InitBasic(t)
 
 	enableSystemSettingABAC := func(t *testing.T, target *TestHelper) *mocks.AccessControlServiceInterface {
 		t.Helper()
-		ok := target.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
-		require.True(t, ok)
-
-		target.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
-		})
-
 		mockACS := &mocks.AccessControlServiceInterface{}
 		original := target.App.Srv().Channels().AccessControl
 		target.App.Srv().Channels().AccessControl = mockACS
 		t.Cleanup(func() {
 			target.App.Srv().Channels().AccessControl = original
+		})
+
+		ok := target.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok)
+
+		target.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
 		})
 		return mockACS
 	}
@@ -80,6 +81,7 @@ func TestEvaluateClientConfigOverrides(t *testing.T) {
 		mockACS.AssertNotCalled(t, "EvaluateSystemSettingPolicies", mock.Anything, mock.Anything)
 
 		flagDisabledTH := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelPermissionActions = false
 			cfg.FeatureFlags.SystemSettingPolicies = false
 		}).InitBasic(t)
 		flagDisabledMock := enableSystemSettingABAC(t, flagDisabledTH)
@@ -215,6 +217,7 @@ func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 	registerTestSystemSettingDefs(t)
 
 	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelPermissionActions = false
 		cfg.FeatureFlags.AttributeValueMasking = false
 		cfg.FeatureFlags.SystemSettingPolicies = true
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
@@ -272,6 +275,22 @@ func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 		Roles:  th.SystemAdminUser.GetRawRoles(),
 	})
 
+	t.Run("stamps v0.6 on saved system_setting policy", func(t *testing.T) {
+		saved, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, &model.AccessControlPolicy{
+			Name:  "Biometrics Setting Policy",
+			Type:  model.AccessControlPolicyTypeSystemSetting,
+			Roles: []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{
+				newSystemSettingRule("true", map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
+			},
+		})
+		require.Nil(t, appErr)
+		t.Cleanup(func() {
+			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, saved.ID)
+		})
+		assert.Equal(t, model.AccessControlPolicyVersionV0_6, saved.Version)
+	})
+
 	t.Run("rejects wildcard action", func(t *testing.T) {
 		wildcard := &model.AccessControlPolicy{
 			Name:  "Wildcard Setting Policy",
@@ -292,6 +311,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 	registerTestSystemSettingDefs(t)
 
 	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelPermissionActions = false
 		cfg.FeatureFlags.AttributeValueMasking = true
 		cfg.FeatureFlags.SystemSettingPolicies = true
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
@@ -313,7 +333,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 			ID:      policyID,
 			Name:    "Stored TopSecret Policy",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{model.SystemUserRoleId},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(
@@ -333,7 +353,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 			ID:      policyID,
 			Name:    "Renamed TopSecret Policy",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{model.SystemAdminRoleId},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(
@@ -376,7 +396,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 			ID:      policyID,
 			Name:    "Finance Policy",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{model.SystemUserRoleId},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(visibleExpr, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
@@ -386,7 +406,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 			ID:      policyID,
 			Name:    "Finance Policy",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{model.SystemGuestRoleId},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(visibleExpr, map[string]any{testSettingKeyBiometrics: false}, testSettingKeyBiometrics),
@@ -418,7 +438,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 			ID:      policyID,
 			Name:    "Two-Rule Policy",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{model.SystemUserRoleId},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(storedExpr, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
@@ -429,7 +449,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 			ID:      policyID,
 			Name:    "Two-Rule Policy",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{model.SystemUserRoleId},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(maskedExpr, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
@@ -462,7 +482,7 @@ func TestSystemSettingPolicyAttributeMasking(t *testing.T) {
 			ID:      policyID,
 			Name:    "Protected Setting Policy",
 			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_3,
+			Version: model.AccessControlPolicyVersionV0_6,
 			Roles:   []string{model.SystemUserRoleId},
 			Rules: []model.AccessControlPolicyRule{
 				newSystemSettingRule(storedExpr, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),

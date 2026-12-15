@@ -241,7 +241,7 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 			ID:       model.NewId(),
 			Name:     "Masked Biometrics Policy",
 			Type:     model.AccessControlPolicyTypeSystemSetting,
-			Version:  model.AccessControlPolicyVersionV0_3,
+			Version:  model.AccessControlPolicyVersionV0_6,
 			Revision: 1,
 			Roles:    []string{model.SystemUserRoleId},
 			Rules: []model.AccessControlPolicyRule{
@@ -381,6 +381,7 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		})
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
+		assert.Equal(t, model.AccessControlPolicyVersionV0_6, created.Version)
 		t.Cleanup(func() {
 			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, created.ID)
 		})

@@ -148,7 +148,11 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		}
 	}
 
-	policy.Version = model.AccessControlPolicyVersionV0_3
+	if policy.Type == model.AccessControlPolicyTypeSystemSetting {
+		policy.Version = model.AccessControlPolicyVersionV0_6
+	} else {
+		policy.Version = model.AccessControlPolicyVersionV0_3
+	}
 	for i, rule := range policy.Rules {
 		for j, action := range rule.Actions {
 			if action == "*" {
