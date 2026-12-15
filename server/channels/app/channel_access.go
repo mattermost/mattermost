@@ -48,9 +48,14 @@ type channelRoleKey struct {
 	channelID string
 }
 
+type channelAccessResult struct {
+	allowed bool
+	err     error
+}
+
 type channelAccessMemo struct {
 	mu             sync.Mutex
-	decisions      map[channelAccessKey]bool
+	decisions      map[channelAccessKey]channelAccessResult
 	actionGoverned map[channelActionGovernedKey]channelGovernance
 
 	// subjects holds each user's subject without a channel role. Only that role
@@ -66,20 +71,20 @@ type channelAccessMemo struct {
 	enforcementDenial channelAccessDenial
 }
 
-func (m *channelAccessMemo) get(key channelAccessKey) (allowed bool, ok bool) {
+func (m *channelAccessMemo) get(key channelAccessKey) (res channelAccessResult, ok bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	allowed, ok = m.decisions[key]
-	return allowed, ok
+	res, ok = m.decisions[key]
+	return res, ok
 }
 
-func (m *channelAccessMemo) set(key channelAccessKey, allowed bool) {
+func (m *channelAccessMemo) set(key channelAccessKey, res channelAccessResult) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.decisions == nil {
-		m.decisions = map[channelAccessKey]bool{}
+		m.decisions = map[channelAccessKey]channelAccessResult{}
 	}
-	m.decisions[key] = allowed
+	m.decisions[key] = res
 }
 
 func (m *channelAccessMemo) getActionGoverned(channelID, action string) (governance channelGovernance, ok bool) {
@@ -385,7 +390,12 @@ func (a *App) SetupBroadcastHookForChannelReadAccess(channelID string, message *
 }
 
 func (a *App) HasChannelReadAccess(rctx request.CTX, userID string, channel *model.Channel) bool {
-	return a.hasChannelAccess(rctx, userID, channel, model.AccessControlPolicyActionChannelReadAccess)
+	allowed, _ := a.hasChannelReadAccessWithError(rctx, userID, channel)
+	return allowed
+}
+
+func (a *App) hasChannelReadAccessWithError(rctx request.CTX, userID string, channel *model.Channel) (bool, error) {
+	return a.hasChannelAccessWithError(rctx, userID, channel, model.AccessControlPolicyActionChannelReadAccess)
 }
 
 // channelWriteAccessDecision evaluates channel_write_access alone: a channel_read_access
@@ -500,31 +510,36 @@ func (a *App) channelAccessGateApplies(userID string, channel *model.Channel) bo
 }
 
 func (a *App) hasChannelAccess(rctx request.CTX, userID string, channel *model.Channel, action string) bool {
+	allowed, _ := a.hasChannelAccessWithError(rctx, userID, channel, action)
+	return allowed
+}
+
+func (a *App) hasChannelAccessWithError(rctx request.CTX, userID string, channel *model.Channel, action string) (bool, error) {
 	if !a.channelAccessGateApplies(userID, channel) {
-		return true
+		return true, nil
 	}
 
 	memo := getChannelAccessMemo(rctx)
 	key := channelAccessKey{userID: userID, channelID: channel.Id, action: action}
 	if memo != nil {
-		if allowed, ok := memo.get(key); ok {
-			return allowed
+		if res, ok := memo.get(key); ok {
+			return res.allowed, res.err
 		}
 	}
 
-	allowed := a.evaluateChannelAccess(rctx, userID, channel, action)
+	allowed, err := a.evaluateChannelAccess(rctx, userID, channel, action)
 	if memo != nil {
-		memo.set(key, allowed)
+		memo.set(key, channelAccessResult{allowed: allowed, err: err})
 	}
-	return allowed
+	return allowed, err
 }
 
-func (a *App) evaluateChannelAccess(rctx request.CTX, userID string, channel *model.Channel, action string) bool {
+func (a *App) evaluateChannelAccess(rctx request.CTX, userID string, channel *model.Channel, action string) (bool, error) {
 	acs := a.Srv().Channels().AccessControl
 
 	governed, byChannelPolicy := a.channelAccessGoverned(rctx, channel, action)
 	if !governed {
-		return true
+		return true, nil
 	}
 
 	subject, err := a.channelAccessSubject(rctx, userID, channel.Id, byChannelPolicy)
@@ -535,7 +550,7 @@ func (a *App) evaluateChannelAccess(rctx request.CTX, userID string, channel *mo
 			mlog.String("channel_id", channel.Id),
 			mlog.Err(err),
 		)
-		return false
+		return false, err
 	}
 
 	decision, evalErr := acs.AccessEvaluation(rctx, model.AccessRequest{
@@ -553,10 +568,10 @@ func (a *App) evaluateChannelAccess(rctx request.CTX, userID string, channel *mo
 			mlog.String("channel_id", channel.Id),
 			mlog.Err(evalErr),
 		)
-		return false
+		return false, evalErr
 	}
 
-	return decision.Decision
+	return decision.Decision, nil
 }
 
 // channelAccessSubject returns the subject to evaluate userID against in one channel.
