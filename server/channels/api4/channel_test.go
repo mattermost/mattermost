@@ -1192,6 +1192,69 @@ func TestConvertGroupMessageToChannel(t *testing.T) {
 	})
 }
 
+func TestCreateChannelStripsHiddenFromChannelList(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+	team := th.BasicTeam
+
+	t.Run("POST /channels strips HiddenFromChannelList", func(t *testing.T) {
+		ch := &model.Channel{
+			DisplayName:           "Hidden Attempt",
+			Name:                  GenerateTestChannelName(),
+			Type:                  model.ChannelTypeOpen,
+			TeamId:                team.Id,
+			HiddenFromChannelList: true,
+		}
+		created, _, err := client.CreateChannel(context.Background(), ch)
+		require.NoError(t, err)
+		require.False(t, created.HiddenFromChannelList, "REST API must strip HiddenFromChannelList on create")
+	})
+
+	t.Run("PUT /channels cannot hide a channel", func(t *testing.T) {
+		ch := &model.Channel{
+			DisplayName: "Will Try Hide",
+			Name:        GenerateTestChannelName(),
+			Type:        model.ChannelTypeOpen,
+			TeamId:      team.Id,
+		}
+		created, _, err := client.CreateChannel(context.Background(), ch)
+		require.NoError(t, err)
+
+		created.HiddenFromChannelList = true
+		updated, _, err := client.UpdateChannel(context.Background(), created)
+		require.NoError(t, err)
+		require.False(t, updated.HiddenFromChannelList, "REST API must strip HiddenFromChannelList on update")
+	})
+
+	t.Run("PUT and PATCH /channels keep a hidden channel hidden", func(t *testing.T) {
+		hidden, appErr := th.App.CreateChannel(th.Context, &model.Channel{
+			DisplayName:           "Plugin Hidden",
+			Name:                  GenerateTestChannelName(),
+			Type:                  model.ChannelTypeOpen,
+			TeamId:                team.Id,
+			HiddenFromChannelList: true,
+		}, false)
+		require.Nil(t, appErr)
+		th.AddUserToChannel(t, th.BasicUser, hidden)
+
+		toUpdate := hidden.DeepCopy()
+		toUpdate.Header = "new header"
+		toUpdate.HiddenFromChannelList = false
+		_, _, err := client.UpdateChannel(context.Background(), toUpdate)
+		require.NoError(t, err)
+
+		_, _, err = client.PatchChannel(context.Background(), hidden.Id, &model.ChannelPatch{Purpose: model.NewPointer("new purpose")})
+		require.NoError(t, err)
+
+		stored, appErr := th.App.GetChannel(th.Context, hidden.Id)
+		require.Nil(t, appErr)
+		require.True(t, stored.HiddenFromChannelList)
+		require.Equal(t, "new header", stored.Header)
+		require.Equal(t, "new purpose", stored.Purpose)
+	})
+}
+
 func TestCreateChannelRejectsSpaceType(t *testing.T) {
 	mainHelper.Parallel(t)
 
