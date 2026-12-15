@@ -2,19 +2,35 @@
 // See LICENSE.txt for license information.
 
 // i18n/glossary/: en.json is the term inventory, and <locale>.json holds each
-// term's target in that locale. See i18n/glossary/README.md.
+// term's target in that locale. See i18n/glossary/README.md. The core project's
+// glossary applies to every project; another project's own i18n/glossary/, if
+// it has one, adds the terms only it uses.
 //
 // i18n/style.json: how each locale's catalogs address the user, formally or
 // informally (address), the pronouns that say so (use), and the pronouns that
 // would mean the other (avoid). matchCase matches avoid only as written, for a
 // formal pronoun that is an ordinary one capitalized: German "Sie" is "you",
-// "sie" is "she" or "they".
-import {catalogPath, flatten, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, readSource, same, STYLE, SURFACES} from './catalogs.mjs';
+// "sie" is "she" or "they". Only the core project has one, and it applies to
+// every project.
+import {catalogPath, flatten, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, PROJECT, readSource, same, STYLE, SURFACES, TOOLKIT_ROOT} from './catalogs.mjs';
+import {workingTree} from './repo.mjs';
 import {mentions} from './words.mjs';
+
+// Where the shared glossary and style.json are read: tree itself in the core
+// project, so a run there is judged by them as of its base, and otherwise the
+// monorepo these scripts are in, as it stands.
+let toolkit;
+export function coreTree(tree) {
+    if (PROJECT.core) {
+        return tree;
+    }
+    toolkit ||= workingTree(TOOLKIT_ROOT);
+    return toolkit;
+}
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const wordPattern = (text, flags) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(text)}(?![\\p{L}\\p{N}])`, `u${flags}`);
+export const wordPattern = (text, flags) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(text)}(?![\\p{L}\\p{N}])`, `u${flags}`);
 
 // An array or a number would read as an empty glossary or style, and turn their
 // rules off rather than fail.
@@ -31,7 +47,7 @@ function parseObject(text, file) {
     return body;
 }
 
-export function readGlossary(tree, locale) {
+function readTerms(tree, locale) {
     const read = (name) => {
         const file = `${GLOSSARY_DIR}/${name}.json`;
         const text = tree.read(file);
@@ -50,7 +66,26 @@ export function readGlossary(tree, locale) {
         // "mattermost.com". Everything else is ordinary vocabulary, which English
         // capitalizes at the start of a sentence and in title case.
         patterns: [term, ...(entry.aliases || [])].map((form) => ({form, re: wordPattern(form, entry.doNotTranslate ? '' : 'i')})),
+
+        // Phrases in which a form is ordinary English rather than the term:
+        // "the following" is not following a thread.
+        excludes: (entry.excludes || []).map((phrase) => wordPattern(phrase, entry.doNotTranslate ? '' : 'i')),
     }));
+}
+
+const spansOfPattern = (re, text) => [...text.matchAll(new RegExp(re.source, `${re.flags}g`))].map((m) => [m.index, m.index + m[0].length]);
+const within = ([start, end], [outerStart, outerEnd]) => outerStart <= start && end <= outerEnd;
+
+/** Where a term's forms occur in text, as [start, end) spans, less any inside one of its excludes. */
+export function spansOf(entry, text) {
+    const excluded = (entry.excludes || []).flatMap((re) => spansOfPattern(re, text));
+    return entry.patterns.flatMap(({re}) => spansOfPattern(re, text)).filter((span) => !excluded.some((outer) => within(span, outer)));
+}
+
+/** The core glossary's terms, then the project's own, with locale's targets. */
+export function readGlossary(tree, locale) {
+    const core = readTerms(coreTree(tree), locale);
+    return PROJECT.core ? core : [...core, ...readTerms(tree, locale)];
 }
 
 /**
@@ -61,9 +96,14 @@ export function readGlossary(tree, locale) {
  */
 export function termsIn(glossary, english) {
     const text = flatten(english);
+    const found = glossary.map((entry) => ({entry, spans: spansOf(entry, text)})).filter(({spans}) => spans.length);
+
+    // A form inside another term's longer match is that term's word, as
+    // "notification" is in "notification area", and its hint would mislead.
+    const longer = (span, other) => other.spans.some((outer) => within(span, outer) && outer[1] - outer[0] > span[1] - span[0]);
     const out = [];
-    for (const entry of glossary) {
-        if (entry.patterns.some(({re}) => re.test(text))) {
+    for (const {entry, spans} of found) {
+        if (!spans.every((span) => found.some((other) => other.entry !== entry && longer(span, other)))) {
             out.push({
                 term: entry.term,
                 ...(entry.definition ? {definition: entry.definition} : {}),
@@ -91,7 +131,7 @@ export const PLACEHOLDER = '\uE000';
  * The rules put PLACEHOLDER where a placeholder was.
  */
 export function readStyle(tree, locale) {
-    const text = tree.read(STYLE);
+    const text = coreTree(tree).read(STYLE);
     const entry = text === null ? null : parseObject(text, STYLE)[locale];
     if (!entry) {
         return null;
@@ -141,7 +181,7 @@ export function departures(then, now) {
     if (before === null) {
         return [];
     }
-    const existing = new Set(Object.keys(parseObject(before, `${GLOSSARY_DIR}/en.json`)));
+    const existing = new Set(readGlossary(then, 'en').map((e) => e.term));
     const added = readGlossary(now, 'en').filter((e) => !existing.has(e.term) && !e.doNotTranslate);
     if (!added.length) {
         return [];
@@ -152,7 +192,7 @@ export function departures(then, now) {
         for (const [key, {english}] of readSource(then, surface)) {
             const text = flatten(english);
             for (const e of added) {
-                if (e.patterns.some(({re}) => re.test(text))) {
+                if (spansOf(e, text).length) {
                     uses.get(e.term).push({surface, key, english});
                 }
             }

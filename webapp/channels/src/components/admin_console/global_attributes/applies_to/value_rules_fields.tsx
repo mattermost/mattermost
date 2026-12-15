@@ -15,6 +15,8 @@ import * as Menu from 'components/menu';
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
+import {ChannelsAboveLevelNotice} from './channels/channels_above_level';
+import type {ChannelsAboveLevel} from './channels/channels_above_level';
 import type {ChangeChoice, LimitChoice, ValueRules} from './value_rules';
 
 import './channels/channels_resource_settings.scss';
@@ -31,11 +33,25 @@ type Props = {
     disabled?: boolean;
 
     // Channels: whether a system field linked to the same template exists, which
-    // is what the limit compares a channel with. Only classification has one.
+    // is what the limit compares a channel with.
     serverField?: boolean;
 
     // Channels: the name of the server's current level, when one is set.
     serverLevelName?: string;
+
+    // Channels: the attribute is Classification, whose server level is set on
+    // Classification Markings rather than in a System row on the same page.
+    classification?: boolean;
+
+    // Channels: whether turning the limit off warns. Only where the admin is
+    // removing a stored limit, or on an attribute that starts with one
+    // (Classification): elsewhere no limit is the default, and the warning
+    // would never go away.
+    warnWithoutLimit?: boolean;
+
+    // Channels: what a refused save of the limit would leave above the server's
+    // level. Shown while the limit is still picked.
+    limitBreaches?: ChannelsAboveLevel | null;
 
     // Posts: whether the attribute also applies to channels, which a post's
     // limit compares with.
@@ -49,6 +65,25 @@ type Props = {
 };
 
 const LIMIT_CHOICES: LimitChoice[] = ['none', 'at_or_below_parent'];
+
+// The "Changing the value" menu's label for a choice. Exported so the
+// channels-above list names a lock exactly as the menu does.
+export function changeChoiceLabel(choice: ChangeChoice, resource: Resource): MessageDescriptor {
+    switch (choice) {
+    case 'mutable':
+        return messages.changeMutable;
+    case 'raise_only':
+        return messages.changeRaiseOnly;
+    case 'lower_only':
+        return messages.changeLowerOnly;
+    case 'write_once':
+        return messages.changeWriteOnce;
+    case 'set_on_create':
+        return resource === 'post' ? messages.changeSetOnCreatePost : messages.changeLocked;
+    default:
+        return messages.setOutside;
+    }
+}
 
 /**
  * The two rows that set a field's bounds and mutability: "Limit" (the parent
@@ -65,6 +100,9 @@ const ValueRulesFields = ({
     disabled,
     serverField = false,
     serverLevelName,
+    classification = false,
+    warnWithoutLimit = false,
+    limitBreaches,
     appliesToChannels = false,
     channelsLimited = false,
     attributeDisplayName,
@@ -105,22 +143,7 @@ const ValueRulesFields = ({
         }
     };
 
-    const changeLabel = (choice: ChangeChoice): MessageDescriptor => {
-        switch (choice) {
-        case 'mutable':
-            return messages.changeMutable;
-        case 'raise_only':
-            return messages.changeRaiseOnly;
-        case 'lower_only':
-            return messages.changeLowerOnly;
-        case 'write_once':
-            return messages.changeWriteOnce;
-        case 'set_on_create':
-            return resource === 'post' ? messages.changeSetOnCreatePost : messages.changeLocked;
-        default:
-            return messages.setOutside;
-        }
-    };
+    const changeLabel = (choice: ChangeChoice) => changeChoiceLabel(choice, resource);
 
     const changeHint = (): MessageDescriptor | undefined => {
         switch (value.change) {
@@ -143,16 +166,28 @@ const ValueRulesFields = ({
 
     let limitHint: React.ReactNode = null;
     let limitNotice: React.ReactNode = null;
-    if (resource === 'channel' && serverField && value.limit === 'at_or_below_parent') {
-        if (serverLevelName) {
-            limitHint = <FormattedMessage {...messages.hintChannelLimit}/>;
+    if (resource === 'channel' && limitOffered && value.limit === 'at_or_below_parent') {
+        if (limitBreaches) {
+            limitNotice = (
+                <ChannelsAboveLevelNotice
+                    breaches={limitBreaches}
+                    kind='limit'
+                />
+            );
+        } else if (serverLevelName) {
+            limitHint = (
+                <FormattedMessage
+                    {...(classification ? messages.hintChannelLimit : messages.hintChannelLimitSystem)}
+                    values={{level: serverLevelName}}
+                />
+            );
         } else {
             limitNotice = (
                 <AlertBanner
                     id='channelLimitNoServerLevel'
                     mode='warning'
-                    title={<FormattedMessage {...messages.noServerLevelTitle}/>}
-                    message={(
+                    title={<FormattedMessage {...(classification ? messages.noServerLevelTitle : messages.noServerLevelTitleSystem)}/>}
+                    message={classification ? (
                         <FormattedMessage
                             {...messages.noServerLevelMessage}
                             values={{link: (
@@ -161,7 +196,7 @@ const ValueRulesFields = ({
                                 </Link>
                             )}}
                         />
-                    )}
+                    ) : <FormattedMessage {...messages.noServerLevelMessageSystem}/>}
                 />
             );
         }
@@ -175,8 +210,7 @@ const ValueRulesFields = ({
         );
     }
 
-    // Classification's channel limit starts on; removing it is allowed, with a warning.
-    if (resource === 'channel' && serverField && value.limit === 'none' && !locked) {
+    if (resource === 'channel' && limitOffered && value.limit === 'none' && !locked && warnWithoutLimit) {
         limitNotice = (
             <AlertBanner
                 id='channelLimitRemoved'
@@ -332,7 +366,11 @@ const messages = defineMessages({
     },
     hintChannelLimit: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.channel_limit',
-        defaultMessage: 'A channel can\'t be set above the server level. The server level is set on Classification Markings.',
+        defaultMessage: 'A channel can\'t be set above the server level, {level}. The server level is set on Classification Markings.',
+    },
+    hintChannelLimitSystem: {
+        id: 'admin.global_attributes.applies_to.value_rules.hint.channel_limit_system',
+        defaultMessage: 'A channel can\'t be set above the server level, {level}. The server level is set in the System row.',
     },
     hintPostLimitServer: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.post_limit_server',
@@ -348,6 +386,11 @@ const messages = defineMessages({
         id: 'admin.global_attributes.applies_to.value_rules.no_server_level.message',
         defaultMessage: 'The limit has nothing to compare against, so any level can be picked. Set the global classification level on {link}.',
     },
+    noServerLevelTitleSystem: {id: 'admin.global_attributes.applies_to.value_rules.no_server_level.title_system', defaultMessage: 'This server has no level set'},
+    noServerLevelMessageSystem: {
+        id: 'admin.global_attributes.applies_to.value_rules.no_server_level.message_system',
+        defaultMessage: 'The limit has nothing to compare against, so any level can be picked. Set the server level in the System row.',
+    },
     markingsPageName: {id: 'admin.global_attributes.classification.markings_page_name', defaultMessage: 'Classification Markings'},
     limitRemovedTitle: {id: 'admin.global_attributes.applies_to.value_rules.limit_removed.title', defaultMessage: 'Channels can be marked above the server level'},
     limitRemovedMessage: {
@@ -356,7 +399,7 @@ const messages = defineMessages({
     },
     limitRemovedMessageNoLevel: {
         id: 'admin.global_attributes.applies_to.value_rules.limit_removed.message_no_level',
-        defaultMessage: 'Without this limit, a channel can be marked higher than the server level, the highest level set for this server.',
+        defaultMessage: 'Without this limit, a channel can be marked higher than the server level.',
     },
     licenseHint: {id: 'admin.global_attributes.applies_to.value_rules.license_hint', defaultMessage: 'Changing this needs an Enterprise Advanced license.'},
 });
