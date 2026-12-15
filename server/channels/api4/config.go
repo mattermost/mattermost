@@ -600,10 +600,6 @@ func restoreHistoricalConfig(c *Context, w http.ResponseWriter, r *http.Request)
 			c.Err = appErr
 			return
 		}
-		if appErr = config.ValidateDefaultSchemeThemesChange(appCfg, cfg); appErr != nil {
-			c.Err = appErr
-			return
-		}
 	} else {
 		oldCfg, newCfg, appErr = c.App.SaveConfig(cfg, true)
 		if appErr != nil {

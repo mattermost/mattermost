@@ -2739,6 +2739,24 @@ func (s *ThemeSettings) SetDefaults() {
 	}
 }
 
+func (s *ThemeSettings) isValid() *AppError {
+	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, "denim", "sapphire", "quartz") {
+		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_light_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, "indigo", "onyx") {
+		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_dark_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
+}
+
+func isSchemeThemeOrEmpty(theme *string, presets ...string) bool {
+	if theme == nil {
+		return true
+	}
+	key := strings.ToLower(strings.TrimSpace(*theme))
+	return key == "" || slices.Contains(presets, key)
+}
+
 type TeamSettings struct {
 	SiteName                        *string `access:"site_customization"`
 	MaxUsersPerTeam                 *int    `access:"site_users_and_teams"` // 0 means no limit
@@ -4595,6 +4613,10 @@ func (o *Config) IsValid() *AppError {
 	}
 
 	if appErr := o.AnnouncementSettings.isValid(); appErr != nil {
+		return appErr
+	}
+
+	if appErr := o.ThemeSettings.isValid(); appErr != nil {
 		return appErr
 	}
 

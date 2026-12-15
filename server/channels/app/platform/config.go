@@ -129,10 +129,6 @@ func (ps *PlatformService) SaveConfig(newCfg *model.Config, sendConfigChangeClus
 		return nil, nil, appErr
 	}
 
-	if appErr := config.ValidateDefaultSchemeThemesChange(ps.Config(), newCfg); appErr != nil {
-		return nil, nil, appErr
-	}
-
 	oldCfg, newCfg, err := ps.configStore.Set(newCfg)
 	if errors.Is(err, config.ErrReadOnlyConfiguration) {
 		return nil, nil, model.NewAppError("saveConfig", "ent.cluster.save_config.error", nil, "", http.StatusForbidden).Wrap(err)

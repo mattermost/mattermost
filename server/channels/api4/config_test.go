@@ -453,17 +453,9 @@ func TestSaveConfigAllowedThemes(t *testing.T) {
 }
 
 func TestSaveConfigDefaultSchemeThemes(t *testing.T) {
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.ThemeSettings.DefaultDarkTheme = new("quartz")
-	})
+	th := Setup(t)
 	client := th.SystemAdminClient
 	ctx := t.Context()
-
-	t.Run("an invalid value already in the config does not block unrelated edits", func(t *testing.T) {
-		cfg, _, err := client.PatchConfig(ctx, &model.Config{TeamSettings: model.TeamSettings{SiteName: new("Patched site")}})
-		require.NoError(t, err)
-		require.Equal(t, "quartz", *cfg.ThemeSettings.DefaultDarkTheme)
-	})
 
 	t.Run("a preset of the other scheme is rejected by update and patch", func(t *testing.T) {
 		cfg, _, err := client.GetConfig(ctx)
@@ -472,14 +464,14 @@ func TestSaveConfigDefaultSchemeThemes(t *testing.T) {
 		_, resp, err := client.UpdateConfig(ctx, cfg)
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "app.save_config.default_light_theme.app_error")
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_light_theme.app_error")
 
 		_, resp, err = client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{DefaultDarkTheme: new("denim")}})
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "app.save_config.default_dark_theme.app_error")
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_dark_theme.app_error")
 		require.Empty(t, *th.App.Config().ThemeSettings.DefaultLightTheme)
-		require.Equal(t, "quartz", *th.App.Config().ThemeSettings.DefaultDarkTheme)
+		require.Empty(t, *th.App.Config().ThemeSettings.DefaultDarkTheme)
 	})
 
 	t.Run("presets of the matching scheme are saved", func(t *testing.T) {
