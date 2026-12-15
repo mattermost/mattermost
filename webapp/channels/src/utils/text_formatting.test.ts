@@ -104,6 +104,15 @@ describe('formatText', () => {
         const output = formatText('some text\nand some more ![](https://example.com/image.png)', {}, emptyEmojiMap);
         expect(output).toContain('<br/>');
     });
+
+    test.each([
+        ['inline text', 'before\uFFFCafter', {}, '<p>beforeafter</p>'],
+        ['its own paragraph', 'first\n\n\uFFFC\n\nlast', {}, '<p>first</p>\n<p>last</p>'],
+        ['inline code', '**bold**\uFFFC `co\uFFFCde`', {}, '<p><strong>bold</strong> <span class="codespan__pre-wrap"><code>code</code></span></p>'],
+        ['plain text without markdown', 'before\uFFFCafter', {markdown: false}, 'beforeafter'],
+    ])('should hide object replacement characters in %s', (_, text, options, expected) => {
+        expect(formatText(text, options, emptyEmojiMap)).toBe(expected);
+    });
 });
 
 describe('autolinkAtMentions', () => {
