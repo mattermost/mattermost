@@ -28,6 +28,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {AdminTypes} from 'mattermost-redux/action_types';
 import {getServerLimits} from 'mattermost-redux/actions/limits';
 import {Client4} from 'mattermost-redux/client';
+import {currentUserHasAnAdminRole} from 'mattermost-redux/selectors/entities/users';
 import type {ActionFuncAsync} from 'mattermost-redux/types/actions';
 
 import {logError} from './errors';
@@ -102,11 +103,24 @@ export function getAudits(page = 0, perPage: number = General.PAGE_SIZE_DEFAULT)
     });
 }
 
-export function getConfig() {
-    return bindClientFunc({
-        clientFunc: Client4.getConfig,
-        onSuccess: [AdminTypes.RECEIVED_CONFIG],
-    });
+export function getConfig(): ActionFuncAsync<AdminConfig> {
+    return async (dispatch, getState) => {
+        let data: AdminConfig;
+        try {
+            data = await Client4.getConfig();
+        } catch (error) {
+            const serverError = error as ServerError;
+            forceLogoutIfNecessary(serverError, dispatch, getState);
+            const isForbiddenNonAdmin = serverError?.status_code === 403 && !currentUserHasAnAdminRole(getState());
+            if (!isForbiddenNonAdmin) {
+                dispatch(logError(serverError));
+            }
+            return {error: serverError};
+        }
+
+        dispatch({type: AdminTypes.RECEIVED_CONFIG, data});
+        return {data};
+    };
 }
 
 export function patchConfig(config: DeepPartial<AdminConfig>) {
