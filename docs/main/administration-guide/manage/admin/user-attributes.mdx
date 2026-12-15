@@ -160,17 +160,33 @@ When updating user attributes via API or automation, the `attrs` object replaces
 
 In cases where multiple system admins manage system attributes, refresh your web browser instance to see real-time updates to system attributes made by other admins.
 
-## Attribute access modes
+## Attribute access modes (before v12.2) \{#attribute-access-modes}
 
-Each user attribute has an **access mode** that controls who can see its values when those values appear in access control policies. The access mode is set per attribute and determines whether an admin editing a policy can see the raw attribute values referenced in its rules.
+<Note>
 
-Access modes are not configurable through the System Console. They can only be set programmatically by a Mattermost plugin using the [Property Fields API](https://api.mattermost.com/#tag/properties). Attributes created by system admins through the System Console always use the `public` access mode. A plugin that needs to restrict attribute visibility must create the field with `protected: true` and set the desired `access_mode` — this is typically done by plugins that sync sensitive attributes from an external identity source and need to control which admins can read those values.
+This section describes how access modes work in Mattermost v12.1 and earlier. From Mattermost v12.2, each attribute's [permissions](/developers/integrate/plugins/components/server/property-field-permissions) decide who can see its values, so use permissions for anything new. See [Access modes from v12.2](#access-modes-from-v122) for how the two relate.
+
+</Note>
+
+Each user attribute has an **access mode** that controls who can see its values when those values appear in access control policies. It determines whether an admin editing a policy can see the raw attribute values referenced in its rules.
 
 - **Public** (default): The attribute value is visible to all admins editing policies that reference it. No masking is applied.
-- **Shared only**: The attribute value is only visible to admins who personally hold that same value. Admins who don't hold the value see it masked (`--------`) in the policy editor.
-- **Source only**: The attribute value is only visible to the system source that set it (for example, the identity provider). All admins see it masked in the policy editor regardless of their own attribute values.
+- **Shared only**: The attribute value is only visible to admins who hold that same value themselves. Other values are masked (`--------`) in the policy editor.
+- **Source only**: The attribute value is only visible to the system source that set it, such as a plugin or the identity provider. All admins see it masked in the policy editor, whatever their own attribute values.
 
-Masking in the policy editor only applies to attributes with `shared_only` or `source_only` access mode. See [Attribute value masking](/administration-guide/manage/admin/abac-system-wide-policies#attribute-value-masking) for the editor behavior when masked values are present.
+Access modes are not configurable through the System Console. Attributes created by system admins through the System Console are always public. A plugin can restrict an attribute's visibility, typically when it syncs sensitive attributes from an external identity source and needs to control which admins can read those values. To do that, the plugin creates the attribute with `protected: true` and sets `access_mode` to `shared_only` or `source_only`.
+
+Masking in the policy editor only applies to shared only and source only attributes. See [Attribute value masking](/administration-guide/manage/admin/abac-system-wide-policies#attribute-value-masking) for the editor behavior when masked values are present.
+
+### Access modes from v12.2 \{#access-modes-from-v122}
+
+From Mattermost v12.2, plugins no longer set an access mode. Instead, they set the attribute's [permissions](/developers/integrate/plugins/components/server/property-field-permissions), and the policy editor works out the access mode from them:
+
+- A [masked](/developers/integrate/plugins/components/server/property-field-permissions#masking) attribute behaves as shared only. For a ranked attribute, such as a clearance level, admins also see values ranked below the highest one they hold.
+- An attribute whose values or options no person can read behaves as source only.
+- Any other attribute is public.
+
+When you upgrade to v12.2, each attribute's `protected` and `access_mode` settings are converted into its permissions, so it keeps the same access mode. Attributes created through the System Console are still public.
 
 ## Sync attributes with your identity provider
 
