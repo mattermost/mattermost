@@ -83,7 +83,7 @@ type Props = {
     isMenuOpen?: boolean;
 
     // While the plus tour card is open, block MUI click-away close so the tip overlay
-    // cannot dismiss the menu underneath. Escape still closes.
+    // cannot dismiss the menu underneath. Escape still closes; Tab can leave for Got it.
     hideBackdrop?: boolean;
 };
 
@@ -256,6 +256,8 @@ const AgentComposerMenu = ({
                 onToggle: handleToggle,
                 isMenuOpen,
                 hideBackdrop,
+                allowEscapeClose: hideBackdrop,
+                disableEnforceFocus: hideBackdrop,
                 compass: true,
             }}
             anchorOrigin={{vertical: 'top', horizontal: 'left'}}

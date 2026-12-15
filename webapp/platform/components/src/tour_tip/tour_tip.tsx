@@ -190,7 +190,7 @@ export const TourTip = ({
     }, [setReference]);
 
     // Prefer an external anchor (open menu, etc.) once it exists; otherwise keep the pulsating dot.
-    // Keep re-resolving while open so a remounted menu (same id, new node) rebinds the tip.
+    // Watch the DOM for remounts (same id, new node) instead of polling on an interval.
     useLayoutEffect(() => {
         if (!show) {
             if (tipButtonNodeRef.current) {
@@ -210,10 +210,21 @@ export const TourTip = ({
 
         let cancelled = false;
         let boundEl: HTMLElement | null = null;
+        let fallbackTimer: number | undefined;
+
+        const fallBackToPulsatingDot = () => {
+            if (cancelled || boundEl) {
+                return;
+            }
+            if (tipButtonNodeRef.current) {
+                setPositionReference(tipButtonNodeRef.current);
+            }
+            setPositionReady(true);
+        };
 
         const applyExternalReference = () => {
             if (cancelled) {
-                return;
+                return false;
             }
             const el = document.getElementById(floatingReferenceId);
             if (!el) {
@@ -221,21 +232,35 @@ export const TourTip = ({
                     boundEl = null;
                     setPositionReference(tipButtonNodeRef.current);
                 }
-                return;
+                return false;
             }
             if (el !== boundEl) {
                 boundEl = el;
                 setPositionReference(el);
                 setPositionReady(true);
             }
+            return true;
         };
 
-        applyExternalReference();
-        const intervalId = window.setInterval(applyExternalReference, 50);
+        if (!applyExternalReference()) {
+            // If the menu never mounts, still show the tip against the pulsating dot.
+            fallbackTimer = window.setTimeout(fallBackToPulsatingDot, 500);
+        }
+
+        const observer = new MutationObserver(() => {
+            if (applyExternalReference() && fallbackTimer !== undefined) {
+                window.clearTimeout(fallbackTimer);
+                fallbackTimer = undefined;
+            }
+        });
+        observer.observe(document.body, {childList: true, subtree: true});
 
         return () => {
             cancelled = true;
-            window.clearInterval(intervalId);
+            observer.disconnect();
+            if (fallbackTimer !== undefined) {
+                window.clearTimeout(fallbackTimer);
+            }
         };
     }, [show, floatingReferenceId, setPositionReference]);
 
