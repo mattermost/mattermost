@@ -421,7 +421,11 @@ above, with `TARGET=release-X.Y`, and these differences:
 
 - **Read this skill from the release branch**, not from master. CI checks the
   run with the release branch's own scripts, so follow the recipe they were
-  written for.
+  written for. For another project's release branch, such as desktop's, the
+  scripts and the CI that checks them come from this repository's master:
+  follow this skill from master, fetch the project's master with
+  `git -C "$P"`, and add `--project "$P"` to every script below, as
+  "Translating another project" says.
 - **Fetch master too**, and plan with it:
 
   ```bash
