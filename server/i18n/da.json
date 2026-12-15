@@ -2970,7 +2970,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Det uploadede plugins størrelse overskrider grænsen. Denne grænse kan ændres i Systemkonsollen via Fillager > Maksimal filstørrelse"
+    "translation": "Det uploadede plugin er for stort. Plugin-uploads er begrænset til 1 GB eller til Maksimal filstørrelse, hvis den er sat højere."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3141,14 +3141,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Kanal ikke fundet"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Flytning af tråd er deaktiveret"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Du har ikke tilladelse til at flytte denne tråd."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -7721,30 +7713,6 @@
     "translation": "Kunne ikke serialisere opslag."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Denne tråd blev flyttet fra en anden kanal"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} beskeder er blevet flyttet: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "En besked er blevet flyttet: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} beskeder er blevet flyttet til en Direkte/Gruppe-besked\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "En besked er blevet flyttet til en Direkte/Gruppe-besked\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Kunne ikke fjerne tråd"
-  },
-  {
     "id": "app.post.overwrite.app_error",
     "translation": "Kunne ikke overskrive indlægget."
   },
@@ -11147,10 +11115,6 @@
     "translation": "Ugyldig Offline Persistence Timer-værdi. Skal være mellem {{.Min}} og {{.Max}} timer."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Ugyldigt domæne for indstillinger for flytning af tråd."
-  },
-  {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
     "translation": "Et eller flere app-downloadlinks er ikke gyldige URL'er."
   },
@@ -13344,11 +13308,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Importdata for SSO-brugeren mangler påkrævede felter (brugernavn eller e-mail)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Godkendelsesudbyderen {{.Service}} er ikke konfigureret på denne server: {{.Detail}}"
+    "translation": "Importdata for SSO-brugeren mangler påkrævede felter (username, email, auth_service eller auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13513,18 +13473,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Denne egenskab har mere end {{.Max}} valgmuligheder, så dens liste over valgmuligheder blev ikke indlæst og kan ikke erstattes. Rediger i stedet valgmulighederne enkeltvis."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Denne attribut kan kun sænkes, aldrig hæves."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Denne attribut kan ikke ændres, når den først er angivet."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Denne attribut kan kun hæves, aldrig sænkes."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -13885,10 +13833,6 @@
   {
     "id": "model.config.is_valid.feature_flags.apps_enabled.app_error",
     "translation": "Funktionsflaget AppsEnabled understøttes ikke længere og skal deaktiveres."
-  },
-  {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Funktionsflaget MoveThreadsEnabled understøttes ikke længere og skal deaktiveres."
   },
   {
     "id": "model.config.is_valid.lock_profile_fields.app_error",
@@ -14721,10 +14665,6 @@
     "translation": "Dette felt er kilden til hver persons egne værdier for sin maskerede skabelon, så dets niveau for skrivning af værdier kan ikke være '{{.ValueWrite}}'. De personer, som skabelonen filtrerer, ville ellers kunne redigere deres egne værdier og udvide, hvad de kan se."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Foranderligheden set_on_create (kan kun angives ved oprettelse) understøttes endnu ikke."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "En attribut, der synkroniseres fra OpenID Connect, kan ikke også synkroniseres fra AD/LDAP eller SAML."
   },
@@ -14766,7 +14706,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Denne værdi kan kun angives, når objektet oprettes."
+    "translation": "{{.FieldName}} kan kun angives, når beskeden oprettes."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15142,7 +15082,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Hvis der observeres kø af forespørgsler på applikationssiden, så hæv `SqlSettings.MaxOpenConns` ud fra det overvågede behov (standardværdierne 100/50 er udgangspunktet). Databasens reelle loft er `MaxOpenConns` x noder x datakilder, så bekræft, at databasens `max_connections` dækker det samlede antal, før du hæver den."
+    "translation": "Hvis der observeres kø af forespørgsler på applikationssiden, så hæv `SqlSettings.MaxOpenConns` ud fra det overvågede behov (standardværdierne 100/50 er udgangspunktet). Databasens reelle loft er `MaxOpenConns` × noder × datakilder, så bekræft, at databasens `max_connections` dækker det samlede antal, før du hæver den."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16006,7 +15946,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Foretræk en identifikator, der aldrig tildeles igen, som `objectGUID` (AD) eller et uforanderligt id (Microsoft Entra ID), og gennemgå IdP'ens politik for genbrug af identifikatorer."
+    "translation": "Foretræk en identifikator, der aldrig tildeles igen, som `objectGUID` (AD) eller et uforanderligt id (Microsoft Entra ID), og gennemgå IdP'ens politik for genbrug af identifikatorer. Ændring af `IdAttribute` låser eksisterende SAML-brugere ude: Brugernes konti forbliver identificeret ved det gamle id, og login falder ikke tilbage til e-mail. Før du skifter, skal du opdatere hver brugers godkendelsesdata med `mmctl user edit authdata`, enten til brugerens nye id eller til brugerens e-mailadresse med små bogstaver, som brugerens næste login erstatter med det nye id."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16278,7 +16218,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanaladgangshandlinger i en tilladelsespolitik kan kun gælde for rollen Systembruger, Systemgæst eller Systemadministrator."
+    "translation": "Kanaladgangshandlinger i en tilladelsespolitik kan kun gælde for rollen Systembruger, Systemgæst, Systemadministrator eller Botkonti."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16381,7 +16321,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "En sidemarkør skal angive den valgmulighed, siden fortsætter efter, med både dens id og dens oprettelsestidspunkt."
+    "translation": "En sidemarkør skal angive både valgmulighedens id og dens oprettelsestidspunkt."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16488,7 +16428,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "En side med valgmuligheder skal anmodes om med en positiv sidestørrelse."
+    "translation": "Sidestørrelsen skal være større end nul."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16594,7 +16534,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Kør Mattermost-tjenesten som en dedikeret bruger, der ikke er root, og som ejer Mattermost-mappen, for eksempel med `User=mattermost` i systemd-enheden. Hvis root kun var nødvendig for at binde port `80` eller `443`, så tilføj `AmbientCapabilities=CAP_NET_BIND_SERVICE` til systemd-enheden, kør `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, eller sæt en reverse proxy foran Mattermost, og bind Mattermost til en høj port som `8065`. Det officielle Docker-image kører som bruger-id 2000, så root i en container betyder, at brugeren er blevet tilsidesat. Med rootless Docker eller user namespaces er root i containeren en bruger uden rettigheder på værten, og du kan dæmpe dette fund."
+    "translation": "Kør Mattermost-tjenesten som en dedikeret bruger, der ikke er root, og som ejer Mattermost-mappen, for eksempel med `User=mattermost` i systemd-enheden. Hvis root kun var nødvendig for at binde port `80` eller `443`, så tilføj `AmbientCapabilities=CAP_NET_BIND_SERVICE` til systemd-enheden, kør `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, eller sæt en reverse proxy foran Mattermost, og lad Mattermost køre på en høj port som `8065`. Det officielle Docker-image kører som bruger-id 2000, så root i en container betyder, at brugeren er blevet tilsidesat. Med rootless Docker eller user namespaces er root i containeren en bruger uden rettigheder på værten, og du kan dæmpe dette fund."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16602,10 +16542,312 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Visningsnavn må højst være på {{.MaxLength}} tegn."
+    "translation": {
+      "one": "Visningsnavn må højst være på {{.MaxLength}} tegn.",
+      "other": "Visningsnavn må højst være på {{.MaxLength}} tegn."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Indstillingen DefaultMessageEditor skal være enten markdown eller rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Kan ikke angive skemaet for kanalen, fordi det angivne skema ikke er et kanalskema."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Tilknyt mindst én gruppe til kanalen, før du aktiverer group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Denne anmodning ligger uden for sessionens omfang."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Kunne ikke beregne kontrolsummen af rapportfilen for markerede beskeder."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin-pakken er for stor. Plugins, der installeres fra en URL, er begrænset til 1 GB eller til Maksimal filstørrelse, hvis den er sat højere."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Du kan ikke få vist de beskeder, som denne ændring ville påvirke, fordi du ikke kan se alle deres værdier."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Visning af værdier uden for værdibegrænsningerne er ikke tilgængelig på denne server."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Anmodningen skal angive præcis én foreslået ændring: et felts nye regler eller en ny værdi."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy og editable kan ikke ryddes med null. Hvis du vil låse feltet op, skal du i stedet sende change_policy \"any\" eller sætte mutability til \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} downloadede en eksponeringsrapport for den karantænesatte besked.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} genererede en rapport for den karantænesatte besked.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} blev tildelt som reviewer af @{{.AssignedByUsername}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Den karantænesatte besked blev fjernet af @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Den karantænesatte besked blev beholdt af @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Med kommentar:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Eksporten indeholder {{.Provider}}-brugere, men login med {{.Provider}} er ikke aktiveret på denne server."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Eksporten indeholder AD/LDAP-brugere, men AD/LDAP-indstillingen ID-Attribut er ikke angivet på denne server, så de kan ikke knyttes til deres katalogkonti."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Ugyldig {{.Field}} for bruger: værdien skal være et temaobjekt i JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Ugyldig indstilling for sync_theme_with_os for bruger: værdien skal være \"true\" eller \"false\"."
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "Det personlige adgangstoken \"{{.Description}}\" for botkontoen @{{.BotUsername}} udløber om {{.Days}} dag eller mindre. Åbn **Integrationer > Botkonti** for at generere det på ny, før det holder op med at virke.",
+      "other": "Det personlige adgangstoken \"{{.Description}}\" for botkontoen @{{.BotUsername}} udløber om {{.Days}} dage eller mindre. Åbn **Integrationer > Botkonti** for at generere det på ny, før det holder op med at virke."
+    }
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Reglen kan ikke kontrolleres i forhold til de værdier, der allerede er gemt."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Værdibegrænsninger og en låsende foranderlighed kan kun tilføjes til et felt med en Enterprise Advanced-licens."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Gemte værdier ({{.Count}}) bryder allerede denne regel, for eksempel på {{.Examples}}. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy stemmer ikke overens med foranderligheden eller værdibegrænsningerne i den samme anmodning. Send kun foranderlighed og værdibegrænsninger (mutability og bounds)."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Dette felts regler kan ikke udtrykkes med change_policy. Angiv i stedet foranderlighed og værdibegrænsninger (mutability og bounds)."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Værdier ({{.Count}}) henviser til en slettet valgmulighed, for eksempel på {{.Examples}}. Ret eller ryd dem, før du låser feltet."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Værdier af {{.FieldNames}}, som andre værdier kontrolleres i forhold til, indeholder de valgmuligheder, der slettes. Ændr disse værdier, eller fjern den overordnede regel, der sammenligner med dem, før du sletter disse valgmuligheder."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Værdier af {{.FieldNames}} kan ikke ændres og indeholder de valgmuligheder, der slettes. Gør det muligt at ændre {{.FieldNames}}, før du sletter disse valgmuligheder."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Værdier af {{.FieldNames}} kan kun hæves eller sænkes og indeholder de valgmuligheder, der slettes. Fjern reglen om kun hævning eller kun sænkning fra {{.FieldNames}}, før du sletter disse valgmuligheder."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Ændring af disse rangeringer ville bringe gemte værdier ({{.Count}}) uden for værdibegrænsningerne, for eksempel på {{.Examples}}. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Kan ikke vise de værdier, som denne ændring ville bringe uden for værdibegrænsningerne."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Underliggende værdier ({{.Count}}) ville være uden for værdibegrænsningerne efter denne ændring, for eksempel på {{.Examples}}. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Beskeder i denne kanal ville være uden for værdibegrænsningerne efter denne ændring. Ændr disse værdier først."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Kan ikke tælle gemte værdier for denne attribut."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} kan ikke ændres."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} kan kun angives, når en kanal oprettes."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Tilladte temaer skal indeholde mindst ét af denim, sapphire, quartz, indigo eller onyx. Lad feltet være tomt for at tillade alle temaer."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Afgrænsede sessioner kan kun oprettes med CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanaler for afgrænsede sessioner skal findes og kan ikke være direkte beskeder eller gruppebeskeder."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Afgrænsede sessioner skal udløbe i fremtiden og inden for 24 timer efter oprettelsen."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Der kræves et omfang for at oprette en afgrænset session."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Teams for afgrænsede sessioner skal findes."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Afgrænsede sessioner kan kun oprettes for aktive lokale brugere."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Antal afgrænsede sessioner, der ikke kunne tilbagekaldes: {{.Count}}."
+  },
+  {
+    "id": "ent.message_export.run_export.app_error",
+    "translation": "Kunne ikke hente data til beskedeksport."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Vi modtog et svar fra identitetsudbyderen, der ikke var udstedt til denne Mattermost-instans. Kontakt venligst din systemadministrator."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Denne server kører på MySQL. Mattermost v11 og nyere kører kun på PostgreSQL, så denne server kan ikke opgraderes til v11 eller nyere, før dens data er migreret til PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrer databasen til PostgreSQL før opgraderingen. Migreringen kræver planlagt nedetid, så planlæg den snart: Denne servers version modtager ikke længere sikkerhedsrettelser."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Databasen kører på MySQL, som Mattermost ikke længere understøtter"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM logger ind via SAML, og AD/LDAP-synkronisering tilsidesætter SAML-bindingsdata med LDAP ID-attributten, som er `{{.attribute}}` i stedet for `msDS-aadObjectId`. Hver synkronisering erstatter derefter en brugers SAML-id med en LDAP-værdi, der adskiller sig fra det Microsoft Entra ID-objekt-id, som Intune logger brugere ind med, så Intune-login på mobil finder ikke nogen matchende konto."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Sæt AD/LDAP ID-attributten til `msDS-aadObjectId`, den Microsoft Entra ID Domain Services-attribut, der gemmer Entra ID-objekt-id'et. Brug ikke `objectGUID`: Den indeholder en anden værdi og vil ikke matche. Alternativt kan du slå Tilsidesæt SAML-bindingsdata med AD/LDAP-oplysninger fra, så synkroniseringen bevarer SAML-id'et."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID-attributten matcher ikke det Entra ID-objekt-id, som Intune MAM bruger"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` er `{{.attribute}}`, hvilket ikke ligner Microsoft Entra ID-claimet for objekt-id. Intune MAM logger brugere ind via objekt-id'et i deres Microsoft-token, så når SAML-konti identificeres ved en anden værdi, finder Intune-login på mobil ikke nogen matchende konto."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Sæt `IdAttribute` til det SAML-claim, der indeholder Microsoft Entra ID-objekt-id'et, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Brug ikke `objectGUID`: Den indeholder en anden værdi og vil ikke matche. Hvis det konfigurerede claim allerede indeholder objekt-id'et under et andet navn, kan du ignorere dette fund. Ændring af `IdAttribute` låser eksisterende SAML-brugere ude: Brugernes konti forbliver identificeret ved det gamle id, og login falder ikke tilbage til e-mail. Før du skifter, skal du opdatere hver brugers godkendelsesdata med `mmctl user edit authdata`, enten til brugerens objekt-id eller til brugerens e-mailadresse med små bogstaver, som brugerens næste login erstatter med objekt-id'et."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute matcher muligvis ikke det Entra ID-objekt-id, som Intune MAM bruger"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM er indstillet til at logge ind via SAML, men `IdAttribute` er tom, så serveren holder Intune MAM slået fra. Mobilappen tilbyder stadig Intune-login, og alle forsøg afvises."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Sæt `IdAttribute` til det SAML-claim, der indeholder Microsoft Entra ID-objekt-id'et, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Brug ikke `objectGUID`: Den indeholder en anden værdi og vil ikke matche."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM er slået fra, fordi SAML IdAttribute er tom"
+  },
+  {
+    "id": "model.config.is_valid.message_export.batch_size.app_error",
+    "translation": "Beskedeksportjobbets BatchSize skal være et positivt heltal."
+  },
+  {
+    "id": "model.config.is_valid.message_export.daily_runtime.app_error",
+    "translation": "Beskedeksportjobbets DailyRuntime skal være et 24-timers tidsstempel i formatet HH:MM."
+  },
+  {
+    "id": "model.config.is_valid.message_export.enable.app_error",
+    "translation": "Beskedeksportjobbets indstilling EnableExport skal være enten true eller false."
+  },
+  {
+    "id": "model.config.is_valid.message_export.export_from.app_error",
+    "translation": "Beskedeksportjobbets ExportFromTimestamp skal være et tidsstempel (angivet i sekunder siden Unix-epoken). Kun beskeder, der er sendt efter dette tidsstempel, eksporteres."
+  },
+  {
+    "id": "model.config.is_valid.message_export.export_type.app_error",
+    "translation": "Beskedeksportjobbets ExportFormat skal være en af 'actiance', 'csv' eller 'globalrelay'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
+    "translation": "Beskedeksportjobbets ExportFormat er sat til 'globalrelay', men GlobalRelaySettings mangler."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Beskedeksportens GlobalRelaySettings.CustomerType skal være sat til enten 'A9', 'A10' eller 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
+    "translation": "Beskedeksportjobbets GlobalRelaySettings.EmailAddress skal være sat til en gyldig e-mailadresse."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "Beskedeksportjobbets GlobalRelaySettings.SmtpPassword skal være angivet."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "Beskedeksportjobbets GlobalRelaySettings.SmtpUsername skal være angivet."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Sessionsomfangets kanal-id'er skal være gyldige, og der må højst være {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Sessionsomfanget skal angive det plugin, der oprettede det."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Bruger-id'et, som sessionsomfanget handler på vegne af, er ugyldigt."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Sessionsomfangets tilladelser skal være en ikke-tom liste over læsetilladelser."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Sessionsomfangets team-id'er skal være gyldige, og der må højst være {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Kan ikke opdatere beskeden, fordi der ikke blev angivet nogen besked."
   }
 ]

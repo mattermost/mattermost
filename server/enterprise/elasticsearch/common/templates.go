@@ -286,6 +286,9 @@ func GetChannelTemplate(cfg *model.Config) *putindextemplate.Request {
 			"delete_at": types.LongNumberProperty{
 				Type: "long",
 			},
+			"hidden_from_channel_list": types.BooleanProperty{
+				Type: "boolean",
+			},
 		},
 	}
 

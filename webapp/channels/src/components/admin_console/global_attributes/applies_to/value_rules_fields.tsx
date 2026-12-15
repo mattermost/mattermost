@@ -15,6 +15,8 @@ import * as Menu from 'components/menu';
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
+import {ChannelsAboveLevelNotice} from './channels/channels_above_level';
+import type {ChannelsAboveLevel} from './channels/channels_above_level';
 import type {ChangeChoice, LimitChoice, ValueRules} from './value_rules';
 
 import './channels/channels_resource_settings.scss';
@@ -47,6 +49,10 @@ type Props = {
     // would never go away.
     warnWithoutLimit?: boolean;
 
+    // Channels: what a refused save of the limit would leave above the server's
+    // level. Shown while the limit is still picked.
+    limitBreaches?: ChannelsAboveLevel | null;
+
     // Posts: whether the attribute also applies to channels, which a post's
     // limit compares with.
     appliesToChannels?: boolean;
@@ -59,6 +65,25 @@ type Props = {
 };
 
 const LIMIT_CHOICES: LimitChoice[] = ['none', 'at_or_below_parent'];
+
+// The "Changing the value" menu's label for a choice. Exported so the
+// channels-above list names a lock exactly as the menu does.
+export function changeChoiceLabel(choice: ChangeChoice, resource: Resource): MessageDescriptor {
+    switch (choice) {
+    case 'mutable':
+        return messages.changeMutable;
+    case 'raise_only':
+        return messages.changeRaiseOnly;
+    case 'lower_only':
+        return messages.changeLowerOnly;
+    case 'write_once':
+        return messages.changeWriteOnce;
+    case 'set_on_create':
+        return resource === 'post' ? messages.changeSetOnCreatePost : messages.changeSetOnCreateChannel;
+    default:
+        return messages.setOutside;
+    }
+}
 
 /**
  * The two rows that set a field's bounds and mutability: "Limit" (the parent
@@ -77,6 +102,7 @@ const ValueRulesFields = ({
     serverLevelName,
     classification = false,
     warnWithoutLimit = false,
+    limitBreaches,
     appliesToChannels = false,
     channelsLimited = false,
     attributeDisplayName,
@@ -97,14 +123,7 @@ const ValueRulesFields = ({
     if (ordered || value.change === 'raise_only' || value.change === 'lower_only') {
         changeChoices.push('raise_only', 'lower_only');
     }
-    changeChoices.push('write_once');
-
-    // Not offered on channels: a channel created without a value (an optional
-    // field, a plugin, an import) could then never be given one. Posts list it
-    // for when posting can carry values.
-    if (resource === 'post') {
-        changeChoices.push('set_on_create');
-    }
+    changeChoices.push('write_once', 'set_on_create');
 
     const limitLabel = (choice: LimitChoice): MessageDescriptor => {
         switch (choice) {
@@ -117,22 +136,7 @@ const ValueRulesFields = ({
         }
     };
 
-    const changeLabel = (choice: ChangeChoice): MessageDescriptor => {
-        switch (choice) {
-        case 'mutable':
-            return messages.changeMutable;
-        case 'raise_only':
-            return messages.changeRaiseOnly;
-        case 'lower_only':
-            return messages.changeLowerOnly;
-        case 'write_once':
-            return messages.changeWriteOnce;
-        case 'set_on_create':
-            return resource === 'post' ? messages.changeSetOnCreatePost : messages.changeLocked;
-        default:
-            return messages.setOutside;
-        }
-    };
+    const changeLabel = (choice: ChangeChoice) => changeChoiceLabel(choice, resource);
 
     const changeHint = (): MessageDescriptor | undefined => {
         switch (value.change) {
@@ -156,7 +160,14 @@ const ValueRulesFields = ({
     let limitHint: React.ReactNode = null;
     let limitNotice: React.ReactNode = null;
     if (resource === 'channel' && limitOffered && value.limit === 'at_or_below_parent') {
-        if (serverLevelName) {
+        if (limitBreaches) {
+            limitNotice = (
+                <ChannelsAboveLevelNotice
+                    breaches={limitBreaches}
+                    kind='limit'
+                />
+            );
+        } else if (serverLevelName) {
             limitHint = (
                 <FormattedMessage
                     {...(classification ? messages.hintChannelLimit : messages.hintChannelLimitSystem)}
@@ -291,7 +302,6 @@ const ValueRulesFields = ({
                                 key={choice}
                                 role='menuitemradio'
                                 aria-checked={choice === value.change}
-                                disabled={choice === 'set_on_create'}
                                 forceCloseOnSelect={true}
                                 onClick={() => onChange({...value, change: choice})}
                                 labels={<FormattedMessage {...changeLabel(choice)}/>}
@@ -321,8 +331,12 @@ const messages = defineMessages({
     changeRaiseOnly: {id: 'admin.global_attributes.applies_to.value_rules.change.raise_only', defaultMessage: 'Can only be raised'},
     changeLowerOnly: {id: 'admin.global_attributes.applies_to.value_rules.change.lower_only', defaultMessage: 'Can only be lowered'},
     changeWriteOnce: {id: 'admin.global_attributes.applies_to.value_rules.change.write_once', defaultMessage: 'Locked after it\'s first set'},
-    changeSetOnCreatePost: {id: 'admin.global_attributes.applies_to.value_rules.change.set_on_create_post', defaultMessage: 'Set when posting only (not available yet)'},
-    changeLocked: {id: 'admin.global_attributes.applies_to.value_rules.change.locked', defaultMessage: 'Locked'},
+    changeSetOnCreatePost: {
+        id: 'admin.global_attributes.applies_to.value_rules.change.set_on_create_post',
+        defaultMessage: 'Set when posting',
+        description: 'Option in the "Changing the value" menu for a post attribute in System Console > Attributes; the value can be set only when the message is posted, and never changed or added later.',
+    },
+    changeSetOnCreateChannel: {id: 'admin.global_attributes.applies_to.value_rules.change.set_on_create_channel', defaultMessage: 'Set when the channel is created'},
     setOutside: {id: 'admin.global_attributes.applies_to.value_rules.set_outside', defaultMessage: 'Set outside System Console'},
     hintRaiseOnly: {id: 'admin.global_attributes.applies_to.value_rules.hint.raise_only', defaultMessage: 'Once set, it can\'t be lowered or cleared.'},
     hintLowerOnly: {id: 'admin.global_attributes.applies_to.value_rules.hint.lower_only', defaultMessage: 'Once set, it can\'t be raised or cleared.'},
@@ -336,11 +350,13 @@ const messages = defineMessages({
     },
     hintSetOnCreateChannel: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_on_create_channel',
-        defaultMessage: 'Only the person creating the channel can set it. A channel created without a value stays unmarked.',
+        defaultMessage: 'Only the person creating the channel can set it. A channel created without a value can\'t be given one later, unless the attribute is required and the channel is unarchived.',
+        description: 'Hint under the "Changing the value" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute. "Unarchived" means restored from the archive, when a missing required value can be filled in.',
     },
     hintSetOnCreatePost: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_on_create_post',
-        defaultMessage: 'Only the person creating the post can set it. A post created without a value stays unmarked.',
+        defaultMessage: 'Only the person creating the post can set it. A post created without a value can\'t be given one later.',
+        description: 'Hint under the "Changing the value" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute.',
     },
     hintSetOutside: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_outside',

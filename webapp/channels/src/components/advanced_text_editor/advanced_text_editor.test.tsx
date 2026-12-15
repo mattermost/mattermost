@@ -3096,6 +3096,99 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             );
         });
 
+        describe('a value the channel stops allowing', () => {
+            const ranked = [
+                {id: 'opt_high', name: 'High', rank: 3},
+                {id: 'opt_medium', name: 'Medium', rank: 2},
+                {id: 'opt_low', name: 'Low', rank: 1},
+            ];
+            const templateId = 'template_urgency';
+
+            // Limited to the channel's value of the field linked to the same template.
+            const limitedField = makeField({id: 'f_limited', name: 'urgency', type: 'rank', linked_field_id: templateId, bounds: [{operator: 'at_or_below', reference: 'parent'}], attrs: {options: ranked, display_name: 'Urgency', visibility: 'when_set'}});
+            const channelField = makeField({id: 'f_channel_urgency', name: 'urgency', type: 'rank', object_type: 'channel', linked_field_id: templateId, attrs: {options: ranked}});
+            const channelValue = (value: string) => ({id: 'v_channel_urgency', field_id: channelField.id, target_id: channelId, target_type: 'channel', group_id: groupId, value});
+
+            const limitedState = mergeObjects(withAttributes, {
+                entities: {
+                    general: {config: {FeatureFlagChannelAttributes: 'true'}},
+                    properties: {
+                        fields: {
+                            byId: {[limitedField.id]: limitedField, [channelField.id]: channelField},
+                            byObjectType: {
+                                post: {[groupId]: {[limitedField.id]: limitedField}},
+                                channel: {[groupId]: {[channelField.id]: channelField}},
+                            },
+                        },
+                        values: {byTargetId: {[channelId]: {[channelField.id]: channelValue('opt_high')}}},
+                        loadedValueTargets: {[channelId]: true},
+                    },
+                },
+            });
+
+            async function stageHighThenLowerChannel(store: {dispatch: (action: unknown) => unknown}) {
+                await openAttributesPicker();
+                await userEvent.click(screen.getByTestId('post-attribute-add-urgency'));
+                await userEvent.click(await screen.findByRole('menuitemradio', {name: /^High/}));
+                await waitFor(() => expect(screen.getByTestId('post-attribute-trigger-urgency')).toHaveTextContent('High'));
+
+                // As the websocket's property_values_updated would.
+                act(() => {
+                    store.dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: [channelValue('opt_low')]}});
+                });
+            }
+
+            it('refuses to send, keeps the message and the chip, and says why under the input', async () => {
+                const {store} = renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                    />,
+                    limitedState,
+                );
+
+                await stageHighThenLowerChannel(store);
+
+                const textbox = screen.getByTestId('post_textbox');
+                fireEvent.input(textbox, {target: {value: 'a message with a stale attribute'}});
+
+                // Past useKeyHandler's 500ms channel-switch debounce, so Enter would submit if allowed.
+                const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+                fireEvent.keyPress(textbox, {key: 'Enter', charCode: 13, which: 13, keyCode: 13});
+                nowSpy.mockRestore();
+
+                expect(mockedOnSubmit).not.toHaveBeenCalled();
+                expect(textbox).toHaveValue('a message with a stale attribute');
+                expect(screen.getByTestId('post-attribute-trigger-urgency')).toHaveTextContent('High');
+                expect(screen.getByText("Urgency can't be High in this channel. Pick another value.")).toBeInTheDocument();
+            });
+
+            it('sends once an allowed value is picked, and drops the message', async () => {
+                const {store} = renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                    />,
+                    limitedState,
+                );
+
+                await stageHighThenLowerChannel(store);
+
+                await userEvent.click(screen.getByTestId('post-attribute-trigger-urgency'));
+                await userEvent.click(await screen.findByRole('menuitemradio', {name: /^Low/}));
+                await waitFor(() => expect(screen.queryByText("Urgency can't be High in this channel. Pick another value.")).not.toBeInTheDocument());
+
+                fireEvent.input(screen.getByTestId('post_textbox'), {target: {value: 'a message with an allowed attribute'}});
+                await userEvent.click(screen.getByTestId('SendMessageButton'));
+
+                expect(mockedOnSubmit).toHaveBeenCalledWith(
+                    channelId,
+                    '',
+                    expect.anything(),
+                    expect.objectContaining({propertyValues: [{field_id: limitedField.id, value: 'opt_low'}]}),
+                    undefined,
+                );
+            });
+        });
+
         it('keeps the staged values when the submit fails', async () => {
             mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({error: {message: 'failed', server_error_id: 'api.error'}})) as unknown as typeof onSubmit);
 

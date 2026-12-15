@@ -13,18 +13,18 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
-// withAttributeViews reverts 000247, putting back UserAttributeView and
+// withAttributeViews reverts 000248, putting back UserAttributeView and
 // ChannelAttributeView as 000246 left them, and returns a function that drops
 // them again. A test of an earlier migration's views calls it before reverting
 // anything else. Restoring is left to the caller, as a defer, for the same
 // reason as withoutLegacyAttributeView.
 func withAttributeViews(t *testing.T, s *SqlStore) func() {
 	t.Helper()
-	_, err := s.GetMaster().ExecNoTimeout(readMigrationSQL(t, "000247_drop_attribute_views.down.sql"))
-	require.NoError(t, err, "reverting 000247")
+	_, err := s.GetMaster().ExecNoTimeout(readMigrationSQL(t, "000248_drop_attribute_views.down.sql"))
+	require.NoError(t, err, "reverting 000248")
 	return func() {
-		_, err := s.GetMaster().ExecNoTimeout(readMigrationSQL(t, "000247_drop_attribute_views.up.sql"))
-		assert.NoError(t, err, "re-applying 000247")
+		_, err := s.GetMaster().ExecNoTimeout(readMigrationSQL(t, "000248_drop_attribute_views.up.sql"))
+		assert.NoError(t, err, "re-applying 000248")
 	}
 }
 
@@ -36,10 +36,10 @@ func refreshAttributeViews(t *testing.T, s *SqlStore) {
 	}
 }
 
-// TestMigration000247 verifies that the per-object-type views are gone, that
+// TestMigration000248 verifies that the per-object-type views are gone, that
 // AttributeView, kept for 11.10, is not, and that the down migration brings
 // both views back.
-func TestMigration000247(t *testing.T) {
+func TestMigration000248(t *testing.T) {
 	logger := mlog.CreateTestLogger(t)
 
 	settings, err := makeSqlSettings(model.DatabaseDriverPostgres)

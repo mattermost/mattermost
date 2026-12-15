@@ -149,4 +149,40 @@ func TestLeaveProviderDoCommand(t *testing.T) {
 		assert.NotNil(t, err)
 		assert.NotNil(t, err.Id, "app.channel.get_member.missing.app_error")
 	})
+
+	t.Run("Should redirect to the site root when only hidden channels remain", func(t *testing.T) {
+		hiddenGuest := th.createGuest(t)
+		_, _, appErr := th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, hiddenGuest.Id, hiddenGuest.Id)
+		require.Nil(t, appErr)
+		visible, appErr := th.App.CreateChannel(th.Context, &model.Channel{
+			DisplayName: "Visible",
+			Name:        "visible" + model.NewId(),
+			Type:        model.ChannelTypeOpen,
+			TeamId:      th.BasicTeam.Id,
+		}, false)
+		require.Nil(t, appErr)
+		hidden, appErr := th.App.CreateChannel(th.Context, &model.Channel{
+			DisplayName:           "Hidden",
+			Name:                  "hidden" + model.NewId(),
+			Type:                  model.ChannelTypeOpen,
+			TeamId:                th.BasicTeam.Id,
+			HiddenFromChannelList: true,
+		}, false)
+		require.Nil(t, appErr)
+		for _, ch := range []*model.Channel{visible, hidden} {
+			_, appErr = th.App.AddUserToChannel(th.Context, hiddenGuest, ch, false)
+			require.Nil(t, appErr)
+		}
+
+		args := &model.CommandArgs{
+			UserId:    hiddenGuest.Id,
+			ChannelId: visible.Id,
+			T:         func(s string, args ...any) string { return s },
+			TeamId:    th.BasicTeam.Id,
+			SiteURL:   "http://localhost:8065",
+		}
+		actual := lp.DoCommand(th.App, th.Context, args, "")
+		assert.Equal(t, "", actual.Text)
+		assert.Equal(t, args.SiteURL+"/", actual.GotoLocation)
+	})
 }

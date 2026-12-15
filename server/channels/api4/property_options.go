@@ -134,8 +134,8 @@ func getPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Request)
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
-	model.AddEventParameterToAuditRec(auditRec, "field_id", field.ID)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("field_id", field.ID)
 
 	// A field's options are part of its definition, so seeing them is seeing the
 	// field: the same scope check the field listing runs, against this field's own
@@ -196,8 +196,8 @@ func getPropertyFieldOptionsInUse(c *Context, w http.ResponseWriter, r *http.Req
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyFieldOptionsInUse, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
-	model.AddEventParameterToAuditRec(auditRec, "field_id", field.ID)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("field_id", field.ID)
 
 	opts := model.PropertyFieldSearchOpts{TargetType: field.TargetType}
 	if field.TargetID != "" {
@@ -254,7 +254,7 @@ func createPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	auditRec := c.MakeAuditRecord(model.AuditEventCreatePropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "property_field", field)
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "options", options)
+	auditRec.AddEventParameterAuditableArray("options", options)
 
 	if !requireFieldTargetChannelManagementAccess(c, field) {
 		return
@@ -271,7 +271,7 @@ func createPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	}
 
 	auditRec.Success()
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "created_options", created)
+	auditRec.AddEventParameterAuditableArray("created_options", created)
 	auditRec.AddEventObjectType("property_field_option")
 
 	w.WriteHeader(http.StatusCreated)
@@ -294,7 +294,7 @@ func patchPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reques
 	auditRec := c.MakeAuditRecord(model.AuditEventPatchPropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "property_field", field)
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "options", options)
+	auditRec.AddEventParameterAuditableArray("options", options)
 
 	if !requireFieldTargetChannelManagementAccess(c, field) {
 		return
@@ -313,8 +313,8 @@ func patchPropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reques
 	auditRec.Success()
 	// Both sides, because a parent link is deleted outright rather than marked:
 	// without the prior state there is nothing left to say a link ever existed.
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "prior_options", prior)
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "updated_options", updated)
+	auditRec.AddEventParameterAuditableArray("prior_options", prior)
+	auditRec.AddEventParameterAuditableArray("updated_options", updated)
 	auditRec.AddEventObjectType("property_field_option")
 
 	if err := json.NewEncoder(w).Encode(updated); err != nil {
@@ -343,7 +343,7 @@ func deletePropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	auditRec := c.MakeAuditRecord(model.AuditEventDeletePropertyFieldOptions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "property_field", field)
-	model.AddEventParameterToAuditRec(auditRec, "option_ids", optionIDs)
+	auditRec.AddEventParameter("option_ids", optionIDs)
 
 	if !requireFieldTargetChannelManagementAccess(c, field) {
 		return
@@ -362,7 +362,7 @@ func deletePropertyFieldOptions(c *Context, w http.ResponseWriter, r *http.Reque
 	auditRec.Success()
 	// The options as they stood, names and parents included. They are the only
 	// record of the links the deletion took with them.
-	model.AddEventParameterAuditableArrayToAuditRec(auditRec, "deleted_options", deleted)
+	auditRec.AddEventParameterAuditableArray("deleted_options", deleted)
 	auditRec.AddEventObjectType("property_field_option")
 
 	ReturnStatusOK(w)

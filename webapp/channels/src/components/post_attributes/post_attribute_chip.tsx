@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import classNames from 'classnames';
 import React, {useEffect, useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {shallowEqual, useDispatch, useSelector} from 'react-redux';
@@ -21,6 +22,7 @@ import UserProfileComponent from 'components/user_profile';
 import Avatar from 'components/widgets/users/avatar';
 
 import Constants from 'utils/constants';
+import {chipColorStyle, getOptionsChipColors} from 'utils/post_attribute_chip_colors';
 import {resolveFieldOptionChips} from 'utils/property_options';
 import {imageURLForTeam, imageURLForUser} from 'utils/utils';
 
@@ -119,21 +121,28 @@ const OPTIONS_COUNT_THRESHOLD = 3;
  * many others, and only the first gives way when it is long. An entry naming an
  * option that was deleted resolves to nothing and is left out of both. The
  * joined text is the chip's title either way.
+ *
+ * A chip showing one option is drawn in that option's colour when the webapp
+ * understands it. A chip joining several options stays neutral, as no single
+ * colour stands for all of them.
  */
 function OptionsChip({field, value}: {field: PropertyField; value: PropertyValue<unknown>}) {
     const {formatList} = useIntl();
-    const labels = resolveFieldOptionChips(field, value.value).map((chip) => chip.label);
-    if (labels.length === 0) {
+    const chips = resolveFieldOptionChips(field, value.value);
+    if (chips.length === 0) {
         return null;
     }
 
+    const labels = chips.map((chip) => chip.label);
     const joined = formatList(labels, {type: 'unit'});
     const showCount = field.type === 'multiselect' && labels.length >= OPTIONS_COUNT_THRESHOLD;
+    const colors = getOptionsChipColors(chips);
 
     return (
         <Chip
             size='small'
-            className='PostAttributeChip PostAttributeChip--capped'
+            className={classNames('PostAttributeChip', 'PostAttributeChip--capped', {'PostAttributeChip--colored': colors})}
+            style={chipColorStyle(colors)}
             data-testid='select-property'
             title={joined}
         >
