@@ -112,3 +112,74 @@ func TestSubjectClone(t *testing.T) {
 	require.Equal(t, "security", orig.Attributes["department"])
 	require.Equal(t, true, orig.Session["mdm_enrolled"])
 }
+
+func TestAccessDecisionIsMember(t *testing.T) {
+	isMember, ok := (AccessDecision{Decision: true}).IsMember()
+	require.False(t, ok)
+	require.False(t, isMember)
+
+	isMember, ok = (AccessDecision{
+		Decision: false,
+		Context:  map[string]any{AccessDecisionContextKeyIsMember: true},
+	}).IsMember()
+	require.True(t, ok)
+	require.True(t, isMember)
+
+	isMember, ok = (AccessDecision{
+		Decision: true,
+		Context:  map[string]any{AccessDecisionContextKeyIsMember: "not-a-bool"},
+	}).IsMember()
+	require.False(t, ok)
+	require.False(t, isMember)
+}
+
+func TestAccessDecisionWithMembership(t *testing.T) {
+	t.Run("other without membership leaves decision unchanged", func(t *testing.T) {
+		origCtx := map[string]any{AccessDecisionContextKeyReason: string(AccessDecisionReasonNoPolicy)}
+		base := AccessDecision{Decision: true, Context: origCtx}
+
+		require.Equal(t, AccessDecision{Decision: false}, (AccessDecision{Decision: false}).WithMembership(AccessDecision{Decision: true}))
+		require.Equal(t, base, base.WithMembership(AccessDecision{Decision: true}))
+		require.Equal(t, base, base.WithMembership(AccessDecision{
+			Decision: true,
+			Context:  map[string]any{AccessDecisionContextKeyIsMember: "not-a-bool"},
+		}))
+	})
+
+	t.Run("nil context initializes context with membership", func(t *testing.T) {
+		got := (AccessDecision{Decision: false}).WithMembership(AccessDecision{
+			Decision: true,
+			Context:  map[string]any{AccessDecisionContextKeyIsMember: true},
+		})
+		require.Equal(t, AccessDecision{
+			Decision: false,
+			Context:  map[string]any{AccessDecisionContextKeyIsMember: true},
+		}, got)
+	})
+
+	t.Run("non-nil context clones map without mutating original", func(t *testing.T) {
+		origCtx := map[string]any{
+			AccessDecisionContextKeyReason:   string(AccessDecisionReasonError),
+			AccessDecisionContextKeyIsMember: true,
+		}
+		orig := AccessDecision{Decision: false, Context: origCtx}
+		other := AccessDecision{
+			Decision: false,
+			Context:  map[string]any{AccessDecisionContextKeyIsMember: false},
+		}
+
+		got := orig.WithMembership(other)
+		require.Equal(t, AccessDecision{
+			Decision: false,
+			Context: map[string]any{
+				AccessDecisionContextKeyReason:   string(AccessDecisionReasonError),
+				AccessDecisionContextKeyIsMember: false,
+			},
+		}, got)
+		require.Equal(t, true, origCtx[AccessDecisionContextKeyIsMember])
+
+		got.Context["extra"] = "mutated"
+		require.NotContains(t, orig.Context, "extra")
+		require.NotContains(t, other.Context, "extra")
+	})
+}
