@@ -2831,6 +2831,68 @@ const AdminDefinition: AdminDefinitionType = {
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                         },
                         {
+                            type: 'dropdown',
+                            key: 'ThemeSettings.DefaultLightTheme',
+                            label: defineMessage({id: 'admin.customization.defaultLightThemeTitle', defaultMessage: 'Default Light Theme:'}),
+                            help_text: defineMessage({id: 'admin.customization.defaultLightThemeDesc', defaultMessage: 'Set the light theme for users who sync their theme with their operating system and haven\'t chosen one. **Automatic** uses the Default Theme when it is light, and Denim otherwise.'}),
+                            help_text_markdown: true,
+                            options: [
+                                {
+                                    value: '',
+                                    display_name: defineMessage({id: 'admin.customization.defaultSchemeTheme.options.automatic', defaultMessage: 'Automatic'}),
+                                },
+                                {
+                                    value: 'denim',
+                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.denim', defaultMessage: 'Denim'}),
+                                },
+                                {
+                                    value: 'sapphire',
+                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.sapphire', defaultMessage: 'Sapphire'}),
+                                },
+                                {
+                                    value: 'quartz',
+                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.quartz', defaultMessage: 'Quartz'}),
+                                },
+                            ],
+                            isHidden: it.any(
+                                it.not(it.licensed),
+                                it.licensedForSku('starter'),
+                            ),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
+                            ),
+                        },
+                        {
+                            type: 'dropdown',
+                            key: 'ThemeSettings.DefaultDarkTheme',
+                            label: defineMessage({id: 'admin.customization.defaultDarkThemeTitle', defaultMessage: 'Default Dark Theme:'}),
+                            help_text: defineMessage({id: 'admin.customization.defaultDarkThemeDesc', defaultMessage: 'Set the dark theme for users who sync their theme with their operating system and haven\'t chosen one. **Automatic** uses the Default Theme when it is dark, and Onyx otherwise.'}),
+                            help_text_markdown: true,
+                            options: [
+                                {
+                                    value: '',
+                                    display_name: defineMessage({id: 'admin.customization.defaultSchemeTheme.options.automatic', defaultMessage: 'Automatic'}),
+                                },
+                                {
+                                    value: 'indigo',
+                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.indigo', defaultMessage: 'Indigo'}),
+                                },
+                                {
+                                    value: 'onyx',
+                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.onyx', defaultMessage: 'Onyx'}),
+                                },
+                            ],
+                            isHidden: it.any(
+                                it.not(it.licensed),
+                                it.licensedForSku('starter'),
+                            ),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
+                            ),
+                        },
+                        {
                             type: 'bool',
                             key: 'SupportSettings.EnableAskCommunityLink',
                             label: defineMessage({id: 'admin.support.enableAskCommunityTitle', defaultMessage: 'Enable Ask Community Link:'}),

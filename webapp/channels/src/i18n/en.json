@@ -3931,6 +3931,26 @@
     "defaultMessage": "E.g.: \"git,smtp\"",
     "description": "Placeholder example for the Custom URL Schemes input, showing the comma-separated format."
   },
+  "admin.customization.defaultDarkThemeDesc": {
+    "defaultMessage": "Set the dark theme for users who sync their theme with their operating system and haven't chosen one. **Automatic** uses the Default Theme when it is dark, and Onyx otherwise.",
+    "description": "Help text for the 'Default Dark Theme' dropdown in System Console > Site Configuration > Customization. **Automatic** refers to the dropdown option of that name; Default Theme refers to the setting above; Onyx is a theme brand name — keep it in English."
+  },
+  "admin.customization.defaultDarkThemeTitle": {
+    "defaultMessage": "Default Dark Theme:",
+    "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the dark theme used by default for users who sync their theme with their operating system's appearance."
+  },
+  "admin.customization.defaultLightThemeDesc": {
+    "defaultMessage": "Set the light theme for users who sync their theme with their operating system and haven't chosen one. **Automatic** uses the Default Theme when it is light, and Denim otherwise.",
+    "description": "Help text for the 'Default Light Theme' dropdown in System Console > Site Configuration > Customization. **Automatic** refers to the dropdown option of that name; Default Theme refers to the setting above; Denim is a theme brand name — keep it in English."
+  },
+  "admin.customization.defaultLightThemeTitle": {
+    "defaultMessage": "Default Light Theme:",
+    "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the light theme used by default for users who sync their theme with their operating system's appearance."
+  },
+  "admin.customization.defaultSchemeTheme.options.automatic": {
+    "defaultMessage": "Automatic",
+    "description": "Option in the 'Default Light Theme' and 'Default Dark Theme' dropdowns in System Console > Site Configuration > Customization that derives the theme from the Default Theme setting instead of a fixed theme."
+  },
   "admin.customization.defaultTheme.options.denim": {
     "defaultMessage": "Denim",
     "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."

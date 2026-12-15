@@ -5,7 +5,7 @@ import type {AdminConfig} from '@mattermost/types/config';
 
 import AdminDefinition from './admin_definition';
 import SchemaAdminSettings, {getConfigFromState} from './schema_admin_settings';
-import type {AdminDefinitionSetting, AdminDefinitionSettingInput, AdminDefinitionSubSectionSchema} from './types';
+import type {AdminDefinitionSetting, AdminDefinitionSettingInput, AdminDefinitionSubSectionSchema, Check, ConsoleAccess} from './types';
 
 const customizationSchema = AdminDefinition.site.subsections.customization.schema as AdminDefinitionSubSectionSchema;
 
@@ -97,5 +97,33 @@ describe('AdminDefinition - graduated theme and onboarding settings', () => {
             () => false,
         );
         expect(config.ThemeSettings?.AllowedThemes).toEqual(['denim', 'onyx']);
+    });
+});
+
+describe('AdminDefinition - default light and dark themes', () => {
+    test.each([
+        ['ThemeSettings.DefaultLightTheme', ['', 'denim', 'sapphire', 'quartz']],
+        ['ThemeSettings.DefaultDarkTheme', ['', 'indigo', 'onyx']],
+    ])('%s offers Automatic and only presets of its scheme, and round-trips the choice', (key, values) => {
+        const setting = findSetting(customizationSettings, key) as Extract<AdminDefinitionSetting, {type: 'dropdown'}>;
+
+        expect(setting.type).toBe('dropdown');
+        expect(setting.options.map((option) => option.value)).toEqual(values);
+
+        const schema = {...customizationSchema, settings: [setting]} as AdminDefinitionSubSectionSchema;
+        const field = key.split('.')[1];
+        const state = getStateFromConfig({ThemeSettings: {[field]: values[1]}} as unknown as Partial<AdminConfig>, schema);
+        expect(state[key]).toBe(values[1]);
+
+        const config = getConfigFromState({ThemeSettings: {[field]: values[1]}} as unknown as Partial<AdminConfig>, {[key]: ''}, schema, () => false);
+        expect((config.ThemeSettings as unknown as Record<string, unknown>)[field]).toBe('');
+    });
+
+    test.each(['ThemeSettings.DefaultLightTheme', 'ThemeSettings.DefaultDarkTheme'])('%s is disabled while theme selection is off', (key) => {
+        const isDisabled = findSetting(customizationSettings, key)?.isDisabled as Exclude<Check, boolean>;
+        const consoleAccess: ConsoleAccess = {read: {}, write: {'site.customization': true}};
+
+        expect(isDisabled({}, {'ThemeSettings.EnableThemeSelection': false}, undefined, true, consoleAccess)).toBe(true);
+        expect(isDisabled({}, {'ThemeSettings.EnableThemeSelection': true}, undefined, true, consoleAccess)).toBe(false);
     });
 });

@@ -169,6 +169,33 @@ function getDefaultThemeKey(state: GlobalState): ThemeKey {
 
 const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDefaultThemeKey(state)];
 
+// getSchemeDefaultTheme returns the configured default for the scheme, or else the default theme if it has
+// that scheme, or else the given preset.
+function getSchemeDefaultTheme(configured: string | undefined, defaultTheme: Theme, scheme: ThemeScheme, preset: Theme): Theme {
+    const key = configured?.trim().toLowerCase();
+    if (key && Object.hasOwn(Preferences.THEMES, key)) {
+        const theme = Preferences.THEMES[key as ThemeKey];
+        if (getThemeScheme(theme) === scheme) {
+            return theme;
+        }
+    }
+    return getThemeScheme(defaultTheme) === scheme ? defaultTheme : preset;
+}
+
+const getDefaultLightTheme: (state: GlobalState) => Theme = createSelector(
+    'getDefaultLightTheme',
+    (state: GlobalState) => getConfig(state).DefaultLightTheme,
+    getDefaultTheme,
+    (configured, defaultTheme) => getSchemeDefaultTheme(configured, defaultTheme, 'light', Preferences.THEMES.denim),
+);
+
+const getDefaultDarkTheme: (state: GlobalState) => Theme = createSelector(
+    'getDefaultDarkTheme',
+    (state: GlobalState) => getConfig(state).DefaultDarkTheme,
+    getDefaultTheme,
+    (configured, defaultTheme) => getSchemeDefaultTheme(configured, defaultTheme, 'dark', Preferences.THEMES.onyx),
+);
+
 function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
     if (!preference?.value) {
         return defaultTheme;
@@ -216,26 +243,30 @@ export const getManualTheme: (state: GlobalState) => Theme = createShallowSelect
     resolveTheme,
 );
 
-// Until a light theme is saved, it is the global manual theme if that is light, or else the default light theme.
+const getGlobalThemePreference = (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, '');
+
+// Until a light theme is saved, it is the saved global manual theme if that is light, or else the default light theme.
 export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getLightTheme',
     (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_LIGHT_THEME, ''),
-    getGlobalTheme,
-    getDefaultTheme,
-    (preference, globalTheme, defaultTheme) => {
-        if (!isDarkTheme(globalTheme)) {
-            return resolveTheme(preference, globalTheme);
-        }
-        return resolveTheme(preference, isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme);
+    getGlobalThemePreference,
+    getDefaultLightTheme,
+    (preference, globalPreference, defaultTheme) => {
+        const manualTheme = resolveTheme(globalPreference, defaultTheme);
+        return resolveTheme(preference, isDarkTheme(manualTheme) ? defaultTheme : manualTheme);
     },
 );
 
-// Until a dark theme is saved, it is the global manual theme if that is dark, or else Onyx.
+// Until a dark theme is saved, it is the saved global manual theme if that is dark, or else the default dark theme.
 export const getDarkTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getDarkTheme',
     (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_DARK_THEME, ''),
-    getGlobalTheme,
-    (preference, globalTheme) => resolveTheme(preference, isDarkTheme(globalTheme) ? globalTheme : Preferences.THEMES.onyx),
+    getGlobalThemePreference,
+    getDefaultDarkTheme,
+    (preference, globalPreference, defaultTheme) => {
+        const manualTheme = resolveTheme(globalPreference, defaultTheme);
+        return resolveTheme(preference, isDarkTheme(manualTheme) ? manualTheme : defaultTheme);
+    },
 );
 
 export function getIsSystemThemeEnabled(state: GlobalState): boolean {
@@ -287,21 +318,19 @@ export const getAllowCustomThemes = (state: GlobalState) => getConfig(state).All
 export const getSyncedLightTheme = createSelector(
     'getSyncedLightTheme',
     getLightTheme,
-    getDefaultTheme,
+    getDefaultLightTheme,
     getAllowedThemeKeys,
     getAllowCustomThemes,
-    (theme, defaultTheme, allowedKeys, allowCustom) => {
-        const fallback = isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme;
-        return getAllowedTheme(theme, fallback, 'light', allowedKeys, allowCustom);
-    },
+    (theme, defaultTheme, allowedKeys, allowCustom) => getAllowedTheme(theme, defaultTheme, 'light', allowedKeys, allowCustom),
 );
 
 export const getSyncedDarkTheme = createSelector(
     'getSyncedDarkTheme',
     getDarkTheme,
+    getDefaultDarkTheme,
     getAllowedThemeKeys,
     getAllowCustomThemes,
-    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, 'dark', allowedKeys, allowCustom),
+    (theme, defaultTheme, allowedKeys, allowCustom) => getAllowedTheme(theme, defaultTheme, 'dark', allowedKeys, allowCustom),
 );
 
 export function getTheme(state: GlobalState): Theme {
