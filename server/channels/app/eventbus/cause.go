@@ -47,6 +47,8 @@ type causeClaims struct {
 
 // causeCodec mints and verifies cause tokens.
 type causeCodec interface {
+	// ready reports ErrEventCauseKeyUnavailable until tokens can be minted and parsed.
+	ready() error
 	mint(claims causeClaims) (model.EventCause, error)
 	parse(cause model.EventCause) (causeClaims, error)
 }
@@ -69,6 +71,13 @@ func newHMACCauseCodec(key func() []byte, now func() time.Time) (*hmacCauseCodec
 		key = func() []byte { return random }
 	}
 	return &hmacCauseCodec{key: key, now: now}, nil
+}
+
+func (c *hmacCauseCodec) ready() error {
+	if len(c.key()) == 0 {
+		return model.ErrEventCauseKeyUnavailable
+	}
+	return nil
 }
 
 func (c *hmacCauseCodec) sign(key []byte, payload string) string {
@@ -187,7 +196,13 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 		if err := b.admitRoot(pluginID); err != nil {
 			return causeClaims{}, err
 		}
-		next := causeClaims{TraceID: model.NewId(), PluginID: pluginID, OriginUserID: originUserID, Path: []string{link}}
+		next := causeClaims{
+			TraceID:      model.NewId(),
+			PluginID:     pluginID,
+			OriginUserID: originUserID,
+			ExpiresAt:    b.now().Add(b.limits.TokenTTL).UnixMilli(),
+			Path:         []string{link},
+		}
 		b.traces.charge(next.TraceID, b.limits.TraceEmitBudget, b.limits.TokenTTL)
 		if originUserID != "" {
 			next.OriginBy = pluginID
@@ -204,7 +219,7 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 	if prev.Hop+1 >= b.limits.MaxDepth {
 		return causeClaims{}, b.refuse("depth", model.ErrEventDepthExceeded.Wrapf("max depth %d reached: %s", b.limits.MaxDepth, pathString(path)))
 	}
-	if !b.traces.charge(prev.TraceID, b.limits.TraceEmitBudget, b.limits.TokenTTL) {
+	if !b.traces.charge(prev.TraceID, b.limits.TraceEmitBudget, b.untilExpiry(prev.ExpiresAt)) {
 		return causeClaims{}, b.refuse("emit_budget", model.ErrEventBudgetExhausted.Wrapf("trace budget of %d emits spent: %s", b.limits.TraceEmitBudget, pathString(path)))
 	}
 	return causeClaims{
@@ -213,8 +228,15 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 		PluginID:     pluginID,
 		OriginUserID: prev.OriginUserID,
 		OriginBy:     prev.OriginBy,
+		ExpiresAt:    prev.ExpiresAt,
 		Path:         path,
 	}, nil
+}
+
+// untilExpiry is how long a trace expiring at expiresAt has left, at least a second so that a
+// counter for it is never created already expired.
+func (b *Bus) untilExpiry(expiresAt int64) time.Duration {
+	return max(time.UnixMilli(expiresAt).Sub(b.now()), time.Second)
 }
 
 // admitCall decides whether callerID may call target's action with cause, and returns the claims
@@ -244,8 +266,7 @@ func (b *Bus) admitCall(callerID, targetID, action string, cause model.EventCaus
 	if prev.Kind != causeKindDelivery {
 		return causeClaims{}, b.refuse("call_token", model.ErrActionCallTokenNotAllowed.Wrapf("%s", pathString(path)))
 	}
-	ttl := time.UnixMilli(prev.ExpiresAt).Sub(b.now())
-	if !b.calls.charge(prev.ID, b.limits.TokenCallLimit, max(ttl, time.Second)) {
+	if !b.calls.charge(prev.ID, b.limits.TokenCallLimit, b.untilExpiry(prev.ExpiresAt)) {
 		return causeClaims{}, b.refuse("call_limit", model.ErrActionCallLimitExceeded.Wrapf("delivery token allows %d action calls: %s", b.limits.TokenCallLimit, pathString(path)))
 	}
 	prev.Path = path

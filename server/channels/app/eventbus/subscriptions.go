@@ -340,7 +340,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			PluginID:     m.pluginID,
 			OriginUserID: env.OriginUserID,
 			OriginBy:     env.OriginUserSetBy,
-			ExpiresAt:    b.now().Add(b.limits.TokenTTL).UnixMilli(),
+			ExpiresAt:    env.ExpiresAt,
 			Path:         env.Path,
 		})
 		if err != nil {
@@ -371,7 +371,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			if m.queue.isStuck() {
 				reason = dropStuck
 			}
-			b.metrics.IncrementPluginEventDrop(d.Event, reason)
+			b.metrics.IncrementPluginEventDrop(m.pluginID, d.Event, reason)
 			b.logger.Warn("Dropped event delivery because the subscriber queue is full",
 				mlog.String("reason", reason),
 				mlog.String("subscriber", m.pluginID),

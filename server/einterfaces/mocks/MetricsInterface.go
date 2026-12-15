@@ -223,9 +223,9 @@ func (_m *MetricsInterface) IncrementPluginEventDelivery(subscriber string) {
 	_m.Called(subscriber)
 }
 
-// IncrementPluginEventDrop provides a mock function with given fields: event, reason
-func (_m *MetricsInterface) IncrementPluginEventDrop(event string, reason string) {
-	_m.Called(event, reason)
+// IncrementPluginEventDrop provides a mock function with given fields: subscriber, event, reason
+func (_m *MetricsInterface) IncrementPluginEventDrop(subscriber string, event string, reason string) {
+	_m.Called(subscriber, event, reason)
 }
 
 // IncrementPluginEventEmit provides a mock function with given fields: publisher

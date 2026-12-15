@@ -25,6 +25,9 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 	if req == nil || req.PluginID == "" || req.Action == "" {
 		return nil, model.ErrActionNotFound.Wrapf("a plugin ID and an action are required")
 	}
+	if err := b.causes.ready(); err != nil {
+		return nil, err
+	}
 
 	// The call is admitted and charged first, so an unauthorized or untracked call never reaches
 	// the registry or the target.
@@ -68,7 +71,9 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		ExpiresAt:    inherited.ExpiresAt,
 		Path:         inherited.Path,
 	})
-	if err != nil {
+	if errors.Is(err, model.ErrEventCauseKeyUnavailable) {
+		return nil, err
+	} else if err != nil {
 		return nil, model.ErrActionCallFailed.Wrapf("%v", err)
 	}
 
@@ -97,7 +102,7 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		b.hooks.AuditActOnBehalf(callerID, req.PluginID+"/"+req.Action, inherited.OriginUserID, inherited.TraceID)
 	}
 
-	result, err := b.callOnActionCall(req.PluginID, call, b.actionTimeout(action))
+	result, err := b.callOnActionCall(req.PluginID, call, b.actionTimeout(action, inherited.Kind))
 	if err != nil {
 		return nil, err
 	}
@@ -172,11 +177,17 @@ func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claim
 	return actingUserID, actingAs, nil
 }
 
-func (b *Bus) actionTimeout(action model.ActionDescriptor) time.Duration {
-	if action.TimeoutSeconds > 0 {
-		return time.Duration(action.TimeoutSeconds) * time.Second
+// actionTimeout is the action's declared timeout, or the default. A call made from a delivery is
+// capped at the default, so its caller's OnEvent can return before the delivery times out.
+func (b *Bus) actionTimeout(action model.ActionDescriptor, kind causeKind) time.Duration {
+	if action.TimeoutSeconds <= 0 {
+		return b.limits.ActionTimeout
 	}
-	return b.limits.ActionTimeout
+	declared := time.Duration(action.TimeoutSeconds) * time.Second
+	if kind == causeKindDelivery {
+		return min(declared, b.limits.ActionTimeout)
+	}
+	return declared
 }
 
 // callOnActionCall calls the target and waits up to timeout. Plugin RPC calls can't be cancelled,

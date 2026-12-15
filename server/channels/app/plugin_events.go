@@ -169,9 +169,9 @@ func (m *eventBusMetrics) IncrementPluginEventDelivery(subscriber string) {
 	}
 }
 
-func (m *eventBusMetrics) IncrementPluginEventDrop(event, reason string) {
+func (m *eventBusMetrics) IncrementPluginEventDrop(subscriber, event, reason string) {
 	if mi := m.metrics(); mi != nil {
-		mi.IncrementPluginEventDrop(event, reason)
+		mi.IncrementPluginEventDrop(subscriber, event, reason)
 	}
 }
 

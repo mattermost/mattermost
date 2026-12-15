@@ -47,18 +47,18 @@ type HookInvoker interface {
 type Metrics interface {
 	IncrementPluginEventEmit(publisher string)
 	IncrementPluginEventDelivery(subscriber string)
-	IncrementPluginEventDrop(event, reason string)
+	IncrementPluginEventDrop(subscriber, event, reason string)
 	IncrementPluginEventTimeout(subscriber string)
 	IncrementPluginEventRefusal(limit string)
 }
 
 type noopMetrics struct{}
 
-func (noopMetrics) IncrementPluginEventEmit(string)         {}
-func (noopMetrics) IncrementPluginEventDelivery(string)     {}
-func (noopMetrics) IncrementPluginEventDrop(string, string) {}
-func (noopMetrics) IncrementPluginEventTimeout(string)      {}
-func (noopMetrics) IncrementPluginEventRefusal(string)      {}
+func (noopMetrics) IncrementPluginEventEmit(string)                 {}
+func (noopMetrics) IncrementPluginEventDelivery(string)             {}
+func (noopMetrics) IncrementPluginEventDrop(string, string, string) {}
+func (noopMetrics) IncrementPluginEventTimeout(string)              {}
+func (noopMetrics) IncrementPluginEventRefusal(string)              {}
 
 type Options struct {
 	Hooks  HookInvoker
@@ -252,6 +252,11 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		return model.ErrEventPayloadInvalid.Wrapf("%s: %v", event.FullName(), err)
 	}
 
+	// Without the key the deliveries couldn't carry a cause, so the emit fails instead of every
+	// delivery being dropped.
+	if err = b.causes.ready(); err != nil {
+		return err
+	}
 	claims, err := b.admitEmit(pluginID, event.Name, cause, opts)
 	if err != nil {
 		return err
@@ -273,6 +278,7 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		OriginUserSetBy:    claims.OriginBy,
 		Path:               claims.Path,
 		EmittedAt:          model.GetMillis(),
+		ExpiresAt:          claims.ExpiresAt,
 	}
 
 	if err := b.transport.Publish(env); err != nil {

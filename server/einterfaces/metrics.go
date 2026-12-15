@@ -72,7 +72,7 @@ type MetricsInterface interface {
 
 	IncrementPluginEventEmit(publisher string)
 	IncrementPluginEventDelivery(subscriber string)
-	IncrementPluginEventDrop(event, reason string)
+	IncrementPluginEventDrop(subscriber, event, reason string)
 	IncrementPluginEventTimeout(subscriber string)
 	IncrementPluginEventRefusal(limit string)
 

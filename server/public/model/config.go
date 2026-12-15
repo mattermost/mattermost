@@ -276,8 +276,10 @@ const (
 	PluginSettingsOldMarketplaceURL         = "https://marketplace.integrations.mattermost.com"
 	PluginSettingsDefaultHookTimeoutSeconds = 30
 
-	PluginSettingsDefaultEventBusRootRate  = 10
-	PluginSettingsDefaultEventBusRootBurst = 50
+	PluginSettingsDefaultEventBusMaxQueueSize = 1000
+	PluginSettingsDefaultEventBusMaxWorkers   = 8
+	PluginSettingsDefaultEventBusRootRate     = 10
+	PluginSettingsDefaultEventBusRootBurst    = 50
 
 	ComplianceExportDirectoryFormat                = "compliance-export-2006-01-02-15h04m"
 	ComplianceExportPath                           = "export"
@@ -3867,11 +3869,11 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	}
 
 	if s.EventBusMaxQueueSize == nil {
-		s.EventBusMaxQueueSize = new(SubscriptionQueueSizeMax)
+		s.EventBusMaxQueueSize = new(PluginSettingsDefaultEventBusMaxQueueSize)
 	}
 
 	if s.EventBusMaxWorkers == nil {
-		s.EventBusMaxWorkers = new(SubscriptionWorkersMax)
+		s.EventBusMaxWorkers = new(PluginSettingsDefaultEventBusMaxWorkers)
 	}
 
 	if s.EventBusRootRate == nil {

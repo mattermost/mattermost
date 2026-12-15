@@ -967,7 +967,7 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 			Help:        "The total number of plugin event deliveries dropped.",
 			ConstLabels: additionalLabels,
 		},
-		[]string{"event", "reason"},
+		[]string{"plugin_id", "event", "reason"},
 	)
 	m.Registry.MustRegister(m.PluginEventDropCounter)
 
@@ -2165,8 +2165,8 @@ func (mi *MetricsInterfaceImpl) IncrementPluginEventDelivery(subscriber string) 
 	mi.PluginEventDeliveryCounter.With(prometheus.Labels{"plugin_id": subscriber}).Inc()
 }
 
-func (mi *MetricsInterfaceImpl) IncrementPluginEventDrop(event, reason string) {
-	mi.PluginEventDropCounter.With(prometheus.Labels{"event": event, "reason": reason}).Inc()
+func (mi *MetricsInterfaceImpl) IncrementPluginEventDrop(subscriber, event, reason string) {
+	mi.PluginEventDropCounter.With(prometheus.Labels{"plugin_id": subscriber, "event": event, "reason": reason}).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementPluginEventTimeout(subscriber string) {

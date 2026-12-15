@@ -126,6 +126,31 @@ func TestWideFanOutExhaustsTheTraceBudgetBeforeDepth(t *testing.T) {
 	require.NoError(t, err, "a new trace has its own budget")
 }
 
+func TestTraceExpiresWithItsRoot(t *testing.T) {
+	tb := newTestBus(t, 0)
+	tb.registerItemEvents(t)
+	require.NoError(t, tb.RegisterEvent(subscriberID, itemEvent("reply", "")))
+	require.NoError(t, tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "s", Event: publisherID + "/item_created"}}, model.SubscriptionOptions{}))
+	require.NoError(t, tb.SetSubscriptions(otherID, []model.EventSubscription{{ID: "s", Event: subscriberID + "/reply"}}, model.SubscriptionOptions{}))
+
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("root"), "", nil))
+	root := waitForDeliveries(t, tb.hooks, subscriberID, 1)[0]
+
+	tb.clock.advance(DefaultTokenTTL / 2)
+	require.NoError(t, tb.Emit(subscriberID, "reply", itemPayload("r"), root.Cause, nil))
+	hop := waitForDeliveries(t, tb.hooks, otherID, 1)[0]
+
+	rootClaims, err := tb.causes.parse(root.Cause)
+	require.NoError(t, err)
+	hopClaims, err := tb.causes.parse(hop.Cause)
+	require.NoError(t, err)
+	assert.Equal(t, rootClaims.ExpiresAt, hopClaims.ExpiresAt, "a later hop keeps the root's expiry")
+
+	tb.clock.advance(DefaultTokenTTL / 2)
+	_, err = tb.causes.parse(hop.Cause)
+	require.ErrorIs(t, err, model.ErrEventCauseExpired)
+}
+
 func TestActionCallLimitPerDeliveryToken(t *testing.T) {
 	tb := newActionBus(t)
 	first := tb.deliveryCause(t, subscriberID, 0, "")
@@ -520,6 +545,7 @@ func TestQueueDropsAreCounted(t *testing.T) {
 			require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload(fmt.Sprint(i)), "", nil))
 		}
 		assert.Equal(t, 4, tb.metrics.count("drop:queue_full"))
+		assert.Equal(t, 4, tb.metrics.count("drop:"+subscriberID+":queue_full"), "drops name the subscriber")
 	})
 
 	t.Run("by bytes", func(t *testing.T) {
@@ -581,6 +607,23 @@ func TestSubscriberWorkers(t *testing.T) {
 		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 2}))
 		assert.NotSame(t, first, tb.subs.subscribers[subscriberID].queue, "new options replace the queue")
 		assert.Equal(t, queueOptions{size: 50, workers: 2}, tb.subs.subscribers[subscriberID].opts)
+	})
+
+	t.Run("more workers than the default need the admin to raise the maximum", func(t *testing.T) {
+		maxWorkers := 0
+		tb := newTestBusWith(t, func(o *Options) {
+			o.Settings = func() Settings { return Settings{MaxWorkers: maxWorkers} }
+		})
+		tb.registerItemEvents(t)
+		subs := []model.EventSubscription{{ID: "s", Event: "*"}}
+		opts := model.SubscriptionOptions{Workers: model.SubscriptionWorkersMax}
+
+		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, opts))
+		assert.Equal(t, DefaultMaxWorkers, tb.subs.subscribers[subscriberID].opts.workers)
+
+		maxWorkers = model.SubscriptionWorkersMax
+		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, opts))
+		assert.Equal(t, model.SubscriptionWorkersMax, tb.subs.subscribers[subscriberID].opts.workers)
 	})
 }
 

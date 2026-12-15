@@ -5,6 +5,7 @@ package pluginapi
 
 import (
 	"sync"
+	"sync/atomic"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -16,19 +17,28 @@ import (
 var ErrEventBusUnsupported = events.ErrUnsupported
 
 // eventBusSupport detects a server without the event bus API. Such a server answers the new RPC
-// methods with zero values, so registrations would silently look successful.
+// methods with zero values, so registrations would silently look successful. A failed RPC call
+// answers the same way, so only proof of support is remembered and anything else is asked again.
 type eventBusSupport struct {
-	once sync.Once
-	err  error
+	supported atomic.Bool
 }
 
+// check probes the server, for methods whose answer can't show whether the server has the API.
 func (s *eventBusSupport) check(api plugin.API) error {
-	s.once.Do(func() {
-		if catalog, err := api.ListEventContributions(nil); err == nil && catalog == nil {
-			s.err = ErrEventBusUnsupported
-		}
-	})
-	return s.err
+	if s.supported.Load() {
+		return nil
+	}
+	catalog, err := api.ListEventContributions(nil)
+	return s.answered(catalog != nil || err != nil)
+}
+
+// answered records whether a call got a real answer, which only a server with the API gives.
+func (s *eventBusSupport) answered(ok bool) error {
+	if !ok {
+		return ErrEventBusUnsupported
+	}
+	s.supported.Store(true)
+	return nil
 }
 
 // EventHandler handles a delivery received through OnEvent. A returned error is reported as a
@@ -81,10 +91,11 @@ func (e *EventService) SetSubscriptions(subs []model.EventSubscription, opts mod
 //
 // Minimum server version: 12.3
 func (e *EventService) Catalog() (*model.EventCatalog, error) {
-	if err := e.support.check(e.api); err != nil {
-		return nil, err
+	catalog, err := e.api.ListEventContributions(nil)
+	if supportErr := e.support.answered(catalog != nil || err != nil); supportErr != nil {
+		return nil, supportErr
 	}
-	return e.api.ListEventContributions(nil)
+	return catalog, err
 }
 
 // EmitRoot emits an event that starts a new chain. Use it only for events that originate
@@ -96,10 +107,11 @@ func (e *EventService) Catalog() (*model.EventCatalog, error) {
 //
 // Minimum server version: 12.3
 func (e *EventService) EmitRoot(name string, payload events.Fields, opts *model.EmitOptions) (*model.EmitResult, error) {
-	if err := e.support.check(e.api); err != nil {
-		return nil, err
+	result, err := e.api.EmitEvent(name, payload, "", opts)
+	if supportErr := e.support.answered(result != nil || err != nil); supportErr != nil {
+		return nil, supportErr
 	}
-	return e.api.EmitEvent(name, payload, "", opts)
+	return result, err
 }
 
 // Handle sets the handler ServeEvent calls, replacing any previous one.

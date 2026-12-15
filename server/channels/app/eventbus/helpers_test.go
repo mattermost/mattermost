@@ -207,7 +207,10 @@ func (m *fakeMetrics) IncrementPluginEventEmit(publisher string) { m.inc("emit:"
 func (m *fakeMetrics) IncrementPluginEventDelivery(subscriber string) {
 	m.inc("delivery:" + subscriber)
 }
-func (m *fakeMetrics) IncrementPluginEventDrop(event, reason string) { m.inc("drop:" + reason) }
+func (m *fakeMetrics) IncrementPluginEventDrop(subscriber, event, reason string) {
+	m.inc("drop:" + reason)
+	m.inc("drop:" + subscriber + ":" + reason)
+}
 func (m *fakeMetrics) IncrementPluginEventTimeout(subscriber string) { m.inc("timeout:" + subscriber) }
 func (m *fakeMetrics) IncrementPluginEventRefusal(limit string)      { m.inc("refusal:" + limit) }
 

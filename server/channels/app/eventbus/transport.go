@@ -30,6 +30,8 @@ type eventEnvelope struct {
 	OriginUserID    string
 	OriginUserSetBy string
 	EmittedAt       int64
+	// ExpiresAt is when the trace's tokens expire, in Unix milliseconds, set when the trace starts.
+	ExpiresAt int64
 }
 
 func (e *eventEnvelope) fullName() string {
