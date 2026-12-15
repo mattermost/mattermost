@@ -131,6 +131,14 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 	uploadStopsByChannel := make(map[string][]*FileUploadStopExport)
 	deletedFilesByChannel := make(map[string][]PostExport)
 
+	// An edit that removes a post's last attachment empties its FileIds, but the pre-edit copy still lists them.
+	postsWithFilesBeforeEdit := make(map[string]bool)
+	for _, post := range p.Posts {
+		if isEditedOriginalMsg(post) && len(post.PostFileIds) > 0 {
+			postsWithFilesBeforeEdit[*post.PostOriginalId] = true
+		}
+	}
+
 	processPostAttachments := func(post *model.MessageExport, postExport PostExport, originalPostThatWillBeDeletedLater bool) error {
 		// originalPostThatWillBeDeletedLater means we are recording this message's original file starts and stops,
 		// before it was deleted (we'll record that next call to this function)
@@ -140,7 +148,7 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 
 		channelId := *post.ChannelId
 		uploadedFiles, startUploads, stopUploads, deleteFileMessages, err :=
-			postToAttachmentsEntries(post, p.Db, originalPostThatWillBeDeletedLater)
+			postToAttachmentsEntries(post, p.Db, originalPostThatWillBeDeletedLater, postsWithFilesBeforeEdit[*post.PostId])
 		if err != nil {
 			return err
 		}
@@ -257,7 +265,7 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 //
 //		startUploads, stopUploads, and deleteFileMessages (for ActianceExport).
 //	 If onlyDeleted = true, only export the deleted entry (if it exists).
-func postToAttachmentsEntries(post *model.MessageExport, db MessageExportStore, ignoreDeleted bool) (
+func postToAttachmentsEntries(post *model.MessageExport, db MessageExportStore, ignoreDeleted bool, hadFilesBeforeEdit bool) (
 	uploadedFiles []*model.FileInfo, startUploads []*FileUploadStartExport, stopUploads []*FileUploadStopExport, deleteFileMessages []PostExport, err error) {
 	// if the post included any files, we need to add special elements to the export.
 	//
@@ -270,7 +278,7 @@ func postToAttachmentsEntries(post *model.MessageExport, db MessageExportStore, 
 	//      b) the deleted file attachment
 	//     These have to be added the start/stop and deletedFileMessages
 
-	if len(post.PostFileIds) == 0 {
+	if len(post.PostFileIds) == 0 && !hadFilesBeforeEdit {
 		return
 	}
 
