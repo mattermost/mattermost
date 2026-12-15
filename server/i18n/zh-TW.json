@@ -6746,10 +6746,6 @@
     "translation": "在您離開時，{{.SenderName}} 在 {{.ChannelName}} 頻道提及您。"
   },
   {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "具有 {{.NumMessages}} 則訊息的討論串已移動至私人/群組訊息\n"
-  },
-  {
     "id": "app.session.get_lru_sessions.app_error",
     "translation": "無法取得最不常使用的工作階段。"
   },
@@ -7554,10 +7550,6 @@
     "translation": "剖析載荷時發生錯誤。"
   },
   {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "您沒有移動此討論串的權限。"
-  },
-  {
     "id": "api.command_remote.confirm_invitation.error",
     "translation": "無法確認邀請：{{.Error}}"
   },
@@ -7894,14 +7886,6 @@
     "translation": "取得團隊時發生錯誤。"
   },
   {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "訊息已移動至私人/群組訊息\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "無法移除討論串"
-  },
-  {
     "id": "app.post_persistent_notification.delete_by_team.app_error",
     "translation": "無法依團隊刪除持續性通知。"
   },
@@ -8100,10 +8084,6 @@
   {
     "id": "model.config.is_valid.message_export.global_relay.customer_type_custom.app_error",
     "translation": "若 GlobalRelaySettings.CustomerType 為「CUSTOM」，則必須設定 GlobalRelaySettings.CustomSMTPServerName 及 GlobalRelaySettings.CustomSMTPPort。"
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "移動討論串設定的域名無效"
   },
   {
     "id": "model.config.is_valid.outgoing_integrations_request_timeout.app_error",
@@ -8414,10 +8394,6 @@
     "translation": "在您離開時，{{.SenderName}} 回覆了您在 {{.ChannelName}} 中追蹤的討論串。"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "已停用移動討論串"
-  },
-  {
     "id": "api.templates.invite_body_footer.learn_more",
     "translation": "了解更多"
   },
@@ -8646,18 +8622,6 @@
     "translation": "封送處理訊息錯誤。"
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "此討論串係從其他頻道移動過來"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "具有 {{.NumMessages}} 則訊息的討論串已移動：{{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "訊息已移動：{{.Link}}\n"
-  },
-  {
     "id": "api.channel.update_channel_member_roles.guest.app_error",
     "translation": "頻道成員變更無效：訪客無法成為團隊成員或管理者，請先將其升級為使用者。"
   },
@@ -8815,7 +8779,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "上傳的擴充程式大小超出限制。這個限制可於「系統主控台 > 儲存空間 > 檔案大小限制」中變更"
+    "translation": "上傳的擴充程式過大。擴充程式上傳上限為 1 GB；若「最大檔案大小」設定得更高，則以該設定為上限。"
   },
   {
     "id": "app.import.import_direct_channel.no_members.error",
@@ -9075,7 +9039,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
-    "translation": "檔案 ID 找不到或者無效。"
+    "translation": "缺少檔案 ID 或檔案 ID 無效。"
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
@@ -13158,10 +13122,6 @@
     "translation": "AppsEnabled 功能旗標已不再支援，必須停用。"
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "MoveThreadsEnabled 功能旗標已不再支援，必須停用。"
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "啟用魔法連結驗證時，無法對訪客帳號強制執行多重要素驗證。"
   },
@@ -13855,11 +13815,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSO 使用者匯入資料缺少必要欄位（使用者名稱或電子郵件）。"
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "此伺服器未設定 {{.Service}} 驗證提供者：{{.Detail}}"
+    "translation": "SSO 使用者匯入資料缺少必要欄位（username、email、auth_service 或 auth_data）。"
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13940,18 +13896,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "此屬性的選項超過 {{.Max}} 個，因此未載入其選項清單，也無法取代。請改為個別編輯其選項。"
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "此屬性只能調降，不能調升。"
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "此屬性設定後即無法變更。"
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "此屬性只能調升，不能調降。"
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14746,10 +14690,6 @@
     "translation": "此欄位是其遮罩範本的持有值來源，因此其值寫入層級不能為「{{.ValueWrite}}」。否則被範本篩選的人可以編輯自己的持有值，擴大自己可檢視的範圍。"
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "尚不支援「僅於建立時設定」的可變性。"
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "從 OpenID Connect 同步的屬性不能同時從 AD/LDAP 或 SAML 同步。"
   },
@@ -14791,7 +14731,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "此值只能在建立物件時設定。"
+    "translation": "{{.FieldName}} 只能在建立訊息時設定。"
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15163,7 +15103,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "若觀察到應用程式端的要求排隊，請依監控到的需求提高 `SqlSettings.MaxOpenConns`（以 100/50 的預設值為基準）。實際的資料庫連線上限為 `MaxOpenConns` x 節點數 x 資料來源數，因此在提高前，請確認資料庫的 `max_connections` 足以涵蓋此總數。"
+    "translation": "若觀察到應用程式端的要求排隊，請依監控到的需求提高 `SqlSettings.MaxOpenConns`（以 100/50 的預設值為基準）。實際的資料庫連線上限為 `MaxOpenConns` × 節點數 × 資料來源數，因此在提高前，請確認資料庫的 `max_connections` 足以涵蓋此總數。"
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16027,7 +15967,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "建議使用永遠不會重新指派的識別碼，例如 `objectGUID`（AD）或不可變的 ID（Microsoft Entra ID），並檢查 IdP 關於識別碼重複使用的政策。"
+    "translation": "建議使用永遠不會重新指派的識別碼，例如 `objectGUID`（AD）或不可變的 ID（Microsoft Entra ID），並檢查 IdP 關於識別碼重複使用的政策。變更 `IdAttribute` 會使現有的 SAML 使用者無法登入：他們的帳號仍以舊 ID 作為索引鍵，且登入不會改用電子郵件。切換之前，請使用 `mmctl user edit authdata` 更新每位使用者的驗證資料，將其設為新的 ID，或設為小寫的電子郵件地址；使用者下次登入時，系統會將電子郵件地址取代為新的 ID。"
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16299,7 +16239,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "權限政策上的頻道存取動作只能套用於系統使用者、系統訪客或系統管理員角色。"
+    "translation": "權限政策上的頻道存取動作只能套用於系統使用者、系統訪客、系統管理員或機器人帳號角色。"
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16407,7 +16347,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "游標必須同時以識別碼與建立時間，指定分頁要從哪個選項之後接續。"
+    "translation": "分頁游標必須同時提供選項的 ID 與其建立時間。"
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16497,7 +16437,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "欄位 {{.FieldId}} 已有名為「{{.Name}}」的自有選項，而它也使用此欄位的選項，因此該名稱在那裡會同時指向兩個選項。"
+    "translation": "欄位 {{.FieldId}} 已有名為「{{.Name}}」的自有選項，而該欄位也使用此欄位的選項，因此該名稱在那裡會同時指向兩個選項。"
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16513,7 +16453,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "要求選項分頁時，分頁大小必須為正數。"
+    "translation": "分頁大小必須大於零。"
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16617,7 +16557,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "請以擁有 Mattermost 目錄的專用非 root 使用者執行 Mattermost 服務，例如在 systemd 單元中設定 `User=mattermost`。若僅是為了繫結連接埠 `80` 或 `443` 才需要 root，請在 systemd 單元中加入 `AmbientCapabilities=CAP_NET_BIND_SERVICE`，或執行 `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`，或在 Mattermost 前方設置反向 Proxy，並將 Mattermost 繫結至較高的連接埠，例如 `8065`。官方 Docker 映像檔以使用者 ID 2000 執行，因此容器中以 root 執行即表示使用者設定已被覆寫。若使用 Rootless Docker 或使用者命名空間，容器中的 root 在主機上只是無特權的使用者，您可以將此健康檢查結果靜音。"
+    "translation": "請以擁有 Mattermost 目錄的專用非 root 使用者執行 Mattermost 服務，例如在 systemd 單元中設定 `User=mattermost`。若僅是為了繫結連接埠 `80` 或 `443` 才需要 root，請在 systemd 單元中加入 `AmbientCapabilities=CAP_NET_BIND_SERVICE`，或執行 `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`，或在 Mattermost 前方設置反向 Proxy，並讓 Mattermost 維持在較高的連接埠，例如 `8065`。官方 Docker 映像檔以使用者 ID 2000 執行，因此容器中以 root 執行即表示使用者設定已被覆寫。若使用 Rootless Docker 或使用者命名空間，容器中的 root 在主機上只是無特權的使用者，您可以將此健康檢查結果靜音。"
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16625,10 +16565,268 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "顯示名稱不得超過 {{.MaxLength}} 個字元。"
+    "translation": {
+      "other": "顯示名稱不得超過 {{.MaxLength}} 個字元。"
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "DefaultMessageEditor 設定必須為「markdown」或「rich_text」。"
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "無法在頻道上設定策略，因為所提供的策略不是頻道策略。"
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "請先將至少一個群組連結至此頻道，再啟用 group_constrained。"
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "未設定網站網址。請在「系統控制台 > 環境 > 網頁伺服器」中設定。"
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "此要求超出工作階段的範圍。"
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "無法計算被檢舉訊息報告檔案的總和檢查碼。"
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "擴充程式套件過大。從網址安裝的擴充程式上限為 1 GB；若「最大檔案大小」設定得更高，則以該設定為上限。"
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "您無法列出此變更會影響的訊息，因為您無法看到這些訊息的所有值。"
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "此伺服器不提供列出超出取值限制之值的功能。"
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "要求必須只指定一項提議的變更：欄位的新規則，或新的值。"
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "無法以 null 清除 change_policy 與 editable。若要解除欄位鎖定，請改為傳送 change_policy \"any\"，或將 mutability 設為 \"mutable\"。"
+  },
+  {
+    "id": "app.bot.get_disable_bot_sysadmin_message",
+    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} 已被停用。此使用者管理的下列機器人帳號現已停用。\n\n{{.BotNames}}{{else}}{{.UserName}} 已被停用。此使用者管理的 {{.NumBots}} 個機器人帳號現已停用，包括下列帳號：\n\n{{.BotNames}}{{end}}您可以在**整合 > 機器人帳號**中啟用各個機器人並為其建立新的 Token，以取得其擁有權。\n\n如需更多資訊，請參閱我們的[說明文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。{{else}}{{if .printAllBots}}{{.UserName}} 已被停用。此使用者管理的下列機器人帳號仍為啟用狀態。\n\n{{.BotNames}}\n{{else}}{{.UserName}} 已被停用。此使用者管理的 {{.NumBots}} 個機器人帳號仍為啟用狀態，包括下列帳號：\n\n{{.BotNames}}{{end}}我們強烈建議您在**整合 > 機器人帳號**中重新啟用各個機器人並為其建立新的 Token，以取得其擁有權。\n\n如需更多資訊，請參閱我們的[說明文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。\n\n若希望擁有者被停用後自動停用機器人帳號，請在**系統控制台 > 整合 > 機器人帳號**中將「當擁有者被停權時停用機器人帳號」設為 true。{{end}}"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} 已下載被隔離訊息的暴露報告。\n\n檔案：`{{.FileName}}`\n\nSHA-256：`{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} 已為被隔離的訊息產生報告。\n\n檔案：`{{.FileName}}`\n\nSHA-256：`{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} 已由 @{{.AssignedByUsername}} 指派為審核者"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "被隔離的訊息已由 @{{.Username}} 移除"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "被隔離的訊息已由 @{{.Username}} 保留"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "附帶註解：\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "匯出檔包含 {{.Provider}} 使用者，但此伺服器未啟用 {{.Provider}} 登入。"
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "匯出檔包含 AD/LDAP 使用者，但此伺服器未設定 AD/LDAP 的「ID 屬性」，因此無法將這些使用者對應至其目錄帳號。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "使用者的 {{.Field}} 無效：值必須是 JSON 格式的主題物件。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "使用者的 sync_theme_with_os 設定無效：值必須為 \"true\" 或 \"false\"。"
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "無法以已儲存的值檢查此規則。"
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "只有在具備 Enterprise Advanced 授權時，才能為欄位新增取值限制或會鎖定值的可變性設定。"
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "已有 {{.Count}} 個已儲存的值違反此規則，例如 {{.Examples}} 上的值。請先變更這些值。"
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy 與同一要求中的可變性或取值限制不一致。請只傳送可變性與取值限制。"
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "此欄位的規則無法以 change_policy 表示。請改為設定可變性與取值限制。"
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "有 {{.Count}} 個值指向已刪除的選項，例如 {{.Examples}} 上的值。請先修正或清除這些值，再鎖定此欄位。"
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "{{.FieldNames}} 中有供其他值比對的值使用了要刪除的選項。請先變更這些值，或移除與這些值比對的父項規則，再刪除這些選項。"
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "{{.FieldNames}} 的值無法變更，且使用了要刪除的選項。請先將 {{.FieldNames}} 設為可變更，再刪除這些選項。"
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "{{.FieldNames}} 的值只能調升或調降，且使用了要刪除的選項。請先移除 {{.FieldNames}} 上的「只能調升」或「只能調降」規則，再刪除這些選項。"
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "變更這些排名會使 {{.Count}} 個已儲存的值超出取值限制，例如 {{.Examples}} 上的值。請先變更這些值。"
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "無法列出此變更會使其超出取值限制的值。"
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "此變更後，其下有 {{.Count}} 個值將超出取值限制，例如 {{.Examples}} 上的值。請先變更這些值。"
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "此變更後，此頻道中的訊息將超出取值限制。請先變更這些值。"
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "無法計算此屬性已儲存的值數量。"
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} 無法變更。"
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} 只能在建立頻道時設定。"
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "「允許的主題」必須至少包含 denim、sapphire、quartz、indigo 或 onyx 其中之一。將其留白即可允許所有主題。"
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "有範圍限制的工作階段只能透過 CreateScopedSession 建立。"
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "有範圍限制的工作階段所指定的頻道必須存在，且不能是私人訊息或群組訊息。"
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "有範圍限制的工作階段的到期時間必須在未來，且在建立後 24 小時內。"
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "建立有範圍限制的工作階段時必須提供範圍。"
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "有範圍限制的工作階段所指定的團隊必須存在。"
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "只能為啟用中的本機使用者建立有範圍限制的工作階段。"
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "無法撤銷 {{.Count}} 個有範圍限制的工作階段。"
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "我們從身分識別提供者收到的回應並非核發給此 Mattermost 執行個體。請聯絡您的系統管理員。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "此伺服器使用 MySQL。Mattermost v11 及更新版本僅支援 PostgreSQL，因此在資料移轉至 PostgreSQL 之前，此伺服器無法升級至 v11 或更新版本。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "請在升級前將資料庫移轉至 PostgreSQL。移轉需要排定停機時間，因此請盡快安排：此伺服器的版本已不再接收安全性修正。"
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "資料庫使用 MySQL，而 Mattermost 已不再支援 MySQL"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM 透過 SAML 登入，而 AD/LDAP 同步會以 LDAP ID 屬性覆寫 SAML 綁定資料，該屬性為 `{{.attribute}}`，而非 `msDS-aadObjectId`。因此每次同步都會將使用者的 SAML ID 取代為 LDAP 值，而該值與 Intune 登入使用者時所用的 Microsoft Entra ID 物件 ID 不同，導致行動裝置上的 Intune 登入找不到相符的帳號。"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "請將 AD/LDAP ID 屬性設為 `msDS-aadObjectId`，即儲存 Entra ID 物件 ID 的 Microsoft Entra ID Domain Services 屬性。請勿使用 `objectGUID`：它存放的是不同的值，將無法相符。或者，關閉「以 AD/LDAP 資訊覆寫 SAML 綁定資料」，讓同步保留 SAML ID。"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP ID 屬性與 Intune MAM 使用的 Entra ID 物件 ID 不符"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` 為 `{{.attribute}}`，看起來不像 Microsoft Entra ID 物件識別碼宣告。Intune MAM 會依使用者 Microsoft Token 中的物件 ID 登入使用者，因此若 SAML 帳號以其他值作為索引鍵，行動裝置上的 Intune 登入將找不到相符的帳號。"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "請將 `IdAttribute` 設為帶有 Microsoft Entra ID 物件 ID 的 SAML 宣告 `http://schemas.microsoft.com/identity/claims/objectidentifier`。請勿使用 `objectGUID`：它存放的是不同的值，將無法相符。若所設定的宣告已以其他名稱帶有物件 ID，請忽略此健康檢查結果。變更 `IdAttribute` 會使現有的 SAML 使用者無法登入：他們的帳號仍以舊 ID 作為索引鍵，且登入不會改用電子郵件。切換之前，請使用 `mmctl user edit authdata` 更新每位使用者的驗證資料，將其設為使用者的物件 ID，或設為小寫的電子郵件地址；使用者下次登入時，系統會將電子郵件地址取代為物件 ID。"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute 可能與 Intune MAM 使用的 Entra ID 物件 ID 不符"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM 設定為透過 SAML 登入，但 `IdAttribute` 為空，因此伺服器會將 Intune MAM 保持關閉。行動應用程式仍會提供 Intune 登入，但每次嘗試都會遭到拒絕。"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "請將 `IdAttribute` 設為帶有 Microsoft Entra ID 物件 ID 的 SAML 宣告 `http://schemas.microsoft.com/identity/claims/objectidentifier`。請勿使用 `objectGUID`：它存放的是不同的值，將無法相符。"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "因 SAML IdAttribute 為空，Intune MAM 已關閉"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "工作階段範圍的頻道 ID 必須有效，且最多 {{.Max}} 個。"
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "工作階段範圍必須指明建立它的擴充程式。"
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "工作階段範圍中代為執行的使用者 ID 無效。"
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "工作階段範圍的權限必須是非空的讀取權限清單。"
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "工作階段範圍的團隊 ID 必須有效，且最多 {{.Max}} 個。"
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "無法更新訊息，因為未提供訊息。"
   }
 ]

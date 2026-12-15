@@ -9,6 +9,8 @@ import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermos
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, DISPLAY_BANNER_BOTTOM, DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
 
+import ModalController from 'components/modal_controller';
+
 import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 
 import ClassificationMarkings from './classification_markings';
@@ -22,10 +24,13 @@ import {
     fetchChannelClassificationField,
     fetchLinkedClassificationField,
     fetchUserLinkedFields,
+    fetchPostLinkedFields,
+    saveDeletePostLinkedField,
     CLASSIFICATIONS_CHANNEL_FIELD_NAME,
     CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
     CLASSIFICATIONS_FIELD_TARGET_ID,
     CLASSIFICATIONS_FIELD_TARGET_TYPE,
+    CLASSIFICATIONS_POST_OBJECT_TYPE,
     CLASSIFICATIONS_SYSTEM_FIELD_NAME,
     CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
     CLASSIFICATIONS_SYSTEM_VALUE_TARGET_ID,
@@ -231,6 +236,14 @@ async function waitForClearanceNameListing() {
 // unconsumed one leaks into the next test. restoreAllMocks drops the spies this
 // file puts on real modules (Utils); the resets cover the automocked Client4
 // methods, which restoring does not return to anything useful.
+// Saving with classification turned off asks before deleting anything.
+async function confirmDisable(user: ReturnType<typeof userEvent.setup>) {
+    const confirm = await screen.findByRole('button', {name: 'Turn off and delete values'});
+    await act(async () => {
+        await user.click(confirm);
+    });
+}
+
 function resetPropertyFieldMocks() {
     jest.restoreAllMocks();
     (Client4.getPropertyFields as jest.Mock).mockReset();
@@ -1414,6 +1427,7 @@ describe('GlobalClassificationIndicators section', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deleteOrder).toHaveLength(2);
@@ -1977,6 +1991,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deleteOrder).toHaveLength(3);
@@ -2029,6 +2044,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deletedTypes).toEqual([CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]);
@@ -2079,6 +2095,11 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+
+            // The page skips the clearance lookup with ABAC off; the prompt still names it.
+            expect(await screen.findByText('This deletes the Classification attribute, every classification set on channels and posts, and every user\'s clearance. It cannot be undone from Mattermost.')).toBeInTheDocument();
+            expect(deletedIds).toEqual([]);
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deletedIds).toEqual([clearance.id, linked.id, field.id]);
@@ -2743,6 +2764,7 @@ describe('Save conflict error mapping', () => {
         const user = await renderConfiguredPage();
         await user.click(screen.getByTestId('classificationEnabledfalse'));
         await user.click(await screen.findByText('Save'));
+        await confirmDisable(user);
 
         expect(await screen.findByText(/Cannot disable classification markings while channel classifications exist/)).toBeInTheDocument();
     });
@@ -3056,5 +3078,666 @@ describe('Removing a level channels use', () => {
         expect(await screen.findByText(/A level you removed is applied to channels and can't be deleted/)).toBeInTheDocument();
         expect(screen.queryByText(/Cannot disable classification markings/)).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getAllByRole('button', {name: /Delete level/i})).toHaveLength(2));
+    });
+});
+
+function makePostLinkedField(overrides: Partial<PropertyField> = {}): PropertyField {
+    return {
+        id: 'post_field1',
+        group_id: ACCESS_CONTROL_PROPERTY_GROUP,
+        name: 'classification',
+        type: 'rank',
+        attrs: {},
+        target_id: '',
+        target_type: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+        object_type: CLASSIFICATIONS_POST_OBJECT_TYPE,
+        linked_field_id: 'field1',
+        create_at: 7000,
+        update_at: 7000,
+        delete_at: 0,
+        created_by: 'user1',
+        updated_by: 'user1',
+        ...overrides,
+    };
+}
+
+const POST_ATTRIBUTES_ON_STATE = {
+    entities: {
+        users: {currentUserId: MOCK_USER_ID},
+        general: {
+            config: {FeatureFlagPostAttributes: 'true'},
+            license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+        },
+    },
+};
+
+const POST_ATTRIBUTES_OFF_STATE = {
+    entities: {
+        users: {currentUserId: MOCK_USER_ID},
+        general: {
+            config: {FeatureFlagPostAttributes: 'false'},
+            license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+        },
+    },
+};
+
+describe('fetchPostLinkedFields', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    test('should return only live post fields linked to the template', async () => {
+        const mine = makePostLinkedField();
+        const other = makePostLinkedField({id: 'other_template_post', linked_field_id: 'another_template'});
+        jest.spyOn(Client4, 'getPropertyFields').
+            mockResolvedValueOnce([mine, other]).
+            mockResolvedValueOnce([]);
+
+        await expect(fetchPostLinkedFields('field1')).resolves.toEqual([mine]);
+        expect(Client4.getPropertyFields).toHaveBeenCalledWith(
+            ACCESS_CONTROL_PROPERTY_GROUP,
+            CLASSIFICATIONS_POST_OBJECT_TYPE,
+            expect.objectContaining({targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID}),
+        );
+    });
+
+    test('should skip deleted fields and unlinked fields named classification', async () => {
+        const deleted = makePostLinkedField({id: 'deleted_post', delete_at: 9000});
+        const unlinked = makePostLinkedField({id: 'unlinked_post', linked_field_id: undefined});
+        jest.spyOn(Client4, 'getPropertyFields').
+            mockResolvedValueOnce([deleted, unlinked]).
+            mockResolvedValueOnce([]);
+
+        await expect(fetchPostLinkedFields('field1')).resolves.toEqual([]);
+    });
+
+    test('should page through results with the last field as the cursor', async () => {
+        const first = makePostLinkedField({id: 'p1', create_at: 100});
+        const second = makePostLinkedField({id: 'p2', create_at: 200});
+        jest.spyOn(Client4, 'getPropertyFields').
+            mockResolvedValueOnce([first]).
+            mockResolvedValueOnce([second]).
+            mockResolvedValueOnce([]);
+
+        await expect(fetchPostLinkedFields('field1')).resolves.toEqual([first, second]);
+        expect((Client4.getPropertyFields as jest.Mock).mock.calls[1][2]).toMatchObject({cursorId: 'p1', cursorCreateAt: 100});
+        expect((Client4.getPropertyFields as jest.Mock).mock.calls[2][2]).toMatchObject({cursorId: 'p2', cursorCreateAt: 200});
+    });
+});
+
+describe('saveDeletePostLinkedField', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    test('should delete the field from the post object type of the access_control group', async () => {
+        const spy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+        await saveDeletePostLinkedField('post_field1');
+        expect(spy).toHaveBeenCalledWith('access_control', 'post', 'post_field1');
+    });
+});
+
+describe('ClassificationMarkings posts', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    const origError = console.error;
+    beforeEach(() => {
+        // The form resets through many batched setState calls once classification
+        // is turned off or on.
+        console.error = (...args: Parameters<typeof console.error>) => {
+            if (typeof args[0] === 'string' && args[0].includes('not configured to support act')) {
+                return;
+            }
+            origError(...args);
+        };
+    });
+    afterEach(() => {
+        console.error = origError;
+    });
+
+    function setupEnabled(postFields: PropertyField[], extra: Partial<Record<string, PropertyField[]>> = {}) {
+        const field = makePropertyField({
+            attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]},
+        });
+        mockFieldsByObjectType({
+            [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field],
+            [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [makeLinkedField({attrs: {actions: []}})],
+            [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()],
+            [CLASSIFICATIONS_POST_OBJECT_TYPE]: postFields,
+            ...extra,
+        });
+        const deleted: Array<{objectType: string; id: string}> = [];
+        jest.spyOn(Client4, 'deletePropertyField').mockImplementation(async (_group, objectType, id) => {
+            deleted.push({objectType, id});
+            return {status: 'OK'};
+        });
+        return deleted;
+    }
+
+    async function disableAndSave(state: Parameters<typeof renderWithContext>[1]) {
+        renderWithContext(<ClassificationMarkings/>, state);
+        await screen.findByText('Global Classification Indicators');
+        const user = userEvent.setup();
+        await act(async () => {
+            await user.click(screen.getByTestId('classificationEnabledfalse'));
+        });
+        await act(async () => {
+            await user.click(screen.getByText('Save'));
+        });
+        return user;
+    }
+
+    async function disableSaveAndConfirm(state: Parameters<typeof renderWithContext>[1]) {
+        await confirmDisable(await disableAndSave(state));
+    }
+
+    test('should ask before disabling, and delete nothing on cancel', async () => {
+        const deleted = setupEnabled([makePostLinkedField()]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('Turn off Classification Markings?')).toBeInTheDocument();
+        expect(deleted).toEqual([]);
+
+        await act(async () => {
+            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        });
+        await waitFor(() => {
+            expect(screen.queryByText('Turn off Classification Markings?')).not.toBeInTheDocument();
+        });
+        expect(deleted).toEqual([]);
+        expect(Client4.deletePropertyField).not.toHaveBeenCalled();
+    });
+
+    test('should ask before disabling even when there is no post field', async () => {
+        const deleted = setupEnabled([]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('Turn off Classification Markings?')).toBeInTheDocument();
+        expect(deleted).toEqual([]);
+    });
+
+    test('should name only channels and posts in the prompt when there is no clearance field', async () => {
+        setupEnabled([]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.')).toBeInTheDocument();
+        expect(screen.queryByText(/clearance/)).not.toBeInTheDocument();
+    });
+
+    test('should delete a post field before the channel field and the template when disabling', async () => {
+        const deleted = setupEnabled([makePostLinkedField()]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        await act(async () => {});
+
+        const ids = deleted.map((d) => d.id);
+        expect(ids.indexOf('post_field1')).toBe(0);
+        expect(ids.indexOf('post_field1')).toBeLessThan(ids.indexOf('channel_field1'));
+        expect(ids.indexOf('channel_field1')).toBeLessThan(ids.indexOf('linked_field1'));
+        expect(ids[ids.length - 1]).toBe('field1');
+        expect(deleted[0].objectType).toBe(CLASSIFICATIONS_POST_OBJECT_TYPE);
+    });
+
+    test('should delete every post field linked to the template when disabling', async () => {
+        const deleted = setupEnabled([
+            makePostLinkedField({id: 'post_a'}),
+            makePostLinkedField({id: 'post_b', create_at: 8000}),
+        ]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        const ids = deleted.map((d) => d.id);
+        expect(ids).toEqual(expect.arrayContaining(['post_a', 'post_b']));
+        expect(ids.indexOf('post_a')).toBeLessThan(ids.indexOf('channel_field1'));
+        expect(ids.indexOf('post_b')).toBeLessThan(ids.indexOf('channel_field1'));
+        await act(async () => {});
+    });
+
+    test('should still delete a post field and the template when post attributes are off', async () => {
+        const deleted = setupEnabled([makePostLinkedField()]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_OFF_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        expect(deleted.map((d) => d.id)).toContain('post_field1');
+        expect(deleted[0].id).toBe('post_field1');
+        await act(async () => {});
+    });
+
+    test('should make the same deletes as before plus one post list when there is no post field', async () => {
+        const deleted = setupEnabled([]);
+
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
+
+        await waitFor(() => {
+            expect(deleted.map((d) => d.id)).toContain('field1');
+        });
+        await act(async () => {});
+
+        expect(deleted.map((d) => d.id)).toEqual(['channel_field1', 'linked_field1', 'field1']);
+        const postListCalls = (Client4.getPropertyFields as jest.Mock).mock.calls.filter(
+            ([, objectType]) => objectType === CLASSIFICATIONS_POST_OBJECT_TYPE,
+        );
+
+        expect(postListCalls).toHaveLength(1);
+    });
+
+    test('should not create a post field when classification is turned on', async () => {
+        mockFieldsByObjectType({});
+        const createdTemplate = makePropertyField({
+            attrs: {options: [{id: 'lvl1', name: 'NEW', color: '#007A33', rank: 1}]},
+        });
+        const createSpy = jest.spyOn(Client4, 'createPropertyField').
+            mockResolvedValueOnce(createdTemplate).
+            mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}})).
+            mockResolvedValueOnce(makeChannelLinkedField());
+
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('True');
+        const user = userEvent.setup();
+        await act(async () => {
+            await user.click(screen.getByRole('radio', {name: /True/i}));
+        });
+        await act(async () => {
+            await user.click(screen.getByText('Add level'));
+        });
+        await user.type(screen.getByRole('textbox', {name: /Classification level name/i}), 'NEW');
+        await user.tab();
+        await act(async () => {
+            await user.click(screen.getByText('Save'));
+        });
+
+        await waitFor(() => {
+            expect(createSpy).toHaveBeenCalledWith(
+                ACCESS_CONTROL_PROPERTY_GROUP,
+                CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
+                expect.objectContaining({name: CLASSIFICATIONS_CHANNEL_FIELD_NAME}),
+            );
+        });
+        await act(async () => {});
+
+        expect(createSpy.mock.calls.filter(([, objectType]) => objectType === CLASSIFICATIONS_POST_OBJECT_TYPE)).toHaveLength(0);
+    });
+
+    test('should not create a post field when saving changed levels while enabled', async () => {
+        setupEnabled([]);
+        const createSpy = jest.spyOn(Client4, 'createPropertyField');
+        const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makePropertyField());
+
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('Global Classification Indicators');
+        const user = userEvent.setup();
+        const nameInput = screen.getByRole('textbox', {name: /Classification level name/i});
+        await user.clear(nameInput);
+        await user.type(nameInput, 'RENAMED');
+        await user.tab();
+        await act(async () => {
+            await user.click(screen.getByText('Save'));
+        });
+
+        await waitFor(() => {
+            expect(patchSpy).toHaveBeenCalled();
+        });
+        await act(async () => {});
+
+        expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    test('should show the post attributes help line linking to the Classification attribute page when post attributes are on', async () => {
+        setupEnabled([]);
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('Global Classification Indicators');
+
+        const hint = screen.getByTestId('classificationPostsHint');
+        expect(hint).toHaveTextContent('To let users classify individual posts, apply the Classification attribute to Posts in Attribute Management.');
+
+        const link = within(hint).getByRole('link', {name: 'Attribute Management'});
+        expect(link).toHaveAttribute('href', '/admin_console/system_attributes/manage_attributes/classification');
+
+        await userEvent.click(link);
+        expect(mockHistoryPush).toHaveBeenCalledWith('/admin_console/system_attributes/manage_attributes/classification');
+    });
+
+    test('should show the help line while classification is disabled', async () => {
+        mockFieldsByObjectType({});
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('True');
+
+        expect(screen.getByTestId('classificationPostsHint')).toBeInTheDocument();
+    });
+
+    test('should drop the link from the help line until classification is saved on', async () => {
+        mockFieldsByObjectType({});
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_ON_STATE);
+        await screen.findByText('True');
+
+        const hint = screen.getByTestId('classificationPostsHint');
+        expect(hint).toHaveTextContent('Once Classification Markings is saved on, you can apply the Classification attribute to Posts in Attribute Management to let users classify individual posts.');
+        expect(within(hint).queryByRole('link')).not.toBeInTheDocument();
+
+        // Turning it on without saving leaves nothing to apply yet.
+        await userEvent.click(screen.getByTestId('classificationEnabledtrue'));
+        expect(within(screen.getByTestId('classificationPostsHint')).queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    test('should hide the help line when post attributes are off', async () => {
+        setupEnabled([]);
+        renderWithContext(<ClassificationMarkings/>, POST_ATTRIBUTES_OFF_STATE);
+        await screen.findByText('Global Classification Indicators');
+
+        expect(screen.queryByTestId('classificationPostsHint')).not.toBeInTheDocument();
+        expect(screen.queryByText(/classify individual posts/)).not.toBeInTheDocument();
+    });
+});
+
+describe('Server level guards', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    const LEVELS = [
+        {id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1},
+        {id: 'lvl2', name: 'CONFIDENTIAL', color: '#FFD700', rank: 2},
+    ];
+    const AT_OR_BELOW_PARENT = [{operator: 'at_or_below', reference: 'parent'}];
+    const RULES_STATE = {
+        entities: {
+            ...BASE_STATE.entities,
+            general: {
+                config: {FeatureFlagPropertyFieldPermissionsV3: 'true', FeatureFlagPropertyFieldBounds: 'true'},
+                license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+            },
+        },
+    };
+
+    // Server level CONFIDENTIAL with the banner off, so "None" is offered.
+    async function renderPage({channelField = makeChannelLinkedField({bounds: AT_OR_BELOW_PARENT}), state = RULES_STATE, levels = LEVELS}: {channelField?: PropertyField; state?: typeof BASE_STATE; levels?: typeof LEVELS} = {}) {
+        mockFieldsByObjectType({
+            [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [makePropertyField({attrs: {options: levels}})],
+            [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [makeLinkedField({attrs: {actions: []}})],
+            [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [channelField],
+        });
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([makeSystemValue('linked_field1', 'lvl2')]);
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: levels}}) : makeLinkedField({attrs: patch.attrs})
+        ));
+
+        renderWithContext(
+            <>
+                <ClassificationMarkings/>
+                <ModalController/>
+            </>,
+            state,
+        );
+        await screen.findByText('Classification levels');
+        return userEvent.setup();
+    }
+
+    async function pickLevel(user: ReturnType<typeof userEvent.setup>, name: string) {
+        await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+        await user.click(await screen.findByText(name));
+    }
+
+    function refusal() {
+        return new ClientError('https://example.com', {
+            message: '2 values inside would be out of bounds after this change, for example on c1, c2. Change those values first.',
+            server_error_id: 'app.property_value.bounds_contained_values.app_error',
+            status_code: 409,
+            url: '/api/v4/properties/groups/access_control/system/values',
+        });
+    }
+
+    test('should list the channels above a refused server level', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 3, target_type_counts: {channel: 2, post: 1}, breaches: [], targets: null});
+
+        const user = await renderPage();
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText('2 channels are above UNCLASSIFIED')).toBeInTheDocument();
+        expect(screen.getByText('The server level can\'t be set to UNCLASSIFIED until those are lowered.')).toBeInTheDocument();
+        expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl1'}}, 'channel', 0, 1);
+
+        // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
+        expect(screen.queryByText(/2 values inside would be out of bounds/)).not.toBeInTheDocument();
+        expect(screen.getByText('The server level couldn\'t be saved. Please check it and try again.')).toBeInTheDocument();
+
+        // It describes the level that was refused, not one picked since.
+        await pickLevel(user, 'CONFIDENTIAL');
+        expect(screen.queryByText('2 channels are above UNCLASSIFIED')).not.toBeInTheDocument();
+    });
+
+    test('should drop the channels-above notice when the next Save starts', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValueOnce(refusal()).mockResolvedValue(undefined as never);
+        jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {channel: 2}, breaches: [], targets: null});
+
+        const user = await renderPage();
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+        expect(await screen.findByText('2 channels are above UNCLASSIFIED')).toBeInTheDocument();
+
+        await user.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(screen.queryByText('2 channels are above UNCLASSIFIED')).not.toBeInTheDocument());
+        expect(Utils.saveUpsertSystemValue).toHaveBeenCalledTimes(2);
+    });
+
+    test('should list the channels above a level written before the levels PATCH', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {channel: 2}, breaches: [], targets: null});
+
+        // Deleting the stored level (CONFIDENTIAL) moves the server level off it before the levels PATCH.
+        const user = await renderPage();
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText('2 channels are above UNCLASSIFIED')).toBeInTheDocument();
+        expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl1'}}, 'channel', 0, 1);
+        expect(Client4.patchPropertyField).not.toHaveBeenCalled();
+    });
+
+    // A breach on c1 at the stored level CONFIDENTIAL (lvl2), deleted in the draft.
+    function breachAtDeletedLevel() {
+        return jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+            total_count: 1,
+            target_type_counts: {channel: 1},
+            breaches: [{field_id: 'channel_field1', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+            targets: {c1: {name: 'ops', display_name: 'Ops', type: 'P', team_id: 't1', team_display_name: 'Team One'}},
+        } as never);
+    }
+
+    test('should name a level deleted only in the draft in the channels-above list', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        breachAtDeletedLevel();
+
+        // The refused write stops the save before the levels PATCH, so CONFIDENTIAL is still on the server.
+        const user = await renderPage();
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+        await user.click(await screen.findByRole('button', {name: 'Review channels'}));
+
+        const modal = await screen.findByRole('dialog');
+        expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+        expect(within(modal).getByText('CONFIDENTIAL')).toBeInTheDocument();
+        expect(within(modal).queryByText('Deleted level')).not.toBeInTheDocument();
+    });
+
+    test('should name a level renamed only in the draft by its stored name in the channels-above list', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+            total_count: 1,
+            target_type_counts: {channel: 1},
+            breaches: [{field_id: 'channel_field1', target_type: 'channel', target_id: 'c1', value: 'lvl3'}],
+            targets: {c1: {name: 'ops', display_name: 'Ops', type: 'P', team_id: 't1', team_display_name: 'Team One'}},
+        } as never);
+
+        // The refused write stops the save before the levels PATCH, so SECRET keeps its stored name.
+        const user = await renderPage({levels: [...LEVELS, {id: 'lvl3', name: 'SECRET', color: '#C8102E', rank: 3}]});
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        const secretInput = screen.getAllByRole('textbox', {name: /Classification level name/i})[1];
+        await user.clear(secretInput);
+        await user.type(secretInput, 'RESTRICTED');
+        await user.tab();
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+        await user.click(await screen.findByRole('button', {name: 'Review channels'}));
+
+        const modal = await screen.findByRole('dialog');
+        expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+        expect(within(modal).getByText('SECRET')).toBeInTheDocument();
+        expect(within(modal).queryByText('RESTRICTED')).not.toBeInTheDocument();
+    });
+
+    test('should call a level the levels PATCH deleted a deleted level in the channels-above list', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        breachAtDeletedLevel();
+
+        // NEW isn't on the server yet, so its write waits for the levels PATCH, which deletes CONFIDENTIAL.
+        const user = await renderPage();
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: [LEVELS[0], {id: 'lvl3', name: 'NEW', color: '#000000', rank: 2}]}}) : makeLinkedField({attrs: patch.attrs})
+        ));
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await user.click(screen.getByText('Add level'));
+        const nameInputs = screen.getAllByRole('textbox', {name: /Classification level name/i});
+        await user.type(nameInputs[nameInputs.length - 1], 'NEW');
+        await user.tab();
+        await pickLevel(user, 'NEW');
+        await user.click(screen.getByText('Save'));
+        await user.click(await screen.findByRole('button', {name: 'Review channels'}));
+
+        const modal = await screen.findByRole('dialog');
+        expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+        expect(within(modal).getByText('Deleted level')).toBeInTheDocument();
+    });
+
+    test('should list the channels above a level added in the same save', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {channel: 2}, breaches: [], targets: null});
+
+        const user = await renderPage();
+        const savedLevels = [...LEVELS, {id: 'lvl3', name: 'NEW', color: '#000000', rank: 3}];
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: savedLevels}}) : makeLinkedField({attrs: patch.attrs})
+        ));
+        await user.click(screen.getByText('Add level'));
+        const nameInputs = screen.getAllByRole('textbox', {name: /Classification level name/i});
+        await user.type(nameInputs[nameInputs.length - 1], 'NEW');
+        await user.tab();
+        await pickLevel(user, 'NEW');
+        await user.click(screen.getByText('Save'));
+
+        // The read asks about the ID the server gave the level; the notice stays
+        // under the dropdown, which still holds the level's draft ID.
+        expect(await screen.findByText('2 channels are above NEW')).toBeInTheDocument();
+        expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl3'}}, 'channel', 0, 1);
+    });
+
+    test('should show the server message when no channel or post is above the level', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {user: 2}, breaches: [], targets: null});
+
+        const user = await renderPage();
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(/2 values inside would be out of bounds/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Review channels'})).not.toBeInTheDocument();
+    });
+
+    test('should show only the server message with value rules off', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
+
+        const user = await renderPage({state: BASE_STATE});
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(/2 values inside would be out of bounds/)).toBeInTheDocument();
+        expect(getBreaches).not.toHaveBeenCalled();
+    });
+
+    test('should say whether channels are capped at the server level', async () => {
+        await renderPage();
+        expect(screen.getByText(/Channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should say how to cap channels when they are not', async () => {
+        await renderPage({channelField: makeChannelLinkedField()});
+        expect(screen.getByText(/Channels can be marked above it: to stop that, set a Limit on Channels/)).toBeInTheDocument();
+    });
+
+    test('should keep the neutral help text for a custom channel limit', async () => {
+        await renderPage({channelField: makeChannelLinkedField({bounds: [{operator: 'at_or_above', reference: 'parent'}]})});
+        expect(screen.getByText(/When Channels has a limit set, channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should keep the neutral help text while no server level is picked', async () => {
+        const user = await renderPage({channelField: makeChannelLinkedField()});
+        await pickLevel(user, 'None');
+        expect(screen.getByText(/When Channels has a limit set, channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    // Turning Markings on creates the channel field, with the limit only under Enterprise Advanced.
+    async function turnOnMarkings(state: typeof RULES_STATE) {
+        mockFieldsByObjectType({});
+        renderWithContext(<ClassificationMarkings/>, state);
+        await screen.findByText('True');
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('radio', {name: /True/i}));
+        await user.click(screen.getByText('Add level'));
+        await user.type(screen.getByRole('textbox', {name: /Classification level name/i}), 'NEW');
+        await user.tab();
+        await pickLevel(user, 'NEW');
+    }
+
+    test('should say channels will be capped while Classification Markings is being turned on', async () => {
+        await turnOnMarkings(RULES_STATE);
+        expect(await screen.findByText(/Channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should say channels won\'t be capped while Classification Markings is being turned on without Enterprise Advanced', async () => {
+        await turnOnMarkings({
+            ...RULES_STATE,
+            entities: {...RULES_STATE.entities, general: {...RULES_STATE.entities.general, license: {IsLicensed: 'false', SkuShortName: ''}}},
+        });
+        expect(await screen.findByText(/Channels can be marked above it: to stop that, set a Limit on Channels/)).toBeInTheDocument();
+    });
+
+    test('should keep the help text as it was with value rules off', async () => {
+        await renderPage({state: BASE_STATE});
+        expect(screen.getByText(/When Channels has a limit set, channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should ask before clearing the server level while channels are capped', async () => {
+        const user = await renderPage();
+
+        await pickLevel(user, 'None');
+        expect(await screen.findByText('Clear the server classification level?')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', {name: 'Cancel'}));
+        await waitFor(() => expect(screen.queryByText('Clear the server classification level?')).not.toBeInTheDocument());
+        expect(screen.getByTestId('globalBannerLevel')).toHaveTextContent('CONFIDENTIAL');
+
+        await pickLevel(user, 'None');
+        await user.click(await screen.findByRole('button', {name: 'Clear level'}));
+        await waitFor(() => expect(screen.getByTestId('globalBannerLevel')).toHaveTextContent('None'));
+    });
+
+    test('should clear the server level without asking while channels are not capped', async () => {
+        const user = await renderPage({channelField: makeChannelLinkedField()});
+
+        await pickLevel(user, 'None');
+
+        expect(screen.getByTestId('globalBannerLevel')).toHaveTextContent('None');
+        expect(screen.queryByText('Clear the server classification level?')).not.toBeInTheDocument();
     });
 });

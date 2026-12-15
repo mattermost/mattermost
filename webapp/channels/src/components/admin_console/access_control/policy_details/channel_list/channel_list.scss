@@ -30,11 +30,11 @@
         }
 
         .ChannelList__autoAddInfoIcon {
-            color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+            color: rgba(var(--center-channel-color-rgb), 0.56);
             font-size: 16px;
 
             &:hover {
-                color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+                color: rgba(var(--center-channel-color-rgb), 0.72);
             }
         }
     }
@@ -54,7 +54,6 @@
 
     .DataGrid {
         padding: 0;
-        background-color: rgba(var(--sys-white-rgb), 0.04);
 
         &_search {
             border-bottom: none;
@@ -69,7 +68,6 @@
                 display: flex;
                 min-height: 40px;
                 border-left: none;
-                background-color: rgba(var(--sys-white-rgb), 0.04);
                 cursor: pointer;
 
                 &:hover {

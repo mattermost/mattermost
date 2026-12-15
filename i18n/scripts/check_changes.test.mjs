@@ -276,6 +276,20 @@ describe('check_changes.mjs', () => {
             }
         });
 
+        test('fails a catalog change whose surface the branch drops from the config', () => {
+            const config = repo.read('i18n/config.json');
+            const body = JSON.parse(config);
+            delete body.surfaces.server;
+            repo.write('i18n/config.json', json(body));
+            try {
+                const r = editJSON('server/i18n/de.json', (b) => b.pop());
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+            } finally {
+                repo.write('i18n/config.json', config);
+            }
+        });
+
         test('fails moving the baseline', () => {
             const r = editJSON('i18n/baseline.json', (b) => {
                 b.webapp.de = base;

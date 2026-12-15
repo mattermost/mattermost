@@ -5,10 +5,11 @@
 // by default master: in CI on every pull request, at the end of a translation
 // run, and by anyone editing a catalog by hand.
 //
-//   node i18n/scripts/check_changes.mjs [--upstream origin/master | --base <rev>]
+//   node i18n/scripts/check_changes.mjs [--upstream <ref> | --base <rev>]
 //
-// Run from the repository root, with enough history to find the base, by
-// default where HEAD leaves --upstream. The working tree is compared with the
+// Run from the root of the repository being checked, the monorepo or a project
+// with an i18n/config.json, with enough history to find the base, by default
+// where HEAD leaves --upstream, which defaults to the config's upstream. The working tree is compared with the
 // base, so uncommitted changes count.
 //
 // Every branch: each key it adds to either en.json has a description, which
@@ -41,9 +42,15 @@
 //     the rules for new work
 //   - each baseline entry it moves, it moves to the base, and only once every
 //     worklist key for that surface and locale has a translation
+//
+// A translations/* branch off a base with no i18n/baseline.json is a project's
+// first run. One that adds or changes a translation adds the baseline, every
+// entry at the base.
+import './lib/select_project.mjs';
+
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
 import {departures, describeDeparture, readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -54,13 +61,13 @@ import {Labels} from './lib/ui_paths.mjs';
 const usage = 'usage: node i18n/scripts/check_changes.mjs [--upstream <ref> | --base <rev>]';
 let options;
 try {
-    options = parseArgs({options: {upstream: {type: 'string', default: 'origin/master'}, base: {type: 'string'}}});
+    options = parseArgs({options: {upstream: {type: 'string', default: PROJECT.upstream}, base: {type: 'string'}}});
 } catch (e) {
     console.error(`${e.message}\n${usage}`);
     process.exit(2);
 }
 
-const root = process.cwd();
+const root = PROJECT.root;
 let translationRun;
 try {
     translationRun = isTranslationRun(root);
@@ -107,9 +114,11 @@ for (const surface of Object.keys(SURFACES)) {
     }
 }
 
-// A base with no baseline is before the pipeline existed: nothing to hold a run
-// to. Outside a translation run, moving it is an error of its own, above.
-const baselineMoved = translationRun && then.read(BASELINE) !== null && head.read(BASELINE) !== then.read(BASELINE);
+// A base with no baseline is before the project's first run: there is no plan
+// to hold the run to, but the run writes the first baseline, at its base.
+// Outside a translation run, moving it is an error of its own, below.
+const firstRun = translationRun && then.read(BASELINE) === null;
+const baselineMoved = translationRun && !firstRun && head.read(BASELINE) !== then.read(BASELINE);
 
 // What a run was given to do: the plan from the base, as the run made it.
 let plan = null;
@@ -123,9 +132,21 @@ if (baselineMoved) {
 }
 
 // Outside a translation run: no change to a non-English catalog or the baseline.
-const isLocaleCatalog = (file) => Object.values(SURFACES).some(({dir}) => {
+// The catalogs are where the base's config or the branch's says, so a branch
+// cannot drop a surface from the config to edit its catalogs.
+const catalogDirs = new Set(Object.values(SURFACES).map(({dir}) => dir));
+try {
+    for (const s of Object.values(JSON.parse(then.read(CONFIG) ?? '{}').surfaces || {})) {
+        if (typeof s?.dir === 'string') {
+            catalogDirs.add(s.dir.replace(/\/+$/, ''));
+        }
+    }
+} catch {
+    // A base config that does not parse names no catalogs.
+}
+const isLocaleCatalog = (file) => [...catalogDirs].some((dir) => {
     const name = file.slice(dir.length + 1);
-    return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && name !== SOURCE;
+    return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && !NOT_CATALOGS.has(name);
 });
 if (!translationRun) {
     for (const file of changedFiles(root, base).filter((f) => isLocaleCatalog(f) || f === BASELINE)) {
@@ -167,13 +188,41 @@ for (const surface of Object.keys(SURFACES)) {
     const before = readSource(then, surface);
     for (const [k, {description}] of readSource(head, surface)) {
         if (!before.has(k) && !description.trim()) {
-            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${surface === 'webapp' ? 'in its message descriptor or in en.json' : 'in en.json'}; i18n/README.md says how`);
+            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${formatOf(surface) === 'icu' ? 'in its message descriptor or in en.json' : 'in en.json'}; i18n/README.md says how`);
         }
     }
 }
 
 if (baselineMoved) {
     checkRun();
+}
+if (firstRun) {
+    checkFirstBaseline();
+}
+
+/**
+ * A project's first run: finalize.mjs writes i18n/baseline.json, every entry at
+ * the run's base. Without it the next plan cannot tell which translations'
+ * English changed. An entry anywhere else names English the catalogs were not
+ * translated against, as when a run's commits are rebased or cherry-picked
+ * onto a new base.
+ */
+function checkFirstBaseline() {
+    if (head.read(BASELINE) === null) {
+        const translated = Object.values(changes).flatMap((byLocale) => Object.values(byLocale)).some((c) => c.added.length || c.changed.length);
+        if (translated) {
+            errors.push(`translation run: ${BASELINE}: missing. A project's first run writes it, and finalize.mjs did; commit it with the catalogs. If it was lost moving the run's commits to a new base, run the translate-i18n skill again on this branch rather than write one by hand`);
+        }
+        return;
+    }
+    const now = readBaseline(head);
+    for (const surface of Object.keys(SURFACES)) {
+        for (const [locale, to] of Object.entries(now[surface])) {
+            if (to !== base) {
+                errors.push(`translation run: ${BASELINE}: ${surface}/${locale} is ${to}, but a project's first baseline is at the run's base, ${base}. A run moved to a new base by rebase or cherry-pick needs a second run there; the translate-i18n skill's "Refreshing a run" says how`);
+            }
+        }
+    }
 }
 
 /**
@@ -213,7 +262,7 @@ function checkRun() {
     const fail = (message) => errors.push(`translation run: ${message}`);
 
     const allowed = (file) => file === BASELINE ||
-        Object.values(SURFACES).some(({dir}) => file.startsWith(`${dir}/`) && file.endsWith('.json') && !file.slice(dir.length + 1).includes('/')) ||
+        (file !== CONFIG && Object.values(SURFACES).some(({dir}) => file.startsWith(`${dir}/`) && file.endsWith('.json') && !file.slice(dir.length + 1).includes('/'))) ||
         (file.startsWith(`${GLOSSARY_DIR}/`) && file.endsWith('.json'));
     for (const file of changedFiles(root, base)) {
         if (!allowed(file)) {

@@ -14,6 +14,8 @@ import AttributeValueControl from 'components/admin_console/team_channel_setting
 import {resourceTypeLabels, type AttributeAppliesToSystemItemProps} from './attribute_applies_to_constants';
 import ResourceTypeIcon from './resource_type_icon';
 
+import {ChannelsAboveLevelNotice, useOpenOnNotice} from '../applies_to/channels/channels_above_level';
+
 import '../applies_to/channels/channels_resource_settings.scss';
 import './attribute_applies_to_item.scss';
 
@@ -32,9 +34,12 @@ function AttributeAppliesToSystemItem({
     onValueChange,
     licensed,
     valueDeferred = false,
+    breaches,
 }: AttributeAppliesToSystemItemProps): JSX.Element {
     const {formatMessage} = useIntl();
     const [isOpen, setIsOpen] = useState(false);
+
+    useOpenOnNotice(breaches, () => setIsOpen(true));
 
     const label = formatMessage(resourceTypeLabels.system);
     const toggleLabel = formatMessage(isOpen ? messages.collapseLabel : messages.expandLabel, {label});
@@ -94,6 +99,12 @@ function AttributeAppliesToSystemItem({
                         >
                             <FormattedMessage {...messages.licenseHint}/>
                         </p>
+                    )}
+                    {breaches && value === breaches.request.value?.value && (
+                        <ChannelsAboveLevelNotice
+                            breaches={breaches}
+                            kind='server_level'
+                        />
                     )}
                 </div>
             </div>
