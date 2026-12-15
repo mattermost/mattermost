@@ -136,7 +136,55 @@ func (a *App) CreateAccessControlSyncJob(rctx request.CTX, jobData map[string]st
 		}
 	}
 
-	return a.Srv().Jobs.CreateJob(rctx, model.JobTypeAccessControlSync, jobData)
+	job, appErr := a.Srv().Jobs.CreateJob(rctx, model.JobTypeAccessControlSync, jobData)
+	if appErr != nil {
+		return nil, appErr
+	}
+
+	// Assigning policies to teams and creating team syncs are system-level, so
+	// only system admin (or server-internal) requests chain a team sync.
+	if policyID != "" && (requesterID == "" || isAdmin) {
+		if appErr := a.createTeamSyncJobForParentPolicy(rctx, policyID); appErr != nil {
+			return nil, appErr
+		}
+	}
+
+	return job, nil
+}
+
+// createTeamSyncJobForParentPolicy enqueues a team sync for a parent policy that
+// teams import. The channel sync worker skips team children, so without this
+// those teams would wait for the next periodic team sync.
+func (a *App) createTeamSyncJobForParentPolicy(rctx request.CTX, policyID string) *model.AppError {
+	if !a.TeamMembershipAccessControlEnabled() {
+		return nil
+	}
+
+	policy, err := a.Srv().Store().AccessControlPolicy().Get(rctx, policyID)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return nil
+		}
+		return model.NewAppError("createTeamSyncJobForParentPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if policy.Type != model.AccessControlPolicyTypeParent {
+		return nil
+	}
+
+	teamChildren, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+		ParentID: policyID,
+		Type:     model.AccessControlPolicyTypeTeam,
+		Limit:    1,
+	})
+	if err != nil {
+		return model.NewAppError("createTeamSyncJobForParentPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if len(teamChildren) == 0 {
+		return nil
+	}
+
+	_, appErr := a.CreateAccessControlTeamSyncJob(rctx, map[string]string{"policy_id": policyID})
+	return appErr
 }
 
 // CreateAccessControlTeamSyncJob creates a team membership sync job, first
