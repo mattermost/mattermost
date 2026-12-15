@@ -331,7 +331,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
         // Mirrors the job queue: no jobs before the save, then the job created by the
         // save reports `pending` for the first `pendingReads` reads before succeeding.
-        const mockSyncJobQueue = (pendingReads: number) => {
+        const mockSyncJobQueue = (pendingReads: number, finalStatus = 'success', olderJobs: Array<{id: string; status: string; last_activity_at: number}> = []) => {
             const {createAccessControlTeamSyncJob} = require('mattermost-redux/actions/access_control');
             const {getJobsByType} = require('mattermost-redux/actions/jobs');
             let createdAt = 0;
@@ -342,13 +342,38 @@ describe('components/team_settings/TeamMembershipTab', () => {
             });
             getJobsByType.mockImplementation(() => () => {
                 if (!createdAt) {
-                    return Promise.resolve({data: []});
+                    return Promise.resolve({data: olderJobs});
                 }
                 readsSinceCreate++;
-                const status = readsSinceCreate <= pendingReads ? 'pending' : 'success';
-                return Promise.resolve({data: [{id: 'job1', status, last_activity_at: createdAt}]});
+                const status = readsSinceCreate <= pendingReads ? 'pending' : finalStatus;
+                return Promise.resolve({data: [{id: 'job1', status, last_activity_at: createdAt}, ...olderJobs]});
             });
+            return () => readsSinceCreate;
         };
+
+        it('keeps syncing while an older successful job is listed', async () => {
+            const readsSinceCreate = mockSyncJobQueue(2, 'success', [{id: 'old_job', status: 'success', last_activity_at: 1}]);
+
+            await createPolicyFromTab();
+
+            await waitFor(() => expect(readsSinceCreate()).toBe(2), {timeout: 5000});
+            expect(screen.getByText('Syncing...')).toBeInTheDocument();
+
+            await waitFor(() => {
+                expect(screen.getByText('Last synced just now.')).toBeInTheDocument();
+                expect(screen.getByText('Sync now')).toBeInTheDocument();
+            }, {timeout: 5000});
+        });
+
+        it('stops syncing when the job started by the save fails', async () => {
+            mockSyncJobQueue(0, 'error');
+
+            await createPolicyFromTab();
+
+            await waitFor(() => expect(screen.getByText('Sync now')).toBeInTheDocument(), {timeout: 5000});
+            expect(screen.queryByText('Syncing...')).not.toBeInTheDocument();
+            expect(screen.getByText('Never synced.')).toBeInTheDocument();
+        });
 
         it('updates "Never synced" once the sync started by the save completes', async () => {
             mockSyncJobQueue(1);

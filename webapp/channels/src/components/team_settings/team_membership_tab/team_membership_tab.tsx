@@ -122,9 +122,8 @@ function TeamMembershipTab({
 
     const saveInProgressRef = useRef(false);
 
-    // The status fetch that runs when a policy first appears can record the new job
-    // before the poller sees it, so the poller compares against the pre-sync value.
-    const syncBaselineRef = useRef(0);
+    // The poller tracks the job it started, since older successful jobs for the team stay in the list.
+    const syncJobIdRef = useRef('');
 
     const actions = useChannelAccessControlActions(undefined, team.id);
 
@@ -152,17 +151,19 @@ function TeamMembershipTab({
     }, [hasPolicy, fetchSyncStatus]);
 
     const handleSyncNow = useCallback(async () => {
-        syncBaselineRef.current = lastSyncedAt;
+        syncJobIdRef.current = '';
         setSyncing(true);
         try {
             const result = await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
             if (result.error) {
                 setSyncing(false);
+            } else {
+                syncJobIdRef.current = result.data?.id ?? '';
             }
         } catch {
             setSyncing(false);
         }
-    }, [dispatch, team.id, lastSyncedAt]);
+    }, [dispatch, team.id]);
 
     useEffect(() => {
         if (!syncing) {
@@ -175,9 +176,11 @@ function TeamMembershipTab({
                 return;
             }
             if (result.data) {
-                const completedJob = (result.data as Array<{status: string; last_activity_at: number}>).find((job) => job.status === 'success');
-                if (completedJob && completedJob.last_activity_at > syncBaselineRef.current) {
-                    setLastSyncedAt(completedJob.last_activity_at);
+                const syncJob = (result.data as Array<{id: string; status: string; last_activity_at: number}>).find((job) => job.id === syncJobIdRef.current);
+                if (syncJob?.status === 'success') {
+                    setLastSyncedAt(syncJob.last_activity_at);
+                    setSyncing(false);
+                } else if (syncJob?.status === 'error' || syncJob?.status === 'canceled') {
                     setSyncing(false);
                 }
             }
@@ -417,7 +420,7 @@ function TeamMembershipTab({
                 try {
                     const syncResult = await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
                     if (!syncResult.error) {
-                        syncBaselineRef.current = lastSyncedAt;
+                        syncJobIdRef.current = syncResult.data?.id ?? '';
                         setSyncing(true);
                     }
                 } catch {
@@ -450,7 +453,6 @@ function TeamMembershipTab({
         autoAddMembers,
         originalExpression,
         originalAutoAddMembers,
-        lastSyncedAt,
         actions,
         dispatch,
         formatMessage,
