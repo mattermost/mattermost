@@ -194,9 +194,12 @@ func testAccessControlPolicyStoreTypeImmutableOnSave(t *testing.T, rctx request.
 		})
 	}
 
-	t.Run("valid retyped payload is rejected by store in active and history tables", func(t *testing.T) {
+	t.Run("valid retyped payload is rejected while active and allowed after delete", func(t *testing.T) {
 		saved, err := ss.AccessControlPolicy().Save(rctx, newPolicy(model.AccessControlPolicyTypeParent, model.AccessControlPolicyVersionV0_3, model.AccessControlPolicyActionMembership))
 		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = ss.AccessControlPolicy().Delete(rctx, saved.ID)
+		})
 
 		retyped := &model.AccessControlPolicy{
 			ID:       saved.ID,
@@ -217,10 +220,11 @@ func testAccessControlPolicyStoreTypeImmutableOnSave(t *testing.T, rctx request.
 
 		require.NoError(t, ss.AccessControlPolicy().Delete(rctx, saved.ID))
 
-		_, err = ss.AccessControlPolicy().Save(rctx, retyped)
-		require.Error(t, err)
-		invErr = nil
-		require.True(t, errors.As(err, &invErr), "expected ErrInvalidInput from history table check, got %T: %v", err, err)
+		recreated, err := ss.AccessControlPolicy().Save(rctx, retyped)
+		require.NoError(t, err)
+		require.Equal(t, model.AccessControlPolicyTypePermission, recreated.Type)
+		require.Equal(t, saved.Revision+1, recreated.Revision)
+		require.NoError(t, ss.AccessControlPolicy().Delete(rctx, saved.ID))
 	})
 }
 

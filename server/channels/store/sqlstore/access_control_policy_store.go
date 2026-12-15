@@ -329,9 +329,6 @@ func (s *SqlAccessControlPolicyStore) Save(rctx request.CTX, policy *model.Acces
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.Wrapf(err, "failed to fetch policy with id=%s", policy.ID)
 		}
-		if existingPolicy != nil && existingPolicy.Type != policy.Type {
-			return nil, store.NewErrInvalidInput("AccessControlPolicy", "Type", policy.Type).Wrap(errors.New("cannot change type of existing policy"))
-		}
 	}
 
 	preSaveAccessControlPolicy(storePolicy, existingPolicy)
