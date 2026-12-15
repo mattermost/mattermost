@@ -301,9 +301,9 @@ type AccessControlPolicy struct {
 	ScopeID string `json:"scope_id,omitempty"` // team ID when scope="team"
 
 	// RequireAdminControlledAttributes restricts every rule to attributes users
-	// cannot set on themselves: CPA fields whose values only admins, identity
-	// syncs, the policy's own plugin and the wildcard plugin grant write,
-	// user.id, user.verified, user.isbot, user.createat, and user.email when
+	// cannot set on themselves: CPA fields whose values only admins,
+	// integrations (including a plugin that owns the field) and identity syncs
+	// write, user.id, user.verified, user.isbot, user.createat, and user.email when
 	// the same rule also requires user.verified == true. A save that tests
 	// anything else is refused regardless of
 	// AccessControlSettings.EnableUserManagedAttributes, and a stored rule whose
