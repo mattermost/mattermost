@@ -27,16 +27,18 @@ var (
 	generatedAt = evaluatedAt.Add(20 * time.Minute)
 )
 
-func TestMain(m *testing.M) {
-	if err := i18n.TranslationsPreInitFromFileBytes("en.json", serveri18n.English); err != nil {
+// english translates with the server's English catalog.
+var english = func() i18n.TranslateFunc {
+	T, err := serveri18n.Translations("en")
+	if err != nil {
 		panic(err)
 	}
-	os.Exit(m.Run())
-}
+	return T
+}()
 
 func testOptions() Options {
 	return Options{
-		T:             i18n.T,
+		T:             english,
 		Location:      time.UTC,
 		GeneratedAt:   generatedAt,
 		SiteURL:       "https://chat.example.com",
@@ -138,7 +140,7 @@ func TestGolden(t *testing.T) {
 		opts Options
 	}{
 		{"every_section", &model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli(), Findings: everySectionFindings()}, testOptions()},
-		{"empty", &model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli()}, Options{T: i18n.T, Location: time.UTC, GeneratedAt: generatedAt}},
+		{"empty", &model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli()}, Options{T: english, Location: time.UTC, GeneratedAt: generatedAt}},
 		{"not_evaluated", &model.HealthFindingList{}, testOptions()},
 		{"stale", &model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli(), Findings: mutedAndResolvedFindings()[2:]}, staleOptions},
 		{"packet", &model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli(), Findings: everySectionFindings()[3:]}, packetOptions},

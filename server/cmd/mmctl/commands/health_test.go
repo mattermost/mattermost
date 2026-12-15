@@ -1427,18 +1427,28 @@ func (s *MmctlUnitTestSuite) TestHealthLocale() {
 	})
 
 	wantUnsupported := `unsupported locale "xx"; supported locales: ` + strings.Join(serveri18n.Locales(), ", ")
+	for name, cmd := range map[string]*cobra.Command{
+		"check":  s.healthTestCommand(HealthCheckCmd, "locale", "xx"),
+		"export": s.healthTestCommand(HealthExportCmd, "locale", "xx"),
+		"run":    s.healthTestCommand(HealthRunCmd, "locale", "xx"),
+	} {
+		s.Run(name+" rejects an unknown locale before connecting, listing the supported ones", func() {
+			printer.Clean()
+			printer.SetFormat(printer.FormatPlain)
+
+			err := cmd.PreRunE(cmd, []string{})
+
+			s.Require().EqualError(err, wantUnsupported)
+			s.Empty(printer.GetLines())
+		})
+	}
 	for name, run := range map[string]func() error{
-		"check": func() error { return healthCheckRunE(s.healthTestCommand(HealthCheckCmd, "locale", "xx"), []string{}) },
 		"packet check": func() error {
 			return healthCheckRunE(s.healthTestCommand(HealthCheckCmd, "packet", packetPath, "locale", "xx"), []string{})
-		},
-		"export": func() error {
-			return healthExportRunE(s.healthTestCommand(HealthExportCmd, "locale", "xx"), []string{"md"})
 		},
 		"packet export": func() error {
 			return healthExportRunE(s.healthTestCommand(HealthExportCmd, "packet", packetPath, "locale", "xx"), []string{"md"})
 		},
-		"run": func() error { return healthRunRunE(s.healthTestCommand(HealthRunCmd, "locale", "xx"), []string{}) },
 	} {
 		s.Run(name+" rejects an unknown locale before connecting, listing the supported ones", func() {
 			printer.Clean()

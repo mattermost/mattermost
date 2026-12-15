@@ -21,17 +21,6 @@ const defaultLocale = "en"
 //go:embed *.json
 var catalogs embed.FS
 
-// English is the contents of en.json.
-var English = mustReadCatalog(defaultLocale)
-
-func mustReadCatalog(locale string) []byte {
-	b, err := catalogs.ReadFile(locale + ".json")
-	if err != nil {
-		panic(err)
-	}
-	return b
-}
-
 // Locales returns the code of every embedded locale, such as en, de and pt-BR, sorted.
 func Locales() []string {
 	names, _ := fs.Glob(catalogs, "*.json")

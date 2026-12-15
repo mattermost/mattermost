@@ -77,7 +77,7 @@ var HealthRunCmd = &cobra.Command{
 		"If a run is already pending or in progress, wait for that one instead of starting another.",
 	Example: "  health run\n  health run --include-resolved --include-muted",
 	Args:    cobra.NoArgs,
-	RunE:    healthRunRunE,
+	RunE:    withClient(healthRunCmdF),
 }
 
 func init() {
@@ -90,6 +90,7 @@ func init() {
 	HealthExportCmd.Flags().String("packet", "", "Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server")
 	for _, cmd := range []*cobra.Command{HealthCheckCmd, HealthRunCmd, HealthExportCmd} {
 		cmd.Flags().String("locale", "en", "Language of the report, as a server locale code such as de, ja or pt-BR")
+		cmd.PreRunE = checkHealthLocale
 	}
 
 	HealthCmd.AddCommand(HealthCheckCmd, HealthRunCmd, HealthExportCmd)
@@ -101,9 +102,6 @@ func init() {
 func healthCheckRunE(cmd *cobra.Command, args []string) error {
 	if packetPath, _ := cmd.Flags().GetString("packet"); packetPath != "" {
 		return healthCheckPacketCmdF(cmd, args)
-	}
-	if _, err := healthLocale(cmd); err != nil {
-		return err
 	}
 	return withClient(healthCheckCmdF)(cmd, args)
 }
@@ -137,9 +135,6 @@ func healthExportRunE(cmd *cobra.Command, args []string) error {
 
 	packetPath, _ := cmd.Flags().GetString("packet")
 	if packetPath == "" {
-		if _, err := healthLocale(cmd); err != nil {
-			return err
-		}
 		return withClient(healthExportCmdF)(cmd, args)
 	}
 
@@ -175,14 +170,6 @@ func healthExportCmdF(c client.Client, cmd *cobra.Command, args []string) error 
 		opts.Company = license["Company"]
 	}
 	return exportHealthReport(cmd, args[0], list, opts)
-}
-
-// healthRunRunE checks --locale before connecting, as healthCheckRunE does.
-func healthRunRunE(cmd *cobra.Command, args []string) error {
-	if _, err := healthLocale(cmd); err != nil {
-		return err
-	}
-	return withClient(healthRunCmdF)(cmd, args)
 }
 
 func healthRunCmdF(c client.Client, cmd *cobra.Command, args []string) error {
@@ -386,6 +373,12 @@ func printHealthFindings(list *model.HealthFindingList, includeResolved bool, op
 
 	printer.Print(formatHealthReport(buildHealthReport(list, opts), opts.T))
 	return nil
+}
+
+// checkHealthLocale rejects an unsupported --locale before any client connects.
+func checkHealthLocale(cmd *cobra.Command, _ []string) error {
+	_, err := healthLocale(cmd)
+	return err
 }
 
 // healthLocale returns the supported locale --locale names.
