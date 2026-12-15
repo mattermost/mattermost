@@ -21,9 +21,9 @@ type Kind int
 
 const (
 	KindNone Kind = iota
-	KindTransient   // timeout, connection reset, 429, 5xx
-	KindPermanent   // 4xx other than 429: payload or auth is wrong
-	KindCancelled   // caller gave up; never retry
+	KindTransient  // timeout, connection reset, 429, 5xx
+	KindPermanent  // 4xx other than 429: payload or auth is wrong
+	KindCancelled  // caller gave up; never retry
 )
 
 func (k Kind) String() string {
@@ -39,7 +39,8 @@ func (k Kind) String() string {
 	}
 }
 
-// ErrPermanent marks a response that must not be retried.
+// ErrPermanent marks a response that must not be retried. Transient responses
+// must never wrap it: callers use errors.Is(err, ErrPermanent) to give up.
 var ErrPermanent = errors.New("permanent webhook failure")
 
 type Policy struct {
@@ -53,10 +54,21 @@ func DefaultPolicy() Policy {
 }
 
 // Classify maps an HTTP response (or a transport error) to a retry decision.
-func Classify(err error, status int) (Kind, error) {
+//
+// ctx is used to distinguish caller cancellation from an attempt timeout:
+// http.Client.Timeout surfaces an error matching context.DeadlineExceeded while
+// the caller's context is still live. That is a transient attempt timeout and
+// should be retried, not classified as KindCancelled.
+func Classify(ctx context.Context, err error, status int) (Kind, error) {
+	if ctx != nil && ctx.Err() != nil {
+		return KindCancelled, ctx.Err()
+	}
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return KindCancelled, err
+			if ctx != nil && ctx.Err() != nil {
+				return KindCancelled, err
+			}
+			return KindTransient, err
 		}
 		return KindTransient, err
 	}
@@ -64,7 +76,7 @@ func Classify(err error, status int) (Kind, error) {
 	case status >= 200 && status < 300:
 		return KindNone, nil
 	case status == http.StatusTooManyRequests, status >= 500:
-		return KindTransient, fmt.Errorf("%w: status %d", ErrPermanent, status)
+		return KindTransient, fmt.Errorf("transient webhook failure: status %d", status)
 	case status >= 400:
 		return KindPermanent, fmt.Errorf("%w: status %d", ErrPermanent, status)
 	default:
