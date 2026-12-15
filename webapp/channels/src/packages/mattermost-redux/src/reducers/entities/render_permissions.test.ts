@@ -100,4 +100,21 @@ describe('reducers.entities.renderPermissions', () => {
             expect(invalidated.invalidatedAtByResource.channel.chan1).toBe(1);
         });
     });
+
+    test('empty actions payload initializes resource bucket once and preserves reference on duplicate empty completion', () => {
+        const emptyAdminReceived = (generation: number) => ({
+            type: RenderPermissionTypes.RECEIVED_RENDER_DECISIONS,
+            data: {resourceType: 'permission', resourceId: '', actions: {}, generation},
+        });
+
+        let state = reducer(undefined, emptyAdminReceived(1));
+        expect(state.byResource.permission['']).toEqual({});
+
+        const before = state;
+        state = reducer(state, emptyAdminReceived(2));
+        expect(state).toBe(before);
+
+        state = reducer(state, {type: RenderPermissionTypes.CLEAR_RENDER_DECISIONS, data: {generation: 3}});
+        expect(state.byResource.permission).toBeUndefined();
+    });
 });

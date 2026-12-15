@@ -39,6 +39,32 @@ export function fetchRenderActionsForResource(resourceType: string, resourceId: 
     };
 }
 
+export function fetchDelegatedAdminActions(): ActionFuncAsync<ActionSearchResponse> {
+    return async (dispatch, getState) => {
+        const generation = ++generationCounter;
+
+        let data: ActionSearchResponse;
+        try {
+            data = await Client4.getDelegatedAdminActions();
+        } catch (error) {
+            forceLogoutIfNecessary(error, dispatch, getState);
+            return {error};
+        }
+
+        dispatch({
+            type: RenderPermissionTypes.RECEIVED_RENDER_DECISIONS,
+            data: {
+                resourceType: data.resource.type,
+                resourceId: data.resource.id,
+                actions: data.decisions,
+                generation,
+            },
+        });
+
+        return {data};
+    };
+}
+
 // Matches the server's per-request action cap. Safe for the grouping below, since a group can
 // never hold more identifiers than the batch itself.
 const maxRenderDecisionsPerBatch = 16;
