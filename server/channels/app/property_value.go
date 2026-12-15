@@ -47,61 +47,66 @@ func (a *App) resolveValueBroadcastParams(rctx request.CTX, objectType, targetID
 // and then caches that under the new ETag, and the view alone leaves the client 304ing on content
 // sanitized under the old attributes.
 func (a *App) invalidateUserPropertyValuesEpochs(values []*model.PropertyValue) {
+	seen := make(map[string]bool, len(values))
 	fieldIDsByTarget := make(map[string][]string, len(values))
+	unknownFields := make(map[string]bool)
 	for _, v := range values {
 		if v == nil || v.TargetType != model.PropertyFieldObjectTypeUser {
 			continue
 		}
-		fieldIDsByTarget[v.TargetID] = append(fieldIDsByTarget[v.TargetID], v.FieldID)
+		seen[v.TargetID] = true
+		if v.FieldID == "" {
+			unknownFields[v.TargetID] = true
+		} else if !unknownFields[v.TargetID] {
+			fieldIDsByTarget[v.TargetID] = append(fieldIDsByTarget[v.TargetID], v.FieldID)
+		}
 	}
-	if len(fieldIDsByTarget) == 0 {
+	if len(seen) == 0 {
 		return
 	}
 
 	a.invalidateAttributeViewCache()
 
-	// Epoch invalidation is gated on PermissionPolicies, while user-attributes invalidation and
-	// override pushes also run when SystemSettingPolicies is active. A flip clears the skipped
-	// caches wholesale, so nothing skipped here survives as a stale entry.
-	epochActive := a.attributeBasedAccessControlEnabled()
-	attrsActive := userAttributesCacheInvalidationEnabled(a.Config())
-	if !epochActive && !attrsActive {
-		return
-	}
-	rctx := request.EmptyContext(a.Log())
-	for targetID, fieldIDs := range fieldIDsByTarget {
-		if epochActive {
+	// Only the epoch half is gated: nothing reads it while ABAC is off, and each invalidation
+	// costs a cluster message. A flip clears both caches wholesale, so nothing skipped here
+	// survives as a stale entry.
+	if a.attributeBasedAccessControlEnabled() {
+		for targetID := range seen {
 			a.Srv().Store().Attributes().InvalidateUserPropertyValuesEpoch(targetID)
-		}
-		if attrsActive {
 			a.Srv().Store().Attributes().InvalidateUserAttributes(targetID)
-			a.pushClientConfigOverridesForUserAttributes(rctx, targetID, fieldIDs)
 		}
+	}
+
+	rctx := request.EmptyContext(a.Log())
+	for targetID := range seen {
+		var fieldIDs []string
+		if !unknownFields[targetID] {
+			fieldIDs = fieldIDsByTarget[targetID]
+		}
+		a.pushClientConfigOverridesForUserAttributes(rctx, targetID, fieldIDs)
 	}
 }
 
 // invalidateUserPropertyValuesEpoch is the single-target form, for delete paths that have a target
 // ID rather than a set of values. Same split gate as above. fieldIDs names the fields whose values
-// were deleted, or is nil when every field of the target was.
-func (a *App) invalidateUserPropertyValuesEpoch(targetType, targetID string, fieldIDs []string) {
+// were deleted, or is empty when every field of the target was.
+func (a *App) invalidateUserPropertyValuesEpoch(targetType, targetID string, fieldIDs ...string) {
 	if targetType != model.PropertyFieldObjectTypeUser {
 		return
 	}
 
 	a.invalidateAttributeViewCache()
 
-	epochActive := a.attributeBasedAccessControlEnabled()
-	attrsActive := userAttributesCacheInvalidationEnabled(a.Config())
-	if !epochActive && !attrsActive {
-		return
-	}
-	if epochActive {
+	if a.attributeBasedAccessControlEnabled() {
 		a.Srv().Store().Attributes().InvalidateUserPropertyValuesEpoch(targetID)
-	}
-	if attrsActive {
 		a.Srv().Store().Attributes().InvalidateUserAttributes(targetID)
-		a.pushClientConfigOverridesForUserAttributes(request.EmptyContext(a.Log()), targetID, fieldIDs)
 	}
+
+	var changed []string
+	if len(fieldIDs) > 0 {
+		changed = fieldIDs
+	}
+	a.pushClientConfigOverridesForUserAttributes(request.EmptyContext(a.Log()), targetID, changed)
 }
 
 // invalidateAllUserAttributeCaches marks the AttributeView stale and drops every cached CPA epoch.
@@ -111,18 +116,12 @@ func (a *App) invalidateUserPropertyValuesEpoch(targetType, targetID string, fie
 func (a *App) invalidateAllUserAttributeCaches(fieldIDs []string) {
 	a.invalidateAttributeViewCache()
 
-	epochActive := a.attributeBasedAccessControlEnabled()
-	attrsActive := userAttributesCacheInvalidationEnabled(a.Config())
-	if !epochActive && !attrsActive {
-		return
-	}
-	if epochActive {
+	if a.attributeBasedAccessControlEnabled() {
 		a.Srv().Store().Attributes().ClearUserPropertyValuesEpochCache()
-	}
-	if attrsActive {
 		a.Srv().Store().Attributes().ClearUserAttributesCache()
-		a.pushClientConfigOverridesForFields(request.EmptyContext(a.Log()), fieldIDs)
 	}
+
+	a.pushClientConfigOverridesForFields(request.EmptyContext(a.Log()), fieldIDs)
 }
 
 // CreatePropertyValue creates a new property value.
@@ -452,7 +451,7 @@ func (a *App) DeletePropertyValue(rctx request.CTX, groupID, valueID string) *mo
 		return model.NewAppError("DeletePropertyValue", "app.property_value.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	a.invalidateUserPropertyValuesEpoch(value.TargetType, value.TargetID, []string{value.FieldID})
+	a.invalidateUserPropertyValuesEpoch(value.TargetType, value.TargetID, value.FieldID)
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, groupID, nil, previous)
 
 	teamID, channelID, appErr := a.resolveValueBroadcastParams(rctx, value.TargetType, value.TargetID)
@@ -495,7 +494,7 @@ func (a *App) DeletePropertyValuesForTarget(rctx request.CTX, groupID, targetTyp
 		return model.NewAppError("DeletePropertyValuesForTarget", "app.property_value.delete_for_target.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	a.invalidateUserPropertyValuesEpoch(targetType, targetID, nil)
+	a.invalidateUserPropertyValuesEpoch(targetType, targetID)
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, groupID, nil, previous)
 
 	teamID, channelID, appErr := a.resolveValueBroadcastParams(rctx, targetType, targetID)

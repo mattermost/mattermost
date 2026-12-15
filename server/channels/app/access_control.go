@@ -36,21 +36,16 @@ func (a *App) attributeBasedAccessControlEnabled() bool {
 	return attributeBasedAccessControlEnabled(a.Config())
 }
 
-func userAttributesCacheInvalidationEnabled(cfg *model.Config) bool {
-	return attributeBasedAccessControlEnabled(cfg) || systemSettingPoliciesEnabled(cfg)
-}
-
-// clearABACRenderCachesOnFlip drops render-ETag epoch caches and the cached user-attributes
-// subject entries when their respective ABAC gates toggle, since writes while a gate is off skip
-// per-key invalidation.
+// clearABACRenderCachesOnFlip drops both render-ETag epoch caches when ABAC is toggled: they are
+// only invalidated while ABAC is active, so a change made while it was off would leave a stale
+// epoch for the switch back on to serve.
 func (ch *Channels) clearABACRenderCachesOnFlip(prevCfg, cfg *model.Config) {
-	if attributeBasedAccessControlEnabled(prevCfg) != attributeBasedAccessControlEnabled(cfg) {
-		ch.srv.Store().AccessControlPolicy().ClearEtagCache()
-		ch.srv.Store().Attributes().ClearUserPropertyValuesEpochCache()
+	if attributeBasedAccessControlEnabled(prevCfg) == attributeBasedAccessControlEnabled(cfg) {
+		return
 	}
-	if userAttributesCacheInvalidationEnabled(prevCfg) != userAttributesCacheInvalidationEnabled(cfg) {
-		ch.srv.Store().Attributes().ClearUserAttributesCache()
-	}
+
+	ch.srv.Store().AccessControlPolicy().ClearEtagCache()
+	ch.srv.Store().Attributes().ClearUserPropertyValuesEpochCache()
 }
 
 // ResourceAttributesInPoliciesEnabled reports whether access rules may compare a

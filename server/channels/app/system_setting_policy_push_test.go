@@ -228,10 +228,10 @@ func TestClientConfigOverridesPush(t *testing.T) {
 		messages, _ := connect(t, th.BasicUser.Id)
 
 		th.App.invalidateUserPropertyValuesEpochs([]*model.PropertyValue{userValue(th.BasicUser.Id, unreadFieldID)})
-		th.App.invalidateUserPropertyValuesEpoch(model.PropertyFieldObjectTypeUser, th.BasicUser.Id, []string{unreadFieldID})
+		th.App.invalidateUserPropertyValuesEpoch(model.PropertyFieldObjectTypeUser, th.BasicUser.Id, unreadFieldID)
 		expectNothing(t, messages)
 
-		th.App.invalidateUserPropertyValuesEpoch(model.PropertyFieldObjectTypeUser, th.BasicUser.Id, nil)
+		th.App.invalidateUserPropertyValuesEpoch(model.PropertyFieldObjectTypeUser, th.BasicUser.Id)
 		expectOverrides(t, messages, biometricsOn)
 	})
 
@@ -305,7 +305,7 @@ func TestClientConfigOverridesPush(t *testing.T) {
 		guestMessages, _ := connectSystemSettingWebSocketWithRoles(t, th, guest.Id, model.SystemGuestRoleId)
 		memberMessages, _ := connectSystemSettingWebSocketWithRoles(t, th, th.BasicUser.Id, model.SystemUserRoleId)
 
-		th.App.invalidateUserPropertyValuesEpoch(model.PropertyFieldObjectTypeUser, th.BasicUser.Id, nil)
+		th.App.invalidateUserPropertyValuesEpoch(model.PropertyFieldObjectTypeUser, th.BasicUser.Id)
 		expectNothing(t, memberMessages)
 
 		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId, false)
@@ -1313,7 +1313,6 @@ func TestClientConfigOverridesPushCachesTheWrittenAttributes(t *testing.T) {
 
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 	th.App.UpdateConfig(func(cfg *model.Config) {
-		cfg.FeatureFlags.PermissionPolicies = false
 		cfg.FeatureFlags.SystemSettingPolicies = true
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
 	})
@@ -1433,7 +1432,6 @@ func TestClientConfigOverridesPushReadsAttributesFromMaster(t *testing.T) {
 
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 	th.App.UpdateConfig(func(cfg *model.Config) {
-		cfg.FeatureFlags.PermissionPolicies = false
 		cfg.FeatureFlags.SystemSettingPolicies = true
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
 	})
