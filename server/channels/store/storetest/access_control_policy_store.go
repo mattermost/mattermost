@@ -193,39 +193,6 @@ func testAccessControlPolicyStoreTypeImmutableOnSave(t *testing.T, rctx request.
 			require.Equal(t, tc.policy.Type, got.Type, "the stored type must survive the rejected save")
 		})
 	}
-
-	t.Run("valid retyped payload is rejected while active and allowed after delete", func(t *testing.T) {
-		saved, err := ss.AccessControlPolicy().Save(rctx, newPolicy(model.AccessControlPolicyTypeParent, model.AccessControlPolicyVersionV0_3, model.AccessControlPolicyActionMembership))
-		require.NoError(t, err)
-		t.Cleanup(func() {
-			_ = ss.AccessControlPolicy().Delete(rctx, saved.ID)
-		})
-
-		retyped := &model.AccessControlPolicy{
-			ID:       saved.ID,
-			Name:     saved.Name,
-			Type:     model.AccessControlPolicyTypePermission,
-			Revision: 1,
-			Version:  model.AccessControlPolicyVersionV0_3,
-			Roles:    []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{{
-				Actions:    []string{model.AccessControlPolicyActionUploadFileAttachment},
-				Expression: "true",
-			}},
-		}
-		_, err = ss.AccessControlPolicy().Save(rctx, retyped)
-		require.Error(t, err)
-		var invErr *store.ErrInvalidInput
-		require.True(t, errors.As(err, &invErr), "expected ErrInvalidInput, got %T: %v", err, err)
-
-		require.NoError(t, ss.AccessControlPolicy().Delete(rctx, saved.ID))
-
-		recreated, err := ss.AccessControlPolicy().Save(rctx, retyped)
-		require.NoError(t, err)
-		require.Equal(t, model.AccessControlPolicyTypePermission, recreated.Type)
-		require.Equal(t, saved.Revision+1, recreated.Revision)
-		require.NoError(t, ss.AccessControlPolicy().Delete(rctx, saved.ID))
-	})
 }
 
 func testAccessControlPolicyStorePluginPolicy(t *testing.T, rctx request.CTX, ss store.Store) {

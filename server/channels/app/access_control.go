@@ -127,21 +127,8 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		return nil, model.NewAppError("CreateAccessControlPolicy", "app.pap.create_access_control_policy.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
 	}
 
-	var stored *model.AccessControlPolicy
 	if policy.ID == "" {
 		policy.ID = model.NewId()
-	} else {
-		existing, err := a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
-		switch {
-		case err == nil:
-			if existing.Type != policy.Type {
-				return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.type_immutable.app_error", nil, "cannot change type of existing policy", http.StatusBadRequest)
-			}
-			stored = existing
-		case errors.As(err, new(*store.ErrNotFound)):
-		default:
-			return nil, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
 	}
 
 	// Channel-scope policies are pinned to a single channel by ID. Validate
@@ -193,8 +180,8 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	// The update event lists the actions the change touched, including any the save
 	// removes, so read the stored version before it is replaced. A new policy has none.
 	var previous *model.AccessControlPolicy
-	if policy.Type == model.AccessControlPolicyTypePermission {
-		previous = stored
+	if policy.Type == model.AccessControlPolicyTypePermission && policy.ID != "" {
+		previous, _ = a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
 	}
 
 	policy, appErr = acs.SavePolicy(rctx, policy)
@@ -234,9 +221,6 @@ func (a *App) reconcileServerOwnedPolicyFields(rctx request.CTX, policy *model.A
 	stored, err := a.Srv().Store().AccessControlPolicy().Get(rctx, policy.ID)
 	switch {
 	case err == nil:
-		if stored.Type != policy.Type {
-			return model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.type_immutable.app_error", nil, "cannot change type of existing policy", http.StatusBadRequest)
-		}
 		storedActive = stored.Active
 		storedAutoAdd = stored.AutoAddMode()
 	case errors.As(err, new(*store.ErrNotFound)):
@@ -372,9 +356,6 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 			return false, nil
 		}
 		return false, appErr
-	}
-	if existingPolicy.Type != policy.Type {
-		return false, model.NewAppError("CreateOrUpdateAccessControlPolicy", "app.pap.save_policy.type_immutable.app_error", nil, "cannot change type of existing policy", http.StatusBadRequest)
 	}
 
 	// Pair submitted and stored rules so that a reorder / insert / delete in

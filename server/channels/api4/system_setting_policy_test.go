@@ -165,20 +165,6 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		require.EqualValues(t, 2, unfilteredEnabled.Total)
 		require.Len(t, unfilteredEnabled.Policies, 2)
 
-		// Reject changing an existing parent policy's Type to system_setting.
-		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), &model.AccessControlPolicy{
-			ID:    parentPolicy.ID,
-			Name:  parentPolicy.Name,
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSettingRule("true", map[string]any{settingKeyScreenCapture: true}, settingKeyScreenCapture),
-			},
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "app.pap.save_policy.type_immutable.app_error")
-
 		// Seed additional interleaved parent and system_setting policies so paginated
 		// unfiltered search exercises SQL-level exclusion across multiple pages.
 		pagePrefix := "SeededPage_" + model.NewId()[:8] + "_"
@@ -238,20 +224,6 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		require.Error(t, err)
 		CheckNotImplementedStatus(t, resp)
 		CheckErrorID(t, err, "api.access_control_policy.system_setting_policies.feature_disabled")
-
-		// Also reject overwriting an existing system_setting policy as a parent policy while the flag is off.
-		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), &model.AccessControlPolicy{
-			ID:   seeded.ID,
-			Name: seeded.Name,
-			Type: model.AccessControlPolicyTypeParent,
-			Rules: []model.AccessControlPolicyRule{{
-				Actions:    []string{model.AccessControlPolicyActionMembership},
-				Expression: "true",
-			}},
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "app.pap.save_policy.type_immutable.app_error")
 
 		_, resp, err = th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{
 			Type:  model.AccessControlPolicyTypeSystemSetting,

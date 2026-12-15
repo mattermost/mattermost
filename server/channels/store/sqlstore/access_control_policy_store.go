@@ -267,7 +267,7 @@ func (s *SqlAccessControlPolicyStore) Save(rctx request.CTX, policy *model.Acces
 
 	if existingPolicy != nil {
 		if existingPolicy.Type != policy.Type {
-			return nil, store.NewErrInvalidInput("AccessControlPolicy", "Type", policy.Type).Wrap(errors.New("cannot change type of existing policy"))
+			return nil, errors.New("cannot change type of existing policy")
 		}
 
 		// move existing policy to history

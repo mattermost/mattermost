@@ -10658,11 +10658,6 @@
     "description": "API error (400) shown to a system admin saving a team-scoped access policy whose expression references channel attributes, directly or via an imported parent policy. Explains that such rules apply only to channels."
   },
   {
-    "id": "app.pap.save_policy.type_immutable.app_error",
-    "translation": "Cannot change the type of an existing policy.",
-    "description": "API validation error (400) returned when saving an access control policy with an ID that already exists under a different policy type."
-  },
-  {
     "id": "app.pap.search_access_control_policies.app_error",
     "translation": "Could not search access control policies.",
     "description": "API error when searching attribute-based access control policies fails; admin-facing."

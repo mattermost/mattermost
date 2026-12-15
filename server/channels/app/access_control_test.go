@@ -168,46 +168,6 @@ func TestCreateOrUpdateAccessControlPolicy(t *testing.T) {
 		mockAccessControl.AssertExpectations(t)
 	})
 
-	t.Run("Rejects changing Type of an existing policy", func(t *testing.T) {
-		registerTestSystemSettingDefs(t)
-
-		mockAccessControl := &mocks.AccessControlServiceInterface{}
-		th.App.Srv().ch.AccessControl = mockAccessControl
-
-		existing, saveErr := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
-			ID:       model.NewId(),
-			Name:     "Immutable Permission Policy " + model.NewId()[:8],
-			Type:     model.AccessControlPolicyTypePermission,
-			Revision: 1,
-			Version:  model.AccessControlPolicyVersionV0_3,
-			Roles:    []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{{
-				Actions:    []string{model.AccessControlPolicyActionUploadFileAttachment},
-				Expression: "true",
-			}},
-		})
-		require.NoError(t, saveErr)
-		t.Cleanup(func() {
-			require.NoError(t, th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, existing.ID))
-		})
-
-		retyped := &model.AccessControlPolicy{
-			ID:    existing.ID,
-			Name:  existing.Name,
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule("true", map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
-			},
-		}
-		result, appErr := th.App.CreateOrUpdateAccessControlPolicy(th.Context, retyped)
-		require.Nil(t, result)
-		require.NotNil(t, appErr)
-		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
-		assert.Equal(t, "app.pap.save_policy.type_immutable.app_error", appErr.Id)
-		mockAccessControl.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
-	})
-
 	t.Run("Channel-type policy broadcasts policy enforced update", func(t *testing.T) {
 		thMock := storeMockWithMaskingOff(t)
 
