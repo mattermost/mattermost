@@ -1731,6 +1731,34 @@ func (_m *UserStore) RefreshPostStatsForUsers() error {
 	return r0
 }
 
+// RenameLocale provides a mock function with given fields: from, to, limit
+func (_m *UserStore) RenameLocale(from string, to string, limit int) (int64, error) {
+	ret := _m.Called(from, to, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RenameLocale")
+	}
+
+	var r0 int64
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string, int) (int64, error)); ok {
+		return rf(from, to, limit)
+	}
+	if rf, ok := ret.Get(0).(func(string, string, int) int64); ok {
+		r0 = rf(from, to, limit)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string, int) error); ok {
+		r1 = rf(from, to, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // ResetAuthDataToEmailForUsers provides a mock function with given fields: service, userIDs, includeDeleted, dryRun
 func (_m *UserStore) ResetAuthDataToEmailForUsers(service string, userIDs []string, includeDeleted bool, dryRun bool) (int, error) {
 	ret := _m.Called(service, userIDs, includeDeleted, dryRun)

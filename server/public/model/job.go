@@ -40,6 +40,7 @@ const (
 	JobTypeDeleteOrphanDraftsMigration   = "delete_orphan_drafts_migration"
 	JobTypeExportUsersToCSV              = "export_users_to_csv"
 	JobTypeDeleteDmsPreferencesMigration = "delete_dms_preferences_migration"
+	JobTypeRenamePtLocaleMigration       = "rename_pt_locale_migration"
 	JobTypeMobileSessionMetadata         = "mobile_session_metadata"
 	JobTypeAccessControlSync             = "access_control_sync"
 	JobTypeAccessControlTeamSync         = "access_control_team_sync"
@@ -99,6 +100,7 @@ var AllJobTypes = [...]string{
 	JobTypeDeleteOrphanDraftsMigration,
 	JobTypeExportUsersToCSV,
 	JobTypeDeleteDmsPreferencesMigration,
+	JobTypeRenamePtLocaleMigration,
 	JobTypeMobileSessionMetadata,
 	JobTypeAccessControlSync,
 	JobTypeAccessControlTeamSync,

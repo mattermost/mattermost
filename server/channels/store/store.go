@@ -543,6 +543,8 @@ type UserStore interface {
 	UpdateAuthData(userID string, service string, authData *string, email string, resetMfa bool) (string, error)
 	UpdateLastLogin(userID string, lastLogin int64) error
 	ResetAuthDataToEmailForUsers(service string, userIDs []string, includeDeleted bool, dryRun bool) (int, error)
+	// RenameLocale moves up to limit users from one locale to another and returns how many it moved.
+	RenameLocale(from, to string, limit int) (int64, error)
 	UpdateMfaSecret(userID, secret string) error
 	UpdateMfaActive(userID string, active bool) error
 	StoreMfaUsedTimestamps(userID string, ts []int) error

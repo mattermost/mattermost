@@ -15742,6 +15742,22 @@ func (s *TimerLayerUserStore) RefreshPostStatsForUsers() error {
 	return err
 }
 
+func (s *TimerLayerUserStore) RenameLocale(from string, to string, limit int) (int64, error) {
+	start := time.Now()
+
+	result, err := s.UserStore.RenameLocale(from, to, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("UserStore.RenameLocale", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerUserStore) ResetAuthDataToEmailForUsers(service string, userIDs []string, includeDeleted bool, dryRun bool) (int, error) {
 	start := time.Now()
 
