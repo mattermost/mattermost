@@ -329,7 +329,7 @@ func fixLegacyImageProxyType(cfg *model.Config) bool {
 
 // fixInvalidLocales checks and corrects the given config for invalid locale-related settings.
 func fixInvalidLocales(cfg *model.Config) bool {
-	changed := migrateRenamedLocales(cfg)
+	var changed bool
 
 	locales := i18n.GetSupportedLocales()
 	if _, ok := locales[*cfg.LocalizationSettings.DefaultServerLocale]; !ok {
@@ -446,32 +446,4 @@ func equal(oldCfg, newCfg *model.Config) (bool, error) {
 		return false, fmt.Errorf("failed to marshal new config: %w", err)
 	}
 	return !bytes.Equal(oldCfgBytes, newCfgBytes), nil
-}
-
-var renamedLocales = map[string]string{
-	"pt": "pt-PT",
-}
-
-func migrateRenamedLocales(cfg *model.Config) bool {
-	var changed bool
-	rename := func(locale string) string {
-		if to, ok := renamedLocales[locale]; ok {
-			changed = true
-			return to
-		}
-		return locale
-	}
-
-	settings := &cfg.LocalizationSettings
-	*settings.DefaultServerLocale = rename(*settings.DefaultServerLocale)
-	*settings.DefaultClientLocale = rename(*settings.DefaultClientLocale)
-	if *settings.AvailableLocales != "" {
-		available := strings.Split(*settings.AvailableLocales, ",")
-		for i, locale := range available {
-			available[i] = rename(locale)
-		}
-		*settings.AvailableLocales = strings.Join(available, ",")
-	}
-
-	return changed
 }
