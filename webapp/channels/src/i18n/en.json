@@ -1096,20 +1096,12 @@
     "description": "Accessible name for the group of chips in the 'Allowed themes' field in System Console > Site Configuration > Customization."
   },
   "admin.customization.defaultSyncThemesDesc": {
-    "defaultMessage": "Users who sync with their OS switch between these two. Users can change their theme in **Settings > Display > Theme**.",
+    "defaultMessage": "Users who sync with their OS switch between these two.",
     "description": "Help text for the 'Default Themes for users who sync with their OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
-  "admin.customization.defaultSyncThemesDisabledDesc": {
-    "defaultMessage": "Users who sync with their OS switch between these two.",
-    "description": "Help text for the 'Default themes for users who sync with their OS' setting in System Console > Site Configuration > Customization, shown when the setting is disabled."
-  },
   "admin.customization.defaultSyncThemesTitle": {
-    "defaultMessage": "Default themes for users who sync with their OS:",
+    "defaultMessage": "Default themes when syncing:",
     "description": "Label for the light and dark theme pickers in System Console > Site Configuration > Customization that set the themes used by users who sync their theme with their operating system's appearance."
-  },
-  "admin.customization.defaultThemeDescNoThemeSelection": {
-    "defaultMessage": "Used by users who don't sync with their OS appearance, and by the mobile apps. Choose any allowed theme, light or dark.",
-    "description": "Help text for the 'Default theme for users that don't sync with OS' setting in System Console > Site Configuration > Customization, shown when Enable Theme Selection is false."
   },
   "admin.customization.sections.apps.description": {
     "defaultMessage": "Where users download the apps, and which desktop app versions can connect.",
@@ -3920,11 +3912,11 @@
     "description": "Help text under the 'Allow Custom Themes' toggle in System Console > Site Configuration > Customization. Markdown; **Display > Theme > Custom Theme** is a navigation path in the end user's Settings dialog and should be translated the same way those UI labels are."
   },
   "admin.customization.allowCustomThemesTitle": {
-    "defaultMessage": "Allow Custom Themes:",
+    "defaultMessage": "Allow custom themes:",
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
   "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "The themes users can choose from in **Settings > Display > Theme**. Include at least one light and one dark theme.",
+    "defaultMessage": "The themes users can choose from.",
     "description": "Help text for the 'Allowed themes' setting in System Console > Site Configuration > Customization, addressed to a system admin. Settings > Display > Theme is the theme tab in user Settings."
   },
   "admin.customization.allowedThemesTitle": {
@@ -4024,12 +4016,12 @@
     "description": "Label for the true/false setting in System Console > Site Configuration > Customization that decides whether new users start with their theme following their operating system's light or dark appearance."
   },
   "admin.customization.defaultThemeDesc": {
-    "defaultMessage": "Used by users who don't sync with their OS appearance, and by the mobile apps. Choose any allowed theme, light or dark. Users can change their theme in **Settings > Display > Theme**.",
+    "defaultMessage": "Used by users who don't sync with their OS, and by the mobile apps.",
     "description": "Help text for the 'Default theme for users that don't sync with OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
   "admin.customization.defaultThemeTitle": {
-    "defaultMessage": "Default theme for users that don't sync with OS:",
-    "description": "Label of the theme dropdown in System Console > Site Configuration > Customization. Keep the trailing colon."
+    "defaultMessage": "Default theme when not syncing:",
+    "description": "Label for the theme picker in System Console > Site Configuration > Customization that sets the theme for users who don't sync their theme with their operating system's appearance."
   },
   "admin.customization.enableCustomEmojiDesc": {
     "defaultMessage": "Enable users to create custom emoji for use in messages. When enabled, custom emoji settings can be accessed in Channels through the emoji picker.",
@@ -4116,7 +4108,7 @@
     "description": "Help text under the 'Enable Theme Selection' toggle in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog."
   },
   "admin.customization.enableThemeSelectionTitle": {
-    "defaultMessage": "Enable Theme Selection:",
+    "defaultMessage": "Enable theme selection:",
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon."
   },
   "admin.customization.enableTutorialDesc": {

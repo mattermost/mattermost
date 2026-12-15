@@ -34,17 +34,10 @@ export function resolveSyncThemes(config: Partial<AdminConfig>): {light: ThemeKe
     };
 }
 
-function hexToRgb(hex: string): string {
-    const value = hex.replace('#', '');
-    const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value.slice(0, 6);
-    const n = parseInt(full, 16);
-    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
-}
-
-// ThemeSwatch is a 16px square preview of a theme: its sidebar, center channel and button colors.
-const ThemeSwatch = ({theme}: {theme: Theme}) => (
+// ThemeSwatch is a square preview (16px, or 24px when large): its sidebar, center channel text lines and button color of a theme: its sidebar, center channel and button colors.
+const ThemeSwatch = ({theme, large}: {theme: Theme; large?: boolean}) => (
     <span
-        className='ThemeSwatch'
+        className={'ThemeSwatch' + (large ? ' ThemeSwatch--large' : '')}
         aria-hidden='true'
         style={{borderColor: theme.centerChannelColor + '29'}}
     >
@@ -56,12 +49,14 @@ const ThemeSwatch = ({theme}: {theme: Theme}) => (
             className='ThemeSwatch__center'
             style={{background: theme.centerChannelBg}}
         >
-            <span style={{background: theme.buttonBg}}/>
+            <span style={{background: theme.buttonBg, width: '60%'}}/>
+            <span style={{background: theme.centerChannelColor + '3d', width: '100%'}}/>
+            <span style={{background: theme.centerChannelColor + '3d', width: '75%'}}/>
         </span>
     </span>
 );
 
-type CardProps = {
+type FieldProps = {
     id: string;
     caption?: React.ReactNode;
     note?: React.ReactNode;
@@ -71,53 +66,33 @@ type CardProps = {
     onChange: (value: ThemeKey) => void;
 };
 
-// ThemeSelectCard is a theme select with a swatch of the selected theme. The card, and the select
-// in it, are drawn in the selected theme's colors.
-const ThemeSelectCard = ({id, caption, note, value, options, disabled, onChange}: CardProps) => {
-    const theme = Preferences.THEMES[value];
+// ThemeSelectField is a theme select with a swatch of the selected theme inside it, an optional label
+// inside the field, and an optional note below.
+const ThemeSelectField = ({id, caption, note, value, options, disabled, onChange}: FieldProps) => {
     const selectOptions: SelectOption[] = options.map((key) => ({
         value: key,
         label: Preferences.THEMES[key].type,
-        leadingVisual: (
-            <ThemeSwatch theme={Preferences.THEMES[key]}/>
-        ),
+        leadingVisual: <ThemeSwatch theme={Preferences.THEMES[key]}/>,
     }));
 
-    // The select reads these theme variables, so overriding them on the card draws it in the selected theme.
-    const themeVariables = {
-        '--center-channel-bg': theme.centerChannelBg,
-        '--center-channel-color': theme.centerChannelColor,
-        '--center-channel-color-rgb': hexToRgb(theme.centerChannelColor),
-        '--button-bg': theme.buttonBg,
-        '--button-bg-rgb': hexToRgb(theme.buttonBg),
-    } as React.CSSProperties;
-
     return (
-        <div
-            className='ThemeSelectCard'
-            style={{...themeVariables, background: theme.centerChannelBg, color: theme.centerChannelColor, borderColor: theme.centerChannelColor + '29'}}
-        >
-            {caption && (
-                <label
-                    className='ThemeSelectCard__caption'
-                    htmlFor={id}
-                >
-                    {caption}
-                </label>
-            )}
-            <div className='ThemeSelectCard__control'>
-                <Select
-                    id={id}
-                    className='ThemeSelectCard__select'
-                    size='medium'
-                    leadingIcon={<ThemeSwatch theme={theme}/>}
-                    options={selectOptions}
-                    value={value}
-                    disabled={disabled}
-                    onChange={(key) => onChange(key as ThemeKey)}
-                />
-            </div>
-            {note && <p className='ThemeSelectCard__note'>{note}</p>}
+        <div className='ThemeSelectField'>
+            <Select
+                id={id}
+                size='medium'
+                label={caption}
+                options={selectOptions}
+                value={value}
+                disabled={disabled}
+                onChange={(key) => onChange(key as ThemeKey)}
+                leadingIcon={
+                    <ThemeSwatch
+                        theme={Preferences.THEMES[value]}
+                        large={true}
+                    />
+                }
+            />
+            {note && <p className='ThemeSelectField__note'>{note}</p>}
         </div>
     );
 };
@@ -240,7 +215,7 @@ export const SyncThemesSetting = ({id, disabled, setByEnv, config, onChange}: Se
 
     return (
         <div className='ThemePairSetting'>
-            <ThemeSelectCard
+            <ThemeSelectField
                 id={`${id}_light`}
                 caption={
                     <FormattedMessage
@@ -257,7 +232,7 @@ export const SyncThemesSetting = ({id, disabled, setByEnv, config, onChange}: Se
                     setLight(light);
                 }}
             />
-            <ThemeSelectCard
+            <ThemeSelectField
                 id={`${id}_dark`}
                 caption={
                     <FormattedMessage
@@ -289,8 +264,8 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
     const [note, clearNote] = useAllowedValue(current, preferred, [], (key) => onChange(id, key));
 
     return (
-        <div className='ThemePairSetting ThemePairSetting--single'>
-            <ThemeSelectCard
+        <div className='ThemePairSetting'>
+            <ThemeSelectField
                 id={id}
                 note={note}
                 value={current}
@@ -301,6 +276,9 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
                     onChange(id, key);
                 }}
             />
+
+            {/* Keeps this select the width of the Light select above it. */}
+            <span className='ThemePairSetting__spacer'/>
         </div>
     );
 };
