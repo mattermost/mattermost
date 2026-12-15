@@ -7,9 +7,11 @@ import Permissions from 'mattermost-redux/constants/permissions';
 import {ResourceToSysConsolePermissionsTable, RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getDelegatedAdminActionDecisions} from 'mattermost-redux/selectors/entities/render_permissions';
 import {getMySystemPermissions, haveISystemPermission} from 'mattermost-redux/selectors/entities/roles_helpers';
 
 import AdminDefinition from 'components/admin_console/admin_definition';
+import type {ConsoleAccess} from 'components/admin_console/types';
 
 import type {GlobalState} from 'types/store';
 
@@ -38,13 +40,18 @@ export const getConsoleAccess = createSelector(
     'getConsoleAccess',
     getAdminDefinition,
     getMySystemPermissions,
-    (adminDefinition, mySystemPermissions) => {
-        const consoleAccess: {
-            read: Record<string, boolean>;
-            write: Record<string, boolean>;
-        } = {
+    getDelegatedAdminActionDecisions,
+    (adminDefinition, mySystemPermissions, adminActions) => {
+        const actions: Record<string, boolean> = {};
+        if (adminActions) {
+            for (const [action, entry] of Object.entries(adminActions)) {
+                actions[action] = entry.allowed;
+            }
+        }
+        const consoleAccess: ConsoleAccess = {
             read: {},
             write: {},
+            actions,
         };
         const addEntriesForKey = (entryKey: string) => {
             const permissions = ResourceToSysConsolePermissionsTable[entryKey].filter((x) => mySystemPermissions.has(x));

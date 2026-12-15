@@ -39,6 +39,7 @@ import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/ge
 import {getStatusForUserId, getUser as stateUser} from 'mattermost-redux/selectors/entities/users';
 
 import {reconcileChannelReadAccess, reconcileChannelReadAccessWithJitter} from 'actions/channel_read_access';
+import {redirectUserToDefaultTeam} from 'actions/global_actions';
 import {handleNewPost} from 'actions/post_actions';
 import {syncPostsInChannel} from 'actions/views/channel';
 import {closeRightHandSide} from 'actions/views/rhs';
@@ -149,7 +150,6 @@ jest.mock('actions/user_actions', () => ({
 }));
 
 jest.mock('actions/global_actions', () => ({
-    ...jest.requireActual('actions/global_actions'),
     redirectUserToDefaultTeam: jest.fn(),
 }));
 
@@ -1877,6 +1877,7 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
     test.each([
         [ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS],
         [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS],
+        ['run_compliance_export'],
     ])('only clears render decisions when %s changed', (action) => {
         const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
 
@@ -2610,6 +2611,221 @@ describe('channel read access on role changes', () => {
             testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated({scheme_admin: true})));
 
             expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
+    });
+});
+
+describe('render decision cache invalidation on user, role, and config events', () => {
+    let originalState: typeof mockState;
+    const clearDecisionAction = {
+        type: RenderPermissionTypes.CLEAR_RENDER_DECISIONS,
+        data: {generation: expect.any(Number)},
+    };
+
+    beforeEach(() => {
+        originalState = mockState;
+        jest.mocked(store.dispatch).mockClear();
+    });
+
+    afterEach(() => {
+        mockState = originalState;
+    });
+
+    test('UserUpdated clears render decisions only for current user when permission policies are enabled', () => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                general: {config: {FeatureFlagPermissionPolicies: 'true'}},
+                users: {profiles: {currentUserId: {id: 'currentUserId', roles: 'system_user', update_at: 100}}},
+            },
+        });
+
+        handleEvent(wsMessage<WebSocketMessages.UserUpdated>({
+            event: WebSocketEvents.UserUpdated,
+            data: {user: {id: 'user', roles: 'system_user', update_at: 200}},
+        }));
+        expect(store.dispatch).not.toHaveBeenCalledWith(clearDecisionAction);
+
+        handleEvent(wsMessage<WebSocketMessages.UserUpdated>({
+            event: WebSocketEvents.UserUpdated,
+            data: {user: {id: 'currentUserId', roles: 'system_user', update_at: 200}},
+        }));
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    test('RoleUpdated clears render decisions only when updated role belongs to current user', () => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                users: {profiles: {currentUserId: {id: 'currentUserId', roles: 'system_user custom_delegate'}}},
+            },
+        });
+
+        handleEvent(wsMessage<WebSocketMessages.RoleUpdated>({
+            event: WebSocketEvents.RoleUpdated,
+            data: {role: JSON.stringify({id: 'r1', name: 'other_role', permissions: []})},
+        }));
+        expect(store.dispatch).not.toHaveBeenCalledWith(clearDecisionAction);
+
+        handleEvent(wsMessage<WebSocketMessages.RoleUpdated>({
+            event: WebSocketEvents.RoleUpdated,
+            data: {role: JSON.stringify({id: 'r2', name: 'custom_delegate', permissions: ['run_compliance_export']})},
+        }));
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    test('UserRoleUpdated clears render decisions for current user even when permission policies flag is off', () => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                general: {config: {FeatureFlagPermissionPolicies: 'false'}},
+            },
+        });
+
+        handleEvent({
+            event: WebSocketEvents.UserRoleUpdated,
+            data: {user_id: 'currentUserId', roles: 'system_user'},
+        } as unknown as WebSocketMessage);
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    test.each([
+        ['EnableAttributeBasedAccessControl', {EnableAttributeBasedAccessControl: 'true'}],
+        ['FeatureFlagPermissionPolicies', {FeatureFlagPermissionPolicies: 'true'}],
+        ['FeatureFlagSessionAttributes', {FeatureFlagSessionAttributes: 'true'}],
+    ])('ConfigChanged clears render decisions when %s changes', (_, changedConfig) => {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                general: {
+                    config: {
+                        EnableAttributeBasedAccessControl: 'false',
+                        FeatureFlagPermissionPolicies: 'false',
+                        FeatureFlagSessionAttributes: 'false',
+                    },
+                },
+            },
+        });
+
+        handleEvent(wsMessage<WebSocketMessages.ConfigChanged>({
+            event: WebSocketEvents.ConfigChanged,
+            data: {
+                config: {
+                    EnableAttributeBasedAccessControl: 'false',
+                    FeatureFlagPermissionPolicies: 'false',
+                    FeatureFlagSessionAttributes: 'false',
+                    SiteName: 'Changed Unrelated Setting',
+                },
+            },
+        }));
+        expect(store.dispatch).not.toHaveBeenCalledWith(clearDecisionAction);
+
+        handleEvent(wsMessage<WebSocketMessages.ConfigChanged>({
+            event: WebSocketEvents.ConfigChanged,
+            data: {
+                config: {
+                    EnableAttributeBasedAccessControl: 'false',
+                    FeatureFlagPermissionPolicies: 'false',
+                    FeatureFlagSessionAttributes: 'false',
+                    ...changedConfig,
+                },
+            },
+        }));
+        expect(store.dispatch).toHaveBeenCalledWith(clearDecisionAction);
+    });
+
+    describe('demotion while viewing /admin_console', () => {
+        const originalPathname = window.location.pathname;
+
+        beforeEach(() => {
+            jest.mocked(redirectUserToDefaultTeam).mockClear();
+            window.history.pushState({}, '', '/admin_console/compliance/export');
+        });
+
+        afterEach(() => {
+            window.history.pushState({}, '', originalPathname);
+            jest.mocked(store.dispatch).mockReset();
+        });
+
+        test('redirects demoted user out of System Console when no delegated admin actions remain', async () => {
+            mockState = mergeObjects(mockState, {
+                entities: {
+                    users: {
+                        profiles: {
+                            currentUserId: {id: 'currentUserId', roles: 'system_user system_admin'},
+                        },
+                    },
+                    renderPermissions: {
+                        byResource: {permission: {'': {}}},
+                        invalidatedAt: 0,
+                        invalidatedAtByResource: {},
+                    },
+                },
+            });
+
+            jest.mocked(store.dispatch).mockImplementation(((action: AnyAction) => {
+                if (action?.type === 'RECEIVED_PROFILE' && action.data?.id === 'currentUserId') {
+                    mockState = mergeObjects(mockState, {
+                        entities: {
+                            users: {profiles: {currentUserId: action.data}},
+                        },
+                    });
+                }
+                return Promise.resolve({data: {}});
+            }) as never);
+
+            handleEvent({
+                event: WebSocketEvents.UserRoleUpdated,
+                data: {user_id: 'currentUserId', roles: 'system_user'},
+            } as unknown as WebSocketMessage);
+
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(redirectUserToDefaultTeam).toHaveBeenCalledTimes(1);
+        });
+
+        test('keeps demoted user in System Console when an allowed delegated admin action remains', async () => {
+            mockState = mergeObjects(mockState, {
+                entities: {
+                    users: {
+                        profiles: {
+                            currentUserId: {id: 'currentUserId', roles: 'system_user system_admin'},
+                        },
+                    },
+                },
+            });
+
+            jest.mocked(store.dispatch).mockImplementation(((action: AnyAction | (() => unknown)) => {
+                if (typeof action === 'function') {
+                    mockState = mergeObjects(mockState, {
+                        entities: {
+                            renderPermissions: {
+                                byResource: {
+                                    permission: {
+                                        '': {
+                                            run_compliance_export: {allowed: true, evaluated: true, generation: 2},
+                                        },
+                                    },
+                                },
+                                invalidatedAt: 0,
+                                invalidatedAtByResource: {},
+                            },
+                        },
+                    });
+                    return Promise.resolve({data: {}});
+                }
+                if (action?.type === 'RECEIVED_PROFILE' && action.data?.id === 'currentUserId') {
+                    mockState = mergeObjects(mockState, {
+                        entities: {
+                            users: {profiles: {currentUserId: action.data}},
+                        },
+                    });
+                }
+                return action;
+            }) as never);
+
+            handleEvent({
+                event: WebSocketEvents.UserRoleUpdated,
+                data: {user_id: 'currentUserId', roles: 'system_user'},
+            } as unknown as WebSocketMessage);
+
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(redirectUserToDefaultTeam).not.toHaveBeenCalled();
         });
     });
 });

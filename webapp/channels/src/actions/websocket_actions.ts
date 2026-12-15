@@ -12,7 +12,6 @@ import {AlertCircleOutlineIcon, InformationOutlineIcon} from '@mattermost/compas
 import {
     ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS,
     ACCESS_CONTROL_ACTION_DOWNLOAD_FILE,
-    ACCESS_CONTROL_PERMISSION_ACTIONS,
 } from '@mattermost/types/access_control';
 import type {ChannelBookmarkWithFileInfo, UpdateChannelBookmarkResponse} from '@mattermost/types/channel_bookmarks';
 import type {Channel, ChannelJoinRequest, ChannelMembership} from '@mattermost/types/channels';
@@ -89,7 +88,7 @@ import {
     fetchSystemPropertyValues,
 } from 'mattermost-redux/actions/properties';
 import {getRecap} from 'mattermost-redux/actions/recaps';
-import {invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'mattermost-redux/actions/render_permissions';
+import {invalidateRenderDecisionsForChannel, clearRenderDecisions, fetchDelegatedAdminActions} from 'mattermost-redux/actions/render_permissions';
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
@@ -132,6 +131,7 @@ import {getGroup} from 'mattermost-redux/selectors/entities/groups';
 import {getPost, getMostRecentPostIdInChannel, getTeamIdFromPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
+import {hasAnyDelegatedAdminAction} from 'mattermost-redux/selectors/entities/render_permissions';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getScheduledPostTeamId, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
 import {
@@ -143,7 +143,7 @@ import {
     getRelativeTeamUrl,
 } from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
-import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {currentUserHasAnAdminRole, getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {hasV3Rules} from 'mattermost-redux/utils/property_utils';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
@@ -980,9 +980,9 @@ export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.Permis
         const {actions} = msg.data;
         const changed = (...dependsOn: string[]) => !actions || dependsOn.some((action) => actions.includes(action));
 
-        // Every permission policy action is answered as a render decision, the channel write
-        // and management gates included.
-        if (changed(...ACCESS_CONTROL_PERMISSION_ACTIONS)) {
+        // Every permission policy action (channel/file or delegated admin) is answered as a
+        // render decision, so clear the cache whenever a policy rule action changed.
+        if (!actions || actions.length > 0) {
             doDispatch(clearRenderDecisions());
         }
 
@@ -1979,6 +1979,9 @@ export async function handleUserUpdatedEvent(msg: WebSocketMessages.UserUpdated)
         if (autotranslationIsEnabled && user.locale !== currentUser.locale) {
             dispatch(resetReloadPostsInTranslatedChannels());
         }
+        if (isPermissionPoliciesEnabled(state)) {
+            store.dispatch(clearRenderDecisions());
+        }
     } else {
         dispatch({
             type: UserTypes.RECEIVED_PROFILE,
@@ -1998,6 +2001,10 @@ function handleRoleUpdatedEvent(msg: WebSocketMessages.RoleUpdated) {
         type: RoleTypes.RECEIVED_ROLE,
         data: role,
     });
+
+    if (getCurrentUser(getState())?.roles.split(' ').includes(role.name)) {
+        store.dispatch(clearRenderDecisions());
+    }
 }
 
 function handleChannelCreatedEvent(msg: WebSocketMessages.ChannelCreated): ThunkActionFunc<void> {
@@ -2158,10 +2165,11 @@ function handleUserRoleUpdated(msg: WebSocketMessages.UserRoleUpdated) {
         store.dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...user, roles}});
         dispatch(loadRolesIfNeeded(newRoles));
 
-        if (msg.data.user_id === getCurrentUserId(store.getState()) &&
-                isPermissionPoliciesEnabled(store.getState())) {
+        if (msg.data.user_id === getCurrentUserId(store.getState())) {
             store.dispatch(clearRenderDecisions());
-            store.dispatch(refreshPostsAfterPolicyChange());
+            if (isPermissionPoliciesEnabled(store.getState())) {
+                store.dispatch(refreshPostsAfterPolicyChange());
+            }
         }
 
         if (msg.data.user_id === getCurrentUserId(store.getState()) &&
@@ -2169,8 +2177,14 @@ function handleUserRoleUpdated(msg: WebSocketMessages.UserRoleUpdated) {
             store.dispatch(reconcileChannelReadAccess());
         }
 
-        if (demoted && global.location.pathname.startsWith('/admin_console')) {
-            redirectUserToDefaultTeam();
+        if (demoted && msg.data.user_id === getCurrentUserId(store.getState()) && global.location.pathname.startsWith('/admin_console')) {
+            if (!currentUserHasAnAdminRole(store.getState())) {
+                Promise.resolve(store.dispatch(fetchDelegatedAdminActions())).then(() => {
+                    if (!currentUserHasAnAdminRole(store.getState()) && !hasAnyDelegatedAdminAction(store.getState())) {
+                        redirectUserToDefaultTeam();
+                    }
+                });
+            }
         }
     }
 }
@@ -2188,9 +2202,13 @@ function handleConfigChanged(msg: WebSocketMessages.ConfigChanged) {
         dispatch(resetReloadPostsInTranslatedChannels());
     }
 
-    // If the permission-policies feature availability changed, cached render
-    // decisions may no longer be valid; clear them so they are recomputed.
-    if (currentConfig?.FeatureFlagPermissionPolicies !== newConfig?.FeatureFlagPermissionPolicies) {
+    // If ABAC or related feature flags changed, cached render decisions may no
+    // longer be valid; clear them so they are recomputed.
+    if (
+        currentConfig?.EnableAttributeBasedAccessControl !== newConfig?.EnableAttributeBasedAccessControl ||
+        currentConfig?.FeatureFlagPermissionPolicies !== newConfig?.FeatureFlagPermissionPolicies ||
+        currentConfig?.FeatureFlagSessionAttributes !== newConfig?.FeatureFlagSessionAttributes
+    ) {
         store.dispatch(clearRenderDecisions());
     }
 
