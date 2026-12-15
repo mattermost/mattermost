@@ -2,7 +2,7 @@
     .modal-header {
         button.close {
             span {
-                color: rgba(63, 67, 80, 0.75) !important;
+                color: rgba(var(--center-channel-color-rgb), 0.72) !important;
             }
         }
     }
