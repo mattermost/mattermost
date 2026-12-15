@@ -1612,6 +1612,40 @@ func testAccessControlPolicyStoreScopeRoundtrip(t *testing.T, rctx request.CTX, 
 		require.Empty(t, updated.Scope)
 		require.Empty(t, updated.ScopeID)
 	})
+
+	t.Run("require_admin_controlled_attributes persists and toggles without rule changes", func(t *testing.T) {
+		policy := &model.AccessControlPolicy{
+			ID:       model.NewId(),
+			Name:     "Admin Controlled Toggle Test",
+			Type:     "com.example.plugin:builder",
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_5,
+			Active:   true,
+			Imports:  []string{},
+			Rules:    []model.AccessControlPolicyRule{{Name: "r1", Actions: []string{"build"}, Expression: "true"}},
+		}
+
+		saved, err := ss.AccessControlPolicy().Save(rctx, policy)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = ss.AccessControlPolicy().Delete(rctx, policy.ID) })
+		require.False(t, saved.RequireAdminControlledAttributes)
+
+		policy.RequireAdminControlledAttributes = true
+		updated, err := ss.AccessControlPolicy().Save(rctx, policy)
+		require.NoError(t, err)
+		require.True(t, updated.RequireAdminControlledAttributes)
+		require.Equal(t, 2, updated.Revision)
+
+		got, err := ss.AccessControlPolicy().Get(rctx, policy.ID)
+		require.NoError(t, err)
+		require.True(t, got.RequireAdminControlledAttributes)
+
+		policy.RequireAdminControlledAttributes = false
+		cleared, err := ss.AccessControlPolicy().Save(rctx, policy)
+		require.NoError(t, err)
+		require.False(t, cleared.RequireAdminControlledAttributes)
+		require.Equal(t, 3, cleared.Revision)
+	})
 }
 
 func testAccessControlPolicyStoreSearchByTeamIDWithScope(t *testing.T, rctx request.CTX, ss store.Store) {

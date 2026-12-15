@@ -2227,11 +2227,3 @@ func TestCreateBurnOnReadPostAction(t *testing.T) {
 		require.Nil(t, policy.accessPolicyVersionV0_4())
 	})
 }
-
-func TestAccessControlPolicyRequiresAdminControlledAttributes(t *testing.T) {
-	var nilPolicy *AccessControlPolicy
-	require.False(t, nilPolicy.RequiresAdminControlledAttributes())
-	require.False(t, (&AccessControlPolicy{}).RequiresAdminControlledAttributes())
-	require.False(t, (&AccessControlPolicy{Props: map[string]any{AccessControlPolicyPropRequireAdminControlledAttributes: "true"}}).RequiresAdminControlledAttributes())
-	require.True(t, (&AccessControlPolicy{Props: map[string]any{AccessControlPolicyPropRequireAdminControlledAttributes: true}}).RequiresAdminControlledAttributes())
-}
