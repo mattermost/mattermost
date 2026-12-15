@@ -1909,7 +1909,7 @@ type API interface {
 	// Evaluations request: which actions req.Subject may take on which
 	// plugin-owned resources. Use it to filter a list of resources for one
 	// user, or to check several actions on one resource. req.Subject.Type must
-	// be model.AccessEvaluationSubjectTypeUser. Each item in req.Evaluations
+	// be model.AccessSubjectTypeUser. Each item in req.Evaluations
 	// names a resource and an action, or takes req.Resource and req.Action when
 	// it names none, and every resource's Type must be
 	// "<callingPluginID>:<type>". It is the plugin form of the access control

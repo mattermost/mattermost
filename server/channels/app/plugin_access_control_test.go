@@ -428,11 +428,11 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 	newReq := func(evalUserID, resourceID string, actions ...string) *model.AccessEvaluationsRequest {
 		items := make([]model.AccessEvaluationItem, 0, len(actions))
 		for _, action := range actions {
-			items = append(items, model.AccessEvaluationItem{Action: &model.AccessEvaluationAction{Name: action}})
+			items = append(items, model.AccessEvaluationItem{Action: &model.AccessAction{Name: action}})
 		}
 		return &model.AccessEvaluationsRequest{
-			Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: evalUserID},
-			Resource:    &model.Resource{Type: resourceType, ID: resourceID},
+			Subject:     model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: evalUserID},
+			Resource:    &model.AccessResource{Type: resourceType, ID: resourceID},
 			Evaluations: items,
 		}
 	}
@@ -497,13 +497,13 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 			}), http.StatusBadRequest, "app.access_control.plugin.invalid_action.app_error"},
 			{"item without a resource or a default", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) {
 				r.Resource = nil
-				r.Evaluations[0].Resource = &model.Resource{Type: resourceType, ID: model.NewId()}
+				r.Evaluations[0].Resource = &model.AccessResource{Type: resourceType, ID: model.NewId()}
 			}), http.StatusBadRequest, invalidRequest},
 			{"item resource of another plugin", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) {
-				r.Evaluations[1].Resource = &model.Resource{Type: "other-plugin:agent", ID: model.NewId()}
+				r.Evaluations[1].Resource = &model.AccessResource{Type: "other-plugin:agent", ID: model.NewId()}
 			}), http.StatusForbidden, "app.access_control.plugin.resource_type_forbidden.app_error"},
 			{"invalid item resource id", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) {
-				r.Evaluations[1].Resource = &model.Resource{Type: resourceType, ID: "short"}
+				r.Evaluations[1].Resource = &model.AccessResource{Type: resourceType, ID: "short"}
 			}), http.StatusBadRequest, "app.access_control.plugin.invalid_id.app_error"},
 		}
 		for _, tc := range tests {
@@ -589,7 +589,7 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(engineDeny, nil).Once()
 
 		req := newReq(userID, resourceID, "edit")
-		req.Action = &model.AccessEvaluationAction{Name: "view"}
+		req.Action = &model.AccessAction{Name: "view"}
 		req.Evaluations = append([]model.AccessEvaluationItem{{}}, req.Evaluations...)
 
 		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, req)
@@ -629,15 +629,15 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		mockACS.On("AccessEvaluation", mock.Anything, matchAction(noPolicyID, "view")).Return(model.NewNoPolicyAccessDecision(), nil).Once()
 
 		item := func(resourceID string) model.AccessEvaluationItem {
-			return model.AccessEvaluationItem{Resource: &model.Resource{Type: resourceType, ID: resourceID}}
+			return model.AccessEvaluationItem{Resource: &model.AccessResource{Type: resourceType, ID: resourceID}}
 		}
 		withAction := item(allowID)
-		withAction.Action = &model.AccessEvaluationAction{Name: "edit"}
+		withAction.Action = &model.AccessAction{Name: "edit"}
 		// allowID with "view" is asked twice; both items are answered from one
 		// engine call, while allowID with "edit" is a pair of its own.
 		req := &model.AccessEvaluationsRequest{
-			Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: userID},
-			Action:      &model.AccessEvaluationAction{Name: "view"},
+			Subject:     model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: userID},
+			Action:      &model.AccessAction{Name: "view"},
 			Evaluations: []model.AccessEvaluationItem{item(allowID), item(denyID), item(allowID), withAction, item(noPolicyID)},
 		}
 
@@ -676,11 +676,11 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		}
 
 		req := &model.AccessEvaluationsRequest{
-			Subject: model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: userID},
-			Action:  &model.AccessEvaluationAction{Name: "view"},
+			Subject: model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: userID},
+			Action:  &model.AccessAction{Name: "view"},
 		}
 		for _, id := range []string{okID, gated.ID, foreign.ID, absentID} {
-			req.Evaluations = append(req.Evaluations, model.AccessEvaluationItem{Resource: &model.Resource{Type: resourceType, ID: id}})
+			req.Evaluations = append(req.Evaluations, model.AccessEvaluationItem{Resource: &model.AccessResource{Type: resourceType, ID: id}})
 		}
 
 		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, req)
@@ -709,7 +709,7 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		absentID := model.NewId()
 		policies := spyOnPolicyStore(t, th)
 
-		resources := []model.Resource{
+		resources := []model.AccessResource{
 			{Type: resourceType, ID: gated.ID},
 			{Type: resourceType, ID: foreign.ID},
 			{Type: resourceType, ID: absentID},
@@ -718,8 +718,8 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 			{Type: testAgentsPluginID + ":other", ID: gated.ID},
 		}
 		req := &model.AccessEvaluationsRequest{
-			Subject: model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: userID},
-			Action:  &model.AccessEvaluationAction{Name: "view"},
+			Subject: model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: userID},
+			Action:  &model.AccessAction{Name: "view"},
 		}
 		for _, resource := range resources {
 			req.Evaluations = append(req.Evaluations, model.AccessEvaluationItem{Resource: &resource})
@@ -924,11 +924,11 @@ func TestEvaluatePluginAccessEvaluationsStoreError(t *testing.T) {
 	require.Nil(t, th.App.Srv().ch.AccessControl)
 
 	req := &model.AccessEvaluationsRequest{
-		Subject:  model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: model.NewId()},
-		Resource: &model.Resource{Type: testAgentResourceType, ID: model.NewId()},
+		Subject:  model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: model.NewId()},
+		Resource: &model.AccessResource{Type: testAgentResourceType, ID: model.NewId()},
 		Evaluations: []model.AccessEvaluationItem{
-			{Action: &model.AccessEvaluationAction{Name: "view"}},
-			{Action: &model.AccessEvaluationAction{Name: "edit"}},
+			{Action: &model.AccessAction{Name: "view"}},
+			{Action: &model.AccessAction{Name: "edit"}},
 		},
 	}
 	resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, req)
@@ -2054,9 +2054,9 @@ func TestPluginAPIAccessControlCallsNameThePlugin(t *testing.T) {
 		}).Return(model.AccessDecision{Decision: true}, nil).Once()
 
 		resp, appErr := api.EvaluateAccessControlEvaluations(&model.AccessEvaluationsRequest{
-			Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: th.BasicUser.Id},
-			Resource:    &model.Resource{Type: resourceType, ID: model.NewId()},
-			Evaluations: []model.AccessEvaluationItem{{Action: &model.AccessEvaluationAction{Name: testAgentAction}}},
+			Subject:     model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: th.BasicUser.Id},
+			Resource:    &model.AccessResource{Type: resourceType, ID: model.NewId()},
+			Evaluations: []model.AccessEvaluationItem{{Action: &model.AccessAction{Name: testAgentAction}}},
 		})
 		require.Nil(t, appErr)
 		require.True(t, resp.Evaluations[0].Decision)
