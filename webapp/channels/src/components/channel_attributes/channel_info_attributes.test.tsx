@@ -651,23 +651,31 @@ describe('ChannelInfoAttributes', () => {
         });
 
         // Offering the editor here would open a dropdown with nothing in it.
-        test('reads as locked at the top rung under raise_only', () => {
+        test('reads as locked at the top rung under raise_only', async () => {
             renderWithContext(
                 <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
                 makeState([rankField('raise_only')], [value('level', 'opt_high')]),
             );
 
+            const reason = "This attribute can only be raised, and it's already at the highest value allowed";
             expect(screen.queryByTestId('channelInfoAttributeEdit-level')).not.toBeInTheDocument();
-            expect(screen.getByLabelText('This attribute can only be raised, never lowered')).toBeInTheDocument();
+            expect(screen.getByLabelText(reason)).toBeInTheDocument();
+
+            await userEvent.hover(screen.getByTestId('channelInfoAttributeLock-level'));
+            expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
         });
 
-        test('names the rule that applies rather than a generic lock', () => {
+        test('names the rule that applies rather than a generic lock', async () => {
             renderWithContext(
                 <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
                 makeState([rankField('lower_only')], [value('level', 'opt_low')]),
             );
 
-            expect(screen.getByLabelText('This attribute can only be lowered, never raised')).toBeInTheDocument();
+            const reason = "This attribute can only be lowered, and it's already at the lowest value allowed";
+            expect(screen.getByLabelText(reason)).toBeInTheDocument();
+
+            act(() => screen.getByTestId('channelInfoAttributeLock-level').focus());
+            expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
         });
 
         // The stored option is gone from the field, so the chip renders nothing.
