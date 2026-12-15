@@ -1,6 +1,6 @@
 module github.com/mattermost/mattermost/api/internal
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/pb33f/libopenapi v0.36.4
