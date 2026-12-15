@@ -3932,24 +3932,28 @@
     "description": "Placeholder example for the Custom URL Schemes input, showing the comma-separated format."
   },
   "admin.customization.defaultDarkThemeDesc": {
-    "defaultMessage": "Set the dark theme for users who sync their theme with their operating system and haven't chosen one. **Automatic** uses the Default Theme when it is dark, and Onyx otherwise.",
-    "description": "Help text for the 'Default Dark Theme' dropdown in System Console > Site Configuration > Customization. **Automatic** refers to the dropdown option of that name; Default Theme refers to the setting above; Onyx is a theme brand name — keep it in English."
+    "defaultMessage": "Set the dark theme for users who follow their operating system's appearance and haven't chosen a dark theme. Themes users have chosen are never overridden.",
+    "description": "Help text for the 'Default Dark Theme' dropdown in System Console > Site Configuration > Customization, shown when new users follow their operating system's appearance by default."
   },
   "admin.customization.defaultDarkThemeTitle": {
     "defaultMessage": "Default Dark Theme:",
     "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the dark theme used by default for users who sync their theme with their operating system's appearance."
   },
+  "admin.customization.defaultFollowOSAppearanceDesc": {
+    "defaultMessage": "When true, new users follow their operating system's light or dark appearance with the **Default Light Theme** and **Default Dark Theme**. When false, new users get the **Default Theme**. This only sets the default: users can still turn **Sync with OS appearance** on or off in **Settings > Display > Theme**, and themes users have chosen are never overridden. When **Enable Theme Selection** is false, everyone gets the **Default Theme**.",
+    "description": "Help text for the 'Follow OS Appearance by Default' true/false setting in System Console > Site Configuration > Customization. Bold phrases name other settings on the same page and the 'Sync with OS appearance' option in user Settings > Display > Theme."
+  },
+  "admin.customization.defaultFollowOSAppearanceTitle": {
+    "defaultMessage": "Follow OS Appearance by Default:",
+    "description": "Label for the true/false setting in System Console > Site Configuration > Customization that decides whether new users start with their theme following their operating system's light or dark appearance."
+  },
   "admin.customization.defaultLightThemeDesc": {
-    "defaultMessage": "Set the light theme for users who sync their theme with their operating system and haven't chosen one. **Automatic** uses the Default Theme when it is light, and Denim otherwise.",
-    "description": "Help text for the 'Default Light Theme' dropdown in System Console > Site Configuration > Customization. **Automatic** refers to the dropdown option of that name; Default Theme refers to the setting above; Denim is a theme brand name — keep it in English."
+    "defaultMessage": "Set the light theme for users who follow their operating system's appearance and haven't chosen a light theme. Themes users have chosen are never overridden.",
+    "description": "Help text for the 'Default Light Theme' dropdown in System Console > Site Configuration > Customization, shown when new users follow their operating system's appearance by default."
   },
   "admin.customization.defaultLightThemeTitle": {
     "defaultMessage": "Default Light Theme:",
     "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the light theme used by default for users who sync their theme with their operating system's appearance."
-  },
-  "admin.customization.defaultSchemeTheme.options.automatic": {
-    "defaultMessage": "Automatic",
-    "description": "Option in the 'Default Light Theme' and 'Default Dark Theme' dropdowns in System Console > Site Configuration > Customization that derives the theme from the Default Theme setting instead of a fixed theme."
   },
   "admin.customization.defaultTheme.options.denim": {
     "defaultMessage": "Denim",
@@ -3972,7 +3976,7 @@
     "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
   },
   "admin.customization.defaultThemeDesc": {
-    "defaultMessage": "Set a default theme that applies to all new users on the system.",
+    "defaultMessage": "Set the theme for users who haven't chosen one and don't follow their operating system's appearance. When **Enable Theme Selection** is false, everyone gets this theme.",
     "description": "Help text under the 'Default Theme' dropdown in System Console > Site Configuration > Customization. Addressed to a system admin; 'Set' is an imperative verb."
   },
   "admin.customization.defaultThemeTitle": {

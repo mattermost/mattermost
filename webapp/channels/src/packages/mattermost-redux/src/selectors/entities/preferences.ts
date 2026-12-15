@@ -162,39 +162,34 @@ export type Theme = {
     codeTheme: string;
 };
 
+export function toDefaultThemeKey(defaultTheme: string | undefined): ThemeKey {
+    return defaultTheme && Object.hasOwn(Preferences.THEMES, defaultTheme) ? defaultTheme as ThemeKey : 'denim';
+}
+
 function getDefaultThemeKey(state: GlobalState): ThemeKey {
-    const key = getConfig(state).DefaultTheme;
-    return key && Object.hasOwn(Preferences.THEMES, key) ? key as ThemeKey : 'denim';
+    return toDefaultThemeKey(getConfig(state).DefaultTheme);
 }
 
 const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDefaultThemeKey(state)];
 
-// getSchemeDefaultTheme returns the configured default for the scheme, or else the default theme if it has
-// that scheme, or else the given preset.
-function getSchemeDefaultTheme(configured: string | undefined, defaultTheme: Theme, scheme: ThemeScheme, preset: Theme): Theme {
+// getDefaultSchemeThemeKey returns the configured default light or dark theme, or else the default theme if
+// it has that scheme, or else Denim (light) or Onyx (dark).
+export function getDefaultSchemeThemeKey(configured: string | undefined, defaultKey: ThemeKey, scheme: ThemeScheme): ThemeKey {
     const key = configured?.trim().toLowerCase();
-    if (key && Object.hasOwn(Preferences.THEMES, key)) {
-        const theme = Preferences.THEMES[key as ThemeKey];
-        if (getThemeScheme(theme) === scheme) {
-            return theme;
-        }
+    if (key && Object.hasOwn(Preferences.THEMES, key) && getThemeScheme(Preferences.THEMES[key as ThemeKey]) === scheme) {
+        return key as ThemeKey;
     }
-    return getThemeScheme(defaultTheme) === scheme ? defaultTheme : preset;
+    if (getThemeScheme(Preferences.THEMES[defaultKey]) === scheme) {
+        return defaultKey;
+    }
+    return scheme === 'light' ? 'denim' : 'onyx';
 }
 
-const getDefaultLightTheme: (state: GlobalState) => Theme = createSelector(
-    'getDefaultLightTheme',
-    (state: GlobalState) => getConfig(state).DefaultLightTheme,
-    getDefaultTheme,
-    (configured, defaultTheme) => getSchemeDefaultTheme(configured, defaultTheme, 'light', Preferences.THEMES.denim),
-);
+const getDefaultLightTheme = (state: GlobalState): Theme =>
+    Preferences.THEMES[getDefaultSchemeThemeKey(getConfig(state).DefaultLightTheme, getDefaultThemeKey(state), 'light')];
 
-const getDefaultDarkTheme: (state: GlobalState) => Theme = createSelector(
-    'getDefaultDarkTheme',
-    (state: GlobalState) => getConfig(state).DefaultDarkTheme,
-    getDefaultTheme,
-    (configured, defaultTheme) => getSchemeDefaultTheme(configured, defaultTheme, 'dark', Preferences.THEMES.onyx),
-);
+const getDefaultDarkTheme = (state: GlobalState): Theme =>
+    Preferences.THEMES[getDefaultSchemeThemeKey(getConfig(state).DefaultDarkTheme, getDefaultThemeKey(state), 'dark')];
 
 function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
     if (!preference?.value) {
