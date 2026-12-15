@@ -234,3 +234,59 @@ func renderDecisionOnError(action string) model.RenderPermissionDecision {
 		Evaluated: true,
 	}
 }
+
+// GetDelegatedAdminActionsForCurrentUser evaluates every registered admin
+// action through AccessEvaluation for the current session user and returns an
+// ActionSearchResponse for System Console visibility.
+//
+// NOTE: This will be replaced with Action Search once it supports combined
+// RBAC + ABAC evaluation.
+func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.ActionSearchResponse {
+	resp := &model.ActionSearchResponse{
+		Resource: model.Resource{
+			Type: model.AccessControlPolicyTypePermission,
+			ID:   "",
+		},
+		Results:   []model.ActionSearchResult{},
+		Decisions: map[string]model.RenderPermissionDecision{},
+	}
+
+	for _, entry := range model.AccessControlActions {
+		if !entry.Admin || entry.ResourceType != model.AccessControlPolicyTypePermission {
+			continue
+		}
+
+		allowed := len(entry.Permissions) > 0
+		for _, permID := range entry.Permissions {
+			decision, err := a.AccessEvaluation(rctx, model.AccessRequest{
+				Resource: resp.Resource,
+				Action:   permID,
+			})
+			if err != nil {
+				rctx.Logger().Warn("Failed to evaluate delegated admin permission; treating as denied",
+					mlog.String("action", entry.Name),
+					mlog.String("permission", permID),
+					mlog.Err(err),
+				)
+				allowed = false
+				break
+			}
+			if !decision.Decision {
+				allowed = false
+				break
+			}
+		}
+
+		resp.Decisions[entry.Name] = model.RenderPermissionDecision{
+			Allowed:   allowed,
+			Evaluated: true,
+		}
+		if allowed {
+			resp.Results = append(resp.Results, model.ActionSearchResult{
+				Action: model.ActionSearchResultAction{Name: entry.Name},
+			})
+		}
+	}
+
+	return resp
+}
