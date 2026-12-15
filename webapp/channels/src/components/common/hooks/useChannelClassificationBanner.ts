@@ -20,12 +20,13 @@ import {
     SYSTEM_TARGET_TYPE,
 } from 'mattermost-redux/constants/properties';
 import {getChannelBanner} from 'mattermost-redux/selectors/entities/channels';
-import {getFeatureFlagValue, getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getFeatureFlagValue, getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 import {getChannelAttributeFields, getChannelBannerFields, getPropertyValueForTargetField, makeGetResolvedChannelAttributes} from 'mattermost-redux/selectors/entities/properties';
+import {isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import {CLASSIFICATIONS_CHANNEL_FIELD_NAME, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE} from 'components/admin_console/classification_markings/utils';
-import {renderBannerTemplate} from 'components/channel_attributes/banner_template';
+import {hasAttributeToken, renderBannerTemplate} from 'components/channel_attributes/banner_template';
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
@@ -105,11 +106,12 @@ export default function useChannelClassificationBanner(channelId: string): Chann
 
     const attributesEnabled = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'ChannelAttributes') === 'true');
     const hasAdvancedLicense = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const requiredAttributesEnforced = useSelector(isChannelAttributesRequiredEnabled);
     const channelFields = useSelector(getChannelAttributeFields);
 
-    // All of them, in sort_order: designation is the admin saying an attribute must
-    // be on screen, so several designated attributes share one banner. Order is
-    // configuration rather than field creation order.
+    // All of them, in sort_order: designation is the admin's default for what a
+    // fresh channel banner starts with. Several designated attributes share one
+    // banner; a channel may rewrite or drop any of them once it authors text.
     const bannerFields = useSelector(getChannelBannerFields);
     const designatedFields = useMemo(() => {
         if (!attributesEnabled || !hasAdvancedLicense) {
@@ -172,9 +174,8 @@ export default function useChannelClassificationBanner(channelId: string): Chann
         dispatch(fetchPropertyFields(
             ACCESS_CONTROL_PROPERTY_GROUP,
             CHANNEL_OBJECT_TYPE,
-            SYSTEM_TARGET_TYPE,
-            SYSTEM_TARGET_ID,
-        ));
+            {targetType: SYSTEM_TARGET_TYPE, targetId: SYSTEM_TARGET_ID},
+        )).catch(() => {});
     }, [attributesEnabled, hasAdvancedLicense, channelFields.length, dispatch]);
 
     // Returns every access_control value on the channel, so this also feeds the
@@ -220,12 +221,20 @@ export default function useChannelClassificationBanner(channelId: string): Chann
             position,
         };
 
-        // Designated path: every designated attribute shares one banner, joined in
-        // sort_order. Each contributes its own resolved display string — a select
-        // gives its option's name, a multiset joins its options, a text attribute
-        // passes its stored value through.
+        // Designated path: every designated attribute can contribute, joined in
+        // sort_order as the default when the channel has no authored template.
+        // An authored banner_info.text wins — including when the channel has
+        // removed designated tokens from it.
         if (designated) {
             const classificationIsBannerDesignated = designatedFields.some((field) => field.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME);
+
+            // A required attribute mandates the banner, overriding any opt-out the
+            // channel saved before the attribute became required.
+            const bannerRequired = requiredAttributesEnforced && designatedFields.some(isPropertyFieldRequired);
+
+            if (channelBannerInfo?.attribute_banner_disabled && !bannerRequired) {
+                return {...noBanner, classificationIsBannerDesignated};
+            }
 
             const contributions = designatedFields.
                 map((field) => namedAttributes.find((resolved) => resolved.field.id === field.id)).
@@ -243,30 +252,48 @@ export default function useChannelClassificationBanner(channelId: string): Chann
                     return true;
                 });
 
-            if (contributions.length === 0) {
+            // An authored template wins over the designation default, including when
+            // every referenced attribute is unset (tokens collapse, separators tidy,
+            // leftover literal text may remain). Empty string is treated as no authored
+            // text — the settings tab has historically written text:'' as a side effect
+            // of saving classification — so only a non-empty string overrides the join.
+            const authoredText = channelBannerInfo?.text;
+
+            let bannerText: string;
+            if (authoredText) {
+                bannerText = renderBannerTemplate(authoredText, templateAttributes);
+            } else if (channelBannerInfo?.enabled === false && typeof authoredText === 'string' && !bannerRequired) {
+                // Empty string + explicitly disabled banner = intentional authored suppression.
+                return {...noBanner, classificationIsBannerDesignated};
+            } else if (contributions.length === 0) {
+                return {...noBanner, classificationIsBannerDesignated};
+            } else {
+                bannerText = contributions.map((resolved) => resolved.displayValue).join(' · ');
+            }
+
+            if (!bannerText.trim()) {
                 return {...noBanner, classificationIsBannerDesignated};
             }
 
-            const joinedText = contributions.map((resolved) => resolved.displayValue).join(' · ');
-            const bannerText = channelBannerInfo?.text ? renderBannerTemplate(channelBannerInfo.text, templateAttributes) : joinedText;
+            // Classification colour wins while classification is actually on the
+            // banner: it has a value here and, for an authored template, its token is
+            // still in it. Once the channel removes the token the colour is theirs.
+            // Otherwise an authored colour takes priority, and only a single
+            // contributing attribute can otherwise speak for the banner.
+            const classificationContribution = contributions.find((resolved) => resolved.field.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME);
+            const classificationColor = classificationContribution?.option?.color;
+            const classificationInBanner = Boolean(classificationColor) &&
+                (!authoredText || hasAttributeToken(authoredText, CLASSIFICATIONS_CHANNEL_FIELD_NAME));
 
-            if (!bannerText) {
-                return {...noBanner, classificationIsBannerDesignated};
-            }
-
-            // Classification colour wins unconditionally: it is locked at the UI level
-            // so authored background_color is never written when classification is
-            // designated. Otherwise an authored colour takes priority, and only a
-            // single contributing attribute can otherwise speak for the banner.
             let backgroundColor: string;
             let classificationId: string | undefined;
-            if (classificationIsBannerDesignated) {
-                const classificationContribution = contributions.find((resolved) => resolved.field.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME);
-                backgroundColor = classificationContribution?.option?.color || DEFAULT_BANNER_COLOR;
+            if (classificationInBanner) {
+                backgroundColor = classificationColor || DEFAULT_BANNER_COLOR;
                 classificationId = classificationContribution?.value?.value as string | undefined;
             } else {
+                const colorContributions = contributions.filter((resolved) => resolved !== classificationContribution);
                 const authoredColor = channelBannerInfo?.background_color;
-                backgroundColor = authoredColor || (contributions.length === 1 ? contributions[0].option?.color : undefined) || DEFAULT_BANNER_COLOR;
+                backgroundColor = authoredColor || (colorContributions.length === 1 ? colorContributions[0].option?.color : undefined) || DEFAULT_BANNER_COLOR;
                 classificationId = contributions.length === 1 ? contributions[0].value?.value as string | undefined : undefined;
             }
 
@@ -318,5 +345,5 @@ export default function useChannelClassificationBanner(channelId: string): Chann
             bannerText,
             position,
         };
-    }, [propertyValue, classification.levels, channelBannerInfo, designatedFields, position, namedAttributes]);
+    }, [propertyValue, classification.levels, channelBannerInfo, designatedFields, requiredAttributesEnforced, position, namedAttributes]);
 }

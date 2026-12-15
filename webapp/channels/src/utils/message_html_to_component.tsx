@@ -9,12 +9,14 @@ import type {PostActionIntegrationFormat} from '@mattermost/types/integration_ac
 
 import AtMention from 'components/at_mention';
 import CodeBlock from 'components/code_block/code_block';
+import EntityMention from 'components/entity_mention/entity_mention';
 import InlineActionButton from 'components/inline_action_button';
 import InlineEntityLink from 'components/inline_entity_link';
 import LatexBlock from 'components/latex_block';
 import LatexInline from 'components/latex_inline';
 import MarkdownImage from 'components/markdown_image';
 import MarkdownListOrdered from 'components/markdown_list_ordered';
+import MarkdownPhoneLink from 'components/markdown_phone_link';
 import PluginLinkTooltip from 'components/plugin_link_tooltip';
 import PostEmoji from 'components/post_emoji';
 import PostEditedIndicator from 'components/post_view/post_edited_indicator';
@@ -155,6 +157,27 @@ export default function messageHtmlToComponent(html: string, options: Options = 
         },
     });
 
+    processingInstructions.push({
+        replaceChildren: false,
+        shouldProcessNode: (node: any) =>
+            node.type === 'tag' && node.name === 'a' &&
+            typeof node.attribs?.href === 'string' &&
+            node.attribs.href.toLowerCase().startsWith('tel:'),
+        processNode: (node: any, children: any, index?: number) => (
+            <MarkdownPhoneLink
+                key={`phone-link-${index}`}
+                href={node.attribs.href}
+                className={node.attribs.class}
+                title={node.attribs.title}
+                target={node.attribs.target}
+                rel={node.attribs.rel}
+                hasPluginTooltips={options.hasPluginTooltips}
+            >
+                {children}
+            </MarkdownPhoneLink>
+        ),
+    });
+
     if (options.allowInlineActions) {
         // replaceChildren: false replaces the entire <a> tag (not just its
         // children) — without it the anchor would remain as a wrapper around
@@ -192,6 +215,30 @@ export default function messageHtmlToComponent(html: string, options: Options = 
             },
         });
     }
+
+    processingInstructions.push({
+        replaceChildren: true,
+        shouldProcessNode: (node) => node.attribs && node.attribs['data-entity'],
+        processNode: (node: any, children: any) => {
+            return (
+                <EntityMention
+                    typeId={node.attribs['data-entity-type'] || ''}
+                    value={node.attribs['data-entity-value'] || ''}
+                    occurrence={node.attribs['data-entity'] || ''}
+                    postId={options.postId}
+                    url={node.attribs['data-entity-url']}
+                    label={node.attribs['data-entity-label']}
+                    title={node.attribs['data-entity-title']}
+                    hasCard={node.attribs['data-entity-card'] === '1'}
+                    badgeText={node.attribs['data-entity-badge-text']}
+                    badgeIcon={node.attribs['data-entity-badge-icon']}
+                    badgeColor={node.attribs['data-entity-badge-color']}
+                >
+                    {children}
+                </EntityMention>
+            );
+        },
+    });
 
     if (!('mentions' in options) || options.mentions) {
         const mentionHighlight = 'mentionHighlight' in options ? options.mentionHighlight : true;

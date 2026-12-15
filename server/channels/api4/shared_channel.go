@@ -167,16 +167,21 @@ func inviteRemoteClusterToChannel(c *Context, w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	if _, appErr := c.App.GetChannel(c.AppContext, c.Params.ChannelId); appErr != nil {
+	channel, appErr := c.App.GetChannel(c.AppContext, c.Params.ChannelId)
+	if appErr != nil {
 		c.SetInvalidURLParam("channel_id")
+		return
+	}
+
+	if !requireChannelManagementAccess(c, channel) {
 		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventInviteRemoteClusterToChannel, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "remote_id", c.Params.RemoteId)
-	model.AddEventParameterToAuditRec(auditRec, "channel_id", c.Params.ChannelId)
-	model.AddEventParameterToAuditRec(auditRec, "user_id", c.AppContext.Session().UserId)
+	auditRec.AddEventParameter("remote_id", c.Params.RemoteId)
+	auditRec.AddEventParameter("channel_id", c.Params.ChannelId)
+	auditRec.AddEventParameter("user_id", c.AppContext.Session().UserId)
 
 	if err := c.App.InviteRemoteToChannel(c.Params.ChannelId, c.Params.RemoteId, c.AppContext.Session().UserId, true); err != nil {
 		if appErr, ok := err.(*model.AppError); ok {
@@ -218,15 +223,20 @@ func uninviteRemoteClusterToChannel(c *Context, w http.ResponseWriter, r *http.R
 		return
 	}
 
-	if _, appErr := c.App.GetChannel(c.AppContext, c.Params.ChannelId); appErr != nil {
+	channel, appErr := c.App.GetChannel(c.AppContext, c.Params.ChannelId)
+	if appErr != nil {
 		c.SetInvalidURLParam("channel_id")
+		return
+	}
+
+	if !requireChannelManagementAccess(c, channel) {
 		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventUninviteRemoteClusterToChannel, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "remote_id", c.Params.RemoteId)
-	model.AddEventParameterToAuditRec(auditRec, "channel_id", c.Params.ChannelId)
+	auditRec.AddEventParameter("remote_id", c.Params.RemoteId)
+	auditRec.AddEventParameter("channel_id", c.Params.ChannelId)
 
 	hasRemote, err := c.App.HasRemote(c.Params.ChannelId, c.Params.RemoteId)
 	if err != nil {

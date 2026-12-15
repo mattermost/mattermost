@@ -12,6 +12,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name only; the common noun 'channel' is 频道."
@@ -157,7 +169,8 @@
     "target": "离线"
   },
   "out of office": {
-    "target": "离开办公室"
+    "target": "外出办公",
+    "note": "Status label, as in the account menu. Not 离开办公室: 离开 is the Away status."
   },
   "guest": {
     "target": "访客"
@@ -247,7 +260,8 @@
     "target": "角色"
   },
   "permission": {
-    "target": "权限"
+    "target": "权限",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "方案",
@@ -401,5 +415,123 @@
   },
   "server": {
     "target": "服务器"
+  },
+  "health dashboard": {
+    "target": "站点健康",
+    "note": "Name of the System Console page. Consistent in existing translations."
+  },
+  "health finding": {
+    "target": "健康检查结果",
+    "note": "Shorten to 检查结果 inside the page itself; measure word 个. Consistent in existing translations."
+  },
+  "Agents plugin": {
+    "target": "Agents 插件",
+    "note": "Consistent in existing translations."
+  },
+  "Hosted Push Notification Service": {
+    "target": "Hosted Push Notification Service",
+    "note": "Service name; keep in English, with spaces around it in Chinese text and no translated head noun: 'Mattermost Hosted Push Notification Service 的服务条款'. Do not render it as 托管推送通知服务. The acronym HPNS stays as is."
+  },
+  "Test Push Notification Service": {
+    "target": "Test Push Notification Service",
+    "note": "Service name; keep in English, like Hosted Push Notification Service. The acronym TPNS stays as is."
+  },
+  "PushNotificationServer": {
+    "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "看板",
+    "note": "The ordinary noun, as the webapp renders it (看板属性, 使用看板管理您的任务). Some server errors say Boards 频道 for a board channel; that is the product name Boards, not this term. Do not use 白板 or 面板."
+  },
+  "post attribute": {
+    "target": "消息属性",
+    "note": "post is 消息 and attribute is 属性 in zh-CN. Not 帖子属性."
+  },
+  "holdings": {
+    "target": "持有值",
+    "note": "No precedent. Built on 持有 as in 用户持有的选项 (the values a user holds). In running text 其持有的值 also reads well; do not use 持股 or 资产, which mean financial holdings."
+  },
+  "Manage Channel": {
+    "target": "管理频道",
+    "note": "Matches the permission names 管理频道设置, 管理频道成员. As the policy action name it stands alone; the ordinary phrase manage channel settings stays 管理频道设置."
+  },
+  "Channel Read Access": {
+    "target": "频道读取权限",
+    "note": "No precedent for the action name. 读取 and 写入权限 follow existing strings (Mattermost 拥有写入权限); pair it with 频道写入权限. Render Title Case and sentence-case forms the same way."
+  },
+  "Channel Write Access": {
+    "target": "频道写入权限",
+    "note": "写入权限 is the catalog rendering of write access. Pair it with 频道读取权限. Render Title Case and sentence-case forms the same way."
+  },
+  "Extended Support Release": {
+    "target": "扩展支持版本",
+    "note": "No precedent. A release is 版本 in zh-CN (未来版本, 发布说明 for release notes). The acronym ESR stays as is: 扩展支持版本（ESR）."
+  },
+  "release line": {
+    "target": "版本系列",
+    "note": "No precedent. A release is 版本; for example 10.5 版本系列. Do not use 发布线."
+  },
+  "bounds": {
+    "target": "取值限制",
+    "note": "No precedent. 限制 follows the catalog rendering of constraints (组限制); 取值 ties it to the field's values. Not 范围: bounds include raise-only and lower-only rules, not just a range. A bounds rule is 取值限制规则."
+  },
+  "mutability": {
+    "target": "可变性",
+    "note": "No precedent. Appears in server errors only; the System Console shows the setting as \"Changing the value\", translated with its own string."
+  },
+  "parent rule": {
+    "target": "父规则",
+    "note": "Follows 父策略 for parent policy (成员资格父策略) and 规则 for rule (访问规则)."
+  },
+  "app node": {
+    "target": "应用节点",
+    "note": "The server/i18n health checks already render app node as 应用节点; 节点 is the catalog's word for a cluster node (admin.logs.node)."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "doNotTranslate. The zh-CN catalog translates the sibling editions (团队版, 企业版); this one stays in English regardless."
+  },
+  "message options": {
+    "target": "消息选项",
+    "note": "Follows 频道选项 (Channel options) and 消息. Keep distinct from 消息操作, the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "支持包",
+    "note": "Not 客户支持数据包."
+  },
+  "revoke": {
+    "target": "撤销",
+    "note": "Tokens use 撤销; the session button says 吊销. Not 取消 (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "限定范围的会话",
+    "note": "The scoped-session strings have no translations yet. 限定范围的 follows app.import.bulk_import.imported_users_choice_required, which renders 'scoped export' as 限定范围的导出; 会话 follows api.context.session_expired.app_error, app.session.save.app_error and admin.access_control.simulate_access.subtitle. Not 作用域, which zh-CN uses only for OAuth scopes (admin.openid.additionalScopesTitle). Keep it distinct from a plain login 会话."
+  },
+  "session scope": {
+    "target": "会话范围",
+    "note": "The session-scope strings have no translations yet. 范围 follows model.authorize.is_valid.scope.app_error, model.access_policy.is_valid.scope.app_error and admin.access_control.simulate_access.subtitle; the noun compound follows 团队范围 in app.team.access_policies.reconcile_scope.app_error and 频道范围 in app.pap.simulate.missing_channel_id. 会话 follows api.context.session_expired.app_error."
+  },
+  "server classification level": {
+    "target": "服务器分类级别",
+    "note": "分类级别 follows admin.classification_markings.levels.title, admin.classification_markings.levels.table.text.input and admin.classification_markings.error.duplicate_name; 服务器 is this glossary's server. Departs from the five keys whose English now says server classification level (admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title, admin.classification_markings.global_banner.section_description): their translations (全局分类级别, 系统范围分类, 全局分类横幅) predate the rename from 'Global classification level', and this run retranslates them. Their 分类级别 is kept."
+  },
+  "server level": {
+    "target": "服务器级别",
+    "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so 级别 follows 分类级别 in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (级别 alone); 服务器 is this glossary's server."
   }
 }

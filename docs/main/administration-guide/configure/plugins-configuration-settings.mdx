@@ -19,7 +19,6 @@ Review and manage the following plugin configuration options in the System Conso
 - [Performance metrics](#performance-metrics)
 - [Collaborative playbooks](#collaborative-playbooks)
 - [User satisfaction surveys](#user-satisfaction-surveys)
-- [ServiceNow](#servicenow)
 - [Zoom](#zoom)
 - [config.json-only settings](#configjson-only-settings)
 
@@ -47,7 +46,7 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Enables plugins on your Mattermost server. See the <a href="https://developers.mattermost.com/integrate/plugins/using-and-managing-plugins/">Use plugins with Mattermost</a> documentation for details.</li><li><strong>false</strong>: Disables plugins on your Mattermost server.</li></ul></td>
+<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Enables plugins on your Mattermost server. See the <a href="https://docs.mattermost.com/developers/integrate/plugins/using-and-managing-plugins/">Use plugins with Mattermost</a> documentation for details.</li><li><strong>false</strong>: Disables plugins on your Mattermost server.</li></ul></td>
 <td><ul><li>System Config path: <strong>Plugins &gt; Plugin Management</strong></li><li><code>config.json</code> setting: <code>PluginSettings</code> &gt; <code>Enable</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_PLUGINSETTINGS_ENABLE</code></li></ul></td>
 </tr>
 </tbody>
@@ -108,6 +107,23 @@ Disabling this configuration setting in larger deployments may improve server pe
 
 </Note>
 
+### Restrict plugins available before login
+
+Available from Mattermost v12.2.
+
+<table>
+<colgroup>
+<col style={{width: '65%'}} />
+<col style={{width: '34%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><ul><li><strong>true</strong>: <strong>(Default for new installations)</strong> Only plugins that declare <code>webapp.pre_auth</code> in their manifest are listed and loaded for visitors who are not logged in, such as on the login page. All other plugins load after the user logs in. Plugins that need to run before login, such as custom login buttons, must set <code>webapp.pre_auth</code> in their manifest.</li><li><strong>false</strong>: <strong>(Default for upgraded installations)</strong> All enabled plugins are listed to visitors who are not logged in.</li></ul></td>
+<td><ul><li>System Config path: <strong>Plugins &gt; Plugin Management</strong></li><li><code>config.json</code> setting: <code>PluginSettings</code> &gt; <code>RestrictUnauthenticatedWebappPlugins</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_PLUGINSETTINGS_RESTRICTUNAUTHENTICATEDWEBAPPPLUGINS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Upload Plugin
 
 <table>
@@ -125,7 +141,7 @@ Disabling this configuration setting in larger deployments may improve server pe
 
 <Note>
 
-\- This setting is applicable to self-hosted deployments only. - When plugin uploads are enabled, the error `Received invlaid response from the server` when uploading a plugin file typically indicates that the [MaxFileSize](/administration-guide/configure/environment-configuration-settings#maximum-file-size) configuration setting isn't large enough to support the plugin file upload. Additional proxy setting updateds may also be required. - The ability to upload plugin files is disabled when the [Require plugin signature](#require-plugin-signature) configuration setting is enabled.
+\- This setting is applicable to self-hosted deployments only. - When plugin uploads are enabled, the error `Received invalid response from the server` when uploading a plugin file typically indicates that proxy settings aren't sufficient for the plugin file upload. From Mattermost v12.3, plugin uploads are limited to 1 GiB, or to [MaxFileSize](/administration-guide/configure/environment-configuration-settings#maximum-file-size) when that is set higher. - The ability to upload plugin files is disabled when the [Require plugin signature](#require-plugin-signature) configuration setting is enabled.
 
 </Note>
 
@@ -1841,12 +1857,6 @@ Access the following configuration settings in the System Console by going to **
 
 ------------------------------------------------------------------------------------------------------------------------
 
-## ServiceNow
-
-See the [Connect ServiceNow to Mattermost](/integrations-guide/servicenow) product documentation for available [Mattermost configuration options](/integrations-guide/servicenow#mattermost-configuration).
-
-------------------------------------------------------------------------------------------------------------------------
-
 ## Zoom
 
 See the [Connect Zoom to Mattermost](/integrations-guide/zoom) product documentation for available [Mattermost configuration options](/integrations-guide/zoom#mattermost-configuration).
@@ -1881,23 +1891,6 @@ When bundling custom plugins:
 <tbody>
 <tr>
 <td>This feature's <code>config.json</code> setting is <code>"SignaturePublicKeyFiles": &#123;&#125;</code> with string array input consisting of contents that are relative or absolute paths to signature files.</td>
-</tr>
-</tbody>
-</table>
-
-### Chimera OAuth proxy URL
-
-This setting isn't available in the System Console and can only be set in `config.json`.
-
-Specify the [Chimera](https://github.com/mattermost/chimera) URL used by Mattermost plugins to connect with pre-created OAuth applications.
-
-<table>
-<colgroup>
-<col style={{width: '100%'}} />
-</colgroup>
-<tbody>
-<tr>
-<td>This feature's <code>config.json</code> setting is <code>"ChimeraOAuthProxyUrl": &#123;&#125;</code> with string input.</td>
 </tr>
 </tbody>
 </table>

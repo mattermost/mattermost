@@ -56,6 +56,14 @@ Alternatively, you can configure Data Spillage Handling via the [config.json fil
     - **Require reviewers to add comment**: Set to **True** to require reviewers to add a comment when resolving a quarantine.
     - **Hide message from channel while it is being reviewed**: Set to **True** to automatically hide quarantined messages from the channel until reviews are complete. If a root post is quarantined, the entire thread is hidden.
 
+4.  Under **Post Delivery Audit Logging**, record each user, plugin, and outgoing webhook that a message is delivered to:
+
+    - **Enable post delivery audit logging**: Set to **True** to record an audit log entry for each delivery of a message in an eligible channel. These records are written to the audit log only, and aren't surfaced anywhere in the Mattermost interface.
+    - **Record deliveries in**: Select **All channels**, or select **Selected channels** to limit recording to specific channels.
+    - **Channels to record deliveries in**: With **Selected channels** set, select the channels in which deliveries are recorded.
+
+    Direct and group message channels are never eligible, regardless of **Record deliveries in**. See [Post delivery audit logging](#post-delivery-audit-logging) for details.
+
 <Tip>
 
 We recommend enabling **Hide message from channel while it is being reviewed** and require comments from both reporters and reviewers to maintain transparency, accountability, and an auditable record of actions.
@@ -105,7 +113,7 @@ If you choose to skip the report download from the **Remove message** or **Keep 
 
 If report generation fails (for example, due to a network interruption or session timeout), the dialog displays an error and offers a retry option. You can also skip the report and proceed with the action, or cancel and download the report later from the message details.
 
-Each time a reviewer generates a quarantined message report or a [post exposure report](#generate-a-post-exposure-report), the **Data Spillage Bot** notifies all content reviewers so an auditable record exists whenever a copy of the potentially spilled data is obtained. If the report was generated without the message's file attachments, the bot sends an additional notification to the reviewer who requested it, explaining why. See [File attachments and download policies](#file-attachments-and-download-policies) for details.
+Each time a reviewer generates a quarantined message report or a [post exposure report](#generate-a-post-exposure-report), the **Data Spillage Bot** notifies all content reviewers so an auditable record exists whenever a copy of the potentially spilled data is obtained. From Mattermost v12.3, the notification includes the downloaded file's name and SHA-256 checksum, so reviewers can confirm that a copy shared with them hasn't been modified. See [Verify a downloaded report](#verify-a-downloaded-report) for details. If the report was generated without the message's file attachments, the bot sends an additional notification to the reviewer who requested it, explaining why. See [File attachments and download policies](#file-attachments-and-download-policies) for details.
 
 <Tip>
 
@@ -266,6 +274,40 @@ The report is derived from channel membership history and channel read state, wh
 
 Generating an exposure report queries session activity for each user in the report individually, and the whole report is assembled in memory before the download starts. On channels with several thousand members, expect generation to take proportionally longer.
 
+### Verify a downloaded report
+
+From Mattermost v12.3, reviewers can confirm that a quarantined message report or a post exposure report is exactly the file Mattermost produced. Reports are often passed between reviewers, incident responders, and compliance teams outside Mattermost, and without a way to verify them, someone could edit a report's contents, re-create the archive, and share the altered file as the original.
+
+Before Mattermost serves a report, it computes the SHA-256 checksum of the exact file being downloaded, and records it in places the reviewer who downloaded the report can't change:
+
+- **Every reviewer's content review thread**: The **Data Spillage Bot** posts the name of the reviewer who downloaded the report, the file name, and the SHA-256 checksum in each content reviewer's review thread for the quarantined message, including the thread of the reviewer who downloaded it. Each review thread is a reviewer's own direct message with the bot, so the reviewer who downloaded the report can't edit the checksum that other reviewers see.
+- **The audit log**: The `generateFlaggedPostReport` and `generatePostExposureReport` audit entries record `filename` and `sha256` parameters.
+- **The download response**: The report download includes an `X-Report-SHA256` response header, so API clients and automated tooling can verify a download without reading the review thread.
+
+To verify a report you've received:
+
+1.  In your content review thread for the quarantined message, find the **Data Spillage Bot** message whose file name matches the report you received.
+2.  Compute the SHA-256 checksum of the file:
+
+    - **macOS**: `shasum -a 256 <file>`
+    - **Linux**: `sha256sum <file>`
+    - **Windows (PowerShell)**: `Get-FileHash <file> -Algorithm SHA256`
+
+3.  Compare the result with the checksum in the bot message. Windows prints the checksum in uppercase, so compare without regard to letter case.
+
+If the checksums match, the file is byte-for-byte identical to the one Mattermost served. If they don't match, the file was modified after it was downloaded, so treat it as untrusted and generate a fresh report.
+
+Keep the following in mind when verifying reports:
+
+- **Every download has its own checksum**: A quarantined message report embeds its generation timestamp, and an exposure report reflects live channel read state, so two downloads of the report for the same message almost always have different checksums. Verify a file against the bot message for that specific download, matched by file name.
+- **Any change breaks the match**: Extracting and re-compressing a report archive, even without editing its contents, produces a different checksum. Share and store reports as the original downloaded file.
+- **Review threads created after a download don't receive its checksum**: The checksum is posted to the review threads that exist when the report is downloaded. Review threads are created shortly after a message is quarantined, so a report downloaded in that window may not reach every reviewer. Those reviewers can ask a System Administrator for the checksum from the audit log.
+- **Downloads aren't blocked when the checksum can't be posted**: If posting the checksum to review threads fails, the report is still downloaded. The checksum remains in the audit log and in the response header, and Mattermost logs an error that includes the quarantined message's post ID, the file name, and the checksum.
+
+The checksum proves a file is unchanged since Mattermost served it. It isn't a digital signature, and it doesn't identify who shared the file afterward.
+
+Data Spillage Bot messages in review threads, including checksum notifications and reviewer assignment, keep, and remove notifications, are shown in each reviewer's language.
+
 ### Deleted messages
 
 When a reviewer permanently removes a quarantined message, the message and all associated data are deleted from the database and file system and can't be recovered. The deletion covers:
@@ -312,6 +354,52 @@ When any step reports **Partial** or **Failed**, the report displays an *incompl
 The post deletion report is the single source of truth for post-removal auditing. It isn't stored elsewhere in the System Console, so the reviewer thread containing the report should be retained in line with your organization's audit retention policy.
 
 </Note>
+
+## Post delivery audit logging
+
+From Mattermost v12.0, Mattermost can record an audit log entry for each delivery of a message in an eligible channel, so that you can establish which users, plugins, and outgoing webhooks a given message was delivered to. Direct and group message channels are never eligible. Delivery records add storage and processing cost, so enable them only where they're needed.
+
+<Note>
+
+Post delivery audit logging is currently in [Beta](/administration-guide/manage/feature-labels#beta).
+
+</Note>
+
+Delivery records are written to the audit log only. They aren't surfaced anywhere in the Mattermost interface, and they aren't included in any Mattermost report. To use them, ingest them with the same pipeline you use for the rest of your Mattermost audit log.
+
+<Important>
+
+Post delivery audit logging requires the [feature flag](https://developers.mattermost.com/contribute/more-info/server/feature-flags/#changing-feature-flag-values) `MM_FEATUREFLAGS_POSTDELIVERYTRACKING`, which is disabled by default, and a server restart after you enable it.
+
+</Important>
+
+<Warning>
+
+Delivery records are discarded unless an audit log target consumes the `audit-delivery` log level. Enabling the setting without configuring such a target records nothing, and Mattermost doesn't block the configuration. Configure the target first.
+
+</Warning>
+
+To enable post delivery audit logging:
+
+1.  Add an audit log target that consumes the `audit-delivery` log level. See [Post delivery audit logging](/administration-guide/comply/post-delivery-audit-logging).
+2.  Go to **System Console \> Site Configuration \> Data Spillage Handling**, and find **Post Delivery Audit Logging**.
+3.  Set **Enable post delivery audit logging** to **True**.
+4.  Set **Record deliveries in**:
+
+    - **All channels**: Deliveries are recorded in every eligible channel. This is the most complete option, and the most expensive.
+    - **Selected channels**: Deliveries are recorded only in the eligible channels you select. At least one channel is required.
+
+5.  With **Selected channels** set, use **Channels to record deliveries in** to select the channels. Direct and group message channels can't be selected. Recording starts when you save and applies to eligible message content delivered from then on, including existing messages delivered through later channel loads, searches, and fetches.
+
+**Enable post delivery audit logging** and **Record deliveries in** can also be configured via the [config.json file or through environment variables](/administration-guide/configure/site-configuration-settings#enable-post-delivery-audit-logging).
+
+The list of channels isn't stored in `config.json`. Mattermost stores it in the database, so manage it either in the System Console or through the `/api/v4/delivery_tracking/config` API endpoints. A `PUT` request that omits `ChannelIds` leaves the stored list unchanged. An empty array clears the list when **Record deliveries in** is set to **All channels**, and is rejected when it's set to **Selected channels**, because at least one channel is required. See the [Mattermost API reference](https://api.mattermost.com/).
+
+<Tip>
+
+See [Post delivery audit logging](/administration-guide/comply/post-delivery-audit-logging) for the format of a delivery record, every delivery mechanism that's recorded, what isn't recorded, and how to interpret the records.
+
+</Tip>
 
 ## Best practice recommendations
 

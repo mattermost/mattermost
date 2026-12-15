@@ -4,10 +4,14 @@
 package sqlstore
 
 import (
+	"cmp"
+	"context"
 	"database/sql"
 	"fmt"
+	"math"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -644,6 +648,10 @@ func (s *SqlPostStore) buildFlaggedPostChannelFilterClause(channelId string, que
 	return "AND ChannelId = ?", append(queryParams, channelId)
 }
 
+func threadUpdatesIncludeDeletions(opts model.GetPostsOptions) bool {
+	return opts.UpdatesOnly && opts.Direction == "down" && opts.FromUpdateAt != 0
+}
+
 func (s *SqlPostStore) getPostWithCollapsedThreads(rctx request.CTX, id, userID string, opts model.GetPostsOptions, sanitizeOptions map[string]bool) (*model.PostList, error) {
 	if id == "" {
 		return nil, store.NewErrInvalidInput("Post", "id", id)
@@ -677,10 +685,10 @@ func (s *SqlPostStore) getPostWithCollapsedThreads(rctx request.CTX, id, userID 
 	}
 
 	posts := []*model.Post{}
-	query = s.postsQuery.Where(sq.Eq{
-		"Posts.RootId":   id,
-		"Posts.DeleteAt": 0,
-	})
+	query = s.postsQuery.Where(sq.Eq{"Posts.RootId": id})
+	if !threadUpdatesIncludeDeletions(opts) {
+		query = query.Where(sq.Eq{"Posts.DeleteAt": 0})
+	}
 
 	var sort string
 	if opts.Direction != "" {
@@ -795,9 +803,7 @@ func (s *SqlPostStore) Get(rctx request.CTX, id string, opts model.GetPostsOptio
 	if !opts.SkipFetchThreads {
 		rootId := post.RootId
 
-		if rootId == "" {
-			rootId = post.Id
-		}
+		rootId = cmp.Or(rootId, post.Id)
 
 		if rootId == "" {
 			return nil, errors.Wrapf(err, "invalid rootId with value=%s", rootId)
@@ -818,13 +824,13 @@ func (s *SqlPostStore) Get(rctx request.CTX, id string, opts model.GetPostsOptio
 				}).Suffix(")"),
 			).
 			From("Posts p, replycount").
-			Where(sq.And{
-				sq.Or{
-					sq.Eq{"p.Id": rootId},
-					sq.Eq{"p.RootId": rootId},
-				},
-				sq.Eq{"p.DeleteAt": 0},
+			Where(sq.Or{
+				sq.Eq{"p.Id": rootId},
+				sq.Eq{"p.RootId": rootId},
 			})
+		if !threadUpdatesIncludeDeletions(opts) {
+			query = query.Where(sq.Eq{"p.DeleteAt": 0})
+		}
 
 		var sort string
 		if opts.Direction != "" {
@@ -1027,17 +1033,20 @@ func (s *SqlPostStore) Delete(rctx request.CTX, postID string, time int64, delet
 		err = s.deleteThread(transaction, postID, time)
 	} else {
 		err = s.updateThreadAfterReplyDeletion(transaction, id.RootId, id.UserId)
+	}
+
+	if err != nil {
+		return errors.Wrapf(err, "failed to cleanup Thread with postid=%s", id.RootId)
+	}
+
+	if id.RootId != "" {
 		updatePostQuery := s.getQueryBuilder().
 			Update("Posts").
 			Set("UpdateAt", time).
 			Where(sq.Eq{"Id": id.RootId})
 		if _, err = transaction.ExecBuilder(updatePostQuery); err != nil {
-			rctx.Logger().Warn("Error updating Post UpdateAt.", mlog.Err(err))
+			return errors.Wrapf(err, "failed to update UpdateAt of root post with id=%s", id.RootId)
 		}
-	}
-
-	if err != nil {
-		return errors.Wrapf(err, "failed to cleanup Thread with postid=%s", id.RootId)
 	}
 
 	if err = transaction.Commit(); err != nil {
@@ -1078,11 +1087,15 @@ func (s *SqlPostStore) permanentDelete(postIds []string) (err error) {
 	return nil
 }
 
-// PermanentDeleteAssociatedData deletes the following data items associated with the given post IDs:
+// PermanentDeleteAssociatedData deletes the following data items associated with the given post IDs
+// and with every reply to them:
 // - Threads
 // - Reactions
 // - Temporary Posts
 // - Read Receipts
+// - Acknowledgements
+// - Priority and persistent notifications
+// - Reminders
 // - Thread replies if post is a root post
 func (s *SqlPostStore) PermanentDeleteAssociatedData(postIds []string) error {
 	transaction, err := s.GetMaster().Begin()
@@ -1108,16 +1121,26 @@ func (s *SqlPostStore) permanentDeleteAssociatedData(transaction *sqlxTxWrapper,
 		return err
 	}
 
-	if err = s.permanentDeleteReactions(transaction, postIds); err != nil {
-		return err
-	}
-
-	if err = s.permanentDeleteTemporaryPosts(transaction, postIds); err != nil {
-		return err
-	}
-
-	if err = s.permanentDeleteReadReceipts(transaction, postIds); err != nil {
-		return err
+	// Replies are matched with a subquery instead of by fetching their IDs and passing them as
+	// parameters: a root post can have any number of replies, and a statement can only take a
+	// limited number of parameters. The subquery gets its own statement because Postgres cannot
+	// use an index for a subquery under OR.
+	replyIds := sq.Select("Id").From("Posts").Where(sq.Eq{"RootId": postIds})
+	for _, table := range []string{
+		"Reactions",
+		"TemporaryPosts",
+		"ReadReceipts",
+		"PostAcknowledgements",
+		"PostsPriority",
+		"PersistentNotifications",
+		"PostReminders",
+	} {
+		if _, err = transaction.ExecBuilder(s.getQueryBuilder().Delete(table).Where(sq.Eq{"PostId": postIds})); err != nil {
+			return errors.Wrapf(err, "failed to delete %s", table)
+		}
+		if _, err = transaction.ExecBuilder(s.getQueryBuilder().Delete(table).Where(sq.Expr("PostId IN (?)", replyIds))); err != nil {
+			return errors.Wrapf(err, "failed to delete %s for replies", table)
+		}
 	}
 
 	query := s.getQueryBuilder().
@@ -1137,43 +1160,53 @@ type postIds struct {
 	UserId string
 }
 
-func (s *SqlPostStore) permanentDeleteAllCommentByUser(userId string) (err error) {
-	results := []postIds{}
+const permanentDeleteByUserBatchSize = 1000
+
+// nextPermanentDeleteBatchForUser returns up to permanentDeleteByUserBatchSize of the user's
+// posts, replies before root posts.
+func (s *SqlPostStore) nextPermanentDeleteBatchForUser(userId string) ([]postIds, error) {
+	batch := []postIds{}
+	if err := s.GetMaster().Select(&batch, "SELECT Id, RootId FROM Posts WHERE UserId = ? AND RootId != '' LIMIT ?", userId, permanentDeleteByUserBatchSize); err != nil {
+		return nil, errors.Wrapf(err, "failed to find replies with userId=%s", userId)
+	}
+	if len(batch) > 0 {
+		return batch, nil
+	}
+
+	if err := s.GetMaster().Select(&batch, "SELECT Id, RootId FROM Posts WHERE UserId = ? LIMIT ?", userId, permanentDeleteByUserBatchSize); err != nil {
+		return nil, errors.Wrapf(err, "failed to find Posts with userId=%s", userId)
+	}
+	return batch, nil
+}
+
+func (s *SqlPostStore) permanentDeleteBatchForUser(userId string, batch []postIds) (err error) {
 	transaction, err := s.GetMaster().Begin()
 	if err != nil {
 		return errors.Wrap(err, "begin_transaction")
 	}
 	defer finalizeTransactionX(transaction, &err)
 
-	err = transaction.Select(&results, "Select Id, RootId FROM Posts WHERE UserId = ? AND RootId != ''", userId)
-	if err != nil {
-		return errors.Wrapf(err, "failed to fetch Posts with userId=%s", userId)
+	ids := make([]string, 0, len(batch))
+	threadIds := map[string]bool{}
+	for _, post := range batch {
+		ids = append(ids, post.Id)
+		if post.RootId != "" {
+			threadIds[post.RootId] = true
+		}
 	}
 
-	_, err = transaction.Exec("DELETE FROM Posts WHERE UserId = ? AND RootId != ''", userId)
-	if err != nil {
-		return errors.Wrapf(err, "failed to delete Posts with userId=%s", userId)
+	if err = s.permanentDeleteAssociatedData(transaction, ids); err != nil {
+		return err
 	}
 
-	postIds := []string{}
-	for _, ids := range results {
-		if err = s.updateThreadAfterReplyDeletion(transaction, ids.RootId, userId); err != nil {
+	if _, err = transaction.ExecBuilder(s.getQueryBuilder().Delete("Posts").Where(sq.Eq{"Id": ids})); err != nil {
+		return errors.Wrap(err, "failed to delete Posts")
+	}
+
+	for rootId := range threadIds {
+		if err = s.updateThreadAfterReplyDeletion(transaction, rootId, userId); err != nil {
 			return err
 		}
-		postIds = append(postIds, ids.Id)
-	}
-
-	// Delete all the reactions on the comments
-	if err = s.permanentDeleteReactions(transaction, postIds); err != nil {
-		return err
-	}
-
-	if err = s.permanentDeleteTemporaryPosts(transaction, postIds); err != nil {
-		return err
-	}
-
-	if err = s.permanentDeleteReadReceipts(transaction, postIds); err != nil {
-		return err
 	}
 
 	if err = transaction.Commit(); err != nil {
@@ -1183,43 +1216,35 @@ func (s *SqlPostStore) permanentDeleteAllCommentByUser(userId string) (err error
 	return nil
 }
 
-// Permanently deletes all comments by user,
-// cleans up threads (removes said user from participants and decreases reply count),
-// permanent delete all root posts by user,
-// and delete threads and thread memberships for those root posts
+// PermanentDeleteByUser permanently deletes the user's posts, replies first and then root posts
+// together with every reply to them, cleaning up threads and post-keyed data along the way.
+// File infos are left for the caller, who must remove the files from storage first.
+//
+// Each batch of posts is deleted in its own transaction, so a call that stops partway can simply
+// be repeated. At most store.MaxPostsPerUserPermanentDelete of the user's posts are deleted per
+// call; if any remain after that, ErrLimitExceeded is returned and the caller should call again.
 func (s *SqlPostStore) PermanentDeleteByUser(rctx request.CTX, userId string) error {
-	// First attempt to delete all the comments for a user
-	if err := s.permanentDeleteAllCommentByUser(userId); err != nil {
-		return err
-	}
-
-	// Now attempt to delete all the root posts for a user. This will also
-	// delete all the comments for each post
-	const maxLoops = 10
-	count := 0
+	deleted := 0
 	for {
-		var ids []string
-		err := s.GetMaster().Select(&ids, "SELECT Id FROM Posts WHERE UserId = ? LIMIT 1000", userId)
+		batch, err := s.nextPermanentDeleteBatchForUser(userId)
 		if err != nil {
-			return errors.Wrapf(err, "failed to find Posts with userId=%s", userId)
-		}
-
-		if len(ids) == 0 {
-			break
-		}
-
-		if err = s.permanentDelete(ids); err != nil {
 			return err
 		}
 
-		// This is a fail safe, give up if more than 10k messages
-		count++
-		if count >= maxLoops {
-			return store.NewErrLimitExceeded("permanently deleting posts for user", maxLoops*1000, "userId="+userId)
+		if len(batch) == 0 {
+			return nil
 		}
-	}
 
-	return nil
+		if deleted >= store.MaxPostsPerUserPermanentDelete {
+			return store.NewErrLimitExceeded("permanently deleting posts for user", store.MaxPostsPerUserPermanentDelete, "userId="+userId)
+		}
+
+		batch = batch[:min(len(batch), store.MaxPostsPerUserPermanentDelete-deleted)]
+		if err := s.permanentDeleteBatchForUser(userId, batch); err != nil {
+			return err
+		}
+		deleted += len(batch)
+	}
 }
 
 // Permanent deletes all channel root posts and comments,
@@ -1546,12 +1571,11 @@ func (s *SqlPostStore) HasAutoResponsePostByUserSince(options model.GetPostsSinc
 }
 
 func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOptions, cursor model.GetPostsSinceForSyncCursor, limit int) ([]*model.Post, model.GetPostsSinceForSyncCursor, error) {
-	query := s.postsQuery.
-		OrderBy("Posts.UpdateAt", "Id").
-		Limit(uint64(limit))
+	query := s.postsQuery
 
 	if options.SinceCreateAt {
-		query = query.Where(sq.Or{
+		// The redundant lower bound lets the CreateAt index range start at the cursor.
+		query = query.Where(sq.GtOrEq{"Posts.CreateAt": cursor.LastPostCreateAt}).Where(sq.Or{
 			sq.Gt{"Posts.CreateAt": cursor.LastPostCreateAt},
 			sq.And{
 				sq.Eq{"Posts.CreateAt": cursor.LastPostCreateAt},
@@ -1559,7 +1583,7 @@ func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOp
 			},
 		})
 	} else {
-		query = query.Where(sq.Or{
+		query = query.Where(sq.GtOrEq{"Posts.UpdateAt": cursor.LastPostUpdateAt}).Where(sq.Or{
 			sq.Gt{"Posts.UpdateAt": cursor.LastPostUpdateAt},
 			sq.And{sq.Eq{"Posts.UpdateAt": cursor.LastPostUpdateAt}, sq.Gt{"Posts.Id": cursor.LastPostUpdateID}},
 		})
@@ -1590,7 +1614,16 @@ func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOp
 	}
 
 	posts := []*model.Post{}
-	if err := s.GetReplica().SelectBuilder(&posts, query); err != nil {
+	var err error
+	switch {
+	case options.SinceCreateAt && options.IncludeDeleted:
+		posts, err = s.getPostsSinceCreateForSyncIncludingDeleted(query, limit)
+	case options.SinceCreateAt:
+		err = s.GetReplica().SelectBuilder(&posts, query.OrderBy("Posts.CreateAt", "Posts.Id").Limit(uint64(limit)))
+	default:
+		err = s.GetReplica().SelectBuilder(&posts, query.OrderBy("Posts.UpdateAt", "Id").Limit(uint64(limit)))
+	}
+	if err != nil {
 		return nil, cursor, errors.Wrapf(err, "error getting Posts with channelId=%s", options.ChannelId)
 	}
 
@@ -1604,6 +1637,48 @@ func (s *SqlPostStore) GetPostsSinceForSync(options model.GetPostsSinceForSyncOp
 		}
 	}
 	return posts, cursor, nil
+}
+
+// getPostsSinceCreateForSyncIncludingDeleted pages live and deleted posts with separate queries, since no
+// index orders a channel's posts by CreateAt across all DeleteAt values, and merges them by (CreateAt, Id).
+// Both queries must share one snapshot on one replica, or a deleted post could be missed for good or
+// returned by both.
+func (s *SqlPostStore) getPostsSinceCreateForSyncIncludingDeleted(query sq.SelectBuilder, limit int) (_ []*model.Post, err error) {
+	tx, err := s.GetReplica().BeginWithIsolation(&sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return nil, errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	live := []*model.Post{}
+	liveQuery := query.Where(sq.Eq{"Posts.DeleteAt": 0}).OrderBy("Posts.CreateAt", "Posts.Id").Limit(uint64(limit))
+	if err = tx.SelectBuilder(&live, liveQuery); err != nil {
+		return nil, errors.Wrap(err, "failed to get live posts")
+	}
+
+	deletedQuery := query.Where(sq.Gt{"Posts.DeleteAt": 0})
+	if len(live) == limit {
+		deletedQuery = deletedQuery.Where(sq.LtOrEq{"Posts.CreateAt": live[limit-1].CreateAt})
+	}
+	// "+ 0" keeps the planner from walking the server-wide CreateAt index hoping LIMIT stops it early.
+	deletedQuery = deletedQuery.OrderBy("Posts.CreateAt + 0", "Posts.Id").Limit(uint64(limit))
+	deleted := []*model.Post{}
+	if err = tx.SelectBuilder(&deleted, deletedQuery); err != nil {
+		return nil, errors.Wrap(err, "failed to get deleted posts")
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "commit_transaction")
+	}
+
+	posts := append(live, deleted...)
+	slices.SortFunc(posts, func(a, b *model.Post) int {
+		return cmp.Or(cmp.Compare(a.CreateAt, b.CreateAt), strings.Compare(a.Id, b.Id))
+	})
+	if len(posts) > limit {
+		posts = posts[:limit]
+	}
+	return posts, nil
 }
 
 func (s *SqlPostStore) GetPostsBefore(rctx request.CTX, options model.GetPostsOptions, sanitizeOptions map[string]bool) (*model.PostList, error) {
@@ -2128,8 +2203,8 @@ func (s *SqlPostStore) buildSearchTeamFilterClause(teamId string, builder sq.Sel
 	}
 
 	return builder.Where(sq.Or{
-		sq.Eq{"TeamId": teamId},
-		sq.Eq{"TeamId": ""},
+		sq.Eq{"Channels.TeamId": teamId},
+		sq.Eq{"Channels.TeamId": ""},
 	})
 }
 
@@ -2140,15 +2215,15 @@ func (s *SqlPostStore) buildSearchChannelFilterClause(channels []string, exclusi
 
 	if byName {
 		if exclusion {
-			return builder.Where(sq.NotEq{"Name": channels})
+			return builder.Where(sq.NotEq{"Channels.Name": channels})
 		}
-		return builder.Where(sq.Eq{"Name": channels})
+		return builder.Where(sq.Eq{"Channels.Name": channels})
 	}
 
 	if exclusion {
-		return builder.Where(sq.NotEq{"Id": channels})
+		return builder.Where(sq.NotEq{"Channels.Id": channels})
 	}
-	return builder.Where(sq.Eq{"Id": channels})
+	return builder.Where(sq.Eq{"Channels.Id": channels})
 }
 
 func (s *SqlPostStore) buildSearchUserFilterClause(users []string, exclusion bool, byUsername bool, builder sq.SelectBuilder) sq.SelectBuilder {
@@ -2284,8 +2359,6 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	).From("Posts q2").
 		Where("q2.DeleteAt = 0").
 		Where(fmt.Sprintf("q2.Type NOT LIKE '%s%%'", model.PostSystemMessagePrefix)).
-		// FIXME(IntegratedBoardMVP): Temporarily excluded
-		Where(sq.NotEq{"q2.Type": model.PostTypeCard}).
 		OrderByClause("q2.CreateAt DESC").
 		Limit(100)
 
@@ -2338,6 +2411,9 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		terms = wildCardRegex.ReplaceAllLiteralString(terms, ":* ")
 		excludedTerms = wildCardRegex.ReplaceAllLiteralString(excludedTerms, ":* ")
 
+		terms = expandNumericTerms(terms)
+		excludedTerms = expandNumericTerms(excludedTerms)
+
 		// Replace spaces with to_tsquery symbols
 		replaceSpaces := func(input string, excludedInput bool) string {
 			if input == "" {
@@ -2373,28 +2449,45 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		baseQuery = baseQuery.Where(searchClause, tsQueryClause)
 	}
 
-	inQuery := s.getSubQueryBuilder().Select("Id").
-		From("Channels, ChannelMembers").
-		Where("Id = ChannelId")
+	if params.ScopedChannels != nil {
+		if !sessionScopeHasResources(params.ScopedChannels) {
+			list.MakeNonNil()
+			return list, nil
+		}
+		inQuery := sessionScopeChannelInQuery(s.getSubQueryBuilder(), teamId, params.ScopedChannels)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
 
-	if !params.IncludeDeletedChannels {
-		inQuery = inQuery.Where("Channels.DeleteAt = 0")
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
+	} else {
+		inQuery := s.getSubQueryBuilder().Select("Id").
+			From("Channels, ChannelMembers").
+			Where("Id = ChannelId")
+
+		if !params.IncludeDeletedChannels {
+			inQuery = inQuery.Where("Channels.DeleteAt = 0")
+		}
+
+		if !params.SearchWithoutUserId {
+			inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
+		}
+
+		inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
+
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 	}
-
-	if !params.SearchWithoutUserId {
-		inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
-	}
-
-	inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
-
-	inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
-	baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 
 	var posts []*model.Post
 
@@ -2611,6 +2704,92 @@ func (s *SqlPostStore) AnalyticsPostCount(options *model.PostCountOptions) (int6
 	}
 
 	return v, nil
+}
+
+// postsTableStatsQuery reads the planner statistics for Posts from the catalog, never the table
+// itself. It must run against the primary: pg_stat_user_tables change counters are not maintained
+// on standbys.
+const postsTableStatsQuery = `
+SELECT
+    c.reltuples,
+    c.relpages,
+    pg_relation_size(c.oid) / current_setting('block_size')::bigint AS pages,
+    COALESCE(s.n_mod_since_analyze, 0) AS n_mod_since_analyze
+FROM pg_class AS c
+LEFT JOIN pg_stat_user_tables AS s ON s.relid = c.oid
+WHERE c.oid = to_regclass('posts')`
+
+// maxPostsChangedSinceAnalyze and maxPostsChangedSinceAnalyzeBase bound the number of Posts rows
+// that may have changed since the last ANALYZE before the statistics count as out of date.
+// Autovacuum analyzes Posts after 50 rows plus 5% have changed, so allowing twice that only trips
+// when an ANALYZE is held up, typically by a long autovacuum after a bulk delete.
+const (
+	maxPostsChangedSinceAnalyze     = 0.1
+	maxPostsChangedSinceAnalyzeBase = 100
+)
+
+type postsTableStats struct {
+	RelTuples        float64 `db:"reltuples"`
+	RelPages         int64   `db:"relpages"`
+	Pages            int64   `db:"pages"`
+	ModsSinceAnalyze int64   `db:"n_mod_since_analyze"`
+}
+
+// estimate scales the row density of the last VACUUM or ANALYZE by the table's current size,
+// as the planner does.
+func (st postsTableStats) estimate() (int64, bool) {
+	switch {
+	case st.RelTuples < 0:
+		// Never vacuumed or analyzed.
+		return 0, false
+	case st.RelTuples == 0 || st.RelPages == 0:
+		// Analyzed while empty, as migrations do on a fresh install, or after every post was deleted.
+		return 0, st.Pages == 0
+	case float64(st.ModsSinceAnalyze) > maxPostsChangedSinceAnalyzeBase+maxPostsChangedSinceAnalyze*st.RelTuples:
+		return 0, false
+	}
+
+	return int64(math.Round(st.RelTuples / float64(st.RelPages) * float64(st.Pages))), true
+}
+
+// postCountFallbackMaxPages is the largest Posts table, in pages, that AnalyticsPostCountEstimate
+// counts exactly when the statistics give no estimate: 10 MB with the default 8 kB pages.
+const postCountFallbackMaxPages = 1280
+
+func (s *SqlPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
+	var stats postsTableStats
+	if err := s.GetMaster().Get(&stats, postsTableStatsQuery); err != nil {
+		return 0, false, fmt.Errorf("failed to read Posts table statistics: %w", err)
+	}
+
+	if count, known := stats.estimate(); known {
+		return count, true, nil
+	}
+
+	// A physically small table is cheap to count exactly, however many dead rows it holds. A row
+	// limit would not bound the work: after a purge, the scan reads past every dead row first.
+	// This covers a new install, whose Posts table was analyzed while empty and won't be analyzed
+	// again until enough posts have changed.
+	if stats.Pages > postCountFallbackMaxPages {
+		return 0, false, nil
+	}
+
+	// Count on the primary, like the statistics: a lagging replica could report a large table as small.
+	var count int64
+	if err := s.GetMaster().Get(&count, "SELECT COUNT(*) FROM Posts"); err != nil {
+		return 0, false, fmt.Errorf("failed to count Posts: %w", err)
+	}
+	return count, true, nil
+}
+
+func (s *SqlPostStore) AnalyticsPostCountUpTo(limit int) (int64, error) {
+	var count int64
+	// Postgres before 16 requires the subquery alias.
+	if err := s.GetReplica().Get(&count, "SELECT COUNT(*) FROM (SELECT 1 FROM Posts LIMIT ?) AS p", limit); err != nil {
+		return 0, fmt.Errorf("failed to count Posts: %w", err)
+	}
+
+	return count, nil
 }
 
 func (s *SqlPostStore) GetPostsCreatedAt(channelId string, time int64) ([]*model.Post, error) {
@@ -3170,6 +3349,18 @@ func (s *SqlPostStore) deleteThreadFiles(transaction *sqlxTxWrapper, postID stri
 	return nil
 }
 
+// threadReplyStatsQuery selects a thread's LastReplyAt and ReplyCount in that order.
+// Selecting COUNT alongside MAX keeps Postgres from rewriting MAX as a backward scan of
+// idx_posts_create_at, which walks the whole index when no live reply remains.
+func threadReplyStatsQuery(rootId string) sq.SelectBuilder {
+	return sq.Select("COALESCE(MAX(CreateAt), 0) AS LastReplyAt", "COUNT(*) AS ReplyCount").
+		From("Posts").
+		Where(sq.Eq{
+			"RootId":   rootId,
+			"DeleteAt": 0,
+		})
+}
+
 // updateThreadAfterReplyDeletion decrements the thread reply count and adjusts the participants
 // list as necessary.
 func (s *SqlPostStore) updateThreadAfterReplyDeletion(transaction *sqlxTxWrapper, rootId string, userId string) error {
@@ -3195,23 +3386,8 @@ func (s *SqlPostStore) updateThreadAfterReplyDeletion(transaction *sqlxTxWrapper
 			updateQuery = updateQuery.Set("Participants", sq.Expr("Participants - ?", userId))
 		}
 
-		lastReplyAtSubquery := sq.Select("COALESCE(MAX(CreateAt), 0)").
-			From("Posts").
-			Where(sq.Eq{
-				"RootId":   rootId,
-				"DeleteAt": 0,
-			})
-
-		lastReplyCountSubquery := sq.Select("Count(*)").
-			From("Posts").
-			Where(sq.Eq{
-				"RootId":   rootId,
-				"DeleteAt": 0,
-			})
-
 		updateQuery = updateQuery.
-			Set("LastReplyAt", lastReplyAtSubquery).
-			Set("ReplyCount", lastReplyCountSubquery).
+			Set("(LastReplyAt, ReplyCount)", threadReplyStatsQuery(rootId)).
 			Where(sq.And{
 				sq.Eq{"PostId": rootId},
 				sq.Gt{"ReplyCount": 0},
@@ -3323,15 +3499,11 @@ func (s *SqlPostStore) updateThreadsFromPosts(transaction *sqlxTxWrapper, posts 
 				participants = append(participants, item.UserId)
 			}
 
-			// calculate reply count
-			var count int64
-			err := transaction.Get(&count, "SELECT COUNT(Posts.Id) FROM Posts WHERE Posts.RootId=? And Posts.DeleteAt=0", rootId)
-			if err != nil {
-				return err
+			var replyStats struct {
+				LastReplyAt int64
+				ReplyCount  int64
 			}
-			// calculate last reply at
-			var lastReplyAt int64
-			err = transaction.Get(&lastReplyAt, "SELECT COALESCE(MAX(Posts.CreateAt), 0) FROM Posts WHERE Posts.RootID=? and Posts.DeleteAt=0", rootId)
+			err := transaction.GetBuilder(&replyStats, threadReplyStatsQuery(rootId))
 			if err != nil {
 				return err
 			}
@@ -3355,8 +3527,8 @@ func (s *SqlPostStore) updateThreadsFromPosts(transaction *sqlxTxWrapper, posts 
 				(:PostId, :ChannelId, :ReplyCount, :LastReplyAt, :Participants, :TeamId)`, &model.Thread{
 				PostId:       rootId,
 				ChannelId:    channelId,
-				ReplyCount:   count,
-				LastReplyAt:  lastReplyAt,
+				ReplyCount:   replyStats.ReplyCount,
+				LastReplyAt:  replyStats.LastReplyAt,
 				Participants: participants,
 				TeamId:       teamId,
 			}); err != nil {
@@ -3450,6 +3622,14 @@ func (s *SqlPostStore) DeleteAllPostRemindersForPost(postId string) error {
 	return nil
 }
 
+func (s *SqlPostStore) PermanentDeletePostRemindersByUser(userId string) error {
+	_, err := s.GetMaster().Exec(`DELETE from PostReminders WHERE UserId = ?`, userId)
+	if err != nil {
+		return errors.Wrapf(err, "failed to delete post reminders for userId %s", userId)
+	}
+	return nil
+}
+
 func (s *SqlPostStore) GetPostReminderMetadata(postID string) (*store.PostReminderMetadata, error) {
 	meta := &store.PostReminderMetadata{}
 	err := s.GetReplica().Get(meta, `SELECT c.id as ChannelID,
@@ -3474,14 +3654,14 @@ func (s *SqlPostStore) RefreshPostStats() error {
 	// is not a very frequent activity, we accept the tradeoff to let the
 	// refresh happen as fast as possible.
 
-	postsCtx, postsCancel := s.analyticsContext()
+	postsCtx, postsCancel := s.analyticsContext(context.Background())
 	defer postsCancel()
 
 	if _, err := s.GetMaster().ExecContext(postsCtx, "REFRESH MATERIALIZED VIEW posts_by_team_day"); err != nil {
 		return errors.Wrap(err, "error refreshing materialized view posts_by_team_day")
 	}
 
-	botPostsCtx, botPostsCancel := s.analyticsContext()
+	botPostsCtx, botPostsCancel := s.analyticsContext(context.Background())
 	defer botPostsCancel()
 
 	if _, err := s.GetMaster().ExecContext(botPostsCtx, "REFRESH MATERIALIZED VIEW bot_posts_by_team_day"); err != nil {

@@ -23,21 +23,21 @@ import (
 
 func (api *API) InitPost() {
 	api.BaseRoutes.Posts.Handle("", api.APISessionRequired(createPost)).Methods(http.MethodPost)
-	api.BaseRoutes.Post.Handle("", api.APISessionRequired(getPost)).Methods(http.MethodGet)
+	api.BaseRoutes.Post.Handle("", api.APISessionRequired(getPost, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.Post.Handle("", api.APISessionRequired(deletePost)).Methods(http.MethodDelete)
 	api.BaseRoutes.Posts.Handle("/ids", api.APISessionRequired(getPostsByIds)).Methods(http.MethodPost)
 	api.BaseRoutes.Posts.Handle("/ephemeral", api.APISessionRequired(createEphemeralPost)).Methods(http.MethodPost)
 	api.BaseRoutes.Post.Handle("/edit_history", api.APISessionRequired(getEditHistoryForPost)).Methods(http.MethodGet)
-	api.BaseRoutes.Post.Handle("/thread", api.APISessionRequired(getPostThread)).Methods(http.MethodGet)
+	api.BaseRoutes.Post.Handle("/thread", api.APISessionRequired(getPostThread, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.Post.Handle("/info", api.APISessionRequired(getPostInfo)).Methods(http.MethodGet)
-	api.BaseRoutes.Post.Handle("/files/info", api.APISessionRequired(getFileInfosForPost)).Methods(http.MethodGet)
-	api.BaseRoutes.PostsForChannel.Handle("", api.APISessionRequired(getPostsForChannel)).Methods(http.MethodGet)
+	api.BaseRoutes.Post.Handle("/files/info", api.APISessionRequired(getFileInfosForPost, handlerParamScopedSession)).Methods(http.MethodGet)
+	api.BaseRoutes.PostsForChannel.Handle("", api.APISessionRequired(getPostsForChannel, handlerParamScopedSession)).Methods(http.MethodGet)
 	api.BaseRoutes.PostsForUser.Handle("/flagged", api.APISessionRequired(getFlaggedPostsForUser)).Methods(http.MethodGet)
 
 	api.BaseRoutes.ChannelForUser.Handle("/posts/unread", api.APISessionRequired(getPostsForChannelAroundLastUnread)).Methods(http.MethodGet)
 
-	api.BaseRoutes.Team.Handle("/posts/search", api.APISessionRequiredDisableWhenBusy(searchPostsInTeam)).Methods(http.MethodPost)
-	api.BaseRoutes.Posts.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchPostsInAllTeams)).Methods(http.MethodPost)
+	api.BaseRoutes.Team.Handle("/posts/search", api.APISessionRequiredDisableWhenBusy(searchPostsInTeam, handlerParamScopedSession)).Methods(http.MethodPost)
+	api.BaseRoutes.Posts.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchPostsInAllTeams, handlerParamScopedSession)).Methods(http.MethodPost)
 	api.BaseRoutes.Post.Handle("", api.APISessionRequired(updatePost)).Methods(http.MethodPut)
 	api.BaseRoutes.Post.Handle("/patch", api.APISessionRequired(patchPost)).Methods(http.MethodPut)
 	api.BaseRoutes.Post.Handle("/restore/{restore_version_id:[A-Za-z0-9]+}", api.APISessionRequired(restorePostVersion)).Methods(http.MethodPost)
@@ -49,8 +49,6 @@ func (api *API) InitPost() {
 
 	api.BaseRoutes.PostForUser.Handle("/ack", api.APISessionRequired(acknowledgePost)).Methods(http.MethodPost)
 	api.BaseRoutes.PostForUser.Handle("/ack", api.APISessionRequired(unacknowledgePost)).Methods(http.MethodDelete)
-
-	api.BaseRoutes.Post.Handle("/move", api.APISessionRequired(moveThread)).Methods(http.MethodPost)
 
 	api.BaseRoutes.Posts.Handle("/rewrite", api.APISessionRequired(rewriteMessage)).Methods(http.MethodPost)
 	api.BaseRoutes.Post.Handle("/reveal", api.APISessionRequired(revealPost)).Methods(http.MethodGet)
@@ -89,18 +87,13 @@ func createPostChecks(where string, c *Context, post *model.Post) {
 	}
 
 	if len(post.FileIds) > 0 {
-		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), post.ChannelId, model.PermissionUploadFile); !ok {
-			c.SetPermissionError(model.PermissionUploadFile)
+		checkUploadFileAttachmentPermission(c, where, post.ChannelId)
+		if c.Err != nil {
 			return
 		}
 	}
 
 	postPriorityCheckWithContext(where, c, post.GetPriority(), post.RootId)
-	if c.Err != nil {
-		return
-	}
-
-	postCardTypeCheckWithContext(where, c, post.Type)
 	if c.Err != nil {
 		return
 	}
@@ -157,6 +150,20 @@ func createPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	createFlags := model.CreatePostFlags{
 		SetOnline:          setOnlineBool,
 		SilentNotification: silentBool,
+	}
+
+	propertyValues, appErr := postAttributeValuesForCreate(c, &post)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	// Only touched when there is something to write, so a post without values reaches
+	// CreatePost exactly as the client sent it. Values only come from post.Metadata, so it is
+	// non-nil here. This replaces the client's submission with the validated values, which is
+	// what CreatePost reads back off the saved post.
+	if len(propertyValues) > 0 {
+		post.Metadata.PropertyValues = propertyValues
 	}
 
 	rp, isMemberForPreviews, err := c.App.CreatePostAsUserWithFlags(c.AppContext, c.App.PostWithProxyRemovedFromImageURLs(&post), c.AppContext.Session().Id, createFlags)
@@ -325,32 +332,42 @@ func getPostsForChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Leaving the ETag unset also suppresses the response header below, which is only
+	// written when the ETag is non-empty.
+	hydrating := propertyGroupID != ""
+
 	var list *model.PostList
 	etag := ""
 
 	if since > 0 {
 		list, err = c.App.GetPostsSince(c.AppContext, model.GetPostsSinceOptions{ChannelId: channelId, Time: since, SkipFetchThreads: skipFetchThreads, CollapsedThreads: collapsedThreads, CollapsedThreadsExtended: collapsedThreadsExtended, UserId: c.AppContext.Session().UserId})
 	} else if afterPost != "" {
-		etag = c.App.GetPostsEtag(channel, c.AppContext.Session().UserId, collapsedThreads)
+		if !hydrating {
+			etag = c.App.GetPostsEtag(c.AppContext, channel, collapsedThreads)
 
-		if c.HandleEtag(etag, "Get Posts After", w, r) {
-			return
+			if c.HandleEtag(etag, "Get Posts After", w, r) {
+				return
+			}
 		}
 
 		list, err = c.App.GetPostsAfterPost(c.AppContext, model.GetPostsOptions{ChannelId: channelId, PostId: afterPost, Page: page, PerPage: perPage, SkipFetchThreads: skipFetchThreads, CollapsedThreads: collapsedThreads, UserId: c.AppContext.Session().UserId, IncludeDeleted: includeDeleted})
 	} else if beforePost != "" {
-		etag = c.App.GetPostsEtag(channel, c.AppContext.Session().UserId, collapsedThreads)
+		if !hydrating {
+			etag = c.App.GetPostsEtag(c.AppContext, channel, collapsedThreads)
 
-		if c.HandleEtag(etag, "Get Posts Before", w, r) {
-			return
+			if c.HandleEtag(etag, "Get Posts Before", w, r) {
+				return
+			}
 		}
 
 		list, err = c.App.GetPostsBeforePost(c.AppContext, model.GetPostsOptions{ChannelId: channelId, PostId: beforePost, Page: page, PerPage: perPage, SkipFetchThreads: skipFetchThreads, CollapsedThreads: collapsedThreads, CollapsedThreadsExtended: collapsedThreadsExtended, UserId: c.AppContext.Session().UserId, IncludeDeleted: includeDeleted})
 	} else {
-		etag = c.App.GetPostsEtag(channel, c.AppContext.Session().UserId, collapsedThreads)
+		if !hydrating {
+			etag = c.App.GetPostsEtag(c.AppContext, channel, collapsedThreads)
 
-		if c.HandleEtag(etag, "Get Posts", w, r) {
-			return
+			if c.HandleEtag(etag, "Get Posts", w, r) {
+				return
+			}
 		}
 
 		list, err = c.App.GetPostsPage(c.AppContext, model.GetPostsOptions{ChannelId: channelId, Page: page, PerPage: perPage, SkipFetchThreads: skipFetchThreads, CollapsedThreads: collapsedThreads, CollapsedThreadsExtended: collapsedThreadsExtended, UserId: c.AppContext.Session().UserId, IncludeDeleted: includeDeleted})
@@ -438,12 +455,18 @@ func getPostsForChannelAroundLastUnread(c *Context, w http.ResponseWriter, r *ht
 		return
 	}
 
+	// Leaving the ETag unset also suppresses the response header below, which is only
+	// written when the ETag is non-empty.
+	hydrating := propertyGroupID != ""
+
 	etag := ""
 	if len(postList.Order) == 0 {
-		etag = c.App.GetPostsEtag(channel, c.AppContext.Session().UserId, collapsedThreads)
+		if !hydrating {
+			etag = c.App.GetPostsEtag(c.AppContext, channel, collapsedThreads)
 
-		if c.HandleEtag(etag, "Get Posts", w, r) {
-			return
+			if c.HandleEtag(etag, "Get Posts", w, r) {
+				return
+			}
 		}
 
 		postList, err = c.App.GetPostsPage(c.AppContext, model.GetPostsOptions{ChannelId: channelId, Page: app.PageDefault, PerPage: c.Params.LimitBefore, SkipFetchThreads: skipFetchThreads, CollapsedThreads: collapsedThreads, CollapsedThreadsExtended: collapsedThreadsExtended, UserId: c.AppContext.Session().UserId})
@@ -605,6 +628,8 @@ func getPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	hydrating := propertyGroupID != ""
+
 	post, err, isMember := c.App.GetPostIfAuthorized(c.AppContext, c.Params.PostId, c.AppContext.Session(), includeDeleted)
 	if err != nil {
 		c.Err = err
@@ -617,7 +642,12 @@ func getPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if c.HandleEtag(post.Etag(), "Get Post", w, r) {
+	if !hydrating && c.HandleEtag(post.Etag(), "Get Post", w, r) {
+		return
+	}
+
+	postEtag := c.App.AppendEntityEtag(c.App.AppendABACEtag(c.AppContext, post.Etag(), post.ChannelId))
+	if !hydrating && c.HandleEtag(postEtag, "Get Post", w, r) {
 		return
 	}
 
@@ -631,12 +661,9 @@ func getPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	postEtag := c.App.AppendABACEtag(post.Etag(), c.AppContext.Session().UserId, post.ChannelId)
-	if c.HandleEtag(postEtag, "Get Post", w, r) {
-		return
+	if !hydrating {
+		w.Header().Set(model.HeaderEtagServer, postEtag)
 	}
-
-	w.Header().Set(model.HeaderEtagServer, postEtag)
 
 	if err := post.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -675,7 +702,7 @@ func getPostsByIds(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	postsList, firstInaccessiblePostTime, appErr := c.App.GetPostsByIds(postIDs)
+	postsList, firstInaccessiblePostTime, appErr := c.App.GetPostsByIdsForUser(c.AppContext, c.AppContext.Session().UserId, postIDs)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -697,6 +724,7 @@ func getPostsByIds(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	var posts = []*model.Post{}
 	isMemberForAllPosts := true
+	isMemberForAllPreviews := true
 	for _, post := range postsList {
 		channel, ok := channelMap[post.ChannelId]
 		if !ok {
@@ -711,6 +739,15 @@ func getPostsByIds(c *Context, w http.ResponseWriter, r *http.Request) {
 		isMemberForAllPosts = isMemberForAllPosts && isMemberForCurrentPost
 
 		post = c.App.PreparePostForClient(c.AppContext, post, &model.PreparePostForClientOpts{IncludePriority: true})
+
+		sanitizedPost, isMemberForCurrentPreview, sanitizeErr := c.App.SanitizePostMetadataForUser(c.AppContext, post, c.AppContext.Session().UserId)
+		if sanitizeErr != nil {
+			c.Err = sanitizeErr
+			return
+		}
+		post = sanitizedPost
+		isMemberForAllPreviews = isMemberForAllPreviews && isMemberForCurrentPreview
+
 		post.StripActionIntegrations()
 		posts = append(posts, post)
 	}
@@ -727,8 +764,11 @@ func getPostsByIds(c *Context, w http.ResponseWriter, r *http.Request) {
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterToAuditRec(auditRec, "post_ids", postIDs)
 
-	if !isMemberForAllPosts {
+	if !isMemberForAllPosts || !isMemberForAllPreviews {
 		model.AddEventParameterToAuditRec(auditRec, "non_channel_member_access", true)
+		if !isMemberForAllPreviews {
+			model.AddEventParameterToAuditRec(auditRec, "non_channel_member_access_on_previews", true)
+		}
 	}
 }
 
@@ -740,7 +780,7 @@ func getEditHistoryForPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	originalPost, err := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
 	if err != nil {
-		c.SetPermissionError(model.PermissionEditPost)
+		c.Err = err
 		return
 	}
 
@@ -750,9 +790,15 @@ func getEditHistoryForPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards {
-		// Cards: collaborative model — any channel member with edit_post can view edit history
-	} else if c.AppContext.Session().UserId != originalPost.UserId {
+	// Edit history is a read surface that happens to be gated on edit_post, because
+	// only the author may see it. That permission is a write, so the channel gate does
+	// not evaluate channel_read_access for it and this has to ask explicitly.
+	if !c.App.EnforceChannelReadAccessByID(c.AppContext, c.AppContext.Session().UserId, originalPost.ChannelId) {
+		c.SetPermissionError(model.PermissionReadChannel)
+		return
+	}
+
+	if c.AppContext.Session().UserId != originalPost.UserId {
 		c.SetPermissionError(model.PermissionEditPost)
 		return
 	}
@@ -803,7 +849,9 @@ func deletePost(c *Context, w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 
-	post, appErr := c.App.GetSinglePost(c.AppContext, c.Params.PostId, includeDeleted)
+	// Pin this lookup to master: the post may have been created milliseconds ago and
+	// a lagging read replica would report it missing (MM-70867).
+	post, appErr := c.App.GetSinglePost(c.AppContext.With(app.RequestContextWithMaster), c.Params.PostId, includeDeleted)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -813,12 +861,6 @@ func deletePost(c *Context, w http.ResponseWriter, _ *http.Request) {
 
 	switch {
 	case c.AppContext.Session().UserId == post.UserId:
-		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), post.ChannelId, model.PermissionDeletePost); !ok {
-			c.SetPermissionError(model.PermissionDeletePost)
-			return
-		}
-	case post.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards:
-		// Cards: collaborative model — any user with delete_post can delete any card
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), post.ChannelId, model.PermissionDeletePost); !ok {
 			c.SetPermissionError(model.PermissionDeletePost)
 			return
@@ -851,16 +893,17 @@ func getPostThread(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// For now, by default we return all items unless it's set to maintain
-	// backwards compatibility with mobile. But when the next ESR passes, we need to
-	// change this to web.PerPageDefault.
-	perPage := 0
+	// Requests that don't ask for a page size get a full page. When the next ESR
+	// passes, we need to change this to web.PerPageDefault.
+	perPage := web.PerPageMaximum
 	if perPageStr := r.URL.Query().Get("perPage"); perPageStr != "" {
-		var err error
-		perPage, err = strconv.Atoi(perPageStr)
-		if err != nil || perPage > web.PerPageMaximum {
+		val, err := strconv.Atoi(perPageStr)
+		if err != nil || val < 0 || val > web.PerPageMaximum {
 			c.SetInvalidParamWithErr("perPage", err)
 			return
+		}
+		if val > 0 {
+			perPage = val
 		}
 	}
 
@@ -921,6 +964,8 @@ func getPostThread(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	hydrating := propertyGroupID != ""
+
 	opts := model.GetPostsOptions{
 		SkipFetchThreads:         r.URL.Query().Get("skipFetchThreads") == "true",
 		CollapsedThreads:         r.URL.Query().Get("collapsedThreads") == "true",
@@ -961,9 +1006,14 @@ func getPostThread(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	threadEtag := c.App.AppendABACEtag(list.Etag(), c.AppContext.Session().UserId, post.ChannelId)
-	if c.HandleEtag(threadEtag, "Get Post Thread", w, r) {
-		return
+	// Leaving the ETag unset also suppresses the response header below, which is only
+	// written when the ETag is non-empty.
+	threadEtag := ""
+	if !hydrating {
+		threadEtag = c.App.AppendEntityEtag(c.App.AppendABACEtag(c.AppContext, list.Etag(), post.ChannelId))
+		if c.HandleEtag(threadEtag, "Get Post Thread", w, r) {
+			return
+		}
 	}
 
 	clientPostList := c.App.PreparePostListForClient(c.AppContext, list, &model.PreparePostForClientOpts{PropertyGroupID: propertyGroupID})
@@ -973,7 +1023,9 @@ func getPostThread(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set(model.HeaderEtagServer, threadEtag)
+	if threadEtag != "" {
+		w.Header().Set(model.HeaderEtagServer, threadEtag)
+	}
 
 	if err := clientPostList.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -1138,9 +1190,11 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	originalPost, err := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
+	// Pin this lookup to master: the post may have been created milliseconds ago and
+	// a lagging read replica would report it missing (MM-70867).
+	originalPost, err := c.App.GetSinglePost(c.AppContext.With(app.RequestContextWithMaster), c.Params.PostId, false)
 	if err != nil {
-		c.SetPermissionError(model.PermissionEditPost)
+		c.Err = err
 		return
 	}
 
@@ -1195,10 +1249,7 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards {
-		// Cards: collaborative model — skip ownership check
-		// PermissionEditPost already checked above
-	} else if c.AppContext.Session().UserId != originalPost.UserId {
+	if c.AppContext.Session().UserId != originalPost.UserId {
 		// We don't need to check the member here, since we already checked it above
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), originalPost.ChannelId, model.PermissionEditOthersPosts); !ok {
 			c.SetPermissionError(model.PermissionEditOthersPosts)
@@ -1227,6 +1278,11 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.Success()
 	auditRec.AddEventResultState(rpost)
 
+	// The updated post carries other users' reactions and files.
+	if !sessionCanReadChannel(c, rpost.ChannelId) {
+		rpost = postWithoutContent(rpost)
+	}
+
 	if err := rpost.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
@@ -1249,18 +1305,12 @@ func patchPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterAuditableToAuditRec(auditRec, "patch", &post)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 
-	isMember := postPatchChecks(c, auditRec, &post)
+	originalPost, isMember := postPatchChecks(c, auditRec, &post)
 	if c.Err != nil {
 		return
 	}
 
 	if post.Message != nil && rejectOversizedMessage(c, "Api4.patchPost", *post.Message) {
-		return
-	}
-
-	originalPost, err := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
-	if err != nil {
-		c.SetPermissionError(model.PermissionEditPost)
 		return
 	}
 
@@ -1289,16 +1339,26 @@ func patchPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.Success()
 	auditRec.AddEventResultState(patchedPost)
 
+	// A patch that changes nothing still returns the whole post, with its reactions
+	// and files.
+	if !sessionCanReadChannel(c, patchedPost.ChannelId) {
+		patchedPost = postWithoutContent(patchedPost)
+	}
+
 	if err := patchedPost.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }
 
-func postPatchChecks(c *Context, auditRec *model.AuditRecord, patch *model.PostPatch) bool {
-	originalPost, err := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
+// postPatchChecks validates a patch against the post it targets and returns that post,
+// so callers do not have to fetch it a second time.
+func postPatchChecks(c *Context, auditRec *model.AuditRecord, patch *model.PostPatch) (*model.Post, bool) {
+	// Pin this lookup to master: the post may have been created milliseconds ago and
+	// a lagging read replica would report it missing (MM-70867).
+	originalPost, err := c.App.GetSinglePost(c.AppContext.With(app.RequestContextWithMaster), c.Params.PostId, false)
 	if err != nil {
-		c.SetPermissionError(model.PermissionEditPost)
-		return false
+		c.Err = err
+		return nil, false
 	}
 	auditRec.AddEventPriorState(originalPost)
 	auditRec.AddEventObjectType("post")
@@ -1307,9 +1367,6 @@ func postPatchChecks(c *Context, auditRec *model.AuditRecord, patch *model.PostP
 	switch {
 	case c.AppContext.Session().UserId == originalPost.UserId:
 		permission = model.PermissionEditPost
-	case originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards:
-		// Cards: collaborative model — any member can edit any card
-		permission = model.PermissionEditPost
 	default:
 		permission = model.PermissionEditOthersPosts
 	}
@@ -1317,21 +1374,21 @@ func postPatchChecks(c *Context, auditRec *model.AuditRecord, patch *model.PostP
 	ok, isMember := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), originalPost.ChannelId, permission)
 	if !ok {
 		c.SetPermissionError(permission)
-		return false
+		return nil, false
 	}
 
 	// Users who can't create posts in a channel shouldn't be able to edit them either.
 	userCreatePostPermissionCheckWithContext(c, originalPost.ChannelId)
 	if c.Err != nil {
-		return false
+		return nil, false
 	}
 
 	if postEditTimeLimitExpired(c.App.Config(), originalPost) && patchEditsMoreThanPinState(patch) {
 		c.Err = model.NewAppError("patchPost", "api.post.update_post.permissions_time_limit.app_error", map[string]any{"timeLimit": *c.App.Config().ServiceSettings.PostEditTimeLimit}, "", http.StatusBadRequest)
-		return isMember
+		return originalPost, isMember
 	}
 
-	return isMember
+	return originalPost, isMember
 }
 
 func setPostUnread(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -1402,9 +1459,11 @@ func saveIsPinnedPost(c *Context, w http.ResponseWriter, isPinned bool) {
 	model.AddEventParameterToAuditRec(auditRec, "post_id", c.Params.PostId)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 
-	post, err := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
+	// Pin this lookup to master: the post may have been created milliseconds ago and
+	// a lagging read replica would report it missing (MM-70867).
+	post, err := c.App.GetSinglePost(c.AppContext.With(app.RequestContextWithMaster), c.Params.PostId, false)
 	if err != nil {
-		c.SetPermissionError(model.PermissionReadChannelContent)
+		c.Err = err
 		return
 	}
 	auditRec.AddEventPriorState(post)
@@ -1418,6 +1477,11 @@ func saveIsPinnedPost(c *Context, w http.ResponseWriter, isPinned bool) {
 	ok, isMember := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
 	if !ok {
 		c.SetPermissionError(model.PermissionReadChannelContent)
+		return
+	}
+
+	// Pinning changes what every member of the channel sees, like a reaction.
+	if !requireChannelWriteAccess(c, channel) {
 		return
 	}
 
@@ -1476,6 +1540,17 @@ func acknowledgePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	post, appErr := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	// An acknowledgement is shown to every member of the channel, like a reaction.
+	if !requireChannelWriteAccessByID(c, post.ChannelId) {
+		return
+	}
+
 	acknowledgement, appErr := c.App.SaveAcknowledgementForPost(c.AppContext, c.Params.PostId, c.Params.UserId)
 	if appErr != nil {
 		c.Err = appErr
@@ -1515,9 +1590,13 @@ func unacknowledgePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
+	post, err := c.App.GetSinglePost(c.AppContext, c.Params.PostId, false)
 	if err != nil {
 		c.Err = err
+		return
+	}
+
+	if !requireChannelWriteAccessByID(c, post.ChannelId) {
 		return
 	}
 
@@ -1526,86 +1605,6 @@ func unacknowledgePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = appErr
 		return
 	}
-
-	ReturnStatusOK(w)
-}
-
-func moveThread(c *Context, w http.ResponseWriter, r *http.Request) {
-	c.RequirePostId()
-	if c.Err != nil {
-		return
-	}
-
-	if !c.App.Config().FeatureFlags.MoveThreadsEnabled || c.App.License() == nil {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.disabled.app_error", nil, "", http.StatusNotImplemented)
-		return
-	}
-
-	var moveThreadParams model.MoveThreadParams
-	if jsonErr := json.NewDecoder(r.Body).Decode(&moveThreadParams); jsonErr != nil {
-		c.SetInvalidParamWithErr("post", jsonErr)
-		return
-	}
-
-	auditRec := c.MakeAuditRecord(model.AuditEventMoveThread, model.AuditStatusFail)
-	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "original_post_id", c.Params.PostId)
-	model.AddEventParameterToAuditRec(auditRec, "to_channel_id", moveThreadParams.ChannelId)
-
-	user, err := c.App.GetUser(c.AppContext, c.AppContext.Session().UserId)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	posts, _, err := c.App.GetPostsByIds([]string{c.Params.PostId})
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	channelMember, err := c.App.GetChannelMember(c.AppContext, posts[0].ChannelId, user.Id)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	userHasRole := hasPermittedWranglerRole(c, user, channelMember)
-
-	// Sysadmins are always permitted
-	if !userHasRole && !user.IsSystemAdmin() {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.no_permission", nil, "", http.StatusForbidden)
-		return
-	}
-
-	userHasEmailDomain := true
-	// Only check the user's email domain if a list of allowed domains is configured
-	if len(c.App.Config().WranglerSettings.AllowedEmailDomain) > 0 {
-		userHasEmailDomain = slices.Contains(c.App.Config().WranglerSettings.AllowedEmailDomain, user.EmailDomain())
-	}
-
-	if !userHasEmailDomain && !user.IsSystemAdmin() {
-		c.Err = model.NewAppError("moveThread", "api.post.move_thread.no_permission", nil, fmt.Sprintf("User: %+v", user), http.StatusForbidden)
-		return
-	}
-
-	sourcePost, err, _ := c.App.GetPostIfAuthorized(c.AppContext, c.Params.PostId, c.AppContext.Session(), false)
-	if err != nil {
-		c.Err = err
-		if err.Id == "app.post.cloud.get.app_error" {
-			w.Header().Set(model.HeaderFirstInaccessiblePostTime, "1")
-		}
-
-		return
-	}
-
-	err = c.App.MoveThread(c.AppContext, c.Params.PostId, sourcePost.ChannelId, moveThreadParams.ChannelId, user)
-	if err != nil {
-		c.Err = err
-		return
-	}
-
-	auditRec.Success()
 
 	ReturnStatusOK(w)
 }
@@ -1636,7 +1635,7 @@ func getFileInfosForPost(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = filePostErr
 			return
 		}
-		if !c.App.HasPermissionToFileAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, filePost.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
+		if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, filePost.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
 			c.Err = model.NewAppError("getFileInfosForPost", "api.file.get_file.abac_denied.app_error", nil, "", http.StatusForbidden)
 			return
 		}
@@ -1733,19 +1732,19 @@ func getPostInfo(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasPermissionToAccessChannel, hasJoinedChannel := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
+	hasChannelReadAccess, hasJoinedChannel := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
 
 	// Join metadata is independent of ComplianceSettings. Compliance still blocks
 	// reading public-channel *content* for non-members (HasPermissionToReadChannel),
 	// including permalink previews. GetPostInfo returns only channel/team identifiers
 	// so the client can join, which creates the compliance trail, then load the post.
-	if !hasPermissionToAccessChannel && channel.Type == model.ChannelTypeOpen {
+	if !hasChannelReadAccess && channel.Type == model.ChannelTypeOpen {
 		canJoinOpenChannel := c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionJoinPublicChannels)
 		canJoinOpenTeam := team != nil && team.AllowOpenInvite && c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionJoinPublicTeams)
-		hasPermissionToAccessChannel = canJoinOpenChannel || canJoinOpenTeam
+		hasChannelReadAccess = canJoinOpenChannel || canJoinOpenTeam
 	}
 
-	if !hasPermissionToAccessChannel {
+	if !hasChannelReadAccess || !c.App.HasChannelReadAccess(c.AppContext, c.AppContext.Session().UserId, channel) {
 		c.Err = notFoundError
 		return
 	}
@@ -1785,6 +1784,11 @@ func restorePostVersion(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterToAuditRec(auditRec, "restore_version_id", restoreVersionId)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 
+	if _, err := c.App.GetSinglePost(c.AppContext.With(app.RequestContextWithMaster), c.Params.PostId, false); err != nil {
+		c.Err = err
+		return
+	}
+
 	toRestorePost, err := c.App.GetSinglePost(c.AppContext, restoreVersionId, true)
 	if err != nil {
 		c.SetPermissionError(model.PermissionEditPost)
@@ -1797,7 +1801,7 @@ func restorePostVersion(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	isMember := postPatchChecks(c, auditRec, &model.PostPatch{Message: &toRestorePost.Message, FileIds: &toRestorePost.FileIds})
+	_, isMember := postPatchChecks(c, auditRec, &model.PostPatch{Message: &toRestorePost.Message, FileIds: &toRestorePost.FileIds})
 	if c.Err != nil {
 		return
 	}
@@ -1821,25 +1825,14 @@ func restorePostVersion(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.Success()
 	auditRec.AddEventResultState(updatedPost)
 
+	// The restored version is content the caller may not otherwise read.
+	if !sessionCanReadChannel(c, updatedPost.ChannelId) {
+		updatedPost = postWithoutContent(updatedPost)
+	}
+
 	if err := updatedPost.EncodeJSON(w); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
-}
-
-func hasPermittedWranglerRole(c *Context, user *model.User, channelMember *model.ChannelMember) bool {
-	// If there are no configured PermittedWranglerRoles, skip the check
-	if len(c.App.Config().WranglerSettings.PermittedWranglerRoles) == 0 {
-		return true
-	}
-
-	userRoles := user.Roles + " " + channelMember.Roles
-	for _, role := range c.App.Config().WranglerSettings.PermittedWranglerRoles {
-		if model.IsInRole(userRoles, role) {
-			return true
-		}
-	}
-
-	return false
 }
 
 // rewriteMessage handles AI-powered message rewriting requests
@@ -1940,9 +1933,9 @@ func revealPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	// should reveal the post
 	// if it's already revealed, it should be a no-op if the post is not expired yet
 	// if it's expired, it should return an error
-	revealedPost, err := c.App.RevealPost(c.AppContext, post, userId, connectionID)
-	if err != nil {
-		c.Err = err
+	revealedPost, revealErr := c.App.RevealPost(c.AppContext, post, userId, connectionID)
+	if revealErr != nil {
+		c.SetError(revealErr)
 		return
 	}
 
@@ -1990,6 +1983,10 @@ func burnPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		} else {
 			c.Err = err
 		}
+		return
+	}
+
+	if !requireChannelWriteAccessByID(c, post.ChannelId) {
 		return
 	}
 

@@ -52,8 +52,8 @@ const enabledField = makeField('client_ip_address', {
 const disabledField = makeField('vpn_active', {
     display_name: 'VPN active',
     enabled: false,
-    ttl_seconds: 30,
-    grace_period_seconds: 30,
+    ttl_seconds: 60,
+    grace_period_seconds: 60,
 });
 
 const serverSourcedField = makeField('ip_address', {
@@ -61,6 +61,13 @@ const serverSourcedField = makeField('ip_address', {
     enabled: true,
     ttl_seconds: 300,
     grace_period_seconds: 60,
+});
+
+const tlsDeviceIdField = makeField('tls_device_id', {
+    display_name: 'TLS device ID',
+    enabled: true,
+    ttl_seconds: 300,
+    grace_period_seconds: 300,
 });
 
 function renderMenu(field: SessionAttributeField, onStageChange = jest.fn()) {
@@ -128,14 +135,27 @@ describe('SessionAttributesDotMenu', () => {
         const selected = await screen.findByTestId(`session-attribute-ttl-option-${enabledField.id}-300`);
         expect(selected).toHaveAttribute('aria-checked', 'true');
 
-        const unselected = screen.getByTestId(`session-attribute-ttl-option-${enabledField.id}-30`);
+        const unselected = screen.getByTestId(`session-attribute-ttl-option-${enabledField.id}-60`);
         expect(unselected).toHaveAttribute('aria-checked', 'false');
     });
 
-    it('hides the TTL and Grace submenus for server-sourced attributes', async () => {
-        renderMenu(serverSourcedField);
+    it('does not offer a 30 second TTL preset', async () => {
+        renderMenu(enabledField);
 
-        await userEvent.click(screen.getByTestId(`session-attribute-dotmenu-${serverSourcedField.id}`));
+        await userEvent.click(screen.getByTestId(`session-attribute-dotmenu-${enabledField.id}`));
+        await userEvent.hover(screen.getByRole('menuitem', {name: /Time-to-live/}));
+
+        await screen.findByTestId(`session-attribute-ttl-option-${enabledField.id}-60`);
+        expect(screen.queryByTestId(`session-attribute-ttl-option-${enabledField.id}-30`)).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['ip_address', serverSourcedField],
+        ['tls_device_id', tlsDeviceIdField],
+    ])('hides the TTL and Grace submenus for server-sourced attribute %s', async (_name, field) => {
+        renderMenu(field);
+
+        await userEvent.click(screen.getByTestId(`session-attribute-dotmenu-${field.id}`));
 
         expect(screen.queryByRole('menuitem', {name: /Time-to-live/})).not.toBeInTheDocument();
         expect(screen.queryByRole('menuitem', {name: /Grace Period/})).not.toBeInTheDocument();

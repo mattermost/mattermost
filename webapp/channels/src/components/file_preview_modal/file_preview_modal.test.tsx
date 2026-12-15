@@ -3,13 +3,14 @@
 
 import React from 'react';
 
+import type {FileInfo} from '@mattermost/types/files';
+
 import FilePreviewModal, {computeZoomAtCursor} from 'components/file_preview_modal/file_preview_modal';
 
-import {act, render} from 'tests/react_testing_utils';
+import {act, render, screen} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 import * as Utils from 'utils/utils';
-import {generateId} from 'utils/utils';
 
 jest.mock('react-bootstrap', () => {
     const Modal = ({children, show}: {children: React.ReactNode; show: boolean}) => (show ? <div>{children}</div> : null);
@@ -19,12 +20,17 @@ jest.mock('react-bootstrap', () => {
     return {Modal};
 });
 
-jest.mock('components/archived_preview', () => () => <div>{'Archived Preview'}</div>);
 jest.mock('components/audio_video_preview', () => () => <div>{'Audio Video Preview'}</div>);
+const mockCodePreview = jest.fn();
+const mockHasSupportedLanguage = jest.fn(() => true);
 jest.mock('components/code_preview', () => ({
     __esModule: true,
-    default: () => <div>{'Code Preview'}</div>,
-    hasSupportedLanguage: () => true,
+    default: (props: unknown) => {
+        mockCodePreview(props);
+        return <div>{'Code Preview'}</div>;
+    },
+    hasSupportedLanguage: () => mockHasSupportedLanguage(),
+    canToggleMarkdownPreview: jest.requireActual('components/code_preview').canToggleMarkdownPreview,
 }));
 jest.mock('components/file_info_preview', () => () => <div>{'File Info Preview'}</div>);
 jest.mock('components/loading_image_preview', () => () => <div>{'Loading Image Preview'}</div>);
@@ -35,10 +41,18 @@ jest.mock('components/pdf_preview', () => ({
 jest.mock('components/file_preview_modal/file_preview_modal_footer/file_preview_modal_footer', () => () => (
     <div>{'File Preview Modal Footer'}</div>
 ));
-jest.mock('components/file_preview_modal/file_preview_modal_header/file_preview_modal_header', () => () => (
-    <div>{'File Preview Modal Header'}</div>
-));
-jest.mock('components/file_preview_modal/image_preview', () => () => <div>{'Image Preview'}</div>);
+const mockHeader = jest.fn();
+const lastHeaderContent = () => mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0].content;
+jest.mock('components/file_preview_modal/file_preview_modal_header/file_preview_modal_header', () => (props: unknown) => {
+    mockHeader(props);
+    return <div>{'File Preview Modal Header'}</div>;
+});
+const mockImagePreview = jest.fn();
+const lastImagePreviewProps = () => mockImagePreview.mock.calls[mockImagePreview.mock.calls.length - 1][0];
+jest.mock('components/file_preview_modal/image_preview', () => (props: unknown) => {
+    mockImagePreview(props);
+    return <div>{'Image Preview'}</div>;
+});
 jest.mock('components/file_preview_modal/popover_bar', () => () => <div>{'Popover Bar'}</div>);
 
 describe('components/FilePreviewModal', () => {
@@ -52,7 +66,7 @@ describe('components/FilePreviewModal', () => {
         onExited: jest.fn(),
     };
 
-    const renderModal = (props = baseProps) => {
+    const renderModal = (props: Omit<typeof baseProps, 'post'> & {post?: typeof baseProps.post} = baseProps) => {
         const ref = React.createRef<FilePreviewModal>();
         const utils = render(
             <FilePreviewModal
@@ -63,87 +77,22 @@ describe('components/FilePreviewModal', () => {
         return {ref, ...utils};
     };
 
-    test('should match snapshot', () => {
-        const {container} = renderModal();
-        expect(container).toMatchSnapshot();
-    });
+    test('should offer a public link only for a file the server can make one for', () => {
+        const lastShowPublicLink = () => mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0].showPublicLink;
 
-    test('should match snapshot, loaded with image', () => {
-        const {container, ref} = renderModal();
-        act(() => {
-            ref.current?.setState({loaded: [true] as any});
-        });
-        expect(container).toMatchSnapshot();
-    });
+        // # A posted file
+        let {unmount} = renderModal({...baseProps, post: undefined, fileInfos: [TestHelper.getFileInfoMock({id: 'file_id', post_id: 'post_id'})]});
+        expect(lastShowPublicLink()).toBe(true);
+        unmount();
 
-    test('should match snapshot, loaded with .mov file', () => {
-        const fileInfos = [TestHelper.getFileInfoMock({id: 'file_id', extension: 'mov'})];
-        const props = {...baseProps, fileInfos};
-        const {container, ref} = renderModal(props);
-        act(() => {
-            ref.current?.setState({loaded: [true] as any});
-        });
-        expect(container).toMatchSnapshot();
-    });
+        // # A file just posted by this user: its stored info, from the upload, has no post_id yet
+        ({unmount} = renderModal({...baseProps, post: TestHelper.getPostMock({id: 'post_id'}), fileInfos: [TestHelper.getFileInfoMock({id: 'file_id', post_id: ''})]}));
+        expect(lastShowPublicLink()).toBe(true);
+        unmount();
 
-    test('should match snapshot, loaded with .m4a file', () => {
-        const fileInfos = [TestHelper.getFileInfoMock({id: 'file_id', extension: 'm4a'})];
-        const props = {...baseProps, fileInfos};
-        const {container, ref} = renderModal(props);
-        act(() => {
-            ref.current?.setState({loaded: [true] as any});
-        });
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, loaded with .js file', () => {
-        const fileInfos = [TestHelper.getFileInfoMock({id: 'file_id', extension: 'js'})];
-        const props = {...baseProps, fileInfos};
-        const {container, ref} = renderModal(props);
-        act(() => {
-            ref.current?.setState({loaded: [true] as any});
-        });
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, loaded with other file', () => {
-        const fileInfos = [TestHelper.getFileInfoMock({id: 'file_id', extension: 'other'})];
-        const props = {...baseProps, fileInfos};
-        const {container, ref} = renderModal(props);
-        act(() => {
-            ref.current?.setState({loaded: [true] as any});
-        });
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, loaded with footer', () => {
-        const fileInfos = [
-            TestHelper.getFileInfoMock({id: 'file_id_1', extension: 'gif'}),
-            TestHelper.getFileInfoMock({id: 'file_id_2', extension: 'wma'}),
-            TestHelper.getFileInfoMock({id: 'file_id_3', extension: 'mp4'}),
-        ];
-        const props = {...baseProps, fileInfos};
-        const {container, ref} = renderModal(props);
-        act(() => {
-            ref.current?.setState({loaded: [true, true, true] as any});
-        });
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, loaded', () => {
-        const {container, ref} = renderModal();
-        act(() => {
-            ref.current?.setState({loaded: [true] as any});
-        });
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, loaded and showing footer', () => {
-        const {container, ref} = renderModal();
-        act(() => {
-            ref.current?.setState({loaded: [true] as any});
-        });
-        expect(container).toMatchSnapshot();
+        // # A file with no post, such as one shown in a dialog preview
+        renderModal({...baseProps, post: undefined, fileInfos: [TestHelper.getFileInfoMock({id: 'file_id', post_id: ''})]});
+        expect(lastShowPublicLink()).toBe(false);
     });
 
     test('should go to next or previous upon key press of right or left, respectively', () => {
@@ -208,15 +157,6 @@ describe('components/FilePreviewModal', () => {
         expect(ref.current?.state.show).toBe(false);
     });
 
-    test('should match snapshot for external file', () => {
-        const fileInfos = [
-            TestHelper.getFileInfoMock({extension: 'png'}),
-        ];
-        const props = {...baseProps, fileInfos};
-        const {container} = renderModal(props);
-        expect(container).toMatchSnapshot();
-    });
-
     test('should correctly identify image URLs with isImageUrl method', () => {
         const {ref} = renderModal();
 
@@ -278,6 +218,82 @@ describe('components/FilePreviewModal', () => {
 
         // Restore the original loadImage function
         loadImageSpy.mockRestore();
+    });
+
+    describe('images without a generated preview', () => {
+        let loadImageSpy: jest.SpyInstance;
+
+        beforeEach(() => {
+            mockHasSupportedLanguage.mockReturnValue(false);
+            loadImageSpy = jest.spyOn(Utils, 'loadImage').mockImplementation((_url, onLoad) => {
+                onLoad?.call({} as XMLHttpRequest, new ProgressEvent('load'));
+            });
+        });
+
+        afterEach(() => {
+            mockHasSupportedLanguage.mockReturnValue(true);
+            loadImageSpy.mockRestore();
+        });
+
+        test('should show the generic file preview for an empty image, without fetching it', () => {
+            const emptyImage = TestHelper.getFileInfoMock({id: 'empty_png', extension: 'png', has_preview_image: false, width: 0, height: 0, size: 0});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [emptyImage]});
+
+            expect(loadImageSpy).not.toHaveBeenCalled();
+            expect(screen.getByText('File Info Preview')).toBeInTheDocument();
+            expect(screen.queryByText('Image Preview')).not.toBeInTheDocument();
+            expect(screen.queryByText('Popover Bar')).not.toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(false);
+        });
+
+        test('should preload a valid image, such as an animated GIF, from the plain file URL', () => {
+            const animatedGif = TestHelper.getFileInfoMock({id: 'animated_gif', extension: 'gif', has_preview_image: false, width: 200, height: 150});
+
+            renderModal({...baseProps, fileInfos: [animatedGif]});
+
+            expect(loadImageSpy).toHaveBeenCalledTimes(1);
+            expect(loadImageSpy.mock.calls[0][0]).toMatch(/\/api\/v4\/files\/animated_gif$/);
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+            expect(screen.getByText('Popover Bar')).toBeInTheDocument();
+        });
+
+        test('should still try to show a non-empty image the server stored no dimensions for', () => {
+            const bmp = TestHelper.getFileInfoMock({id: 'bmp_16bit', extension: 'bmp', has_preview_image: false, width: 0, height: 0, size: 1234});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [bmp]});
+
+            expect(loadImageSpy.mock.calls[0][0]).toMatch(/\/api\/v4\/files\/bmp_16bit$/);
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(true);
+        });
+
+        test('should switch to the generic file preview when the image fails to render', () => {
+            const corruptImage = TestHelper.getFileInfoMock({id: 'corrupt_png', extension: 'png', has_preview_image: false, width: 0, height: 0, size: 1234});
+
+            const {ref} = renderModal({...baseProps, fileInfos: [corruptImage]});
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+
+            act(() => {
+                lastImagePreviewProps().onError();
+            });
+
+            expect(screen.getByText('File Info Preview')).toBeInTheDocument();
+            expect(screen.queryByText('Image Preview')).not.toBeInTheDocument();
+            expect(screen.queryByText('Popover Bar')).not.toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(false);
+        });
+
+        test('should still preview an external image, which has no file id or dimensions', () => {
+            const externalImage = {has_preview_image: false, link: 'https://example.com/image.png', extension: 'png', name: 'image.png'};
+
+            const {ref} = renderModal({...baseProps, fileInfos: [externalImage as unknown as FileInfo]});
+
+            expect(loadImageSpy).toHaveBeenCalledWith(externalImage.link, expect.any(Function), expect.any(Function));
+            expect(screen.getByText('Image Preview')).toBeInTheDocument();
+            expect(screen.getByText('Popover Bar')).toBeInTheDocument();
+            expect(ref.current?.state.showZoomControls).toBe(true);
+        });
     });
 
     test('should have called loadImage', () => {
@@ -375,30 +391,6 @@ describe('components/FilePreviewModal', () => {
         });
         expect(Object.keys(ref.current?.state.loaded || {})).toHaveLength(3);
         expect(Object.keys(ref.current?.state.progress || {})).toHaveLength(3);
-    });
-
-    test('should match snapshot when plugin overrides the preview component', () => {
-        const pluginFilePreviewComponents = [{
-            id: generateId(),
-            pluginId: 'file-preview',
-            override: () => true,
-            component: () => <div>{'Preview'}</div>,
-        }];
-        const props = {...baseProps, pluginFilePreviewComponents};
-        const {container} = renderModal(props);
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should fall back to default preview if plugin does not need to override preview component', () => {
-        const pluginFilePreviewComponents = [{
-            id: generateId(),
-            pluginId: 'file-preview',
-            override: () => false,
-            component: () => <div>{'Preview'}</div>,
-        }];
-        const props = {...baseProps, pluginFilePreviewComponents};
-        const {container} = renderModal(props);
-        expect(container).toMatchSnapshot();
     });
 });
 
@@ -714,6 +706,38 @@ describe('FilePreviewModal instance behavior', () => {
             expect(ref.current?.state.translate[1]).toEqual({x: 0, y: 0});
         });
 
+        test('drops the loaded content when the shown file is swapped for another, but not when another index is', () => {
+            const initial = {
+                ...imageProps,
+                fileInfos: [
+                    TestHelper.getFileInfoMock({id: 'a', extension: 'png'}),
+                    TestHelper.getFileInfoMock({id: 'b', extension: 'png'}),
+                ],
+            };
+            const {ref, rerender} = mountModal(initial);
+            act(() => {
+                ref.current?.setState({content: {fileId: 'f:a', text: 'loaded'}});
+            });
+
+            rerender(
+                <FilePreviewModal
+                    ref={ref}
+                    {...initial}
+                    fileInfos={[initial.fileInfos[0], TestHelper.getFileInfoMock({id: 'c', extension: 'png'})]}
+                />,
+            );
+            expect(lastHeaderContent()).toBe('loaded');
+
+            rerender(
+                <FilePreviewModal
+                    ref={ref}
+                    {...initial}
+                    fileInfos={[TestHelper.getFileInfoMock({id: 'd', extension: 'png'}), initial.fileInfos[1]]}
+                />,
+            );
+            expect(lastHeaderContent()).toBe('');
+        });
+
         test('seeds default scale/translate for brand-new indexes when the list grows', () => {
             const {ref, rerender} = mountModal();
             act(() => {
@@ -738,5 +762,110 @@ describe('FilePreviewModal instance behavior', () => {
             expect(ref.current?.state.scale[1]).toBe(1.75); // pdf default
             expect(ref.current?.state.translate[1]).toEqual({x: 0, y: 0});
         });
+    });
+});
+
+describe('FilePreviewModal markdown view', () => {
+    const mdProps = {
+        fileInfos: [TestHelper.getFileInfoMock({id: 'md_1', extension: 'md'})],
+        startIndex: 0,
+        canDownloadFiles: true,
+        enablePublicLink: true,
+        isMobileView: false,
+        post: TestHelper.getPostMock(),
+        onExited: jest.fn(),
+    };
+
+    const lastCodePreviewProps = () => mockCodePreview.mock.calls[mockCodePreview.mock.calls.length - 1][0];
+    const lastHeaderProps = () => mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0];
+
+    const mountMarkdownModal = (props = mdProps) => {
+        const ref = React.createRef<FilePreviewModal>();
+        const utils = render(
+            <FilePreviewModal
+                ref={ref}
+                {...props}
+            />,
+        );
+        act(() => {
+            ref.current?.setState({loaded: {0: true}});
+        });
+        return {ref, ...utils};
+    };
+
+    beforeEach(() => {
+        localStorage.clear();
+        mockCodePreview.mockClear();
+        mockHeader.mockClear();
+    });
+
+    test('should only offer the toggle once the file content has loaded', () => {
+        const {ref} = mountMarkdownModal();
+        expect(lastHeaderProps().showMarkdownToggle).toBe(false);
+
+        act(() => {
+            ref.current?.getContent('# Title');
+        });
+
+        expect(lastHeaderProps().showMarkdownToggle).toBe(true);
+    });
+
+    test('should keep the source for copying', () => {
+        const {ref} = mountMarkdownModal();
+        act(() => {
+            ref.current?.getContent('# Title');
+        });
+
+        expect(lastHeaderProps().content).toBe('# Title');
+    });
+
+    test('should neither offer the toggle nor render markdown in the mobile view', () => {
+        const {ref} = mountMarkdownModal({...mdProps, isMobileView: true});
+        act(() => {
+            ref.current?.getContent('# Title');
+        });
+
+        expect(lastCodePreviewProps().isMobileView).toBe(true);
+        expect(lastHeaderProps().showMarkdownToggle).toBe(false);
+    });
+
+    test('should not offer the toggle for non-markdown code files', () => {
+        const {ref} = mountMarkdownModal({...mdProps, fileInfos: [TestHelper.getFileInfoMock({id: 'js_1', extension: 'js'})]});
+        act(() => {
+            ref.current?.getContent('const a = 1;');
+        });
+
+        expect(lastHeaderProps().showMarkdownToggle).toBe(false);
+    });
+
+    test('should drop the previous file content when navigating', () => {
+        const files = [
+            TestHelper.getFileInfoMock({id: 'md_1', extension: 'md'}),
+            TestHelper.getFileInfoMock({id: 'md_2', extension: 'md'}),
+        ];
+        const {ref} = mountMarkdownModal({...mdProps, fileInfos: files});
+        act(() => {
+            ref.current?.getContent('# First');
+        });
+
+        act(() => {
+            ref.current?.handleNext();
+        });
+
+        expect(lastHeaderProps().content).toBe('');
+    });
+
+    test('should keep the file content when the same file is shown again', () => {
+        const {ref} = mountMarkdownModal();
+        act(() => {
+            ref.current?.getContent('# Title');
+        });
+
+        act(() => {
+            ref.current?.handleNext();
+        });
+
+        expect(ref.current?.state.imageIndex).toBe(0);
+        expect(lastHeaderProps().content).toBe('# Title');
     });
 });

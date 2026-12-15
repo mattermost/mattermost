@@ -20,6 +20,8 @@ import YoutubeVideo from 'components/youtube_video';
 
 import webSocketClient from 'client/web_websocket_client';
 import PluggableErrorBoundary from 'plugins/pluggable/error_boundary';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import type {TextFormattingOptions} from 'utils/text_formatting';
 
 import type {PostWillRenderEmbedComponent} from 'types/store/plugins';
@@ -41,7 +43,7 @@ export type Props = {
     };
 };
 
-export default class PostBodyAdditionalContent extends React.PureComponent<Props> {
+class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedComponentProps> {
     toggleEmbedVisibility = () => {
         this.props.actions.toggleEmbedVisibility(this.props.post.id);
     };
@@ -149,7 +151,7 @@ export default class PostBodyAdditionalContent extends React.PureComponent<Props
                 key='toggle'
                 className={`style--none post__embed-visibility color--link ${prependToggle ? 'pull-left' : ''}`}
                 data-expanded={this.props.isEmbedVisible}
-                aria-label='Toggle Embed Visibility'
+                aria-label={this.props.intl.formatMessage({id: 'accessibility.toggle_embed_visibility', defaultMessage: 'Toggle Embed Visibility'})}
                 onClick={this.toggleEmbedVisibility}
             />
         );
@@ -207,3 +209,5 @@ export default class PostBodyAdditionalContent extends React.PureComponent<Props
         return this.props.children;
     }
 }
+
+export default injectIntl(PostBodyAdditionalContent);

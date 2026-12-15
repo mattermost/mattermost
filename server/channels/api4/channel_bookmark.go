@@ -6,14 +6,52 @@ package api4
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
-func rejectExternallyManagedBookmarkWrite(op string) *model.AppError {
-	return model.NewAppError(op, "api.channel.bookmark.board.readonly.app_error", nil,
-		"bookmark type is managed outside the channel bookmarks API", http.StatusBadRequest)
+// stripBookmarkFileInfoIfDenied redacts FileInfo (and the mini_preview it carries) from every
+// bookmark in bookmarks when the requesting session is denied the download_file_attachment
+// action for channelID. All bookmarks are assumed to belong to the same channel, so a single
+// permission evaluation covers the whole set. nil entries are passed through unchanged.
+func stripBookmarkFileInfoIfDenied(c *Context, channelID string, bookmarks []*model.ChannelBookmarkWithFileInfo) []*model.ChannelBookmarkWithFileInfo {
+	hasFileInfo := slices.ContainsFunc(bookmarks, func(bookmark *model.ChannelBookmarkWithFileInfo) bool {
+		return bookmark != nil && bookmark.FileInfo != nil
+	})
+	if !hasFileInfo {
+		return bookmarks
+	}
+
+	if c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, channelID, model.AccessControlPolicyActionDownloadFileAttachment) {
+		return bookmarks
+	}
+
+	stripped := make([]*model.ChannelBookmarkWithFileInfo, len(bookmarks))
+	for i, bookmark := range bookmarks {
+		if bookmark == nil {
+			continue
+		}
+		bookmarkCopy := bookmark.Clone()
+		bookmarkCopy.FileInfo = nil
+		stripped[i] = bookmarkCopy
+	}
+	return stripped
+}
+
+func clearRemovedBookmarkStoredFields(bookmarks []*model.ChannelBookmarkWithFileInfo) {
+	for _, bookmark := range bookmarks {
+		if bookmark == nil || bookmark.ChannelBookmark == nil || bookmark.DeleteAt <= 0 {
+			continue
+		}
+		bookmark.LinkUrl = ""
+		bookmark.ImageUrl = ""
+		bookmark.Emoji = ""
+		bookmark.DisplayName = ""
+		bookmark.FileId = ""
+		bookmark.FileInfo = nil
+	}
 }
 
 func (api *API) InitChannelBookmarks() {
@@ -48,11 +86,6 @@ func createChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventCreateChannelBookmark, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "channelBookmark", channelBookmark)
-
-	if model.IsExternallyManagedChannelBookmarkType(channelBookmark.Type) {
-		c.Err = rejectExternallyManagedBookmarkWrite("createChannelBookmark")
-		return
-	}
 
 	channel, appErr := c.App.GetChannel(c.AppContext, c.Params.ChannelId)
 	if appErr != nil {
@@ -112,8 +145,10 @@ func createChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventObjectType("channelBookmarkWithFileInfo")
 	c.LogAudit("display_name=" + newChannelBookmark.DisplayName)
 
+	responseBookmarks := stripBookmarkFileInfoIfDenied(c, c.Params.ChannelId, []*model.ChannelBookmarkWithFileInfo{newChannelBookmark})
+
 	w.WriteHeader(http.StatusCreated)
-	if err := json.NewEncoder(w).Encode(newChannelBookmark); err != nil {
+	if err := json.NewEncoder(w).Encode(responseBookmarks[0]); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }
@@ -206,11 +241,6 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if model.IsExternallyManagedChannelBookmarkType(originalChannelBookmark.Type) {
-		c.Err = rejectExternallyManagedBookmarkWrite("updateChannelBookmark")
-		return
-	}
-
 	patchedBookmark := originalChannelBookmark.Clone()
 	auditRec.AddEventPriorState(originalChannelBookmark)
 
@@ -229,6 +259,12 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventResultState(updateChannelBookmarkResponse)
 	auditRec.AddEventObjectType("updateChannelBookmarkResponse")
 	c.LogAudit("")
+
+	strippedResponse := stripBookmarkFileInfoIfDenied(c, c.Params.ChannelId, []*model.ChannelBookmarkWithFileInfo{
+		updateChannelBookmarkResponse.Updated,
+		updateChannelBookmarkResponse.Deleted,
+	})
+	updateChannelBookmarkResponse.Updated, updateChannelBookmarkResponse.Deleted = strippedResponse[0], strippedResponse[1]
 
 	if err := json.NewEncoder(w).Encode(updateChannelBookmarkResponse); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -334,6 +370,13 @@ func updateChannelBookmarkSortOrder(c *Context, w http.ResponseWriter, r *http.R
 	auditRec.Success()
 	c.LogAudit("")
 
+	// The response lists every bookmark in the channel, not just the one moved.
+	if sessionCanReadChannel(c, c.Params.ChannelId) {
+		bookmarks = stripBookmarkFileInfoIfDenied(c, c.Params.ChannelId, bookmarks)
+	} else {
+		bookmarks = []*model.ChannelBookmarkWithFileInfo{}
+	}
+
 	if err := json.NewEncoder(w).Encode(bookmarks); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
@@ -418,10 +461,6 @@ func deleteChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.SetInvalidParam("channel_id")
 		return
 	}
-	if model.IsExternallyManagedChannelBookmarkType(oldBookmark.Type) {
-		c.Err = rejectExternallyManagedBookmarkWrite("deleteChannelBookmark")
-		return
-	}
 	auditRec.AddEventPriorState(oldBookmark)
 
 	bookmark, appErr := c.App.DeleteChannelBookmark(c.Params.ChannelBookmarkId, connectionID)
@@ -438,7 +477,9 @@ func deleteChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventResultState(bookmark)
 	c.LogAudit("bookmark=" + bookmark.DisplayName)
 
-	if err := json.NewEncoder(w).Encode(bookmark); err != nil {
+	strippedBookmarks := stripBookmarkFileInfoIfDenied(c, c.Params.ChannelId, []*model.ChannelBookmarkWithFileInfo{bookmark})
+
+	if err := json.NewEncoder(w).Encode(strippedBookmarks[0]); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }
@@ -478,6 +519,9 @@ func listChannelBookmarksForChannel(c *Context, w http.ResponseWriter, r *http.R
 	if !isMember {
 		model.AddEventParameterToAuditRec(auditRec, "non_channel_member_access", true)
 	}
+
+	bookmarks = stripBookmarkFileInfoIfDenied(c, c.Params.ChannelId, bookmarks)
+	clearRemovedBookmarkStoredFields(bookmarks)
 
 	if err := json.NewEncoder(w).Encode(bookmarks); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))

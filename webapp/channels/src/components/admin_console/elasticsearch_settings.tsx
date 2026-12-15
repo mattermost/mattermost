@@ -5,13 +5,13 @@ import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig} from '@mattermost/types/config';
 import type {Job, JobType} from '@mattermost/types/jobs';
 
 import {elasticsearchPurgeIndexes, elasticsearchTest, rebuildChannelsIndex} from 'actions/admin_actions';
 
 import ExternalLink from 'components/external_link';
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import {DocLinks, JobStatuses, JobTypes} from 'utils/constants';
 
@@ -38,6 +38,7 @@ interface State extends BaseState {
     enableSearching: boolean;
     enableAutocomplete: boolean;
     enableSearchPublicChannelsWithoutMembership: boolean;
+    enableFileIndexing: boolean;
     configTested: boolean;
     canSave: boolean;
     canPurgeAndIndex: boolean;
@@ -46,6 +47,7 @@ interface State extends BaseState {
 
 type Props = BaseProps & {
     config: AdminConfig;
+    isCurrentUserSystemAdmin?: boolean;
 };
 
 export const messages = defineMessages({
@@ -68,7 +70,7 @@ export const messages = defineMessages({
     bulkIndexingTitle: {id: 'admin.elasticsearch.bulkIndexingTitle', defaultMessage: 'Bulk Indexing:'},
     help: {id: 'admin.elasticsearch.createJob.help', defaultMessage: 'All users, channels and posts in the database will be indexed from oldest to newest. Elasticsearch is available during indexing but search results may be incomplete until the indexing job is complete.'},
     rebuildChannelsIndexTitle: {id: 'admin.elasticsearch.rebuildChannelsIndexTitle', defaultMessage: 'Rebuild Channels Index'},
-    rebuildChannelIndexHelpText: {id: 'admin.elasticsearch.rebuildChannelsIndex.helpText', defaultMessage: 'This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note- Please ensure no other indexing job is in progress in the table above.</b>'}, // eslint-disable-line formatjs/no-multiple-whitespaces
+    rebuildChannelIndexHelpText: {id: 'admin.elasticsearch.rebuildChannelsIndex.helpText', defaultMessage: 'This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note: Please ensure no other indexing job is in progress in the table above.</b>'}, // eslint-disable-line formatjs/no-multiple-whitespaces
     rebuildChannelsIndexButtonText: {id: 'admin.elasticsearch.rebuildChannelsIndex.title', defaultMessage: 'Rebuild Channels Index'},
     purgeIndexesHelpText: {id: 'admin.elasticsearch.purgeIndexesHelpText', defaultMessage: 'Purging will entirely remove the indexes on the Elasticsearch server. Search results may be incomplete until a bulk index of the existing database is rebuilt.'},
     purgeIndexesButton: {id: 'admin.elasticsearch.purgeIndexesButton', defaultMessage: 'Purge Indexes'},
@@ -119,6 +121,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
         config.ElasticsearchSettings.EnableAutocomplete = this.state.enableAutocomplete;
         config.ElasticsearchSettings.IgnoredPurgeIndexes = this.state.ignoredPurgeIndexes;
         config.ElasticsearchSettings.EnableSearchPublicChannelsWithoutMembership = this.state.enableSearchPublicChannelsWithoutMembership;
+        config.ElasticsearchSettings.EnableFileIndexing = this.state.enableFileIndexing;
 
         return config;
     };
@@ -138,6 +141,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
             enableSearching: config.ElasticsearchSettings.EnableSearching,
             enableAutocomplete: config.ElasticsearchSettings.EnableAutocomplete,
             enableSearchPublicChannelsWithoutMembership: config.ElasticsearchSettings.EnableSearchPublicChannelsWithoutMembership,
+            enableFileIndexing: config.ElasticsearchSettings.EnableFileIndexing,
             configTested: true,
             canSave: true,
             canPurgeAndIndex: config.ElasticsearchSettings.EnableIndexing,
@@ -245,6 +249,8 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
     }
 
     renderSettings = () => {
+        const connectionDisabled = this.props.isDisabled || !this.props.isCurrentUserSystemAdmin || !this.state.enableIndexing;
+
         return (
             <SettingsGroup>
                 <BooleanSetting
@@ -288,7 +294,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.backend}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Backend')}
                 />
@@ -314,7 +320,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.connectionUrl}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ConnectionURL')}
                 />
@@ -334,7 +340,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.ca}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.CA')}
                 />
@@ -354,7 +360,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.clientCert}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientCert')}
                 />
@@ -374,7 +380,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         />
                     }
                     value={this.state.clientKey}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.ClientKey')}
                 />
@@ -383,7 +389,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     label={<FormattedMessage {...messages.skipTLSVerificationTitle}/>}
                     helpText={<FormattedMessage {...messages.skipTLSVerificationDescription}/>}
                     value={this.state.skipTLSVerification}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.SkipTLSVerification')}
                 />
@@ -393,7 +399,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.usernameExample', defaultMessage: 'E.g.: "elastic"'})}
                     helpText={<FormattedMessage {...messages.usernameDescription}/>}
                     value={this.state.username}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Username')}
                 />
@@ -403,7 +409,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     placeholder={defineMessage({id: 'admin.elasticsearch.password', defaultMessage: 'E.g.: "yourpassword"'})}
                     helpText={<FormattedMessage {...messages.passwordDescription}/>}
                     value={this.state.password}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Password')}
                 />
@@ -414,15 +420,15 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         <>
                             <FormattedMessage {...messages.sniffDescription}/>
                             {this.state.sniff && (
-                                <div className='alert alert-warning'>
-                                    <WarningIcon/>
-                                    <FormattedMessage {...messages.sniffWarning}/>
-                                </div>
+                                <SectionNotice
+                                    type='warning'
+                                    title={<FormattedMessage {...messages.sniffWarning}/>}
+                                />
                             )}
                         </>
                     }
                     value={this.state.sniff}
-                    disabled={this.props.isDisabled || !this.state.enableIndexing}
+                    disabled={connectionDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Sniff')}
                 />
@@ -563,6 +569,25 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     disabled={this.props.isDisabled || !this.state.enableIndexing || !this.state.configTested}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.EnableSearchPublicChannelsWithoutMembership')}
+                />
+                <BooleanSetting
+                    id='enableFileIndexing'
+                    label={
+                        <FormattedMessage
+                            id='admin.elasticsearch.enableFileIndexingTitle'
+                            defaultMessage='Enable file indexing:'
+                        />
+                    }
+                    helpText={
+                        <FormattedMessage
+                            id='admin.elasticsearch.enableFileIndexingDescription'
+                            defaultMessage='When false, new or updated file attachments are not indexed. File search continues to return previously indexed files, but files uploaded while this setting is false are not searchable until a bulk index is run after re-enabling it.'
+                        />
+                    }
+                    value={this.state.enableFileIndexing}
+                    disabled={this.props.isDisabled || !this.state.enableIndexing || !this.state.configTested}
+                    onChange={this.handleSettingChanged}
+                    setByEnv={this.isSetByEnv('ElasticsearchSettings.EnableFileIndexing')}
                 />
             </SettingsGroup>
         );

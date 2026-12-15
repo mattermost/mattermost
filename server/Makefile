@@ -37,6 +37,8 @@ endif
 GOTESTSUM_FORMAT ?= testname
 GOTESTSUM_JUNITFILE ?= report.xml
 GOTESTSUM_JSONFILE ?= gotestsum.json
+# Per-package go test timeout for test-server. GOFLAGS can't override it, since the explicit flag comes later.
+TEST_TIMEOUT ?= 90m
 
 # Go test coverage
 ENABLE_COVERAGE ?= false
@@ -159,21 +161,19 @@ TEMPLATES_DIR=templates
 
 # Plugins Packages
 PLUGIN_PACKAGES ?= $(PLUGIN_PACKAGES:)
-PLUGIN_PACKAGES += mattermost-plugin-calls-v1.12.5
+PLUGIN_PACKAGES += mattermost-plugin-calls-v1.12.7
 PLUGIN_PACKAGES += mattermost-plugin-github-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-gitlab-v2.0.0
-PLUGIN_PACKAGES += mattermost-plugin-jira-v4.8.0
-PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.12.0
-PLUGIN_PACKAGES += mattermost-plugin-servicenow-v2.4.0
+PLUGIN_PACKAGES += mattermost-plugin-jira-v5.1.1
+PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.13.0
 PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.0.0
-PLUGIN_PACKAGES += mattermost-plugin-agents-v2.6.1
-PLUGIN_PACKAGES += mattermost-plugin-boards-v9.4.0
-PLUGIN_PACKAGES += mattermost-plugin-user-survey-v1.1.1
-PLUGIN_PACKAGES += mattermost-plugin-mscalendar-v2.0.0
-PLUGIN_PACKAGES += mattermost-plugin-msteams-meetings-v2.4.1
+PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0
+PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0
+PLUGIN_PACKAGES += mattermost-plugin-mscalendar-v2.1.0
+PLUGIN_PACKAGES += mattermost-plugin-msteams-meetings-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-metrics-v0.7.0
 PLUGIN_PACKAGES += mattermost-plugin-channel-export-v1.3.0
-PLUGIN_PACKAGES += mattermost-plugin-dataminr-v2.0.0
+PLUGIN_PACKAGES += mattermost-plugin-dataminr-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
 
 # Overwrite the definition of PLUGIN_PACKAGES with the list of FIPS-ready plugins
@@ -181,9 +181,9 @@ PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
 # download the package from to work. This will no longer be needed when we unify
 # the way we pre-package FIPS and non-FIPS plugins.
 ifeq ($(FIPS_ENABLED),true)
-	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.12.0%2B5cbbacb-fips
-	PLUGIN_PACKAGES += mattermost-plugin-agents-v2.6.1%2B0b1b771-fips
-	PLUGIN_PACKAGES += mattermost-plugin-boards-v9.4.0%2B4b7dd4b-fips
+	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.13.0%2Bb06e204-fips
+	PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0%2B219c776-fips
+	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0%2Bd046f7c-fips
 endif
 
 EE_PACKAGES=$(shell $(GO) list $(BUILD_ENTERPRISE_DIR)/...)
@@ -307,7 +307,7 @@ else
 	docker compose down -v
 	docker compose rm -v
 
-	docker volume rm mattermost-server_postgres-14-data || true
+	docker volume rm mattermost-server_postgres-15-data || true
 endif
 
 .PHONY: plugin-checker
@@ -341,7 +341,7 @@ golang-versions: ## Install Golang versions used for compatibility testing (e.g.
 
 .PHONY: install-golangci-lint
 install-golangci-lint:
-	$(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
+	$(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
 .PHONY: golangci-lint
 golangci-lint: setup-go-work install-golangci-lint ## Run golangci-lint on codebase
@@ -356,10 +356,29 @@ i18n-extract: ## Extract strings for translation from the source code
 	cd ../tools/mmgotool && $(GO) install .
 	$(GOBIN)/mmgotool i18n extract --portal-dir=""
 
+# Only a translation run changes the non-English catalogs, so only a run is held
+# to them: anywhere else, a change to en.json may leave them behind for the next
+# run, and only en.json is checked. I18N_TRANSLATION_RUN=true or false says which,
+# as CI does; unset, a translations/* branch is a run, as in
+# i18n/scripts/lib/translation_run.mjs.
+ifeq ($(I18N_TRANSLATION_RUN),)
+I18N_TRANSLATION_RUN = $(if $(filter translations/%,$(shell git symbolic-ref --short -q HEAD 2>/dev/null)),true,false)
+endif
+I18N_SOURCE_ONLY = $(if $(filter-out true false,$(I18N_TRANSLATION_RUN)),$(error I18N_TRANSLATION_RUN is "$(I18N_TRANSLATION_RUN)"; set it to true or false, or leave it unset to go by the branch name))$(if $(filter true,$(I18N_TRANSLATION_RUN)),,--source-only)
+
 .PHONY: i18n-verify
-i18n-verify: ## Verify the non-English translation files against en.json
+i18n-verify: ## Verify the server's en.json, and in a translation run the non-English translation files against it
 	cd ../tools/mmgotool && $(GO) install .
-	$(GOBIN)/mmgotool i18n verify --warn-missing-ids
+	$(GOBIN)/mmgotool i18n verify --warn-missing-ids $(I18N_SOURCE_ONLY)
+
+.PHONY: i18n-verify-all
+i18n-verify-all: i18n-verify ## Run every translation check: both surfaces' catalogs (only en.json outside a translation run), the glossary, and the translation pipeline's tests and lint
+	cd ../tools/mmgotool && $(GO) test ./commands/ -run TestServerPluralTableMatchesGoI18n
+	@test -d $(BUILD_WEBAPP_DIR)/node_modules || { echo "$(BUILD_WEBAPP_DIR)/node_modules is missing; run make -C $(BUILD_WEBAPP_DIR) node_modules"; exit 1; }
+	cd $(BUILD_WEBAPP_DIR)/channels && npm run i18n-verify-translations -- --warn-missing-keys $(I18N_SOURCE_ONLY)
+	cd .. && node --test 'i18n/scripts/**/*.test.mjs'
+	cd .. && node i18n/scripts/check_glossary.mjs
+	cd ../i18n && $(abspath $(BUILD_WEBAPP_DIR))/node_modules/.bin/eslint .
 
 .PHONY: i18n-check
 i18n-check: ## Exit on empty translation strings and translation source strings
@@ -369,7 +388,7 @@ i18n-check: ## Exit on empty translation strings and translation source strings
 
 .PHONY: install-mockery
 install-mockery:
-	$(GO) install github.com/vektra/mockery/v2/...@v2.53.4
+	$(GO) install github.com/vektra/mockery/v2/...@v2.53.8
 
 .PHONY: store-mocks
 store-mocks: setup-go-work install-mockery ## Creates mock files.
@@ -442,9 +461,19 @@ pluginapi: setup-go-work ## Generates api and hooks glue code for plugins
 	cd ./public && $(GO) generate $(GOFLAGS) ./plugin
 
 .PHONY: default-roles-permissions
-default-roles-permissions: setup-go-work start-docker ## Generates default_roles_permissions.js by snapshotting a live database.
+default-roles-permissions: setup-go-work start-docker ## Generates the Cypress and Playwright default_roles_permissions files from a live database.
 	$(GO) run $(GOFLAGS) ./scripts/default_permissions_generator \
-		-out ../e2e-tests/cypress/tests/support/api/default_roles_permissions.js
+		-out ../e2e-tests/cypress/tests/support/api/default_roles_permissions.js \
+		-out ../e2e-tests/playwright/lib/src/server/default_roles_permissions.ts
+
+.PHONY: release-lifecycle
+release-lifecycle: setup-go-work ## Adds the release lifecycle entry for VERSION (e.g. 12.4.0) on the release cadence.
+	$(GO) run $(GOFLAGS) ./scripts/release_lifecycle_generator -version "$(VERSION)"
+
+.PHONY: default-feature-flags
+default-feature-flags: setup-go-work ## Generates the Playwright default_feature_flags file from the model defaults.
+	$(GO) run $(GOFLAGS) ./scripts/default_feature_flags_generator \
+		-out ../e2e-tests/playwright/lib/src/server/default_feature_flags.ts
 
 .PHONY: mocks
 mocks: store-mocks filestore-mocks ldap-mocks plugin-mocks einterfaces-mocks searchengine-mocks sharedchannel-mocks misc-mocks email-mocks platform-mocks mmctl-mocks mocks-public cache-mocks
@@ -453,7 +482,7 @@ mocks: store-mocks filestore-mocks ldap-mocks plugin-mocks einterfaces-mocks sea
 layers: store-layers pluginapi
 
 .PHONY: generated
-generated: mocks layers gen-serialized migrations-extract build-templates mmctl-docs modules-tidy default-roles-permissions ## Regenerate every committed generated asset checked by the check-generated CI job.
+generated: mocks layers gen-serialized migrations-extract build-templates mmctl-docs modules-tidy default-roles-permissions default-feature-flags ## Regenerate every committed generated asset checked by the check-generated CI job.
 
 .PHONY: check-prereqs-enterprise
 check-prereqs-enterprise: setup-go-work ## Checks prerequisite software status for enterprise.
@@ -482,9 +511,11 @@ ifneq ($(SKIP_SETUP_GO_WORK),true)
 	fi
 endif
 
+# embedlit, errorsastype and stringscut are new in Go 1.27; they are adopted separately, not as part of the toolchain bump.
+# TODO(MM-71330): we plan to fix the findings and enable them in the near future.
 .PHONY: check-go-fix
 check-go-fix: setup-go-work ## Check if go fix would modify any files.
-	$(GO) fix -diff ./...
+	$(GO) fix -diff -embedlit=false -errorsastype=false -stringscut=false ./...
 
 .PHONY: check-style
 check-style: plugin-checker vet golangci-lint check-go-fix ## Runs style/lint checks
@@ -552,7 +583,7 @@ test-server: export GOTESTSUM_FORMAT := $(GOTESTSUM_FORMAT)
 test-server: export GOTESTSUM_JUNITFILE := $(GOTESTSUM_JUNITFILE)
 test-server: export GOTESTSUM_JSONFILE := $(GOTESTSUM_JSONFILE)
 test-server: test-server-pre
-	$(GOBIN)/gotestsum --rerun-fails=3 --packages="$(TE_PACKAGES) $(EE_PACKAGES)" -- $(GOFLAGS) -timeout=90m $(COVERAGE_FLAG)
+	$(GOBIN)/gotestsum --rerun-fails=3 --packages="$(TE_PACKAGES) $(EE_PACKAGES)" -- $(GOFLAGS) -timeout=$(TEST_TIMEOUT) $(COVERAGE_FLAG)
 ifneq ($(IS_CI),true)
   ifneq ($(MM_NO_DOCKER),true)
     ifneq ($(TEMP_DOCKER_SERVICES),)
@@ -694,6 +725,9 @@ validate-go-version: ## Validates the installed version of go against Mattermost
 .PHONY: build-templates
 build-templates: ## Compile all mjml email templates
 	cd $(TEMPLATES_DIR) && $(MAKE) build
+
+# Fresh dev configs send mail to Inbucket; settings stay editable.
+run-server run-server-faketime debug-server debug-server-headless: export MM_CUSTOM_DEFAULTS_PATH ?= $(CURDIR)/build/dev-custom-defaults.json
 
 .PHONY: run-server
 run-server: setup-go-work prepackaged-binaries validate-go-version start-docker client ## Starts the server.
@@ -900,7 +934,7 @@ config-openid: ## Configures OpenID.
 config-reset: setup-go-work ## Resets the config/config.json file to the default production values.
 	@echo Resetting configuration to production default
 	rm -f config/config.json
-	OUTPUT_CONFIG=$(PWD)/config/config.json $(GO) run $(GOFLAGS) -tags production ./scripts/config_generator
+	OUTPUT_CONFIG=$(PWD)/config/config.json $(GO) run $(GOFLAGS) -tags '$(if $(filter true,$(FIPS_ENABLED)),requirefips )production' ./scripts/config_generator
 
 .PHONY: diff-config
 diff-config: ## Compares default configuration between two mattermost versions
@@ -963,6 +997,8 @@ endif
 install-govet:
 	cd ../tools/mattermost-govet && $(GO) install .
 
+APP_ERROR_BASELINE = $(CURDIR)/channels/app/apperror_baseline.txt
+
 .PHONY: vet
 vet: setup-go-work install-govet ## Run mattermost go vet specific checks
 	$(GO) vet -vettool=$(GOBIN)/mattermost-govet \
@@ -981,12 +1017,23 @@ vet: setup-go-work install-govet ## Run mattermost go vet specific checks
 		-concurrentIndex.path=./channels/db/migrations/ \
 		-concurrentIndex.minMigration=166 \
 		-sortSlices \
+		-appErrorReturn \
+		-appErrorReturn.baseline=$(APP_ERROR_BASELINE) \
+		-appErrorReturn.baselineDigest=$$( (sha256sum $(APP_ERROR_BASELINE) 2>/dev/null || shasum -a 256 $(APP_ERROR_BASELINE)) | cut -d' ' -f1) \
 		./...
 ifeq ($(BUILD_ENTERPRISE_READY),true)
   ifneq ($(MM_NO_ENTERPRISE_LINT),true)
 	$(GO) vet -vettool=$(GOBIN)/mattermost-govet -structuredLogging -mlogFieldNaming -inconsistentReceiverName -emptyStrCmp -tFatal -configtelemetry -errorAssertions -requestCtxNaming -sortSlices -enterpriseLicense $(BUILD_ENTERPRISE_DIR)/...
   endif
 endif
+
+.PHONY: update-apperror-baseline
+update-apperror-baseline: setup-go-work install-govet ## Regenerate the baseline of channels/app functions still allowed to return *model.AppError
+	@out=$$($(GO) vet -vettool=$(GOBIN)/mattermost-govet -appErrorReturn -appErrorReturn.list ./channels/app/... 2>&1); \
+	if printf '%s\n' "$$out" | grep -v -e '^#' -e ': appErrorReturn baseline entry: ' | grep -q .; then \
+		printf '%s\n' "$$out"; exit 1; \
+	fi; \
+	printf '%s\n' "$$out" | sed -n 's/.*: appErrorReturn baseline entry: //p' | LC_ALL=C sort -u > $(APP_ERROR_BASELINE)
 
 .PHONY: vet-fix
 vet-fix: setup-go-work ## Apply the suggested fixes from mattermost go vet checks
@@ -1002,7 +1049,7 @@ endif
 vet-api: export GO := $(GO)
 vet-api: export GOBIN := $(GOBIN)
 vet-api: export ROOT := $(ROOT)
-vet-api: setup-go-work install-govet ## Run mattermost go vet to verify api4 documentation, currently not passing
+vet-api: setup-go-work install-govet ## Run mattermost go vet to verify api4 documentation
 	make -C ../api build
 	./scripts/vet-api-check.sh
 

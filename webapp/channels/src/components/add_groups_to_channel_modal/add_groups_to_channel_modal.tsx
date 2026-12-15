@@ -4,7 +4,7 @@
 import React from 'react';
 import {Modal} from 'react-bootstrap';
 import type {IntlShape} from 'react-intl';
-import {injectIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 
 import type {ServerError} from '@mattermost/types/errors';
 import type {Group, GroupSource, SyncablePatch} from '@mattermost/types/groups';
@@ -17,6 +17,7 @@ import type {Value} from 'components/multiselect/multiselect';
 
 import groupsAvatar from 'images/groups-avatar.png';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 const GROUPS_PER_PAGE = 50;
 const MAX_SELECTABLE_VALUES = 10;
@@ -218,7 +219,7 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
                 <div className='more-modal__actions'>
                     <button
                         className='more-modal__actions--round'
-                        aria-label='Add groups to channel'
+                        aria-label={this.props.intl.formatMessage({id: 'accessibility.add_groups_to_channel', defaultMessage: 'Add groups to channel'})}
                     >
                         <i className='icon icon-plus'/>
                     </button>

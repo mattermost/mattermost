@@ -5,7 +5,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 Plugins extend Mattermost with new features and integrations, from pre-built integrations such as GitHub, Jira, and Zoom to custom plugins your team builds in-house. As a system admin, you can install, enable, configure, update, and remove plugins using either the System Console or the [mmctl command line tool](/administration-guide/manage/mmctl-command-line-tool).
 
-This page describes how to manage the plugin lifecycle. For a conceptual overview of pre-built and custom plugins, see the [plugins](/integrations-guide/plugins) documentation. For the complete list of plugin configuration options, see the [plugins configuration settings](/administration-guide/configure/plugins-configuration-settings) documentation. To build your own plugin, see the [Mattermost plugin developer](https://developers.mattermost.com/integrate/plugins/) documentation.
+This page describes how to manage the plugin lifecycle. For a conceptual overview of pre-built and custom plugins, see the [plugins](/integrations-guide/plugins) documentation. For the complete list of plugin configuration options, see the [plugins configuration settings](/administration-guide/configure/plugins-configuration-settings) documentation. To build your own plugin, see the [Mattermost plugin developer](https://docs.mattermost.com/developers/integrate/plugins/) documentation.
 
 <Note>
 
@@ -24,7 +24,7 @@ Plugin availability and the actions you can take depend on a few configuration s
 
 <Note>
 
-If you receive a `Received invalid response from the server` error when uploading a plugin, the [maximum file size](/administration-guide/configure/environment-configuration-settings#maximum-file-size) configuration setting is likely too small for the plugin bundle. Increase it, and update any proxy settings as needed.
+If you receive a `Received invalid response from the server` error when uploading a plugin, a proxy or load balancer in front of Mattermost is likely rejecting the request because of its size. Increase its request size limit. From Mattermost v12.3, plugin bundles are limited to 1 GiB, or to the [maximum file size](/administration-guide/configure/environment-configuration-settings#maximum-file-size) when that is set higher. The limit applies whether you upload a bundle, install it from a URL, or install it from the Marketplace. A larger bundle installed from a URL or the Marketplace is rejected with a `Plugin bundle is too large` error. To install a larger plugin bundle, increase the maximum file size.
 
 </Note>
 

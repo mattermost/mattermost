@@ -49,7 +49,8 @@ type MetricsInterface interface {
 	DecrementWebSocketBroadcastBufferSize(hub string, amount float64)
 	IncrementWebSocketBroadcastUsersRegistered(hub string, amount float64)
 	DecrementWebSocketBroadcastUsersRegistered(hub string, amount float64)
-	IncrementWebsocketReconnectEventWithDisconnectErrCode(eventType string, disconnectErrCode string)
+	IncrementWebsocketReconnectEvent(eventType, disconnectErrCode, originClient string)
+	IncrementWebsocketReconnectFailure(reason string, isRemote bool, disconnectErrCode, originClient string)
 
 	IncrementHTTPWebSockets(originClient string)
 	DecrementHTTPWebSockets(originClient string)
@@ -68,6 +69,18 @@ type MetricsInterface interface {
 	IncrementFileIndexCounter()
 	IncrementUserIndexCounter()
 	IncrementChannelIndexCounter()
+
+	// Bulk indexing job. Labels are bounded enums: backend (opensearch|elasticsearch),
+	// outcome, error class, entity (posts|channels|users|files) and phase.
+	ObserveSearchBulkRequestDuration(backend string, elapsed float64)
+	IncrementSearchBulkTransportErrors(backend, errorClass string)
+	IncrementSearchBulkInflightRequests(backend string)
+	DecrementSearchBulkInflightRequests(backend string)
+	AddSearchBulkItems(backend, result string, count int)
+	ObserveSearchIndexJobPhaseDuration(entity, phase string, elapsed float64)
+	AddSearchIndexJobDocs(entity, outcome string, count int)
+	IncrementSearchIndexJobDBRetries(entity string)
+	ObserveSearchIndexJobDuration(outcome string, elapsed float64)
 
 	ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64)
 	ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64)

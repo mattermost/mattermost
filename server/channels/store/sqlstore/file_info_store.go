@@ -4,6 +4,8 @@
 package sqlstore
 
 import (
+	"cmp"
+	"context"
 	"database/sql"
 	"fmt"
 	"regexp"
@@ -291,9 +293,7 @@ func (fs SqlFileInfoStore) GetWithOptions(page, perPage int, opt *model.GetFileI
 		query = query.Where("(FileInfo.Content IS NULL OR FileInfo.Content = '')")
 	}
 
-	if opt.SortBy == "" {
-		opt.SortBy = model.FileinfoSortByCreated
-	}
+	opt.SortBy = cmp.Or(opt.SortBy, model.FileinfoSortByCreated)
 	sortDirection := "ASC"
 	if opt.SortDescending {
 		sortDirection = "DESC"
@@ -398,6 +398,33 @@ func (fs SqlFileInfoStore) GetForUser(userId string) ([]*model.FileInfo, error) 
 
 	if err := fs.GetReplica().Select(&infos, queryString, args...); err != nil {
 		return nil, errors.Wrapf(err, "failed to find FileInfos with creatorId=%s", userId)
+	}
+	return infos, nil
+}
+
+func (fs SqlFileInfoStore) GetForPermanentDeleteByUser(userId string, limit int) ([]*model.FileInfo, error) {
+	// Each arm is its own SELECT, combined with UNION rather than OR, so that the post-based
+	// arms can use the PostId index.
+	createdByUser := sq.Select("Id").From("FileInfo").Where(sq.Eq{"CreatorId": userId})
+	onUserPosts := sq.Select("Id").
+		From("FileInfo").
+		Where(sq.Expr("PostId IN (?)", sq.Select("Id").From("Posts").Where(sq.Eq{"UserId": userId})))
+	onRepliesToUserPosts := sq.Select("FileInfo.Id").
+		From("FileInfo").
+		Join("Posts AS Replies ON Replies.Id = FileInfo.PostId").
+		Join("Posts AS Roots ON Roots.Id = Replies.RootId").
+		Where(sq.Eq{"Roots.UserId": userId})
+
+	query := fs.getQueryBuilder().
+		Select(fs.queryFields...).
+		From("FileInfo").
+		Where(sq.Expr("FileInfo.Id IN (SELECT Id FROM ((?) UNION (?) UNION (?)) AS Ids ORDER BY Id LIMIT ?)",
+			createdByUser, onUserPosts, onRepliesToUserPosts, limit)).
+		OrderBy("FileInfo.Id")
+
+	infos := []*model.FileInfo{}
+	if err := fs.GetMaster().SelectBuilder(&infos, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find FileInfos to permanently delete for userId=%s", userId)
 	}
 	return infos, nil
 }
@@ -542,11 +569,21 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
 	}
+	scopedChannels := paramsList[0].ScopedChannels
 	query := fs.getQueryBuilder().
 		Select(fs.queryFields...).
-		From("FileInfo").
-		LeftJoin("Channels as C ON C.Id=FileInfo.ChannelId").
-		LeftJoin("ChannelMembers as CM ON C.Id=CM.ChannelId").
+		From("FileInfo")
+	if scopedChannels == nil {
+		query = query.
+			LeftJoin("Channels as C ON C.Id=FileInfo.ChannelId").
+			LeftJoin("ChannelMembers as CM ON C.Id=CM.ChannelId")
+	} else {
+		query = query.
+			Join("Channels as C ON C.Id=FileInfo.ChannelId").
+			Join("Teams as scope_team ON scope_team.Id=C.TeamId")
+		query = applySessionScopeChannelFilter(query, "C", "scope_team", teamId, scopedChannels)
+	}
+	query = query.
 		Where(sq.Eq{"FileInfo.DeleteAt": 0}).
 		Where(sq.Or{
 			sq.Eq{"FileInfo.CreatorId": model.BookmarkFileOwner},
@@ -567,7 +604,7 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			query = query.Where(sq.Eq{"C.DeleteAt": 0})
 		}
 
-		if !params.SearchWithoutUserId {
+		if scopedChannels == nil && !params.SearchWithoutUserId {
 			query = query.Where(sq.Eq{"CM.UserId": userId})
 		}
 
@@ -750,41 +787,6 @@ func (fs SqlFileInfoStore) GetStorageUsage(_, includeDeleted bool) (int64, error
 	return size, nil
 }
 
-// GetUptoNSizeFileTime returns the CreateAt time of the last accessible file with a running-total size upto n bytes.
-func (fs *SqlFileInfoStore) GetUptoNSizeFileTime(n int64) (int64, error) {
-	if n <= 0 {
-		return 0, errors.New("n can't be less than 1")
-	}
-
-	sizeSubQuery := sq.
-		Select("SUM(fi.Size) OVER(ORDER BY CreateAt DESC, fi.Id) RunningTotal", "fi.CreateAt").
-		From("FileInfo fi").
-		Where(sq.Eq{"fi.DeleteAt": 0})
-
-	builder := fs.getQueryBuilder().
-		Select("fi2.CreateAt").
-		FromSelect(sizeSubQuery, "fi2").
-		Where(sq.LtOrEq{"fi2.RunningTotal": n}).
-		OrderBy("fi2.CreateAt").
-		Limit(1)
-
-	query, queryArgs, err := builder.ToSql()
-	if err != nil {
-		return 0, errors.Wrap(err, "GetUptoNSizeFileTime_tosql")
-	}
-
-	var createAt int64
-	if err := fs.GetReplica().Get(&createAt, query, queryArgs...); err != nil {
-		if err == sql.ErrNoRows {
-			return 0, store.NewErrNotFound("File", "none")
-		}
-
-		return 0, errors.Wrapf(err, "failed to get the File for size upto=%d", n)
-	}
-
-	return createAt, nil
-}
-
 func (fs SqlFileInfoStore) RestoreForPostByIds(rctx request.CTX, postId string, fileIDs []string) error {
 	query := fs.getQueryBuilder().
 		Update("FileInfo").
@@ -807,7 +809,7 @@ func (fs SqlFileInfoStore) RestoreForPostByIds(rctx request.CTX, postId string, 
 }
 
 func (fs SqlFileInfoStore) RefreshFileStats() error {
-	ctx, cancel := fs.analyticsContext()
+	ctx, cancel := fs.analyticsContext(context.Background())
 	defer cancel()
 
 	// CONCURRENTLY is not used deliberately because as per Postgres docs,

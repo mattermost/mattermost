@@ -14,10 +14,17 @@ export default class ChannelsPostCreate {
     readonly container: Locator;
     readonly input;
 
-    readonly attachmentButton;
+    readonly plusButton;
+    readonly plusMenu;
+    readonly attachFilesItem;
+    readonly emojiMenuItem;
     readonly emojiButton;
+    readonly formattingBar;
     readonly sendMessageButton;
+
+    // Scheduled send stays on the send split, beside Send. Agent mode hides it.
     readonly scheduleMessageButton;
+    readonly priorityMenuItem;
     readonly priorityButton;
     readonly priorityLabel;
     readonly removeLabelsButton;
@@ -34,6 +41,8 @@ export default class ChannelsPostCreate {
     // Burn-on-Read elements
     readonly burnOnReadButton;
     readonly burnOnReadLabel;
+    readonly burnOnReadLabelRemoveButton;
+    readonly removeAllLabelsButton;
 
     constructor(container: Locator, isRHS = false) {
         this.container = container;
@@ -44,11 +53,16 @@ export default class ChannelsPostCreate {
             this.input = container.getByTestId('post_textbox');
         }
 
-        this.attachmentButton = container.locator('#fileUploadButton');
-        this.emojiButton = container.getByLabel('select an emoji');
+        this.plusButton = container.getByTestId('agent-composer-menu-button');
+        this.plusMenu = container.page().getByRole('menu', {name: 'Message options'});
+        this.attachFilesItem = this.plusMenu.getByRole('menuitem', {name: /^Attach files/});
+        this.emojiMenuItem = this.plusMenu.getByRole('menuitem', {name: 'Emoji', exact: true});
+        this.emojiButton = container.locator('#emojiPickerButton');
+        this.formattingBar = container.getByTestId('formattingBarContainer');
         this.sendMessageButton = container.getByTestId('SendMessageButton');
         this.scheduleMessageButton = container.getByLabel('Schedule message');
-        this.priorityButton = container.getByLabel('Message priority');
+        this.priorityMenuItem = this.plusMenu.getByRole('menuitem', {name: 'Message priority', exact: true});
+        this.priorityButton = container.locator('#messagePriority');
         this.priorityLabel = container.getByTestId('post-priority-label');
         this.removeLabelsButton = container.getByRole('button', {name: 'Remove all labels'});
         // Tooltips render in a portal outside the post create container.
@@ -64,12 +78,19 @@ export default class ChannelsPostCreate {
 
         // Burn-on-Read elements
         // Use a flexible locator that matches the aria-label pattern
-        this.burnOnReadButton = container.getByRole('button', {name: /Burn-on-read/i});
+        this.burnOnReadButton = this.plusMenu.getByRole('menuitem', {name: 'Burn-on-read', exact: true});
         this.burnOnReadLabel = container.getByTestId('burn-on-read-label');
+
+        // Two distinct remove controls can sit on the label row: the label's own X and
+        // UnifiedLabelsWrapper's remove-all. Kept separate so a spec can assert which
+        // of them is present rather than counting anonymous buttons.
+        this.burnOnReadLabelRemoveButton = container.getByRole('button', {name: 'Remove burn-on-read'});
+        this.removeAllLabelsButton = container.getByRole('button', {name: 'Remove all labels'});
     }
 
     async toBeVisible() {
-        await expect(this.container).toBeVisible();
+        // The composer mounts after the channel header on a server with many teams.
+        await expect(this.container).toBeVisible({timeout: duration.ten_sec * 3});
 
         await this.input.waitFor();
         await expect(this.input).toBeVisible();
@@ -113,6 +134,7 @@ export default class ChannelsPostCreate {
      * Sends the message already written in the input
      */
     async sendMessage() {
+        await this.closePlusMenu();
         await expect(this.input).toBeVisible();
         const messageInputValue = await this.getInputValue();
         expect(messageInputValue).not.toBe('');
@@ -124,12 +146,91 @@ export default class ChannelsPostCreate {
     }
 
     /**
-     * Opens the message priority menu
+     * Opens the + menu. Attach, burn-on-read, and rewrite are items in it.
+     * Emoji and priority are items here only while the formatting bar is hidden.
+     */
+    async openPlusMenu() {
+        if ((await this.plusButton.getAttribute('aria-expanded')) !== 'true') {
+            await expect(this.plusButton).toBeVisible();
+            await this.plusButton.click();
+        }
+        await expect(this.plusButton).toHaveAttribute('aria-expanded', 'true');
+        await expect(this.plusMenu).toBeVisible();
+    }
+
+    async closePlusMenu() {
+        if ((await this.plusButton.getAttribute('aria-expanded')) !== 'true') {
+            return;
+        }
+
+        // The open menu's backdrop covers the + button, so a click there never lands.
+        // Escape is what dismisses the menu.
+        await this.plusMenu.press('Escape');
+        await expect(this.plusButton).toHaveAttribute('aria-expanded', 'false');
+    }
+
+    // The bar renders a moment after the input after a channel switch. Wait for it
+    // briefly so a slow render is not taken for a hidden bar.
+    private async formattingBarOpen() {
+        // A page that is still loading has no bar yet either. Wait for the composer first.
+        await expect(this.input).toBeVisible();
+        try {
+            await this.formattingBar.waitFor({state: 'visible', timeout: 3000});
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+     * Opens the message priority picker. The formatting bar holds the button
+     * while it is open. The + menu holds the row while the bar is hidden.
      */
     async openPriorityMenu() {
-        await expect(this.priorityButton).toBeVisible();
-        await expect(this.priorityButton).toBeEnabled();
-        await this.priorityButton.click();
+        if (await this.formattingBarOpen()) {
+            await expect(this.priorityButton).toBeVisible();
+            await expect(this.priorityButton).toBeEnabled();
+            await this.priorityButton.click();
+            return;
+        }
+
+        await this.openPlusMenu();
+        await expect(this.priorityMenuItem).toBeVisible();
+        await expect(this.priorityMenuItem).toBeEnabled();
+        await this.priorityMenuItem.click();
+    }
+
+    /**
+     * Priority is a formatting-bar button while that bar is open, and a + menu
+     * row while the bar is hidden.
+     */
+    async toShowPriorityItem() {
+        if (await this.formattingBarOpen()) {
+            await expect(this.priorityButton).toBeVisible();
+            return;
+        }
+
+        await this.openPlusMenu();
+        await expect(this.priorityMenuItem).toBeVisible();
+    }
+
+    async toOmitPriorityItem() {
+        await expect(this.priorityButton).toHaveCount(0);
+        await this.openPlusMenu();
+        await expect(this.priorityMenuItem).toHaveCount(0);
+        await this.closePlusMenu();
+    }
+
+    async expectAttachFilesEnabled(timeout?: number) {
+        await this.openPlusMenu();
+        await expect(this.attachFilesItem).toBeEnabled({timeout});
+        await this.closePlusMenu();
+    }
+
+    async expectAttachFilesDisabled(timeout?: number) {
+        await this.openPlusMenu();
+        await expect(this.attachFilesItem).toBeDisabled({timeout});
+        await this.closePlusMenu();
     }
 
     /**
@@ -153,7 +254,6 @@ export default class ChannelsPostCreate {
 
         if (files) {
             const filePaths = files.map((file) => path.join(assetPath, file));
-            await expect(this.attachmentButton).toBeVisible();
             const fileInput = this.container.locator('input[type="file"]');
             await expect(fileInput).toBeAttached();
             await fileInput.setInputFiles(filePaths);
@@ -213,14 +313,23 @@ export default class ChannelsPostCreate {
     }
 
     async openEmojiPicker() {
-        await expect(this.emojiButton).toBeVisible();
-        await this.emojiButton.click();
+        if (await this.formattingBarOpen()) {
+            await expect(this.emojiButton).toBeVisible();
+            await expect(this.emojiButton).toBeEnabled();
+            await this.emojiButton.click();
+            return;
+        }
+
+        await this.openPlusMenu();
+        await expect(this.emojiMenuItem).toBeVisible();
+        await this.emojiMenuItem.click();
     }
 
     async selectFiles(files: File | File[]) {
         const selectedFiles = Array.isArray(files) ? files : [files];
         const fileChooserPromise = this.container.page().waitForEvent('filechooser');
-        await this.attachmentButton.click();
+        await this.openPlusMenu();
+        await this.attachFilesItem.click();
         const fileChooser = await fileChooserPromise;
         const payloads = await Promise.all(
             selectedFiles.map(async (file) => ({
@@ -292,12 +401,66 @@ export default class ChannelsPostCreate {
     }
 
     /**
+     * The formatting bar holds the burn-on-read button while it is open.
+     * The + menu holds the row while the bar is hidden.
+     */
+    private async burnOnReadControl() {
+        if (await this.formattingBarOpen()) {
+            return this.container.locator('#burnOnReadButton');
+        }
+        return this.burnOnReadButton;
+    }
+
+    /**
      * Toggle the burn-on-read feature for the message
      */
     async toggleBurnOnRead() {
-        await expect(this.burnOnReadButton).toBeAttached();
-        await expect(this.burnOnReadButton).toBeEnabled();
-        await this.burnOnReadButton.click();
+        const wasOn = await this.burnOnReadLabel.isVisible();
+        const barOpen = await this.formattingBarOpen();
+        if (!barOpen) {
+            await this.openPlusMenu();
+        }
+        const control = await this.burnOnReadControl();
+        await expect(control).toBeEnabled();
+        await control.click();
+
+        // The menu runs this item's action after its close animation. Wait until the
+        // label matches the new state so a later write is not overwritten by that action.
+        if (wasOn) {
+            await expect(this.burnOnReadLabel).toBeHidden();
+        } else {
+            await expect(this.burnOnReadLabel).toBeVisible();
+        }
+    }
+
+    /**
+     * Hidden means the control is not rendered. A disabled control would still be
+     * attached and should not pass here.
+     */
+    async toHaveBurnOnReadHidden() {
+        if (await this.formattingBarOpen()) {
+            await expect(this.container.locator('#burnOnReadButton')).toHaveCount(0);
+            return;
+        }
+
+        await this.openPlusMenu();
+        await expect(this.burnOnReadButton).toHaveCount(0);
+        await this.closePlusMenu();
+    }
+
+    async toHaveBurnOnReadVisible() {
+        if (!(await this.formattingBarOpen())) {
+            await this.openPlusMenu();
+        }
+        await expect(await this.burnOnReadControl()).toBeVisible();
+    }
+
+    async toHaveBurnOnReadLabel() {
+        await expect(this.burnOnReadLabel).toBeVisible();
+    }
+
+    async toHaveNoBurnOnReadLabel() {
+        await expect(this.burnOnReadLabel).not.toBeVisible();
     }
 
     /**

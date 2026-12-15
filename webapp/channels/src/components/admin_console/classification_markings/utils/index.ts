@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermost/types/properties';
+import {PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, PROPERTY_BOUNDS_REFERENCE_PARENT} from '@mattermost/types/properties';
 
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, DISPLAY_BANNER_BOTTOM, DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
@@ -37,6 +38,17 @@ export const CLASSIFICATIONS_FIELD_TARGET_ID = '';
 export const CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE = 'template';
 export const CLASSIFICATIONS_TEMPLATE_FIELD_NAME = 'classification';
 
+// Classification levels are an ordered scale, so every field this feature owns is
+// rank-typed. A same-named field of any other type belongs to something else.
+export const CLASSIFICATIONS_FIELD_TYPE: PropertyField['type'] = 'rank';
+
+// Returned by the server when a create would duplicate a live name within an
+// object type. Distinguishes a create conflict from the delete-dependents
+// conflict, which shares its HTTP status.
+// The server refused to drop an option a channel value holds.
+export const PROPERTY_FIELD_OPTION_IN_USE_ERROR_ID = 'api.property_field.options.delete.in_use.app_error';
+export const PROPERTY_FIELD_NAME_CONFLICT_ERROR_ID = 'app.property_field.create.name_conflict.app_error';
+
 // Admin console path for the Classification Markings page (System Console > Site
 // Configuration). Used by the Attribute Management listing to link its read-only row here.
 export const CLASSIFICATIONS_MARKINGS_ADMIN_URL = '/admin_console/site_config/classification_markings';
@@ -50,6 +62,11 @@ export const CLASSIFICATIONS_SYSTEM_VALUE_TARGET_ID = 'system';
 // Channel field — drives the per-channel banner.
 export const CLASSIFICATIONS_CHANNEL_OBJECT_TYPE = 'channel';
 export const CLASSIFICATIONS_CHANNEL_FIELD_NAME = 'classification';
+
+// Post field — applied by hand from the Classification attribute page, never
+// created by this page.
+export const CLASSIFICATIONS_POST_OBJECT_TYPE = 'post';
+export const CLASSIFICATIONS_POST_FIELD_NAME = 'classification';
 
 export type GlobalBannerPlacement = 'top' | 'top_and_bottom';
 
@@ -82,12 +99,13 @@ export function placementToActions(config: GlobalBannerConfig): string[] {
 }
 
 /**
- * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and a resolved level ID.
+ * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and the stored level ID.
+ * The level is the server's classification whether or not the banner shows it.
  */
 export function actionsToGlobalBanner(actions: string[], levelId: string): GlobalBannerConfig {
     const hasTop = actions.includes(DISPLAY_BANNER_TOP);
     if (!hasTop) {
-        return {...DEFAULT_GLOBAL_BANNER};
+        return {...DEFAULT_GLOBAL_BANNER, level_id: levelId};
     }
     const hasBottom = actions.includes(DISPLAY_BANNER_BOTTOM);
     return {
@@ -150,9 +168,35 @@ export function processClassificationField(field: PropertyField): {levels: Class
     return {levels, presetId};
 }
 
-// --- Template field API ---
+// --- Field lookup ---
 
-export async function fetchClassificationField(): Promise<PropertyField | undefined> {
+/**
+ * Outcome of looking one of this feature's fields up by name.
+ *
+ * `field` is set only when the match also passes the ownership check for its role
+ * — rank type for the template, correct link target for the instances. A match
+ * that fails one is reported as `conflict` instead: names are unique per object
+ * type, so the feature can neither adopt it nor create its own alongside it.
+ */
+export type ClassificationFieldLookup = {
+    field?: PropertyField;
+    conflict?: PropertyField;
+};
+
+/**
+ * Whether an instance field belongs to the given template. An empty templateId
+ * means no template exists yet, which nothing can legitimately link to.
+ */
+function isLinkedTo(field: PropertyField, templateFieldId: string): boolean {
+    return templateFieldId !== '' && field.linked_field_id === templateFieldId;
+}
+
+/**
+ * Finds the one live field with the given name in an object type. The server
+ * enforces name uniqueness per (object type, group, target) on live fields, so
+ * the first match is the only one.
+ */
+async function findLiveFieldByName(objectType: string, name: string): Promise<PropertyField | undefined> {
     const maxItems = 500;
     let fetched = 0;
     let cursorId: string | undefined;
@@ -161,12 +205,15 @@ export async function fetchClassificationField(): Promise<PropertyField | undefi
     while (fetched < maxItems) {
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
-            CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            objectType,
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
-        const found = fields.find((f: PropertyField) => f.name === CLASSIFICATIONS_TEMPLATE_FIELD_NAME && f.delete_at === 0);
+        const found = fields.find((f: PropertyField) => f.name === name && f.delete_at === 0);
         if (found || fields.length === 0) {
             return found;
         }
@@ -180,11 +227,59 @@ export async function fetchClassificationField(): Promise<PropertyField | undefi
     return undefined;
 }
 
+/**
+ * Every live field in an object type. Unlike findLiveFieldByName, which stops at
+ * the first match because names are unique, this pages until a page comes back
+ * empty: a caller looking for a name this feature does not own has to see all
+ * of them.
+ */
+export async function listLiveFields(objectType: string): Promise<PropertyField[]> {
+    const maxItems = 500;
+    let fetched = 0;
+    let cursorId: string | undefined;
+    let cursorCreateAt: number | undefined;
+    const live: PropertyField[] = [];
+
+    while (fetched < maxItems) {
+        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
+            ACCESS_CONTROL_PROPERTY_GROUP,
+            objectType,
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
+        );
+        if (fields.length === 0) {
+            break;
+        }
+        live.push(...fields.filter((field: PropertyField) => field.delete_at === 0));
+
+        fetched += fields.length;
+        const last = fields[fields.length - 1];
+        cursorId = last.id;
+        cursorCreateAt = last.create_at;
+    }
+
+    return live;
+}
+
+// --- Template field API ---
+
+export async function fetchClassificationField(): Promise<ClassificationFieldLookup> {
+    const match = await findLiveFieldByName(CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE, CLASSIFICATIONS_TEMPLATE_FIELD_NAME);
+    if (!match) {
+        return {};
+    }
+    return match.type === CLASSIFICATIONS_FIELD_TYPE ? {field: match} : {conflict: match};
+}
+
 export async function saveCreateField(levels: ClassificationLevel[]): Promise<PropertyField> {
     const options = levelsToOptions(levels);
     return Client4.createPropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE, {
         name: CLASSIFICATIONS_TEMPLATE_FIELD_NAME,
-        type: 'rank' as PropertyField['type'],
+        type: CLASSIFICATIONS_FIELD_TYPE,
         target_type: CLASSIFICATIONS_FIELD_TARGET_TYPE,
         target_id: CLASSIFICATIONS_FIELD_TARGET_ID,
         attrs: {options},
@@ -207,38 +302,18 @@ export async function savePatchField(fieldId: string, levels: ClassificationLeve
 
 // --- System field API (drives the global banner) ---
 
-export async function fetchLinkedClassificationField(): Promise<PropertyField | undefined> {
-    const maxItems = 500;
-    let fetched = 0;
-    let cursorId: string | undefined;
-    let cursorCreateAt: number | undefined;
-
-    while (fetched < maxItems) {
-        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
-            ACCESS_CONTROL_PROPERTY_GROUP,
-            CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
-        );
-        const found = fields.find((f: PropertyField) => f.name === CLASSIFICATIONS_SYSTEM_FIELD_NAME && f.delete_at === 0 && f.linked_field_id);
-        if (found || fields.length === 0) {
-            return found;
-        }
-
-        fetched += fields.length;
-        const last = fields[fields.length - 1];
-        cursorId = last.id;
-        cursorCreateAt = last.create_at;
+export async function fetchLinkedClassificationField(templateFieldId: string): Promise<ClassificationFieldLookup> {
+    const match = await findLiveFieldByName(CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, CLASSIFICATIONS_SYSTEM_FIELD_NAME);
+    if (!match) {
+        return {};
     }
-
-    return undefined;
+    return isLinkedTo(match, templateFieldId) ? {field: match} : {conflict: match};
 }
 
 export async function saveCreateLinkedField(templateFieldId: string, config: GlobalBannerConfig): Promise<PropertyField> {
     return Client4.createPropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, {
         name: CLASSIFICATIONS_SYSTEM_FIELD_NAME,
-        type: 'rank' as PropertyField['type'],
+        type: CLASSIFICATIONS_FIELD_TYPE,
         target_type: CLASSIFICATIONS_FIELD_TARGET_TYPE,
         target_id: CLASSIFICATIONS_FIELD_TARGET_ID,
         linked_field_id: templateFieldId,
@@ -276,56 +351,42 @@ export async function fetchSystemClassificationValue(linkedFieldId: string): Pro
 }
 
 /**
- * Upserts the system classification property value to the given option ID.
+ * Upserts the system classification property value to the given option ID, or clears it with null.
  * Uses the dedicated system values endpoint (sentinel target_id 'system').
  * Returns the saved property values so callers can eagerly update the store.
  */
-export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string): Promise<Array<PropertyValue<string>>> {
-    return Client4.patchSystemPropertyValues<string>(ACCESS_CONTROL_PROPERTY_GROUP, [
+export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string | null): Promise<Array<PropertyValue<string | null>>> {
+    return Client4.patchSystemPropertyValues<string | null>(ACCESS_CONTROL_PROPERTY_GROUP, [
         {field_id: linkedFieldId, value: optionId},
     ]);
 }
 
 // --- Channel field API (drives per-channel banners) ---
 
-export async function fetchChannelClassificationField(): Promise<PropertyField | undefined> {
-    const maxItems = 500;
-    let fetched = 0;
-    let cursorId: string | undefined;
-    let cursorCreateAt: number | undefined;
-
-    while (fetched < maxItems) {
-        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
-            ACCESS_CONTROL_PROPERTY_GROUP,
-            CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
-        );
-        const found = fields.find((f: PropertyField) => f.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME && f.delete_at === 0 && f.linked_field_id);
-        if (found || fields.length === 0) {
-            return found;
-        }
-
-        fetched += fields.length;
-        const last = fields[fields.length - 1];
-        cursorId = last.id;
-        cursorCreateAt = last.create_at;
+export async function fetchChannelClassificationField(templateFieldId: string): Promise<ClassificationFieldLookup> {
+    const match = await findLiveFieldByName(CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, CLASSIFICATIONS_CHANNEL_FIELD_NAME);
+    if (!match) {
+        return {};
     }
-
-    return undefined;
+    return isLinkedTo(match, templateFieldId) ? {field: match} : {conflict: match};
 }
 
-export async function saveCreateChannelLinkedField(templateFieldId: string): Promise<PropertyField> {
+// withServerLimit caps the channel field at the server's level ("never above
+// the server"), which the system field created just before it holds.
+export async function saveCreateChannelLinkedField(templateFieldId: string, withServerLimit = false): Promise<PropertyField> {
     return Client4.createPropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, {
         name: CLASSIFICATIONS_CHANNEL_FIELD_NAME,
-        type: 'rank' as PropertyField['type'],
+        type: CLASSIFICATIONS_FIELD_TYPE,
         target_type: CLASSIFICATIONS_FIELD_TARGET_TYPE,
         target_id: CLASSIFICATIONS_FIELD_TARGET_ID,
         linked_field_id: templateFieldId,
+        attrs: {
+            actions: [DISPLAY_BANNER_TOP],
+        },
         permission_field: 'admin',
         permission_values: 'admin',
         permission_options: 'admin',
+        ...(withServerLimit ? {bounds: [{operator: PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, reference: PROPERTY_BOUNDS_REFERENCE_PARENT}]} : {}),
     });
 }
 
@@ -347,37 +408,73 @@ export const CLASSIFICATIONS_USER_OBJECT_TYPE = 'user';
 // renaming it would break existing rules. It is lowercase like
 // CLASSIFICATIONS_CHANNEL_FIELD_NAME; the display name is the label the System
 // Console and profile popovers show.
+//
+// The display name says which clearance this is, because an unrelated attribute
+// called "Clearance" is exactly what an admin confuses it with. Only new fields
+// get it: an existing one keeps whatever label it was created with.
 export const CLEARANCE_FIELD_NAME = 'clearance';
-export const CLEARANCE_FIELD_DISPLAY_NAME = 'Clearance';
+export const CLEARANCE_FIELD_DISPLAY_NAME = 'Classification clearance';
 
-/**
- * Fetches every live user field linked to the given classification template.
- * The enforcement checkbox is on when this returns anything, and disabling
- * classification markings deletes all of them, so it returns the whole set
- * rather than just the first match.
- */
-export async function fetchUserLinkedFields(templateFieldId: string): Promise<PropertyField[]> {
+export type ClearanceFieldLookup = {
+
+    /**
+     * Every live user field linked to the classification template. The
+     * enforcement checkbox is on when this is non-empty, and disabling
+     * classification markings deletes all of them, so it is the whole set
+     * rather than just the first match.
+     */
+    fields: PropertyField[];
+
+    /**
+     * A live user field holding the clearance name without being linked to the
+     * template. Creating the clearance field would collide with it. At most one,
+     * since names are unique per object type.
+     */
+    conflict?: PropertyField;
+};
+
+// Every live post field linked to the template, whether or not post attributes
+// are enabled: disabling must delete them all before the template, or the
+// template delete fails on its dependents.
+export async function fetchPostLinkedFields(templateFieldId: string): Promise<PropertyField[]> {
+    const live = await listLiveFields(CLASSIFICATIONS_POST_OBJECT_TYPE);
+    return live.filter((field) => isLinkedTo(field, templateFieldId));
+}
+
+export async function saveDeletePostLinkedField(fieldId: string): Promise<void> {
+    await Client4.deletePropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_POST_OBJECT_TYPE, fieldId);
+}
+
+export async function fetchUserLinkedFields(templateFieldId: string): Promise<ClearanceFieldLookup> {
     const maxItems = 500;
     let fetched = 0;
     let cursorId: string | undefined;
     let cursorCreateAt: number | undefined;
-    const matches: PropertyField[] = [];
+    const result: ClearanceFieldLookup = {fields: []};
 
     while (fetched < maxItems) {
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             CLASSIFICATIONS_USER_OBJECT_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         for (const f of fields) {
-            if (f.delete_at === 0 && f.linked_field_id === templateFieldId) {
-                matches.push(f);
+            if (f.delete_at !== 0) {
+                continue;
+            }
+            if (isLinkedTo(f, templateFieldId)) {
+                result.fields.push(f);
+            } else if (f.name === CLEARANCE_FIELD_NAME) {
+                result.conflict = f;
             }
         }
         if (fields.length === 0) {
-            return matches;
+            return result;
         }
 
         fetched += fields.length;
@@ -386,13 +483,13 @@ export async function fetchUserLinkedFields(templateFieldId: string): Promise<Pr
         cursorCreateAt = last.create_at;
     }
 
-    return matches;
+    return result;
 }
 
 export async function saveCreateUserLinkedField(templateFieldId: string, name: string, displayName: string): Promise<PropertyField> {
     return Client4.createPropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_USER_OBJECT_TYPE, {
         name,
-        type: 'rank' as PropertyField['type'],
+        type: CLASSIFICATIONS_FIELD_TYPE,
         target_type: CLASSIFICATIONS_FIELD_TARGET_TYPE,
         target_id: CLASSIFICATIONS_FIELD_TARGET_ID,
         linked_field_id: templateFieldId,

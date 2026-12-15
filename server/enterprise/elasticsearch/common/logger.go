@@ -35,6 +35,9 @@ func (l *Logger) LogRoundTrip(req *http.Request, res *http.Response, err error, 
 	switch {
 	case err != nil:
 		level = 2
+	case res != nil && res.StatusCode == http.StatusTooManyRequests:
+		// The cluster is shedding load, and the request is retried.
+		level = 1
 	case res != nil && res.StatusCode > 0 && res.StatusCode < 500:
 		level = 0
 	case res != nil && res.StatusCode > 499:
@@ -43,12 +46,19 @@ func (l *Logger) LogRoundTrip(req *http.Request, res *http.Response, err error, 
 		level = 2
 	}
 
-	// Capture fields.
+	// Capture fields. req and res are nil when the client logs failures
+	// outside a round trip, such as node discovery on start.
 	fields := []mlog.Field{
-		mlog.String("method", req.Method),
-		mlog.Int("status_code", res.StatusCode),
 		mlog.String("duration", dur.String()),
-		mlog.String("url", req.URL.String()),
+	}
+	if req != nil {
+		fields = append(fields, mlog.String("method", req.Method), mlog.String("url", req.URL.String()))
+	}
+	if res != nil {
+		fields = append(fields, mlog.Int("status_code", res.StatusCode))
+	}
+	if err != nil {
+		fields = append(fields, mlog.Err(err))
 	}
 
 	var logFn func(string, ...logr.Field)

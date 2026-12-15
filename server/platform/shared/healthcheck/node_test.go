@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -41,63 +42,79 @@ func TestNodeVersionParityLiveAndPacket(t *testing.T) {
 	require.Equal(t, liveVersion, packetVersion)
 }
 
-func TestSchemaVersion(t *testing.T) {
+func TestNodeVersion(t *testing.T) {
 	t.Parallel()
 
-	t.Run("prefers cluster info over diagnostics", func(t *testing.T) {
+	diagNode := func(clusterInfo *model.ClusterInfo, version string) *NodeSnapshot {
 		node := &NodeSnapshot{
-			ClusterInfo: &model.ClusterInfo{SchemaVersion: "cluster"},
+			ClusterInfo: clusterInfo,
 			Diagnostics: &model.NodeDiagnostics{
 				Diagnostics: &model.SupportPacketDiagnostics{},
+				Errors:      model.SectionErrors{model.SectionServerSoftware: nil},
 			},
 		}
-		node.Diagnostics.Diagnostics.Database.SchemaVersion = "diag"
-
-		version, ok := node.SchemaVersion()
-		require.True(t, ok)
-		require.Equal(t, "cluster", version)
-	})
-
-	t.Run("falls back to diagnostics when cluster info absent", func(t *testing.T) {
-		node := &NodeSnapshot{
-			Diagnostics: &model.NodeDiagnostics{
-				Diagnostics: &model.SupportPacketDiagnostics{},
-				Errors:      model.SectionErrors{model.SectionDatabaseIdentity: nil},
-			},
-		}
-		node.Diagnostics.Diagnostics.Database.SchemaVersion = "diag"
-
-		version, ok := node.SchemaVersion()
-		require.True(t, ok)
-		require.Equal(t, "diag", version)
-	})
-
-	t.Run("skips diagnostics when database identity section errored", func(t *testing.T) {
-		node := &NodeSnapshot{
-			Diagnostics: &model.NodeDiagnostics{
-				Diagnostics: &model.SupportPacketDiagnostics{},
-				Errors:      model.SectionErrors{model.SectionDatabaseIdentity: errors.New("collect failed")},
-			},
-		}
-		node.Diagnostics.Diagnostics.Database.SchemaVersion = "diag"
-
-		_, ok := node.SchemaVersion()
-		require.False(t, ok)
-	})
-}
-
-func TestPacketNodeConfigHashUnavailable(t *testing.T) {
-	t.Parallel()
-
-	packetNode := &NodeSnapshot{
-		Diagnostics: &model.NodeDiagnostics{
-			Diagnostics: &model.SupportPacketDiagnostics{},
-			Errors:      model.SectionErrors{model.SectionServerSoftware: nil},
-		},
+		node.Diagnostics.Diagnostics.Server.Version = version
+		return node
 	}
 
-	_, ok := packetNode.ConfigHash()
-	require.False(t, ok)
+	t.Run("live cluster answers from cluster info for every node", func(t *testing.T) {
+		leader := diagNode(&model.ClusterInfo{Hostname: "node-2", Version: "11.2.0.12345"}, "11.1.0")
+		leader.IsLeader = true
+		snapshot := NewSnapshot([]*NodeSnapshot{
+			{ClusterInfo: &model.ClusterInfo{Hostname: "node-1", Version: "11.2.0.12345"}},
+			leader,
+			{ClusterInfo: &model.ClusterInfo{Hostname: "node-3", Version: "11.2.0.12345"}},
+		})
+
+		for _, node := range snapshot.Nodes() {
+			version, ok := node.NodeVersion()
+			require.True(t, ok, node.ClusterInfo.Hostname)
+			assert.Equal(t, "11.2.0", version, node.ClusterInfo.Hostname)
+		}
+	})
+
+	t.Run("cluster info drops the build number", func(t *testing.T) {
+		for gossip, expected := range map[string]string{
+			"11.1.0.12345":             "11.1.0",
+			"11.1.0.":                  "11.1.0",
+			"11.1.0.my.branch-1234567": "11.1.0",
+			"11.1.0":                   "11.1.0",
+		} {
+			node := &NodeSnapshot{ClusterInfo: &model.ClusterInfo{Version: gossip}}
+
+			version, ok := node.NodeVersion()
+			require.True(t, ok, gossip)
+			assert.Equal(t, expected, version, gossip)
+		}
+	})
+
+	t.Run("packet node answers from diagnostics", func(t *testing.T) {
+		version, ok := diagNode(nil, "11.1.0").NodeVersion()
+		require.True(t, ok)
+		assert.Equal(t, "11.1.0", version)
+	})
+
+	t.Run("live standalone leader answers from diagnostics", func(t *testing.T) {
+		leader := diagNode(nil, "11.1.0")
+		leader.IsLeader = true
+
+		version, ok := leader.NodeVersion()
+		require.True(t, ok)
+		assert.Equal(t, "11.1.0", version)
+	})
+
+	t.Run("cluster info without a version falls back to diagnostics", func(t *testing.T) {
+		version, ok := diagNode(&model.ClusterInfo{Hostname: "node-1"}, "11.1.0").NodeVersion()
+		require.True(t, ok)
+		assert.Equal(t, "11.1.0", version)
+	})
+
+	t.Run("db-only node reports nothing", func(t *testing.T) {
+		node := &NodeSnapshot{ClusterInfo: &model.ClusterInfo{Id: "id-3", Hostname: "node-3"}}
+
+		_, ok := node.NodeVersion()
+		require.False(t, ok)
+	})
 }
 
 func TestNodeSectionAvailability(t *testing.T) {
@@ -119,6 +136,15 @@ func TestNodeSectionAvailability(t *testing.T) {
 	ok, err := node.SectionErr(model.SectionSAMLProbe)
 	require.True(t, ok)
 	require.Equal(t, nodeErr, err)
+
+	_, ok = node.SectionDiag(model.SectionLDAPProbe)
+	assert.True(t, ok)
+	_, ok = node.SectionDiag(model.SectionSAMLProbe)
+	assert.False(t, ok)
+	_, ok = node.SectionDiag(model.SectionSMTPProbe)
+	assert.True(t, ok, "an absent section entry counts as clean")
+	_, ok = (&NodeSnapshot{CollectErr: ErrNodeNoReply}).SectionDiag(model.SectionLDAPProbe)
+	assert.False(t, ok)
 }
 
 func TestNodeSectionErrUncoveredNodeReportsAbsent(t *testing.T) {
@@ -130,4 +156,25 @@ func TestNodeSectionErrUncoveredNodeReportsAbsent(t *testing.T) {
 	require.False(t, ok)
 	require.NoError(t, err)
 	require.False(t, node.Has(model.SectionLDAPProbe))
+}
+
+func TestNodeUnavailable(t *testing.T) {
+	t.Parallel()
+
+	node := &NodeSnapshot{
+		Diagnostics: &model.NodeDiagnostics{
+			Diagnostics: &model.SupportPacketDiagnostics{},
+			Errors: model.SectionErrors{
+				model.SectionServerCPU:    nil,
+				model.SectionServerMemory: errors.New("failed to get vm.page_purgeable_count: cannot allocate memory"),
+			},
+		},
+	}
+
+	assert.Equal(t, Unknown(ReasonDiagnosticsFailed).WithDetail("error", "failed to get vm.page_purgeable_count: cannot allocate memory"),
+		node.Unavailable(model.SectionServerMemory), "a failed section carries its error")
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), node.Unavailable(model.SectionServerCPU), "a clean section has no error detail")
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), node.Unavailable(model.SectionServerFDs), "an absent section has no error detail")
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), (&NodeSnapshot{CollectErr: ErrNodeNoReply}).Unavailable(model.SectionServerMemory))
+	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), (*NodeSnapshot)(nil).Unavailable(model.SectionServerMemory))
 }

@@ -36,6 +36,7 @@ export type ChannelBanner = {
     enabled?: boolean;
     text?: string;
     background_color?: string;
+    attribute_banner_disabled?: boolean;
 };
 
 export function channelBannerEnabled(banner: ChannelBanner | undefined): boolean {
@@ -105,8 +106,10 @@ export type Channel = {
 
     // Create-only: attribute values to store with the channel. Sent so the server
     // can refuse a channel that would not satisfy its own required attributes.
-    property_values?: Array<{field_id: string; value: unknown}>;
+    property_values?: ChannelPropertyValuePatchItems;
 };
+
+export type ChannelPropertyValuePatchItems = Array<{field_id: string; value: unknown}>;
 
 export type ServerChannel = Channel & {
 
@@ -327,4 +330,3 @@ export type ChannelSearchOpts = {
     exclude_access_control_policy_enforced?: boolean;
     parent_access_control_policy_id?: string;
 };
-

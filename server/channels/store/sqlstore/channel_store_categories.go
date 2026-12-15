@@ -436,6 +436,7 @@ func (s SqlChannelStore) getOrphanedSidebarChannels(db sqlxExecutor, userId stri
 			sq.Eq{"ChannelMembers.UserId": userId},
 			channelTypeFilter,
 			sq.Eq{"Channels.DeleteAt": 0},
+			sq.Eq{"Channels.HiddenFromChannelList": false},
 			doesNotHaveSidebarChannel,
 		}).
 		OrderBy("DisplayName ASC").ToSql()
@@ -1004,6 +1005,17 @@ func (s SqlChannelStore) ClearSidebarOnTeamLeave(userId, teamId string) error {
 	}
 	if _, err := s.GetMaster().Exec("DELETE FROM SidebarCategories WHERE SidebarCategories.TeamId = ? AND SidebarCategories.UserId = ?", teamId, userId); err != nil {
 		return errors.Wrap(err, "failed to delete from SidebarCategories")
+	}
+	return nil
+}
+
+// PermanentDeleteSidebarByUser removes the user's sidebar categories and channels across all teams.
+func (s SqlChannelStore) PermanentDeleteSidebarByUser(userId string) error {
+	if _, err := s.GetMaster().Exec("DELETE FROM SidebarChannels WHERE UserId = ?", userId); err != nil {
+		return errors.Wrapf(err, "failed to delete SidebarChannels with userId=%s", userId)
+	}
+	if _, err := s.GetMaster().Exec("DELETE FROM SidebarCategories WHERE UserId = ?", userId); err != nil {
+		return errors.Wrapf(err, "failed to delete SidebarCategories with userId=%s", userId)
 	}
 	return nil
 }

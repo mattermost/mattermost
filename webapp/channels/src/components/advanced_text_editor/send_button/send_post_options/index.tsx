@@ -7,14 +7,17 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
+import {PopoverMenuTitle} from '@mattermost/compass-ui/components/popover-menu';
 import type {SchedulingInfo} from '@mattermost/types/schedule_post';
 
 import {openModal} from 'actions/views/modals';
 
 import CoreMenuOptions from 'components/advanced_text_editor/send_button/send_post_options/core_menu_options';
+import DisabledReasonTooltip from 'components/common/disabled_reason_tooltip';
 import * as Menu from 'components/menu';
 
 import {ModalIdentifiers} from 'utils/constants';
+import type {RepeatDisabledReason} from 'utils/scheduled_post_repeat';
 
 import ScheduledPostCustomTimeModal from '../scheduled_post_custom_time_modal/scheduled_post_custom_time_modal';
 
@@ -23,11 +26,17 @@ import './style.scss';
 type Props = {
     channelId: string;
     disabled?: boolean;
-    onSelect: (schedulingInfo: SchedulingInfo) => void;
-    allowRecurring: boolean;
+    onSelect: (schedulingInfo: SchedulingInfo) => Promise<{error?: string}>;
+    repeatDisabledReason?: RepeatDisabledReason;
+
+    // When set, the chevron is disabled and this says why. Unlike `disabled`, which
+    // suppresses the tooltip along with the button, the reason stays visible: a natively
+    // disabled button receives no hover or focus events, so it is shown from a focusable
+    // wrapper around the button.
+    blockedReason?: string;
 };
 
-export function SendPostOptions({disabled, onSelect, channelId, allowRecurring}: Props) {
+export function SendPostOptions({disabled, onSelect, channelId, repeatDisabledReason, blockedReason}: Props) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
@@ -43,24 +52,21 @@ export function SendPostOptions({disabled, onSelect, channelId, allowRecurring}:
         onSelect(schedulingInfo);
     }, [onSelect]);
 
-    const handleSelectCustomTime = useCallback((schedulingInfo: SchedulingInfo) => {
-        onSelect(schedulingInfo);
-        return Promise.resolve({});
-    }, [onSelect]);
-
     const handleChooseCustomTime = useCallback(() => {
         dispatch(openModal({
             modalId: ModalIdentifiers.SCHEDULED_POST_CUSTOM_TIME_MODAL,
             dialogType: ScheduledPostCustomTimeModal,
             dialogProps: {
                 channelId,
-                onConfirm: handleSelectCustomTime,
-                allowRecurring,
+                onConfirm: onSelect,
+                repeatDisabledReason,
             },
         }));
-    }, [allowRecurring, channelId, dispatch, handleSelectCustomTime]);
+    }, [repeatDisabledReason, channelId, dispatch, onSelect]);
 
-    return (
+    const buttonDisabled = Boolean(disabled || blockedReason);
+
+    const menu = (
         <Menu.Container
             menuButtonTooltip={{
                 text: formatMessage({
@@ -71,9 +77,9 @@ export function SendPostOptions({disabled, onSelect, channelId, allowRecurring}:
             }}
             menuButton={{
                 id: 'button_send_post_options',
-                class: classNames('button_send_post_options', {disabled}),
+                class: classNames('button_send_post_options', {disabled: buttonDisabled}),
                 children: <ChevronDownIcon size={16}/>,
-                disabled,
+                disabled: buttonDisabled,
                 'aria-label': formatMessage({
                     id: 'create_post_button.option.schedule_message',
                     defaultMessage: 'Schedule message',
@@ -81,7 +87,16 @@ export function SendPostOptions({disabled, onSelect, channelId, allowRecurring}:
             }}
             menu={{
                 id: 'dropdown_send_post_options',
+                compass: true,
             }}
+            menuHeader={(
+                <PopoverMenuTitle>
+                    <FormattedMessage
+                        id='create_post_button.option.schedule_message.options.header'
+                        defaultMessage='Schedule message'
+                    />
+                </PopoverMenuTitle>
+            )}
             transformOrigin={{
                 horizontal: 'right',
                 vertical: 'bottom',
@@ -91,16 +106,6 @@ export function SendPostOptions({disabled, onSelect, channelId, allowRecurring}:
                 horizontal: 'right',
             }}
         >
-            <Menu.Item
-                disabled={true}
-                labels={
-                    <FormattedMessage
-                        id='create_post_button.option.schedule_message.options.header'
-                        defaultMessage='Schedule message'
-                    />
-                }
-            />
-
             <CoreMenuOptions
                 handleOnSelect={handleOnSelect}
                 channelId={channelId}
@@ -120,5 +125,18 @@ export function SendPostOptions({disabled, onSelect, channelId, allowRecurring}:
             />
 
         </Menu.Container>
+    );
+
+    if (!blockedReason) {
+        return menu;
+    }
+
+    return (
+        <DisabledReasonTooltip
+            reason={blockedReason}
+            className='send_post_options_blocked'
+        >
+            {menu}
+        </DisabledReasonTooltip>
     );
 }

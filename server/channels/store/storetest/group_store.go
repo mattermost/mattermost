@@ -1068,7 +1068,7 @@ func testGroupGetMemberUsersInTeam(t *testing.T, rctx request.CTX, ss store.Stor
 		Description: "Some description",
 		CompanyName: "Some company name",
 		Name:        "z-z-" + model.NewId() + "a",
-		Email:       "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:       MakeEmail(),
 		Type:        model.TeamOpen,
 	}
 	team, err := ss.Team().Save(team)
@@ -1154,7 +1154,7 @@ func testGroupGetMemberUsersNotInChannel(t *testing.T, rctx request.CTX, ss stor
 		Description: "Some description",
 		CompanyName: "Some company name",
 		Name:        "z-z-" + model.NewId() + "a",
-		Email:       "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:       MakeEmail(),
 		Type:        model.TeamOpen,
 	}
 	team, err := ss.Team().Save(team)
@@ -1562,7 +1562,7 @@ func testCreateGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1599,7 +1599,7 @@ func testGetGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1700,7 +1700,7 @@ func testGetAllGroupSyncablesByGroupTeam(t *testing.T, rctx request.CTX, ss stor
 			AllowOpenInvite: false,
 			InviteId:        "inviteid0",
 			Name:            "z-z-" + model.NewId() + "a",
-			Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+			Email:           MakeEmail(),
 			Type:            model.TeamOpen,
 		}
 		var team *model.Team
@@ -1742,7 +1742,7 @@ func testGetAllGroupSyncablesByGroupChannel(t *testing.T, rctx request.CTX, ss s
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(team)
@@ -1792,6 +1792,7 @@ func testGetAllGroupSyncablesByGroupChannel(t *testing.T, rctx request.CTX, ss s
 		for _, dbGroupChannel := range groupSyncables {
 			if dbGroupChannel.GroupId == expectedGroupChannel.GroupId && dbGroupChannel.SyncableId == expectedGroupChannel.SyncableId {
 				require.True(t, dbGroupChannel.SchemeAdmin)
+				require.Equal(t, team.Id, dbGroupChannel.TeamID)
 				present = true
 				break
 			}
@@ -1819,7 +1820,7 @@ func testUpdateGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1887,7 +1888,7 @@ func testDeleteGroupSyncable(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr := ss.Team().Save(t1)
@@ -1954,7 +1955,7 @@ func testTeamMembersToAdd(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, nErr = ss.Team().Save(team)
@@ -2155,7 +2156,7 @@ func testTeamMembersToAddSingleTeam(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team1, nErr = ss.Team().Save(team1)
@@ -2168,7 +2169,7 @@ func testTeamMembersToAddSingleTeam(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team2, nErr = ss.Team().Save(team2)
@@ -2557,7 +2558,7 @@ func testTeamMembersToRemoveSingleTeam(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite:  false,
 		InviteId:         "inviteid0",
 		Name:             "z-z-" + model.NewId() + "a",
-		Email:            "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:            MakeEmail(),
 		Type:             model.TeamOpen,
 		GroupConstrained: new(true),
 	}
@@ -2571,7 +2572,7 @@ func testTeamMembersToRemoveSingleTeam(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite:  false,
 		InviteId:         "inviteid0",
 		Name:             "z-z-" + model.NewId() + "a",
-		Email:            "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:            MakeEmail(),
 		Type:             model.TeamOpen,
 		GroupConstrained: new(true),
 	}
@@ -2830,7 +2831,7 @@ func pendingMemberRemovalsDataSetup(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite:  false,
 		InviteId:         "inviteid0",
 		Name:             "z-z-" + model.NewId() + "a",
-		Email:            "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:            MakeEmail(),
 		Type:             model.TeamInvite,
 		GroupConstrained: new(true),
 	}
@@ -2844,7 +2845,7 @@ func pendingMemberRemovalsDataSetup(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid1",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	teamUnconstrained, nErr = ss.Team().Save(teamUnconstrained)
@@ -3089,6 +3090,15 @@ func testGetGroupsByChannel(t *testing.T, rctx request.CTX, ss store.Store) {
 			TotalCount: new(int64(1)),
 		},
 		{
+			Name:       "Get group matching name prefixed with a mention",
+			ChannelId:  channel1.Id,
+			Opts:       model.GroupSearchOpts{Q: "@" + *group1.Name},
+			Page:       0,
+			PerPage:    100,
+			Result:     []*model.GroupWithSchemeAdmin{group1WSA},
+			TotalCount: new(int64(1)),
+		},
+		{
 			Name:       "Get group matching display name",
 			ChannelId:  channel1.Id,
 			Opts:       model.GroupSearchOpts{Q: "rouP-1"},
@@ -3139,7 +3149,7 @@ func testGetGroupsByChannel(t *testing.T, rctx request.CTX, ss store.Store) {
 			require.ElementsMatch(t, tc.Result, groups)
 			if tc.TotalCount != nil {
 				var count int64
-				count, err = ss.Group().CountGroupsByChannel(tc.ChannelId, tc.Opts)
+				count, err = ss.Group().CountGroupsByChannel(rctx, tc.ChannelId, tc.Opts)
 				require.NoError(t, err)
 				require.Equal(t, *tc.TotalCount, count)
 			}
@@ -3156,7 +3166,7 @@ func testGetGroupsAssociatedToChannelsByTeam(t *testing.T, rctx request.CTX, ss 
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team1, errt := ss.Team().Save(team1)
@@ -3328,6 +3338,14 @@ func testGetGroupsAssociatedToChannelsByTeam(t *testing.T, rctx request.CTX, ss 
 			Result:  map[string][]*model.GroupWithSchemeAdmin{channel1.Id: {group1WSA}},
 		},
 		{
+			Name:    "Get group matching name prefixed with a mention",
+			TeamId:  team1.Id,
+			Opts:    model.GroupSearchOpts{Q: "@" + *group1.Name},
+			Page:    0,
+			PerPage: 100,
+			Result:  map[string][]*model.GroupWithSchemeAdmin{channel1.Id: {group1WSA}},
+		},
+		{
 			Name:    "Get group matching display name",
 			TeamId:  team1.Id,
 			Opts:    model.GroupSearchOpts{Q: "rouP-1"},
@@ -3399,7 +3417,7 @@ func testGetGroupsByTeam(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team1, err := ss.Team().Save(team1)
@@ -3453,7 +3471,7 @@ func testGetGroupsByTeam(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	team2, err = ss.Team().Save(team2)
@@ -3578,6 +3596,15 @@ func testGetGroupsByTeam(t *testing.T, rctx request.CTX, ss store.Store) {
 			TotalCount: new(int64(1)),
 		},
 		{
+			Name:       "Get group matching name prefixed with a mention",
+			TeamId:     team1.Id,
+			Opts:       model.GroupSearchOpts{Q: "@" + *group1.Name},
+			Page:       0,
+			PerPage:    100,
+			Result:     []*model.GroupWithSchemeAdmin{group1WSA},
+			TotalCount: new(int64(1)),
+		},
+		{
 			Name:       "Get group matching display name",
 			TeamId:     team1.Id,
 			Opts:       model.GroupSearchOpts{Q: "rouP-1"},
@@ -3649,7 +3676,7 @@ func testGetGroups(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite:  false,
 		InviteId:         model.NewId(),
 		Name:             NewTestID(),
-		Email:            "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:            MakeEmail(),
 		Type:             model.TeamOpen,
 		GroupConstrained: new(true),
 	}
@@ -3716,7 +3743,7 @@ func testGetGroups(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	team2, err = ss.Team().Save(team2)
@@ -3869,7 +3896,7 @@ func testGetGroups(t *testing.T, rctx request.CTX, ss store.Store) {
 		AllowOpenInvite: false,
 		InviteId:        model.NewId(),
 		Name:            NewTestID(),
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamInvite,
 	}
 	team3, err = ss.Team().Save(team3)
@@ -3930,12 +3957,25 @@ func testGetGroups(t *testing.T, rctx request.CTX, ss store.Store) {
 			Page:    0,
 			PerPage: 100,
 			Resultf: func(groups []*model.Group) bool {
+				if len(groups) == 0 {
+					return false
+				}
 				for _, g := range groups {
 					if !strings.Contains(*g.Name, group2NameSubstring) && !strings.Contains(g.DisplayName, group2NameSubstring) {
 						return false
 					}
 				}
 				return true
+			},
+			Restrictions: nil,
+		},
+		{
+			Name:    "Get group matching name prefixed with a mention",
+			Opts:    model.GroupSearchOpts{Q: "@" + group2NameSubstring},
+			Page:    0,
+			PerPage: 100,
+			Resultf: func(groups []*model.Group) bool {
+				return len(groups) == 1 && groups[0].Id == group2.Id
 			},
 			Restrictions: nil,
 		},
@@ -5137,7 +5177,7 @@ func groupTestUpdateMembersRoleTeam(t *testing.T, rctx request.CTX, ss store.Sto
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, err := ss.Team().Save(team)
@@ -5896,7 +5936,7 @@ func testCountMembersMinusGroupMembers(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, err = ss.Team().Save(team)
@@ -5910,7 +5950,7 @@ func testCountMembersMinusGroupMembers(t *testing.T, rctx request.CTX, ss store.
 		AllowOpenInvite: false,
 		InviteId:        "inviteid1",
 		Name:            "z-z-" + model.NewId() + "b",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team2, err = ss.Team().Save(team2)
@@ -6064,7 +6104,7 @@ func testGroupStoreToModelChannelAssociations(t *testing.T, rctx request.CTX, ss
 		AllowOpenInvite: false,
 		InviteId:        "inviteid0",
 		Name:            "z-z-" + model.NewId() + "a",
-		Email:           "success+" + model.NewId() + "@simulator.amazonses.com",
+		Email:           MakeEmail(),
 		Type:            model.TeamOpen,
 	}
 	team, err = ss.Team().Save(team)

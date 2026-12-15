@@ -14,28 +14,19 @@ import {expect, test, getAdminClient} from '@mattermost/playwright-lib';
 
 import {
     deleteClassificationFieldsIfExist,
-    setClassificationMarkingsFeatureFlag,
     setupClassificationWithChannelField,
 } from '../../channels/channel_classification/helpers';
 
 import {findChannelField} from './applies_to_helpers';
 import {requireGlobalAttributesEnabled} from './global_attributes_helpers';
 
+const FEATURE_FLAGS = {ChannelAttributes: true, ChannelAttributesRequired: true, ClassificationMarkings: true};
+
 test.describe(
     'System Console - the classification attribute page',
     {tag: ['@system_console', '@channel_attributes']},
     () => {
-        // Shares the server-wide ClassificationMarkings flag with its sibling specs.
         test.describe.configure({mode: 'serial'});
-
-        let originalClassificationMarkings: boolean | undefined;
-
-        test.beforeAll(async () => {
-            const {adminClient} = await getAdminClient();
-            const {FeatureFlags} = await adminClient.getConfig();
-            originalClassificationMarkings = FeatureFlags.ClassificationMarkings === true;
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
-        });
 
         test.afterAll(async () => {
             const {adminClient} = await getAdminClient();
@@ -43,17 +34,14 @@ test.describe(
                 return;
             }
             await deleteClassificationFieldsIfExist(adminClient);
-            if (originalClassificationMarkings !== undefined) {
-                await setClassificationMarkingsFeatureFlag(adminClient, originalClassificationMarkings);
-            }
         });
 
         /**
          * @objective Verify the definition is shown read-only, with the levels editor a link away.
          */
         test('shows the definition read-only and links to Classification Markings', async ({pw}) => {
+            await pw.ensureFeatureFlag(FEATURE_FLAGS);
             const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
-            await pw.skipIfFeatureFlagNotSet('ChannelAttributes', true);
 
             const {levels} = await setupClassificationWithChannelField(adminClient);
 
@@ -66,13 +54,13 @@ test.describe(
             for (const level of levels) {
                 await expect(globalAttributes.classificationLevels).toContainText(level.name);
             }
-            await expect(
-                systemConsolePage.page.getByTestId('classificationAttribute').getByRole('textbox'),
-            ).toHaveCount(0);
+            // The display name is shown, but as a disabled field.
+            const displayName = systemConsolePage.page.getByTestId('classificationAttribute').getByRole('textbox');
+            await expect(displayName).toHaveCount(1);
+            await expect(displayName).not.toBeEditable();
 
             // * The one place levels can be changed is a link away
-            await expect(globalAttributes.classificationMarkingsLink).toHaveAttribute(
-                'href',
+            await expect(globalAttributes.classificationMarkingsLink).toHaveHrefPath(
                 '/admin_console/site_config/classification_markings',
             );
         });
@@ -81,8 +69,8 @@ test.describe(
          * @objective Verify a display location chosen here reaches the channel field and the channel header.
          */
         test('applies a header chip to channels once Header is chosen', async ({pw}) => {
+            await pw.ensureFeatureFlag(FEATURE_FLAGS);
             const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
-            await pw.skipIfFeatureFlagNotSet('ChannelAttributes', true);
 
             const {levels} = await setupClassificationWithChannelField(adminClient);
             const {team, user} = await pw.initSetup();
@@ -119,48 +107,76 @@ test.describe(
         });
 
         /**
-         * @objective Verify classification is offered at channel creation while optional, and demanded once Required is on.
+         * @objective Verify classification is asked for at channel creation only once Required is on.
          *
-         * Optional attributes are otherwise kept off the create dialog. Classification is
-         * the exception: it has always been offered there, and its own control in that
-         * dialog is suppressed once the ChannelAttributes flag is on, so the generic
-         * section has to carry it either way.
+         * Classification is a channel attribute like any other: the create dialog asks
+         * only for required attributes, and an optional one is added later from Channel Info.
          */
-        test('offers classification at channel creation, and demands it once Required is on', async ({pw}) => {
+        test('asks for classification at channel creation only once Required is on', async ({pw}) => {
+            // The Required toggle this test flips only renders in the System Console
+            // while this kill switch is on (model.IsChannelAttributesRequiredEnabled).
+            await pw.ensureFeatureFlag(FEATURE_FLAGS);
             const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
-            await pw.skipIfFeatureFlagNotSet('ChannelAttributes', true);
 
-            const {levels} = await setupClassificationWithChannelField(adminClient);
+            await setupClassificationWithChannelField(adminClient);
             const {team} = await pw.initSetup();
 
             const {channelsPage} = await pw.testBrowser.login(adminUser);
             await channelsPage.goto(team.name);
             await channelsPage.toBeVisible();
 
-            // * Offered while optional, and Create is not held up by leaving it empty
-            let modal = await channelsPage.openNewChannelModal();
+            // * Optional attributes are not asked for at creation, so Create is free
+            const modal = await channelsPage.openNewChannelModal();
             await modal.fillDisplayName(`Optional Classification ${pw.random.id()}`);
-            await expect(channelsPage.page.getByTestId('channelAttribute-classification')).toBeVisible();
+            await expect(channelsPage.page.getByTestId('channelAttribute-classification')).toHaveCount(0);
             await expect(modal.createButton).toBeEnabled();
             await modal.cancel();
+        });
 
-            // # Mark it required on its attribute page
-            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.globalAttributes.gotoClassificationAttribute();
-            await systemConsolePage.globalAttributes.appliesToChannels.setRequired(true);
-            await systemConsolePage.globalAttributes.saveInPlace();
+        /**
+         * @objective Verify a channel classification field already marked required
+         * demands a level before Create is enabled. The console toggle flow itself is
+         * covered by required_gate.spec.ts.
+         *
+         * The helper creates the field optional, backfills every active channel with a
+         * level, then PATCHes it to required. The server rejects that transition while
+         * any active channel lacks a value, so the backfill is what lets it through on a
+         * shared e2e server.
+         */
+        test('demands a classification level at creation once the field is required', async ({pw}) => {
+            await pw.ensureFeatureFlag(FEATURE_FLAGS);
+            const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
 
-            const asAdmin = await pw.testBrowser.login(adminUser);
-            await asAdmin.channelsPage.goto(team.name);
-            await asAdmin.channelsPage.toBeVisible();
+            const {levels} = await setupClassificationWithChannelField(adminClient, undefined, true);
+            const {team} = await pw.initSetup();
 
-            modal = await asAdmin.channelsPage.openNewChannelModal();
+            const {channelsPage} = await pw.testBrowser.login(adminUser);
+            await channelsPage.goto(team.name);
+            await channelsPage.toBeVisible();
+
+            const modal = await channelsPage.openNewChannelModal();
             await modal.fillDisplayName(`Required Classification ${pw.random.id()}`);
 
-            // * Now it holds up Create until a level is chosen
+            // * Now it is asked for, and holds up Create until a level is chosen
+            await expect(channelsPage.page.getByTestId('channelAttribute-classification')).toBeVisible();
             await expect(modal.createButton).toBeDisabled();
-            await asAdmin.channelsPage.page.getByTestId('channelAttribute-classification').click();
-            await asAdmin.channelsPage.page.getByText(levels[0].name, {exact: true}).click();
+
+            // # Open the levels
+            const listbox = await modal.openAttributeCombobox('classification');
+
+            // * Highest rank first, each coloured level with a swatch
+            await modal.expectAttributeOptionOrder(
+                'classification',
+                [...levels].reverse().map((level) => level.id),
+            );
+            await expect(listbox.getByTestId('attribute-option-swatch')).toHaveCount(levels.length);
+
+            // # Pick the lowest level
+            await modal.selectAttributeOption('classification', levels[0].name);
+
+            // * The field shows the level with its swatch and Create is enabled
+            await expect(modal.getAttributeCombobox('classification')).toHaveValue(levels[0].name);
+            await expect(modal.getAttributeRow('classification').getByTestId('attribute-option-swatch')).toHaveCount(1);
             await expect(modal.createButton).toBeEnabled();
         });
 
@@ -172,8 +188,8 @@ test.describe(
          * field has to be obeyed instead, or the Banner checkbox would do nothing.
          */
         test('stops bannering when the display locations exclude the banner', async ({pw}) => {
+            await pw.ensureFeatureFlag(FEATURE_FLAGS);
             const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
-            await pw.skipIfFeatureFlagNotSet('ChannelAttributes', true);
 
             const {levels} = await setupClassificationWithChannelField(adminClient);
             const {team, user} = await pw.initSetup();
@@ -190,18 +206,20 @@ test.describe(
                 {field_id: channelFieldBefore!.id, value: levels[0].id},
             ] as Parameters<typeof adminClient.patchPropertyValues>[3]);
 
-            // # Configure Channel Info only — deliberately not the banner
+            // # Configure Header only — deliberately not the banner
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
             const {globalAttributes} = systemConsolePage;
             await globalAttributes.gotoClassificationAttribute();
-            await globalAttributes.appliesToChannels.setDisplayLocations(['display_label_info']);
+            await globalAttributes.appliesToChannels.setDisplayLocations(['display_label_header']);
             await globalAttributes.saveInPlace();
 
             const {page, channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
-            // * No banner, even though the channel has a classification
+            // * The Header location took effect, and there is no banner even though
+            // * the channel has a classification
+            await expect(channelsPage.centerView.header.attributes.chip(levels[0].name)).toBeVisible();
             await expect(page.getByTestId('channel_banner_container')).toHaveCount(0);
         });
 
@@ -209,8 +227,8 @@ test.describe(
          * @objective Verify removing the resource asks first, and that a removal is not undone by an unrelated save.
          */
         test('removes the Channels resource only after confirming, and keeps it removed', async ({pw}) => {
+            await pw.ensureFeatureFlag(FEATURE_FLAGS);
             const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
-            await pw.skipIfFeatureFlagNotSet('ChannelAttributes', true);
 
             await setupClassificationWithChannelField(adminClient);
 
@@ -233,6 +251,7 @@ test.describe(
             await page.getByRole('button', {name: 'Remove and delete values'}).click();
 
             // * The field is gone, and the card offers to add it back
+            await expect(globalAttributes.appliesToChannels.row).toHaveCount(0);
             await expect(globalAttributes.appliesToChannels.addResourceButton).toBeVisible();
             expect(await findChannelField(adminClient, 'classification')).toBeUndefined();
 
@@ -251,6 +270,44 @@ test.describe(
             await expect(page.getByTestId('saveSetting')).toBeDisabled();
 
             expect(await findChannelField(adminClient, 'classification')).toBeUndefined();
+        });
+
+        /**
+         * @objective Verify the missing-values banner and the notify preview call the
+         * attribute Classification, as the page does, rather than "this attribute" or
+         * its internal name.
+         */
+        test('names Classification in the missing-values banner and the notify preview', async ({pw}) => {
+            await pw.ensureFeatureFlag(FEATURE_FLAGS);
+            const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
+
+            await setupClassificationWithChannelField(adminClient);
+            const {team} = await pw.initSetup();
+
+            // A channel with no classification, so the banner has something to count.
+            await adminClient.createChannel({
+                team_id: team.id,
+                name: `classification-missing-${pw.random.id()}`,
+                display_name: 'Classification Missing',
+                type: 'O',
+            } as Parameters<typeof adminClient.createChannel>[0]);
+
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+            const {globalAttributes} = systemConsolePage;
+            const {appliesToChannels} = globalAttributes;
+
+            await globalAttributes.gotoClassificationAttribute();
+
+            // * The banner names Classification
+            await expect(appliesToChannels.missingValuesBanner).toContainText('a Classification value');
+            await expect(appliesToChannels.missingValuesBanner).not.toContainText('this attribute');
+
+            // * So does the notify preview, formatted rather than as markdown
+            const modal = await appliesToChannels.openNotifyChannelAdminsModal();
+            await expect(modal.container).toContainText('a Classification value');
+            await expect(modal.messagePreview.locator('strong')).toHaveText('Classification');
+            await expect(modal.messagePreview).not.toContainText('**');
+            await modal.cancel();
         });
     },
 );

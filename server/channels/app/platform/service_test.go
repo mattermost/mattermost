@@ -4,6 +4,7 @@
 package platform
 
 import (
+	"cmp"
 	"math/rand/v2"
 	"net/http"
 	"os"
@@ -42,10 +43,7 @@ func TestSetLicenseOnStart(t *testing.T) {
 
 	*cfg.ServiceSettings.LicenseFileLocation = f.Name()
 
-	driverName := os.Getenv("MM_SQLSETTINGS_DRIVERNAME")
-	if driverName == "" {
-		driverName = model.DatabaseDriverPostgres
-	}
+	driverName := cmp.Or(os.Getenv("MM_SQLSETTINGS_DRIVERNAME"), model.DatabaseDriverPostgres)
 	cfg.SqlSettings = *storetest.MakeSqlSettings(driverName)
 
 	configStore := config.NewTestMemoryStore()
@@ -55,6 +53,7 @@ func TestSetLicenseOnStart(t *testing.T) {
 	_, err = New(
 		ServiceConfig{},
 		ConfigStore(configStore),
+		DisableGlobalLogger(),
 	)
 	require.NoError(t, err)
 }
@@ -63,10 +62,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 	mainHelper.Parallel(t)
 	cfg := model.Config{}
 	cfg.SetDefaults()
-	driverName := os.Getenv("MM_SQLSETTINGS_DRIVERNAME")
-	if driverName == "" {
-		driverName = model.DatabaseDriverPostgres
-	}
+	driverName := cmp.Or(os.Getenv("MM_SQLSETTINGS_DRIVERNAME"), model.DatabaseDriverPostgres)
 	cfg.SqlSettings = *storetest.MakeSqlSettings(driverName)
 	cfg.SqlSettings.DataSourceReplicas = []string{*cfg.SqlSettings.DataSource}
 	cfg.SqlSettings.DataSourceSearchReplicas = []string{*cfg.SqlSettings.DataSource}
@@ -78,6 +74,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 		)
 		require.NoError(t, err)
 		require.Same(t, ps.sqlStore.GetMaster(), ps.sqlStore.GetReplica())
@@ -91,6 +88,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 			func(ps *PlatformService) error {
 				ps.licenseValue.Store(model.NewTestLicense())
 				return nil
@@ -108,6 +106,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 		)
 		require.NoError(t, err)
 		require.Same(t, ps.sqlStore.GetMaster(), ps.sqlStore.GetSearchReplicaX())
@@ -121,6 +120,7 @@ func TestReadReplicaDisabledBasedOnLicense(t *testing.T) {
 		ps, err := New(
 			ServiceConfig{},
 			ConfigStore(configStore),
+			DisableGlobalLogger(),
 			func(ps *PlatformService) error {
 				ps.licenseValue.Store(model.NewTestLicense())
 				return nil

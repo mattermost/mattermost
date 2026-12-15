@@ -7,12 +7,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strconv"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/dgryski/dgoogauth"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
@@ -21,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app/password/hashers"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mfa"
 )
 
 func TestParseAuthTokenFromRequest(t *testing.T) {
@@ -92,7 +94,7 @@ func TestCheckPasswordAndAllCriteria(t *testing.T) {
 	t.Run("should run successfully when attempts are available", func(t *testing.T) {
 		err = th.App.Srv().Store().User().UpdateFailedPasswordAttempts(th.BasicUser.Id, maxFailedLoginAttempts-1)
 		require.NoError(t, err)
-		code := dgoogauth.ComputeCode(secret.Secret, time.Now().UTC().Unix()/30)
+		code := mfa.ComputeCode(secret.Secret, time.Now().UTC().Unix()/30)
 		token := fmt.Sprintf("%06d", code)
 
 		appErr = th.App.CheckPasswordAndAllCriteria(th.Context, th.BasicUser.Id, password, token)
@@ -239,8 +241,8 @@ func TestDoubleCheckPassword(t *testing.T) {
 		err := th.App.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, maxFailedLoginAttempts-1)
 		require.NoError(t, err)
 
-		appErr := th.App.DoubleCheckPassword(th.Context, user, password)
-		require.Nil(t, appErr)
+		err = th.App.DoubleCheckPassword(th.Context, user, password)
+		require.NoError(t, err)
 
 		updatedUser, appErr := th.App.GetUser(th.Context, user.Id)
 		require.Nil(t, appErr)
@@ -251,9 +253,11 @@ func TestDoubleCheckPassword(t *testing.T) {
 		err := th.App.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, maxFailedLoginAttempts)
 		require.NoError(t, err)
 
-		appErr := th.App.DoubleCheckPassword(th.Context, user, password)
-		require.NotNil(t, appErr)
-		require.Equal(t, "api.user.check_user_login_attempts.too_many.app_error", appErr.Id)
+		err = th.App.DoubleCheckPassword(th.Context, user, password)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "api.user.check_user_login_attempts.too_many.app_error", appErr.Id)
 	})
 
 	t.Run("backend error refunds the slot", func(t *testing.T) {
@@ -267,9 +271,10 @@ func TestDoubleCheckPassword(t *testing.T) {
 		user, appErr := th.App.GetUser(th.Context, badHashUser.Id)
 		require.Nil(t, appErr)
 
-		appErr = th.App.DoubleCheckPassword(th.Context, user, "any-password")
-		require.NotNil(t, appErr)
-		require.Equal(t, "api.user.check_user_password.invalid_hash.app_error", appErr.Id)
+		err = th.App.DoubleCheckPassword(th.Context, user, "any-password")
+		require.Error(t, err)
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "api.user.check_user_password.invalid_hash.app_error", appErr.Id)
 
 		updatedUser, appErr := th.App.GetUser(th.Context, badHashUser.Id)
 		require.Nil(t, appErr)
@@ -607,7 +612,15 @@ func TestCheckLdapUserPasswordConcurrency(t *testing.T) {
 
 		for _, tc := range testCases {
 			t.Run(tc.name, func(t *testing.T) {
+				// Set up before the attempts start: an expectation registered while
+				// another goroutine is calling DoLogin can match that call before its
+				// return values are set, which panics.
 				mockLdap := &mocks.LdapInterface{}
+				if tc.doLoginExpectedErrID == "ent.ldap.do_login.invalid_password.app_error" {
+					mockLdap.Mock.On("DoLogin", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil, &model.AppError{Id: tc.doLoginExpectedErrID})
+				} else {
+					mockLdap.Mock.On("DoLogin", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("string"), tc.password).Return(user, nil)
+				}
 				th.App.Channels().Ldap = mockLdap
 				// Reset login attempts
 				err := th.App.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0)
@@ -623,12 +636,6 @@ func TestCheckLdapUserPasswordConcurrency(t *testing.T) {
 				for i := range concurrentAttempts {
 					go func(i int) {
 						defer completeWG.Done()
-
-						if tc.doLoginExpectedErrID == "ent.ldap.do_login.invalid_password.app_error" {
-							mockLdap.Mock.On("DoLogin", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil, &model.AppError{Id: tc.doLoginExpectedErrID})
-						} else {
-							mockLdap.Mock.On("DoLogin", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("string"), tc.password).Return(user, nil)
-						}
 						_, appErrs[i] = th.App.checkLdapUserPasswordAndAllCriteria(th.Context, user, tc.password, tc.mfaToken)
 					}(i)
 				}
@@ -637,14 +644,12 @@ func TestCheckLdapUserPasswordConcurrency(t *testing.T) {
 
 				expectedErrsCount := 0
 				for i := range concurrentAttempts {
+					require.NotNil(t, appErrs[i], "Every attempt should fail.")
 					if appErrs[i].Id == tc.expectedErrID {
 						expectedErrsCount++
 						continue
 					}
-
-					if appErrs[i] != nil {
-						require.Equal(t, "api.user.check_user_login_attempts.too_many_ldap.app_error", appErrs[i].Id, "All other errors should be of too many login attempts only.")
-					}
+					require.Equal(t, "api.user.check_user_login_attempts.too_many_ldap.app_error", appErrs[i].Id, "All other errors should be of too many login attempts only.")
 				}
 
 				// Password/MFA failure attempts should not breach the maxFailedAttempts
@@ -685,7 +690,7 @@ func TestCheckUserPassword(t *testing.T) {
 	t.Run("valid password with current hashing", func(t *testing.T) {
 		user := createUserWithHash(pwdPBKDF2)
 		err := th.App.checkUserPassword(user, pwd)
-		require.Nil(t, err)
+		require.NoError(t, err)
 	})
 
 	wrongPassword := model.NewTestPassword()
@@ -694,8 +699,10 @@ func TestCheckUserPassword(t *testing.T) {
 		user := createUserWithHash(pwdPBKDF2)
 
 		err := th.App.checkUserPassword(user, wrongPassword)
-		require.NotNil(t, err)
-		require.Equal(t, "api.user.check_user_password.invalid.app_error", err.Id)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "api.user.check_user_password.invalid.app_error", appErr.Id)
 	})
 
 	t.Run("password migration from outdated hash", func(t *testing.T) {
@@ -704,46 +711,50 @@ func TestCheckUserPassword(t *testing.T) {
 		require.NotContains(t, user.Password, "pbkdf2")
 
 		err := th.App.checkUserPassword(user, pwd)
-		require.Nil(t, err)
+		require.NoError(t, err)
 
-		updatedUser, err := th.App.GetUser(th.Context, user.Id)
-		require.Nil(t, err)
+		updatedUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
 		require.NotEqual(t, pwdBcrypt, updatedUser.Password)
 		require.Contains(t, updatedUser.Password, "$pbkdf2")
 
 		// Re-check with updated password
 		err = th.App.checkUserPassword(updatedUser, pwd)
-		require.Nil(t, err)
+		require.NoError(t, err)
 	})
 
 	t.Run("password migration fails with invalid password", func(t *testing.T) {
 		user := createUserWithHash(pwdBcrypt)
 
 		err := th.App.checkUserPassword(user, wrongPassword)
-		require.NotNil(t, err)
-		require.Equal(t, "api.user.check_user_password.invalid.app_error", err.Id)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "api.user.check_user_password.invalid.app_error", appErr.Id)
 	})
 
 	t.Run("empty password", func(t *testing.T) {
 		user := createUserWithHash(pwdPBKDF2)
 
-		user, err := th.App.GetUser(th.Context, user.Id)
-		require.Nil(t, err)
+		user, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
 
-		err = th.App.checkUserPassword(user, "")
-		require.NotNil(t, err)
-		require.Equal(t, "api.user.check_user_password.invalid.app_error", err.Id)
+		err := th.App.checkUserPassword(user, "")
+		require.Error(t, err)
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "api.user.check_user_password.invalid.app_error", appErr.Id)
 	})
 
 	t.Run("user with empty password hash", func(t *testing.T) {
 		user := createUserWithHash("")
 
-		user, err := th.App.GetUser(th.Context, user.Id)
-		require.Nil(t, err)
+		user, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
 
-		err = th.App.checkUserPassword(user, pwd)
-		require.NotNil(t, err)
-		require.Equal(t, "api.user.check_user_password.invalid.app_error", err.Id)
+		err := th.App.checkUserPassword(user, pwd)
+		require.Error(t, err)
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "api.user.check_user_password.invalid.app_error", appErr.Id)
 	})
 
 	t.Run("successful migration from PBKDF2 with old parameter to new parameter", func(t *testing.T) {
@@ -759,8 +770,8 @@ func TestCheckUserPassword(t *testing.T) {
 		// The user hash contains the old parameter
 		require.Contains(t, user.Password, "w=10000")
 
-		appErr := th.App.checkUserPassword(user, pwd)
-		require.Nil(t, appErr)
+		err = th.App.checkUserPassword(user, pwd)
+		require.NoError(t, err)
 
 		updatedUser, appErr := th.App.GetUser(th.Context, user.Id)
 		require.Nil(t, appErr)
@@ -770,8 +781,8 @@ func TestCheckUserPassword(t *testing.T) {
 		require.NotContains(t, updatedUser.Password, "w=10000")
 
 		// Re-check with updated password
-		appErr = th.App.checkUserPassword(updatedUser, pwd)
-		require.Nil(t, appErr)
+		err = th.App.checkUserPassword(updatedUser, pwd)
+		require.NoError(t, err)
 	})
 }
 
@@ -804,15 +815,100 @@ func TestMigratePassword(t *testing.T) {
 		user := createUserWithHash(pwdBcrypt)
 
 		err := th.App.migratePassword(user, pwd)
-		require.Nil(t, err)
+		require.NoError(t, err)
 
-		updatedUser, err := th.App.GetUser(th.Context, user.Id)
-		require.Nil(t, err)
+		updatedUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
 		require.NotEqual(t, pwdBcrypt, updatedUser.Password)
 		require.Contains(t, updatedUser.Password, "$pbkdf2")
 
 		// Re-check with updated password
 		err = th.App.checkUserPassword(updatedUser, pwd)
-		require.Nil(t, err)
+		require.NoError(t, err)
 	})
+}
+
+func TestPasswordCheckLimiter(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("runs while a slot is free", func(t *testing.T) {
+		limiter := make(passwordCheckLimiter, 1)
+
+		for range 3 {
+			ran := false
+			limiter.run(func() { ran = true })
+			require.True(t, ran)
+		}
+	})
+
+	t.Run("waits for a slot when every slot is in use", func(t *testing.T) {
+		limiter := make(passwordCheckLimiter, 1)
+		release := make(chan struct{})
+		started := make(chan struct{})
+
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			limiter.run(func() {
+				close(started)
+				<-release
+			})
+		})
+		<-started
+
+		done := make(chan struct{})
+		wg.Go(func() {
+			limiter.run(func() {})
+			close(done)
+		})
+
+		select {
+		case <-done:
+			require.Fail(t, "ran while every slot was in use")
+		case <-time.After(50 * time.Millisecond):
+		}
+
+		close(release)
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "did not run once a slot was free")
+		}
+		wg.Wait()
+	})
+
+	t.Run("runs every call without exceeding its capacity", func(t *testing.T) {
+		const capacity = 3
+		limiter := make(passwordCheckLimiter, capacity)
+
+		var mu sync.Mutex
+		var running, peak, ran int
+		var wg sync.WaitGroup
+		for range 50 {
+			wg.Go(func() {
+				limiter.run(func() {
+					mu.Lock()
+					running++
+					ran++
+					peak = max(peak, running)
+					mu.Unlock()
+
+					time.Sleep(time.Millisecond)
+
+					mu.Lock()
+					running--
+					mu.Unlock()
+				})
+			})
+		}
+		wg.Wait()
+
+		require.LessOrEqual(t, peak, capacity)
+		require.Equal(t, 50, ran)
+	})
+}
+
+func TestPasswordCheckSlots(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	require.Equal(t, max(2, runtime.NumCPU()/2), cap(passwordCheckSlots))
 }

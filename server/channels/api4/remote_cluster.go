@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"cmp"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -226,6 +227,14 @@ func uploadRemoteData(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Remotes send the whole file from offset 0 in one request, so data already in the session
+	// means this is a transport replay after a partial write. Appending it would corrupt the file.
+	if us.FileOffset != 0 {
+		c.Err = model.NewAppError("uploadRemoteData", "api.remote_cluster.upload_resume_not_allowed.app_error",
+			nil, "", http.StatusBadRequest)
+		return
+	}
+
 	info, err := doUploadData(c, us, r)
 	if err != nil {
 		c.Err = err
@@ -395,39 +404,29 @@ func createRemoteCluster(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if rcWithTeamAndPassword.DisplayName == "" {
-		rcWithTeamAndPassword.DisplayName = rcWithTeamAndPassword.Name
-	}
+	rcWithTeamAndPassword.DisplayName = cmp.Or(rcWithTeamAndPassword.DisplayName, rcWithTeamAndPassword.Name)
 
-	token := model.NewId()
 	rc := &model.RemoteCluster{
 		Name:          rcWithTeamAndPassword.Name,
 		DisplayName:   rcWithTeamAndPassword.DisplayName,
 		SiteURL:       model.SiteURLPending + model.NewId(),
 		DefaultTeamId: rcWithTeamAndPassword.DefaultTeamId,
-		Token:         token,
 		CreatorId:     c.AppContext.Session().UserId,
 	}
 
 	model.AddEventParameterAuditableToAuditRec(auditRec, "remotecluster", rc)
-
-	rcSaved, appErr := c.App.AddRemoteCluster(rc)
-	if appErr != nil {
-		c.Err = appErr
-		return
-	}
-	rcSaved.Sanitize()
 
 	password := rcWithTeamAndPassword.Password
 	if password == "" {
 		password = utils.SecureRandString(16)
 	}
 
-	inviteCode, iErr := c.App.CreateRemoteClusterInvite(rcSaved.RemoteId, url, token, password)
-	if iErr != nil {
-		c.Err = iErr
+	rcSaved, inviteCode, appErr := c.App.CreateRemoteClusterWithInvite(rc, url, password)
+	if appErr != nil {
+		c.Err = appErr
 		return
 	}
+	rcSaved.Sanitize()
 
 	auditRec.Success()
 	auditRec.AddEventResultState(rcSaved)
@@ -482,12 +481,10 @@ func remoteClusterAcceptInvite(c *Context, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	model.AddEventParameterToAuditRec(auditRec, "name", rcAcceptInvite.Name)
-	model.AddEventParameterToAuditRec(auditRec, "display_name", rcAcceptInvite.DisplayName)
+	auditRec.AddEventParameter("name", rcAcceptInvite.Name)
+	auditRec.AddEventParameter("display_name", rcAcceptInvite.DisplayName)
 
-	if rcAcceptInvite.DisplayName == "" {
-		rcAcceptInvite.DisplayName = rcAcceptInvite.Name
-	}
+	rcAcceptInvite.DisplayName = cmp.Or(rcAcceptInvite.DisplayName, rcAcceptInvite.Name)
 
 	invite, dErr := c.App.DecryptRemoteClusterInvite(rcAcceptInvite.Invite, rcAcceptInvite.Password)
 	if dErr != nil {
@@ -495,7 +492,7 @@ func remoteClusterAcceptInvite(c *Context, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	model.AddEventParameterToAuditRec(auditRec, "site_url", invite.SiteURL)
+	auditRec.AddEventParameter("site_url", invite.SiteURL)
 
 	url := c.App.GetSiteURL()
 	if url == "" {
@@ -505,10 +502,7 @@ func remoteClusterAcceptInvite(c *Context, w http.ResponseWriter, r *http.Reques
 
 	rc, aErr := rcs.AcceptInvitation(invite, rcAcceptInvite.Name, rcAcceptInvite.DisplayName, c.AppContext.Session().UserId, url, rcAcceptInvite.DefaultTeamId)
 	if aErr != nil {
-		c.Err = model.NewAppError("remoteClusterAcceptInvite", "api.remote_cluster.accept_invitation_error", nil, "", http.StatusInternalServerError).Wrap(aErr)
-		if appErr, ok := aErr.(*model.AppError); ok {
-			c.Err = appErr
-		}
+		c.Err = aErr
 		return
 	}
 	rc.Sanitize()
@@ -548,7 +542,7 @@ func generateRemoteClusterInvite(c *Context, w http.ResponseWriter, r *http.Requ
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGenerateRemoteClusterInvite, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "remote_id", c.Params.RemoteId)
+	auditRec.AddEventParameter("remote_id", c.Params.RemoteId)
 
 	props := model.MapFromJSON(r.Body)
 	password := props["password"]
@@ -641,7 +635,7 @@ func patchRemoteCluster(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventPatchRemoteCluster, model.AuditStatusFail)
-	model.AddEventParameterToAuditRec(auditRec, "remote_id", c.Params.RemoteId)
+	auditRec.AddEventParameter("remote_id", c.Params.RemoteId)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "remotecluster_patch", &patch)
 	defer c.LogAuditRec(auditRec)
 
@@ -688,7 +682,7 @@ func deleteRemoteCluster(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDeleteRemoteCluster, model.AuditStatusFail)
-	model.AddEventParameterToAuditRec(auditRec, "remote_id", c.Params.RemoteId)
+	auditRec.AddEventParameter("remote_id", c.Params.RemoteId)
 	defer c.LogAuditRec(auditRec)
 
 	orc, err := c.App.GetRemoteCluster(c.Params.RemoteId, false)

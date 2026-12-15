@@ -5,7 +5,7 @@ import React from 'react';
 import type {ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
 
-import {Button} from '@mattermost/shared/components/button';
+import {Button} from '@mattermost/compass-ui/components/button';
 import type {OAuthApp} from '@mattermost/types/integrations';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
@@ -161,7 +161,6 @@ export default class Authorize extends React.PureComponent<Props, State> {
                         <Button
                             type='submit'
                             emphasis='tertiary'
-                            className='authorize-btn'
                             onClick={this.handleDeny}
                         >
                             <FormattedMessage
@@ -172,7 +171,6 @@ export default class Authorize extends React.PureComponent<Props, State> {
                         <Button
                             type='submit'
                             emphasis='primary'
-                            className='authorize-btn'
                             onClick={this.handleAllow}
                         >
                             <FormattedMessage

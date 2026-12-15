@@ -9,15 +9,16 @@ import type {PropertyField} from '@mattermost/types/properties';
 import {Permissions} from 'mattermost-redux/constants';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
-import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {getPropertyFieldChangePolicy} from 'mattermost-redux/utils/property_utils';
+import {getCurrentUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {getPropertyFieldChangePolicy, isPropertyFieldSourceManaged} from 'mattermost-redux/utils/property_utils';
 
 import type {GlobalState} from 'types/store';
 
 /**
  * Whether the current user may set an attribute's value on a channel. Mirrors the
- * server's permission_values tier rather than replacing it — the server stays
- * authoritative; this only decides whether to offer an affordance that would fail.
+ * server's source-managed gate and permission_values tier rather than replacing
+ * them — the server stays authoritative; this only decides whether to offer an
+ * affordance that would fail.
  *
  * attrs.change_policy governs *changes*, so it is checked only against an existing
  * value: an attribute whose creation-time write failed must stay fillable, or it
@@ -27,6 +28,7 @@ import type {GlobalState} from 'types/store';
 export default function useCanSetChannelAttributes(channelId: string) {
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);
+    const currentUserId = useSelector(getCurrentUserId);
 
     const canManageChannelRoles = useSelector((state: GlobalState) => (
         channel ? haveIChannelPermission(state, channel.team_id, channelId, Permissions.MANAGE_CHANNEL_ROLES) : false
@@ -38,6 +40,12 @@ export default function useCanSetChannelAttributes(channelId: string) {
 
     return useCallback((field: PropertyField, hasValue = false): boolean => {
         if (!channel) {
+            return false;
+        }
+
+        // The integration that owns these values writes them itself, so the server
+        // refuses every session write before permission_values is reached.
+        if (isPropertyFieldSourceManaged(field)) {
             return false;
         }
 
@@ -55,10 +63,14 @@ export default function useCanSetChannelAttributes(channelId: string) {
         case 'admin':
         case '':
             return isSystemAdmin || canManageChannelRoles;
+        case 'creator':
+            return isSystemAdmin || canManageChannelRoles || channel.creator_id === currentUserId;
         case 'member':
             return isSystemAdmin || canReadChannel;
+        case 'everyone':
+            return true;
         default:
             return false;
         }
-    }, [channel, isSystemAdmin, canManageChannelRoles, canReadChannel]);
+    }, [channel, isSystemAdmin, currentUserId, canManageChannelRoles, canReadChannel]);
 }

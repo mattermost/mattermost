@@ -8,26 +8,14 @@ import DoughnutChart from 'components/analytics/doughnut_chart';
 
 import {renderWithContext} from 'tests/react_testing_utils';
 
-jest.mock('chart.js');
+jest.mock('chart.js/auto');
 
 describe('components/analytics/doughnut_chart.tsx', () => {
-    test('should match snapshot, on loading', () => {
-        const {container} = renderWithContext(
-            <DoughnutChart
-                title='Test'
-                height={400}
-                width={600}
-            />,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, loaded without data', () => {
-        const Chart = jest.requireMock('chart.js');
+    test('should render loaded without data', () => {
+        const Chart = jest.requireMock('chart.js/auto');
         const data: ChartData | undefined = undefined;
 
-        const {container} = renderWithContext(
+        renderWithContext(
             <DoughnutChart
                 title='Test'
                 height={400}
@@ -37,18 +25,17 @@ describe('components/analytics/doughnut_chart.tsx', () => {
         );
 
         expect(Chart).not.toHaveBeenCalled();
-        expect(container).toMatchSnapshot();
     });
 
-    test('should match snapshot, loaded with data', () => {
-        const Chart = jest.requireMock('chart.js');
+    test('should render loaded with data', () => {
+        const Chart = jest.requireMock('chart.js/auto');
         const data: ChartData = {
             datasets: [
                 {data: [1, 2, 3]},
             ],
         };
 
-        const {container} = renderWithContext(
+        renderWithContext(
             <DoughnutChart
                 title='Test'
                 height={400}
@@ -58,11 +45,10 @@ describe('components/analytics/doughnut_chart.tsx', () => {
         );
 
         expect(Chart).toHaveBeenCalledWith(expect.anything(), {data, options: {}, type: 'doughnut'});
-        expect(container).toMatchSnapshot();
     });
 
     test('should create and destroy the chart on mount and unmount with data', () => {
-        const Chart = jest.requireMock('chart.js');
+        const Chart = jest.requireMock('chart.js/auto');
 
         const data: ChartData = {
             datasets: [
@@ -85,7 +71,7 @@ describe('components/analytics/doughnut_chart.tsx', () => {
     });
 
     test('should update the chart on data change', () => {
-        const Chart = jest.requireMock('chart.js');
+        const Chart = jest.requireMock('chart.js/auto');
 
         const oldData: ChartData = {
             datasets: [

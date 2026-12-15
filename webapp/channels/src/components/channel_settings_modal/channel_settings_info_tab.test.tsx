@@ -6,6 +6,7 @@ import React from 'react';
 import type {ChannelType} from '@mattermost/types/channels';
 
 import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {boardChannelsState} from 'utils/channel_kind_test_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import ChannelSettingsInfoTab from './channel_settings_info_tab';
@@ -15,6 +16,25 @@ jest.mock('mattermost-redux/actions/channels', () => ({
     patchChannel: jest.fn(),
     updateChannelPrivacy: jest.fn(),
 }));
+
+// The inline attribute editor is replaced by a stub handle so a test can stage edits.
+const mockAttributeCalls: string[] = [];
+let mockStagedAttributeValues: Record<string, string | string[] | null> = {};
+jest.mock('components/channel_attributes/channel_info_attributes', () => {
+    const ReactModule = require('react');
+    return ReactModule.forwardRef((_props: unknown, ref: React.Ref<unknown>) => {
+        ReactModule.useImperativeHandle(ref, () => ({
+            hasPendingChanges: () => Object.keys(mockStagedAttributeValues).length > 0,
+            getPendingValues: () => mockStagedAttributeValues,
+            flush: async () => {
+                mockAttributeCalls.push('flush');
+                return true;
+            },
+            discard: () => {},
+        }));
+        return null;
+    });
+});
 
 // Mock the ConvertConfirmModal component
 jest.mock('components/admin_console/team_channel_settings/convert_confirm_modal', () => {
@@ -26,7 +46,8 @@ jest.mock('components/admin_console/team_channel_settings/convert_confirm_modal'
             <div data-testid='convert-confirm-modal'>
                 <div>{'Converting '}{displayName}{' to private'}</div>
                 <button onClick={onCancel}>{'Cancel'}</button>
-                <button onClick={onConfirm}>{'Yes, Convert Channel'}</button>
+                <button onClick={() => onConfirm()}>{'Yes, Convert Channel'}</button>
+                <button onClick={() => onConfirm([{field_id: 'field1', value: 'option1'}])}>{'Yes, Convert With Values'}</button>
             </div>
         );
     });
@@ -55,16 +76,6 @@ jest.mock('mattermost-redux/selectors/entities/roles', () => ({
         return true;
     }),
     getRoles: jest.fn().mockReturnValue({}),
-}));
-
-jest.mock('selectors/views/textbox', () => ({
-    showPreviewOnChannelSettingsHeaderModal: jest.fn().mockReturnValue(false),
-    showPreviewOnChannelSettingsPurposeModal: jest.fn().mockReturnValue(false),
-}));
-
-jest.mock('actions/views/textbox', () => ({
-    setShowPreviewOnChannelSettingsHeaderModal: jest.fn(),
-    setShowPreviewOnChannelSettingsPurposeModal: jest.fn(),
 }));
 
 // Mock the isChannelAdmin function
@@ -138,6 +149,17 @@ const baseProps = {
     setAreThereUnsavedChanges: jest.fn(),
 };
 
+const requiredAttributesState = {
+    entities: {
+        general: {
+            config: {
+                FeatureFlagChannelAttributes: 'true',
+                FeatureFlagChannelAttributesRequired: 'true',
+            },
+        },
+    },
+};
+
 describe('ChannelSettingsInfoTab', () => {
     beforeEach(() => {
         mockChannelPropertiesPermission = true;
@@ -160,6 +182,25 @@ describe('ChannelSettingsInfoTab', () => {
 
         // Check that the public channel button is selected.
         expect(screen.getByRole('button', {name: /Public Channel/}).classList.contains('selected')).toBe(true);
+    });
+
+    it('says board rather than channel for a board', () => {
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, boardChannelsState(mockChannel.id));
+
+        expect(screen.getByText('Board Info')).toBeInTheDocument();
+        expect(screen.queryByText('Channel Info')).not.toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: 'Board name'})).toHaveValue('Test Channel');
+        expect(screen.queryByRole('textbox', {name: 'Channel name'})).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /Public Board/})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /Private Board/})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /Public Channel/})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /Private Channel/})).not.toBeInTheDocument();
+        expect(screen.getByText('Board Purpose')).toBeInTheDocument();
+        expect(screen.getByText('Board Header')).toBeInTheDocument();
+        expect(screen.getByText('Describe how this board should be used.')).toBeInTheDocument();
+        expect(screen.queryByText('Channel Purpose')).not.toBeInTheDocument();
+        expect(screen.queryByText('Channel Header')).not.toBeInTheDocument();
+        expect(screen.queryByText('Describe how this channel should be used.')).not.toBeInTheDocument();
     });
 
     it('should show SaveChangesPanel when changes are made', async () => {
@@ -514,6 +555,30 @@ describe('ChannelSettingsInfoTab', () => {
         expect(previewButtons.length).toBeGreaterThan(0);
     });
 
+    it('should toggle the purpose and header previews independently', async () => {
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+
+        const [purposePreviewToggle, headerPreviewToggle] = screen.getAllByTestId('mock-show-format');
+        const purposeWrapper = screen.getByTestId('channel_settings_purpose_textbox').closest('.textarea-wrapper');
+        const headerWrapper = screen.getByTestId('channel_settings_header_textbox').closest('.textarea-wrapper');
+
+        expect(purposeWrapper).not.toHaveClass('textarea-wrapper-preview');
+        expect(headerWrapper).not.toHaveClass('textarea-wrapper-preview');
+
+        await userEvent.click(purposePreviewToggle);
+
+        expect(purposePreviewToggle).toHaveClass('active');
+        expect(purposeWrapper).toHaveClass('textarea-wrapper-preview');
+        expect(headerPreviewToggle).not.toHaveClass('active');
+        expect(headerWrapper).not.toHaveClass('textarea-wrapper-preview');
+
+        await userEvent.click(headerPreviewToggle);
+        await userEvent.click(purposePreviewToggle);
+
+        expect(purposeWrapper).not.toHaveClass('textarea-wrapper-preview');
+        expect(headerWrapper).toHaveClass('textarea-wrapper-preview');
+    });
+
     it('should not allow channel type change when user lacks permissions', async () => {
         // Set permissions to false
         mockConvertToPublicPermission = false;
@@ -635,6 +700,71 @@ describe('ChannelSettingsInfoTab', () => {
         expect(updateChannelPrivacy).toHaveBeenCalledWith('channel1', 'P');
     });
 
+    it('should pass the channel id to ConvertConfirmModal and send the collected values with the privacy change', async () => {
+        mockConvertToPrivatePermission = true;
+
+        const {updateChannelPrivacy} = require('mattermost-redux/actions/channels');
+        updateChannelPrivacy.mockReturnValue({type: 'MOCK_ACTION', data: {}});
+        const ConvertConfirmModal = require('components/admin_console/team_channel_settings/convert_confirm_modal');
+
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+
+        await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(ConvertConfirmModal).toHaveBeenLastCalledWith(expect.objectContaining({channelId: 'channel1'}), undefined);
+
+        await userEvent.click(screen.getByText(/Yes, Convert With Values/i));
+
+        expect(updateChannelPrivacy).toHaveBeenCalledWith('channel1', 'P', [{field_id: 'field1', value: 'option1'}]);
+    });
+
+    it('should flush staged attribute edits before the privacy change and pass them to the dialog as pending values', async () => {
+        mockConvertToPrivatePermission = true;
+        mockAttributeCalls.length = 0;
+        mockStagedAttributeValues = {program: 'o1'};
+
+        const {updateChannelPrivacy} = require('mattermost-redux/actions/channels');
+        updateChannelPrivacy.mockImplementation(() => {
+            mockAttributeCalls.push('privacy');
+            return {type: 'MOCK_ACTION', data: {}};
+        });
+        const ConvertConfirmModal = require('components/admin_console/team_channel_settings/convert_confirm_modal');
+
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, requiredAttributesState);
+
+        await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(ConvertConfirmModal).toHaveBeenLastCalledWith(expect.objectContaining({pendingValues: {program: 'o1'}}), undefined);
+
+        await userEvent.click(screen.getByText(/Yes, Convert Channel/i));
+
+        expect(mockAttributeCalls.slice(0, 2)).toEqual(['flush', 'privacy']);
+        mockStagedAttributeValues = {};
+    });
+
+    it('should change privacy before flushing attribute edits while required attributes are off', async () => {
+        mockConvertToPrivatePermission = true;
+        mockAttributeCalls.length = 0;
+        mockStagedAttributeValues = {program: 'o1'};
+
+        const {updateChannelPrivacy} = require('mattermost-redux/actions/channels');
+        updateChannelPrivacy.mockImplementation(() => {
+            mockAttributeCalls.push('privacy');
+            return {type: 'MOCK_ACTION', data: {}};
+        });
+
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+
+        await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await userEvent.click(screen.getByText(/Yes, Convert Channel/i));
+
+        expect(mockAttributeCalls.slice(0, 2)).toEqual(['privacy', 'flush']);
+        mockStagedAttributeValues = {};
+    });
+
     it('should not convert channel when canceling in ConvertConfirmModal', async () => {
         mockConvertToPrivatePermission = true;
 
@@ -733,7 +863,7 @@ describe('ChannelSettingsInfoTab', () => {
                 stateWithDiscoverableFlag,
             );
             expect(screen.getByTestId('channel-settings-discoverable-toggle')).toBeInTheDocument();
-            expect(screen.getByTestId('channel-settings-discoverable-toggle')).toHaveAttribute('aria-pressed', 'false');
+            expect(screen.getByTestId('channel-settings-discoverable-toggle')).not.toBeChecked();
         });
 
         it('reflects the channel\'s existing discoverable value on mount', () => {
@@ -745,7 +875,7 @@ describe('ChannelSettingsInfoTab', () => {
                 />,
                 stateWithDiscoverableFlag,
             );
-            expect(screen.getByTestId('channel-settings-discoverable-toggle')).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getByTestId('channel-settings-discoverable-toggle')).toBeChecked();
         });
 
         it('disables the toggle when the user lacks manage_private_channel_discoverability', () => {

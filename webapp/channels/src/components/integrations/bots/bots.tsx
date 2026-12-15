@@ -5,6 +5,7 @@ import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
+import BotAccountsSvg from '@mattermost/compass-ui/illustrations/bot-accounts';
 import type {Bot as BotType} from '@mattermost/types/bots';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile, UserAccessToken} from '@mattermost/types/users';
@@ -16,10 +17,14 @@ import AlertBanner from 'components/alert_banner';
 import BackstageList from 'components/backstage/components/backstage_list';
 import ExternalLink from 'components/external_link';
 
+import {getHistory} from 'utils/browser_history';
 import Constants from 'utils/constants';
 import * as Utils from 'utils/utils';
 
 import Bot, {matchesFilter} from './bot';
+import type {BotCreateWarnings} from './bot_create_warnings';
+import {parseBotCreateWarnings, stripBotCreateWarningsParam} from './bot_create_warnings';
+import BotCreateWarningsBanner from './bot_create_warnings_banner';
 
 // The server clamps per_page to PerPageMaximum (200), so bots must be fetched
 // in pages of that size and accumulated rather than in a single large request.
@@ -107,6 +112,11 @@ type Props = {
     *  Only used for routing since backstage is team based.
     */
     team: Team;
+
+    /**
+     * From react-router. `search` may carry create warnings from the Add Bot page.
+     */
+    location?: {pathname: string; search: string};
 };
 
 // Distinguishes a clean load from a total failure (no bots fetched) and a
@@ -116,6 +126,7 @@ type LoadError = 'none' | 'full' | 'partial';
 type State = {
     loading: boolean;
     loadError: LoadError;
+    createWarnings?: BotCreateWarnings;
 };
 
 export default class Bots extends React.PureComponent<Props, State> {
@@ -125,6 +136,7 @@ export default class Bots extends React.PureComponent<Props, State> {
         this.state = {
             loading: true,
             loadError: 'none',
+            createWarnings: props.location ? parseBotCreateWarnings(props.location.search) : undefined,
         };
     }
 
@@ -133,6 +145,12 @@ export default class Bots extends React.PureComponent<Props, State> {
 
         if (this.props.appsEnabled) {
             this.props.actions.fetchAppsBotIDs();
+        }
+
+        const {location} = this.props;
+        const search = location ? stripBotCreateWarningsParam(location.search) : undefined;
+        if (location && search !== undefined) {
+            getHistory().replace(location.pathname + search);
         }
     }
 
@@ -213,6 +231,22 @@ export default class Bots extends React.PureComponent<Props, State> {
         );
     }
 
+    private dismissCreateWarnings = (): void => {
+        this.setState({createWarnings: undefined});
+    };
+
+    private renderBanners(): JSX.Element {
+        return (
+            <>
+                <BotCreateWarningsBanner
+                    warnings={this.state.createWarnings}
+                    onDismiss={this.dismissCreateWarnings}
+                />
+                {this.renderLoadError()}
+            </>
+        );
+    }
+
     DisabledSection(props: {hasDisabled: boolean; disabledBots: JSX.Element[]; filter?: string}): JSX.Element | null {
         if (!props.hasDisabled) {
             return null;
@@ -222,10 +256,12 @@ export default class Bots extends React.PureComponent<Props, State> {
         });
         return (
             <>
-                <div className='bot-disabled'>
+                <div className='bot-list__heading'>
                     <FormattedMessage
-                        id='bots.disabled'
-                        defaultMessage='Disabled'
+                        id='bots.manage.disabled_count'
+                        defaultMessage='Disabled ({count, number})'
+                        description='Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search.'
+                        values={{count: props.disabledBots.length}}
                     />
                 </div>
                 <div className='bot-list__disabled'>
@@ -241,8 +277,40 @@ export default class Bots extends React.PureComponent<Props, State> {
         });
         return (
             <div>
+                {botsToDisplay.length > 0 && (
+                    <div className='bot-list__heading'>
+                        <FormattedMessage
+                            id='bots.manage.enabled_count'
+                            defaultMessage='Enabled ({count, number})'
+                            description='Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search.'
+                            values={{count: botsToDisplay.length}}
+                        />
+                    </div>
+                )}
                 {botsToDisplay}
             </div>
+        );
+    }
+
+    renderSummary(total: number, matching: number, filter?: string): JSX.Element {
+        if (filter) {
+            return (
+                <FormattedMessage
+                    id='bots.manage.count_filtered'
+                    defaultMessage='{matching, number} of {total, plural, one {# bot account} other {# bot accounts}}'
+                    description='Summary line above the Bot Accounts list while a search is applied; {matching} is the number of bots that match the search and {total} is the number of all bot accounts.'
+                    values={{matching, total}}
+                />
+            );
+        }
+
+        return (
+            <FormattedMessage
+                id='bots.manage.count'
+                defaultMessage='{total, plural, one {# bot account} other {# bot accounts}}'
+                description='Summary line above the Bot Accounts list with no search applied; {total} is the number of all bot accounts.'
+                values={{total}}
+            />
         );
     }
 
@@ -268,8 +336,12 @@ export default class Bots extends React.PureComponent<Props, State> {
         const match = (bot: BotType) => matchesFilter(bot, filter, this.props.owners[bot.user_id]);
         const enabledBots = bots.filter((bot) => bot.delete_at === 0).filter(match).map(this.botToJSX);
         const disabledBots = bots.filter((bot) => bot.delete_at > 0).filter(match).map(this.botToJSX);
+        const matching = enabledBots.length + disabledBots.length;
         const sections = [(
             <div key='sections'>
+                <div className='bot-list__summary'>
+                    {this.renderSummary(bots.length, matching, filter)}
+                </div>
                 <this.EnabledSection
                     enabledBots={enabledBots}
                 />
@@ -280,7 +352,7 @@ export default class Bots extends React.PureComponent<Props, State> {
             </div>
         )];
 
-        return [sections, enabledBots.length > 0 || disabledBots.length > 0];
+        return [sections, matching > 0];
     };
 
     public render(): JSX.Element {
@@ -300,6 +372,7 @@ export default class Bots extends React.PureComponent<Props, State> {
                 }
                 addLink={'/' + this.props.team.name + '/integrations/bots/add'}
                 addButtonId='addBotAccount'
+                emptyIllustration={<BotAccountsSvg/>}
                 emptyText={
                     <FormattedMessage
                         id='bots.manage.empty'
@@ -346,7 +419,8 @@ export default class Bots extends React.PureComponent<Props, State> {
                 }
                 searchPlaceholder={Utils.localizeMessage({id: 'bots.manage.search', defaultMessage: 'Search Bot Accounts'})}
                 loading={this.state.loading}
-                error={this.renderLoadError()}
+                error={this.renderBanners()}
+                hideFooter={true}
             >
                 {this.bots}
             </BackstageList>

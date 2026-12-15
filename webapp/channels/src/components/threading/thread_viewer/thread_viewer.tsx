@@ -55,7 +55,18 @@ export type Props = Attrs & {
     isThreadView: boolean;
     inputPlaceholder?: string;
     rootPostId: string;
+    agentMode?: boolean;
+    onStop?: () => void;
+
+    /** When set, the list shows replies only. The root post stays selected so the thread still loads. */
+    hideRoot?: boolean;
     lastUpdateAt: number;
+
+    /** When false, hides the reply composer. Defaults to true. */
+    canReply?: boolean;
+
+    /** Text shown in place of the composer when canReply is false. */
+    replyDisabledPlaceholder?: string;
 };
 
 type State = {
@@ -246,15 +257,20 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
                             {this.props.selected && (
                                 <DeferredThreadViewerVirt
                                     inputPlaceholder={this.props.inputPlaceholder}
+                                    agentMode={this.props.agentMode}
+                                    onStop={this.props.onStop}
                                     key={this.props.selected.id}
                                     channelId={this.props.channel.id}
                                     onCardClick={this.handleCardClick}
                                     postIds={this.props.postIds}
+                                    hideRoot={this.props.hideRoot}
                                     selected={this.props.selected}
                                     useRelativeTimestamp={this.props.useRelativeTimestamp || false}
                                     highlightedPostId={this.props.highlightedPostId}
                                     selectedPostFocusedAt={this.props.selectedPostFocusedAt}
                                     isThreadView={Boolean(this.props.isCollapsedThreadsEnabled && this.props.isThreadView)}
+                                    canReply={this.props.canReply}
+                                    replyDisabledPlaceholder={this.props.replyDisabledPlaceholder}
                                 />
                             )}
                         </>

@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {IntlShape} from 'react-intl';
-import {injectIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {Channel, ChannelSearchOpts, ChannelWithTeamData} from '@mattermost/types/channels';
@@ -15,6 +15,7 @@ import MultiSelect from 'components/multiselect/multiselect';
 import type {Value} from 'components/multiselect/multiselect';
 
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import './channel_selector_modal.scss';
 
 type ChannelWithTeamDataValue = ChannelWithTeamData & Value;
@@ -225,7 +226,7 @@ export class ChannelSelectorModal extends React.PureComponent<Props, State> {
                 <div className='more-modal__actions'>
                     <button
                         className='more-modal__actions--round'
-                        aria-label='Select channel'
+                        aria-label={this.props.intl.formatMessage({id: 'accessibility.select_channel', defaultMessage: 'Select channel'})}
                     >
                         <i className='icon icon-plus'/>
                     </button>

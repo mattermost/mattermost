@@ -45,6 +45,7 @@ func makeTestJobServer(t *testing.T) (*jobs.JobServer, *storetest.Store) {
 		nil,
 		mlog.CreateConsoleTestLogger(t),
 		nil,
+		nil,
 	)
 
 	return jobServer, mockStore

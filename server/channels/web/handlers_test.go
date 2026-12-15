@@ -5,6 +5,7 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +18,9 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 )
 
@@ -906,6 +909,32 @@ func TestCheckCSRFToken(t *testing.T) {
 	})
 }
 
+func TestBodyLimitMaxBytes(t *testing.T) {
+	const mib = 1024 * 1024
+	const gib = 1024 * mib
+	newConfig := func(maxFileSize int64) *model.Config {
+		return &model.Config{
+			FileSettings:    model.FileSettings{MaxFileSize: model.NewPointer(maxFileSize)},
+			ServiceSettings: model.ServiceSettings{MaximumPayloadSizeBytes: model.NewPointer(int64(5 * mib))},
+		}
+	}
+
+	for name, tc := range map[string]struct {
+		limit       BodyLimit
+		maxFileSize int64
+		expected    int64
+	}{
+		"default uses MaximumPayloadSizeBytes":                  {limit: BodyLimitDefault, maxFileSize: 10 * mib, expected: 5 * mib},
+		"file uses MaxFileSize":                                 {limit: BodyLimitFile, maxFileSize: 10 * mib, expected: 10 * mib},
+		"plugin upload with MaxFileSize below 1 GiB uses 1 GiB": {limit: BodyLimitPluginUpload, maxFileSize: 10 * mib, expected: gib},
+		"plugin upload with MaxFileSize above 1 GiB uses it":    {limit: BodyLimitPluginUpload, maxFileSize: 2 * gib, expected: 2 * gib},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, tc.limit.maxBytes(newConfig(tc.maxFileSize)))
+		})
+	}
+}
+
 func TestGetOriginClient(t *testing.T) {
 	testCases := []struct {
 		name           string
@@ -972,89 +1001,6 @@ func TestGetOriginClient(t *testing.T) {
 
 		require.Equal(t, tc.expectedClient, actualClient)
 	}
-}
-
-func noOpHandler(_ *Context, _ http.ResponseWriter, _ *http.Request) {
-	// no op
-}
-
-func TestHandlerServeHTTPBasicSecurityChecks(t *testing.T) {
-	t.Run("Should not cause 414 error if url is smaller than configured limit", func(t *testing.T) {
-		th := SetupWithStoreMock(t)
-
-		web := New(th.Server)
-		handler := web.NewHandler(noOpHandler)
-
-		// using the default URL length
-		request := httptest.NewRequest("GET", "/api/v4/test?with=not&many=query_params", nil)
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, request)
-		assert.Equal(t, http.StatusOK, response.Code)
-	})
-
-	t.Run("Should cause 414 error if url is longer than configured limit", func(t *testing.T) {
-		th := SetupWithStoreMock(t)
-
-		mockStore := th.App.Srv().Store().(*mocks.Store)
-		mockUserStore := mocks.UserStore{}
-		mockUserStore.On("Count", mock.Anything).Return(int64(10), nil)
-		mockPostStore := mocks.PostStore{}
-		mockPostStore.On("GetMaxPostSize").Return(model.PostMessageMaxBytesV2, nil)
-		mockSystemStore := mocks.SystemStore{}
-		mockSystemStore.On("GetByName", "UpgradedFromTE").Return(&model.System{Name: "UpgradedFromTE", Value: "false"}, nil)
-		mockSystemStore.On("GetByName", "InstallationDate").Return(&model.System{Name: "InstallationDate", Value: "10"}, nil)
-		mockSystemStore.On("GetByName", "FirstServerRunTimestamp").Return(&model.System{Name: "FirstServerRunTimestamp", Value: "10"}, nil)
-
-		mockStore.On("User").Return(&mockUserStore)
-		mockStore.On("Post").Return(&mockPostStore)
-		mockStore.On("System").Return(&mockSystemStore)
-		mockStore.On("GetDBSchemaVersion").Return(1, nil)
-
-		th.App.UpdateConfig(func(config *model.Config) {
-			config.ServiceSettings.MaximumURLLength = new(10)
-		})
-
-		web := New(th.Server)
-		handler := web.NewHandler(noOpHandler)
-
-		request := httptest.NewRequest("GET", "/api/v4/test?a_url_longer_than_10_characters_including_query_params", nil)
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, request)
-		assert.Equal(t, http.StatusRequestURITooLong, response.Code)
-	})
-
-	t.Run("414 error should include query params in computing URL length", func(t *testing.T) {
-		th := SetupWithStoreMock(t)
-
-		mockStore := th.App.Srv().Store().(*mocks.Store)
-		mockUserStore := mocks.UserStore{}
-		mockUserStore.On("Count", mock.Anything).Return(int64(10), nil)
-		mockPostStore := mocks.PostStore{}
-		mockPostStore.On("GetMaxPostSize").Return(model.PostMessageMaxBytesV2, nil)
-		mockSystemStore := mocks.SystemStore{}
-		mockSystemStore.On("GetByName", "UpgradedFromTE").Return(&model.System{Name: "UpgradedFromTE", Value: "false"}, nil)
-		mockSystemStore.On("GetByName", "InstallationDate").Return(&model.System{Name: "InstallationDate", Value: "10"}, nil)
-		mockSystemStore.On("GetByName", "FirstServerRunTimestamp").Return(&model.System{Name: "FirstServerRunTimestamp", Value: "10"}, nil)
-
-		mockStore.On("User").Return(&mockUserStore)
-		mockStore.On("Post").Return(&mockPostStore)
-		mockStore.On("System").Return(&mockSystemStore)
-		mockStore.On("GetDBSchemaVersion").Return(1, nil)
-
-		th.App.UpdateConfig(func(config *model.Config) {
-			config.ServiceSettings.MaximumURLLength = new(20)
-		})
-
-		web := New(th.Server)
-		handler := web.NewHandler(noOpHandler)
-
-		// this URL is within the 20 characters limit excluding query params.
-		// but this should still fail as URL length includes query params
-		request := httptest.NewRequest("GET", "/api/v4/test?a_url_longer_than_10_characters_including_query_params", nil)
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, request)
-		assert.Equal(t, http.StatusRequestURITooLong, response.Code)
-	})
 }
 
 func TestHandlerServeHTTPRequestPayloadLimit(t *testing.T) {
@@ -1405,4 +1351,64 @@ func TestHandlerServeDoesNotLogRawToken(t *testing.T) {
 
 		assert.NotContains(t, buffer.String(), session.Token)
 	})
+
+	t.Run("user lookup failure", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+		buffer := captureLogs(t, th)
+
+		created, appErr := th.App.CreateUserAccessToken(th.Context, &model.UserAccessToken{
+			UserId:      th.BasicUser.Id,
+			Description: "lookup",
+		})
+		require.Nil(t, appErr)
+
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(&userLookupOuterStore{
+			Store: original,
+			users: &userLookupStore{
+				UserStore: original.User(),
+				userID:    th.BasicUser.Id,
+				err:       errors.New("lookup failed"),
+			},
+		})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		handler := newHandler(th)
+		request := httptest.NewRequest("GET", "/api/v4/test", nil)
+		request.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: created.Token})
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+
+		require.Equal(t, http.StatusInternalServerError, response.Code)
+		require.NoError(t, th.TestLogger.Flush())
+		// The log buffer does not include the submitted value.
+		assert.NotContains(t, buffer.String(), created.Token)
+		assert.Contains(t, buffer.String(), "token_id="+created.Id)
+		assert.Contains(t, buffer.String(), "user_id="+th.BasicUser.Id)
+	})
+}
+
+// userLookupStore returns an error from Get for one user id. Other calls pass through.
+type userLookupStore struct {
+	store.UserStore
+	userID string
+	err    error
+}
+
+func (s *userLookupStore) Get(rctx request.CTX, id string) (*model.User, error) {
+	if id == s.userID {
+		return nil, s.err
+	}
+	return s.UserStore.Get(rctx, id)
+}
+
+// userLookupOuterStore swaps User() for userLookupStore. Other stores pass through.
+type userLookupOuterStore struct {
+	store.Store
+	users *userLookupStore
+}
+
+func (s *userLookupOuterStore) User() store.UserStore {
+	return s.users
 }

@@ -10,6 +10,13 @@ import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import AttributeAppliesToChannelItem from './attribute_applies_to_channel_item';
 
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG} from '../applies_to/channels';
+import useChannelMissingValues from '../applies_to/channels/use_channel_missing_values';
+
+// Isolates this suite from the MM-70717 missing-values fetch -- covered by
+// use_channel_missing_values.test.ts and channels_resource_settings.test.tsx.
+jest.mock('../applies_to/channels/use_channel_missing_values');
+
+const mockUseChannelMissingValues = jest.mocked(useChannelMissingValues);
 
 describe('AttributeAppliesToChannelItem', () => {
     const onRemove = jest.fn();
@@ -17,6 +24,7 @@ describe('AttributeAppliesToChannelItem', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        mockUseChannelMissingValues.mockReturnValue({loading: false, failed: false, summary: null, reload: jest.fn()});
     });
 
     const renderComponent = (props: Partial<React.ComponentProps<typeof AttributeAppliesToChannelItem>> = {}) => {
@@ -71,8 +79,30 @@ describe('AttributeAppliesToChannelItem', () => {
         expect(screen.getByTestId('attributeAppliesToRow-channel-remove')).toBeDisabled();
     });
 
+    it('removeLockedTooltip locks only Remove behind a tooltip wrap', async () => {
+        renderComponent({removeLockedTooltip: 'Locked'});
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+
+        expect(screen.getByTestId('attributeAppliesToRow-channel-removeLockWrap')).toBeInTheDocument();
+        expect(screen.getByTestId('attributeAppliesToRow-channel-remove')).toBeDisabled();
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-remove'));
+        expect(onRemove).not.toHaveBeenCalled();
+
+        expect(screen.getByTestId('attributeAppliesToRow-channel-toggle')).toBeEnabled();
+        await userEvent.click(screen.getByTestId('channelsResourceLocation-display_label_header'));
+        expect(onConfigChange).toHaveBeenCalled();
+    });
+
+    it('renders no Remove lock wrap and enables Remove without removeLockedTooltip', async () => {
+        renderComponent();
+        await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+
+        expect(screen.queryByTestId('attributeAppliesToRow-channel-removeLockWrap')).not.toBeInTheDocument();
+        expect(screen.getByTestId('attributeAppliesToRow-channel-remove')).toBeEnabled();
+    });
+
     it('states the configuration in the row summary', async () => {
-        renderComponent({config: {required: true, changePolicy: 'never', displayLocations: ['display_label_header']}});
+        renderComponent({config: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true, changePolicy: 'never', displayLocations: ['display_label_header']}});
 
         expect(screen.getByTestId('attributeAppliesToRow-channel-summary')).
             toHaveTextContent('Required · Display: Header · Locked once set');

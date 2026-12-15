@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/web"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -45,6 +46,11 @@ func requireContentFlaggingAvailable(c *Context) {
 }
 
 func requireContentFlaggingEnabled(c *Context) {
+	if c.AppContext.Session().IsScoped() {
+		c.Err = web.NewScopedSessionOutOfScopeError("requireContentFlaggingEnabled")
+		return
+	}
+
 	requireContentFlaggingAvailable(c)
 	if c.Err != nil {
 		return
@@ -69,6 +75,11 @@ func contentFlaggingRequired(h handlerFunc) handlerFunc {
 }
 
 func requireTeamContentReviewer(c *Context, userId, teamId string) {
+	if c.AppContext.Session().IsScoped() {
+		c.Err = web.NewScopedSessionOutOfScopeError("requireTeamContentReviewer")
+		return
+	}
+
 	isReviewer, appErr := c.App.IsUserTeamContentReviewer(userId, teamId)
 	if appErr != nil {
 		c.Err = appErr
@@ -289,6 +300,10 @@ func getPostPropertyValues(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !requireChannelReadAccess(c, channel) {
+		return
+	}
+
 	checkChannelFlaggable(c, channel)
 	if c.Err != nil {
 		return
@@ -344,6 +359,10 @@ func getFlaggedPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	channel, appErr := c.App.GetChannel(c.AppContext, post.ChannelId)
 	if appErr != nil {
 		c.Err = appErr
+		return
+	}
+
+	if !requireChannelReadAccess(c, channel) {
 		return
 	}
 
@@ -468,6 +487,10 @@ func keepRemoveFlaggedPostChecks(c *Context, r *http.Request) (*model.FlagConten
 
 	requireTeamContentReviewer(c, userId, channel.TeamId)
 	if c.Err != nil {
+		return nil, "", nil
+	}
+
+	if !requireChannelWriteAccess(c, channel) {
 		return nil, "", nil
 	}
 

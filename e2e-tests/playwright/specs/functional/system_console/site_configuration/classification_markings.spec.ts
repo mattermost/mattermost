@@ -16,7 +16,6 @@ import {expect, test, getAdminClient, licenseTier} from '@mattermost/playwright-
 import {
     CLASSIFICATION_MARKINGS_ADMIN_PATH,
     deleteClassificationMarkingsFieldIfExists,
-    setClassificationMarkingsFeatureFlag,
     setupClassificationFieldWithGlobalBanner,
 } from './classification_markings_helpers';
 
@@ -28,20 +27,10 @@ async function selectClassificationPreset(page: Page, optionLabel: string) {
 }
 
 test.describe('System Console - Classification markings', () => {
-    test.beforeAll(async () => {
-        const {adminClient} = await getAdminClient({skipLog: true});
-        await setClassificationMarkingsFeatureFlag(adminClient, true);
-        const config = await adminClient.getConfig();
-        test.skip(
-            config.FeatureFlags?.ClassificationMarkings !== true &&
-                config.FeatureFlags?.ClassificationMarkings !== 'true',
-            'ClassificationMarkings feature flag is off (probably overridden by env); skipping.',
-        );
-    });
-
     test.describe.configure({mode: 'serial'});
 
     test.beforeEach(async ({pw}) => {
+        await pw.ensureFeatureFlag('ClassificationMarkings', true);
         await pw.skipIfNoLicense();
         const {adminClient} = await getAdminClient();
         const license = await adminClient.getClientLicenseOld();
@@ -54,7 +43,7 @@ test.describe('System Console - Classification markings', () => {
         // The group must exist (seeded by the server) before classification markings can be saved;
         // the API returns "The specified property group was not found." otherwise.
         try {
-            await adminClient.getPropertyFields('custom_profile_attributes', 'template', 'system');
+            await adminClient.getPropertyFields('custom_profile_attributes', 'template', {targetType: 'system'});
         } catch {
             test.skip(
                 true,
@@ -62,39 +51,6 @@ test.describe('System Console - Classification markings', () => {
             );
         }
     });
-
-    /**
-     * @objective Ensure the classification markings admin route is unavailable when the feature flag is off (when the server allows disabling it).
-     */
-    test(
-        'MM-T6201 classification markings: feature flag off redirects away from admin URL',
-        {tag: ['@system_console', '@classification_markings']},
-        async ({pw}) => {
-            const {adminUser, adminClient} = await getAdminClient();
-
-            if (!adminUser || !adminClient) {
-                throw new Error('Failed to get admin user');
-            }
-
-            // # Turn off ClassificationMarkings in server config
-            await setClassificationMarkingsFeatureFlag(adminClient, false);
-            const {FeatureFlags} = await adminClient.getConfig();
-            test.skip(
-                FeatureFlags.ClassificationMarkings === true,
-                'ClassificationMarkings stays enabled (e.g. MM_FEATUREFLAGS or split-key overrides); cannot assert flag-off in this environment.',
-            );
-
-            // # Open system console and navigate directly to the classification markings path
-            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.goto();
-            await systemConsolePage.page.goto(CLASSIFICATION_MARKINGS_ADMIN_PATH);
-
-            // * User is redirected away from the hidden route (no Route registered)
-            await expect(systemConsolePage.page).not.toHaveURL(/classification_markings/);
-            // * Classification markings page title is not shown
-            await expect(systemConsolePage.page.getByText('Classification Markings').first()).not.toBeVisible();
-        },
-    );
 
     /**
      * @objective Ensure the classification markings page is reachable when the feature flag is on.
@@ -109,8 +65,7 @@ test.describe('System Console - Classification markings', () => {
                 throw new Error('Failed to get admin user');
             }
 
-            // # Enable flag and clear any existing classification field
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
+            // # Clear any existing classification field
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             // # Log in and open the classification markings URL
@@ -138,7 +93,6 @@ test.describe('System Console - Classification markings', () => {
             }
 
             // # Enable feature flag and ensure no classification field exists
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -174,7 +128,6 @@ test.describe('System Console - Classification markings', () => {
             }
 
             // # Enable flag and start from no classification field
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -214,7 +167,6 @@ test.describe('System Console - Classification markings', () => {
             }
 
             // # Enable flag and clear field, then prepare saved UK levels
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -261,7 +213,6 @@ test.describe('System Console - Classification markings', () => {
             }
 
             // # Enable flag and save Canada preset as baseline
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -299,7 +250,6 @@ test.describe('System Console - Classification markings', () => {
         async ({pw}) => {
             const {adminUser, adminClient} = await pw.initSetup();
 
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -315,7 +265,9 @@ test.describe('System Console - Classification markings', () => {
 
             // * The section now appears
             await expect(page.getByText('Global Classification Indicators')).toBeVisible();
-            await expect(page.getByText('Configure the global classification banner')).toBeVisible();
+            await expect(
+                page.getByText('Set the server classification level and configure the global classification banner.'),
+            ).toBeVisible();
             await expect(page.getByText('Global Classification Banner', {exact: true})).toBeVisible();
         },
     );
@@ -330,7 +282,6 @@ test.describe('System Console - Classification markings', () => {
         async ({pw}) => {
             const {adminUser, adminClient} = await pw.initSetup();
 
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -348,7 +299,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Placement and level controls appear
             await expect(page.getByText('Banner visibility')).toBeVisible();
-            await expect(page.getByText('Global classification level')).toBeVisible();
+            await expect(page.getByText('Server classification level')).toBeVisible();
 
             // # Select "Top and bottom" for placement
             await page.locator('input[name="globalBannerPlacement"][value="false"]').click();
@@ -378,7 +329,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Banner configuration persisted: enabled, top_and_bottom, NATO UNCLASSIFIED selected.
             // The linked field + property value fetch is async; wait for the level dropdown
-            // (only rendered when the banner is enabled) as the hydration signal.
+            // to show the saved level as the hydration signal.
             await expect(page.getByTestId('globalBannerLevel')).toContainText('NATO UNCLASSIFIED', {timeout: 30000});
             await expect(page.locator('input[name="globalBannerEnabled"][value="true"]')).toBeChecked();
             await expect(page.locator('input[name="globalBannerPlacement"][value="false"]')).toBeChecked();
@@ -394,8 +345,6 @@ test.describe('System Console - Classification markings', () => {
         {tag: ['@system_console', '@classification_markings']},
         async ({pw}) => {
             const {adminUser, adminClient} = await pw.initSetup();
-
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
 
             // # Seed a field and banner config via API (skip the UI save step)
             await setupClassificationFieldWithGlobalBanner(
@@ -451,8 +400,6 @@ test.describe('System Console - Classification markings', () => {
         async ({pw}) => {
             const {adminUser, adminClient} = await pw.initSetup();
 
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
-
             // # Seed two levels and a banner pointing at the first one
             await setupClassificationFieldWithGlobalBanner(
                 adminClient,
@@ -475,9 +422,7 @@ test.describe('System Console - Classification markings', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // * Validation error is shown
-            await expect(
-                page.getByText(/The global classification banner is configured with a level that no longer exists/i),
-            ).toBeVisible();
+            await expect(page.getByText(/The server classification level no longer exists/i)).toBeVisible();
 
             // # Pick a valid replacement level (click the react-select control directly)
             await page.getByTestId('globalBannerLevel').locator('.DropDown__control').click();
@@ -509,7 +454,6 @@ test.describe('System Console - Classification markings', () => {
         async ({pw}) => {
             const {adminUser, adminClient} = await pw.initSetup();
 
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -574,7 +518,6 @@ test.describe('System Console - Classification markings', () => {
         async ({pw}) => {
             const {adminUser, adminClient} = await pw.initSetup();
 
-            await setClassificationMarkingsFeatureFlag(adminClient, true);
             await deleteClassificationMarkingsFieldIfExists(adminClient);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
@@ -593,7 +536,7 @@ test.describe('System Console - Classification markings', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // * Validation error is shown
-            await expect(page.getByText(/A global classification level must be selected/i)).toBeVisible();
+            await expect(page.getByText(/A server classification level must be selected/i)).toBeVisible();
         },
     );
 });

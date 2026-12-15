@@ -11,6 +11,7 @@ import UserAccountMenu from './user_account_menu';
 import BrowseChannelsModal from './channels/browse_channels_modal';
 import ChannelsAppBar from './channels/app_bar';
 import ChannelsCenterView from './channels/center_view';
+import {ChannelAttributeLabels} from './channels/channel_attributes';
 import CreateTeamForm from './channels/create_team_form';
 import ChannelsHeader from './channels/header';
 import ChannelsPost from './channels/post';
@@ -35,6 +36,7 @@ import ChannelMenu from './channels/channel_menu';
 import DraftPost from './channels/draft_post';
 import EditChannelHeaderModal from './channels/edit_channel_header_modal';
 import EmojiGifPicker from './channels/emoji_gif_picker';
+import ForwardMessageModal from './channels/forward_message_modal';
 import FindChannelsModal from './channels/find_channels_modal';
 import NewChannelModal from './channels/new_channel_modal';
 import FlagPostConfirmationDialog from './channels/flag_post_confirmation_dialog';
@@ -59,9 +61,13 @@ import SearchBox from './channels/search_box';
 import SearchResultsPanel from './channels/search_results_panel';
 import SendMessageNowModal from './channels/send_message_now_modal';
 import SettingsModal from './channels/settings/settings_modal';
+import SwitchProductMenu from './channels/switch_product_menu';
 import TeamMenu from './channels/team_menu';
 import TeamSettingsModal from './channels/team_settings/team_settings_modal';
 import ThreadFooter from './channels/thread_footer';
+import UnarchiveChannelModal from './channels/unarchive_channel_modal';
+import ConvertGmModal from './channels/convert_gm_modal';
+import ConvertPrivateConfirmModal from './channels/convert_private_confirm_modal';
 import UserProfilePopover from './channels/user_profile_popover';
 import WysiwygEditor from './channels/wysiwyg_editor';
 // Burn-on-Read Components
@@ -100,6 +106,7 @@ const components = {
     UserAccountMenu,
 
     // Channels
+    ChannelAttributeLabels,
     ChannelsAppBar,
     ChannelsCenterView,
     CreateTeamForm,
@@ -126,6 +133,7 @@ const components = {
     DraftPost,
     EditChannelHeaderModal,
     EmojiGifPicker,
+    ForwardMessageModal,
     FindChannelsModal,
     FlagPostConfirmationDialog,
     NewChannelModal,
@@ -151,9 +159,13 @@ const components = {
     SearchResultsPanel,
     SendMessageNowModal,
     SettingsModal,
+    SwitchProductMenu,
     TeamMenu,
     TeamSettingsModal,
     ThreadFooter,
+    UnarchiveChannelModal,
+    ConvertGmModal,
+    ConvertPrivateConfirmModal,
     UserProfilePopover,
     WysiwygEditor,
 
@@ -195,6 +207,7 @@ export {
     UserAccountMenu,
 
     // Channels Page
+    ChannelAttributeLabels,
     ChannelsAppBar,
     ChannelsCenterView,
     CreateTeamForm,
@@ -220,6 +233,7 @@ export {
     ChannelMenu,
     EditChannelHeaderModal,
     EmojiGifPicker,
+    ForwardMessageModal,
     FindChannelsModal,
     FlagPostConfirmationDialog,
     NewChannelModal,
@@ -246,9 +260,13 @@ export {
     SearchResultsPanel,
     SendMessageNowModal,
     SettingsModal,
+    SwitchProductMenu,
     TeamMenu,
     TeamSettingsModal,
     ThreadFooter,
+    UnarchiveChannelModal,
+    ConvertGmModal,
+    ConvertPrivateConfirmModal,
     UserProfilePopover,
     WysiwygEditor,
 

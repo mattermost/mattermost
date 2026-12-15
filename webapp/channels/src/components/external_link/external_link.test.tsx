@@ -72,11 +72,11 @@ describe('components/external_link', () => {
 
         expect(linkElement).toHaveAttribute(
             'href',
-            expect.stringMatching('utm_source=mattermost&utm_medium=in-product-cloud&utm_content=test&uid=currentUserId&sid='),
+            expect.stringMatching('utm_source=mattermost&utm_medium=in-product&utm_content=test&uid=currentUserId&sid='),
         );
     });
 
-    it('should use in-product-preview utm_medium for cloud preview workspaces', () => {
+    it('should use in-product utm_medium for cloud preview workspaces', () => {
         const state = {
             ...initialState,
             entities: {
@@ -106,7 +106,7 @@ describe('components/external_link', () => {
 
         expect(screen.queryByText('Click Me')).toHaveAttribute(
             'href',
-            expect.stringMatching('utm_medium=in-product-preview'),
+            expect.stringMatching('utm_medium=in-product&'),
         );
     });
 
@@ -135,7 +135,7 @@ describe('components/external_link', () => {
 
         expect(screen.queryByText('Click Me')).toHaveAttribute(
             'href',
-            'https://mattermost.com/?utm_source=mattermost&utm_medium=in-product-cloud&utm_content=test&uid=currentUserId&sid=&edition=team&server_version=&test=true',
+            'https://mattermost.com/?utm_source=mattermost&utm_medium=in-product&utm_content=test&uid=currentUserId&sid=&edition=team&server_version=&test=true',
         );
     });
 
@@ -164,7 +164,7 @@ describe('components/external_link', () => {
 
         expect(screen.queryByText('Click Me')).not.toHaveAttribute(
             'href',
-            'utm_source=mattermost&utm_medium=in-product-cloud&utm_content=&uid=currentUserId&sid=',
+            'utm_source=mattermost&utm_medium=in-product&utm_content=&uid=currentUserId&sid=',
         );
     });
 
@@ -228,7 +228,7 @@ describe('components/external_link', () => {
 
         expect(screen.queryByText('Click Me')).toHaveAttribute(
             'href',
-            'https://mattermost.com/?utm_source=mattermost&utm_medium=in-product-cloud&utm_content=test&uid=currentUserId&sid=&edition=team&server_version=#desktop',
+            'https://mattermost.com/?utm_source=mattermost&utm_medium=in-product&utm_content=test&uid=currentUserId&sid=&edition=team&server_version=#desktop',
         );
     });
 });

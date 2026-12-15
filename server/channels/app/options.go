@@ -16,6 +16,14 @@ import (
 
 type Option func(s *Server) error
 
+// LatestVersionURL makes the server look up the latest release at url instead of on GitHub.
+func LatestVersionURL(url string) Option {
+	return func(s *Server) error {
+		s.latestVersionURLOverride = url
+		return nil
+	}
+}
+
 // By default, the app will use the store specified by the configuration. This allows you to
 // construct an app with a different store.
 //
@@ -97,6 +105,15 @@ func WithLicense(license *model.License) Option {
 			p.SetLicense(license)
 			return nil
 		})
+		return nil
+	}
+}
+
+// DisableGlobalLogger stops the platform service from claiming the process-wide logging
+// globals. See [platform.DisableGlobalLogger].
+func DisableGlobalLogger() Option {
+	return func(s *Server) error {
+		s.platformOptions = append(s.platformOptions, platform.DisableGlobalLogger())
 		return nil
 	}
 }

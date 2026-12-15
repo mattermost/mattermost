@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {FileInfo} from '@mattermost/types/files';
+
 import {Client4} from 'mattermost-redux/client';
 import * as FileUtils from 'mattermost-redux/utils/file_utils';
 
@@ -34,6 +36,21 @@ describe('FileUtils', () => {
     it('getFilePreviewUrl', () => {
         expect(FileUtils.getFilePreviewUrl('id1')).toEqual('localhost/api/v4/files/id1/preview');
         expect(FileUtils.getFilePreviewUrl('id2')).toEqual('localhost/api/v4/files/id2/preview');
+    });
+
+    describe('isEmptyImage', () => {
+        test.each<[string, Partial<FileInfo>, boolean]>([
+            ['a zero-byte PNG', {extension: 'png', size: 0}, true],
+            ['a zero-byte WebP', {extension: 'webp', size: 0}, true],
+            ['a zero-byte image with an uppercase extension', {extension: 'JPG', size: 0}, true],
+            ['an image the server stored no dimensions for, such as a 16-bit BMP', {extension: 'bmp', has_preview_image: false, width: 0, height: 0, size: 1234}, false],
+            ['an animated GIF with no generated preview', {extension: 'gif', has_preview_image: false, width: 200, height: 150, size: 25802}, false],
+            ['an image with a generated preview', {extension: 'png', has_preview_image: true, width: 300, height: 200, size: 656}, false],
+            ['a zero-byte SVG', {extension: 'svg', size: 0}, false],
+            ['a zero-byte non-image file', {extension: 'pdf', size: 0}, false],
+        ])('%s', (_, fileInfo, expected) => {
+            expect(FileUtils.isEmptyImage(TestHelper.getFileInfoMock(fileInfo))).toBe(expected);
+        });
     });
 
     it('getFileMiniPreviewUrl', () => {

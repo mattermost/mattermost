@@ -9,6 +9,14 @@ import AttributeAppliesTo from './attribute_applies_to';
 import type {ResourceObjectType} from './attribute_applies_to_constants';
 
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG} from '../applies_to/channels';
+import useChannelMissingValues from '../applies_to/channels/use_channel_missing_values';
+import {DEFAULT_VALUE_RULES} from '../applies_to/value_rules';
+
+// Isolates this suite from the MM-70717 missing-values fetch -- covered by
+// use_channel_missing_values.test.ts and channels_resource_settings.test.tsx.
+jest.mock('../applies_to/channels/use_channel_missing_values');
+
+const mockUseChannelMissingValues = jest.mocked(useChannelMissingValues);
 
 describe('AttributeAppliesTo', () => {
     const onAdd = jest.fn();
@@ -16,6 +24,7 @@ describe('AttributeAppliesTo', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        mockUseChannelMissingValues.mockReturnValue({loading: false, failed: false, summary: null, reload: jest.fn()});
     });
 
     const renderComponent = (props: Partial<React.ComponentProps<typeof AttributeAppliesTo>> = {}) => {
@@ -26,10 +35,20 @@ describe('AttributeAppliesTo', () => {
                 onRemove={onRemove}
                 channelResource={DEFAULT_CHANNEL_RESOURCE_CONFIG}
                 onChannelResourceChange={jest.fn()}
+                postRules={DEFAULT_VALUE_RULES}
+                onPostRulesChange={jest.fn()}
                 {...props}
             />,
         );
     };
+
+    it('renders as a Compass AdminPanel with title and subtitle', () => {
+        const {container} = renderComponent();
+
+        expect(container.querySelector('#attribute_applies_to.AdminPanel')).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Applies to'})).toBeInTheDocument();
+        expect(screen.getByText('Resources this attribute applies to, and who can set the value on each.')).toBeInTheDocument();
+    });
 
     it('renders the empty state when appliesTo is empty', () => {
         renderComponent();
@@ -130,6 +149,55 @@ describe('AttributeAppliesTo', () => {
         });
     });
 
+    describe('userWhoCanSetLockedTooltip on the Users row', () => {
+        it('locks Who can set the value once the Users row is expanded', async () => {
+            renderComponent({appliesTo: ['user'], userWhoCanSetLockedTooltip: 'Managed by SCIM'});
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-user-toggle'));
+
+            expect(screen.getByTestId('attributeAppliesToUserWhoCanSet-lockWrap')).toBeInTheDocument();
+        });
+    });
+
+    describe('blockedTypes', () => {
+        it('offers a blocked type as a disabled option carrying its reason, and adds nothing when it is clicked', async () => {
+            renderComponent({blockedTypes: {user: 'Name already in use'}});
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToAddResourceButtonHeader'));
+
+            const users = screen.getByRole('menuitem', {name: /^Users/});
+            expect(users).toHaveAttribute('aria-disabled', 'true');
+            expect(users).toHaveTextContent('Name already in use');
+
+            // pointerEventsCheck off so userEvent dispatches the click rather than
+            // refusing it over the item's pointer-events: none. The component
+            // passes onAdd to every option unconditionally and relies on MUI's
+            // `disabled` to swallow the click, so what follows is a statement
+            // about the outcome only — choosing a blocked option adds nothing —
+            // and not about any guard of this component's own.
+            await userEvent.click(users, {pointerEventsCheck: 0});
+
+            // A live Menu.Item defers its onClick until the menu has finished
+            // closing, so close the menu before concluding nothing was added.
+            await userEvent.keyboard('{Escape}');
+            await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument());
+            expect(onAdd).not.toHaveBeenCalled();
+        });
+
+        it('leaves a type with no entry enabled, and still adds it', async () => {
+            renderComponent({blockedTypes: {user: 'Name already in use'}});
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToAddResourceButtonHeader'));
+
+            const channels = screen.getByRole('menuitem', {name: 'Channels'});
+            expect(channels).not.toHaveAttribute('aria-disabled', 'true');
+            expect(channels).not.toHaveTextContent('Name already in use');
+
+            await userEvent.click(channels);
+
+            await waitFor(() => expect(onAdd).toHaveBeenCalledWith('channel'));
+        });
+    });
+
     describe('lockedTooltip on the Channels row', () => {
         it('wraps the toggle in the lock tooltip when lockedTooltip is given', () => {
             renderComponent({appliesTo: ['channel'], lockedTooltip: 'Locked'});
@@ -141,6 +209,18 @@ describe('AttributeAppliesTo', () => {
             renderComponent({appliesTo: ['channel']});
 
             expect(screen.queryByTestId('attributeAppliesToRow-channel-toggleLockWrap')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('removeLockedTooltips', () => {
+        it('locks Remove only on the row whose type has a tooltip', async () => {
+            renderComponent({appliesTo: ['user', 'channel'], removeLockedTooltips: {user: 'Locked'}});
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-user-toggle'));
+            expect(screen.getByTestId('attributeAppliesToRow-user-removeLockWrap')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+            expect(screen.getByTestId('attributeAppliesToRow-channel-remove')).toBeEnabled();
         });
     });
 });

@@ -187,7 +187,7 @@ describe('Integrations page', () => {
         cy.visit(`/${testTeam.name}/channels/town-square`);
 
         // # Open product menu and click 'Integrations'
-        cy.uiOpenProductMenu('Integrations');
+        cy.uiOpenSwitchProductMenu('Integrations');
 
         cy.get('.integration-option__title').contains('Incoming Webhooks').click();
 
@@ -203,7 +203,7 @@ describe('Integrations page', () => {
         cy.visit(`/${testTeam.name}/channels/town-square`);
 
         // # Click 'Integrations' at product menu
-        cy.uiOpenProductMenu('Integrations');
+        cy.uiOpenSwitchProductMenu('Integrations');
 
         // * Verify we are at integrations page URL
         cy.url().should('include', '/integrations');
@@ -273,7 +273,7 @@ describe('Integrations page', () => {
         cy.visit(`/${testTeam.name}/channels/town-square`);
 
         // # Click 'Integrations' at product menu
-        cy.uiOpenProductMenu('Integrations');
+        cy.uiOpenSwitchProductMenu('Integrations');
 
         // * Verify we are at integrations page URL
         cy.url().should('include', '/integrations');
@@ -325,9 +325,9 @@ describe('Integrations page', () => {
         // * Verify our created command is in the list
         cy.findByText(customSlashName).should('exist').and('be.visible').scrollIntoView().
             parents('.backstage-list__item').within(() => {
-                // # Click on the edit of slash command
-                cy.findByText('Edit').should('exist').and('be.visible').click();
-            });
+            // # Click on the edit of slash command
+            cy.findByText('Edit').should('exist').and('be.visible').click();
+        });
 
         // * Verify that we are on edit slash command page
         cy.url().should('include', '/integrations/commands/edit');
@@ -361,7 +361,7 @@ describe('Integrations page', () => {
         cy.visit(`/${testTeam.name}/channels/town-square`);
 
         // # Click 'Integrations' at product menu
-        cy.uiOpenProductMenu('Integrations');
+        cy.uiOpenSwitchProductMenu('Integrations');
 
         // * Verify we are at integrations page URL
         cy.url().should('include', '/integrations');
