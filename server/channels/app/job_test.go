@@ -800,9 +800,10 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 				teamIDs = append(teamIDs, team.Id)
 				savePolicy(t, th, &model.AccessControlPolicy{ID: team.Id, Name: team.Id, Type: model.AccessControlPolicyTypeTeam, Imports: []string{parent.ID}})
 			}
+			var channelID string
 			if tc.channelChild {
-				channel := th.CreatePrivateChannel(t, th.BasicTeam)
-				savePolicy(t, th, &model.AccessControlPolicy{ID: channel.Id, Name: channel.Id, Type: model.AccessControlPolicyTypeChannel, Imports: []string{parent.ID}})
+				channelID = th.CreatePrivateChannel(t, th.BasicTeam).Id
+				savePolicy(t, th, &model.AccessControlPolicy{ID: channelID, Name: channelID, Type: model.AccessControlPolicyTypeChannel, Imports: []string{parent.ID}})
 			}
 
 			data := model.StringMap{"policy_id": parent.ID}
@@ -819,6 +820,9 @@ func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
 				} else {
 					assert.Empty(t, teamJobs, "team %s should have no team sync", teamID)
 				}
+			}
+			if channelID != "" {
+				assert.Empty(t, activeJobs(t, th, model.JobTypeAccessControlTeamSync, channelID), "channel child should have no team sync")
 			}
 		})
 	}

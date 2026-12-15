@@ -202,10 +202,12 @@ test.describe('ABAC - Parent policy apply re-syncs teams', {tag: ['@abac', '@tea
         // # Save a rule change on a policy that only channels use
         const policyJobsBefore = await getTeamSyncJobIds(adminClient, policy.id);
         const teamJobsBefore = await getTeamSyncJobIds(adminClient, team.id);
+        const channelJobsBefore = await getTeamSyncJobIds(adminClient, channel.id);
         await saveRuleAndApply(systemConsolePage.page, policy.id, ENGINEERING_ONLY);
 
-        // * No team sync is created, for the policy or for the channel's team
+        // * No team sync is created, for the policy, the channel or the channel's team
         expect(await getNewTeamSyncJobIds(adminClient, policy.id, policyJobsBefore)).toHaveLength(0);
         expect(await getNewTeamSyncJobIds(adminClient, team.id, teamJobsBefore)).toHaveLength(0);
+        expect(await getNewTeamSyncJobIds(adminClient, channel.id, channelJobsBefore)).toHaveLength(0);
     });
 });
