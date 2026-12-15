@@ -178,7 +178,7 @@ test.describe('Burn-on-Read security deterrents', () => {
             for (let i = 0; i < 40; i++) {
                 await senderClient.createPost({channel_id: dm.id, message: `Filler ${i}\n\nline\n\nline`});
             }
-            await expect(page.getByText('Filler 39')).toBeVisible();
+            await expect(page.getByText('Filler 39', {exact: true})).toBeVisible();
             await expect(borPost.container).not.toBeInViewport();
 
             // * PrintScreen does not warn
@@ -205,7 +205,7 @@ test.describe('Burn-on-Read security deterrents', () => {
 
         // # Open the attachment preview
         await borPost.getFileAttachmentThumbnail(fileName).click();
-        const preview = page.locator('.file-preview-modal');
+        const preview = page.locator('.modal-dialog.file-preview-modal');
         await expect(preview).toBeVisible();
 
         // * Preview carries the protected class and blocks right-click
@@ -231,7 +231,7 @@ test.describe('Burn-on-Read security deterrents', () => {
         await receiverPage.goto(team.name, `@${sender.username}`);
         const regularPost = await receiverPage.getLastPost();
         await regularPost.getFileAttachmentThumbnail(fileName).click();
-        const preview = receiverPage.page.locator('.file-preview-modal');
+        const preview = receiverPage.page.locator('.modal-dialog.file-preview-modal');
         await expect(preview).toBeVisible();
 
         // * No protection on a regular attachment
