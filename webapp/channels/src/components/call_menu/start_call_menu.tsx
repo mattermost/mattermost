@@ -20,7 +20,7 @@ import type {MenuButtonComponentProps} from 'components/menu/menu';
 
 import type {DialablePhone} from './use_phone_call_options';
 
-import './call_options_menu.scss';
+import './call_menu.scss';
 
 const startCallButtonMessage = defineMessage({
     id: 'start_call_menu.button',
