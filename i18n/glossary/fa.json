@@ -276,7 +276,7 @@
   },
   "permission": {
     "target": "مجوز",
-    "note": "Plural: مجوزها. Note: existing fa also uses مجوز for 'license'; where both occur together, use اجازه/دسترسی for permission to disambiguate."
+    "note": "Plural: مجوزها. Note: existing fa also uses مجوز for 'license'; where both occur together, use اجازه/دسترسی for permission to disambiguate. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "طرح",
@@ -527,8 +527,42 @@
     "target": "گزینه‌های پیام",
     "note": "No precedent. Built from اولویت پیام (message priority) and گزینه‌های قالب‌بندی (formatting options). Not عملیات پیام or اقدامات پیام, which render the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "بستهٔ پشتیبانی"
+  },
   "revoke": {
     "target": "لغو کردن",
     "note": "Cancel is انصراف; 'باطل کردن' also appears for tokens."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "جلسه با دامنه محدود",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Persian translation yet. Built from جلسه as in api.context.session_expired.app_error, admin.accesscontrol.session_attributes and admin.permissions.sysconsole_section_environment_session_lengths.name, and دامنه as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error, app.import.validate_scheme_import_data.null_scope.error and model.authorize.is_valid.scope.app_error. Departs from محدوده in model.access_policy.is_valid.scope_id_without_scope.app_error, the only scope string that uses it. Plural: جلسه‌های با دامنه محدود; keeps it distinct from an ordinary جلسه."
+  },
+  "session scope": {
+    "target": "دامنه جلسه",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Persian translation yet. Built from دامنه as in model.access_policy.is_valid.scope.app_error, app.import.validate_scheme_import_data.null_scope.error (دامنه طرح) and app.team.access_policies.reconcile_scope.app_error (دامنه تیم), with جلسه as in api.context.session_expired.app_error; matches جلسه با دامنه محدود. Departs from محدوده in model.access_policy.is_valid.scope_id_without_scope.app_error for the same reason."
+  },
+  "server classification level": {
+    "target": "سطح طبقه‌بندی سرور",
+    "note": "Follows سطح طبقه‌بندی in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with سرور as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say سطح طبقه‌بندی سراسری / بنر طبقه‌بندی سراسری: their translations predate the rename from 'Global classification level', so keep their سطح طبقه‌بندی but not سراسری."
+  },
+  "server level": {
+    "target": "سطح سرور",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Persian translation yet. Short form of سطح طبقه‌بندی سرور, following سطح in channel_modal.classification.level_label and admin.classification_markings.levels.title and سرور in about.serverVersion."
   }
 }

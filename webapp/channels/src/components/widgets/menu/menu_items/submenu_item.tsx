@@ -71,6 +71,7 @@ type State = {
  */
 export class SubMenuItem extends React.PureComponent<Props, State> {
     private node: React.RefObject<HTMLLIElement | null>;
+    private subMenuNode = React.createRef<HTMLUListElement>();
 
     public static defaultProps = {
         show: true,
@@ -123,30 +124,53 @@ export class SubMenuItem extends React.PureComponent<Props, State> {
         }
     };
 
+    private getSubMenuItems = (): HTMLElement[] => {
+        return Array.from(this.subMenuNode.current?.querySelectorAll<HTMLElement>(':scope > li > [role="button"][tabindex="0"]') ?? []);
+    };
+
+    private openSubMenu = () => {
+        this.setState({show: true}, () => this.getSubMenuItems()[0]?.focus());
+    };
+
     handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (Keyboard.isKeyPressed(event, Constants.KeyCodes.ENTER)) {
+        // Keys pressed on items of this submenu bubble up to here
+        const fromSubMenu = event.target !== event.currentTarget;
+
+        if (Keyboard.isKeyPressed(event, Constants.KeyCodes.ENTER) || Keyboard.isKeyPressed(event, Constants.KeyCodes.SPACE)) {
+            event.stopPropagation();
             if (this.props.action) {
                 this.onClick(event);
             } else {
-                this.show();
+                event.preventDefault();
+                this.openSubMenu();
             }
+            return;
         }
 
-        if (Keyboard.isKeyPressed(event, Constants.KeyCodes.RIGHT)) {
-            if (this.props.direction === 'right') {
-                this.show();
-            } else {
-                this.hide();
+        const openKey = this.props.direction === 'left' ? Constants.KeyCodes.LEFT : Constants.KeyCodes.RIGHT;
+        const closeKey = this.props.direction === 'left' ? Constants.KeyCodes.RIGHT : Constants.KeyCodes.LEFT;
+        if (Keyboard.isKeyPressed(event, openKey) && !fromSubMenu) {
+            this.openSubMenu();
+        } else if (Keyboard.isKeyPressed(event, closeKey)) {
+            this.hide();
+            if (fromSubMenu) {
+                event.currentTarget.focus();
             }
         }
+    };
 
-        if (Keyboard.isKeyPressed(event, Constants.KeyCodes.LEFT)) {
-            if (this.props.direction === 'left') {
-                this.show();
-            } else {
-                this.hide();
-            }
+    private handleSubMenuKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
+        const isDown = Keyboard.isKeyPressed(event, Constants.KeyCodes.DOWN);
+        if (!isDown && !Keyboard.isKeyPressed(event, Constants.KeyCodes.UP)) {
+            return;
         }
+        event.preventDefault();
+        event.stopPropagation();
+
+        const items = this.getSubMenuItems();
+        const index = items.indexOf(document.activeElement as HTMLElement);
+        const next = (index + (isDown ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
     };
 
     public render() {
@@ -182,47 +206,46 @@ export class SubMenuItem extends React.PureComponent<Props, State> {
 
         let subMenuContent: React.ReactNode = '';
 
-        if (!isMobile) {
+        if (!isMobile && hasSubmenu) {
             subMenuContent = (
                 <ul
                     className={classNames(['a11y__popup Menu dropdown-menu SubMenu', {styleSelectableItem}])}
                     style={subMenuStyle}
                     id={`${id}_submenu`}
+                    role='menu'
+                    ref={this.subMenuNode}
+                    onKeyDown={this.handleSubMenuKeyDown}
                 >
-                    {hasSubmenu ? subMenu!.map((s) => {
-                        const hasDivider = s.id === 'ChannelMenu-moveToDivider';
+                    {subMenu!.map((s) => {
                         let aria = ariaLabel;
                         if (s.action) {
                             aria = s.text === selectedValueText ? s.text + ' ' + intl.formatMessage({id: 'sidebar.menu.item.selected', defaultMessage: 'selected'}) : s.text + ' ' + intl.formatMessage({id: 'sidebar.menu.item.notSelected', defaultMessage: 'not selected'});
                         }
                         return (
-                            <span
-                                className={classNames(['SubMenuItemContainer', {hasDivider}])}
+                            <SubMenuItem
                                 key={s.id}
-                                tabIndex={s.id.includes('Divider') ? 1 : 0}
-                            >
-                                <SubMenuItem
-                                    id={s.id}
-                                    postId={postId}
-                                    text={s.text}
-                                    selectedValueText={s.selectedValueText}
-                                    icon={s.icon}
-                                    subMenu={s.subMenu}
-                                    action={s.action}
-                                    filter={s.filter}
-                                    ariaLabel={aria}
-                                    root={false}
-                                    direction={s.direction}
-                                    isHeader={s.isHeader}
-                                    tabIndex={1}
-                                    intl={this.props.intl}
-                                />
-                                {s.text === selectedValueText && <span className='sorting-menu-checkbox'>
-                                    <i className='icon-check'/>
-                                </span>}
-                            </span>
+                                id={s.id}
+                                postId={postId}
+                                text={s.text}
+                                selectedValueText={s.selectedValueText}
+                                icon={s.icon}
+                                subMenu={s.subMenu}
+                                action={s.action}
+                                filter={s.filter}
+                                ariaLabel={aria}
+                                root={false}
+                                direction={s.direction}
+                                isHeader={s.isHeader}
+                                tabIndex={s.id.includes('Divider') ? -1 : 0}
+                                rightDecorator={s.text === selectedValueText && (
+                                    <span className='sorting-menu-checkbox'>
+                                        <i className='icon-check'/>
+                                    </span>
+                                )}
+                                intl={this.props.intl}
+                            />
                         );
-                    }) : ''}
+                    })}
                 </ul>
             );
         }

@@ -3972,10 +3972,6 @@
     "translation": "Kunde inte hämta bot."
   },
   {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} har inaktiverats. De hanterar följande bot-konton som nu är inaktiverade.\n\n{{.BotNames}}{{else}}{{.UserName}} har inaktiverats. De hanterade {{.NumBots}} bot-konton som nu är avstängda, inkluderat:\n\n{{.BotNames}}{{end}}Du kan ta ägandeskap över respektive bot genom att aktivera den på **Integrations > Bot Accounts** och där skapa nya tokens för bot:en.\n\nFör mer information, läs [dokumentationen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} har inaktiverats. De hanterar följande bot-konton som fortfarande är aktiverade.\n\n{{.BotNames}}\n{{else}}{{.UserName}} har inaktiverats. De hanterade {{.NumBots}} bot-konton som fortfarande är aktiverade, inkluderat:\n\n{{.BotNames}}{{end}}Vi rekommenderar starkt att du tar ägandeskap över respektive bot genom att aktivera dem på **Integrations > Bot Accounts** och skapa nya tokens för bot:en.\n\nFör mer information, läs [dokumentationen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nOm du vill inaktivera bot-konton automatiskt när du inaktiverar en användare, gå till **System console > Integration's > Bot Accounts** och aktivera \"Disable bot accounts when owner is deactivated\".{{end}}"
-  },
-  {
     "id": "app.bot.createbot.internal_error",
     "translation": "Det gick inte att spara bot:en."
   },
@@ -7183,10 +7179,6 @@
     "translation": "Visa status för alla säkra anslutningar"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "SajtURL är inte angiven. Gör detta i systemkonsolen > Inställningar > WebServer."
-  },
-  {
     "id": "api.command_remote.service_not_enabled",
     "translation": "Tjänsten säker anslutning är inte aktiverad."
   },
@@ -8670,14 +8662,6 @@
     "translation": "Sidstorleken är ogiltig eller för stor."
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Möjligheten att flytta trådar är inaktiverad"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Du har inte behörighet att flytta tråden."
-  },
-  {
     "id": "app.compile_csv_chunks.header_error",
     "translation": "Det gick inte att skriva CSV-rubriker."
   },
@@ -8730,32 +8714,12 @@
     "translation": "Rapportformatet stöds inte."
   },
   {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Ett meddelande har flyttats: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Denna tråd flyttades från en annan kanal"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Kunde inte ta ort tråden"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} meddelanden har flyttats: {{.Link}}\n"
-  },
-  {
     "id": "model.reporting_base_options.is_valid.bad_date_range",
     "translation": "Det angivna datumintervallet är ogiltigt."
   },
   {
     "id": "model.user_report_options.is_valid.invalid_sort_column",
     "translation": "Den angivna sorteringskolumnen är inte giltig."
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Ett meddelande har flyttats till ett Direkt- eller Gruppmeddelande\n"
   },
   {
     "id": "app.report.send_report_to_user.export_finished",
@@ -8794,10 +8758,6 @@
     "translation": "Ogiltig maxstorlek för nyttolast för serviceinställningar. Måste vara ett heltal större än noll."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Ogiltig domän för inställningar att flytta tråd"
-  },
-  {
     "id": "app.report.get_user_count_for_report.store_error",
     "translation": "Misslyckades att hämta antal användare."
   },
@@ -8824,10 +8784,6 @@
   {
     "id": "model.config.is_valid.data_retention.message_retention_hours_too_low.app_error",
     "translation": "Arkiveringstid av meddelanden kan inte vara mindre än 0 timmar"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} meddelanden har flyttats till ett Direkt- eller Gruppmeddelande\n"
   },
   {
     "id": "app.report.date_range.all_time",
@@ -9083,7 +9039,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
-    "translation": "Ogiltigt kanal-id."
+    "translation": "Ogiltigt kanal-ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.create_at.app_error",
@@ -9095,7 +9051,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Ogiltigt id."
+    "translation": "Ogiltigt ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
@@ -9111,7 +9067,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.original_id.app_error",
-    "translation": "Ogiltigt originalpost-id."
+    "translation": "Ogiltigt original-ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.owner_id.app_error",
@@ -9119,7 +9075,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.parent_id.app_error",
-    "translation": "Ogiltigt parent-id."
+    "translation": "Ogiltigt överordnat ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.type.app_error",
@@ -9339,7 +9295,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Storleken på uppladdat plugin överskrider gränsen. Denna gräns kan ändras i systemkonsolen via Fillagring > Maximal filstorlek"
+    "translation": "Det uppladdade pluginet är för stort. Uppladdade plugins får vara högst 1 GB, eller Maximal filstorlek om den är inställd högre."
   },
   {
     "id": "app.thread.get_threadmembers_for_export.app_error",
@@ -13195,7 +13151,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Mål-id är inte tillåtet för länk- eller filbokmärken."
+    "translation": "Mål-ID är inte tillåtet för länk- eller filbokmärken."
   },
   {
     "id": "model.channel_join_request.is_valid.channel_id.app_error",
@@ -13368,10 +13324,6 @@
   {
     "id": "model.config.is_valid.feature_flags.apps_enabled.app_error",
     "translation": "Funktionsflaggan AppsEnabled stöds inte längre och måste avaktiveras."
-  },
-  {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Funktionsflaggan MoveThreadsEnabled stöds inte längre och måste avaktiveras."
   },
   {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
@@ -13871,11 +13823,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Importdata för SSO-användaren saknar obligatoriska fält (användarnamn eller e-postadress)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Autentiseringsleverantören {{.Service}} är inte konfigurerad på den här servern: {{.Detail}}"
+    "translation": "Importdata för SSO-användaren saknar obligatoriska fält (username, email, auth_service eller auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13956,18 +13904,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Den här egenskapen har fler än {{.Max}} alternativ, så dess alternativlista lästes inte in och kan inte ersättas. Redigera i stället alternativen ett och ett."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Det här attributet kan bara sänkas, aldrig höjas."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Det här attributet kan inte ändras efter att det har angetts."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Det här attributet kan bara höjas, aldrig sänkas."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14764,10 +14700,6 @@
     "translation": "Det här fältet är källan till egna värden för sin maskerade mall, så dess nivå för att skriva värden kan inte vara '{{.ValueWrite}}'. De personer som mallen filtrerar skulle annars kunna redigera sina egna värden och utöka vad de kan se."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Ändringsbarhet där värdet bara kan anges när objektet skapas stöds inte ännu."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Ett attribut som synkroniseras från OpenID Connect kan inte också synkroniseras från AD/LDAP eller SAML."
   },
@@ -14809,7 +14741,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Det här värdet kan bara anges när objektet skapas."
+    "translation": "{{.FieldName}} kan bara anges när meddelandet skapas."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15020,10 +14952,6 @@
     "translation": "Inget mål för granskningsloggen är aktivt och den här arbetsytan har {{.users}} registrerade användare. Administrativa åtgärder, inloggningar och konfigurationsändringar lämnar inget separat granskningsspår. Detta är en lucka i efterlevnaden och i möjligheten till forensisk utredning, inte en stabilitetsrisk."
   },
   {
-    "id": "health.rule.audit_log_off.remediation",
-    "translation": "Om din organisation har krav på granskning (finansiella tjänster, sjukvård, försvar, reglerad offentlig sektor), aktivera granskningsloggning i System Console > Compliance > Audit Logging, eller lägg till ett mål för granskningsnivåerna i `ExperimentalAuditSettings.AdvancedLoggingJSON`, och konfigurera rotation. Annars kan detta ignoreras."
-  },
-  {
     "id": "health.rule.audit_log_off.title",
     "translation": "Granskningsloggning är inaktiverad"
   },
@@ -15148,10 +15076,6 @@
     "translation": "`ComplianceSettings.Directory` är tom, så efterlevnadsrapporter skrivs till en compliance-mapp under serverns arbetskatalog. De går förlorade när servern uppgraderas eller dess container byggs om."
   },
   {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Sätt Compliance Report Directory i System Console > Compliance > Compliance Monitoring (`ComplianceSettings.Directory`) till en beständig, skrivbar sökväg."
-  },
-  {
     "id": "health.rule.compliance_no_dir.title",
     "translation": "Efterlevnadsövervakning är aktiverad men Directory är tom"
   },
@@ -15185,7 +15109,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Om köade förfrågningar observeras på applikationssidan, höj `SqlSettings.MaxOpenConns` utifrån uppmätt behov (standardvärdena 100/50 är utgångspunkten). Det verkliga taket i databasen är `MaxOpenConns` x noder x datakällor, så bekräfta att databasens `max_connections` täcker den summan innan du höjer det."
+    "translation": "Om köade förfrågningar observeras på applikationssidan, höj `SqlSettings.MaxOpenConns` utifrån uppmätt behov (standardvärdena 100/50 är utgångspunkten). Det verkliga taket i databasen är `MaxOpenConns` × noder × datakällor, så bekräfta att databasens `max_connections` täcker den summan innan du höjer det."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15612,10 +15536,6 @@
     "translation": "LDAP-testet (anslutning, bindning och en användarsökning) misslyckades på {{.nodes}}, medan de andra noderna når LDAP-servern, så LDAP-inloggning kan misslyckas på de noderna. Kontrollera nätverks-, brandväggs-, proxy- och DNS-inställningarna på de noderna."
   },
   {
-    "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Kontrollera felinformationen och bekräfta sedan `LdapServer`, `LdapPort`, `ConnectionSecurity` och inloggningsuppgifterna för bindning, samt att Mattermost-servrarna kan nå LDAP-servern. Använd Test Connection på sidan AD/LDAP för att kontrollera igen."
-  },
-  {
     "id": "health.rule.ldap_probe_failed.title",
     "translation": "Anslutningstestet mot LDAP misslyckades"
   },
@@ -15766,10 +15686,6 @@
   {
     "id": "health.rule.metrics_off.message",
     "translation": "Mattermost registrerar inga prestandamått, som databasanslutningar, svarstider för förfrågningar och serverbelastning. Utan dem finns ingen historik att gå tillbaka till när användare rapporterar att något går långsamt, och inget att dela med Mattermost Support."
-  },
-  {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Slå på Performance Monitoring i systemkonsolen och kontrollera att pluginet Metrics är aktiverat under Plugins > Pluginadministration. Pluginet sparar 15 dagars mätvärden på servern, utan att Prometheus behövs. Om du kör Prometheus, låt det peka på metriklyssnaren (port `8067` som standard)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16049,7 +15965,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Välj hellre en identifierare som aldrig återanvänds, som `objectGUID` (AD) eller ett oföränderligt ID (Microsoft Entra ID), och granska IdP:ns policy för återanvändning av identifierare."
+    "translation": "Välj hellre en identifierare som aldrig återanvänds, som `objectGUID` (AD) eller ett oföränderligt ID (Microsoft Entra ID), och granska IdP:ns policy för återanvändning av identifierare. Om du ändrar `IdAttribute` låses befintliga SAML-användare ute: deras konton är fortfarande knutna till det gamla ID:t, och inloggningen faller inte tillbaka på e-post. Innan du byter uppdaterar du varje användares autentiseringsdata med `mmctl user edit authdata`, antingen till användarens nya ID eller till användarens e-postadress med gemener, som ersätts med det nya ID:t vid nästa inloggning."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16321,7 +16237,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanalåtkomståtgärder i en behörighetspolicy kan endast gälla rollen Systemanvändare, Systemgäst eller Systemadministratör."
+    "translation": "Kanalåtkomståtgärder i en behörighetspolicy kan endast gälla rollen Systemanvändare, Systemgäst, Systemadministratör eller Bot-konton."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16431,7 +16347,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "En markör anger alternativet som en sida fortsätter efter med både dess identifierare och dess skapandetid."
+    "translation": "En sidmarkör måste ange både alternativets ID och dess skapandetid."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16538,7 +16454,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "En sida med alternativ måste begäras med en positiv sidstorlek."
+    "translation": "Sidstorleken måste vara större än noll."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16644,7 +16560,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Kör Mattermost-tjänsten som en dedikerad användare som inte är root och som äger Mattermost-katalogen, till exempel med `User=mattermost` i systemd-enheten. Om root bara behövdes för att binda port `80` eller `443`, lägg till `AmbientCapabilities=CAP_NET_BIND_SERVICE` i systemd-enheten eller kör `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, eller placera en omvänd proxy framför Mattermost och bind den till en hög port, till exempel `8065`. Den officiella Docker-avbildningen körs som användar-ID 2000, så root i en container innebär att användaren har åsidosatts. Med rootless Docker eller användarnamnrymder (user namespaces) är root i containern en oprivilegierad användare på värden, och då kan du mjuta den här avvikelsen."
+    "translation": "Kör Mattermost-tjänsten som en dedikerad användare som inte är root och som äger Mattermost-katalogen, till exempel med `User=mattermost` i systemd-enheten. Om root bara behövdes för att binda port `80` eller `443`, lägg till `AmbientCapabilities=CAP_NET_BIND_SERVICE` i systemd-enheten eller kör `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, eller placera en omvänd proxy framför Mattermost och låt Mattermost ligga kvar på en hög port, till exempel `8065`. Den officiella Docker-avbildningen körs som användar-ID 2000, så root i en container innebär att användaren har åsidosatts. Med rootless Docker eller användarnamnrymder (user namespaces) är root i containern en oprivilegierad användare på värden, och då kan du mjuta den här avvikelsen."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16652,10 +16568,289 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Visningsnamnet får vara högst {{.MaxLength}} tecken."
+    "translation": {
+      "one": "Visningsnamnet får vara högst {{.MaxLength}} tecken.",
+      "other": "Visningsnamnet får vara högst {{.MaxLength}} tecken."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Inställningen DefaultMessageEditor måste vara antingen markdown eller rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Det gick inte att ange schemat för kanalen eftersom det angivna schemat inte är ett kanalschema."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Koppla minst en grupp till kanalen innan du aktiverar group_constrained."
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "Site URL har inte angetts. Ange den i Systemkonsolen > Miljö > Webbserver."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Den här begäran ligger utanför sessionens omfång."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Det gick inte att beräkna kontrollsumman för rapportfilen för flaggade meddelanden."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin-paketet är för stort. Plugins som installeras från en URL får vara högst 1 GB, eller Maximal filstorlek om den är inställd högre."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Du kan inte lista de meddelanden som den här ändringen skulle påverka, eftersom du inte kan se alla deras värden."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Listning av värden utanför begränsningarna är inte tillgänglig på den här servern."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Begäran måste ange exakt en föreslagen ändring: ett fälts nya regler eller ett nytt värde."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy och editable kan inte rensas med null. Lås upp fältet genom att i stället skicka change_policy \"any\" eller sätta mutability till \"mutable\"."
+  },
+  {
+    "id": "app.bot.get_disable_bot_sysadmin_message",
+    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} har avaktiverats. Användaren hanterade följande bot-konton, som nu har inaktiverats.\n\n{{.BotNames}}{{else}}{{.UserName}} har avaktiverats. Användaren hanterade {{.NumBots}} bot-konton, som nu har inaktiverats, bland annat följande:\n\n{{.BotNames}}{{end}}Du kan ta över ägarskapet för varje bot genom att aktivera den under **Integrationer > Bot-konton** och skapa nya token för boten.\n\nMer information finns i vår [dokumentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} har avaktiverats. Användaren hanterade följande bot-konton, som fortfarande är aktiverade.\n\n{{.BotNames}}\n{{else}}{{.UserName}} har avaktiverats. Användaren hanterade {{.NumBots}} bot-konton, som fortfarande är aktiverade, bland annat följande:\n\n{{.BotNames}}{{end}}Vi rekommenderar starkt att du tar över ägarskapet för varje bot genom att återaktivera den under **Integrationer > Bot-konton** och skapa nya token för boten.\n\nMer information finns i vår [dokumentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nOm du vill att bot-konton ska inaktiveras automatiskt när ägaren avaktiveras sätter du ”Spärra bot-konton när dess ägare blir avaktiverad” under **Systemkonsolen > Integrationer > Bot-konton** till sant.{{end}}"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} laddade ner en exponeringsrapport för meddelandet i karantän.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} genererade en rapport för meddelandet i karantän.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} tilldelades som granskare av @{{.AssignedByUsername}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Meddelandet i karantän togs bort av @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Meddelandet i karantän behölls av @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Med kommentar:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Exporten innehåller {{.Provider}}-användare, men inloggning med {{.Provider}} är inte aktiverad på den här servern."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Exporten innehåller AD/LDAP-användare, men AD/LDAP-inställningen ID Egenskap har inte angetts på den här servern, så de kan inte matchas mot sina katalogkonton."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Ogiltigt {{.Field}} för användare: värdet måste vara ett temaobjekt i JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Ogiltig inställning sync_theme_with_os för användare: värdet måste vara \"true\" eller \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Regeln kan inte kontrolleras mot de värden som redan är lagrade."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Begränsningar och en låsande ändringsbarhet kan bara läggas till för ett fält med en Enterprise Advanced-licens."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} lagrade värden bryter redan mot den här regeln, till exempel för {{.Examples}}. Ändra de värdena först."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy stämmer inte med ändringsbarheten eller begränsningarna i samma begäran. Skicka bara mutability och bounds."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Det här fältets regler kan inte uttryckas med change_policy. Ange mutability och bounds i stället."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} värden anger ett raderat alternativ, till exempel för {{.Examples}}. Korrigera eller rensa dem innan du låser fältet."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Värden i {{.FieldNames}} som andra värden kontrolleras mot innehåller de alternativ som raderas. Ändra de värdena, eller ta bort den överordnade regel som jämför mot dem, innan du raderar alternativen."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Värden i {{.FieldNames}} kan inte ändras och innehåller de alternativ som raderas. Gör {{.FieldNames}} ändringsbara innan du raderar alternativen."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Värden i {{.FieldNames}} kan bara höjas eller sänkas och innehåller de alternativ som raderas. Ta bort regeln om att bara höja eller bara sänka från {{.FieldNames}} innan du raderar alternativen."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Om rangordningen ändras hamnar {{.Count}} lagrade värden utanför begränsningarna, till exempel för {{.Examples}}. Ändra de värdena först."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Det gick inte att lista de värden som den här ändringen skulle lämna utanför begränsningarna."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "{{.Count}} underliggande värden skulle hamna utanför begränsningarna efter den här ändringen, till exempel för {{.Examples}}. Ändra de värdena först."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Meddelanden i den här kanalen skulle hamna utanför begränsningarna efter den här ändringen. Ändra de värdena först."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Det gick inte att räkna lagrade värden för det här attributet."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} kan inte ändras."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} kan bara anges när en kanal skapas."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Tillåtna teman måste innehålla minst ett av denim, sapphire, quartz, indigo eller onyx. Lämna fältet tomt för att tillåta alla teman."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Avgränsade sessioner kan bara skapas med CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanaler för avgränsade sessioner måste finnas och får inte vara direkt- eller gruppmeddelanden."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Avgränsade sessioner måste löpa ut i framtiden och inom 24 timmar från att de skapades."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Ett omfång krävs för att skapa en avgränsad session."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Team för avgränsade sessioner måste finnas."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Avgränsade sessioner kan bara skapas för aktiva lokala användare."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Det gick inte att återkalla {{.Count}} avgränsade sessioner."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Vi tog emot ett svar från Identity Provider som inte utfärdats för den här Mattermost-instansen. Kontakta din systemadministratör."
+  },
+  {
+    "id": "health.rule.audit_log_off.remediation",
+    "translation": "Om din organisation har krav på granskning (finansiella tjänster, sjukvård, försvar, reglerad offentlig sektor) ska du aktivera granskningsloggning i Systemkonsolen > Efterlevnad > Granskningsloggning, eller lägga till ett mål för granskningsnivåerna i `ExperimentalAuditSettings.AdvancedLoggingJSON`, och konfigurera rotation. I annat fall kan detta ignoreras."
+  },
+  {
+    "id": "health.rule.compliance_no_dir.remediation",
+    "translation": "Ange Katalog för efterlevnadsrapporter i Systemkonsolen > Efterlevnad > Efterlevnadsmonitorering (`ComplianceSettings.Directory`) till en beständig, skrivbar sökväg."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Den här servern körs på MySQL. Mattermost v11 och senare körs endast på PostgreSQL, så den här servern kan inte uppgraderas till v11 eller senare förrän dess data har migrerats till PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrera databasen till PostgreSQL innan du uppgraderar. Migreringen kräver ett planerat driftstopp, så schemalägg den snart: den här serverns version får inte längre säkerhetsuppdateringar."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Databasen körs på MySQL, som Mattermost inte längre stöder"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM loggar in via SAML, och AD/LDAP-synkroniseringen åsidosätter SAML-bindningsdata med LDAP-ID-attributet, som är `{{.attribute}}` i stället för `msDS-aadObjectId`. Varje synkronisering ersätter då en användares SAML-ID med ett LDAP-värde som skiljer sig från det Microsoft Entra ID-objekt-ID som Intune loggar in användare med, så Intune-inloggning på mobilen hittar inget matchande konto."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Ange AD/LDAP-ID-attributet till `msDS-aadObjectId`, det attribut i Microsoft Entra ID Domain Services som lagrar Entra ID-objekt-ID:t. Använd inte `objectGUID`: det innehåller ett annat värde och kommer inte att matcha. Du kan också stänga av Ignorera SAML-data och använd AD/LDAP-information istället, så att synkroniseringen behåller SAML-ID:t."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP-ID-attributet matchar inte det Entra ID-objekt-ID som Intune MAM använder"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` är `{{.attribute}}`, vilket inte ser ut som Microsoft Entra ID:s anspråk för objektidentifierare. Intune MAM loggar in användare med objekt-ID:t i deras Microsoft-token, så när SAML-konton identifieras av ett annat värde hittar Intune-inloggning på mobilen inget matchande konto."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Ange `IdAttribute` till det SAML-anspråk som innehåller Microsoft Entra ID-objekt-ID:t, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Använd inte `objectGUID`: det innehåller ett annat värde och kommer inte att matcha. Om det konfigurerade anspråket redan innehåller objekt-ID:t under ett annat namn kan du ignorera den här avvikelsen. Om du ändrar `IdAttribute` låses befintliga SAML-användare ute: deras konton är fortfarande knutna till det gamla ID:t, och inloggningen faller inte tillbaka på e-post. Innan du byter uppdaterar du varje användares autentiseringsdata med `mmctl user edit authdata`, antingen till användarens objekt-ID eller till användarens e-postadress med gemener, som ersätts med objekt-ID:t vid nästa inloggning."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute kanske inte matchar det Entra ID-objekt-ID som Intune MAM använder"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM är inställt på att logga in via SAML, men `IdAttribute` är tomt, så servern håller Intune MAM avstängt. Mobilappen erbjuder fortfarande Intune-inloggning, och varje försök nekas."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Ange `IdAttribute` till det SAML-anspråk som innehåller Microsoft Entra ID-objekt-ID:t, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Använd inte `objectGUID`: det innehåller ett annat värde och kommer inte att matcha."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM är avstängt eftersom SAML IdAttribute är tomt"
+  },
+  {
+    "id": "health.rule.ldap_probe_failed.remediation",
+    "translation": "Kontrollera felinformationen och bekräfta sedan `LdapServer`, `LdapPort`, `ConnectionSecurity` och inloggningsuppgifterna för bindningen, samt att Mattermost-servrarna kan nå LDAP-servern. Använd Testa anslutningen på sidan AD/LDAP för att kontrollera igen."
+  },
+  {
+    "id": "health.rule.metrics_off.remediation",
+    "translation": "Aktivera Prestandamonitorering i systemkonsolen och kontrollera att Metrics-pluginet är aktiverat under Plugins > Pluginadministration. Pluginet sparar 15 dagars mätvärden på servern, utan att Prometheus behövs. Om du kör Prometheus pekar du det mot mätvärdeslyssnaren (port `8067` som standard)."
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.app_error",
+    "translation": "Visningsnamn saknas."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Kanal-ID:n i sessionsomfånget måste vara giltiga, högst {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Sessionsomfånget måste ange det plugin som skapade det."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Användar-ID:t som sessionsomfånget agerar för är ogiltigt."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Behörigheterna i sessionsomfånget måste vara en icke-tom lista med läsbehörigheter."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Team-ID:n i sessionsomfånget måste vara giltiga, högst {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Det gick inte att uppdatera meddelandet eftersom inget meddelande angavs."
   }
 ]

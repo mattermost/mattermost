@@ -140,6 +140,45 @@ describe('components/threading/CreateComment', () => {
         expect(screen.getByTestId('advanced-create-comment')).toBeInTheDocument();
     });
 
+    it('renders nothing when canReply is false and no placeholder is provided', () => {
+        const channel = TestHelper.getChannelMock({
+            id: 'ch-1',
+            type: 'O',
+            delete_at: 0,
+        });
+
+        const {container} = renderWithContext(
+            <CreateComment
+                threadId={threadId}
+                canReply={false}
+            />,
+            makeState(channel, threadId),
+        );
+
+        expect(screen.queryByTestId('advanced-create-comment')).not.toBeInTheDocument();
+        expect(container.firstChild).toBeNull();
+    });
+
+    it('renders disabled placeholder when canReply is false and placeholder is provided', () => {
+        const channel = TestHelper.getChannelMock({
+            id: 'ch-1',
+            type: 'O',
+            delete_at: 0,
+        });
+
+        renderWithContext(
+            <CreateComment
+                threadId={threadId}
+                canReply={false}
+                replyDisabledPlaceholder='Replies are disabled for this thread.'
+            />,
+            makeState(channel, threadId),
+        );
+
+        expect(screen.queryByTestId('advanced-create-comment')).not.toBeInTheDocument();
+        expect(screen.getByText('Replies are disabled for this thread.')).toBeInTheDocument();
+    });
+
     it('renders ChannelComposerBanner component above the thread composer', () => {
         const channel = TestHelper.getChannelMock({
             id: 'ch-1',

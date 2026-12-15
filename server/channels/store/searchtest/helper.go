@@ -158,10 +158,6 @@ func (th *SearchTestHelper) deleteTeam(team *model.Team) error {
 	return th.Store.Team().PermanentDelete(team.Id)
 }
 
-func (th *SearchTestHelper) makeEmail() string {
-	return "success_" + model.NewId() + "@simulator.amazon.com"
-}
-
 func (th *SearchTestHelper) createUser(username, nickname, firstName, lastName string) (*model.User, error) {
 	return th.Store.User().Save(th.Context, &model.User{
 		Username:  username,
@@ -169,7 +165,7 @@ func (th *SearchTestHelper) createUser(username, nickname, firstName, lastName s
 		Nickname:  nickname,
 		FirstName: firstName,
 		LastName:  lastName,
-		Email:     th.makeEmail(),
+		Email:     model.NewTestEmail(),
 	})
 }
 
@@ -180,7 +176,7 @@ func (th *SearchTestHelper) createGuest(username, nickname, firstName, lastName 
 		Nickname:  nickname,
 		FirstName: firstName,
 		LastName:  lastName,
-		Email:     th.makeEmail(),
+		Email:     model.NewTestEmail(),
 		Roles:     model.SystemGuestRoleId,
 	})
 }

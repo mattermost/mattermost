@@ -7,7 +7,7 @@ import type {GlobalState} from '@mattermost/types/store';
 
 import {General, Preferences} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getConfig, getFeatureFlagValue, getLicense, getSystemDarkMode} from 'mattermost-redux/selectors/entities/general';
+import {getConfig, getLicense, getSystemDarkMode} from 'mattermost-redux/selectors/entities/general';
 import {createIdsSelector, createShallowSelector} from 'mattermost-redux/utils/helpers';
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 import {isDarkTheme, setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
@@ -436,10 +436,6 @@ export function syncedDraftsAreAllowedAndEnabled(state: GlobalState): boolean {
 export function getVisibleDmGmLimit(state: GlobalState, userPreferences?: PreferencesType) {
     const defaultLimit = 40;
     return getInt(state, Preferences.CATEGORY_SIDEBAR_SETTINGS, Preferences.LIMIT_VISIBLE_DMS_GMS, defaultLimit, userPreferences);
-}
-
-export function moveThreadsEnabled(state: GlobalState): boolean {
-    return getFeatureFlagValue(state, 'MoveThreadsEnabled') === 'true' && getLicense(state).IsLicensed === 'true';
 }
 
 export function getWysiwygEditorPreference(state: GlobalState): boolean {

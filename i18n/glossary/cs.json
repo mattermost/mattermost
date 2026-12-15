@@ -301,7 +301,7 @@
   },
   "permission": {
     "target": "oprávnění",
-    "note": "Neuter; same form in plural."
+    "note": "Neuter; same form in plural. An operating system or browser permission (camera, microphone, screen sharing, notifications) is also 'oprávnění', as the desktop app permission dialogs say."
   },
   "scheme": {
     "target": "schéma",
@@ -559,8 +559,42 @@
     "target": "možnosti zprávy",
     "note": "Možnosti follows the catalog (Možnosti, možnosti formátování). Feminine plural; inflect only možnosti, e.g. instrumental možnostmi zprávy. Not akce pro zprávy, which is the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "balíček podpory"
+  },
   "revoke": {
     "target": "odvolat",
     "note": "Not 'zrušit', which is the Cancel button (Zrušit)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "relace s omezeným rozsahem",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Czech translation yet. Built from 'relace' as in api.context.session_expired.app_error and user.settings.security.logoutActiveSessions, and 'rozsah' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error and app.role.send_updated_role_event.unknown_scope. Departs from the older 'rámec (scope)' in app.import.validate_scheme_import_data.null_scope.error and app.import.validate_scheme_import_data.unknown_scheme.error, which the newer strings no longer use. Inflect only 'relace' ('relací s omezeným rozsahem'); keeps it distinct from an ordinary 'relace'."
+  },
+  "session scope": {
+    "target": "rozsah relace",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Czech translation yet. Built from 'rozsah' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error and app.team.access_policies.reconcile_scope.app_error, and 'relace' as in api.context.session_expired.app_error; matches 'relace s omezeným rozsahem'. Departs from 'rámec (scope)' in app.import.validate_scheme_import_data.null_scope.error and app.import.validate_scheme_import_data.unknown_scheme.error for the same reason. Masculine ('rozsahu relace')."
+  },
+  "server classification level": {
+    "target": "úroveň klasifikace serveru",
+    "note": "Follows 'úroveň klasifikace' in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with 'serveru' as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say 'globální úroveň klasifikace' / 'globální klasifikační banner': their translations predate the rename from 'Global classification level', so keep their 'úroveň klasifikace' but not 'globální'. Feminine ('úrovně klasifikace serveru')."
+  },
+  "server level": {
+    "target": "úroveň serveru",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Czech translation yet. Short form of 'úroveň klasifikace serveru', following 'úroveň' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'serveru' in about.serverVersion. Feminine ('nad úroveň serveru', 'úrovně serveru')."
   }
 }

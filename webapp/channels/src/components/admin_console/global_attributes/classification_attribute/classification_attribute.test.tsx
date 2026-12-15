@@ -10,7 +10,7 @@ import {Client4} from 'mattermost-redux/client';
 
 import ModalController from 'components/modal_controller';
 
-import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
+import {act, fireEvent, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 
 import ClassificationAttribute from './classification_attribute';
 
@@ -80,6 +80,29 @@ function mockLoad(existingChannelField?: PropertyField, linkedUserFields: Proper
     });
 }
 
+const SYSTEM_FIELD = {
+    ...TEMPLATE,
+    id: 'system_field_id_1234567890',
+    object_type: 'system',
+    linked_field_id: TEMPLATE.id,
+    attrs: {},
+} as unknown as PropertyField;
+
+function mockLoadWithServer(systemField: PropertyField | undefined, levelId?: string) {
+    jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue(
+        levelId && systemField ? [{field_id: systemField.id, value: levelId}] as never : [],
+    );
+    return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+        if (objectType === 'template') {
+            return [TEMPLATE];
+        }
+        if (objectType === 'system') {
+            return systemField ? [systemField] : [];
+        }
+        return [];
+    });
+}
+
 // Channels needs an Enterprise Advanced licence as well as its flag, or
 // useAllowedResourceTypes leaves the channel scope out of the linked-field
 // lookup altogether -- which would make every "no channel row" assertion below
@@ -95,6 +118,14 @@ function render() {
             license: {IsLicensed: 'true', SkuShortName: 'advanced'},
         }}},
     );
+}
+
+// Add resource always opens a menu, and its item acts once the menu closes, so
+// wait for the added row before going on.
+async function addFromMenu(type: 'channel' | 'post') {
+    await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+    await userEvent.click(await screen.findByTestId(`appliesToAddResource-${type}`));
+    await screen.findByTestId(type === 'channel' ? 'channelsResourceRow' : 'attributeAppliesToRow-post');
 }
 
 describe('ClassificationAttribute', () => {
@@ -402,7 +433,7 @@ describe('ClassificationAttribute', () => {
 
         render();
 
-        await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+        await addFromMenu('channel');
         await userEvent.click(screen.getByTestId('channelsResourceLocation-display_label_header'));
         await userEvent.click(screen.getByTestId('saveSetting'));
 
@@ -458,7 +489,7 @@ describe('ClassificationAttribute', () => {
                 'access_control',
                 'channel',
                 'channel_field_id_1234567890',
-                {attrs: {required: false, change_policy: 'any', editable: null, actions: []}},
+                {attrs: {required: false, change_policy: 'any', actions: []}},
             );
         });
         expect(createSpy).not.toHaveBeenCalled();
@@ -509,6 +540,288 @@ describe('ClassificationAttribute', () => {
         expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
         expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
     });
+
+    describe('with value rules enabled', () => {
+        function renderWithRules(license = 'advanced') {
+            return renderWithContext(
+                <>
+                    <ClassificationAttribute/>
+                    <ModalController/>
+                </>,
+                {entities: {general: {
+                    config: {
+                        FeatureFlagChannelAttributes: 'true',
+                        FeatureFlagPropertyFieldBounds: 'true',
+                        FeatureFlagPropertyFieldPermissionsV3: 'true',
+                    },
+                    license: {IsLicensed: 'true', SkuShortName: license},
+                }}},
+            );
+        }
+
+        // Add stays disabled until the server-field lookup settles, and a click
+        // on a disabled button does nothing, so wait for it.
+        async function clickAdd() {
+            const add = await screen.findByTestId('appliesToAddResource');
+            await waitFor(() => expect(add).toBeEnabled());
+            await userEvent.click(add);
+            await userEvent.click(await screen.findByTestId('appliesToAddResource-channel'));
+            await screen.findByTestId('channelsResourceRow');
+        }
+
+        it('starts a new Channels binding capped by the server, and saves the cap', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(channelField());
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+
+            await clickAdd();
+
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+            expect(screen.getByText(/A channel can't be set above the server level, SECRET\./)).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledWith('access_control', 'channel', expect.objectContaining({
+                bounds: [{operator: 'at_or_below', reference: 'parent'}],
+                mutability: 'mutable',
+            })));
+            expect(createSpy.mock.calls[0][2]).not.toHaveProperty('attrs.change_policy');
+        });
+
+        it('lists the channels above the server when the limit is refused', async () => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            const refusal = '1 stored values already break this rule, for example on c1. Change those values first.';
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: refusal,
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                total_count: 1,
+                target_type_counts: {channel: 1},
+                breaches: [{field_id: 'channel_field_id_1234567890', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+                targets: {c1: {name: 'ops', display_name: 'Ops', type: 'O', team_id: 't1', team_display_name: 'Team One'}},
+            });
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
+            expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel_field_id_1234567890', bounds: [{operator: 'at_or_below', reference: 'parent'}], mutability: 'mutable'}}, 'channel', 0, 1);
+
+            // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
+            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.');
+            expect(screen.getByTestId('classificationAttributeSaveError')).not.toHaveTextContent(refusal);
+
+            await userEvent.click(screen.getByRole('button', {name: 'Review channels'}));
+            const modal = await screen.findByTestId('channelsAboveLevelModal');
+            expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+            expect(within(modal).getByText('Team One')).toBeInTheDocument();
+            expect(within(modal).getByText('SECRET')).toBeInTheDocument();
+        });
+
+        it('drops the refused limit\'s report once the Channels resource is removed', async () => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: 'refused',
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                total_count: 1,
+                target_type_counts: {channel: 1},
+                breaches: [{field_id: 'channel_field_id_1234567890', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+                targets: null,
+            });
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => expect(deleteSpy).toHaveBeenCalled());
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+
+            // The re-added row starts capped by the server, which is where the old notice would show.
+            await clickAdd();
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+            expect(screen.queryByText('1 channel is above UNCLASSIFIED')).not.toBeInTheDocument();
+            expect(screen.getByText(/A channel can't be set above the server level, UNCLASSIFIED\./)).toBeInTheDocument();
+        });
+
+        it.each([
+            ['finds only users above the level', () => Promise.resolve({total_count: 2, target_type_counts: {user: 2}, breaches: [], targets: null})],
+            ['fails', () => Promise.reject(new Error('network'))],
+        ])('shows the server\'s message for a refused limit when the breaches read %s', async (_name, read) => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            const refusal = '2 stored values already break this rule, for example on u1, u2. Change those values first.';
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: refusal,
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(read as never);
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent(refusal);
+            expect(getBreaches).toHaveBeenCalled();
+            expect(screen.queryByRole('button', {name: 'Review channels'})).not.toBeInTheDocument();
+        });
+
+        it('names the server level when the limit is removed', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await clickAdd();
+            await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
+
+            expect(screen.getByText(/higher than SECRET, the highest level/)).toBeInTheDocument();
+        });
+
+        it('shows the System row read-only, with the level and a link to Classification Markings', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+
+            renderWithRules();
+
+            const row = await screen.findByTestId('appliesToSystemResource');
+            await waitFor(() => expect(row).toHaveTextContent('Applied to System, set to SECRET on Classification Markings'));
+            expect(within(row).getByRole('link', {name: 'Classification Markings'})).toHaveAttribute('href', '/admin_console/site_config/classification_markings');
+            expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+        });
+
+        it('says when the server has no level', async () => {
+            mockLoadWithServer(SYSTEM_FIELD);
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('Applied to System, with no level set on Classification Markings');
+        });
+
+        it('finds the server field by its link, even under a name Classification Markings would not adopt', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, name: 'renamed'} as PropertyField, 'lvl1');
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('set to UNCLASSIFIED');
+            await clickAdd();
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+        });
+
+        it('ignores a system field named classification that is linked elsewhere', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, linked_field_id: 'another_template_id_12345'} as PropertyField, 'lvl2');
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
+        it('starts with no limit, and offers none, when the server has no level field', async () => {
+            mockLoadWithServer(undefined);
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
+        it('keeps Add disabled until the server-field lookup settles, so the row starts capped', async () => {
+            let resolveValues: (values: never) => void = () => {};
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockReturnValue(new Promise((resolve) => {
+                resolveValues = resolve;
+            }) as never);
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            expect(screen.getByTestId('appliesToAddResource')).toBeDisabled();
+
+            await act(async () => resolveValues([{field_id: SYSTEM_FIELD.id, value: 'lvl2'}] as never));
+            await clickAdd();
+
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+        });
+
+        it('enables Add uncapped when the server-field lookup fails', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockRejectedValue(new Error('boom'));
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
+        it('doesn\'t wait for the lookup without an Enterprise Advanced license', async () => {
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockReturnValue(new Promise(() => {}) as never);
+
+            renderWithRules('professional');
+
+            expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
+        });
+    });
+
+    it('doesn\'t wait for a server-field lookup with value rules off', async () => {
+        mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+        const getSystemPropertyValues = jest.spyOn(Client4, 'getSystemPropertyValues');
+
+        render();
+
+        expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
+        expect(getSystemPropertyValues).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
+    });
+
     it("shows the server's message and turns Required back off when channel creators can't set the attribute", async () => {
         mockLoad(channelField({actions: ['display_label_header']}));
         jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
@@ -553,5 +866,741 @@ describe('ClassificationAttribute', () => {
         render();
 
         expect(await screen.findByTestId('requiredUnfillableWarning')).toHaveTextContent("Channel creators can't set this attribute");
+    });
+});
+
+describe('ClassificationAttribute posts', () => {
+    function postField(): PropertyField {
+        return {
+            ...TEMPLATE,
+            id: 'post_field_id_12345678901',
+            object_type: 'post',
+            linked_field_id: TEMPLATE.id,
+            permission_values: 'creator',
+            attrs: {},
+        } as unknown as PropertyField;
+    }
+
+    // Unlike mockLoad, answers each scope on its own, so a post scope can hold a
+    // field without the channel scope seeing it.
+    function mockScopes({channel, post}: {channel?: PropertyField; post?: PropertyField} = {}) {
+        return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+            switch (objectType) {
+            case 'template':
+                return [TEMPLATE];
+            case 'channel':
+                return channel ? [channel] : [];
+            case 'post':
+                return post ? [post] : [];
+            default:
+                return [];
+            }
+        });
+    }
+
+    function renderPosts({postAttributes = true, valueRules = false}: {postAttributes?: boolean; valueRules?: boolean} = {}) {
+        return renderWithContext(
+            <>
+                <ClassificationAttribute/>
+                <ModalController/>
+            </>,
+            {entities: {general: {
+                config: {
+                    FeatureFlagChannelAttributes: 'true',
+                    FeatureFlagChannelAttributesRequired: 'true',
+                    FeatureFlagPostAttributes: postAttributes ? 'true' : 'false',
+                    ...(valueRules ? {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'} : {}),
+                },
+                license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+            }}},
+        );
+    }
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        jest.spyOn(Client4, 'getChannelAttributeComplianceSummary').mockResolvedValue({
+            required: false,
+            missing_channel_count: 0,
+            shared_channel_count: 0,
+            unique_admin_count: 0,
+            channels_without_admin_count: 0,
+            message_preview: '',
+            notify_cooldown_ms: 0,
+        });
+    });
+
+    describe('loading', () => {
+        it('shows the Posts row for a linked post field, and not as a read-only row', async () => {
+            mockScopes({post: postField()});
+
+            renderPosts();
+
+            expect(await screen.findByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+            expect(screen.queryByTestId('appliesToReadOnlyResources')).not.toBeInTheDocument();
+        });
+
+        it('offers Posts in Add resource when no post field exists', async () => {
+            mockScopes({channel: channelField()});
+
+            renderPosts();
+
+            expect(await screen.findByTestId('channelsResourceRow')).toBeInTheDocument();
+            expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument();
+
+            // Posts is the only free type, so the menu offers it alone.
+            await addFromMenu('post');
+            expect(await screen.findByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        });
+    });
+
+    describe('adding and saving', () => {
+        it('creates the post field on Save, and leaves the page clean', async () => {
+            mockScopes({channel: channelField()});
+
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts();
+
+            await addFromMenu('post');
+
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+            expect(createSpy).not.toHaveBeenCalled();
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => {
+                expect(createSpy).toHaveBeenCalledWith(
+                    'access_control',
+                    'post',
+                    expect.objectContaining({
+                        name: 'classification',
+                        type: 'rank',
+                        target_type: 'system',
+                        target_id: '',
+                        linked_field_id: TEMPLATE.id,
+                        permission_values: 'creator',
+                    }),
+                );
+            });
+            const payload = createSpy.mock.calls[0][2];
+            expect(payload.attrs?.display_name).toBe('Classification');
+            expect(payload.attrs).not.toHaveProperty('options');
+
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(false);
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        });
+
+        it('blocks navigation once Posts is added, and removing the unsaved row asks nothing and deletes nothing', async () => {
+            mockScopes({channel: channelField()});
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts();
+
+            await addFromMenu('post');
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(true);
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+            expect(screen.queryByTestId('removePostResourceModal')).not.toBeInTheDocument();
+            expect(deleteSpy).not.toHaveBeenCalled();
+            expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument();
+        });
+
+        it('keeps the row pending and shows the server message when the create fails, then retries', async () => {
+            mockScopes({channel: channelField()});
+
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').
+                mockRejectedValueOnce(new ClientError('https://example.com', {
+                    message: 'Post field limit reached',
+                    status_code: 400,
+                    url: '/api/v4/properties/groups/access_control/post/fields',
+                })).
+                mockResolvedValueOnce(postField());
+
+            renderPosts();
+
+            await addFromMenu('post');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent('Post field limit reached');
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+            expect(screen.queryByTestId('classificationAttributeSaveError')).not.toBeInTheDocument();
+        });
+
+        it('creates the channel field first, and no post field when that fails', async () => {
+            mockScopes();
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockRejectedValue(new Error('channel nope'));
+
+            renderPosts();
+
+            // Channels and Posts are both free, so the menu offers both.
+            await addFromMenu('channel');
+            await screen.findByTestId('channelsResourceRow');
+            await waitFor(() => expect(screen.queryByTestId('appliesToAddResource-post')).not.toBeInTheDocument());
+
+            // Posts is the only free type left.
+            await addFromMenu('post');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
+            expect(createSpy).toHaveBeenCalledTimes(1);
+            expect(createSpy.mock.calls[0][1]).toBe('channel');
+        });
+
+        it('creates both fields in one Save, channel first', async () => {
+            mockScopes();
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').
+                mockResolvedValueOnce(channelField()).
+                mockResolvedValueOnce(postField());
+
+            renderPosts();
+
+            await addFromMenu('channel');
+            await screen.findByTestId('channelsResourceRow');
+            await waitFor(() => expect(screen.queryByTestId('appliesToAddResource-post')).not.toBeInTheDocument());
+
+            // Posts is the only free type left.
+            await addFromMenu('post');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
+            expect(createSpy.mock.calls.map((call) => call[1])).toEqual(['channel', 'post']);
+        });
+        it('keeps Add resource disabled until the linked-field listing answers', async () => {
+            let answerPostListing: (fields: PropertyField[]) => void = () => {};
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                switch (objectType) {
+                case 'template':
+                    return [TEMPLATE];
+                case 'channel':
+                    return [channelField()];
+                case 'post':
+                    return new Promise<PropertyField[]>((resolve) => {
+                        answerPostListing = resolve;
+                    });
+                default:
+                    return [];
+                }
+            });
+            jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts();
+
+            // A Posts row added before the listing answers would not know about a
+            // stored post field.
+            expect(await screen.findByTestId('appliesToAddResource')).toBeDisabled();
+
+            await act(async () => {
+                answerPostListing([]);
+            });
+            await waitFor(() => expect(screen.getByTestId('appliesToAddResource')).toBeEnabled());
+
+            await addFromMenu('post');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+            expect(screen.queryByTestId('appliesToAddResource')).not.toBeInTheDocument();
+        });
+
+        it('goes back to clean when an unsaved Posts row is removed and nothing else changed', async () => {
+            mockScopes({channel: channelField()});
+
+            renderPosts();
+
+            await addFromMenu('post');
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+            expect(screen.getByTestId('saveSetting')).toBeDisabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(false);
+        });
+
+        it('stays dirty when an unsaved Posts row is removed after Channels was edited', async () => {
+            mockScopes({channel: channelField()});
+
+            renderPosts();
+
+            await addFromMenu('post');
+            await userEvent.click(screen.getByTestId('channelsResourceRequired-button'));
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(true);
+        });
+    });
+
+    describe('saving with a saved channel field', () => {
+        async function addPosts() {
+            await addFromMenu('post');
+        }
+
+        it('creates the post field without patching an unedited channel field', async () => {
+            mockScopes({channel: channelField()});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField());
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts();
+            await addPosts();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+            expect(createSpy.mock.calls[0][1]).toBe('post');
+            expect(patchSpy).not.toHaveBeenCalled();
+        });
+
+        it('does not patch the channel field when retrying a failed post create', async () => {
+            mockScopes({channel: channelField()});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField());
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').
+                mockRejectedValueOnce(new Error('post nope')).
+                mockResolvedValueOnce(postField());
+
+            renderPosts();
+            await addPosts();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
+            expect(patchSpy).not.toHaveBeenCalled();
+        });
+
+        it('does not patch the channel field again when retrying a failed post create after both changed', async () => {
+            mockScopes({channel: channelField({required: true})});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField());
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').
+                mockRejectedValueOnce(new Error('post nope')).
+                mockResolvedValueOnce(postField());
+
+            renderPosts();
+            await userEvent.click(await screen.findByTestId('channelsResourceRequired-button'));
+            await addPosts();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('patches the channel field once and creates the post field when both changed', async () => {
+            mockScopes({channel: channelField({required: true})});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField());
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts();
+            await userEvent.click(await screen.findByTestId('channelsResourceRequired-button'));
+            await addPosts();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not patch the channel field again in a Posts-only save after a Channels save', async () => {
+            mockScopes({channel: channelField({required: true})});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField());
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts();
+            await userEvent.click(await screen.findByTestId('channelsResourceRequired-button'));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+
+            await addPosts();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('removing saved Channels with Posts pending', () => {
+        it('keeps Save enabled for the unsaved Posts, and Save creates the post field', async () => {
+            mockScopes({channel: channelField()});
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts();
+            await addFromMenu('post');
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => {
+                expect(deleteSpy).toHaveBeenCalledWith('access_control', 'channel', 'channel_field_id_1234567890');
+            });
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+            expect(createSpy.mock.calls[0][1]).toBe('post');
+        });
+    });
+
+    describe('removing a saved field', () => {
+        async function openRemove() {
+            await userEvent.click(await screen.findByTestId('attributeAppliesToRow-post-toggle'));
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+        }
+
+        it('deletes the field and the row once confirmed', async () => {
+            mockScopes({post: postField()});
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts();
+            await openRemove();
+
+            expect(await screen.findByText('Stop applying Classification to posts?')).toBeInTheDocument();
+            expect(deleteSpy).not.toHaveBeenCalled();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Remove and delete values'}));
+
+            await waitFor(() => {
+                expect(deleteSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901');
+            });
+            await waitFor(() => {
+                expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument();
+            });
+        });
+
+        it('deletes nothing when cancelled', async () => {
+            mockScopes({post: postField()});
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts();
+            await openRemove();
+            await userEvent.click(await screen.findByRole('button', {name: 'Cancel'}));
+
+            await waitFor(() => expect(screen.queryByTestId('removePostResourceModal')).not.toBeInTheDocument());
+            expect(deleteSpy).not.toHaveBeenCalled();
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        });
+
+        it('deletes nothing when dismissed with Escape', async () => {
+            mockScopes({post: postField()});
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts();
+            await openRemove();
+            await screen.findByTestId('removePostResourceModal');
+            fireEvent.keyDown(screen.getByTestId('removePostResourceModal'), {key: 'Escape', code: 'Escape', keyCode: 27});
+
+            await waitFor(() => expect(screen.queryByTestId('removePostResourceModal')).not.toBeInTheDocument());
+            expect(deleteSpy).not.toHaveBeenCalled();
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        });
+
+        it('shows the server message and keeps the row when the delete fails', async () => {
+            mockScopes({post: postField()});
+            jest.spyOn(Client4, 'deletePropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: 'Cannot delete',
+                status_code: 500,
+                url: '/api/v4/properties/groups/access_control/post/fields/x',
+            }));
+
+            renderPosts();
+            await openRemove();
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent('Cannot delete');
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        });
+    });
+
+    describe('post attributes off', () => {
+        it('hides an existing post field, never lists the post scope, and offers only Channels', async () => {
+            const getPropertyFields = mockScopes({post: postField()});
+
+            renderPosts({postAttributes: false});
+
+            // The empty state is the page's way of saying nothing is applied, so
+            // waiting for it also waits for the linked-field listing.
+            expect(await screen.findByTestId('appliesToEmpty')).toBeInTheDocument();
+            await act(async () => {});
+
+            expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('appliesToReadOnlyResources')).not.toBeInTheDocument();
+            expect(getPropertyFields).not.toHaveBeenCalledWith('access_control', 'post', expect.anything());
+
+            // Channels is the only type offered.
+            await addFromMenu('channel');
+            expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
+            expect(screen.queryByTestId('appliesToAddResource-post')).not.toBeInTheDocument();
+        });
+
+        it('renders as it does without any post field, and Add offers only Channels', async () => {
+            mockScopes({channel: channelField({actions: ['display_label_header']})});
+            jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts({postAttributes: false});
+
+            const row = await screen.findByTestId('channelsResourceRow');
+            expect(row).toBeInTheDocument();
+            expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('appliesToAddResource')).not.toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+
+            // With Channels gone, the menu offers Channels again.
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+            await addFromMenu('channel');
+            expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
+        });
+    });
+
+    describe('with Posts applied', () => {
+        it('keeps the Channels Required toggle, and clearance stays a read-only row', async () => {
+            mockScopes({channel: channelField({required: true}), post: postField()});
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                switch (objectType) {
+                case 'template':
+                    return [TEMPLATE];
+                case 'channel':
+                    return [channelField({required: true})];
+                case 'post':
+                    return [postField()];
+                case 'user':
+                    return [userField()];
+                default:
+                    return [];
+                }
+            });
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField());
+
+            renderPosts();
+
+            expect(await screen.findByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+            expect(screen.getByTestId('appliesToReadOnlyResources')).toHaveTextContent('Applied to Users as clearance');
+            expect(screen.queryByText('Applied to Posts as classification')).not.toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('channelsResourceRequired-button'));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => {
+                expect(patchSpy).toHaveBeenCalledWith(
+                    'access_control',
+                    'channel',
+                    'channel_field_id_1234567890',
+                    expect.objectContaining({attrs: expect.objectContaining({required: false})}),
+                );
+            });
+        });
+
+        it('still asks before removing the Channels resource', async () => {
+            mockScopes({channel: channelField(), post: postField()});
+            const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts();
+
+            await userEvent.click(await screen.findByTestId('channelsResourceRowRemove'));
+            expect(await screen.findByText('Stop applying Classification to channels?')).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: 'Remove and delete values'}));
+
+            await waitFor(() => {
+                expect(deleteSpy).toHaveBeenCalledWith('access_control', 'channel', 'channel_field_id_1234567890');
+            });
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+        });
+    });
+
+    describe('with value rules enabled', () => {
+        const POST_LIMIT = [{operator: 'at_or_below', reference: 'parent'}];
+
+        // The Posts row starts collapsed; its rules are in the body.
+        async function openPostsRow() {
+            await userEvent.click(await screen.findByTestId('attributeAppliesToRow-post-toggle'));
+        }
+
+        async function pickPostLimit(label: string) {
+            await userEvent.click(await screen.findByTestId('postValueLimitButton'));
+            await userEvent.click(await screen.findByRole('menuitemradio', {name: label}));
+            await waitFor(() => expect(screen.getByTestId('postValueLimitButton')).toHaveTextContent(label));
+        }
+
+        it('reads the stored post rules back into the row', async () => {
+            mockScopes({channel: channelField(), post: {...postField(), bounds: POST_LIMIT} as PropertyField});
+
+            renderPosts({valueRules: true});
+            await openPostsRow();
+
+            expect(screen.getByTestId('postValueLimitButton')).toHaveTextContent('Can\'t be higher than its channel');
+        });
+
+        it('creates the post field with the rules picked before Save', async () => {
+            mockScopes({channel: channelField()});
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({...postField(), bounds: POST_LIMIT} as PropertyField);
+
+            renderPosts({valueRules: true});
+            await addFromMenu('post');
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledWith('access_control', 'post', expect.objectContaining({
+                bounds: POST_LIMIT,
+                mutability: 'mutable',
+            })));
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+        });
+
+        it('patches only the post field when only its rules change', async () => {
+            mockScopes({channel: channelField(), post: postField()});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({...postField(), bounds: POST_LIMIT} as PropertyField);
+
+            renderPosts({valueRules: true});
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901', expect.objectContaining({
+                bounds: POST_LIMIT,
+                mutability: 'mutable',
+            })));
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(false);
+        });
+
+        it('drops the post limit with an unsaved Channels row, since it compares with the channel', async () => {
+            mockScopes();
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts({valueRules: true});
+            await addFromMenu('channel');
+            await addFromMenu('post');
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+
+            await userEvent.click(screen.getByTestId('channelsResourceRowRemove'));
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledWith('access_control', 'post', expect.objectContaining({bounds: []})));
+            expect(createSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('edits a late-listed post field from its stored rules, keeping what was not changed', async () => {
+            let answerPostListing: (fields: PropertyField[]) => void = () => {};
+            const latePostListing = new Promise<PropertyField[]>((resolve) => {
+                answerPostListing = resolve;
+            });
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                switch (objectType) {
+                case 'template':
+                    return [TEMPLATE];
+                case 'channel':
+                    return [channelField()];
+                case 'post':
+                    return latePostListing;
+                default:
+                    return [];
+                }
+            });
+            const createSpy = jest.spyOn(Client4, 'createPropertyField');
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({...postField(), bounds: POST_LIMIT, mutability: 'write_once'} as PropertyField);
+
+            renderPosts({valueRules: true});
+
+            // No Posts row can start from the default rules before the stored field is known.
+            expect(await screen.findByTestId('appliesToAddResource')).toBeDisabled();
+
+            await act(async () => {
+                answerPostListing([{...postField(), mutability: 'write_once'} as PropertyField]);
+            });
+
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901', expect.objectContaining({
+                bounds: POST_LIMIT,
+                mutability: 'write_once',
+            })));
+            expect(createSpy).not.toHaveBeenCalled();
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+        });
+
+        it('drops the post limit with a saved Channels resource, and leaves it for Save', async () => {
+            mockScopes({channel: channelField(), post: {...postField(), bounds: POST_LIMIT} as PropertyField});
+            jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(postField());
+
+            renderPosts({valueRules: true});
+            await userEvent.click(await screen.findByTestId('channelsResourceRowRemove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => expect(screen.queryByTestId('channelsResourceRow')).not.toBeInTheDocument());
+
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(true);
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901', expect.objectContaining({bounds: []})));
+            expect(patchSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('shows the server\'s message, not a channels-above notice, when the post limit is refused', async () => {
+            mockScopes({channel: channelField(), post: postField()});
+            const refusal = '1 stored values already break this rule, for example on p1. Change those values first.';
+            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: refusal,
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
+
+            renderPosts({valueRules: true});
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent(refusal);
+            expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', 'post_field_id_12345678901', expect.anything());
+            expect(getBreaches).not.toHaveBeenCalled();
+            expect(screen.queryByRole('button', {name: 'Review channels'})).not.toBeInTheDocument();
+        });
+
+        it('leaves the page clean after removing a saved post field whose rules were edited', async () => {
+            mockScopes({channel: channelField(), post: postField()});
+            jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderPosts({valueRules: true});
+            await openPostsRow();
+            await pickPostLimit('Can\'t be higher than its channel');
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+            await userEvent.click(await screen.findByRole('button', {name: 'Remove and delete values'}));
+            await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-post')).not.toBeInTheDocument());
+
+            expect(screen.getByTestId('saveSetting')).toBeDisabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(false);
+        });
     });
 });
