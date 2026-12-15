@@ -3,6 +3,7 @@
 
 import {createElement} from 'react';
 
+import type {ChannelType} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Permissions} from 'mattermost-redux/constants';
@@ -276,7 +277,7 @@ describe('useSubmit', () => {
     });
 
     describe('/purpose', () => {
-        function submitPurpose(channelType: string) {
+        function submitPurpose(channelType: ChannelType) {
             const state = getBaseState();
             state.entities!.channels!.channels!.channel_id = {id: 'channel_id', type: channelType};
 

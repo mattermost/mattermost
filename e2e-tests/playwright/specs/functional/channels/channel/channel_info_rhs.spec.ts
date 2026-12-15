@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import type {Locator} from '@playwright/test';
-
 import type {Channel} from '@mattermost/types/channels';
 import type {Team} from '@mattermost/types/teams';
 
