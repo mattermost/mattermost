@@ -535,11 +535,19 @@ func testExpression(c *Context, w http.ResponseWriter, r *http.Request) {
 		ResourceID: channelId,
 	}
 
-	// Scope results to a team's current members only for callers authorized on
-	// that team. A channel admin clears the permission gate via the channel
-	// branch, so binding the team scope to teamID alone would let them point the
-	// search at any team — gate it on the verified team permission instead.
-	if hasSystemPermission || hasTeamPermission {
+	// A channel's candidates are its team's current members, so a channel test
+	// is always scoped to the channel's own team. Otherwise scope to teamID only
+	// for callers authorized on that team: a channel admin clears the permission
+	// gate via the channel branch, so binding the team scope to teamID alone
+	// would let them point the search at any team.
+	if channelId != "" {
+		channel, channelErr := c.App.GetChannel(c.AppContext, channelId)
+		if channelErr != nil {
+			c.Err = channelErr
+			return
+		}
+		searchOpts.TeamID = channel.TeamId
+	} else if hasSystemPermission || hasTeamPermission {
 		searchOpts.TeamID = teamID
 	}
 
