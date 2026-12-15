@@ -16,28 +16,31 @@ PR, or only PRs given the `AI/review risk` label. For each head commit it:
    from the PR, so a PR cannot relax the rules it is judged by, and PRs on
    older bases or release branches use the current policy;
 2. maps the changed files to areas with `areas.yaml`;
-3. starts a Cursor agent that follows `SKILL.md`, rates each area against its
-   rubric and submits findings anchored on changed lines;
-4. validates the submission, then applies rule tiers, floors and escalators in
-   code. Any failure rates the PR High;
+3. starts a Cursor agent that follows the app's shared contract, rates each
+   area against its rubric and submits findings anchored on changed lines;
+4. validates the submission and computes the PR's tier in code. Any failure
+   rates the PR High;
 5. when a challenger is configured, starts a second agent on another model that
-   upholds or dismisses each Medium and High finding. A dismissed finding no
-   longer counts, so its area is re-rated from the upheld findings; floors and
-   escalators still apply. The challenger does not run after a failure, on a
-   change to this policy, or at the 25-finding cap. If it fails, the first
-   rating stands.
+   upholds or dismisses each Medium and High finding, and re-rates the PR
+   without the dismissed ones. If it fails, the first rating stands.
+
+The shared contract (tier meanings, how area ratings combine, the escalators,
+doubt, anchors, the finding cap and the assessment fields) is the same for every
+repository and lives in the app, in
+`apps/review-risk/src/workflows/assess/policy/contract.ts` in
+mattermost/corellia, not in this folder.
 
 When posting is on, each head gets one post: new Medium and High findings go
 in one review whose body is the summary, and otherwise the live summary is
 edited in place. A tier change notifies the PR; other edits are silent.
 Dismissed findings are listed, folded, in the summary with the challenger's
 reason instead of inline. A short tier header is kept at the top of the PR
-description (see `POLICY.md`). When result labels are on, the PR gets
+description unless `areas.yaml` sets `pr_description_header: false`. When result labels are on, the PR gets
 `AI/risk: Low`, `AI/risk: Medium` or `AI/risk: High`, and the other tier labels
 and the `AI/review risk` trigger label are removed. Fork PRs are rated High
 without an assessment for now.
 
-You can run the same procedure before opening a PR: ask an agent to follow
+You can get a rough rating before opening a PR: ask an agent to follow
 `.claude/skills/review-risk/SKILL.md`, or use `/review-risk` in a tool that
 loads skills from `.claude/skills/`.
 
@@ -45,10 +48,10 @@ loads skills from `.claude/skills/`.
 
 | File | What it holds |
 | --- | --- |
-| `SKILL.md` | The procedure the assessor follows |
-| `POLICY.md` | Tier meanings, how area ratings combine, the general rubric for unmapped files, and the assessment fields |
-| `areas.yaml` | The area index: id, name, owners, rubric, floor and path globs, plus the `ignore` list of generated files and the optional `pr_description_header` switch |
+| `areas.yaml` | The area index (`version: 2`): id, name, owners, rubric, floor and path globs, the `default_rubric` file, the `ignore` list of generated files and the optional `pr_description_header` switch (default on) |
+| `general.md` | The rubric for the area `general`: files no area maps (`default_rubric`) |
 | `areas/<id>.md` | One rubric per area, owned by the team that knows it |
+| `SKILL.md` | A local-run guide for people and coding agents. The assessor does not read it |
 | `README.md` | This file, for people. The assessor does not read it |
 
 Any change in this folder rates the PR High and needs a review from the
@@ -59,15 +62,15 @@ that start after it merges to `master`.
 
 The files here set which areas exist and their path globs, the `ignore` list,
 each area's floor, the rule ids and tiers in each rubric, `default_rubric` and
-`pr_description_header`. The rest of `POLICY.md` (the escalators, doubt, fail
-closed, the 25-finding cap and the field limits) describes rules Corellia
-enforces in code; editing them here does not change how PRs are rated.
+`pr_description_header`. An optional `calibration` file (at most 8 KB of
+prose on what CI already guarantees) is supported but not used yet. Everything
+else is the app's contract; change it in mattermost/corellia, not here.
 
 ## `areas.yaml`
 
 ```yaml
-version: 1
-default_rubric: POLICY.md   # rubric for files no area matches (area `general`)
+version: 2                  # version 1 is rejected
+default_rubric: general.md  # rubric for files no area matches (area `general`)
 pr_description_header: true # optional, default true; false turns off the PR description header
 ignore:                     # generated files; same set as .coderabbit.yaml path_filters
   - "**/*_generated.go"
@@ -109,9 +112,10 @@ findings stay meaningful.
 
 ## Rubric template
 
-Each rule is one list item: a rule id in backticks, a colon, then the rule. The
-heading it sits under is its tier. `POLICY.md`'s "Rubric format" has the exact
-rules.
+Every rubric, `general.md` included, lists its rules under headings named
+exactly `## High`, `## Medium` and `## Low`; a rule's tier is the heading it
+sits under. Each rule is one list item that starts with a lowercase kebab-case
+rule id in backticks, unique within the rubric, then a colon and the rule.
 
 ```markdown
 # Database migrations

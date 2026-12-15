@@ -3,8 +3,8 @@
 # path segment, `**` spans any number of segments, and both match names that
 # start with a dot.
 
-version: 1
-default_rubric: POLICY.md
+version: 2
+default_rubric: general.md
 
 # Generated files. They are dropped before mapping and inherit the tier of the
 # change that produced them. Kept in sync with `path_filters` in .coderabbit.yaml,
