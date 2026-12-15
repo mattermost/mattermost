@@ -451,17 +451,33 @@ func TestSendMailRejectsMultipleAddresses(t *testing.T) {
 }
 
 type mockMailer struct {
-	data []byte
+	data    []byte
+	rcptErr error
 }
 
 func (m *mockMailer) Mail(string) error             { return nil }
-func (m *mockMailer) Rcpt(string) error             { return nil }
+func (m *mockMailer) Rcpt(string) error             { return m.rcptErr }
 func (m *mockMailer) Data() (io.WriteCloser, error) { return m, nil }
 func (m *mockMailer) Write(p []byte) (int, error) {
 	m.data = append(m.data, p...)
 	return len(p), nil
 }
 func (m *mockMailer) Close() error { return nil }
+
+func TestSendMailRcptErrorOmitsRecipient(t *testing.T) {
+	mocm := &mockMailer{rcptErr: &textproto.Error{Code: 550, Msg: "5.1.1 <Jane.Doe@Customer.example.com>: Recipient address rejected: User unknown"}}
+	m := mailData{
+		mimeTo: "jane.doe@customer.example.com",
+		smtpTo: "jane.doe@customer.example.com",
+		from:   mail.Address{Address: "from@example.com"},
+	}
+
+	err := sendMail(mocm, m, time.Now(), getConfig())
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "550")
+	assert.Contains(t, err.Error(), "<recipient>: Recipient address rejected: User unknown")
+	assert.NotContains(t, strings.ToLower(err.Error()), "customer.example.com")
+}
 
 func TestSendMail(t *testing.T) {
 	dir, err := os.MkdirTemp(".", "mail-test-")

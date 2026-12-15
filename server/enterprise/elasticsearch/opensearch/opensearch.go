@@ -1244,6 +1244,12 @@ func (os *OpensearchInterfaceImpl) SearchChannels(teamId, userID string, term st
 		})
 	}
 
+	// Hidden channels are indexed but never returned. must_not keeps documents
+	// indexed before the field existed.
+	query.MustNot = append(query.MustNot, types.Query{
+		Term: map[string]types.TermQuery{"hidden_from_channel_list": {Value: true}},
+	})
+
 	buf, err := json.Marshal(search.Request{
 		Query: &types.Query{Bool: query},
 	})

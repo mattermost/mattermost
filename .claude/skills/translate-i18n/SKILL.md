@@ -1,6 +1,6 @@
 ---
 name: translate-i18n
-description: Bring every locale's webapp and server catalogs up to date with en.json through the checked pipeline in i18n/scripts/, with translator subagents working in parallel. Use for the monthly translation run, attended or unattended, or when a release needs the catalogs caught up.
+description: Bring every locale's catalogs up to date with en.json through the checked pipeline in i18n/scripts/, with translator subagents working in parallel, for the monorepo's webapp and server or for another project the pipeline translates (the desktop and mobile apps, the Calls and Playbooks plugins). Use for the monthly translation run, attended or unattended, or when a release needs the catalogs caught up.
 ---
 
 # Translation runs
@@ -90,9 +90,10 @@ description, and always writes it. If it is empty, write `{}` to
 > disambiguates it (noun or verb, title or body, admin or end user, whether a
 > quoted name is localized). Do not restate the English. Where a key carries a
 > `suggested` description, use it unless the string has moved somewhere it no
-> longer fits. Return `{"webapp": {"<key>": "<description>"}, "server":
-> {"<id>": "<description>"}}`. Change no file. Report any defect in the English
-> you notice (typo, wrong preposition, hardcoded value) separately.
+> longer fits. Return the descriptions under the surfaces your keys are listed
+> under, `{"<surface>": {"<key>": "<description>"}}`: `webapp` and `server`
+> here, `app` for the desktop app. Change no file. Report any defect in the
+> English you notice (typo, wrong preposition, hardcoded value) separately.
 
 Merge their answers into `$RUN/descriptions.json`, then:
 
@@ -146,22 +147,54 @@ The pass has two halves:
    > `<locales>`, one locale at a time. A `doNotTranslate` term's target is
    > the term itself. For any other, search
    > `webapp/channels/src/i18n/<locale>.json` and `server/i18n/<locale>.json`
-   > for how the product already renders the term or its parts, and follow
-   > that. Append every new term to `i18n/glossary/<locale>.json` in the order
-   > `en.json` lists them, each with its `target`, and a `note` where the
-   > choice needs explaining. Keep any scratch file in
+   > for every string whose English uses the term or its parts, and follow
+   > how they render it. Append every new term to
+   > `i18n/glossary/<locale>.json` in the order `en.json` lists them, each
+   > with its `target` and a `note` that shows your evidence: the catalog
+   > keys whose rendering the target follows, or "No precedent in the
+   > catalogs". If you depart from the catalogs, name the keys you depart
+   > from and say why. Keep any scratch file in
    > `$RUN/scratch/glossary-<locale>/`. Change no other file.
 
    `check_glossary.mjs` requires each locale's file to list the terms in
    `en.json`'s order, so one agent writes all of a locale's terms, in that
    order.
 
-A run adds terms and never edits existing ones. Check the files with
-`node i18n/scripts/check_glossary.mjs`, commit the additions on their own
-(`Add the glossary terms the <month> translation run introduces`), and list
-each new term in the PR. Validation and CI still judge the run by the glossary
-as of its base, so a term it adds cannot exempt its own translations from a
-check.
+Once every agent has finished, check the files:
+
+```bash
+node i18n/scripts/check_glossary.mjs --upstream "origin/$TARGET"
+```
+
+Besides the files' shape, it checks each new term's targets against the
+catalogs: a target that no translation of a string using the term contains,
+even inflected, fails unless its note names those strings and says why. Read
+the notes too: a note that cites no keys and does not say there is no
+precedent is a target nobody checked, so send it back to an `i18n-glossary`
+agent for that locale with the brief above. Then commit the additions on
+their own (`Add the glossary terms the <month> translation run introduces`),
+and list each new term in the PR.
+
+A run never edits a term its base already has. The terms it added itself are
+its own work, and it corrects them when they are wrong: the base's glossary is
+what CI holds it to. Fix them here, before planning, wherever you can: edit the
+locale's file, check again, and commit the fix on its own. A term found wrong
+after finalizing costs more, because translations already use it:
+
+1. Drop the translation commit, which is not pushed yet. `$RUN` keeps every
+   answer.
+
+   ```bash
+   git reset HEAD~1
+   git restore webapp/channels/src/i18n server/i18n i18n/baseline.json
+   ```
+2. Correct the terms in a commit of their own, and check again.
+3. Plan again. Every item whose English uses a corrected term now carries the
+   new target, so planning drops its answer and puts it back in `remaining/`.
+4. Translate what remains, validate and finalize again.
+
+Validation and CI still judge the run by the glossary as of its base, so a
+term it adds cannot exempt its own translations from a check.
 
 ## 3. Plan
 
@@ -181,8 +214,9 @@ per locale:
   English changed; a renamed key's; or another key's with the identical
   English. Some are false alarms, where the translation still fits, and the
   translator says so by returning it unchanged.
-- **repair**: existing translations that break a rule: a webapp plural
-  missing a form, or the wrong form of address. The translator fixes each one,
+- **repair**: existing translations that break a rule: a broken message, such
+  as a dropped variable, which only another project's catalogs still have, an
+  ICU plural missing a form, or the wrong form of address. The translator fixes each one,
   or returns it unchanged when it is right as it is; the report counts those as
   no action taken. The same ones come back each month until someone fixes
   them, which is expected.
@@ -277,8 +311,10 @@ All or nothing, in order:
    still pruned and its unchanged renames carried.
 
 It writes `$RUN/report.md` for the PR, `$RUN/notes.md` with the translators'
-notes by kind, and `$RUN/pruned.json` with the translations pruning removed. Commit the catalogs and `i18n/baseline.json`
-together: `Translate the strings added and changed since the last run`.
+follow-ups by kind, `$RUN/choices.md` with their choice notes, and
+`$RUN/pruned.json` with the translations pruning removed. Commit the catalogs
+and `i18n/baseline.json` together: `Translate the strings added and changed
+since the last run`.
 
 ## 7. The pull request
 
@@ -295,7 +331,9 @@ and fails the run if it does anything else: any change to the English, to a key
 outside its worklist, to an existing glossary term, or to a file other than the
 catalogs, `en.json` descriptions, the glossary and the baseline. It also fails a
 baseline entry moved anywhere but the base, or moved with worklist keys still
-untranslated.
+untranslated. On a project's first run, it fails a branch that translates
+without adding `i18n/baseline.json`, or adds one with an entry anywhere but
+the base.
 
 Open the pull request against `$TARGET`, with `report.md` as its body, adding:
 
@@ -305,14 +343,27 @@ Open the pull request against `$TARGET`, with `report.md` as its body, adding:
 
 The report counts, per locale, what was translated, kept, repaired, left as it
 was, acknowledged, carried and pruned. It stays short whatever the size of the
-run. Post `notes.md` as comments on the pull request, split to fit GitHub's
-65,536 characters per comment.
+run.
 
-Read the notes before you post them. A translator can be wrong about the
-pipeline, such as saying a term has no glossary entry when its worklist
-carried one; check such a claim and drop the note if it is false. The
-`english`, `description`, `glossary` and `catalog` notes are work for pull
-requests of their own: file them where the team tracks follow-ups.
+Before the pull request, read `choices.md`, starting with the strings several
+locales wrote a choice note on. A string many translators each had to decide
+about usually has something wrong upstream of them: a product name with no
+glossary term, rendered a different way in each locale, or an English
+ambiguity. Raise that in `notes.md`, as a `glossary` or `english` entry under
+its heading, naming the string and the locales. Do the same for any choice
+note that is really another kind, such as a wrong translation elsewhere in the
+catalogs (`catalog`). The rest are the translators' accounts of their work:
+they stay in `$RUN`, and never go in the pull request.
+
+Read `notes.md` too. A translator can be wrong about the pipeline, such as
+saying a term has no glossary entry when its worklist carried one; check such
+a claim and drop the entry if it is false.
+
+`notes.md` is the run's follow-ups: work for pull requests of their own, which
+the run does not file. Post it as comments on the pull request, headed
+`### Follow-ups` as finalize wrote it, one entry per string with the locales
+that raised it, for the reviewer to file. Split it to fit GitHub's 65,536
+characters per comment, repeating the heading with "(continued)".
 
 ## Refreshing a run
 
@@ -320,6 +371,12 @@ The target moving on is not a problem in itself: the pull request stays valid
 until it merges or conflicts. When the branch does need the target's changes,
 to resolve a conflict or because the review needs them, merge the target into
 it, then translate what the target added since the run planned.
+
+Never rebase a run, or cherry-pick its commits onto another branch: merge, as
+below. Either one gives the branch a new base, which the baseline does not
+name, and a conflict in `i18n/baseline.json` along the way is easily resolved
+by dropping it. On a project's first run that loses the baseline entirely, and
+the next plan then cannot tell which translations' English changed.
 
 A merge alone fails `check_changes.mjs`. The run moved every baseline to the
 commit it planned against, and the merge gives the branch a newer base. A
@@ -353,6 +410,86 @@ target added since `$OLD`. Commit each step as usual, naming what it covers:
 the pull request's report and notes as they are, and post the new run's
 `report.md` and `notes.md` as new comments.
 
+## Translating another project
+
+The desktop and mobile apps and the Calls and Playbooks plugins are translated
+from here too: the same scripts, the same agents, run from this repository's
+root, pointed at the project's checkout with `--project <path>`. The project's
+`i18n/config.json` says where its catalogs are, and `i18n/README.md`'s "Other
+projects" explains the rest. Take every step above, with these differences.
+
+```bash
+P=$(cd <the project's checkout> && pwd)   # e.g. ../desktop
+TARGET=<its default branch>               # main or master, as its config's upstream says
+(cd webapp && npm ci)                     # the ICU rules, here
+git -C "$P" fetch origin "$TARGET"
+git -C "$P" switch -c "translations/$TARGET/$(date -u +%F)" "origin/$TARGET"
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/i18n-run.XXXXXX")
+node i18n/scripts/find_empty_descriptions.mjs --project "$P" $RUN
+```
+
+Every script takes `--project "$P"`, and `--upstream` defaults to the branch the
+project's config names. A script given `$RUN` after planning finds the project
+through the plan, so a translator's brief is the same as here: its
+`node i18n/scripts/validate_locale.mjs $RUN <file>` checks the project's run.
+Commit in `$P`, with `git -C "$P"`.
+
+Until the projects work alike, each needs its own setup first:
+
+| Project | Install before running | Notes |
+|---|---|---|
+| desktop (`mattermost/desktop`) | `npm ci` in `$P` | One surface, `app`, in `i18n/`. Its check, `npm run i18n-check`, needs the install. |
+| mobile (`mattermost/mattermost-mobile`) | `npm ci` in `$P` | One surface, `app`, in `assets/base/i18n/`. Its checks re-extract `en.json` and fail an empty translation. Only the React Native app; Oxide is not translated here yet. |
+| Calls (`mattermost/mattermost-plugin-calls`) | `npm ci` in `$P/webapp` and `$P/standalone`; Go | Surfaces `webapp`, `standalone` and `server`. Webapp ids are hashes: `locate` runs formatjs from `webapp/`. Its checks run `npm run i18n-check` in `webapp/` and `make i18n-verify`, which installs mmgotool into the project's `bin/`. |
+| Playbooks (`mattermost/mattermost-plugin-playbooks`) | `npm ci` in `$P/webapp` | Surfaces `webapp` and `server` (in `assets/i18n/`). Webapp ids are hashes: `locate` runs formatjs from `webapp/`. Its server cannot load cs, da, fi, hr, lt, nb-NO and pt until it moves to `server/public` v0.5.0; translate them anyway. |
+
+- **Describe.** Name `$P` in the describer's brief, as the repository whose code
+  uses the keys. Where descriptions were written for the project before, such
+  as by an earlier attempt, pass them to `find_empty_descriptions.mjs` with
+  `--suggest <file>`, shaped `{"<surface>": {"<key>": {"english", "description"}}}`:
+  a key whose English is unchanged carries one as `suggested`. On a surface
+  whose ids are hashes, a description goes in `en.json` only: adding one to an
+  existing message descriptor in source changes the id.
+- **Glossary.** The core glossary, `i18n/glossary/` here, applies to the
+  project, and the candidate pass drops its terms too. A term only the project
+  uses goes in `$P/i18n/glossary/`; the glossary agents search the project's
+  catalogs as well as this repository's. A run for a project never changes this
+  repository: a term that belongs in the core goes in the pull request, for a
+  pull request here.
+- **Finalize** runs the project's `checks` instead of this repository's.
+- **Every git command is the project's.** The commands in step 2, for a term
+  found wrong after finalizing, and in "Refreshing a run" act on this
+  repository as written. Run them in `$P` instead, with the catalog directories
+  of the project's `i18n/config.json` in place of this repository's:
+
+  ```bash
+  git -C "$P" reset HEAD~1
+  git -C "$P" restore <each surface's dir>
+  if git -C "$P" ls-files --error-unmatch i18n/baseline.json >/dev/null 2>&1; then
+      git -C "$P" restore i18n/baseline.json
+  else
+      rm -f "$P/i18n/baseline.json"   # the run wrote the project's first one
+  fi
+  ```
+
+  ```bash
+  git -C "$P" fetch origin "$TARGET"
+  git -C "$P" switch <the run's branch>
+  OLD=$(git -C "$P" merge-base HEAD "origin/$TARGET")
+  git -C "$P" merge --no-edit "origin/$TARGET"
+  ```
+- **The pull request** is the project's, against `$TARGET`, and its CI runs
+  `check_changes.mjs` and `check_glossary.mjs` through
+  `.github/workflows/i18n-project-check.yml` here. Run them first, with
+  `--project "$P"`.
+
+A project's first run is large: every string no locale has, and every existing
+translation that breaks a message, offered for repair. It also writes each ICU
+catalog in code-point order, which may reorder one written otherwise. Finalize
+writes the project's first `i18n/baseline.json`, which `git status` shows as a
+new file: commit it with the catalogs. Later runs only advance its entries;
+none creates the file again if this one is lost.
+
 ## Running unattended
 
 A run with no person in the loop follows everything above, and also:
@@ -362,8 +499,12 @@ A run with no person in the loop follows everything above, and also:
   report, not a workaround. Never pass `--no-verify` or `--base`, and never
   edit `plan.json`, a worklist, a remaining file or `i18n/baseline.json` by
   hand.
-- **Never change the English, `i18n/style.json`, or an existing glossary
-  term.** Report a defect in a note instead. CI enforces all three.
+- **Never change the English, `i18n/style.json`, or a glossary term the base
+  already has.** Report a defect in a note instead. CI enforces all three. A
+  term the run added is its own: correct it as step 2 says, before or after
+  finalizing, rather than ship translations that disagree with it.
+- **Raise follow-ups on the pull request**, as step 7 says; the run files
+  nothing elsewhere.
 - **Partial is fine.** Drop a locale that will not validate and ship the rest.
 - **Keep the commits apart**: descriptions, glossary terms, translations. Each
   is reviewed differently.

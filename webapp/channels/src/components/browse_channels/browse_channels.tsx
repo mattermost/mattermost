@@ -35,6 +35,7 @@ import './browse_channels.scss';
 
 const CHANNELS_CHUNK_SIZE = 50;
 const CHANNELS_PER_PAGE = 50;
+const BROWSABLE_FETCH_TIMEOUT_MS = 10000;
 /* eslint-disable formatjs/enforce-placeholders -- no placeholders */
 const kindMessages: Record<'title' | 'create', KindMessages> = {
     title: {
@@ -122,6 +123,9 @@ export type Props = {
     /** The ids of the loaded channels a plugin calls boards, which 'board' narrows the lists to. */
     boardChannelIds: Set<string>;
 
+    /** The board plugins' fetchBrowsable hooks, which 'board' awaits on open so the team's joinable boards are in the store. */
+    boardBrowseFetchers: Array<(teamId: string) => Promise<unknown>>;
+
     /** The board plugin's "Create new board" item, for 'board'; without one, there's no create button. */
     boardCreateItem?: SidebarBrowseOrAddChannelMenuAction;
 
@@ -195,6 +199,12 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
             }));
         }
 
+        if (this.isBoardList()) {
+            for (const fetcher of this.props.boardBrowseFetchers) {
+                promises.push(this.runBrowseFetcher(fetcher));
+            }
+        }
+
         Promise.all(promises).then((results) => {
             // Dedupe across the result lists + privateChannels: a recommended
             // channel is also a public channel, so the same id can show up in
@@ -220,6 +230,25 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
             this.loadComplete();
         });
     }
+
+    // A plugin's hook must never hold up or fail the modal: it's given a time limit and its errors are logged.
+    runBrowseFetcher = (fetcher: (teamId: string) => Promise<unknown>): Promise<ActionResult<Channel[]>> => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, BROWSABLE_FETCH_TIMEOUT_MS);
+        });
+
+        return Promise.race([
+            Promise.resolve().then(() => fetcher(this.props.teamId)),
+            timeout,
+        ]).catch((error) => {
+            // eslint-disable-next-line no-console
+            console.error('Browse boards: a plugin failed to fetch its browsable channels.', error);
+        }).then(() => {
+            clearTimeout(timer);
+            return {data: []};
+        });
+    };
 
     loadComplete = () => {
         this.setState({loading: false});
@@ -483,9 +512,9 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
     getChannelsWithoutArchived = (channelList: Channel[]) => channelList.filter((channel) => channel.delete_at === 0);
 
     // As 'board', the lists narrow to boards. They don't rely on the public channels paged in from the
-    // server: a board plugin keeps the team's boards the user can join in the store, along with the
-    // boards the user is in (the Boards plugin loads them with the team's boards), so every board is
-    // listed however many other channels the team has, and paging only moves through those boards.
+    // server: a board plugin loads the team's boards the user can join into the store through its
+    // kind's fetchBrowsable hook, which this modal awaits when it opens. Every board is listed however
+    // many other channels the team has, and paging only moves through those boards.
     getActiveChannels = () => {
         const channels = this.getActiveChannelsOfAnyKind();
         if (!this.isBoardList()) {

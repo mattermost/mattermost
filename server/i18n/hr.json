@@ -3349,7 +3349,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Veličina prenesenog dodatka premašuje ograničenje. Ograničenje se može promijeniti u Konzoli sustava pod Pohrana datoteka > Najveća veličina datoteke"
+    "translation": "Preneseni dodatak je prevelik. Prijenos dodataka ograničen je na 1 GB ili na vrijednost postavke „Najveća veličina datoteke” ako je ona veća."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3518,14 +3518,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Kanal nije pronađen"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Premještanje niti je isključeno"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Nemaš dozvolu za premještanje ove niti."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -7273,11 +7265,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Podacima za uvoz SSO korisnika nedostaju obavezna polja (korisničko ime ili e-mail adresa)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Pružatelj autentifikacije {{.Service}} nije konfiguriran na ovom serveru: {{.Detail}}"
+    "translation": "Podacima za uvoz SSO korisnika nedostaju obavezna polja (username, email, auth_service ili auth_data)."
   },
   {
     "id": "app.import.process_import_data_file_version_line.invalid_version.error",
@@ -8492,30 +8480,6 @@
     "translation": "Serijalizacija objave nije uspjela."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Ova je nit premještena iz drugog kanala"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Premještena je nit s {{.NumMessages}} poruka: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Premještena je poruka: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Nit s {{.NumMessages}} poruka premještena je u izravnu/grupnu poruku\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Poruka je premještena u izravnu/grupnu poruku\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Nije moguće ukloniti nit"
-  },
-  {
     "id": "app.post.overwrite.app_error",
     "translation": "Nije moguće prebrisati objavu."
   },
@@ -8878,18 +8842,6 @@
   {
     "id": "app.property_group.register.app_error",
     "translation": "Nije moguće registrirati grupu svojstava."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Ovaj se atribut može samo sniziti, nikad povisiti."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Ovaj se atribut ne može mijenjati nakon što je postavljen."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Ovaj se atribut može samo povisiti, nikad sniziti."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -11613,7 +11565,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Neispravan Id."
+    "translation": "Neispravan ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
@@ -12192,10 +12144,6 @@
     "translation": "Zastavica značajke AppsEnabled više nije podržana i mora biti isključena."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Zastavica značajke MoveThreadsEnabled više nije podržana i mora biti isključena."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Neispravno ime upravljačkog programa u postavkama datoteka. Mora biti 'local', 'amazons3' ili 'azureblob'."
   },
@@ -12462,10 +12410,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Neispravna vrijednost brojača trajnosti izvan mreže. Mora biti između {{.Min}} i {{.Max}} sati."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Neispravna domena u postavkama premještanja niti"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -14776,10 +14720,6 @@
     "translation": "Ovo je polje izvor vlastitih vrijednosti za svoj maskirani predložak, pa njegova razina pisanja vrijednosti ne može biti '{{.ValueWrite}}'. Osobe koje predložak filtrira inače bi mogle uređivati svoje vlastite vrijednosti i proširiti ono što mogu vidjeti."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Promjenjivost kod koje se vrijednost postavlja samo pri stvaranju još nije podržana."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Atribut sinkroniziran iz usluge OpenID Connect ne može se istodobno sinkronizirati iz AD/LDAP-a ili SAML-a."
   },
@@ -14821,7 +14761,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Ova se vrijednost može postaviti samo pri stvaranju objekta."
+    "translation": "Polje {{.FieldName}} može se postaviti samo pri stvaranju objave."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15201,7 +15141,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Ako primijetiš red čekanja zahtjeva na strani aplikacije, povećaj `SqlSettings.MaxOpenConns` prema izmjerenoj potrebi (zadane vrijednosti 100/50 su polazište). Stvarna gornja granica za bazu podataka je `MaxOpenConns` x čvorovi x izvori podataka, pa prije povećanja provjeri pokriva li `max_connections` baze podataka taj ukupni broj."
+    "translation": "Ako primijetiš red čekanja zahtjeva na strani aplikacije, povećaj `SqlSettings.MaxOpenConns` prema izmjerenoj potrebi (zadane vrijednosti 100/50 su polazište). Stvarna gornja granica za bazu podataka je `MaxOpenConns` × čvorovi × izvori podataka, pa prije povećanja provjeri pokriva li `max_connections` baze podataka taj ukupni broj."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16065,7 +16005,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Prednost daj identifikatoru koji se nikad ne dodjeljuje ponovno, poput `objectGUID` (AD) ili nepromjenjivog ID-a (Microsoft Entra ID), i pregledaj pravila IdP-a o ponovnoj upotrebi identifikatora."
+    "translation": "Prednost daj identifikatoru koji se nikad ne dodjeljuje ponovno, poput `objectGUID` (AD) ili nepromjenjivog ID-a (Microsoft Entra ID), i pregledaj pravila IdP-a o ponovnoj upotrebi identifikatora. Promjena `IdAttribute` zaključava postojeće SAML korisnike: njihovi računi ostaju vezani uz stari ID, a prijava se ne vraća na e-mail adresu. Prije promjene ažuriraj podatke za autentifikaciju svakog korisnika pomoću `mmctl user edit authdata`, bilo na njegov novi ID bilo na njegovu e-mail adresu malim slovima, koju će njegova sljedeća prijava zamijeniti novim ID-om."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16337,7 +16277,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Korisnik sustava, Gost sustava ili Administrator sustava."
+    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Korisnik sustava, Gost sustava, Administrator sustava ili Računi botova."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16449,7 +16389,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Pokazivač mora navesti opciju nakon koje se stranica nastavlja i po njezinu identifikatoru i po vremenu njezina stvaranja."
+    "translation": "Pokazivač stranice mora navesti i ID opcije i vrijeme njezina stvaranja."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16541,7 +16481,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Polje {{.FieldId}} već ima lokalnu opciju „{{.Name}}”, a koristi i opcije ovog polja, pa bi se to ime ondje odnosilo na dvije opcije."
+    "translation": "Polje {{.FieldId}} već ima lokalnu opciju „{{.Name}}”, a to polje koristi i opcije ovog polja, pa bi se to ime ondje odnosilo na dvije opcije."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16557,7 +16497,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Stranica opcija mora se zatražiti s pozitivnom veličinom stranice."
+    "translation": "Veličina stranice mora biti veća od nule."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16665,7 +16605,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Pokreni uslugu Mattermost kao zasebni korisnik koji nije root i koji je vlasnik Mattermost direktorija, na primjer pomoću `User=mattermost` u systemd jedinici. Ako je root bio potreban samo za vezanje porta `80` ili `443`, dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` u systemd jedinicu ili pokreni `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, ili ispred Mattermost servera postavi obrnuti proxy, a Mattermost server veži na visoki port, poput `8065`. Službena Docker slika izvodi se kao korisnik s ID-om 2000, pa root u kontejneru znači da je korisnik nadjačan. Uz rootless Docker ili korisničke imenske prostore (user namespaces) root u kontejneru je neprivilegirani korisnik na hostu, pa ovaj nalaz možeš utišati."
+    "translation": "Pokreni uslugu Mattermost kao zasebni korisnik koji nije root i koji je vlasnik Mattermost direktorija, na primjer pomoću `User=mattermost` u systemd jedinici. Ako je root bio potreban samo za vezanje porta `80` ili `443`, dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` u systemd jedinicu ili pokreni `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, ili ispred Mattermost servera postavi obrnuti proxy, a Mattermost server zadrži na visokom portu, poput `8065`. Službena Docker slika izvodi se kao korisnik s ID-om 2000, pa root u kontejneru znači da je korisnik nadjačan. Uz rootless Docker ili korisničke imenske prostore (user namespaces) root u kontejneru je neprivilegirani korisnik na hostu, pa ovaj nalaz možeš utišati."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16673,10 +16613,262 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znakova."
+    "translation": {
+      "one": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znaka.",
+      "few": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znaka.",
+      "other": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znakova."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Postavka DefaultMessageEditor mora imati vrijednost markdown ili rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Nije moguće postaviti shemu na kanalu jer navedena shema nije shema kanala."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Poveži barem jednu grupu s kanalom prije uključivanja group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Ovaj zahtjev je izvan opsega sesije."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Izračun kontrolnog zbroja datoteke izvješća o označenoj objavi nije uspio."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Paket dodatka je prevelik. Dodaci instalirani s URL-a ograničeni su na 1 GB ili na vrijednost postavke „Najveća veličina datoteke” ako je ona veća."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Ne možeš prikazati popis objava na koje bi ova promjena utjecala jer ne možeš vidjeti sve njihove vrijednosti."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Popis vrijednosti izvan ograničenja nije dostupan na ovom serveru."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Zahtjev mora navesti točno jednu predloženu promjenu: nova pravila polja ili novu vrijednost."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy i editable ne mogu se očistiti vrijednošću null. Za otključavanje polja umjesto toga pošalji change_policy \"any\" ili postavi mutability na \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} je preuzeo/la izvješće o izloženosti za poruku u karanteni.\n\nDatoteka: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} je generirao/la izvješće za poruku u karanteni.\n\nDatoteka: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} je dodijelio/la korisnika @{{.ReviewerUsername}} kao pregledavatelja"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Poruku u karanteni uklonio/la je @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Poruku u karanteni zadržao/la je @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "S komentarom:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Izvoz sadrži korisnike s načinom prijave {{.Provider}}, ali način prijave {{.Provider}} nije uključen na ovom serveru."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Izvoz sadrži AD/LDAP korisnike, ali na ovom serveru nije postavljena AD/LDAP postavka „Atribut ID-a” pa ih nije moguće povezati s njihovim računima u imeniku."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Neispravno polje {{.Field}} za korisnika: vrijednost mora biti objekt teme u JSON formatu."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Neispravna postavka sync_theme_with_os za korisnika: vrijednost mora biti \"true\" ili \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Pravilo nije moguće provjeriti u odnosu na već pohranjene vrijednosti."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Ograničenja i promjenjivost koja zaključava vrijednost mogu se dodati polju samo uz licencu Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Pohranjene vrijednosti već krše ovo pravilo (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy nije usklađen s promjenjivošću ili ograničenjima u istom zahtjevu. Pošalji samo promjenjivost (mutability) i ograničenja (bounds)."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Pravila ovog polja ne mogu se izraziti pomoću change_policy. Umjesto toga postavi promjenjivost (mutability) i ograničenja (bounds)."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Neke vrijednosti navode izbrisanu opciju (broj: {{.Count}}, primjeri: {{.Examples}}). Ispravi ih ili očisti prije zaključavanja polja."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} s kojima se uspoređuju druge vrijednosti sadrže opcije koje se brišu. Prije brisanja ovih opcija promijeni te vrijednosti ili ukloni pravilo nadređenog polja koje se s njima uspoređuje."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} ne mogu se mijenjati, a sadrže opcije koje se brišu. Prije brisanja ovih opcija omogući promjenu vrijednosti polja {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} mogu se samo povisiti ili sniziti, a sadrže opcije koje se brišu. Prije brisanja ovih opcija ukloni pravilo „samo povisivanje” ili „samo snižavanje” s polja {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Promjena ovih rangova stavila bi pohranjene vrijednosti izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Nije moguće prikazati popis vrijednosti koje bi ova promjena ostavila izvan ograničenja."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Podređene vrijednosti bile bi nakon ove promjene izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Objave u ovom kanalu bile bi nakon ove promjene izvan ograničenja. Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Nije moguće prebrojati pohranjene vrijednosti za ovaj atribut."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Polje {{.FieldName}} ne može se mijenjati."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Atribut {{.FieldName}} može se postaviti samo pri stvaranju kanala."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Postavka „Dopuštene teme” mora sadržavati barem jednu od tema denim, sapphire, quartz, indigo ili onyx. Ostavi je praznom da dopustiš sve teme."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Sesije s ograničenim opsegom mogu se stvoriti samo pomoću CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanali sesije s ograničenim opsegom moraju postojati i ne smiju biti izravne ni grupne poruke."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Sesije s ograničenim opsegom moraju isteći u budućnosti i unutar 24 sata od stvaranja."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Za stvaranje sesije s ograničenim opsegom potreban je opseg."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Timovi sesije s ograničenim opsegom moraju postojati."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Sesije s ograničenim opsegom mogu se stvoriti samo za aktivne lokalne korisnike."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Nije moguće opozvati sesije s ograničenim opsegom (broj: {{.Count}})."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Primili smo odgovor pružatelja identiteta koji nije izdan za ovu Mattermost instancu. Obrati se administratoru sustava."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Ovaj server radi na MySQL-u. Mattermost v11 i novije verzije rade samo na PostgreSQL-u, pa se ovaj server ne može nadograditi na v11 ili noviju verziju dok se njegovi podaci ne migriraju na PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Prije nadogradnje migriraj bazu podataka na PostgreSQL. Migracija zahtijeva planirani prekid rada, pa je zakaži uskoro: verzija ovog servera više ne dobiva sigurnosne ispravke."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Baza podataka radi na MySQL-u, koji Mattermost više ne podržava"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM prijavljuje se putem SAML-a, a AD/LDAP sinkronizacija nadjačava SAML podatke za povezivanje LDAP atributom ID-a, koji je `{{.attribute}}`, a ne `msDS-aadObjectId`. Svaka sinkronizacija tada zamjenjuje korisnikov SAML ID LDAP vrijednošću koja se razlikuje od ID-a objekta u Microsoft Entra ID-u s kojim Intune prijavljuje korisnike, pa prijava putem Intunea na mobilnom uređaju ne pronalazi odgovarajući račun."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Postavi AD/LDAP atribut ID-a na `msDS-aadObjectId`, atribut usluge Microsoft Entra ID Domain Services u kojem je pohranjen ID objekta u Entra ID-u. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati. Druga je mogućnost isključiti postavku „Nadjačaj SAML podatke za povezivanje podacima iz AD/LDAP-a” kako bi sinkronizacija zadržala SAML ID."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP atribut ID-a ne odgovara ID-u objekta u Entra ID-u koji koristi Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` je `{{.attribute}}`, što ne izgleda kao zahtjev (claim) identifikatora objekta u Microsoft Entra ID-u. Intune MAM prijavljuje korisnike prema ID-u objekta u njihovom Microsoft tokenu, pa kad su SAML računi vezani uz neku drugu vrijednost, prijava putem Intunea na mobilnom uređaju ne pronalazi odgovarajući račun."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Postavi `IdAttribute` na SAML zahtjev (claim) koji sadrži ID objekta u Microsoft Entra ID-u, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati. Ako konfigurirani zahtjev već sadrži ID objekta pod drugim imenom, zanemari ovaj nalaz. Promjena `IdAttribute` zaključava postojeće SAML korisnike: njihovi računi ostaju vezani uz stari ID, a prijava se ne vraća na e-mail adresu. Prije promjene ažuriraj podatke za autentifikaciju svakog korisnika pomoću `mmctl user edit authdata`, bilo na njegov ID objekta bilo na njegovu e-mail adresu malim slovima, koju će njegova sljedeća prijava zamijeniti ID-om objekta."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute možda ne odgovara ID-u objekta u Entra ID-u koji koristi Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM postavljen je na prijavu putem SAML-a, ali `IdAttribute` je prazan, pa server drži Intune MAM isključenim. Mobilna aplikacija i dalje nudi prijavu putem Intunea, a svaki se pokušaj odbija."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Postavi `IdAttribute` na SAML zahtjev (claim) koji sadrži ID objekta u Microsoft Entra ID-u, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM je isključen jer je SAML IdAttribute prazan"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "ID-ovi kanala u opsegu sesije moraju biti valjani, a smije ih biti najviše {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Opseg sesije mora navesti dodatak koji ga je stvorio."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "ID korisnika u čije se ime koristi opseg sesije nije valjan."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Dozvole opsega sesije moraju biti neprazan popis dozvola za čitanje."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "ID-ovi timova u opsegu sesije moraju biti valjani, a smije ih biti najviše {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Nije moguće ažurirati objavu jer objava nije navedena."
   }
 ]

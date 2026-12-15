@@ -1640,10 +1640,6 @@
     "translation": "[{{ .SiteName }}] Verificați noua adresă de e-mail"
   },
   {
-    "id": "api.templates.email_footer",
-    "translation": "Pentru a modifica preferinţele de notificare, vă conectaţi la site-ul de echipă şi du-te la setările de cont > notificări."
-  },
-  {
     "id": "api.templates.email_info1",
     "translation": "Orice întrebări, mail-ne oricând: "
   },
@@ -7324,10 +7320,6 @@
     "translation": "Afișează starea pentru toate clusterele la distanță"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "SiteURL nu este setat. Vă rugăm să setați acest lucru prin intermediul consolei de sistem."
-  },
-  {
     "id": "api.command_remote.service_not_enabled",
     "translation": "Serviciul Remote Cluster nu este activat."
   },
@@ -8353,7 +8345,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Dimensiunea pluginului încărcat depășește limita. Această limită poate fi modificată în Consola de sistem prin Stocare fișiere > Dimensiune maximă fișier"
+    "translation": "Pluginul încărcat este prea mare. Încărcările de pluginuri sunt limitate la 1 GB sau la Dimensiunea maximă a fișierului, dacă aceasta este setată mai mare."
   },
   {
     "id": "api.post.burn_post.user_not_in_channel.app_error",
@@ -8438,14 +8430,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Canalul nu a fost găsit"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Mutarea firelor este dezactivată"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Nu aveți permisiunea de a muta acest fir."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -10896,30 +10880,6 @@
     "translation": "Nu s-a putut serializa postarea."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Acest fir a fost mutat din alt canal"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Un fir cu {{.NumMessages}} mesaje a fost mutat: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Un mesaj a fost mutat: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Un fir cu {{.NumMessages}} mesaje a fost mutat într-un mesaj direct/de grup\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Un mesaj a fost mutat într-un mesaj direct/de grup\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Nu s-a putut elimina firul"
-  },
-  {
     "id": "app.post.permanent_delete_post.error",
     "translation": "Nu s-a putut șterge definitiv postarea."
   },
@@ -12892,10 +12852,6 @@
     "translation": "Indicatorul de funcționalitate AppsEnabled nu mai este acceptat și trebuie dezactivat."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Indicatorul de funcționalitate MoveThreadsEnabled nu mai este acceptat și trebuie dezactivat."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Nu puteți impune autentificarea multifactor pentru conturile de oaspete atunci când autentificarea prin link magic este activată."
   },
@@ -13018,10 +12974,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Valoare invalidă pentru cronometrul de persistență offline. Trebuie să fie între {{.Min}} și {{.Max}} ore."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Domeniu invalid pentru setările de mutare a firelor"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -13865,11 +13817,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Datele de import ale utilizatorului SSO nu conțin câmpurile obligatorii (nume de utilizator sau e-mail)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Furnizorul de autentificare {{.Service}} nu este configurat pe acest server: {{.Detail}}"
+    "translation": "Datele de import ale utilizatorului SSO nu conțin câmpurile obligatorii (username, email, auth_service sau auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13950,18 +13898,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Această proprietate are mai mult de {{.Max}} opțiuni, așa că lista sa de opțiuni nu a fost încărcată și nu poate fi înlocuită. Editați opțiunile individual."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Acest atribut poate fi doar coborât, niciodată ridicat."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Acest atribut nu poate fi modificat după ce este setat."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Acest atribut poate fi doar ridicat, niciodată coborât."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14760,10 +14696,6 @@
     "translation": "Acest câmp este sursa valorilor deținute pentru șablonul său mascat, așa că nivelul său de scriere a valorii nu poate fi '{{.ValueWrite}}'. Altfel, persoanele filtrate de șablon și-ar putea edita propriile valori deținute și ar putea extinde ceea ce văd."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Modificabilitatea de tip „setare la creare” nu este încă acceptată."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Un atribut sincronizat din OpenID Connect nu poate fi sincronizat și din AD/LDAP sau SAML."
   },
@@ -14805,7 +14737,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Această valoare poate fi setată doar la crearea obiectului."
+    "translation": "Câmpul {{.FieldName}} poate fi setat doar la crearea postării."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15185,7 +15117,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Dacă observați cereri în coadă pe partea aplicației, măriți `SqlSettings.MaxOpenConns` în funcție de necesarul monitorizat (valorile implicite 100/50 sunt punctul de plecare). Limita reală pentru baza de date este `MaxOpenConns` x noduri x surse de date, așa că, înainte de a mări valoarea, confirmați că `max_connections` al bazei de date acoperă acest total."
+    "translation": "Dacă observați cereri în coadă pe partea aplicației, măriți `SqlSettings.MaxOpenConns` în funcție de necesarul monitorizat (valorile implicite 100/50 sunt punctul de plecare). Limita reală pentru baza de date este `MaxOpenConns` × noduri × surse de date, așa că, înainte de a mări valoarea, confirmați că `max_connections` al bazei de date acoperă acest total."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16049,7 +15981,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Preferați un identificator care nu este niciodată reatribuit, cum ar fi `objectGUID` (AD) sau un ID imuabil (Microsoft Entra ID), și examinați politica IdP-ului privind reutilizarea identificatorilor."
+    "translation": "Preferați un identificator care nu este niciodată reatribuit, cum ar fi `objectGUID` (AD) sau un ID imuabil (Microsoft Entra ID), și examinați politica IdP-ului privind reutilizarea identificatorilor. Modificarea `IdAttribute` blochează accesul utilizatorilor SAML existenți: conturile lor rămân identificate prin vechiul ID, iar conectarea nu revine la adresa de e-mail. Înainte de a face schimbarea, actualizați datele de autentificare ale fiecărui utilizator cu `mmctl user edit authdata`, fie la noul său ID, fie la adresa sa de e-mail scrisă cu litere mici, pe care următoarea conectare o înlocuiește cu noul ID."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16317,7 +16249,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Acțiunile de acces la canal dintr-o politică de permisiuni se pot aplica doar rolurilor System User, System Guest sau System Admin."
+    "translation": "Acțiunile de acces la canal dintr-o politică de permisiuni se pot aplica doar rolurilor System User, System Guest, System Admin sau Conturi de bot."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16429,7 +16361,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Un cursor identifică opțiunea după care continuă o pagină atât prin identificatorul, cât și prin momentul creării acesteia."
+    "translation": "Un cursor de pagină trebuie să conțină atât ID-ul opțiunii, cât și momentul creării acesteia."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16521,7 +16453,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Câmpul {{.FieldId}} are deja o opțiune locală numită „{{.Name}}” și afișează și opțiunile acestui câmp, așa că acolo numele s-ar referi la două opțiuni."
+    "translation": "Câmpul {{.FieldId}} are deja o opțiune locală numită „{{.Name}}”, iar acel câmp folosește și opțiunile acestui câmp, așa că acolo numele s-ar referi la două opțiuni."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16537,7 +16469,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "O pagină de opțiuni trebuie solicitată cu o dimensiune de pagină pozitivă."
+    "translation": "Dimensiunea paginii trebuie să fie mai mare decât zero."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16641,7 +16573,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Rulați serviciul Mattermost ca utilizator dedicat, altul decât root, care deține directorul Mattermost, de exemplu cu `User=mattermost` în unitatea systemd. Dacă root era necesar doar pentru a asculta pe portul `80` sau `443`, adăugați `AmbientCapabilities=CAP_NET_BIND_SERVICE` în unitatea systemd sau rulați `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` ori plasați un proxy invers în fața Mattermost și configurați Mattermost să asculte pe un port înalt, cum ar fi `8065`. Imaginea Docker oficială rulează cu ID-ul de utilizator 2000, așa că root într-un container înseamnă că utilizatorul a fost suprascris. Cu Docker rootless sau cu spații de nume pentru utilizatori (user namespaces), root din container este un utilizator neprivilegiat pe gazdă și puteți ignora această constatare."
+    "translation": "Rulați serviciul Mattermost ca utilizator dedicat, altul decât root, care deține directorul Mattermost, de exemplu cu `User=mattermost` în unitatea systemd. Dacă root era necesar doar pentru a asculta pe portul `80` sau `443`, adăugați `AmbientCapabilities=CAP_NET_BIND_SERVICE` în unitatea systemd sau rulați `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` ori plasați un proxy invers în fața Mattermost și păstrați Mattermost pe un port înalt, cum ar fi `8065`. Imaginea Docker oficială rulează cu ID-ul de utilizator 2000, așa că root într-un container înseamnă că utilizatorul a fost suprascris. Cu Docker rootless sau cu spații de nume pentru utilizatori (user namespaces), root din container este un utilizator neprivilegiat pe gazdă și puteți ignora această constatare."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16649,10 +16581,294 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Numele afișat este prea lung (număr maxim de caractere: {{.MaxLength}})."
+    "translation": {
+      "few": "Numele afișat trebuie să aibă cel mult {{.MaxLength}} caractere.",
+      "one": "Numele afișat trebuie să aibă cel mult {{.MaxLength}} caracter.",
+      "other": "Numele afișat trebuie să aibă cel mult {{.MaxLength}} de caractere."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Setarea DefaultMessageEditor trebuie să fie markdown sau rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Nu se poate seta schema pentru canal, deoarece schema furnizată nu este o schemă de canal."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Asociați cel puțin un grup canalului înainte de a activa group_constrained."
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "URL-ul site-ului nu este setat. Vă rugăm să îl setați în Consola de sistem > Mediu > Server Web."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Această cerere depășește domeniul sesiunii."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Nu s-a putut calcula suma de control a fișierului raportului postării semnalate."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Pachetul pluginului este prea mare. Pluginurile instalate de la o adresă URL sunt limitate la 1 GB sau la Dimensiunea maximă a fișierului, dacă aceasta este setată mai mare."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Nu puteți lista postările pe care le-ar afecta această modificare, deoarece nu puteți vedea toate valorile lor."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Listarea valorilor din afara limitelor nu este disponibilă pe acest server."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Cererea trebuie să specifice exact o modificare propusă: noile reguli ale unui câmp sau o valoare nouă."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy și editable nu pot fi golite cu null. Pentru a debloca câmpul, trimiteți change_policy \"any\" sau setați mutability la \"mutable\"."
+  },
+  {
+    "id": "api.templates.email_footer",
+    "translation": "Pentru a vă modifica preferințele de notificare, conectați-vă la site-ul echipei și accesați Setări > Notificări."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} a descărcat un raport de expunere pentru mesajul pus în carantină.\n\nFișier: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} a generat un raport pentru mesajul pus în carantină.\n\nFișier: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} a fost desemnat recenzent de @{{.AssignedByUsername}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Mesajul pus în carantină a fost eliminat de @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Mesajul pus în carantină a fost păstrat de @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Cu comentariul:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Exportul conține utilizatori {{.Provider}}, dar conectarea prin {{.Provider}} nu este activată pe acest server."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Exportul conține utilizatori AD/LDAP, dar Atributul ID AD/LDAP nu este setat pe acest server, așa că aceștia nu pot fi asociați cu conturile lor din director."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "{{.Field}} nevalid pentru utilizator: valoarea trebuie să fie un obiect de temă în format JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Setarea sync_theme_with_os nu este validă pentru utilizator: valoarea trebuie să fie \"true\" sau \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Regula nu poate fi verificată în raport cu valorile deja stocate."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Limitele și o modificabilitate care blochează valoarea pot fi adăugate unui câmp doar cu o licență Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Valori stocate care încalcă deja această regulă: {{.Count}}, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy nu concordă cu modificabilitatea (mutability) sau cu limitele (bounds) din aceeași cerere. Trimiteți doar mutability și bounds."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Regulile acestui câmp nu pot fi exprimate prin change_policy. Setați în schimb mutability și bounds."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Valori care indică o opțiune ștearsă: {{.Count}}, de exemplu pentru {{.Examples}}. Corectați-le sau goliți-le înainte de a bloca câmpul."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Valorile din {{.FieldNames}} față de care sunt verificate alte valori conțin opțiunile care urmează să fie șterse. Modificați acele valori sau eliminați regula părinte care se compară cu ele înainte de a șterge aceste opțiuni."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Valorile din {{.FieldNames}} nu pot fi modificate și conțin opțiunile care urmează să fie șterse. Faceți modificabile câmpurile {{.FieldNames}} înainte de a șterge aceste opțiuni."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Valorile din {{.FieldNames}} pot fi doar ridicate sau coborâte și conțin opțiunile care urmează să fie șterse. Eliminați regula „doar ridicare” sau „doar coborâre” din {{.FieldNames}} înainte de a șterge aceste opțiuni."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Modificarea acestor ranguri ar scoate în afara limitelor valori stocate (în total: {{.Count}}), de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Nu s-au putut lista valorile pe care această modificare le-ar lăsa în afara limitelor."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Valori subordonate care ar ieși din limite după această modificare: {{.Count}}, de exemplu pentru {{.Examples}}. Modificați mai întâi acele valori."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Postările din acest canal ar ieși din limite după această modificare. Modificați mai întâi acele valori."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Nu s-au putut număra valorile stocate pentru acest atribut."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Câmpul {{.FieldName}} nu poate fi modificat."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Atributul {{.FieldName}} poate fi setat doar la crearea unui canal."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Lista Teme permise trebuie să includă cel puțin una dintre temele denim, sapphire, quartz, indigo sau onyx. Lăsați-o goală pentru a permite toate temele."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Sesiunile cu domeniu limitat pot fi create doar cu CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Canalele unei sesiuni cu domeniu limitat trebuie să existe și nu pot fi mesaje directe sau mesaje de grup."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Sesiunile cu domeniu limitat trebuie să expire în viitor și în cel mult 24 de ore de la creare."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Este necesar un domeniu pentru a crea o sesiune cu domeniu limitat."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Echipele unei sesiuni cu domeniu limitat trebuie să existe."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Sesiunile cu domeniu limitat pot fi create doar pentru utilizatori locali activi."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Numărul de sesiuni cu domeniu limitat care nu au putut fi revocate: {{.Count}}."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Am primit de la furnizorul de identitate un răspuns care nu a fost emis pentru această instanță Mattermost. Vă rugăm să contactați administratorul de sistem."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Setați `ClusterSettings.Enable` la `false`, de exemplu cu `mmctl config set ClusterSettings.Enable false`, și rulați Mattermost pe un singur nod al aplicației. Cu această licență, Consola de sistem nu afișează pagina Disponibilitate ridicată. Pentru a rula în schimb cu disponibilitate ridicată, treceți la o licență care o include."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Acest server rulează pe MySQL. Mattermost v11 și versiunile ulterioare rulează doar pe PostgreSQL, așa că acest server nu poate fi actualizat la v11 sau la o versiune ulterioară până când datele sale nu sunt migrate pe PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrați baza de date pe PostgreSQL înainte de actualizare. Migrarea necesită o perioadă planificată de nefuncționare, așa că programați-o curând: versiunea acestui server nu mai primește remedieri de securitate."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Baza de date rulează pe MySQL, pe care Mattermost nu îl mai acceptă"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM se conectează prin SAML, iar sincronizarea AD/LDAP suprascrie datele de legare SAML cu atributul ID LDAP, care este `{{.attribute}}`, nu `msDS-aadObjectId`. Astfel, fiecare sincronizare înlocuiește ID-ul SAML al unui utilizator cu o valoare LDAP diferită de ID-ul de obiect Microsoft Entra ID cu care Intune conectează utilizatorii, iar conectarea prin Intune pe mobil nu găsește niciun cont corespunzător."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Setați atributul ID AD/LDAP la `msDS-aadObjectId`, atributul Microsoft Entra ID Domain Services care stochează ID-ul de obiect Entra ID. Nu utilizați `objectGUID`: acesta conține o valoare diferită și nu se va potrivi. Alternativ, dezactivați setarea „Suprascrieți datele de legare SAML cu informațiile din AD/LDAP”, pentru ca sincronizarea să păstreze ID-ul SAML."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "Atributul ID AD/LDAP nu corespunde cu ID-ul de obiect Entra ID pe care îl folosește Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` este `{{.attribute}}`, care nu pare să fie revendicarea pentru identificatorul de obiect Microsoft Entra ID. Intune MAM conectează utilizatorii după ID-ul de obiect din tokenul lor Microsoft, așa că, atunci când conturile SAML sunt identificate printr-o altă valoare, conectarea prin Intune pe mobil nu găsește niciun cont corespunzător."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Setați `IdAttribute` la revendicarea SAML care conține ID-ul de obiect Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nu utilizați `objectGUID`: acesta conține o valoare diferită și nu se va potrivi. Dacă revendicarea configurată conține deja ID-ul de obiect sub alt nume, ignorați această constatare. Modificarea `IdAttribute` blochează accesul utilizatorilor SAML existenți: conturile lor rămân identificate prin vechiul ID, iar conectarea nu revine la adresa de e-mail. Înainte de a face schimbarea, actualizați datele de autentificare ale fiecărui utilizator cu `mmctl user edit authdata`, fie la ID-ul său de obiect, fie la adresa sa de e-mail scrisă cu litere mici, pe care următoarea conectare o înlocuiește cu ID-ul de obiect."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "Este posibil ca IdAttribute SAML să nu corespundă cu ID-ul de obiect Entra ID pe care îl folosește Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM este setat să se conecteze prin SAML, dar `IdAttribute` este gol, așa că serverul menține Intune MAM dezactivat. Aplicația mobilă oferă în continuare conectarea prin Intune, iar fiecare încercare este refuzată."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Setați `IdAttribute` la revendicarea SAML care conține ID-ul de obiect Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nu utilizați `objectGUID`: acesta conține o valoare diferită și nu se va potrivi."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM este dezactivat deoarece IdAttribute SAML este gol"
+  },
+  {
+    "id": "health.rule.version.unknown.line",
+    "translation": "Această versiune nu se află în tabelul de versiuni al acestei compilări. Pentru a evalua un pachet de asistență de la un server mai nou, utilizați un `mmctl` mai nou."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
+    "translation": "Pentru jobul de export al mesajelor, ExportFormat este setat la 'globalrelay', dar GlobalRelaySettings lipsește."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Pentru exportul mesajelor, GlobalRelaySettings.CustomerType trebuie setat la una dintre valorile 'A9', 'A10' sau 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
+    "translation": "Pentru jobul de export al mesajelor, GlobalRelaySettings.EmailAddress trebuie setat la o adresă de e-mail validă."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "Pentru jobul de export al mesajelor, GlobalRelaySettings.SmtpPassword trebuie setat."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "ID-urile de canal din domeniul sesiunii trebuie să fie valide, iar numărul lor nu poate depăși {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Domeniul sesiunii trebuie să specifice pluginul care l-a creat."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "ID-ul utilizatorului în numele căruia se acționează, înregistrat în domeniul sesiunii, nu este valid."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Permisiunile domeniului sesiunii trebuie să fie o listă nevidă de permisiuni de citire."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "ID-urile de echipă din domeniul sesiunii trebuie să fie valide, iar numărul lor nu poate depăși {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Nu se poate actualiza postarea deoarece nu a fost furnizată nicio postare."
   }
 ]
