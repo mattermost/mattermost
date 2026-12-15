@@ -60,7 +60,7 @@ describe('UserAccountMenu', () => {
     });
 
     test('should set the status and close the menu when a status is selected', async () => {
-        const setStatus = jest.spyOn(userActions, 'setStatus').mockReturnValue(() => Promise.resolve({data: true}));
+        const setStatus = jest.spyOn(userActions, 'setStatus').mockImplementation((status) => () => Promise.resolve({data: status}));
 
         renderMenu(UserStatuses.ONLINE);
         await openMenu();
