@@ -5,12 +5,15 @@ import {act, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
-import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
+import type {PropertyBoundsBreaches, PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {ChannelTypes, RoleTypes} from 'mattermost-redux/action_types';
+import {fetchPropertyFields, fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {Client4} from 'mattermost-redux/client';
 import {PROPERTY_TEXT_VALUE_MAX_LENGTH} from 'mattermost-redux/constants/properties';
+
+import {openModal} from 'actions/views/modals';
 
 import {clearPropertyFieldOptionWalks} from 'components/property_fields/graph/page_all_access_control_field_options';
 import {clearGraphOptionNameCache} from 'components/property_fields/graph/use_graph_option_names';
@@ -26,6 +29,12 @@ import type {ChannelInfoAttributesHandle} from './channel_info_attributes';
 
 jest.mock('mattermost-redux/actions/properties', () => ({
     fetchPropertyFields: jest.fn(() => () => Promise.resolve({data: []})),
+    fetchSystemPropertyValues: jest.fn(() => () => Promise.resolve({data: []})),
+}));
+
+jest.mock('actions/views/modals', () => ({
+    ...jest.requireActual('actions/views/modals'),
+    openModal: jest.fn(() => ({type: 'MOCK_OPEN_MODAL'})),
 }));
 
 let mockChannelPermissions: Record<string, boolean> = {};
@@ -671,6 +680,454 @@ describe('ChannelInfoAttributes', () => {
 
             expect(screen.queryByTestId('channelInfoAttributeEdit-program')).not.toBeInTheDocument();
             expect(screen.getByLabelText('This attribute cannot be changed after it is set')).toBeInTheDocument();
+            expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('value rules', () => {
+        const RANKS = [
+            {id: 'opt_low', name: 'LOW', rank: 1},
+            {id: 'opt_mid', name: 'MID', rank: 2},
+            {id: 'opt_high', name: 'HIGH', rank: 3},
+        ];
+
+        const rankField = (rules: Partial<PropertyField>, fieldOptions: FieldOptions = {}) => ({
+            ...field('level', {options: RANKS, type: 'rank', ...fieldOptions}),
+            linked_field_id: 'template1',
+            ...rules,
+        });
+        const serverField = {...field('server_level', {options: RANKS, type: 'rank'}), object_type: 'system', linked_field_id: 'template1'};
+
+        // A second channel holding the same value, so the panel stays up after a switch.
+        const withSecondChannel = (state: DeepPartial<GlobalState>) => mergeObjects(state, {
+            entities: {
+                channels: {channels: {channel2: {id: 'channel2', team_id: TEAM_ID, type: 'P', display_name: 'Beta', delete_at: 0}}},
+                properties: {values: {byTargetId: {channel2: {level: {...value('level', 'opt_mid'), target_id: 'channel2'}}}}},
+            },
+        });
+
+        const withServer = (state: DeepPartial<GlobalState>, serverValue?: string) => mergeObjects(state, {
+            entities: {
+                properties: {
+                    fields: {byObjectType: {system: {[GROUP_ID]: {[serverField.id]: serverField}}}},
+                    values: {byTargetId: serverValue ? {system: {[serverField.id]: {...value(serverField.id, serverValue), target_id: 'system', target_type: 'system'}}} : {}},
+                },
+            },
+        });
+
+        test('offers only the options at or below the server\'s', async () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                withServer(makeState([rankField({bounds: [{operator: 'at_or_below', reference: 'parent'}]})], [value('level', 'opt_low')]), 'opt_mid'),
+            );
+
+            await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+
+            expect(await screen.findByText('MID')).toBeInTheDocument();
+            expect(screen.queryByText('HIGH')).not.toBeInTheDocument();
+        });
+
+        test('loads the server\'s field and value once when the store has neither', () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([rankField({bounds: [{operator: 'at_or_below', reference: 'parent'}]})], [value('level', 'opt_low')]),
+            );
+
+            expect(fetchPropertyFields).toHaveBeenCalledWith('access_control', 'system', {targetType: 'system', targetId: ''});
+
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                withServer(makeState([rankField({bounds: [{operator: 'at_or_below', reference: 'parent'}]})], [value('level', 'opt_low')])),
+            );
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+        });
+
+        test('shows a write_once value locked, with no picker', () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([rankField({mutability: 'write_once'})], [value('level', 'opt_mid')]),
+            );
+
+            expect(screen.queryByTestId('channelInfoAttributeEdit-level')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('This attribute cannot be changed after it is set')).toBeInTheDocument();
+        });
+
+        describe('raising under raise-only', () => {
+            const raiseOnly = () => rankField({bounds: [{operator: 'at_or_above', reference: 'self'}]});
+            const state = () => mergeObjects(
+                makeState([raiseOnly()], [value('level', 'opt_mid')]),
+                {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha'}}}}},
+            );
+
+            test('asks first, and writes only once confirmed', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+
+                expect(await screen.findByText('Raise Alpha to HIGH?')).toBeInTheDocument();
+                expect(screen.getByText('Level changes from MID to HIGH. It can\'t be lowered again after this.')).toBeInTheDocument();
+                expect(patchSpy).not.toHaveBeenCalled();
+
+                await userEvent.click(screen.getByRole('button', {name: 'Raise'}));
+
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'level', value: 'opt_high'}]));
+            });
+
+            test('writes nothing when cancelled', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+                await userEvent.click(await screen.findByRole('button', {name: 'Cancel'}));
+
+                await waitFor(() => expect(screen.queryByText('Raise Alpha to HIGH?')).not.toBeInTheDocument());
+                expect(patchSpy).not.toHaveBeenCalled();
+            });
+
+            test('closes without writing when the channel changes', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, withSecondChannel(state()));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+                expect(await screen.findByText('Raise Alpha to HIGH?')).toBeInTheDocument();
+
+                rerender(<ChannelInfoAttributes channelId='channel2'/>);
+
+                expect(screen.getByTestId('channelInfoAttributes')).toBeInTheDocument();
+                await waitFor(() => expect(screen.queryByRole('button', {name: 'Raise'})).not.toBeInTheDocument());
+                expect(patchSpy).not.toHaveBeenCalled();
+            });
+
+            test('a first value doesn\'t ask', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, makeState([rankField({bounds: [{operator: 'at_or_above', reference: 'self'}]}, {required: true})], [value('level', null)]));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'level', value: 'opt_high'}]));
+            });
+        });
+
+        describe('lowering below the channel\'s posts', () => {
+            const refusal = {server_error_id: 'app.property_value.bounds_contained_values_channel.app_error', message: 'refused'};
+            const state = () => mergeObjects(
+                makeState([rankField({})], [value('level', 'opt_high')]),
+                {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha', delete_at: 0}}}}},
+            );
+            const lower = async () => {
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                expect(await screen.findByRole('menu', {name: 'Level'})).toBeInTheDocument();
+                await userEvent.click(screen.getByRole('menuitem', {name: 'LOW'}));
+            };
+
+            test('says how many posts are above the value and offers to archive', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                const readSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                    total_count: 3,
+                    target_type_counts: {post: 3},
+                    breaches: [{field_id: 'post_level', target_type: 'post', target_id: 'post1', value: 'opt_high'}],
+                    targets: null,
+                });
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+                expect(screen.getByText('3 posts in this channel are marked up to HIGH. A channel can\'t be lower than its posts, so those posts have to be changed to LOW or below first.')).toBeInTheDocument();
+                expect(readSpy).toHaveBeenCalledWith('access_control', {value: {field_id: 'level', target_type: 'channel', target_id: CHANNEL_ID, value: 'opt_low'}}, 'post', 0, 1);
+                expect(screen.queryByTestId('channelInfoAttributeError-level')).not.toBeInTheDocument();
+
+                await userEvent.click(screen.getByRole('button', {name: 'Archive channel'}));
+
+                expect(openModal).toHaveBeenCalledWith(expect.objectContaining({modalId: 'delete_channel', dialogProps: {channel: expect.objectContaining({id: CHANNEL_ID})}}));
+            });
+
+            test('still explains without the count when the posts can\'t be read, and offers no archive without the permission', async () => {
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue({server_error_id: 'api.property.bounds_breaches.contained_values_hidden.app_error', status_code: 403});
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+
+                expect(await screen.findByText('Some posts in this channel are marked above LOW. A channel can\'t be lower than its posts, so those posts have to be changed to LOW or below first.')).toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+                expect(screen.queryByText(/Or archive this channel/)).not.toBeInTheDocument();
+            });
+
+            test('offers no archive for a channel that is already archived', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue(new Error('offline'));
+                renderWithContext(
+                    <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                    mergeObjects(state(), {entities: {channels: {channels: {[CHANNEL_ID]: {delete_at: 1}}}}}),
+                );
+
+                await lower();
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+            });
+
+            test('closes when the channel changes', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue(new Error('offline'));
+                const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, withSecondChannel(state()));
+
+                await lower();
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+
+                rerender(<ChannelInfoAttributes channelId='channel2'/>);
+
+                expect(screen.getByTestId('channelInfoAttributes')).toBeInTheDocument();
+                await waitFor(() => expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument());
+            });
+
+            test('explains a refusal from a deferred save too', async () => {
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue(new Error('offline'));
+                const ref = React.createRef<ChannelInfoAttributesHandle>();
+                renderWithContext(
+                    <ChannelInfoAttributes
+                        ref={ref}
+                        channelId={CHANNEL_ID}
+                        deferred={true}
+                    />,
+                    state(),
+                );
+
+                await lower();
+                await waitFor(() => expect(ref.current!.hasPendingChanges()).toBe(true));
+                let flushed: boolean | undefined;
+                await act(async () => {
+                    flushed = await ref.current!.flush();
+                });
+
+                expect(flushed).toBe(false);
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+                expect(screen.queryByTestId('channelInfoAttributeError-level')).not.toBeInTheDocument();
+            });
+
+            test('drops the explanation once a newer save has gone through', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockRejectedValueOnce(refusal).
+                    mockResolvedValueOnce([]);
+                let resolveBreaches: (value: PropertyBoundsBreaches) => void = () => {};
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(() => new Promise((resolve) => {
+                    resolveBreaches = resolve;
+                }));
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+                await waitFor(() => expect(Client4.getPropertyBoundsBreaches).toHaveBeenCalledTimes(1));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'MID'}));
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(2));
+
+                await act(async () => {
+                    resolveBreaches({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                });
+
+                expect(screen.queryByText('Can\'t lower Alpha to LOW')).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+            });
+
+            test('drops the explanation once a newer deferred save has gone through', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockRejectedValueOnce(refusal).
+                    mockResolvedValueOnce([]);
+                let resolveBreaches: (value: PropertyBoundsBreaches) => void = () => {};
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(() => new Promise((resolve) => {
+                    resolveBreaches = resolve;
+                }));
+                const ref = React.createRef<ChannelInfoAttributesHandle>();
+                renderWithContext(
+                    <ChannelInfoAttributes
+                        ref={ref}
+                        channelId={CHANNEL_ID}
+                        deferred={true}
+                    />,
+                    state(),
+                );
+
+                await lower();
+                await waitFor(() => expect(ref.current!.hasPendingChanges()).toBe(true));
+                let flushed: boolean | undefined;
+                await act(async () => {
+                    flushed = await ref.current!.flush();
+                });
+                expect(flushed).toBe(false);
+                await waitFor(() => expect(Client4.getPropertyBoundsBreaches).toHaveBeenCalledTimes(1));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'MID'}));
+                await act(async () => {
+                    flushed = await ref.current!.flush();
+                });
+                expect(flushed).toBe(true);
+                expect(patchSpy).toHaveBeenCalledTimes(2);
+
+                await act(async () => {
+                    resolveBreaches({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                });
+
+                expect(screen.queryByText('Can\'t lower Alpha to LOW')).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+            });
+
+            test('drops the explanation when a later deferred save went through before the refusal came back', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                let rejectFirstPatch: (err: unknown) => void = () => {};
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockImplementationOnce(() => new Promise((_resolve, reject) => {
+                        rejectFirstPatch = reject;
+                    })).
+                    mockResolvedValueOnce([]);
+                const breachesSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                const ref = React.createRef<ChannelInfoAttributesHandle>();
+                renderWithContext(
+                    <ChannelInfoAttributes
+                        ref={ref}
+                        channelId={CHANNEL_ID}
+                        deferred={true}
+                    />,
+                    state(),
+                );
+
+                await lower();
+                await waitFor(() => expect(ref.current!.hasPendingChanges()).toBe(true));
+                let firstFlush: Promise<boolean> = Promise.resolve(true);
+                await act(async () => {
+                    firstFlush = ref.current!.flush();
+                });
+                expect(patchSpy).toHaveBeenCalledTimes(1);
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'MID'}));
+                let flushed: boolean | undefined;
+                await act(async () => {
+                    flushed = await ref.current!.flush();
+                });
+                expect(flushed).toBe(true);
+
+                await act(async () => {
+                    rejectFirstPatch(refusal);
+                    await firstFlush;
+                });
+                await waitFor(() => expect(breachesSpy).toHaveBeenCalledTimes(1));
+                await act(async () => {});
+
+                expect(screen.queryByText('Can\'t lower Alpha to LOW')).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+            });
+
+            test('still explains a refusal after a save of a different attribute went through', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockRejectedValueOnce(refusal).
+                    mockResolvedValueOnce([]);
+                let resolveBreaches: (value: PropertyBoundsBreaches) => void = () => {};
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(() => new Promise((resolve) => {
+                    resolveBreaches = resolve;
+                }));
+                const program = field('program', {options: [{id: 'opt_a', name: 'PROGRAM_A'}, {id: 'opt_b', name: 'PROGRAM_B'}]});
+                renderWithContext(
+                    <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                    mergeObjects(
+                        makeState([rankField({}), program], [value('level', 'opt_high'), value('program', 'opt_a')]),
+                        {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha', delete_at: 0}}}}},
+                    ),
+                );
+
+                await lower();
+                await waitFor(() => expect(Client4.getPropertyBoundsBreaches).toHaveBeenCalledTimes(1));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'PROGRAM_B'}));
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: 'opt_b'}]));
+
+                await act(async () => {
+                    resolveBreaches({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                });
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+            });
+
+            test('still explains a refusal that comes back after a save of a different attribute went through', async () => {
+                let rejectFirstPatch: (err: unknown) => void = () => {};
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockImplementationOnce(() => new Promise((_resolve, reject) => {
+                        rejectFirstPatch = reject;
+                    })).
+                    mockResolvedValueOnce([]);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                const program = field('program', {options: [{id: 'opt_a', name: 'PROGRAM_A'}, {id: 'opt_b', name: 'PROGRAM_B'}]});
+                renderWithContext(
+                    <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                    mergeObjects(
+                        makeState([rankField({}), program], [value('level', 'opt_high'), value('program', 'opt_a')]),
+                        {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha', delete_at: 0}}}}},
+                    ),
+                );
+
+                await lower();
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'PROGRAM_B'}));
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: 'opt_b'}]));
+
+                await act(async () => {
+                    rejectFirstPatch(refusal);
+                });
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+            });
+
+            test('another refusal keeps the error in the row', async () => {
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue({server_error_id: 'app.property_value.bounds_violated.app_error'});
+                const readSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+
+                expect(await screen.findByTestId('channelInfoAttributeError-level')).toBeInTheDocument();
+                expect(readSpy).not.toHaveBeenCalled();
+            });
+        });
+
+        test('locks an empty set_on_create attribute and leaves it out of Add attribute', () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([rankField({mutability: 'set_on_create'}, {required: true}), {...rankField({mutability: 'set_on_create'}), id: 'optional', name: 'optional'}], []),
+            );
+
+            expect(screen.queryByTestId('channelInfoAttributeEdit-level')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('This attribute can only be set when a channel is created')).toBeInTheDocument();
+            expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
+        });
+
+        // Over 1000 options, the server sends none, so there is nothing to pick from.
+        test('locks an attribute whose option list was withheld, and says why', () => {
+            const withheld = (id: string, required?: boolean) => field(id, {required, options: [], attrs: {options: undefined, options_omitted: true}});
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([withheld('program', true), withheld('region'), withheld('optional')], [value('region', 'opt_region')]),
+            );
+
+            expect(screen.getAllByLabelText('This attribute has too many options to be edited here')).toHaveLength(2);
+            expect(screen.queryByTestId('channelInfoAttributeEdit-program')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('channelInfoAttributeEdit-region')).not.toBeInTheDocument();
             expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
         });
     });
