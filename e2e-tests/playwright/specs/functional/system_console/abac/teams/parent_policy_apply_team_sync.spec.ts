@@ -33,12 +33,16 @@ async function getTeamMemberIds(client: Client4, teamId: string): Promise<string
     return members.filter((m) => !m.delete_at).map((m) => m.user_id);
 }
 
-async function getTeamSyncJobsSince(client: Client4, policyId: string, since: number): Promise<any[]> {
+async function getTeamSyncJobIds(client: Client4, policyId: string): Promise<string[]> {
     const jobs: any[] = await (client as any).doFetch(
         `${client.getBaseRoute()}/jobs/type/${TEAM_SYNC_JOB}?page=0&per_page=200&policy_id=${policyId}`,
         {method: 'GET'},
     );
-    return jobs.filter((job) => job.create_at >= since);
+    return jobs.map((job) => job.id);
+}
+
+async function getNewTeamSyncJobIds(client: Client4, policyId: string, before: string[]): Promise<string[]> {
+    return (await getTeamSyncJobIds(client, policyId)).filter((id) => !before.includes(id));
 }
 
 /**
@@ -142,12 +146,11 @@ test.describe('ABAC - Parent policy apply re-syncs teams', {tag: ['@abac', '@tea
         const page = systemConsolePage.page;
 
         // # Edit P to Engineering only, then save and apply
-        const savedAt = Date.now();
+        const teamJobsBefore = await getTeamSyncJobIds(adminClient, team.id);
         await saveRuleAndApply(page, policy.id, ENGINEERING_ONLY);
 
         // * A team sync for T was started by the save
-        const teamSyncJobs = await getTeamSyncJobsSince(adminClient, team.id, savedAt);
-        expect(teamSyncJobs).toHaveLength(1);
+        expect(await getNewTeamSyncJobIds(adminClient, team.id, teamJobsBefore)).toHaveLength(1);
 
         // * B is removed from channel C
         await expect
@@ -197,11 +200,12 @@ test.describe('ABAC - Parent policy apply re-syncs teams', {tag: ['@abac', '@tea
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
 
         // # Save a rule change on a policy that only channels use
-        const savedAt = Date.now();
+        const policyJobsBefore = await getTeamSyncJobIds(adminClient, policy.id);
+        const teamJobsBefore = await getTeamSyncJobIds(adminClient, team.id);
         await saveRuleAndApply(systemConsolePage.page, policy.id, ENGINEERING_ONLY);
 
         // * No team sync is created, for the policy or for the channel's team
-        expect(await getTeamSyncJobsSince(adminClient, policy.id, savedAt)).toHaveLength(0);
-        expect(await getTeamSyncJobsSince(adminClient, team.id, savedAt)).toHaveLength(0);
+        expect(await getNewTeamSyncJobIds(adminClient, policy.id, policyJobsBefore)).toHaveLength(0);
+        expect(await getNewTeamSyncJobIds(adminClient, team.id, teamJobsBefore)).toHaveLength(0);
     });
 });
