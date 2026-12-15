@@ -122,6 +122,10 @@ function TeamMembershipTab({
 
     const saveInProgressRef = useRef(false);
 
+    // The status fetch that runs when a policy first appears can record the new job
+    // before the poller sees it, so the poller compares against the pre-sync value.
+    const syncBaselineRef = useRef(0);
+
     const actions = useChannelAccessControlActions(undefined, team.id);
 
     const hasPolicy = policiesLoaded && (originalExpression !== '' || existingImports.length > 0 || systemPolicies.length > 0);
@@ -148,6 +152,7 @@ function TeamMembershipTab({
     }, [hasPolicy, fetchSyncStatus]);
 
     const handleSyncNow = useCallback(async () => {
+        syncBaselineRef.current = lastSyncedAt;
         setSyncing(true);
         try {
             const result = await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
@@ -157,7 +162,7 @@ function TeamMembershipTab({
         } catch {
             setSyncing(false);
         }
-    }, [dispatch, team.id]);
+    }, [dispatch, team.id, lastSyncedAt]);
 
     useEffect(() => {
         if (!syncing) {
@@ -171,14 +176,14 @@ function TeamMembershipTab({
             }
             if (result.data) {
                 const completedJob = (result.data as Array<{status: string; last_activity_at: number}>).find((job) => job.status === 'success');
-                if (completedJob && completedJob.last_activity_at > lastSyncedAt) {
+                if (completedJob && completedJob.last_activity_at > syncBaselineRef.current) {
                     setLastSyncedAt(completedJob.last_activity_at);
                     setSyncing(false);
                 }
             }
         }, 3000);
         return () => clearInterval(interval);
-    }, [syncing, dispatch, team.id, lastSyncedAt]);
+    }, [syncing, dispatch, team.id]);
 
     useEffect(() => {
         const loadAttributes = async () => {
@@ -410,7 +415,11 @@ function TeamMembershipTab({
             // even with auto-add off or non-qualifying members linger; public teams no-op.
             if (rulesChanged || autoAddTurnedOn) {
                 try {
-                    await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
+                    const syncResult = await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
+                    if (!syncResult.error) {
+                        syncBaselineRef.current = lastSyncedAt;
+                        setSyncing(true);
+                    }
                 } catch {
                     // Non-fatal: the periodic scheduler reconciles on its next run.
                 }
@@ -441,6 +450,7 @@ function TeamMembershipTab({
         autoAddMembers,
         originalExpression,
         originalAutoAddMembers,
+        lastSyncedAt,
         actions,
         dispatch,
         formatMessage,
