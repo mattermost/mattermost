@@ -40,7 +40,7 @@ export const BorderlessInput = styled.input.attrs({className: 'Input form-contro
 
     ${({$deleted}) => $deleted && css`
         && {
-            color: #D24B4E;
+            color: var(--error-text);
             text-decoration: line-through;
         }
     `};
@@ -55,7 +55,7 @@ export const BorderlessInput = styled.input.attrs({className: 'Input form-contro
 `;
 
 export const DangerText = styled.span`
-    color: #D24B4E;
+    color: var(--error-text);
 `;
 
 type CompassButtonProps = ComponentProps<typeof Button>;

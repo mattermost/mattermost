@@ -72,7 +72,7 @@
 
                 &:hover {
                     border-left: none;
-                    background-color: rgba(0, 0, 0, 0.05);
+                    background-color: rgba(var(--center-channel-color-rgb), 0.05);
                 }
             }
         }
