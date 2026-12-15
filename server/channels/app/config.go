@@ -392,7 +392,7 @@ func (a *App) GetHistoricalConfig(id string) (*model.Config, error) {
 func configHistoryAppError(where string, err error) error {
 	switch {
 	case errors.Is(err, config.ErrHistoryNotSupported):
-		return model.NewAppError(where, "app.config.history.not_supported.app_error", nil, "", http.StatusNotImplemented)
+		return model.NewAppError(where, "app.config.history.not_supported.app_error", nil, "", http.StatusNotImplemented).Wrap(err)
 	case errors.Is(err, config.ErrHistoricalConfigNotFound):
 		return model.NewAppError(where, "app.config.history.not_found.app_error", nil, "", http.StatusNotFound)
 	default:

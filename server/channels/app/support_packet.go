@@ -19,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/public/utils/timeutils"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/config"
 )
 
 const (
@@ -210,8 +211,7 @@ func (a *App) getSupportPacketConfigHistory(rctx request.CTX) (*model.SupportPac
 	sanitize := a.ConfigSanitizer(&model.SanitizeOptions{PartiallyRedactDataSources: true})
 	entries, err := a.GetConfigHistoryChanges(rctx, 0, supportPacketConfigHistoryLimit, nil, sanitize)
 	if err != nil {
-		var appErr *model.AppError
-		if errors.As(err, &appErr) && appErr.Id == "app.config.history.not_supported.app_error" {
+		if errors.Is(err, config.ErrHistoryNotSupported) {
 			return nil, nil
 		}
 		return nil, errors.Wrap(err, "failed to get the configuration history")
