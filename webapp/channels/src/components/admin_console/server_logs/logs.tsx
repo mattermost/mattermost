@@ -323,10 +323,11 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     // Each node of a cluster has its own log file, so one has to be picked to download.
     // On a single server, every entry comes from the node that handles the download
     const isCluster = nodes.length >= 2;
-    const downloadNode = isCluster ? selectedNode : undefined;
 
-    // Until a response for all nodes lists them, there's no telling a single server from a cluster
-    const nodesPending = !selectedNode && !allNodesLoaded;
+    // Until a response for all nodes lists them, there's no telling a single server from a cluster.
+    // A selected node can be downloaded once a response lists it: one left in a link or the saved
+    // prefs may no longer exist
+    const nodesPending = selectedNode ? !knownNodes.includes(selectedNode) : !allNodesLoaded;
     const canDownload = !nodesPending && !(isCluster && !selectedNode);
 
     // The server applies the view's filters to the whole log file, so the download has every
@@ -339,7 +340,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     const download: LogDownload = {
         url: canDownload ? logDownloadUrl(Client4.getUrl(), {node: selectedNode, ...filter}) : null,
         filtered: Boolean(filter.logLevels.length || filter.dateFrom || filter.dateTo || filter.search || filter.fields),
-        node: downloadNode,
+        node: selectedNode || undefined,
         nodesPending,
     };
 

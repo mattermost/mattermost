@@ -1406,6 +1406,25 @@ describe('components/admin_console/server_logs/Logs download', () => {
         expect(await downloadQuery('Download log file')).toEqual({});
     });
 
+    test('should name a restored node once a response lists it', async () => {
+        localStorage.setItem('mm_admin_logs_prefs', JSON.stringify({node: 'node-b'}));
+        renderLogs(PAGE, {logNodes: ['node-b']});
+
+        const link = await screen.findByRole('link', {name: 'Download log file'});
+        expect(await downloadQuery('Download log file')).toEqual({server_name: 'node-b'});
+
+        await userEvent.hover(link);
+        await waitFor(() => expect(screen.getByText('The complete log file of node-b, as it is on the server')).toBeInTheDocument());
+    });
+
+    test('should stay disabled for a node that no response lists', async () => {
+        const {getLogs} = renderLogs(`${PAGE}?node=node-b`, {logNodes: []});
+        await waitFor(() => expect(getLogs).toHaveBeenCalled());
+
+        expect(await screen.findByRole('button', {name: 'Download log file'})).toBeDisabled();
+        expect(screen.queryByRole('link', {name: /^Download/})).not.toBeInTheDocument();
+    });
+
     test('should stay disabled when the nodes could not be loaded', async () => {
         const getLogs = jest.fn().mockResolvedValue({error: {message: 'failed'}});
         renderWithContext(
