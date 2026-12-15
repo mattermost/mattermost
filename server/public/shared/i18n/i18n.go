@@ -7,7 +7,6 @@ import (
 	"cmp"
 	"fmt"
 	"html/template"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -272,15 +271,11 @@ func GetUserTranslations(locale string) TranslateFunc {
 // GetTranslationsAndLocaleFromRequest return the translation function and the
 // locale based on a request headers
 func GetTranslationsAndLocaleFromRequest(r *http.Request) (TranslateFunc, string) {
-	mut.Lock()
-	supported := slices.Sorted(maps.Keys(locales))
-	mut.Unlock()
-
-	locale := matchLocale(r.Header.Get("Accept-Language"), supported)
+	locale := matchLocale(r.Header.Get("Accept-Language"))
 
 	mut.Lock()
 	defer mut.Unlock()
-	if locale == "" || locales[locale] == "" {
+	if locales[locale] == "" {
 		locale = defaultLocale
 		if locales[defaultClientLocale] != "" {
 			locale = defaultClientLocale
@@ -289,45 +284,49 @@ func GetTranslationsAndLocaleFromRequest(r *http.Request) (TranslateFunc, string
 	return tfuncWithFallback(locale), locale
 }
 
+// maxAcceptLanguageLength bounds how much of an Accept-Language header is
+// parsed, so that the work done for a request doesn't grow with the size of
+// its header (MM-72216). Browsers send far less.
+const maxAcceptLanguageLength = 256
+
 // cldrTags gives the language tag of a locale that CLDR reads differently:
 // CLDR's "pt" is Brazilian Portuguese.
 var cldrTags = map[string]string{
 	"pt": "pt-PT",
 }
 
+var localeMatcher = sync.OnceValue(func() language.Matcher {
+	tags := make([]language.Tag, len(supportedLocales))
+	for i, locale := range supportedLocales {
+		tags[i] = language.MustParse(cmp.Or(cldrTags[locale], locale))
+	}
+	return language.NewMatcher(tags)
+})
+
 // matchLocale returns the supported locale that best matches the languages an
 // Accept-Language header asks for, by CLDR's language matching, or "" if none
 // does.
-func matchLocale(acceptLanguage string, supported []string) string {
+func matchLocale(acceptLanguage string) string {
+	if len(acceptLanguage) > maxAcceptLanguageLength {
+		end := strings.LastIndexByte(acceptLanguage[:maxAcceptLanguageLength], ',')
+		acceptLanguage = acceptLanguage[:max(end, 0)]
+	}
+
 	wanted, _, err := language.ParseAcceptLanguage(acceptLanguage)
 	if err != nil || len(wanted) == 0 {
 		return ""
 	}
 
 	// Mattermost clients send the user's locale as it is, such as "pt".
-	if first := wanted[0].String(); slices.Contains(supported, first) {
+	if first := wanted[0].String(); slices.Contains(supportedLocales, first) {
 		return first
 	}
 
-	var candidates []string
-	var tags []language.Tag
-	for _, locale := range supported {
-		tag, err := language.Parse(cmp.Or(cldrTags[locale], locale))
-		if err != nil {
-			continue
-		}
-		candidates = append(candidates, locale)
-		tags = append(tags, tag)
-	}
-	if len(tags) == 0 {
-		return ""
-	}
-
-	_, index, confidence := language.NewMatcher(tags).Match(wanted...)
+	_, index, confidence := localeMatcher().Match(wanted...)
 	if confidence == language.No {
 		return ""
 	}
-	return candidates[index]
+	return supportedLocales[index]
 }
 
 // GetSupportedLocales return a map of locale code and the file path with the

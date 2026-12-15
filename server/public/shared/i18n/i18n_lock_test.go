@@ -54,7 +54,8 @@ func TestGetTranslationsAndLocaleFromRequestHeaderValues(t *testing.T) {
 		{name: "unsupported locale", acceptLanguage: "xx", expected: "en"},
 		{name: "oversized value", acceptLanguage: strings.Repeat("a", 1<<20), expected: "en"},
 		{name: "oversized value with separators", acceptLanguage: strings.Repeat("a", 1<<20) + "-BR,es", expected: "en"},
-		{name: "malformed value discards the header", acceptLanguage: "fr," + strings.Repeat("a", 1<<20), expected: "en"},
+		{name: "supported locale followed by oversized value", acceptLanguage: "fr," + strings.Repeat("a", 1<<20), expected: "fr"},
+		{name: "oversized list of valid entries", acceptLanguage: strings.Repeat("sw,", 1<<18) + "fr", expected: "en"},
 		{name: "first supported preference", acceptLanguage: "ar, de;q=0.9", expected: "de"},
 		{name: "traditional chinese region", acceptLanguage: "zh-HK", expected: "zh-TW"},
 		{name: "traditional chinese script", acceptLanguage: "zh-Hant", expected: "zh-TW"},
@@ -75,14 +76,54 @@ func TestGetTranslationsAndLocaleFromRequestHeaderValues(t *testing.T) {
 	}
 }
 
+// The work done to resolve a request's locale, which happens before
+// authentication, must not grow with the size of its Accept-Language header
+// (MM-72216).
+func TestGetTranslationsAndLocaleFromRequestBoundedWork(t *testing.T) {
+	setupRequestLocaleTest(t)
+
+	allocs := func(acceptLanguage string) float64 {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Header.Set("Accept-Language", acceptLanguage)
+		return testing.AllocsPerRun(10, func() { GetTranslationsAndLocaleFromRequest(r) })
+	}
+
+	short := allocs(strings.Repeat("sw,", maxAcceptLanguageLength/3))
+	for _, acceptLanguage := range []string{
+		strings.Repeat("sw,", 1<<18),
+		strings.Repeat("sw;q=0.5,", 1<<17),
+		strings.Repeat(",", 1<<20),
+	} {
+		assert.LessOrEqual(t, allocs(acceptLanguage), short, "allocations grew with a %d-byte header", len(acceptLanguage))
+	}
+}
+
 // The package-level mutex is shared by every translation lookup, so the time it
 // is held while resolving a request's locale must not grow with the size of the
 // Accept-Language header.
 func TestGetTranslationsAndLocaleFromRequestLockContention(t *testing.T) {
 	setupRequestLocaleTest(t)
 
+	normal := lockWait(t, "fr-CA,fr;q=0.9,en;q=0.8")
+	for _, acceptLanguage := range []string{
+		strings.Repeat("a", 1<<20),
+		strings.Repeat(",", 1<<20),
+		strings.Repeat("sw,", 1<<18),
+	} {
+		oversized := lockWait(t, acceptLanguage)
+		t.Logf("waited %v on average for the mutex with a %d-byte header, %v with a normal one", oversized, len(acceptLanguage), normal)
+		assert.Less(t, oversized, 3*normal+50*time.Microsecond, "mutex held for longer while resolving locale from an oversized Accept-Language header")
+	}
+}
+
+// lockWait returns how long, on average, taking the package mutex waits while
+// another goroutine resolves the locale of requests with the given
+// Accept-Language header.
+func lockWait(t *testing.T, acceptLanguage string) time.Duration {
+	t.Helper()
+
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
-	r.Header.Set("Accept-Language", strings.Repeat("a", 1<<20))
+	r.Header.Set("Accept-Language", acceptLanguage)
 
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
@@ -100,15 +141,15 @@ func TestGetTranslationsAndLocaleFromRequestLockContention(t *testing.T) {
 	// Let the background goroutine get going before sampling.
 	time.Sleep(20 * time.Millisecond)
 
-	var samples, held int
+	var samples int
+	var waited time.Duration
 	deadline := time.Now().Add(250 * time.Millisecond)
 	for time.Now().Before(deadline) {
+		start := time.Now()
+		mut.Lock()
+		waited += time.Since(start)
+		mut.Unlock()
 		samples++
-		if mut.TryLock() {
-			mut.Unlock()
-		} else {
-			held++
-		}
 		runtime.Gosched()
 	}
 
@@ -116,7 +157,5 @@ func TestGetTranslationsAndLocaleFromRequestLockContention(t *testing.T) {
 	wg.Wait()
 
 	require.Positive(t, samples)
-	heldFraction := float64(held) / float64(samples)
-	t.Logf("mutex held in %d of %d samples (%.3f)", held, samples, heldFraction)
-	assert.Less(t, heldFraction, 0.5, "mutex held for too long while resolving locale from an oversized Accept-Language header")
+	return waited / time.Duration(samples)
 }
