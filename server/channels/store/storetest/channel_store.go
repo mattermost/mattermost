@@ -698,8 +698,12 @@ func testChannelStoreUpdate(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.NoError(t, err)
 
 	channel.Header = "new header"
-	_, err = ss.Channel().Update(rctx, &channel)
+	returnedChannel, err := ss.Channel().Update(rctx, &channel)
 	require.NoError(t, err, err)
+	require.Equal(t, int64(1), returnedChannel.TotalMsgCount)
+	require.Equal(t, int64(1), returnedChannel.TotalMsgCountRoot)
+	require.Equal(t, post.CreateAt, returnedChannel.LastPostAt)
+	require.Equal(t, post.CreateAt, returnedChannel.LastRootPostAt)
 
 	savedChannel, err := ss.Channel().Get(channel.Id, false)
 	require.NoError(t, err)
