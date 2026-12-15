@@ -3,7 +3,7 @@ FROM ubuntu:24.04
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Keep in sync with server/.go-version. cloud-agent-install.sh reinstalls if they drift.
-ARG GO_VERSION=1.27.4
+ARG GO_VERSION=1.27.5
 # Keep in sync with .nvmrc. cloud-agent-install.sh reinstalls if they drift; plugin Node
 # versions come from each plugin's .nvmrc and are installed through nvm by that hook.
 ARG NODE_VERSION=24.11.1
