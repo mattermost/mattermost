@@ -4,7 +4,7 @@
 // Work out what a translation run has to do, and write each locale's worklist.
 //
 //   node i18n/scripts/plan_translations.mjs <workdir>
-//       [--upstream <ref> | --base <rev>]
+//       [--upstream <ref> | --base <rev>] [--sync-from <ref>]
 //
 // Run from the root of the repository being translated: the monorepo, or any
 // project with an i18n/config.json, running this script from a monorepo
@@ -28,6 +28,13 @@
 // included, is unchanged, and drops the rest, so only what changed goes back to
 // a translator.
 //
+// --sync-from, on a branch that follows another, such as a release branch
+// following origin/master: every key whose English is identical there, and
+// translated there with nothing pending, takes that translation, with no
+// translator involved. Those keys leave the worklists, and finalize.mjs records
+// the commit in i18n/sync.json. A key the other branch has not translated yet
+// is translated here, and takes the other branch's translation once it has one.
+//
 // Exits 1, changing nothing in the workdir, when a worklist key has no
 // description. find_empty_descriptions.mjs and fill_empty_descriptions.mjs, run
 // first, leave none.
@@ -38,7 +45,7 @@ import fs from 'fs';
 import path from 'path';
 import {parseArgs} from 'util';
 
-import {catalogPath, formatOf, isBlank, parseCatalog, PROJECT, readSource, SURFACES} from './lib/catalogs.mjs';
+import {catalogPath, formatOf, isBlank, parseCatalog, PROJECT, readSource, readSync, SURFACES, SYNC} from './lib/catalogs.mjs';
 import {readGlossary, readStyle, termsIn} from './lib/glossary.mjs';
 import {computePlan, counts} from './lib/plan.mjs';
 import {commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -47,7 +54,7 @@ import {writeRemaining, writeSlices} from './lib/slices.mjs';
 import {Labels} from './lib/ui_paths.mjs';
 import {answerFiles, digest, paths, PLAN_VERSION, readJSON, writeJSON} from './lib/workdir.mjs';
 
-const usage = 'usage: node i18n/scripts/plan_translations.mjs <workdir> [--upstream <ref> | --base <rev>]';
+const usage = 'usage: node i18n/scripts/plan_translations.mjs <workdir> [--upstream <ref> | --base <rev>] [--sync-from <ref>]';
 let options;
 try {
     options = parseArgs({
@@ -55,13 +62,14 @@ try {
         options: {
             upstream: {type: 'string', default: PROJECT.upstream},
             base: {type: 'string'},
+            'sync-from': {type: 'string'},
         },
     });
 } catch (e) {
     console.error(`${e.message}\n${usage}`);
     process.exit(2);
 }
-const {upstream, base: baseArg} = options.values;
+const {upstream, base: baseArg, 'sync-from': syncFrom} = options.values;
 const [workdir, ...extra] = options.positionals;
 
 if (!workdir || extra.length) {
@@ -88,9 +96,30 @@ if (!base) {
 const tree = workingTree(root);
 const history = commitTrees(root);
 
+let sync = null;
+if (syncFrom) {
+    const commit = revParse(root, syncFrom);
+    if (!commit) {
+        console.error(`cannot resolve --sync-from ${syncFrom}: fetch it (git fetch ${syncFrom.replace('/', ' ')})`);
+        process.exit(2);
+    }
+    let last;
+    try {
+        last = readSync(tree);
+    } catch (e) {
+        console.error(e.message);
+        process.exit(2);
+    }
+    if (last && !isAncestor(root, last.commit, commit)) {
+        console.error(`${SYNC}: last synced with ${last.commit}, which ${syncFrom} (${commit}) does not descend from; a sync never goes back`);
+        process.exit(2);
+    }
+    sync = {from: syncFrom.replace(/^[^/]+\//, ''), commit};
+}
+
 let plan;
 try {
-    plan = computePlan({tree, history, base});
+    plan = computePlan({tree, history, base, sync});
 } catch (e) {
     console.error(e.message);
     process.exit(2);
@@ -124,14 +153,18 @@ for (const [surface, {locales}] of Object.entries(plan.surfaces)) {
 const c = counts(plan);
 const locales = Object.keys(c).sort();
 const row = (cells) => console.log(cells.map((cell, i) => (i ? String(cell).padStart(8) : String(cell).padEnd(8))).join(''));
-row(['locale', 'new', 'changed', 'repair', 'carried', 'pruned']);
+row(['locale', 'new', 'changed', 'repair', 'carried', 'pruned', ...(sync ? ['synced'] : [])]);
 for (const locale of locales) {
     const l = c[locale];
-    row([locale, l.new, l.changed, l.repair, l.carry, l.prune]);
+    row([locale, l.new, l.changed, l.repair, l.carry, l.prune, ...(sync ? [l.sync] : [])]);
 }
 const total = Object.values(c).reduce((a, l) => a + l.new + l.changed + l.repair, 0);
-console.log(`\nbase ${base}`);
+console.log(`\nbase ${base}${sync ? `, synced with ${sync.from} at ${sync.commit}` : ''}`);
 console.log(`${total} worklist entries across ${locales.filter((l) => Object.keys(SURFACES).some((surface) => c[l][surface])).length} locales`);
+if (sync) {
+    const synced = Object.values(c).reduce((a, l) => a + l.sync, 0);
+    console.log(`${synced} translation(s) to take from ${sync.from} across ${locales.filter((l) => c[l].sync).length} locales, with no translator`);
+}
 
 const undescribed = Object.entries(plan.undescribed).flatMap(([surface, keys]) => Object.keys(keys).map((k) => `${surface}:${k}`));
 if (undescribed.length) {

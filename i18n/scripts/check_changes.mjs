@@ -46,11 +46,18 @@
 // A translations/* branch off a base with no i18n/baseline.json is a project's
 // first run. One that adds or changes a translation adds the baseline, every
 // entry at the base.
+//
+// A translations/* branch that moves i18n/sync.json is a run that took the
+// translations another branch ships, as plan_translations.mjs --sync-from
+// does, and is held to that too: the commit it names is on that branch, as
+// <remote>/<from> has it, descends from the one it replaces, and every key it
+// syncs holds exactly that commit's translation. A synced translation passed
+// the other branch's checks, so it is not held to the rules for new work here.
 import './lib/select_project.mjs';
 
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, readSync, same, SOURCE, SURFACES, SYNC} from './lib/catalogs.mjs';
 import {departures, describeDeparture, readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -118,17 +125,40 @@ for (const surface of Object.keys(SURFACES)) {
 // to hold the run to, but the run writes the first baseline, at its base.
 // Outside a translation run, moving it is an error of its own, below.
 const firstRun = translationRun && then.read(BASELINE) === null;
-const baselineMoved = translationRun && !firstRun && head.read(BASELINE) !== then.read(BASELINE);
+const syncMoved = translationRun && head.read(SYNC) !== then.read(SYNC);
+const baselineMoved = translationRun && !firstRun && (head.read(BASELINE) !== then.read(BASELINE) || syncMoved);
 
 // What a run was given to do: the plan from the base, as the run made it.
 let plan = null;
 let planError = null;
 if (baselineMoved) {
     try {
-        plan = computePlan({tree: describedBy(then, head), history: commitTrees(root), base});
+        const sync = syncMoved ? syncedWith() : null;
+        plan = computePlan({tree: describedBy(then, head), history: commitTrees(root), base, sync});
     } catch (e) {
         planError = e.message;
     }
+}
+
+/** The commit the branch's i18n/sync.json names, once it is shown to be one the run could sync with. */
+function syncedWith() {
+    const sync = readSync(head);
+    if (!sync) {
+        throw new Error(`${SYNC} removed; a run only moves it on`);
+    }
+    const remote = options.values.upstream.split('/')[0];
+    const branch = revParse(root, `${remote}/${sync.from}`);
+    if (!branch) {
+        throw new Error(`${SYNC} names ${sync.from}, but ${remote}/${sync.from} is not here; fetch it, with history`);
+    }
+    if (!revParse(root, sync.commit) || !isAncestor(root, sync.commit, branch)) {
+        throw new Error(`${SYNC}: ${sync.commit} is not on ${remote}/${sync.from}`);
+    }
+    const was = readSync(then);
+    if (was && !isAncestor(root, was.commit, sync.commit)) {
+        throw new Error(`${SYNC}: moved from ${was.commit} to ${sync.commit}, which does not descend from it; a sync never goes back`);
+    }
+    return sync;
 }
 
 // Outside a translation run: no change to a non-English catalog or the baseline.
@@ -149,8 +179,8 @@ const isLocaleCatalog = (file) => [...catalogDirs].some((dir) => {
     return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && !NOT_CATALOGS.has(name);
 });
 if (!translationRun) {
-    for (const file of changedFiles(root, base).filter((f) => isLocaleCatalog(f) || f === BASELINE)) {
-        errors.push(`${file}: changed outside a translation run. Only a ${TRANSLATION_BRANCH_PREFIX}* branch changes a non-English catalog or ${BASELINE}, even to remove keys en.json dropped or to fix a translation the English change broke; revert it, and the next translation run does both`);
+    for (const file of changedFiles(root, base).filter((f) => isLocaleCatalog(f) || f === BASELINE || f === SYNC)) {
+        errors.push(`${file}: changed outside a translation run. Only a ${TRANSLATION_BRANCH_PREFIX}* branch changes a non-English catalog, ${BASELINE} or ${SYNC}, even to remove keys en.json dropped or to fix a translation the English change broke; revert it, and the next translation run does both`);
     }
 }
 
@@ -170,10 +200,11 @@ for (const surface of translationRun ? Object.keys(SURFACES) : []) {
         const glossary = readGlossary(guidance, locale);
         const style = readStyle(guidance, locale);
         const carry = plan?.surfaces[surface].locales[locale]?.carry || {};
+        const synced = plan?.surfaces[surface].locales[locale]?.sync || {};
         const labels = new Labels(head, locale);
         for (const k of [...added, ...changed]) {
             const value = after.get(k);
-            if (!en.has(k) || isBlank(value) || (carry[k] && same(value, changes[surface][locale].before.get(carry[k])))) {
+            if (!en.has(k) || isBlank(value) || (carry[k] && same(value, changes[surface][locale].before.get(carry[k]))) || (k in synced && same(value, synced[k]))) {
                 continue;
             }
             for (const f of checkTranslation({item: en.get(k), value, locale, surface, glossary, style, labels})) {
@@ -261,7 +292,7 @@ function describedBy(tree, from) {
 function checkRun() {
     const fail = (message) => errors.push(`translation run: ${message}`);
 
-    const allowed = (file) => file === BASELINE ||
+    const allowed = (file) => file === BASELINE || file === SYNC ||
         (file !== CONFIG && Object.values(SURFACES).some(({dir}) => file.startsWith(`${dir}/`) && file.endsWith('.json') && !file.slice(dir.length + 1).includes('/'))) ||
         (file.startsWith(`${GLOSSARY_DIR}/`) && file.endsWith('.json'));
     for (const file of changedFiles(root, base)) {
@@ -353,7 +384,16 @@ function checkRun() {
                     fail(`${where}: ${k} removed, but en.json still has it`);
                 }
             }
+            const synced = l.sync || {};
+            for (const [k, value] of Object.entries(synced)) {
+                if (!same(after.get(k), value)) {
+                    fail(`${where}: ${k} does not hold the translation ${plan.sync.from} has at ${plan.sync.commit}, which a sync takes`);
+                }
+            }
             for (const k of [...added, ...changed]) {
+                if (k in synced) {
+                    continue;
+                }
                 if (l.carry[k]) {
                     if (isBlank(after.get(k))) {
                         fail(`${where}: ${k} is a rename of ${l.carry[k]}, but has no translation`);

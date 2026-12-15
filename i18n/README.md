@@ -97,6 +97,15 @@ then, and the plan lists only what is new or reworded since, plus keys to
 remove. A language a run could not finish keeps its baseline, so the next run
 finds the same work again.
 
+**A release branch ships master's translations.** A run on a release branch
+takes, from master as merged, the translation of every string whose English is
+the same on both branches and that master has translated and has nothing
+pending on, with no translator involved. That includes a fix master made to an
+existing translation. Only what master has not translated yet, or English the
+release branch alone has, goes to a translator, and master's translation
+replaces it once master has one. `sync.json`, on the release
+branch, records the master commit its catalogs last took.
+
 **Existing translations are reused wherever they still fit.** A reworded
 string goes to the translator with its old translation, which it may keep. A
 renamed key keeps its translation, untouched if its English and description
@@ -135,9 +144,9 @@ normal month is one slice per language; a large backlog is a dozen or so.
   request it is, in `I18N_TRANSLATION_RUN`: `true` for a `translations/*`
   branch of this repository, `false` for anything else, a fork's included.
   Run locally, unset, they go by the current branch's name. Anywhere else, a
-  change to a non-English catalog or `baseline.json` fails, and only `en.json`
-  is checked, since a change to the English may leave the translations behind
-  until the next run.
+  change to a non-English catalog, `baseline.json` or `sync.json` fails, and
+  only `en.json` is checked, since a change to the English may leave the
+  translations behind until the next run.
 - **CI checks every pull request** that touches the catalogs with
   `scripts/check_changes.mjs`: each `en.json` key it adds has a description,
   and on a `translations/*` branch, each translation it adds or changes passes
@@ -148,9 +157,12 @@ normal month is one slice per language; a large backlog is a dozen or so.
   or changes any file but the catalogs, the empty descriptions, new glossary
   terms and the baseline. On a project with no `baseline.json` yet, a
   `translations/*` pull request that translates is its first run, and fails
-  unless it adds the baseline with every entry at its base. A new term's translation must follow how the
-  catalogs already render it, or its note must name the strings it departs
-  from and say why: an error in a translation run, a warning anywhere else.
+  unless it adds the baseline with every entry at its base. A run that moves
+  `sync.json` must name a commit on the branch it syncs with, newer than the
+  last, and every string it syncs must hold exactly that commit's
+  translation. A new term's translation must follow how the catalogs already
+  render it, or its note must name the strings it departs from and say why:
+  an error in a translation run, a warning anywhere else.
 - **Finalizing is all or nothing.** It refuses a plan the repository has moved
   away from, applies nothing if any answer has an error, runs both catalog
   checkers on the result, and restores every file if either fails.
@@ -234,6 +246,7 @@ repair is only ever one of the other two.
 | [`glossary/`](./glossary/) | Product terms, their target in each language, and the names that stay in English |
 | [`style.json`](./style.json) | How each language addresses the user, and the pronouns that would mean the other form |
 | [`baseline.json`](./baseline.json) | For each surface and language, the commit whose English its catalog was last brought up to date with |
+| `sync.json` | On a release branch, the master commit whose translations its catalogs last took |
 | [`scripts/`](./scripts/) | The translation pipeline, and the checks CI runs |
 
 `make i18n-verify-all`, from `server`, runs every check CI runs on the
