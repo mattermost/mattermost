@@ -3,7 +3,6 @@
 
     .DataGrid {
         padding: 0;
-        background-color: rgba(var(--sys-white-rgb), 0.04);
 
         &_search {
             height: 4em;
@@ -40,7 +39,6 @@
                 min-height: 40px;
                 padding-left: 12px !important;
                 border-left: none;
-                background-color: rgba(var(--sys-white-rgb), 0.04);
                 cursor: pointer;
 
                 &:hover {
