@@ -858,6 +858,36 @@ func testGetTeamsUnreadForUser(t *testing.T, rctx request.CTX, ss store.Store) {
 		require.NoError(t, err)
 		assert.Equal(t, int64(1), urgent)
 	})
+
+	t.Run("threads in channels the user has left are not counted", func(t *testing.T) {
+		require.NoError(t, ss.Channel().RemoveMember(rctx, channel2.Id, userID))
+
+		teamsUnread, err := ss.Thread().GetTeamsUnreadForUser(userID, []string{team1.Id, team2.Id}, true, nil)
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), teamsUnread[team1.Id].ThreadCount)
+		assert.Nil(t, teamsUnread[team2.Id])
+
+		opts := model.GetUserThreadsOpts{}
+		total, err := ss.Thread().GetTotalThreads(userID, "", opts)
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), total)
+		unread, err := ss.Thread().GetTotalUnreadThreads(userID, "", opts)
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), unread)
+		mentions, err := ss.Thread().GetTotalUnreadMentions(userID, team2.Id, opts)
+		require.NoError(t, err)
+		assert.Zero(t, mentions)
+		urgent, err := ss.Thread().GetTotalUnreadUrgentMentions(userID, "", opts)
+		require.NoError(t, err)
+		assert.Zero(t, urgent)
+
+		threads, err := ss.Thread().GetThreadsForUser(rctx, userID, "", opts)
+		require.NoError(t, err)
+		require.Len(t, threads, 2)
+		for _, thread := range threads {
+			assert.NotEqual(t, post2.Id, thread.PostId)
+		}
+	})
 }
 
 func testVarious(t *testing.T, rctx request.CTX, ss store.Store) {
