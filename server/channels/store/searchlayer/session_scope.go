@@ -28,6 +28,7 @@ func (s *SearchStore) searchChannelsForUser(paramsList []*model.SearchParams, us
 	// We only allow the user to search in channels they are a member of.
 	channels, err := s.Store.Channel().GetChannels(teamID, userID, &model.ChannelSearchOpts{
 		IncludeDeleted: paramsList[0].IncludeDeletedChannels,
+		IncludeHidden:  true,
 		LastDeleteAt:   0,
 	})
 	if err != nil {

@@ -23,6 +23,7 @@ import AttributeAppliesToUserItem from './attribute_applies_to_user_item';
 import type {ExternalSource} from './external_source';
 import ResourceTypeIcon from './resource_type_icon';
 
+import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
 import type {ValueRules} from '../applies_to/value_rules';
 
@@ -94,12 +95,13 @@ type Props = {
     attributeDisplayName?: string;
 
     // System only: what its row edits. Required whenever allowedTypes offers System.
-    system?: Pick<AttributeAppliesToSystemItemProps, 'field' | 'value' | 'onValueChange' | 'licensed' | 'valueDeferred'>;
+    system?: Pick<AttributeAppliesToSystemItemProps, 'field' | 'value' | 'onValueChange' | 'licensed' | 'valueDeferred' | 'breaches'>;
 
     // Channels only: the name of the System row's value, and whether a stored
     // limit makes its removal worth a warning. See ValueRulesFields.
     serverLevelName?: string;
     warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 // Every entry here must implement AttributeAppliesToItemProps exactly --
@@ -144,6 +146,7 @@ function AttributeAppliesTo({
     system,
     serverLevelName,
     warnWithoutLimit,
+    limitBreaches,
 }: Props): JSX.Element {
     const {formatMessage} = useIntl();
 
@@ -242,6 +245,7 @@ function AttributeAppliesTo({
                                             serverField={appliesTo.includes('system')}
                                             serverLevelName={serverLevelName}
                                             warnWithoutLimit={warnWithoutLimit}
+                                            limitBreaches={limitBreaches}
                                         />
                                     );
                                 }

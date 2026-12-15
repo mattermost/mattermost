@@ -384,7 +384,7 @@
     .modal-content {
         border: var(--border-default);
         border-radius: var(--radius-l);
-        background: var(--sys-center-channel-bg);
+        background: var(--center-channel-bg);
     }
 
     .modal-chevron-icon {
@@ -926,7 +926,7 @@
         }
 
         &.more-modal__row--selected {
-            background: rgba(var(--sys-center-channel-color-rgb), 0.08);
+            background: rgba(var(--center-channel-color-rgb), 0.08);
 
             .app__body & {
                 background: rgba(var(--center-channel-color-rgb), 0.08);

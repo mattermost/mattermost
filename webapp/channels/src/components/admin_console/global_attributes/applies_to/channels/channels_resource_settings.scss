@@ -130,7 +130,7 @@
     width: 12px;
     height: 12px;
     border-radius: 9999px;
-    background-color: #fff;
+    background-color: var(--center-channel-bg);
     box-shadow: var(--elevation-1);
     pointer-events: none;
     transform: translateY(-50%) translateX(0);

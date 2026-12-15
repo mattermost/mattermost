@@ -65,6 +65,7 @@ function makeState({isSystemAdmin = false, requiredFlag = 'true'} = {}): DeepPar
                     FeatureFlagChannelAttributes: 'true',
                     FeatureFlagChannelAttributesRequired: requiredFlag,
                 },
+                license: {IsLicensed: 'true', SkuShortName: 'advanced'},
             },
             channels: {
                 channels: {[CHANNEL_ID]: {id: CHANNEL_ID, team_id: TEAM_ID, type: 'O', delete_at: 0}},
@@ -161,6 +162,44 @@ describe('useRequiredChannelAttributesToAsk', () => {
             expect(result.current.fields[0].attrs?.required).toBe(false);
         });
 
+        // Creation is the only write that can give one a value.
+        describe('set_on_create fields', () => {
+            const setOnCreate = (id: string, required: boolean) => field(id, {mutability: 'set_on_create', attrs: {required, display_name: id, options: [{id: 'o1', name: 'One'}]}});
+
+            test('are asked, as optional unless required, with the Required flag on', () => {
+                useFields([setOnCreate('optional', false), setOnCreate('required', true), field('mutable', {attrs: {required: false, options: []}})]);
+                const {result} = render();
+
+                expect(result.current.fields.map((f) => [f.id, f.attrs?.required])).toEqual([['optional', false], ['required', true]]);
+            });
+
+            test('are asked, all optional, with the Required flag off', () => {
+                useFields([setOnCreate('optional', false), setOnCreate('required', true), field('program')]);
+                const {result} = render(makeState({requiredFlag: 'false'}));
+
+                expect(result.current.fields.map((f) => [f.id, f.attrs?.required])).toEqual([['optional', false], ['required', false]]);
+            });
+
+            test('are asked of a conversion only while the Required flag is on', () => {
+                useFields([setOnCreate('optional', false)]);
+                const convert = (state: DeepPartial<GlobalState>) => renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID}, {requiredOnly: true}), state);
+
+                expect(convert(makeState()).result.current.fields.map((f) => f.id)).toEqual(['optional']);
+
+                // useMissingRequiredChannelAttributes calls it too, always skipping without a channel.
+                mockUseChannelAttributes.mockClear();
+                convert(makeState({requiredFlag: 'false'}));
+                expect(mockUseChannelAttributes).toHaveBeenCalledWith({skip: true});
+                expect(mockUseChannelAttributes).not.toHaveBeenCalledWith(expect.objectContaining({skip: false}));
+            });
+
+            test('pass the same filters as other fields', () => {
+                useFields([field('managed', {mutability: 'set_on_create', attrs: {protected: true, options: []}}), field('sysadmin', {mutability: 'set_on_create', permission_values: 'sysadmin'})]);
+
+                expect(render().result.current.fields).toEqual([]);
+            });
+        });
+
         test('reports the attribute feature as unavailable with nothing to ask', () => {
             useFields([field('program')], false);
             const {result} = render();
@@ -231,6 +270,72 @@ describe('useRequiredChannelAttributesToAsk', () => {
 
             expect(result.current.fields).toEqual([]);
             expect(result.current.cannotSet.map((f) => f.id)).toEqual(['program']);
+        });
+
+        test('a missing set_on_create field goes to cannotSet, unless the values go out with a restore', async () => {
+            useFields([field('level', {mutability: 'set_on_create'}), field('program')]);
+            const {result} = render();
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.fields.map((f) => f.id)).toEqual(['program']);
+            expect(result.current.cannotSet.map((f) => f.id)).toEqual(['level']);
+
+            const {result: restore} = renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId: CHANNEL_ID}, {restoring: true}), makeState());
+            await waitFor(() => expect(restore.current.loading).toBe(false));
+
+            expect(restore.current.fields.map((f) => f.id)).toEqual(['level', 'program']);
+        });
+
+        // The server counts these as missing and refuses a value for them on any
+        // write but a restore, so an action that requires them can only fail. A
+        // field nobody may write (synced ones included: the server stores their
+        // value write as none), or with no editor, it skips instead.
+        test('a missing set_on_create field the person could write is createOnly', async () => {
+            const options = {required: true, options: [{id: 'o1', name: 'One'}]};
+            useFields([
+                field('level', {mutability: 'set_on_create'}),
+                field('synced', {mutability: 'set_on_create', attrs: {...options, ldap: 'department'}}),
+                field('unwritable', {mutability: 'set_on_create', permission_values: 'none'}),
+                field('joined', {mutability: 'set_on_create', type: 'date'}),
+                field('program', {permission_values: 'none'}),
+            ]);
+            const {result} = render(makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.cannotSet.map((f) => f.id)).toEqual(['level', 'synced', 'unwritable', 'joined', 'program']);
+            expect(result.current.createOnly.map((f) => f.id)).toEqual(['level']);
+
+            const {result: restore} = renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId: CHANNEL_ID}, {restoring: true}), makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(restore.current.loading).toBe(false));
+
+            expect(restore.current.createOnly).toEqual([]);
+        });
+
+        test('a missing mutable graph field whose options were withheld is asked', async () => {
+            useFields([field('team', {type: 'graph', attrs: {required: true, display_name: 'team', options_omitted: true}})]);
+            const {result} = render(makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.fields.map((f) => f.id)).toEqual(['team']);
+            expect(result.current.cannotSet).toEqual([]);
+            expect(result.current.createOnly).toEqual([]);
+        });
+
+        // The server would take a value, but there is no option to pick, so an
+        // action that requires one can only fail, restore included.
+        test('a missing select field whose options were withheld is createOnly', async () => {
+            useFields([field('program', {attrs: {required: true, display_name: 'program', options_omitted: true}})]);
+            const {result} = render(makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.fields).toEqual([]);
+            expect(result.current.createOnly.map((f) => f.id)).toEqual(['program']);
+
+            const {result: restore} = renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId: CHANNEL_ID}, {restoring: true}), makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(restore.current.loading).toBe(false));
+
+            expect(restore.current.fields).toEqual([]);
+            expect(restore.current.createOnly.map((f) => f.id)).toEqual(['program']);
         });
 
         test('always fetches the channel values fresh, ignoring a cached copy', async () => {
