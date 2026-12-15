@@ -113,6 +113,11 @@ describe('formatText', () => {
     ])('should hide object replacement characters in %s', (_, text, options, expected) => {
         expect(formatText(text, options, emptyEmojiMap)).toBe(expected);
     });
+
+    test('should keep entities after an object replacement character', () => {
+        const entities = [{id: '1:7', start: 1, end: 7, type_ids: ['ticket'], matcher_id: 'ticket', value: 'ticket'}];
+        expect(formatText('\uFFFCticket', {entities}, emptyEmojiMap)).toBe('<p><span data-entity="1:7" data-entity-type="ticket" data-entity-value="ticket">ticket</span></p>');
+    });
 });
 
 describe('autolinkAtMentions', () => {

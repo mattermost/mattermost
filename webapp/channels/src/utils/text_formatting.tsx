@@ -322,12 +322,14 @@ export function formatText(
         return '';
     }
 
-    // U+FFFC is left behind when rich content is pasted from other apps and renders as a visible box
-    let output = text.replace(/\uFFFC/g, '');
+    let output = text;
     const options = Object.assign({}, inputOptions);
     if (options.entities && options.entities.length > 0 && !output.includes('\uE000') && !output.includes('\uE001')) {
         output = applyEntitySentinels(output, options.entities);
     }
+
+    // U+FFFC is left behind when rich content is pasted from other apps and renders as a visible box
+    output = output.replace(/\uFFFC/g, '');
     const hasPhrases = (/"([^"]*)"/).test(options.searchTerm || '');
 
     if (options.searchMatches && !hasPhrases) {
