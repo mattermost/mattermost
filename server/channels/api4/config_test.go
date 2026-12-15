@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -24,6 +25,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
+	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func TestGetConfig(t *testing.T) {
@@ -2650,4 +2652,129 @@ func TestConfigHistoryNotSupported(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 		CheckErrorID(t, err, "app.config.history.not_supported.app_error")
 	}, "memory store")
+}
+
+func TestConfigDelegatedAccessEvaluation(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+	th.LoginBasic(t)
+
+	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+	originalActions := model.AccessControlActions
+	t.Cleanup(func() { model.AccessControlActions = originalActions })
+
+	originalACS := th.App.Srv().Channels().AccessControl
+	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = originalACS })
+
+	initialHeader := "X-Initial-" + model.NewId()
+	initialSupportEmail := model.NewId() + "@mattermost.com"
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.RateLimitSettings.VaryByHeader = initialHeader
+		cfg.SupportSettings.SupportEmail = &initialSupportEmail
+	})
+
+	t.Run("delegated read allows reading only governed section and denies patch without write", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+
+		model.AccessControlActions = []model.ActionEntry{
+			{
+				Name:         "read_rate_limiting",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions:  []string{model.PermissionSysconsoleReadEnvironmentRateLimiting.Id},
+			},
+		}
+
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == "read_rate_limiting" && req.Subject.ID == th.BasicUser.Id
+		})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil))
+
+		cfg, resp, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, initialHeader, cfg.RateLimitSettings.VaryByHeader)
+		require.Nil(t, cfg.SupportSettings.SupportEmail)
+
+		patchedHeader := "X-Denied-" + model.NewId()
+		_, resp, err = th.Client.PatchConfig(context.Background(), &model.Config{
+			RateLimitSettings: model.RateLimitSettings{VaryByHeader: patchedHeader},
+		})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("delegated write allows patching only governed section while restricting denied system admin", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+
+		model.AccessControlActions = []model.ActionEntry{
+			{
+				Name:         "manage_rate_limiting",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions: []string{
+					model.PermissionSysconsoleReadEnvironmentRateLimiting.Id,
+					model.PermissionSysconsoleWriteEnvironmentRateLimiting.Id,
+				},
+			},
+		}
+
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == "manage_rate_limiting" && req.Subject.ID == th.BasicUser.Id
+		})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil))
+
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == "manage_rate_limiting" && req.Subject.ID == th.SystemAdminUser.Id
+		})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+
+		delegatedHeader := "X-Delegated-" + model.NewId()
+		unauthorizedSupportEmail := "blocked@mattermost.com"
+		patched, resp, err := th.Client.PatchConfig(context.Background(), &model.Config{
+			RateLimitSettings: model.RateLimitSettings{VaryByHeader: delegatedHeader},
+			SupportSettings:   model.SupportSettings{SupportEmail: &unauthorizedSupportEmail},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, delegatedHeader, patched.RateLimitSettings.VaryByHeader)
+		require.Equal(t, initialSupportEmail, *th.App.Config().SupportSettings.SupportEmail)
+
+		adminBlockedHeader := "X-AdminBlocked-" + model.NewId()
+		_, resp, err = th.SystemAdminClient.PatchConfig(context.Background(), &model.Config{
+			RateLimitSettings: model.RateLimitSettings{VaryByHeader: adminBlockedHeader},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, delegatedHeader, th.App.Config().RateLimitSettings.VaryByHeader)
+	})
+
+	t.Run("evaluation error fails closed and preserves error on response", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+
+		model.AccessControlActions = []model.ActionEntry{
+			{
+				Name:         "errored_read_rate_limiting",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions:  []string{model.PermissionSysconsoleReadEnvironmentRateLimiting.Id},
+			},
+		}
+
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == "errored_read_rate_limiting"
+		})).Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "app.pdp.error", nil, "", http.StatusInternalServerError))
+
+		_, resp, err := th.SystemAdminClient.GetConfig(context.Background())
+		require.Error(t, err)
+		CheckInternalErrorStatus(t, resp)
+		CheckErrorID(t, err, "app.pdp.error")
+	})
 }
