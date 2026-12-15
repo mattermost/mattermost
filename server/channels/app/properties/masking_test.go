@@ -33,6 +33,9 @@ func captureMaskingFailureLog(t *testing.T, th *TestHelper) *mlog.Buffer {
 	t.Helper()
 	logger, ok := th.Context.Logger().(*mlog.Logger)
 	require.True(t, ok, "test context logger must be a concrete *mlog.Logger to attach a capture target")
+	// Logging is asynchronous: records an earlier step queued but the logger has
+	// not dispatched yet would otherwise reach the new target.
+	require.NoError(t, logger.Flush())
 	buffer := &mlog.Buffer{}
 	require.NoError(t, mlog.AddWriterTarget(logger, buffer, true, mlog.StdAll...))
 	return buffer
