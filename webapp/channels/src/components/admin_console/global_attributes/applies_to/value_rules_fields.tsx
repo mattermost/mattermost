@@ -155,7 +155,7 @@ const ValueRulesFields = ({
         }
     };
 
-    const attributeName = attributeDisplayName?.trim().toLowerCase() || formatMessage(messages.valueFallback);
+    const attributeName = attributeDisplayName?.trim().toLowerCase();
 
     let limitHint: React.ReactNode = null;
     let limitNotice: React.ReactNode = null;
@@ -195,12 +195,16 @@ const ValueRulesFields = ({
         }
     }
     if (resource === 'post' && value.limit === 'at_or_below_parent') {
-        limitHint = (
-            <FormattedMessage
-                {...(channelsLimited ? messages.hintPostLimitServer : messages.hintPostLimitNone)}
-                values={{name: attributeName}}
-            />
-        );
+        if (attributeName) {
+            limitHint = (
+                <FormattedMessage
+                    {...(channelsLimited ? messages.hintPostLimitServer : messages.hintPostLimitNone)}
+                    values={{name: attributeName}}
+                />
+            );
+        } else {
+            limitHint = <FormattedMessage {...(channelsLimited ? messages.hintPostLimitServerUnnamed : messages.hintPostLimitNoneUnnamed)}/>;
+        }
     }
 
     if (resource === 'channel' && limitOffered && value.limit === 'none' && !locked && warnWithoutLimit) {
@@ -378,11 +382,20 @@ const messages = defineMessages({
         id: 'admin.global_attributes.applies_to.value_rules.hint.post_limit_none',
         defaultMessage: 'A post can\'t be set above its channel. In a channel with no {name}, posts have no limit.',
     },
-    valueFallback: {id: 'admin.global_attributes.applies_to.value_rules.value_fallback', defaultMessage: 'value'},
+    hintPostLimitServerUnnamed: {
+        id: 'admin.global_attributes.applies_to.value_rules.hint.post_limit_server_unnamed',
+        defaultMessage: 'A post can\'t be set above its channel. In a channel with no value for this attribute, posts can\'t be higher than the server.',
+        description: 'Hint under the "Limit" menu on an attribute\'s Posts row in System Console > Attributes, when channels are capped by the server-wide value and the attribute has no name yet.',
+    },
+    hintPostLimitNoneUnnamed: {
+        id: 'admin.global_attributes.applies_to.value_rules.hint.post_limit_none_unnamed',
+        defaultMessage: 'A post can\'t be set above its channel. In a channel with no value for this attribute, posts have no limit.',
+        description: 'Hint under the "Limit" menu on an attribute\'s Posts row in System Console > Attributes, when channels have no limit of their own and the attribute has no name yet.',
+    },
     noServerLevelTitle: {id: 'admin.global_attributes.applies_to.value_rules.no_server_level.title', defaultMessage: 'This server has no classification level'},
     noServerLevelMessage: {
         id: 'admin.global_attributes.applies_to.value_rules.no_server_level.message',
-        defaultMessage: 'The limit has nothing to compare against, so any level can be picked. Set the global classification level on {link}.',
+        defaultMessage: 'The limit has nothing to compare against, so any level can be picked. Set the server classification level on {link}.',
     },
     noServerLevelTitleSystem: {id: 'admin.global_attributes.applies_to.value_rules.no_server_level.title_system', defaultMessage: 'This server has no level set'},
     noServerLevelMessageSystem: {
