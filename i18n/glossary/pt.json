@@ -104,10 +104,6 @@
     "target": "mensagem",
     "note": "Same as message in user-facing strings. Admin/analytics strings use 'publicação' (e.g. 'Publicações de Robôs'); never 'artigo', which appears wrongly in a few channel-moderation strings."
   },
-  "message": {
-    "target": "mensagem",
-    "note": "Feminine: a mensagem."
-  },
   "thread": {
     "target": "tópico",
     "note": "Masculine: o tópico, plural tópicos; the Threads view is 'Tópicos'. Not rendered in the existing catalog yet; a handful of keys ('muteConversation', 'leaveConversation') refer to the conversation, which is 'conversa'."
@@ -194,14 +190,6 @@
     "target": "convidado",
     "note": "Masculine: o convidado, plural convidados. Guest access = 'Acesso de Convidado'. Note the same word is the past participle of 'convidar' (invited); rephrase if the sentence would be ambiguous."
   },
-  "member": {
-    "target": "membro",
-    "note": "Masculine: o membro, plural membros."
-  },
-  "user": {
-    "target": "utilizador",
-    "note": "Never 'usuário' (pt-BR)."
-  },
   "system admin": {
     "target": "Administrador do Sistema",
     "note": "Majority rendering (6 vs 2 'Administrador de Sistema' and one 'Administrador de Sistemas'); prefer 'do Sistema'."
@@ -226,14 +214,6 @@
     "target": "terminar sessão",
     "note": "Both 'sign out' and 'log out' = terminar sessão (button: 'Terminar sessão')."
   },
-  "join": {
-    "target": "juntar-se a",
-    "note": "'juntar-se ao canal', 'juntou-se à equipa' (combined_system_message). Button label 'Juntar-se'. 'Aderir' appears in 'Qualquer Um Pode Aderir'."
-  },
-  "leave": {
-    "target": "sair de",
-    "note": "'Sair do canal', 'Sair da equipa'. Not 'abandonar'."
-  },
   "archive": {
     "target": "arquivar",
     "note": "Adjective 'archived' = arquivado. Note 'arquivo' means archive, never 'file' (that is 'ficheiro')."
@@ -256,10 +236,6 @@
   "favorite": {
     "target": "favorito",
     "note": "Masculine: o favorito; sidebar category 'Favoritos'. Verb: 'adicionar aos favoritos'; unfavorite: 'remover dos favoritos'."
-  },
-  "search": {
-    "target": "procurar",
-    "note": "Verb and button label 'Procurar' (5 vs 1 'Pesquisar'); noun 'procura'. 'browse' = explorar ('Explorar canais')."
   },
   "integration": {
     "target": "integração",
@@ -320,21 +296,9 @@
     "target": "espaço de trabalho",
     "note": "Masculine: o espaço de trabalho (9 occurrences)."
   },
-  "subscription": {
-    "target": "subscrição",
-    "note": "Feminine. Never 'assinatura' (pt-BR)."
-  },
   "deactivate": {
     "target": "desativar",
     "note": "Deactivated account = 'conta desativada'."
-  },
-  "invite": {
-    "target": "convidar",
-    "note": "Verb; as a noun use 'convite'."
-  },
-  "invitation": {
-    "target": "convite",
-    "note": "Masculine: o convite."
   },
   "sidebar": {
     "target": "barra lateral"
@@ -342,10 +306,6 @@
   "unread": {
     "target": "por ler",
     "note": "Established in accessibility.sidebar.types.unread. 'Unreads' filter = 'Por ler'. Not 'não lido'."
-  },
-  "attachment": {
-    "target": "anexo",
-    "note": "Masculine: o anexo, plural anexos."
   },
   "public channel": {
     "target": "canal público",
@@ -410,10 +370,6 @@
     "target": "faixa do canal",
     "note": "Established: 'Gerir Faixa do Canal'."
   },
-  "keyword": {
-    "target": "palavra-chave",
-    "note": "Plural 'palavras-chave' (notification settings and compliance reports)."
-  },
   "user group": {
     "target": "grupo de utilizadores",
     "note": "Bare 'group' = grupo."
@@ -471,14 +427,6 @@
   "Off-Topic": {
     "target": "Fora do Tópico",
     "note": "Established default-channel name in server i18n (api.channel.create_default_channels.off_topic)."
-  },
-  "read-only": {
-    "target": "apenas de leitura",
-    "note": "Established: 'Canais de anúncio apenas de leitura'. Not 'somente leitura' (pt-BR)."
-  },
-  "server": {
-    "target": "servidor",
-    "note": "Masculine: o servidor, plural servidores."
   },
   "health dashboard": {
     "target": "Saúde do site",
