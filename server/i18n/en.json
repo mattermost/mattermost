@@ -10768,14 +10768,14 @@
     "description": "API error when finishing passkey registration or sign-in with a ceremony that is unknown, already used, expired, or (for registration) begun by a different session or user."
   },
   {
-    "id": "app.passkey.counter_regressed.app_error",
-    "translation": "This passkey could not be used to sign in. Sign in another way and check your passkeys under Profile > Security.",
-    "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
-  },
-  {
     "id": "app.passkey.ceremony_stale.app_error",
     "translation": "This passkey request is no longer valid. Start again.",
     "description": "API error when finishing passkey registration after another registration, begun earlier for the same user, already finished and set the user's passkey identity."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "This passkey could not be used to sign in. Sign in another way and check your passkeys under Profile > Security.",
+    "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
   },
   {
     "id": "app.passkey.delete.app_error",
@@ -12836,6 +12836,11 @@
     "id": "app.session.revoke_other_sessions.empty_voip_device_id.app_error",
     "translation": "VoIP device id cannot be empty.",
     "description": "API validation error when a mobile request omits the VoIP device ID; 'VoIP' is the iOS voice-call push token type."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Unable to log out {{.Count}} sessions started with a passkey.",
+    "description": "Error returned when logging out every passkey sign-in session leaves some sessions that could not be revoked. Count is how many failed."
   },
   {
     "id": "app.session.revoke_scoped.app_error",

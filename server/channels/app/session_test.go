@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -811,6 +812,45 @@ func TestRevokePasskeySessions(t *testing.T) {
 	t.Run("no passkey sessions", func(t *testing.T) {
 		require.NoError(t, th.App.RevokePasskeySessions(th.Context))
 	})
+
+	t.Run("a failed revoke does not stop the others", func(t *testing.T) {
+		passkeys := []*model.Session{
+			create(th.BasicUser.Id, model.SessionLoginMethodPasskey),
+			create(th.BasicUser.Id, model.SessionLoginMethodPasskey),
+			create(th.BasicUser2.Id, model.SessionLoginMethodPasskey),
+		}
+
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(sessionStoreOverride{Store: original, sessions: &firstRemoveFailsSessionStore{SessionStore: original.Session()}})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		err := th.App.RevokePasskeySessions(th.Context)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.session.revoke_passkey_sessions.app_error", appErr.Id)
+
+		var survivors int
+		for _, session := range passkeys {
+			if _, getErr := original.Session().Get(th.Context, session.Id); getErr == nil {
+				survivors++
+			}
+		}
+		assert.Equal(t, 1, survivors, "only the session whose revoke failed may remain")
+	})
+}
+
+// firstRemoveFailsSessionStore fails the first Remove call and passes every other call through.
+type firstRemoveFailsSessionStore struct {
+	store.SessionStore
+	failed atomic.Bool
+}
+
+func (s *firstRemoveFailsSessionStore) Remove(sessionIDOrToken string) error {
+	if s.failed.CompareAndSwap(false, true) {
+		return errors.New("remove failed")
+	}
+	return s.SessionStore.Remove(sessionIDOrToken)
 }
 
 func TestTurningPasskeyLoginOffRevokesPasskeySessions(t *testing.T) {

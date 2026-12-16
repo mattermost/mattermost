@@ -361,10 +361,14 @@ func (a *App) RevokePasskeySessions(rctx request.CTX) error {
 		return model.NewAppError("RevokePasskeySessions", "app.session.get_passkey_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	var errs []error
 	for _, session := range sessions {
 		if appErr := a.RevokeSession(rctx, session); appErr != nil {
-			return appErr
+			errs = append(errs, appErr)
 		}
+	}
+	if len(errs) > 0 {
+		return model.NewAppError("RevokePasskeySessions", "app.session.revoke_passkey_sessions.app_error", map[string]any{"Count": len(errs)}, "", http.StatusInternalServerError).Wrap(errors.Join(errs...))
 	}
 	return nil
 }
