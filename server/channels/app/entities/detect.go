@@ -97,7 +97,7 @@ func Detect(message string) (entities []*model.PostEntity, protected [][2]int) {
 				continue
 			}
 			if m.typeID == CoreTimeTypeID {
-				if _, err := parseCoreTime(value, 0); err != nil {
+				if _, _, _, err := parseCoreTimeValue(value, 0); err != nil {
 					continue
 				}
 			}

@@ -6287,7 +6287,11 @@ components:
         instant:
           type: integer
           format: int64
-          description: Unix milliseconds instant when the entity represents a point in time
+          description: Unix milliseconds instant when the entity represents a point in time or the start of a time range
+        instant_end:
+          type: integer
+          format: int64
+          description: Unix milliseconds end instant when the entity represents a time range
     EntityCardRow:
       type: object
       properties:

@@ -158,4 +158,21 @@ describe('EntityCardView', () => {
         );
         expect(getByTestId('entity-severity')).toHaveStyle({background: '#cc0500'});
     });
+
+    it('renders a time range when instant_end is present', () => {
+        const card: EntityCard = {
+            type_id: 'mm:time',
+            value: '8:00-8:30 pm IST',
+            title: 'Timestamp',
+            instant: Date.parse('2025-01-15T14:30:00Z'),
+            instant_end: Date.parse('2025-01-15T15:00:00Z'),
+            blocks: [{type: 'text', text: '**UTC:** 14:30–15:00 UTC'}],
+        };
+        const {getByRole, getByText} = renderWithContext(
+            <EntityCardView card={card}/>,
+        );
+        const heading = getByRole('heading', {level: 3});
+        expect(heading.textContent).toContain('–');
+        expect(getByText('8:00-8:30 pm IST')).toBeInTheDocument();
+    });
 });

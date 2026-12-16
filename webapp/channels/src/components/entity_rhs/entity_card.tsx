@@ -217,19 +217,59 @@ export type EntityOpenTarget = {
     label?: string;
 };
 
-function formatCardInstant(instant: number, timeZone: string | undefined, military: boolean, intl: ReturnType<typeof useIntl>) {
-    const date = new Date(instant);
+function formatCardInstant(
+    instant: number,
+    instantEnd: number | undefined,
+    timeZone: string | undefined,
+    military: boolean,
+    intl: ReturnType<typeof useIntl>,
+) {
+    const start = new Date(instant);
     const zone = timeZone || undefined;
-    return intl.formatDate(date, {
+    const hourCycle = military ? 'h23' : 'h12';
+    const formatFull = (date: Date) => intl.formatDate(date, {
         timeZone: zone,
         weekday: 'short',
         month: 'short',
         day: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
-        hourCycle: military ? 'h23' : 'h12',
+        hourCycle,
         timeZoneName: 'short',
     });
+    if (!instantEnd) {
+        return formatFull(start);
+    }
+    const end = new Date(instantEnd);
+    const dayKey = (date: Date) => intl.formatDate(date, {
+        timeZone: zone,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+    });
+    if (dayKey(start) === dayKey(end)) {
+        const day = intl.formatDate(start, {
+            timeZone: zone,
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+        });
+        const startTime = intl.formatTime(start, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+        });
+        const endTime = intl.formatTime(end, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+            timeZoneName: 'short',
+        });
+        return `${day}, ${startTime}–${endTime}`;
+    }
+    return `${formatFull(start)}–${formatFull(end)}`;
 }
 
 export default function EntityCardView({card, onOpen, reload}: {card: EntityCard; onOpen?: (target: EntityOpenTarget) => void; reload?: () => void}) {
@@ -249,7 +289,7 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
     );
     const hasBlockBody = bodyBlocks.length > 0;
     const urlInRows = Boolean(!hasBlockBody && cardHref && card.rows?.some((row) => row.value === card.url));
-    const localInstant = card.instant ? formatCardInstant(card.instant, timezone, military, intl) : '';
+    const localInstant = card.instant ? formatCardInstant(card.instant, card.instant_end, timezone, military, intl) : '';
     const heading = localInstant || card.title;
     return (
         <div data-testid='entity-card'>

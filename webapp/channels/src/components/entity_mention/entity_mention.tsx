@@ -133,23 +133,65 @@ function entityHref(url?: string): string | undefined {
     return undefined;
 }
 
-function formatInstant(instant: number, timeZone: string | undefined, military: boolean, intl: ReturnType<typeof useIntl>) {
-    const date = new Date(instant);
+function formatInstant(
+    instant: number,
+    instantEnd: number | undefined,
+    timeZone: string | undefined,
+    military: boolean,
+    intl: ReturnType<typeof useIntl>,
+) {
+    const start = new Date(instant);
     const zone = timeZone || undefined;
-    const time = intl.formatTime(date, {
+    const hourCycle = military ? 'h23' : 'h12';
+    const formatOne = (date: Date) => {
+        const time = intl.formatTime(date, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+            timeZoneName: 'short',
+        });
+        const day = intl.formatDate(date, {
+            timeZone: zone,
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+        });
+        return `${day}, ${time}`;
+    };
+    if (!instantEnd) {
+        return formatOne(start);
+    }
+    const end = new Date(instantEnd);
+    const dayKey = (date: Date) => intl.formatDate(date, {
         timeZone: zone,
-        hour: 'numeric',
-        minute: '2-digit',
-        hourCycle: military ? 'h23' : 'h12',
-        timeZoneName: 'short',
-    });
-    const day = intl.formatDate(date, {
-        timeZone: zone,
-        weekday: 'short',
-        month: 'short',
+        year: 'numeric',
+        month: 'numeric',
         day: 'numeric',
     });
-    return `${day}, ${time}`;
+    if (dayKey(start) === dayKey(end)) {
+        const day = intl.formatDate(start, {
+            timeZone: zone,
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+        });
+        const startTime = intl.formatTime(start, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+        });
+        const endTime = intl.formatTime(end, {
+            timeZone: zone,
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle,
+            timeZoneName: 'short',
+        });
+        return `${day}, ${startTime}–${endTime}`;
+    }
+    return `${formatOne(start)}–${formatOne(end)}`;
 }
 
 const HOVER_OPEN_MS = 400;
@@ -313,7 +355,7 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
         dispatch(showEntity({typeId, value, url: safeURL, label, postId, occurrence}));
     };
 
-    const localTime = hoverCard?.instant ? formatInstant(hoverCard.instant, timezone, military, intl) : '';
+    const localTime = hoverCard?.instant ? formatInstant(hoverCard.instant, hoverCard.instant_end, timezone, military, intl) : '';
     const primary = localTime || (title && title !== value ? title : value);
 
     const tip = open ? createPortal(
