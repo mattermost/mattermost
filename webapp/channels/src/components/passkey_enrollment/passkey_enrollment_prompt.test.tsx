@@ -405,7 +405,6 @@ describe('PasskeyEnrollmentPrompt', () => {
         const NONE_REGISTERED_TEXT = 'You don\'t have a passkey for this account yet. Add one instead.';
         const INVALID_CREDENTIAL_TEXT = 'That passkey doesn\'t belong to your account on this server. Choose another, or add a new one.';
 
-        let createTicket: jest.SpyInstance;
         let beginVerification: jest.SpyInstance;
         let finishVerification: jest.SpyInstance;
         let get: jest.Mock;
@@ -417,29 +416,26 @@ describe('PasskeyEnrollmentPrompt', () => {
         const clickExisting = () => userEvent.click(screen.getByRole('button', {name: 'Use existing passkey'}));
 
         beforeEach(() => {
-            createTicket = jest.spyOn(Client4, 'createPasskeyEnrollmentTicket').mockResolvedValue({ticket: 'tk1', expire_at: 1});
-            beginVerification = jest.spyOn(Client4, 'beginPasskeyEnrollmentVerification').mockResolvedValue(verifyBegin);
-            finishVerification = jest.spyOn(Client4, 'finishPasskeyEnrollmentVerification').mockResolvedValue({status: 'OK'});
+            beginVerification = jest.spyOn(Client4, 'beginPasskeyVerification').mockResolvedValue(verifyBegin);
+            finishVerification = jest.spyOn(Client4, 'finishPasskeyVerification').mockResolvedValue({status: 'OK'});
             get = jest.fn().mockResolvedValue(assertionCredential);
             Object.defineProperty(navigator, 'credentials', {value: {create, get}, configurable: true});
         });
 
-        test('verifies an existing passkey with a ticket from this session and records the browser as enrolled', async () => {
+        test('verifies an existing passkey of the logged-in user and records the browser as enrolled', async () => {
             await openPrompt();
 
             await clickExisting();
 
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-            expect(createTicket).toHaveBeenCalledWith('me');
-            expect(beginVerification).toHaveBeenCalledWith('tk1');
-            expect(finishVerification).toHaveBeenCalledWith('ver1', expect.objectContaining({id: 'cred2'}));
+            expect(beginVerification).toHaveBeenCalledWith('me');
+            expect(finishVerification).toHaveBeenCalledWith('me', 'ver1', expect.objectContaining({id: 'cred2'}));
             expect(beginRegistration).not.toHaveBeenCalled();
             expect(LocalStorageStore.isPasskeyPromptDue('tok2')).toBe(false);
         });
 
-        test('stays open without an error when the browser prompt is dismissed, and a new click asks for a new ticket', async () => {
+        test('stays open without an error when the browser prompt is dismissed, and a new click begins again', async () => {
             get.mockRejectedValueOnce(domError('NotAllowedError'));
-            createTicket.mockResolvedValueOnce({ticket: 'tk1', expire_at: 1}).mockResolvedValueOnce({ticket: 'tk2', expire_at: 1});
             await openPrompt();
 
             await clickExisting();
@@ -453,8 +449,8 @@ describe('PasskeyEnrollmentPrompt', () => {
             await clickExisting();
 
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-            expect(beginVerification).toHaveBeenNthCalledWith(1, 'tk1');
-            expect(beginVerification).toHaveBeenNthCalledWith(2, 'tk2');
+            expect(beginVerification).toHaveBeenCalledTimes(2);
+            expect(finishVerification).toHaveBeenCalledTimes(1);
         });
 
         test('says to add a passkey when the account has none', async () => {
@@ -481,14 +477,14 @@ describe('PasskeyEnrollmentPrompt', () => {
             expect(LocalStorageStore.isPasskeyPromptDue('tok1')).toBe(true);
         });
 
-        test('shows the server message when the ticket is refused', async () => {
-            createTicket.mockRejectedValue({server_error_id: 'app.passkey.not_enabled.app_error', status_code: 501, message: 'passkeys are off'});
+        test('shows the server message for a refusal it has no text of its own for', async () => {
+            beginVerification.mockRejectedValue({server_error_id: 'api.passkey.enrollment_disabled.app_error', status_code: 501, message: 'passkeys are off'});
             await openPrompt();
 
             await clickExisting();
 
             expect(await screen.findByText('passkeys are off')).toBeInTheDocument();
-            expect(beginVerification).not.toHaveBeenCalled();
+            expect(get).not.toHaveBeenCalled();
             expect(screen.getByRole('dialog')).toBeInTheDocument();
         });
 

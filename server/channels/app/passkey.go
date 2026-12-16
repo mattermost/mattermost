@@ -135,15 +135,6 @@ type passkeyCeremony struct {
 	UserID      string                `json:"user_id"`
 	SessionID   string                `json:"session_id"`
 	SessionData *webauthn.SessionData `json:"session_data"`
-	// Empty for a ceremony begun from a session.
-	Ticket string `json:"ticket,omitempty"`
-}
-
-// passkeyEnrollmentTicket is the Extra of a passkey_enrollment_ticket token: the session that asked for
-// the ticket, which is the only session whose standing the ticket may borrow.
-type passkeyEnrollmentTicket struct {
-	UserID    string `json:"user_id"`
-	SessionID string `json:"session_id"`
 }
 
 // passkeySignedInRecently reports whether the session was started by an interactive, non-passkey
@@ -157,62 +148,6 @@ func passkeySignedInRecently(session *model.Session) bool {
 // BeginPasskeyRegistration starts a registration ceremony for the session's user. It does not check
 // the Passkeys feature flag or license: the API layer decides whether the caller may get here.
 func (a *App) BeginPasskeyRegistration(rctx request.CTX, session *model.Session) (*model.PasskeyRegistrationOptions, error) {
-	return a.beginPasskeyRegistration(rctx, session, "")
-}
-
-// BeginPasskeyRegistrationWithTicket starts a registration ceremony for the user of the session that
-// issued the enrollment ticket. The ticket is only read here, not consumed, so the browser page may
-// begin again while the ticket is valid; the first successful finish spends it. The recent sign-in
-// rule applies to the issuing session, not to any other session of the user.
-func (a *App) BeginPasskeyRegistrationWithTicket(rctx request.CTX, ticket string) (*model.PasskeyRegistrationOptions, error) {
-	session, appErr := a.passkeyTicketSession(rctx, ticket)
-	if appErr != nil {
-		return nil, appErr
-	}
-	return a.beginPasskeyRegistration(rctx, session, ticket)
-}
-
-// passkeyTicketSession resolves an enrollment ticket to the session that issued it without consuming
-// the ticket. Every way the ticket can be unusable (unknown, other type, expired, unreadable, or its
-// session gone, expired or someone else's) gives the same ticket_invalid, so callers learn nothing
-// about which.
-func (a *App) passkeyTicketSession(rctx request.CTX, ticket string) (*model.Session, error) {
-	const where = "passkeyTicketSession"
-
-	invalid := func() *model.AppError {
-		return model.NewAppError(where, "app.passkey.ticket_invalid.app_error", nil, "", http.StatusBadRequest)
-	}
-	readFailed := func(err error) *model.AppError {
-		return model.NewAppError(where, "app.passkey.get_ticket.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	// Primary read: the ticket was written by the previous request, which a lagging replica may not show yet.
-	token, err := a.Srv().Store().Token().GetByTokenFromMaster(ticket)
-	if err != nil {
-		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
-			return nil, invalid()
-		}
-		return nil, readFailed(err)
-	}
-	var t passkeyEnrollmentTicket
-	if token.Type != model.TokenTypePasskeyEnrollmentTicket || token.IsExpired() || json.Unmarshal([]byte(token.Extra), &t) != nil {
-		return nil, invalid()
-	}
-
-	session, appErr := a.GetSessionById(rctx, t.SessionID)
-	if appErr != nil {
-		if _, ok := errors.AsType[*store.ErrNotFound](appErr); ok {
-			return nil, invalid()
-		}
-		return nil, readFailed(appErr)
-	}
-	if session.IsExpired() || session.UserId != t.UserID {
-		return nil, invalid()
-	}
-	return session, nil
-}
-
-func (a *App) beginPasskeyRegistration(rctx request.CTX, session *model.Session, ticket string) (*model.PasskeyRegistrationOptions, error) {
 	user, appErr := a.GetUser(rctx, session.UserId)
 	if appErr != nil {
 		return nil, appErr
@@ -260,7 +195,7 @@ func (a *App) beginPasskeyRegistration(rctx request.CTX, session *model.Session,
 	if err != nil {
 		return nil, model.NewAppError("BeginPasskeyRegistration", "app.passkey.begin_registration.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	extra, err := json.Marshal(passkeyCeremony{UserID: user.Id, SessionID: session.Id, SessionData: sessionData, Ticket: ticket})
+	extra, err := json.Marshal(passkeyCeremony{UserID: user.Id, SessionID: session.Id, SessionData: sessionData})
 	if err != nil {
 		return nil, model.NewAppError("BeginPasskeyRegistration", "app.passkey.save_ceremony.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -271,31 +206,6 @@ func (a *App) beginPasskeyRegistration(rctx request.CTX, session *model.Session,
 	}
 
 	return &model.PasskeyRegistrationOptions{CeremonyId: token.Token, Options: options}, nil
-}
-
-// CreatePasskeyEnrollmentTicket issues a single-use ticket that lets the system browser enroll a
-// passkey for the session's user. The ticket is tied to the given session, which must be the
-// request's own. It checks no recent-sign-in window (registering through the ticket does, against
-// the issuing session) and, like BeginPasskeyRegistration, no feature flag or license.
-func (a *App) CreatePasskeyEnrollmentTicket(rctx request.CTX, session *model.Session) (*model.PasskeyEnrollmentTicket, error) {
-	user, appErr := a.GetUser(rctx, session.UserId)
-	if appErr != nil {
-		return nil, appErr
-	}
-	if user.IsBot || user.IsRemote() {
-		return nil, model.NewAppError("CreatePasskeyEnrollmentTicket", "app.passkey.user_not_allowed.app_error", nil, "", http.StatusForbidden)
-	}
-
-	extra, err := json.Marshal(passkeyEnrollmentTicket{UserID: user.Id, SessionID: session.Id})
-	if err != nil {
-		return nil, model.NewAppError("CreatePasskeyEnrollmentTicket", "app.passkey.save_ticket.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-	token := model.NewToken(model.TokenTypePasskeyEnrollmentTicket, string(extra))
-	if err := a.Srv().Store().Token().Save(token); err != nil {
-		return nil, model.NewAppError("CreatePasskeyEnrollmentTicket", "app.passkey.save_ticket.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	return &model.PasskeyEnrollmentTicket{Ticket: token.Token, ExpireAt: token.CreateAt + model.PasskeyEnrollmentTicketExpiryTime}, nil
 }
 
 // BeginPasskeyLogin starts a usernameless sign-in ceremony. It does not check the Passkeys feature
@@ -328,17 +238,13 @@ func (a *App) BeginPasskeyLogin(rctx request.CTX) (*model.PasskeyLoginOptions, e
 	return &model.PasskeyLoginOptions{CeremonyId: token.Token, Options: options}, nil
 }
 
-// BeginPasskeyVerificationWithTicket starts a ceremony that proves the device holds one of the passkeys
-// of the user of the session that issued the enrollment ticket, so the device can be recorded as
-// enrolled instead of getting a duplicate. It creates no session and reads no login setting. Like
-// registration through a ticket, it only reads the ticket; the first successful finish spends it.
-func (a *App) BeginPasskeyVerificationWithTicket(rctx request.CTX, ticket string) (*model.PasskeyLoginOptions, error) {
-	const where = "BeginPasskeyVerificationWithTicket"
+// BeginPasskeyVerification starts a ceremony that proves this device holds one of the session user's
+// passkeys, so the device can be recorded as enrolled instead of getting a duplicate. The ceremony is
+// bound to the given session, which must be the request's own. It creates no session, reads no login
+// setting and, like BeginPasskeyRegistration, checks no feature flag or license.
+func (a *App) BeginPasskeyVerification(rctx request.CTX, session *model.Session) (*model.PasskeyLoginOptions, error) {
+	const where = "BeginPasskeyVerification"
 
-	session, err := a.passkeyTicketSession(rctx, ticket)
-	if err != nil {
-		return nil, err
-	}
 	user, appErr := a.GetUser(rctx, session.UserId)
 	if appErr != nil {
 		return nil, appErr
@@ -371,7 +277,7 @@ func (a *App) BeginPasskeyVerificationWithTicket(rctx request.CTX, ticket string
 	// Extra column (10 passkeys with credential ids up to 1023 bytes). Finish validates against the
 	// user's current passkeys instead, which refuses any credential that is not one of them.
 	sessionData.AllowedCredentialIDs = nil
-	extra, err := json.Marshal(passkeyCeremony{UserID: user.Id, SessionID: session.Id, SessionData: sessionData, Ticket: ticket})
+	extra, err := json.Marshal(passkeyCeremony{UserID: user.Id, SessionID: session.Id, SessionData: sessionData})
 	if err != nil {
 		return nil, failed(err)
 	}
@@ -403,47 +309,9 @@ func defaultPasskeyName(userAgent string) string {
 func (a *App) FinishPasskeyRegistration(rctx request.CTX, session *model.Session, ceremonyID, name, userAgent string, credential []byte) (*model.Passkey, error) {
 	const where = "FinishPasskeyRegistration"
 
-	name, ceremony, appErr := a.takePasskeyCeremony(where, ceremonyID, name, userAgent)
-	if appErr != nil {
-		return nil, appErr
-	}
-	// A ceremony begun with a ticket must finish through the ticket, or the ticket would outlive it.
-	if ceremony.Ticket != "" || ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
-		return nil, model.NewAppError(where, "app.passkey.ceremony_invalid.app_error", nil, "", http.StatusBadRequest)
-	}
-	return a.completePasskeyRegistration(rctx, where, session, ceremony, name, credential)
-}
-
-// FinishPasskeyRegistrationWithTicket verifies the authenticator's response to a ceremony begun by
-// BeginPasskeyRegistrationWithTicket and stores the new passkey. The issuing session is resolved again
-// from the ticket and must still be a recent sign-in. The ticket is spent once the library accepts
-// the credential, before the passkey is saved: a refused credential leaves the ticket usable, and
-// two finishes on one ticket save at most one passkey.
-func (a *App) FinishPasskeyRegistrationWithTicket(rctx request.CTX, ceremonyID, name, userAgent string, credential []byte) (*model.Passkey, error) {
-	const where = "FinishPasskeyRegistrationWithTicket"
-
-	name, ceremony, appErr := a.takePasskeyCeremony(where, ceremonyID, name, userAgent)
-	if appErr != nil {
-		return nil, appErr
-	}
-	invalidCeremony := model.NewAppError(where, "app.passkey.ceremony_invalid.app_error", nil, "", http.StatusBadRequest)
-	if ceremony.Ticket == "" {
-		return nil, invalidCeremony
-	}
-	session, appErr := a.passkeyTicketSession(rctx, ceremony.Ticket)
-	if appErr != nil {
-		return nil, appErr
-	}
-	if ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
-		return nil, invalidCeremony
-	}
-	return a.completePasskeyRegistration(rctx, where, session, ceremony, name, credential)
-}
-
-func (a *App) takePasskeyCeremony(where, ceremonyID, name, userAgent string) (string, *passkeyCeremony, error) {
 	name = strings.TrimSpace(name)
 	if utf8.RuneCountInString(name) > model.PasskeyNameMaxRunes {
-		return "", nil, model.NewAppError(where, "app.passkey.name_too_long.app_error", nil, "", http.StatusBadRequest)
+		return nil, model.NewAppError(where, "app.passkey.name_too_long.app_error", nil, "", http.StatusBadRequest)
 	}
 	if name == "" {
 		name = defaultPasskeyName(userAgent)
@@ -455,18 +323,16 @@ func (a *App) takePasskeyCeremony(where, ceremonyID, name, userAgent string) (st
 	token, appErr := a.ConsumeTokenOnce(model.TokenTypePasskeyRegistration, ceremonyID)
 	if appErr != nil {
 		if appErr.StatusCode == http.StatusNotFound {
-			return "", nil, invalidCeremony()
+			return nil, invalidCeremony()
 		}
-		return "", nil, model.NewAppError(where, "app.passkey.finish_registration.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+		return nil, model.NewAppError(where, "app.passkey.finish_registration.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
 	}
 	var ceremony passkeyCeremony
-	if token.IsExpired() || json.Unmarshal([]byte(token.Extra), &ceremony) != nil || ceremony.SessionData == nil {
-		return "", nil, invalidCeremony()
+	if token.IsExpired() || json.Unmarshal([]byte(token.Extra), &ceremony) != nil ||
+		ceremony.SessionData == nil || ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
+		return nil, invalidCeremony()
 	}
-	return name, &ceremony, nil
-}
 
-func (a *App) completePasskeyRegistration(rctx request.CTX, where string, session *model.Session, ceremony *passkeyCeremony, name string, credential []byte) (*model.Passkey, error) {
 	// Checked again here: the session may have been recent when the ceremony began but not by now.
 	if !passkeySignedInRecently(session) {
 		return nil, model.NewAppError(where, "app.passkey.recent_login_required.app_error", nil, "", http.StatusForbidden)
@@ -496,12 +362,6 @@ func (a *App) completePasskeyRegistration(rctx request.CTX, where string, sessio
 	cred, err := rp.CreateCredential(&passkeyUser{user: user, handle: ceremony.SessionData.UserID, passkeys: passkeys}, *ceremony.SessionData, parsed)
 	if err != nil {
 		return nil, invalidCredential(err)
-	}
-
-	if ceremony.Ticket != "" {
-		if appErr := a.consumePasskeyTicket(where, "app.passkey.finish_registration.app_error", ceremony.Ticket); appErr != nil {
-			return nil, appErr
-		}
 	}
 
 	transports := make([]string, len(cred.Transport))
@@ -540,18 +400,6 @@ func (a *App) completePasskeyRegistration(rctx request.CTX, where string, sessio
 		rctx.Logger().Error("Unable to send passkey added email", mlog.Err(err), mlog.String("user_id", user.Id))
 	}
 	return saved, nil
-}
-
-// A ticket that is gone or expired is ticket_invalid; any other failure is a 500 with failedID.
-func (a *App) consumePasskeyTicket(where, failedID, ticket string) error {
-	token, appErr := a.ConsumeTokenOnce(model.TokenTypePasskeyEnrollmentTicket, ticket)
-	if appErr != nil && appErr.StatusCode != http.StatusNotFound {
-		return model.NewAppError(where, failedID, nil, "", http.StatusInternalServerError).Wrap(appErr)
-	}
-	if appErr != nil || token.IsExpired() {
-		return model.NewAppError(where, "app.passkey.ticket_invalid.app_error", nil, "", http.StatusBadRequest)
-	}
-	return nil
 }
 
 // FinishPasskeyLogin verifies the authenticator's response to a ceremony begun by BeginPasskeyLogin
@@ -681,13 +529,12 @@ func passkeyCounterRegressed(where string, err error) error {
 	return model.NewAppError(where, "app.passkey.counter_regressed.app_error", nil, "", http.StatusUnauthorized).Wrap(err)
 }
 
-// FinishPasskeyVerificationWithTicket verifies the authenticator's response to a ceremony begun by
-// BeginPasskeyVerificationWithTicket against the passkeys the ticket's user has now, and records the
-// use. It creates no session and leaves the failed-attempt count and MFA alone. The ticket is spent
-// after the assertion and counter checks pass, before the use is recorded: a refused assertion leaves
-// the ticket usable, and two finishes on one ticket cannot both succeed.
-func (a *App) FinishPasskeyVerificationWithTicket(rctx request.CTX, ceremonyID string, credential []byte) error {
-	const where = "FinishPasskeyVerificationWithTicket"
+// FinishPasskeyVerification verifies the authenticator's response to a ceremony begun by
+// BeginPasskeyVerification against the passkeys the session's user has now, and records the use. The
+// ceremony must have been begun by the same session. It creates no session and leaves the
+// failed-attempt count and MFA alone.
+func (a *App) FinishPasskeyVerification(rctx request.CTX, session *model.Session, ceremonyID string, credential []byte) error {
+	const where = "FinishPasskeyVerification"
 
 	invalidCeremony := func() *model.AppError {
 		return model.NewAppError(where, "app.passkey.ceremony_invalid.app_error", nil, "", http.StatusBadRequest)
@@ -700,14 +547,8 @@ func (a *App) FinishPasskeyVerificationWithTicket(rctx request.CTX, ceremonyID s
 		return model.NewAppError(where, "app.passkey.finish_verification.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
 	}
 	var ceremony passkeyCeremony
-	if token.IsExpired() || json.Unmarshal([]byte(token.Extra), &ceremony) != nil || ceremony.SessionData == nil || ceremony.Ticket == "" {
-		return invalidCeremony()
-	}
-	session, err := a.passkeyTicketSession(rctx, ceremony.Ticket)
-	if err != nil {
-		return err
-	}
-	if ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
+	if token.IsExpired() || json.Unmarshal([]byte(token.Extra), &ceremony) != nil || ceremony.SessionData == nil ||
+		ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
 		return invalidCeremony()
 	}
 
@@ -749,9 +590,6 @@ func (a *App) FinishPasskeyVerificationWithTicket(rctx request.CTX, ceremonyID s
 	}
 
 	if appErr := checkPasskeyCounter(where, parsed, cred, passkey); appErr != nil {
-		return appErr
-	}
-	if appErr := a.consumePasskeyTicket(where, "app.passkey.finish_verification.app_error", ceremony.Ticket); appErr != nil {
 		return appErr
 	}
 	return a.recordPasskeyUse(where, passkey, cred)

@@ -117,11 +117,9 @@ export default function PasskeyEnrollmentPrompt() {
         setBusy('verify');
         setError('');
         try {
-            // One ticket per attempt: a successful check spends it.
-            const {ticket} = await Client4.createPasskeyEnrollmentTicket('me');
             const verified = await verifyPasskey(
-                () => Client4.beginPasskeyEnrollmentVerification(ticket),
-                (ceremonyId, credential) => Client4.finishPasskeyEnrollmentVerification(ceremonyId, credential),
+                () => Client4.beginPasskeyVerification('me'),
+                (ceremonyId, credential) => Client4.finishPasskeyVerification('me', ceremonyId, credential),
             );
             if (verified) {
                 LocalStorageStore.setPasskeyEnrolled();
