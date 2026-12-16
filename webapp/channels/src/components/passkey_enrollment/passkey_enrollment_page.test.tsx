@@ -85,6 +85,7 @@ const UNAVAILABLE = 'Passkeys aren\'t available on this server.';
 const TOO_LONG = 'That took too long. Try again.';
 const NONE_REGISTERED = 'You don\'t have a passkey for this account yet. Add one instead.';
 const INVALID_CREDENTIAL = 'That passkey doesn\'t belong to your account on this server. Choose another, or add a new one.';
+const COUNTER_REGRESSED = 'This passkey couldn\'t be confirmed. Its security key or device may have been copied. Remove it from your account and add a new one.';
 const NO_WEBAUTHN = 'This browser can\'t create passkeys. Open this page in a different browser.';
 const OPEN_IN_BROWSER = 'Open this page in your web browser.';
 const LOG_IN_AGAIN_TEXT = 'For your security, you can add a passkey only soon after logging in. Log in again and you\'ll come back here.';
@@ -426,6 +427,17 @@ describe('PasskeyEnrollmentPage', () => {
 
             expect(await screen.findByRole('alert')).toHaveTextContent(text);
             expect(addButton()).toBeEnabled();
+            expect(existingButton()).toBeEnabled();
+            expect(isEnrolled()).toBe(false);
+        });
+
+        test('says the passkey may have been copied when finish refuses it for a counter that went backwards', async () => {
+            finishVerification.mockRejectedValue(serverError('app.passkey.counter_regressed.app_error', 401));
+            renderPage();
+            await clickExisting();
+
+            expect(await screen.findByRole('alert')).toHaveTextContent(COUNTER_REGRESSED);
+            expect(screen.queryByText('server text')).not.toBeInTheDocument();
             expect(existingButton()).toBeEnabled();
             expect(isEnrolled()).toBe(false);
         });

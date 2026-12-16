@@ -134,4 +134,17 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         expect(screen.queryByText(confirmTitle)).not.toBeInTheDocument();
         expect(screen.queryByText(offConfirmTitle)).not.toBeInTheDocument();
     });
+
+    test('switching it off and back on before saving does not ask', async () => {
+        const patchConfig = renderPage(true);
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLogintrue'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        await waitFor(() => expect(patchConfig).toHaveBeenCalledTimes(1));
+        expect(savedLogin(patchConfig)).toBe(true);
+        expect(screen.queryByText(confirmTitle)).not.toBeInTheDocument();
+        expect(screen.queryByText(offConfirmTitle)).not.toBeInTheDocument();
+    });
 });

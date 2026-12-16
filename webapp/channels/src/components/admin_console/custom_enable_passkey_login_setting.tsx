@@ -24,8 +24,8 @@ type Props = {
 };
 
 // onChange's third argument tells SchemaAdminSettings to open a confirm modal at Save instead of
-// saving, so turning it on, or off once saved on (which logs out every passkey session), asks first
-// and Cancel leaves the page unsaved.
+// saving, so a save that turns it on, or off (which logs out every passkey session), asks first and
+// Cancel leaves the page unsaved.
 const CustomEnablePasskeyLoginSetting = ({
     id,
     label,
@@ -41,7 +41,7 @@ const CustomEnablePasskeyLoginSetting = ({
     const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
 
     const handleChange = useCallback((targetId: string, newValue: boolean) => {
-        onChange(targetId, newValue, newValue || savedValue);
+        onChange(targetId, newValue, newValue !== savedValue);
     }, [onChange, savedValue]);
 
     const handleConfirm = useCallback(() => {
