@@ -155,7 +155,7 @@ func createProfileImage(firstName, lastName, username, userID, initialFont strin
 
 	draw.Draw(dstImg, dstImg.Bounds(), &image.Uniform{color}, image.Point{}, draw.Src)
 
-	size := float64(imageProfilePixelDimension) * 0.45
+	size := float64(imageProfilePixelDimension) * 0.40
 
 	face, err := opentype.NewFace(font, &opentype.FaceOptions{
 		Size:    size,
