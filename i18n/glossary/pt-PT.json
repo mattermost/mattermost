@@ -543,5 +543,13 @@
   "server level": {
     "target": "nível do servidor",
     "note": "The catalogs translate no server-level string yet; built from its parts. Level is nível, as in admin.classification_markings.levels.title and channel_settings.classification.level_label; server is servidor. A noun naming the server's own value (acima do nível do servidor), not the locative ao nível do sistema of system_policy_indicator.summary.single. Masculine: o nível do servidor."
+  },
+  "exposure report": {
+    "target": "relatório de exposição",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "fornecedor de identidade",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 13 more. Departs from 'provedor de identidade' in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.failure_parse_idp_certificate.app_error`, `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, `app.admin.saml.failure_decode_metadata_xml_from_idp.app_error` and 11 more: 'provedor' is the Brazilian word, and the SAML settings in the System Console all say 'fornecedor de identidade'."
   }
 }

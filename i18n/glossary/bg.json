@@ -525,5 +525,13 @@
   "server level": {
     "target": "ниво на сървъра",
     "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of „класификационно ниво на сървъра“: ниво as in `admin.classification_markings.global_banner.level.description` and `channel_settings.classification.level_label`, „на сървъра“ as in `about.serverVersion`. Definite: нивото на сървъра (e.g. „над нивото на сървъра“)."
+  },
+  "exposure report": {
+    "target": "отчет за разкриване",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "доставчик на идентичност",
+    "note": "As in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpMetadataUrlTitle`, `admin.saml.privateKeyFileFileDesc` and 20 more. Departs from 'доставчик на самоличност' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle`, `admin.saml.idpDescriptorUrlTitle`, `admin.saml.remove.idp_certificate`, `ent.saml.do_login.empty_response.app_error` and 1 more, the minority rendering. Other renderings, in `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, are one-offs."
   }
 }

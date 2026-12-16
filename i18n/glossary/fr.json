@@ -523,5 +523,13 @@
   "server level": {
     "target": "niveau du serveur",
     "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"niveau\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Niveau de classification\"); \"serveur\" as in admin.environment.webServer. Not \"niveau global\"."
+  },
+  "exposure report": {
+    "target": "rapport d'exposition",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "fournisseur d'identité",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 28 more."
   }
 }

@@ -511,5 +511,13 @@
   "server level": {
     "target": "szerverszint",
     "note": "No precedent for the term; built from its parts. 'szerver' the catalogs' word for server, and 'szint' as in admin.classification_markings.global_banner.level.missing_error and 'minősítési szint' (admin.classification_markings.levels.title), compounded like 'rendszerszintű' in admin.classification_markings.global_banner.enable.description. Suffixes: 'a szerverszint fölé', 'a szerverszintnél magasabb'. Short for 'a szerver minősítési szintje' on the classification attribute."
+  },
+  "exposure report": {
+    "target": "érintettségi jelentés",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "személyazonosság-szolgáltató",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 26 more. Departs from 'identitásszolgáltató' in `admin.saml.verifyAudienceDescription`, `ent.saml.do_login.invalid_audience.app_error`, `health.rule.ldap_recommended_at_scale.remediation` and `health.rule.saml_signature_sha1.message`, the minority rendering. Written with a hyphen, as a compound of more than two members and six syllables; the catalogs write it with a space ('Személyazonosság szolgáltató'), which is a spelling error."
   }
 }

@@ -88,6 +88,10 @@ describe('the glossary', () => {
             ['Reply to this thread', 'reply'],
             ['View full group info', 'user group'],
             ['This request is outside the scope of the session.', 'session scope'],
+            ['Download exposure report', 'exposure report'],
+            ['Exposure reports are not supported for direct and group messages.', 'exposure report'],
+            ['Failed to obtain metadata from Identity Provider URL.', 'Identity Provider'],
+            ['Some identity providers are beginning to reject SHA-1 signatures.', 'Identity Provider'],
         ]) {
             assert.ok(realTerms(english).includes(term), `${term} in ${english}`);
         }

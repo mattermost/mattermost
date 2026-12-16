@@ -548,5 +548,13 @@
   "server level": {
     "target": "palvelimen taso",
     "note": "No precedent for the term; built from its parts. 'palvelin' the catalogs' word for server, and 'taso' as in admin.classification_markings.global_banner.level.missing_error and admin.classification_markings.levels.title ('Luokitustasot'). Inflect: 'palvelimen tason', 'palvelimen tasoa' ('palvelimen tasoa korkeammaksi'). Short for 'palvelimen luokitustaso' on the classification attribute."
+  },
+  "exposure report": {
+    "target": "altistumisraportti",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "identiteetintarjoaja",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 18 more. Departs from the English left in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error`, `ent.saml.configure.not_encrypted_response.app_error` and 5 more."
   }
 }

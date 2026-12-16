@@ -524,5 +524,13 @@
   "server level": {
     "target": "livello del server",
     "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"livello\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Livello di classificazione\"); \"server\" as in admin.environment.webServer. Not \"livello globale\"."
+  },
+  "exposure report": {
+    "target": "report di esposizione",
+    "note": "As in `api.data_spillage.exposure.write.app_error`, `app.data_spillage.exposure.checksum_notification`, `app.data_spillage.exposure.edit_history_post.app_error` and 2 more. Departs from 'rapporto di esposizione' in `data_spillage_report.exposure_report.button_text` and `data_spillage_report.row.exposure_report.label`: the catalog says 'report' for a generated report about four times as often as 'rapporto', and in every server string of this feature (`api.data_spillage.report.hash.app_error`, `app.data_spillage.report.checksum_notification`)."
+  },
+  "Identity Provider": {
+    "target": "Identity Provider",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 17 more. Departs from 'fornitore d'identità' in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.failure_parse_idp_certificate.app_error`, `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, `app.admin.saml.failure_decode_metadata_xml_from_idp.app_error` and 1 more. Departs from 'provider di identità' in `health.rule.ldap_recommended_at_scale.remediation` and `health.rule.saml_signature_sha1.message`. Departs from the remaining Italian renderings, 'fornitore' in various forms, in `admin.saml.idpMetadataUrlTitle`, `app.admin.saml.invalid_response_from_idp.app_error` and `model.config.is_valid.saml_idp_cert.app_error`. Italian keeps the English term, as every webapp string does; treat it as a masculine noun ('l'Identity Provider', 'dall'Identity Provider')."
   }
 }

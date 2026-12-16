@@ -524,5 +524,13 @@
   "server level": {
     "target": "рівень сервера",
     "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of «рівень класифікації сервера»: \"рівень\" as in `channel_settings.classification.level_label`, \"сервера\" as in `about.serverVersion`. Decline \"рівень\" only: \"вище за рівень сервера\"."
+  },
+  "exposure report": {
+    "target": "звіт про розкриття",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "постачальник ідентифікаційної інформації",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 9 more. Departs from 'постачальник ідентифікаційних даних' in `admin.saml.idpMetadataUrlTitle`, `admin.saml.verifyAudienceDescription`, `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 2 more. Departs from 'постачальник ідентифікації' in `api.admin.saml.failure_parse_idp_certificate.app_error`, `api.admin.saml.invalid_idp_certificate_file.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error`, `app.admin.saml.failure_decode_metadata_xml_from_idp.app_error`, `app.admin.saml.failure_read_response_body_from_idp.app_error`, `app.admin.saml.invalid_response_from_idp.app_error` and 6 more: most of the System Console's SAML settings, where the admin configures it, say 'постачальник ідентифікаційної інформації', and the errors about it should name it the same way. Departs from 'постачальник облікових записів' in `ent.saml.do_login.empty_response.app_error`: an identity provider vouches for identities, it does not supply accounts."
   }
 }

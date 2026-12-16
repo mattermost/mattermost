@@ -493,5 +493,13 @@
   "server level": {
     "target": "服务器级别",
     "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so 级别 follows 分类级别 in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (级别 alone); 服务器 is this glossary's server."
+  },
+  "exposure report": {
+    "target": "暴露范围报告",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "身份提供者",
+    "note": "As in `admin.saml.idpDescriptorUrlTitle`, `admin.saml.idpMetadataUrlTitle`, `admin.saml.publicCertificateFileDesc` and 19 more. Departs from '身份提供商' in `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpDescriptorUrlDesc`, `admin.saml.remove.idp_certificate`, `health.rule.ldap_recommended_at_scale.remediation` and `health.rule.saml_signature_sha1.message`, the minority rendering. Departs from '身份认证商' and other one-offs in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileTitle`, `admin.saml.privateKeyFileFileDesc`, `admin.saml.privateKeyFileFileRemoveDesc`, `ent.saml.configure.certificate_parse_error.app_error` and `model.config.is_valid.saml_idp_cert.app_error`."
   }
 }

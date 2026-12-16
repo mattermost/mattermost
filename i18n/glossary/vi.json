@@ -512,5 +512,13 @@
   "server level": {
     "target": "cấp độ máy chủ",
     "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Vietnamese translation yet. Short form of 'cấp độ phân loại máy chủ', following 'cấp độ' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'máy chủ' in about.serverVersion."
+  },
+  "exposure report": {
+    "target": "báo cáo mức độ lộ lọt",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+  },
+  "Identity Provider": {
+    "target": "nhà cung cấp danh tính",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 26 more. Departs from 'nhà cung cấp (dịch vụ) nhận dạng' in `admin.saml.idpDescriptorUrlTitle`, `ent.saml.configure.not_encrypted_response.app_error` and `model.config.is_valid.saml_idp_cert.app_error`, the minority rendering."
   }
 }

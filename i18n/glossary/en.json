@@ -1193,5 +1193,21 @@
     "definition": "Short name, in System Console > Attributes, for an attribute's single server-wide value: the server classification level for the classification attribute, or the value set in the System row for any other. With the Channels limit on, a channel's value can't be above it.",
     "partOfSpeech": "noun",
     "doNotTranslate": false
+  },
+  "exposure report": {
+    "definition": "In flagged-content (data spillage) review, the report a reviewer downloads from the Exposure report row of a quarantined post's review card, listing who was exposed to the post. Also written into the flagged post report.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "exposure reports"
+    ]
+  },
+  "Identity Provider": {
+    "definition": "The external service, such as Okta or Microsoft Entra ID, that authenticates users for SAML sign-in and sends Mattermost the assertions about them; the System Console's SAML settings name its certificate, issuer URL and metadata URL. The acronym IdP stays as written.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "identity providers"
+    ]
   }
 }
