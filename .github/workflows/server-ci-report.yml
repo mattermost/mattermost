@@ -249,17 +249,36 @@ jobs:
           FLAKY_SUMMARY: ${{ steps.report.outputs.flaky_summary }}
           PR_NUMBER: ${{ steps.incoming-pr.outputs.NUMBER }}
           REPO: ${{ github.repository }}
+          RUN_URL: ${{ inputs.workflow-url }}
+          ARTIFACT: ${{ matrix.test.artifact }}
         run: |
-          PAYLOAD=$(jq -n \
+          # gotestsum writes each rerun attempt as its own testcase, so a test that
+          # passed on retry also has a testcase whose <failure> holds the first attempt's output.
+          python3 - "$ARTIFACT/report.xml" > "$RUNNER_TEMP/first-failures.json" <<'EOF' || echo '[]' > "$RUNNER_TEMP/first-failures.json"
+          import json, sys, xml.etree.ElementTree as ET
+          cases = [(c.get("classname"), c.get("name"), c.find("failure")) for c in ET.parse(sys.argv[1]).iter("testcase")]
+          passed = {(p, t) for p, t, f in cases if f is None}
+          first = {}
+          for p, t, f in cases:
+              if f is not None and (p, t) in passed:
+                  first.setdefault((p, t), (f.text or "")[-6000:])
+          json.dump([{"package": p, "test": t, "output": o} for (p, t), o in first.items()
+                     if not any(q == p and u.startswith(t + "/") for q, u in first)][:30], sys.stdout)
+          EOF
+
+          jq -n \
             --arg repo "$REPO" \
             --arg pr_number "$PR_NUMBER" \
             --arg flaky_summary "$FLAKY_SUMMARY" \
-            '{repo:$repo, pr_number:$pr_number, flaky_summary:$flaky_summary}')
+            --arg run_url "$RUN_URL" \
+            --slurpfile first_failures "$RUNNER_TEMP/first-failures.json" \
+            '{repo:$repo, pr_number:$pr_number, flaky_summary:$flaky_summary, run_url:$run_url, first_failures:$first_failures[0]}' \
+            > "$RUNNER_TEMP/flaky-payload.json"
 
           curl -X POST -fsSL \
             --connect-timeout 5 \
             --max-time 30 \
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer $WEBHOOK_AUTH_TOKEN_FLAKY_TEST" \
-            -d "$PAYLOAD" \
+            --data-binary "@$RUNNER_TEMP/flaky-payload.json" \
             "$WEBHOOK_URL_FLAKY_TEST"
