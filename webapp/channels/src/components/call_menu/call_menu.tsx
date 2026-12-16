@@ -7,10 +7,11 @@ import {useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
 
+import {General} from 'mattermost-redux/constants';
 import {getUser} from 'mattermost-redux/selectors/entities/users';
-import {isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
 import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} from 'selectors/calls';
+import {getCallButtonPluginComponents} from 'selectors/plugins';
 
 import {suitePluginIds} from 'utils/constants';
 import {copyToClipboard} from 'utils/utils';
@@ -23,7 +24,7 @@ import type {CallMenuRows} from './call_menu_items';
 import {getOtherPluginItems} from './call_menu_items_other_plugins';
 import {CallMenuWithIconButton} from './call_menu_with_icon_button';
 import {CallMenuWithSplitButton} from './call_menu_with_split_button';
-import useIsInCall, {useCallConnecting, useJoinableCall} from './use_is_in_call';
+import useCallStatus from './use_is_in_call';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
 import useRhsJustClosed from './use_rhs_just_closed';
@@ -62,9 +63,6 @@ type Props = {
     closeContainer?: () => void;
 };
 
-// A stable fallback, so the selector returns the same array while no calling plugin is registered.
-const NO_CALL_BUTTONS: CallButtonAction[] = [];
-
 // getPluginProvidedCallGroups groups the registrations into Mattermost Calls, which fills the "Mattermost call" group,
 // and every other calling plugin, which gets its own row under "Others", even when it is the only one installed.
 export function getPluginProvidedCallGroups(plugins: CallButtonAction[] = []) {
@@ -72,12 +70,22 @@ export function getPluginProvidedCallGroups(plugins: CallButtonAction[] = []) {
     return {mattermostCallsPlugin, otherPlugins: plugins.filter((plugin) => plugin !== mattermostCallsPlugin)};
 }
 
-// canMattermostCallsRunIn reports whether Mattermost Calls can run in the channel at all: the plugin is on, calls
-// aren't turned off in the channel, and the license allows calls there. Group calls need a license that allows them;
-// a missing channel is a DM that doesn't exist yet. Test mode doesn't count, so the plugin can explain it when clicked.
-export function canMattermostCallsRunIn(state: GlobalState, channel?: Channel | null) {
-    const isDM = !channel || isDirectChannel(channel);
-    return isCallsEnabled(state) && !callsChannelExplicitlyDisabled(state, channel?.id ?? '') && (isDM || areGroupCallsAllowed(state));
+// A DM that doesn't exist yet, as the plugin is asked about it.
+const NEW_DM: Pick<Channel, 'id' | 'type'> = {id: '', type: General.DM_CHANNEL};
+
+// canMattermostCallsRunIn reports whether Mattermost Calls can run in the channel at all: the plugin is on, and it says
+// calls are available there, such as not turned off in the channel and allowed by the license. A missing channel is a
+// DM that doesn't exist yet. Test mode doesn't count, so the plugin can explain it when clicked. Calls versions that
+// don't pass isCallsAvailable have their state read directly.
+function canMattermostCallsRunIn(state: GlobalState, plugin: CallButtonAction | undefined, channel?: Channel | null) {
+    if (!plugin || !isCallsEnabled(state)) {
+        return false;
+    }
+    const target = channel ?? NEW_DM;
+    if (plugin.isCallsAvailable) {
+        return plugin.isCallsAvailable(state, target);
+    }
+    return !callsChannelExplicitlyDisabled(state, target.id) && (target.type === General.DM_CHANNEL || areGroupCallsAllowed(state));
 }
 
 /**
@@ -90,11 +98,11 @@ export const CallMenu = (props: Props) => {
     // Ignores clicks for a moment after the right-hand sidebar closes, so a quick second click on its close button
     // doesn't start a call.
     const rhsJustClosed = useRhsJustClosed();
-    const callButtons = useSelector((state: GlobalState) => state.plugins.components.CallButton ?? NO_CALL_BUTTONS);
+    const callButtons = useSelector(getCallButtonPluginComponents);
     const callGroups = getPluginProvidedCallGroups(callButtons);
 
     // Where Mattermost Calls can't run, it adds no rows, and only the other calling plugins show.
-    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, props.channel));
+    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, callGroups.mattermostCallsPlugin, props.channel));
     const mattermostCallsPlugin = callsCanRun ? callGroups.mattermostCallsPlugin : undefined;
     const otherPlugins = callGroups.otherPlugins;
 
@@ -120,22 +128,14 @@ export const CallMenu = (props: Props) => {
     const canStartCall = Boolean(mattermostCallsPlugin?.startCallAction && !startUnavailableReason);
     const getCallLink = mattermostCallsPlugin?.getCallLink;
     const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
-    const connected = useIsInCall(mattermostCallsPlugin, props.channel?.id, Boolean(mattermostCallsPlugin));
-    const connecting = useCallConnecting(mattermostCallsPlugin, props.channel?.id, Boolean(mattermostCallsPlugin));
-    const canJoin = useJoinableCall(mattermostCallsPlugin, props.channel?.id, Boolean(mattermostCallsPlugin) && !connected && !connecting);
+    const callStatus = useCallStatus(mattermostCallsPlugin, props.channel?.id);
+    const connecting = callStatus === 'starting' || callStatus === 'joining';
+    const canJoin = callStatus === 'joinable';
 
     // Connecting counts as in the call for every row, so Start and Join can't be clicked again meanwhile.
-    const inCall = connected || connecting;
+    const inCall = connecting || callStatus === 'connected';
     const phones = usePhoneCallOptions(props.dmUserId, Boolean(props.dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartCall && !inCall);
     const pluginItems = getOtherPluginItems(props.menuId, otherPlugins, handleStartCall);
-
-    // Whether there was a call to join just before connecting began, so the spinner says Joining or Starting call
-    // however the call was entered: this menu, the call post, the channel banner, or a slash command. It stops
-    // updating once connecting begins, so the label doesn't flip when the new call appears.
-    const [joinableBeforeConnecting, setJoinableBeforeConnecting] = useState(canJoin);
-    if (!inCall && joinableBeforeConnecting !== canJoin) {
-        setJoinableBeforeConnecting(canJoin);
-    }
 
     // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
     // so its time starts over even when the result is the same as last time.
@@ -196,42 +196,47 @@ export const CallMenu = (props: Props) => {
     const rows: CallMenuRows = {
         phones,
         pluginItems,
-        inCall: connected && !connecting,
-        canJoin,
-        showCopyCallLink: Boolean(getCallLink),
-        showCallSettings: Boolean(openCallSettings),
-        onStartCall: mattermostCallsPlugin && canStartCall && !canJoin && !inCall ? handleMattermostCall : undefined,
-        onJoinCall: mattermostCallsPlugin && canJoin ? handleMattermostCall : undefined,
+        inCall: callStatus === 'connected',
+        onStartCall: canStartCall && !canJoin && !inCall ? handleMattermostCall : undefined,
+        onJoinCall: canJoin ? handleMattermostCall : undefined,
         onPhoneCall: handlePhoneCall,
-        onCopyCallLink: handleCopyCallLink,
-        onOpenCallSettings: handleOpenCallSettings,
+        onCopyCallLink: getCallLink ? handleCopyCallLink : undefined,
+        onOpenCallSettings: openCallSettings ? handleOpenCallSettings : undefined,
     };
+
+    // The plugin says whether it is starting or joining, however the call was entered: this menu, the call post, the
+    // channel banner, or a slash command.
     let label: string;
-    if (connecting && joinableBeforeConnecting) {
+    switch (callStatus) {
+    case 'joining':
         label = formatMessage({
             id: 'call_menu.joining_call',
             defaultMessage: 'Joining call…',
             description: 'Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet.',
         });
-    } else if (connecting) {
+        break;
+    case 'starting':
         label = formatMessage({
             id: 'call_menu.starting_call',
             defaultMessage: 'Starting call…',
             description: 'Call button label and tooltip, shown with a spinner, while a Mattermost call is being started and has not connected yet.',
         });
-    } else if (rows.inCall) {
+        break;
+    case 'connected':
         label = formatMessage({
             id: 'call_menu.in_call',
             defaultMessage: 'In call',
             description: 'Label of the call button once the user has started or joined a Mattermost call, including while it still rings the other person.',
         });
-    } else if (canJoin) {
+        break;
+    case 'joinable':
         label = formatMessage({
             id: 'call_menu.join_call',
             defaultMessage: 'Join call',
             description: 'Label of the call button when a call is already going in the channel and this user has not joined it.',
         });
-    } else {
+        break;
+    default:
         label = formatMessage({
             id: 'call_menu.button',
             defaultMessage: 'Start call',
@@ -242,39 +247,15 @@ export const CallMenu = (props: Props) => {
     // The reason a call can't be started applies only where Start call would otherwise be offered.
     const unavailableReason = mattermostCallsPlugin && !inCall && !canJoin ? startUnavailableReason : undefined;
 
-    if (props.isSplitButton && mattermostCallsPlugin) {
-        return (
-            <span
-                ref={setToastAnchor}
-                className='CallMenu'
-            >
-                <CallMenuWithSplitButton
-                    menuId={props.menuId}
-                    buttonId={props.buttonId}
-                    label={label}
-                    disabled={rhsJustClosed}
-                    connecting={connecting}
-                    startUnavailableReason={unavailableReason}
-                    rows={rows}
-                />
-                {callLinkToast && (
-                    <CallLinkCopyToast
-                        key={callLinkToast.id}
-                        anchor={toastAnchor}
-                        copied={callLinkToast.copied}
-                        onHide={hideCallLinkToast}
-                    />
-                )}
-            </span>
-        );
-    }
+    // The split button's left half starts Mattermost Calls' call, so without it there is only the icon button.
+    const CallMenuVariant = props.isSplitButton && mattermostCallsPlugin ? CallMenuWithSplitButton : CallMenuWithIconButton;
 
     return (
         <span
             ref={setToastAnchor}
             className='CallMenu'
         >
-            <CallMenuWithIconButton
+            <CallMenuVariant
                 menuId={props.menuId}
                 buttonId={props.buttonId}
                 label={label}

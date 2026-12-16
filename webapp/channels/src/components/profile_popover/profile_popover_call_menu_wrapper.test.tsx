@@ -91,6 +91,7 @@ describe('ProfilePopoverCallMenuWrapper', () => {
                         version: '1.0.0',
                     },
                 },
+                components: {},
             },
         });
 
@@ -351,6 +352,7 @@ describe('ProfilePopoverCallMenuWrapper', () => {
                         version: '1.0.0',
                     },
                 },
+                components: {},
             },
         });
 
@@ -557,11 +559,10 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         expect(hide).not.toHaveBeenCalled();
     });
 
-    test('starts a call in a DM it creates, with the membership fetched for it', async () => {
+    test('starts a call in a DM it creates, with the membership creating it stored', async () => {
         const createDM = jest.spyOn(channelActions, 'createDirectChannel').
             mockReturnValueOnce(async () => ({data: dmChannel}));
-        const fetchMember = jest.spyOn(channelActions, 'getMyChannelMember').
-            mockReturnValueOnce(async () => ({data: channelMember}));
+        const fetchMember = jest.spyOn(channelActions, 'getMyChannelMember');
         const callButton = makeStartMenuCallButton(false);
         const state = makeState({callButtons: [callButton]});
         delete state.entities.channels.channels[dmChannel.id];
@@ -572,7 +573,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
 
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
         expect(createDM).toHaveBeenCalledWith(currentUser, otherUser);
-        expect(fetchMember).toHaveBeenCalledWith(dmChannel.id);
+        expect(fetchMember).not.toHaveBeenCalled();
     });
 
     test('fetches the membership of a loaded DM that lacks one before starting a call', async () => {

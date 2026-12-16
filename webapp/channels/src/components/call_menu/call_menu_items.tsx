@@ -14,23 +14,42 @@ import * as Menu from 'components/menu';
 
 import type {DialablePhone} from './use_phone_call_options';
 
-// What the call menu offers, and what each row does. Both button menus fill their list from it.
+// What the call menu offers, and what each row does. Both button menus fill their list from it. A row whose action is
+// missing is left out.
 export type CallMenuRows = {
     phones: DialablePhone[];
     pluginItems: React.ReactElement[];
     inCall: boolean;
-    canJoin: boolean;
-    showCopyCallLink: boolean;
-    showCallSettings: boolean;
 
     // Set only where a call can be started now. Where it can't, as in an archived channel or with a deactivated
     // user, the menu leaves the Start call row out, and the call button explains why.
     onStartCall?: () => void;
     onJoinCall?: () => void;
     onPhoneCall: (phone: DialablePhone) => void;
-    onCopyCallLink: () => void;
-    onOpenCallSettings: () => void;
+    onCopyCallLink?: () => void;
+    onOpenCallSettings?: () => void;
 };
+
+// What both button menus take from CallMenu.
+export type CallMenuButtonProps = {
+    menuId: string;
+    buttonId: string;
+
+    // The call's state as the button names it, such as Start call or Joining call…
+    label: string;
+    disabled?: boolean;
+    connecting: boolean;
+
+    // Why a call can't be started here, as in an archived channel or with a deactivated user. The button shows it as
+    // its tooltip.
+    startUnavailableReason?: string;
+    rows: CallMenuRows;
+};
+
+// getCallIcon is the call button's phone: ringing once there's a call to be in or join.
+export function getCallIcon(rows: CallMenuRows) {
+    return rows.inCall || rows.onJoinCall ? <PhoneInTalkIcon/> : <PhoneIcon/>;
+}
 
 type MenuListProps = React.ComponentProps<typeof Menu.Container>['menu'];
 
@@ -53,15 +72,15 @@ export function getCallMenuListProps(menuId: string, ariaLabel: string, rows: Ca
  * direct children as its rows and gives the first one focus, which a wrapping component or fragment would swallow.
  */
 export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.ReactElement[] {
-    const {phones, pluginItems, inCall, canJoin, showCopyCallLink, showCallSettings, onStartCall, onJoinCall} = rows;
-    const hasMattermostItems = Boolean(onStartCall || inCall || canJoin || showCopyCallLink);
+    const {phones, pluginItems, inCall, onStartCall, onJoinCall, onCopyCallLink, onOpenCallSettings} = rows;
+    const hasMattermostItems = Boolean(onStartCall || inCall || onJoinCall || onCopyCallLink);
     const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
     const mattermostDescribedBy = hasMattermostItems ? mattermostHeadingId : undefined;
     const phoneHeadingId = `${menuId}-phoneCallHeading`;
     const phoneDescribedBy = phones.length > 0 ? phoneHeadingId : undefined;
 
     // With only other plugins' rows, a heading over them would be the menu's only heading and add nothing.
-    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
+    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || Boolean(onOpenCallSettings));
     const othersHeadingId = `${menuId}-othersHeading`;
 
     const items: React.ReactElement[] = [];
@@ -123,7 +142,7 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
         );
     }
 
-    if (canJoin) {
+    if (onJoinCall) {
         items.push(
             <Menu.Item
                 key='joinCall'
@@ -137,13 +156,12 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                         description='Label of the call menu item when a call is already going in the channel and this user has not joined it.'
                     />
                 }
-                disabled={!onJoinCall}
                 onClick={onJoinCall}
             />,
         );
     }
 
-    if (showCopyCallLink) {
+    if (onCopyCallLink) {
         items.push(
             <Menu.Item
                 key='copyCallLink'
@@ -157,7 +175,7 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                         description='Call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call.'
                     />
                 }
-                onClick={rows.onCopyCallLink}
+                onClick={onCopyCallLink}
             />,
         );
     }
@@ -206,7 +224,7 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
         }
     }
 
-    if (showCallSettings) {
+    if (onOpenCallSettings) {
         if (hasMattermostItems || phones.length > 0) {
             items.push(<Menu.Separator key='settingsSeparator'/>);
         }
@@ -223,7 +241,7 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                         description='Menu item that opens the Calls tab of the user settings.'
                     />
                 }
-                onClick={rows.onOpenCallSettings}
+                onClick={onOpenCallSettings}
             />,
         );
     }

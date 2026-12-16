@@ -13,7 +13,7 @@ type Options = {
     label?: string;
     disabled?: boolean;
     connecting?: boolean;
-    startUnavailableReason?: React.ReactNode;
+    startUnavailableReason?: string;
 };
 
 const renderSplitButton = (rows: CallMenuRows, opts: Options = {}) => renderWithContext(
@@ -30,7 +30,7 @@ const renderSplitButton = (rows: CallMenuRows, opts: Options = {}) => renderWith
 
 describe('CallMenuWithSplitButton', () => {
     test('starts the call from the left half without opening the menu', async () => {
-        const rows = makeRows({onStartCall: jest.fn(), showCallSettings: true});
+        const rows = makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()});
         renderSplitButton(rows);
 
         expect(screen.getByRole('group')).toContainElement(screen.getByRole('button', {name: 'Start call'}));
@@ -41,7 +41,7 @@ describe('CallMenuWithSplitButton', () => {
     });
 
     test('joins the call from the left half when there is one to join', async () => {
-        const rows = makeRows({canJoin: true, onJoinCall: jest.fn()});
+        const rows = makeRows({onJoinCall: jest.fn()});
         renderSplitButton(rows, {label: 'Join call'});
 
         await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
@@ -51,7 +51,7 @@ describe('CallMenuWithSplitButton', () => {
     });
 
     test('reaches each half separately from the keyboard, and the chevron opens the menu', async () => {
-        const rows = makeRows({onStartCall: jest.fn(), showCallSettings: true});
+        const rows = makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()});
         renderSplitButton(rows);
         const start = screen.getByRole('button', {name: 'Start call'});
         const options = screen.getByRole('button', {name: 'Call options'});
@@ -70,7 +70,7 @@ describe('CallMenuWithSplitButton', () => {
     });
 
     test('in a call, disables the left half and keeps the chevron opening the menu', async () => {
-        renderSplitButton(makeRows({inCall: true, showCallSettings: true}), {label: 'In call'});
+        renderSplitButton(makeRows({inCall: true, onOpenCallSettings: jest.fn()}), {label: 'In call'});
 
         const button = screen.getByRole('button', {name: 'In call'});
         expect(button).toBeDisabled();
@@ -84,7 +84,7 @@ describe('CallMenuWithSplitButton', () => {
     });
 
     test('while connecting, shows the spinner on the left half and disables both halves', () => {
-        renderSplitButton(makeRows({onStartCall: jest.fn(), showCallSettings: true}), {label: 'Starting call…', connecting: true});
+        renderSplitButton(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()}), {label: 'Starting call…', connecting: true});
 
         const start = screen.getByRole('button', {name: 'Starting call…'});
         expect(start).toBeDisabled();
@@ -98,7 +98,7 @@ describe('CallMenuWithSplitButton', () => {
     });
 
     test('disables both halves while disabled, as just after the right-hand sidebar closes', () => {
-        renderSplitButton(makeRows({onStartCall: jest.fn(), showCallSettings: true}), {disabled: true});
+        renderSplitButton(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()}), {disabled: true});
 
         expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Call options'})).toBeDisabled();
@@ -113,7 +113,7 @@ describe('CallMenuWithSplitButton', () => {
 
     test('explains in the left half\'s tooltip why a call can\'t be started, and leaves the chevron opening the menu', async () => {
         const reason = 'Calls are not available in archived channels.';
-        renderSplitButton(makeRows({showCallSettings: true}), {startUnavailableReason: reason});
+        renderSplitButton(makeRows({onOpenCallSettings: jest.fn()}), {startUnavailableReason: reason});
 
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toBeDisabled();

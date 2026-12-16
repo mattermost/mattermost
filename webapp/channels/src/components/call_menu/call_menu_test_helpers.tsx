@@ -125,11 +125,6 @@ export const makeRows = (rows: Partial<CallMenuRows> = {}): CallMenuRows => ({
     phones: [],
     pluginItems: [],
     inCall: false,
-    canJoin: false,
-    showCopyCallLink: false,
-    showCallSettings: false,
     onPhoneCall: jest.fn(),
-    onCopyCallLink: jest.fn(),
-    onOpenCallSettings: jest.fn(),
     ...rows,
 });

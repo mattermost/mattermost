@@ -8,7 +8,7 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {channelHasCall, getSessionsInCalls} from 'selectors/calls';
 
 import type {GlobalState} from 'types/store';
-import type {CallButtonAction} from 'types/store/plugins';
+import type {CallButtonAction, CallConnectingPhase} from 'types/store/plugins';
 
 // isInCall prefers the plugin's own answer, which covers starting and ringing before anyone has joined, and tells this
 // client's call apart from one on the user's other devices. Without it, any session of the current user counts.
@@ -28,6 +28,15 @@ export function canJoinCall(state: GlobalState, callButton: CallButtonAction | u
     if (!channelId || isInCall(state, callButton, channelId)) {
         return false;
     }
+    return hasCallToJoin(state, callButton, channelId);
+}
+
+// hasCallToJoin is whether there's a call going in the channel, for a client already known not to be in it. It
+// prefers the plugin's answer; reading the plugin's state directly is for Calls versions that don't give one.
+function hasCallToJoin(state: GlobalState, callButton: CallButtonAction | undefined, channelId: string): boolean {
+    if (callButton?.channelHasCall) {
+        return callButton.channelHasCall(state, channelId);
+    }
     if (channelHasCall(state, channelId)) {
         return true;
     }
@@ -38,20 +47,26 @@ export function canJoinCall(state: GlobalState, callButton: CallButtonAction | u
     return Object.values(getSessionsInCalls(state)[channelId] ?? {}).some((session) => session.user_id && session.user_id !== userId);
 }
 
-// isCallConnecting is the plugin's answer to whether its call in this channel is starting or joining and has not
-// connected yet. Only the plugin knows, so without isConnecting there is no connecting state.
-export function isCallConnecting(state: GlobalState, callButton: CallButtonAction | undefined, channelId: string | undefined): boolean {
-    return Boolean(channelId && callButton?.isConnecting?.(state, channelId));
+// CallStatus is this client's place in the channel's call. Starting or joining comes first, so Start and Join can't be
+// clicked again meanwhile, even once the plugin also counts the client as in the call. Only the plugin knows it is
+// connecting, so without isConnecting there is no starting or joining status.
+export type CallStatus = CallConnectingPhase | 'connected' | 'joinable' | 'idle';
+
+export function getCallStatus(state: GlobalState, callButton: CallButtonAction | undefined, channelId: string | undefined): CallStatus {
+    if (!callButton || !channelId) {
+        return 'idle';
+    }
+    const connecting = callButton.isConnecting?.(state, channelId);
+    if (connecting) {
+        return connecting;
+    }
+    if (isInCall(state, callButton, channelId)) {
+        return 'connected';
+    }
+    return hasCallToJoin(state, callButton, channelId) ? 'joinable' : 'idle';
 }
 
-export function useJoinableCall(callButton: CallButtonAction | undefined, channelId: string | undefined, enabled = true): boolean {
-    return useSelector((state: GlobalState) => enabled && canJoinCall(state, callButton, channelId));
-}
-
-export function useCallConnecting(callButton: CallButtonAction | undefined, channelId: string | undefined, enabled = true): boolean {
-    return useSelector((state: GlobalState) => enabled && isCallConnecting(state, callButton, channelId));
-}
-
-export default function useIsInCall(callButton: CallButtonAction | undefined, channelId: string | undefined, enabled = true): boolean {
-    return useSelector((state: GlobalState) => enabled && isInCall(state, callButton, channelId));
+// useCallStatus is the call status for Mattermost Calls in the channel: idle when the plugin isn't offered there.
+export default function useCallStatus(callButton: CallButtonAction | undefined, channelId: string | undefined): CallStatus {
+    return useSelector((state: GlobalState) => getCallStatus(state, callButton, channelId));
 }

@@ -405,16 +405,26 @@ export default class PluginRegistry {
      *   is in the Calls plugin's state.
      * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
      *   When provided, the Start call menu offers Copy call link without starting a call.
-     * - isConnecting - Optional. A selector, passed the state and a channel ID, that returns true while the current
-     *   user's call in that channel is starting or joining and has not connected yet. The call button then shows a
-     *   spinner with "Starting call…" or "Joining call…" and can't be clicked, and takes precedence over isInCall.
-     *   Like isInCall, it runs on every store update, so it must be cheap and return a boolean.
-     * Mattermost Calls should pass isInCall and isConnecting: without isInCall, a session of the current user on
-     * any device counts as being in the call, and without isConnecting the button shows no connecting state.
+     * - isConnecting - Optional. A selector, passed the state and a channel ID, that returns 'starting' or 'joining'
+     *   while the current user's call in that channel is being started or joined and has not connected yet, and false
+     *   otherwise. The call button then shows a spinner with "Starting call…" or "Joining call…" and can't be clicked,
+     *   and takes precedence over isInCall. Like isInCall, it runs on every store update, so it must be cheap.
+     * - channelHasCall - Optional. A selector, passed the state and a channel ID, that returns true while a call is
+     *   going in that channel, whether or not this client is in it. Join call is offered when it is true and isInCall
+     *   is false. Without it, Mattermost reads the Calls plugin's state directly.
+     * - isCallsAvailable - Optional. A selector, passed the state and a channel's `id` and `type`, that returns whether
+     *   calls can run in that channel at all, such as calls not being turned off there and the license allowing it.
+     *   The `id` is empty for a DM that doesn't exist yet. Where it is false, the menu offers only other plugins' rows.
+     *   Test mode shouldn't count, so a click can explain it. Without it, Mattermost reads the Calls plugin's state
+     *   directly.
+     * Mattermost Calls should pass isInCall, isConnecting, channelHasCall and isCallsAvailable: without isInCall, a
+     * session of the current user on any device counts as being in the call, without isConnecting the button shows
+     * no connecting state, and without the last two Mattermost depends on the shape of the plugin's state.
      * Returns a unique identifier
-     * Minimum required version: 6.5. callSettingsAction, isInCall, getCallLink, isConnecting, and the
-     * startCallAction and startPhoneCallAction names need 12.3. To support servers before 12.3, pass the arguments
-     * positionally: those servers read an object with keys they don't know as positional arguments.
+     * Minimum required version: 6.5. callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall,
+     * isCallsAvailable, and the startCallAction and startPhoneCallAction names need 12.3. To support servers before
+     * 12.3, pass the arguments positionally: those servers read an object with keys they don't know as positional
+     * arguments.
      */
     registerCallButtonAction = reArg([
         'button',
@@ -427,6 +437,8 @@ export default class PluginRegistry {
         'isInCall',
         'getCallLink',
         'isConnecting',
+        'channelHasCall',
+        'isCallsAvailable',
 
         // Deprecated names, still accepted from plugins that pass an object. They go last so they never take a
         // position, and they must stay listed or such an object would be read as positional arguments.
@@ -443,6 +455,8 @@ export default class PluginRegistry {
         isInCall,
         getCallLink,
         isConnecting,
+        channelHasCall,
+        isCallsAvailable,
         action,
         phoneAction,
     }: {
@@ -456,6 +470,8 @@ export default class PluginRegistry {
         isInCall?: CallButtonAction['isInCall'];
         getCallLink?: CallButtonAction['getCallLink'];
         isConnecting?: CallButtonAction['isConnecting'];
+        channelHasCall?: CallButtonAction['channelHasCall'];
+        isCallsAvailable?: CallButtonAction['isCallsAvailable'];
         action?: CallButtonAction['startCallAction'];
         phoneAction?: CallButtonAction['startPhoneCallAction'];
     }) => {
@@ -474,6 +490,8 @@ export default class PluginRegistry {
             isInCall,
             getCallLink,
             isConnecting,
+            channelHasCall,
+            isCallsAvailable,
         };
 
         this.dispatchPluginComponentWithData('CallButton', data);

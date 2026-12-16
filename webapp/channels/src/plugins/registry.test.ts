@@ -467,10 +467,12 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         const isInCall = jest.fn();
         const getCallLink = jest.fn();
         const isConnecting = jest.fn();
+        const channelHasCall = jest.fn();
+        const isCallsAvailable = jest.fn();
 
         const icon = '☎';
         const dropdownText = 'Start a meeting';
-        registry.registerCallButtonAction(null, null, startCallAction, icon, dropdownText, startPhoneCallAction, callSettingsAction, isInCall, getCallLink, isConnecting);
+        registry.registerCallButtonAction(null, null, startCallAction, icon, dropdownText, startPhoneCallAction, callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall, isCallsAvailable);
 
         const [entry] = getCallButtons();
         expect(entry.icon).toBe(icon);
@@ -481,6 +483,8 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.isInCall).toBe(isInCall);
         expect(entry.getCallLink).toBe(getCallLink);
         expect(entry.isConnecting).toBe(isConnecting);
+        expect(entry.channelHasCall).toBe(channelHasCall);
+        expect(entry.isCallsAvailable).toBe(isCallsAvailable);
     });
 
     it('still accepts the old action and phoneAction names from plugins that pass an object', () => {

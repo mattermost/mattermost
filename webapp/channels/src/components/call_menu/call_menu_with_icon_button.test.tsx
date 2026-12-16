@@ -30,7 +30,7 @@ const renderIconButton = (rows: CallMenuRows, opts: Options = {}) => renderWithC
 
 describe('CallMenuWithIconButton', () => {
     test('opens the menu instead of starting a call', async () => {
-        const rows = makeRows({onStartCall: jest.fn(), showCallSettings: true});
+        const rows = makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()});
         renderIconButton(rows);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
@@ -40,7 +40,7 @@ describe('CallMenuWithIconButton', () => {
     });
 
     test('works from the keyboard and returns focus to the button on Escape', async () => {
-        renderIconButton(makeRows({onStartCall: jest.fn(), phones: [dsnPhone], showCallSettings: true}));
+        renderIconButton(makeRows({onStartCall: jest.fn(), phones: [dsnPhone], onOpenCallSettings: jest.fn()}));
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toHaveAttribute('aria-haspopup', 'true');
         expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -63,7 +63,7 @@ describe('CallMenuWithIconButton', () => {
     });
 
     test('while connecting, shows a spinner in place of its icons and ignores clicks', () => {
-        renderIconButton(makeRows({onStartCall: jest.fn(), showCallSettings: true}), {label: 'Starting call…', connecting: true});
+        renderIconButton(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()}), {label: 'Starting call…', connecting: true});
 
         const button = screen.getByRole('button', {name: 'Starting call…'});
         expect(button).toBeDisabled();
@@ -87,7 +87,7 @@ describe('CallMenuWithIconButton', () => {
 
     test('shows the reason a call can\'t be started as the button\'s tooltip, and the rest of the menu open to it', async () => {
         const reason = 'Calls are not available with a deactivated user.';
-        renderIconButton(makeRows({showCallSettings: true}), {startUnavailableReason: reason});
+        renderIconButton(makeRows({onOpenCallSettings: jest.fn()}), {startUnavailableReason: reason});
 
         const button = screen.getByRole('button', {name: 'Start call'});
         await userEvent.hover(button);

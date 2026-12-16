@@ -1,8 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {useEffect, useRef, useState} from 'react';
+import {useState} from 'react';
 import {useSelector} from 'react-redux';
+
+import useDidUpdate from 'components/common/hooks/useDidUpdate';
 
 import {Constants} from 'utils/constants';
 
@@ -15,12 +17,10 @@ import type {GlobalState} from 'types/store';
 export default function useRhsJustClosed(): boolean {
     const rhsOpen = useSelector((state: GlobalState) => state.views.rhs.isSidebarOpen);
     const [justClosed, setJustClosed] = useState(false);
-    const prevRhsOpen = useRef(rhsOpen);
 
-    useEffect(() => {
-        const closed = prevRhsOpen.current && !rhsOpen;
-        prevRhsOpen.current = rhsOpen;
-        if (!closed) {
+    // A boolean that changed and is now false has just gone from open to closed.
+    useDidUpdate(() => {
+        if (rhsOpen) {
             return undefined;
         }
 

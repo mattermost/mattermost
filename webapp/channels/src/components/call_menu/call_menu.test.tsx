@@ -205,8 +205,8 @@ describe.each([
         expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
-    test('says Starting call while the plugin says the call is connecting, then In call', () => {
-        const connecting = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => true});
+    test('says Starting call while the plugin says it is starting the call, then In call', () => {
+        const connecting = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => 'starting'});
         const {unmount} = renderCallMenu(isSplitButton, makeState({callButtons: [connecting]}));
         expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
         unmount();
@@ -218,7 +218,7 @@ describe.each([
 
     test('says Joining call while the plugin joins a call already going', async () => {
         let connecting = false;
-        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting});
+        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting && 'joining'});
         const state = makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}});
         const {updateStoreState} = renderCallMenu(isSplitButton, state);
 
@@ -232,7 +232,7 @@ describe.each([
 
     test('says Joining call when the call is joined from outside this menu, such as the call post', () => {
         let connecting = false;
-        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting});
+        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting && 'joining'});
         const state = makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}});
         const {updateStoreState} = renderCallMenu(isSplitButton, state);
         expect(screen.getByRole('button', {name: 'Join call'})).toBeInTheDocument();
@@ -243,9 +243,9 @@ describe.each([
         expect(screen.getByRole('button', {name: 'Joining call…'})).toBeDisabled();
     });
 
-    test('keeps saying Starting call when the new call appears while it connects', () => {
+    test('keeps saying Starting call when the new call appears while it connects, as the plugin still starts it', () => {
         let connecting = false;
-        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting});
+        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting && 'starting'});
         const state = makeState({callButtons: [callButton]});
         const {updateStoreState} = renderCallMenu(isSplitButton, state);
         expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
@@ -353,6 +353,32 @@ describe('CallMenu', () => {
         renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()], groupCallsAllowed: false}), {channel: undefined});
 
         expect(screen.getByRole('button', {name: 'Call options'})).toBeInTheDocument();
+    });
+
+    test('asks the plugin whether calls are available rather than reading its state', async () => {
+        const isCallsAvailable = jest.fn(() => false);
+        const calls = makeStartMenuCallButton(false, {isCallsAvailable});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
+        renderCallMenu(true, makeState({callButtons: [calls, zoom]}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+
+        expect(menuItemNames()).toEqual(['Zoom meeting']);
+        expect(isCallsAvailable).toHaveBeenCalledWith(expect.anything(), dmChannel);
+    });
+
+    test('follows the plugin when it says calls are available, even where its state says otherwise', () => {
+        const calls = makeStartMenuCallButton(false, {isCallsAvailable: () => true});
+        renderCallMenu(true, makeState({callButtons: [calls], groupCallsAllowed: false}), {channel: groupChannel, dmUserId: undefined});
+
+        expect(screen.getByRole('button', {name: 'Call options'})).toBeInTheDocument();
+    });
+
+    test('asks the plugin about a DM that doesn\'t exist yet with an empty id', () => {
+        const isCallsAvailable = jest.fn(() => true);
+        renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton(false, {isCallsAvailable})]}), {channel: undefined});
+
+        expect(isCallsAvailable).toHaveBeenCalledWith(expect.anything(), {id: '', type: 'D'});
     });
 
     test('offers Mattermost Calls in test mode, so the plugin can explain test mode when clicked', () => {

@@ -68,39 +68,6 @@ export const CallLinkCopyToast = (props: Props) => {
         whileElementsMounted: autoUpdate,
     });
 
-    let toast;
-    if (props.copied) {
-        toast = (
-            <Toast
-                type='general'
-                message={
-                    <FormattedMessage
-                        id='call_menu.call_link_copied'
-                        defaultMessage='Call link copied'
-                        description='Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard.'
-                    />
-                }
-                dismissLabel={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
-                onDismiss={props.onHide}
-            />
-        );
-    } else {
-        toast = (
-            <Toast
-                type='danger'
-                message={
-                    <FormattedMessage
-                        id='call_menu.call_link_copy_failed'
-                        defaultMessage="Couldn't copy call link"
-                        description='Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it.'
-                    />
-                }
-                dismissLabel={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
-                onDismiss={props.onHide}
-            />
-        );
-    }
-
     return (
         <FloatingPortal>
             <div
@@ -110,7 +77,24 @@ export const CallLinkCopyToast = (props: Props) => {
                 onMouseEnter={pause}
                 onMouseLeave={resume}
             >
-                {toast}
+                <Toast
+                    type={props.copied ? 'general' : 'danger'}
+                    message={props.copied ? (
+                        <FormattedMessage
+                            id='call_menu.call_link_copied'
+                            defaultMessage='Call link copied'
+                            description='Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard.'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='call_menu.call_link_copy_failed'
+                            defaultMessage="Couldn't copy call link"
+                            description='Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it.'
+                        />
+                    )}
+                    dismissLabel={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
+                    onDismiss={props.onHide}
+                />
             </div>
         </FloatingPortal>
     );

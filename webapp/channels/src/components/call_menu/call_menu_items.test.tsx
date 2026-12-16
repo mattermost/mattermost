@@ -37,7 +37,7 @@ const pluginRow = (name: string, onClick = jest.fn()) => (
 
 describe('getCallMenuItems', () => {
     test('without phone numbers, offers a call and call settings, split by a separator', async () => {
-        await openRows(makeRows({onStartCall: jest.fn(), showCallSettings: true}));
+        await openRows(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Start call', 'Call settings']);
         expect(screen.getAllByRole('separator')).toHaveLength(1);
@@ -45,7 +45,7 @@ describe('getCallMenuItems', () => {
     });
 
     test('with phone numbers, puts them between separators and titles each section', async () => {
-        await openRows(makeRows({onStartCall: jest.fn(), phones: [dsnPhone], showCallSettings: true}));
+        await openRows(makeRows({onStartCall: jest.fn(), phones: [dsnPhone], onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Start call', 'Call DSN312-555-0174', 'Call settings']);
         expect(screen.getAllByRole('separator')).toHaveLength(2);
@@ -62,7 +62,7 @@ describe('getCallMenuItems', () => {
     });
 
     test('without Start call or a call, drops the Mattermost call heading', async () => {
-        await openRows(makeRows({showCallSettings: true}));
+        await openRows(makeRows({onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Call settings']);
         expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
@@ -75,7 +75,7 @@ describe('getCallMenuItems', () => {
         ['Copy call link', 'onCopyCallLink'],
         ['Call settings', 'onOpenCallSettings'],
     ] as const)('runs %s through its handler', async (name, handler) => {
-        const rows = makeRows({onStartCall: jest.fn(), showCopyCallLink: true, showCallSettings: true});
+        const rows = makeRows({onStartCall: jest.fn(), onCopyCallLink: jest.fn(), onOpenCallSettings: jest.fn()});
         await openRows(rows);
 
         await userEvent.click(screen.getByRole('menuitem', {name}));
@@ -93,7 +93,7 @@ describe('getCallMenuItems', () => {
     });
 
     test('in a call, shows a disabled In call row that takes focus, so it is read first', async () => {
-        await openRows(makeRows({inCall: true, showCopyCallLink: true, showCallSettings: true}));
+        await openRows(makeRows({inCall: true, onCopyCallLink: jest.fn(), onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['In call', 'Copy call link', 'Call settings']);
         const inCallRow = screen.getByRole('menuitem', {name: 'In call'});
@@ -112,21 +112,15 @@ describe('getCallMenuItems', () => {
 
     test('offers Join call in place of Start call, and runs its handler', async () => {
         const onJoinCall = jest.fn();
-        await openRows(makeRows({canJoin: true, onJoinCall}));
+        await openRows(makeRows({onJoinCall}));
 
         expect(menuItemNames()).toEqual(['Join call']);
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
         await waitFor(() => expect(onJoinCall).toHaveBeenCalledTimes(1));
     });
 
-    test('disables Join call without a handler', async () => {
-        await openRows(makeRows({canJoin: true}));
-
-        expect(screen.getByRole('menuitem', {name: 'Join call'})).toHaveAttribute('aria-disabled', 'true');
-    });
-
     test('puts other plugins under an Others heading after the Mattermost rows', async () => {
-        await openRows(makeRows({onStartCall: jest.fn(), showCallSettings: true, pluginItems: [pluginRow('Zoom meeting')]}));
+        await openRows(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn(), pluginItems: [pluginRow('Zoom meeting')]}));
 
         expect(menuItemNames()).toEqual(['Start call', 'Call settings', 'Zoom meeting']);
         expect(screen.getAllByRole('separator')).toHaveLength(2);

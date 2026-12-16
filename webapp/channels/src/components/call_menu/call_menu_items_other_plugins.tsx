@@ -7,6 +7,9 @@ import PhoneIcon from '@mattermost/compass-icons/components/phone';
 
 import * as Menu from 'components/menu';
 
+import Constants from 'utils/constants';
+import {isKeyPressed} from 'utils/keyboard';
+
 import type {CallButtonAction} from 'types/store/plugins';
 
 // getOtherPluginItems builds the rows under "Others": one for each calling plugin other than Mattermost Calls.
@@ -45,7 +48,7 @@ export function getOtherPluginItems(menuId: string, buttons: CallButtonAction[],
 // handler. The menu row holds keyboard focus, so Enter or Space clicks the control while it is still mounted; the
 // click then bubbles to the row, which closes the menu.
 function clickPluginButtonOnEnterOrSpace(event: React.KeyboardEvent<HTMLElement>) {
-    if (event.key !== 'Enter' && event.key !== ' ') {
+    if (!isKeyPressed(event, Constants.KeyCodes.ENTER) && !isKeyPressed(event, Constants.KeyCodes.SPACE)) {
         return;
     }
     event.preventDefault();

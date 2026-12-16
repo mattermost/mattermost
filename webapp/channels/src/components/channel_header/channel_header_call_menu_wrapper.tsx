@@ -3,11 +3,13 @@
 
 import React from 'react';
 import type {CSSProperties} from 'react';
-import {useSelector} from 'react-redux';
+import {useSelector, useStore} from 'react-redux';
 
 import {getCurrentChannel, getMyCurrentChannelMembership} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
+
+import {getCallButtonPluginComponents} from 'selectors/plugins';
 
 import {CallMenu} from 'components/call_menu';
 
@@ -19,25 +21,23 @@ const style: CSSProperties = {
     height: 32,
 };
 
-// A stable fallback, so the selector returns the same array while no calling plugin is registered.
-const NO_CALL_BUTTONS: CallButtonAction[] = [];
-
 export default function ChannelHeaderCallMenuWrapper() {
+    const store = useStore<GlobalState>();
     const currentChannel = useSelector(getCurrentChannel);
-    const channelMember = useSelector(getMyCurrentChannelMembership);
-    const pluginCallComponents = useSelector((state: GlobalState) => state.plugins.components.CallButton ?? NO_CALL_BUTTONS);
+    const hasCallButtons = useSelector((state: GlobalState) => getCallButtonPluginComponents(state).length > 0);
     const currentUserId = useSelector(getCurrentUserId);
     const isDM = Boolean(currentChannel && isDirectChannel(currentChannel));
     const otherUserId = isDM && currentChannel ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
 
     // The header calls into the channel it shows, so it has nothing to offer before one is loaded. CallMenu takes a
     // missing channel for a DM that doesn't exist yet, which only the profile popover can mean.
-    if (!currentChannel || pluginCallComponents.length === 0) {
+    if (!currentChannel || !hasCallButtons) {
         return null;
     }
 
+    // The membership is read on click rather than subscribed to, since it changes with nearly every post.
     function handleStartCall(button: CallButtonAction) {
-        button.startCallAction?.(currentChannel, channelMember);
+        button.startCallAction?.(currentChannel, getMyCurrentChannelMembership(store.getState()));
     }
 
     return (

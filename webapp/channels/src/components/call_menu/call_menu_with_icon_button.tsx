@@ -4,36 +4,19 @@
 import React from 'react';
 
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
-import PhoneIcon from '@mattermost/compass-icons/components/phone';
-import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
 import * as Menu from 'components/menu';
 import {createMenuIconButtonTrigger} from 'components/menu';
 
-import {getCallMenuItems, getCallMenuListProps} from './call_menu_items';
-import type {CallMenuRows} from './call_menu_items';
-
-type Props = {
-    menuId: string;
-    buttonId: string;
-
-    // The call's state as the button names it, such as Start call or Joining call…
-    label: string;
-    disabled?: boolean;
-    connecting: boolean;
-
-    // Why a call can't be started here, as in an archived channel or with a deactivated user. The button shows it as
-    // its tooltip in place of the label.
-    startUnavailableReason?: string;
-    rows: CallMenuRows;
-};
+import {getCallIcon, getCallMenuItems, getCallMenuListProps} from './call_menu_items';
+import type {CallMenuButtonProps} from './call_menu_items';
 
 /**
  * The call menu behind one icon button, a phone beside a chevron, as in the profile popover. The header uses it too
  * when Mattermost Calls isn't offered there, so there is no call for a split button to start.
  */
-export const CallMenuWithIconButton = (props: Props) => {
+export const CallMenuWithIconButton = (props: CallMenuButtonProps) => {
     const items = getCallMenuItems(props.menuId, props.rows);
 
     return (
@@ -50,7 +33,7 @@ export const CallMenuWithIconButton = (props: Props) => {
                 loading: props.connecting,
                 children: (
                     <>
-                        <Icon glyph={props.rows.inCall || props.rows.canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>
+                        <Icon glyph={getCallIcon(props.rows)}/>
                         <Icon
                             className='CallMenu__chevron'
                             glyph={<ChevronDownIcon/>}

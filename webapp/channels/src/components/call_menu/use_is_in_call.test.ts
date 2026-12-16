@@ -5,7 +5,7 @@ import type {GlobalState} from 'types/store';
 
 import {currentUserId, dmChannel, makeCallButton, makeState, userId} from './call_menu_test_helpers';
 import type {StateOptions} from './call_menu_test_helpers';
-import {canJoinCall, isCallConnecting, isInCall} from './use_is_in_call';
+import {canJoinCall, getCallStatus, isInCall} from './use_is_in_call';
 
 const stateFor = (opts: Partial<StateOptions> = {}) => makeState({callButtons: [], ...opts}) as unknown as GlobalState;
 
@@ -53,18 +53,35 @@ describe('canJoinCall', () => {
         const callButton = makeCallButton(false, {isInCall: () => false});
         expect(canJoinCall(stateFor(sessionOf(userId)), callButton, dmChannel.id)).toBe(false);
     });
+
+    test('asks the plugin whether the channel has a call rather than reading its state', () => {
+        const channelHasCall = jest.fn(() => false);
+        const callButton = makeCallButton(false, {isInCall: () => false, channelHasCall});
+        const state = stateFor({calls: {[dmChannel.id]: {id: 'call'}}});
+
+        expect(canJoinCall(state, callButton, dmChannel.id)).toBe(false);
+        expect(channelHasCall).toHaveBeenCalledWith(state, dmChannel.id);
+        expect(canJoinCall(stateFor(), makeCallButton(false, {isInCall: () => false, channelHasCall: () => true}), dmChannel.id)).toBe(true);
+    });
 });
 
-describe('isCallConnecting', () => {
-    test('is the plugin\'s answer for the channel', () => {
+describe('getCallStatus', () => {
+    test('is the plugin\'s phase while it starts or joins, ahead of being in the call', () => {
         const state = stateFor();
-        expect(isCallConnecting(state, makeCallButton(false, {isConnecting: () => true}), dmChannel.id)).toBe(true);
-        expect(isCallConnecting(state, makeCallButton(false, {isConnecting: () => false}), dmChannel.id)).toBe(false);
+        expect(getCallStatus(state, makeCallButton(false, {isInCall: () => true, isConnecting: () => 'starting'}), dmChannel.id)).toBe('starting');
+        expect(getCallStatus(state, makeCallButton(false, {isInCall: () => true, isConnecting: () => 'joining'}), dmChannel.id)).toBe('joining');
     });
 
-    test('is false without the plugin\'s answer or a channel', () => {
-        const state = stateFor();
-        expect(isCallConnecting(state, makeCallButton(), dmChannel.id)).toBe(false);
-        expect(isCallConnecting(state, makeCallButton(false, {isConnecting: () => true}), undefined)).toBe(false);
+    test('is connected, joinable or idle once the plugin isn\'t connecting', () => {
+        const notConnecting = {isConnecting: () => false as const};
+        expect(getCallStatus(stateFor(), makeCallButton(false, {...notConnecting, isInCall: () => true}), dmChannel.id)).toBe('connected');
+        expect(getCallStatus(stateFor(), makeCallButton(false, {...notConnecting, isInCall: () => false, channelHasCall: () => true}), dmChannel.id)).toBe('joinable');
+        expect(getCallStatus(stateFor(), makeCallButton(false, {...notConnecting, isInCall: () => false, channelHasCall: () => false}), dmChannel.id)).toBe('idle');
+    });
+
+    test('is idle without the plugin or a channel', () => {
+        const callButton = makeCallButton(false, {isConnecting: () => 'starting'});
+        expect(getCallStatus(stateFor(), undefined, dmChannel.id)).toBe('idle');
+        expect(getCallStatus(stateFor(), callButton, undefined)).toBe('idle');
     });
 });

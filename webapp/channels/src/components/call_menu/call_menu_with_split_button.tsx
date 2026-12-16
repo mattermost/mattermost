@@ -4,8 +4,6 @@
 import React, {useState} from 'react';
 import {useIntl} from 'react-intl';
 
-import PhoneIcon from '@mattermost/compass-icons/components/phone';
-import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SplitButton, SplitButtonTrigger} from '@mattermost/compass-ui/components/split-button';
@@ -14,32 +12,17 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import * as Menu from 'components/menu';
 import type {MenuButtonComponentProps} from 'components/menu/menu';
 
-import {getCallMenuItems, getCallMenuListProps} from './call_menu_items';
-import type {CallMenuRows} from './call_menu_items';
-
-type Props = {
-    menuId: string;
-    buttonId: string;
-
-    // The call's state as the left half names it, such as Start call or Joining call…
-    label: string;
-    disabled?: boolean;
-    connecting: boolean;
-
-    // Why a call can't be started here, as in an archived channel or with a deactivated user. The disabled left
-    // half shows it as its tooltip.
-    startUnavailableReason?: React.ReactNode;
-    rows: CallMenuRows;
-};
+import {getCallIcon, getCallMenuItems, getCallMenuListProps} from './call_menu_items';
+import type {CallMenuButtonProps} from './call_menu_items';
 
 /**
  * The call menu behind a split button, as in the channel header: the left half starts or joins the call, and the
  * chevron beside it opens the menu.
  */
-export const CallMenuWithSplitButton = (props: Props) => {
+export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
     const {formatMessage} = useIntl();
     const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
-    const {inCall, canJoin, onJoinCall, onStartCall} = props.rows;
+    const {inCall, onJoinCall, onStartCall} = props.rows;
     const startReason = props.startUnavailableReason;
     const items = getCallMenuItems(props.menuId, props.rows);
 
@@ -58,7 +41,7 @@ export const CallMenuWithSplitButton = (props: Props) => {
     let primary = (
         <Button
             id={`${props.buttonId}-primary`}
-            leadingIcon={<Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>}
+            leadingIcon={<Icon glyph={getCallIcon(props.rows)}/>}
             disabled={!primaryAction}
             onClick={primaryAction}
         >

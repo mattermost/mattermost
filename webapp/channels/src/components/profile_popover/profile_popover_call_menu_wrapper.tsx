@@ -2,13 +2,16 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {useDispatch, useSelector} from 'react-redux';
+import {useDispatch, useSelector, useStore} from 'react-redux';
 
 import {createDirectChannel, getMyChannelMember} from 'mattermost-redux/actions/channels';
 import {getChannelByName, getMyChannelMembership} from 'mattermost-redux/selectors/entities/channels';
 
-import {CallMenu, getPluginProvidedCallGroups, useCanStartCall} from 'components/call_menu';
+import {getCallButtonPluginComponents} from 'selectors/plugins';
 
+import {CallMenu, useCanStartCall} from 'components/call_menu';
+
+import {suitePluginIds} from 'utils/constants';
 import {getDirectChannelName} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -22,15 +25,14 @@ type Props = {
 
 const ProfilePopoverCallMenuWrapper = (props: Props) => {
     const dispatch = useDispatch();
+    const store = useStore<GlobalState>();
     const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(props.currentUserId, props.userId)));
-    const dmMember = useSelector((state: GlobalState) => (dmChannel ? getMyChannelMembership(state, dmChannel.id) : undefined));
     const canCall = useCanStartCall(dmChannel?.id ?? '', props.currentUserId);
-    const callButtons = useSelector((state: GlobalState) => state.plugins.components?.CallButton);
-    const {mattermostCallsPlugin} = getPluginProvidedCallGroups(callButtons);
+    const hasMattermostCalls = useSelector((state: GlobalState) => getCallButtonPluginComponents(state).some((button) => button.pluginId === suitePluginIds.calls));
 
     // As before the menu, the popover offers calls only where Mattermost Calls can start one. Other calling
     // plugins then appear as extra rows.
-    if (!callButtons?.length || !mattermostCallsPlugin || !canCall) {
+    if (!hasMattermostCalls || !canCall) {
         return null;
     }
 
@@ -45,18 +47,18 @@ const ProfilePopoverCallMenuWrapper = (props: Props) => {
     }
 
     async function startDMCall(button: CallButtonAction) {
-        if (dmChannel && dmMember) {
-            button.startCallAction?.(dmChannel, dmMember);
-            return;
-        }
-
-        const channel = await getDMChannel();
+        // Awaits only when the DM has to be created, so an existing DM's call starts within the click.
+        const channel = dmChannel ?? await getDMChannel();
         if (!channel) {
             return;
         }
 
-        // The DM can be loaded without the current user's membership, so fetch it rather than start the call without it.
-        const {data: member} = await dispatch(getMyChannelMember(channel.id));
+        // Creating the DM stores the membership, but the DM can be loaded without it, so fetch it rather than start
+        // the call without it.
+        let member = getMyChannelMembership(store.getState(), channel.id);
+        if (!member) {
+            ({data: member} = await dispatch(getMyChannelMember(channel.id)));
+        }
         button.startCallAction?.(channel, member);
     }
 
