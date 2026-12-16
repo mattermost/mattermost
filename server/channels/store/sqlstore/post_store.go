@@ -188,6 +188,23 @@ func newSqlPostStore(sqlStore *SqlStore, metrics einterfaces.MetricsInterface) s
 }
 
 func (s *SqlPostStore) SaveMultiple(rctx request.CTX, posts []*model.Post) ([]*model.Post, int, error) {
+	// PreSave assigns an ID when the caller did not. A rolled-back attempt must
+	// put those IDs back, or the retry layer treats them as caller-supplied and
+	// rejects the insert. Caller-supplied IDs are the values saved here.
+	originalIDs := make([]string, len(posts))
+	for i, post := range posts {
+		originalIDs[i] = post.Id
+	}
+	committed := false
+	defer func() {
+		if committed {
+			return
+		}
+		for i, post := range posts {
+			post.Id = originalIDs[i]
+		}
+	}()
+
 	channelNewPosts := make(map[string]int)
 	channelNewRootPosts := make(map[string]int)
 	maxDateNewPosts := make(map[string]int64)
@@ -322,6 +339,7 @@ func (s *SqlPostStore) SaveMultiple(rctx request.CTX, posts []*model.Post) ([]*m
 		// don't need to rollback here since the transaction is already closed
 		return posts, -1, errors.Wrap(err, "commit_transaction")
 	}
+	committed = true
 
 	for channelId, count := range channelNewPosts {
 		countRoot := channelNewRootPosts[channelId]
