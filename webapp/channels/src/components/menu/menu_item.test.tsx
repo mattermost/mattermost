@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import MuiMenuList from '@mui/material/MenuList';
 import React from 'react';
 
 import {
@@ -151,11 +152,11 @@ describe('MenuItem — MenuList ancestry', () => {
     it('renders no MenuList of its own inside one', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ul role='menu'>
-                    <InsideMenuListContext.Provider value={true}>
+                <InsideMenuListContext.Provider value={true}>
+                    <MuiMenuList>
                         <MenuItem labels={<span>{'Item'}</span>}/>
-                    </InsideMenuListContext.Provider>
-                </ul>
+                    </MuiMenuList>
+                </InsideMenuListContext.Provider>
             </WithTestMenuContext>,
         );
 
