@@ -3840,6 +3840,60 @@ func TestAuthenticateUserForGuestMagicLink(t *testing.T) {
 		require.Error(t, nErr, "Expired token should be deleted")
 	})
 
+	t.Run("configured invitation expiry", func(t *testing.T) {
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.MagicLinkInvitationExpiryMinutes = model.MagicLinkInvitationExpiryMinutesMax
+		})
+
+		testCases := []struct {
+			name          string
+			expiryMinutes int
+			ageMinutes    int64
+			expectedErrID string
+		}{
+			{"within shortened expiry", 60, 30, ""},
+			{"past shortened expiry", 60, 61, "api.user.guest_magic_link.expired_token.app_error"},
+			{"default expiry keeps 48 hours", model.MagicLinkInvitationExpiryMinutesMax, 61, ""},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				th.App.UpdateConfig(func(cfg *model.Config) {
+					*cfg.GuestAccountsSettings.MagicLinkInvitationExpiryMinutes = tc.expiryMinutes
+				})
+
+				email := strings.ToLower(model.NewId()) + "@example.com"
+				token := model.NewToken(
+					model.TokenTypeGuestMagicLinkInvitation,
+					model.MapToJSON(map[string]string{
+						"teamId":   th.BasicTeam.Id,
+						"channels": th.BasicChannel.Id,
+						"email":    email,
+						"guest":    "true",
+						"senderId": th.BasicUser.Id,
+					}),
+				)
+				token.CreateAt -= tc.ageMinutes * 60 * 1000
+				require.NoError(t, th.App.Srv().Store().Token().Save(token))
+
+				user, err := th.App.AuthenticateUserForGuestMagicLink(th.Context, token.Token)
+				if tc.expectedErrID == "" {
+					require.Nil(t, err)
+					require.NotNil(t, user)
+					assert.True(t, user.IsGuest())
+					assert.Equal(t, email, user.Email)
+					return
+				}
+
+				require.NotNil(t, err)
+				assert.Nil(t, user)
+				assert.Equal(t, tc.expectedErrID, err.Id)
+				_, getUserErr := th.App.GetUserByEmail(email)
+				assert.NotNil(t, getUserErr, "no guest should be created from an expired invitation")
+			})
+		}
+	})
+
 	t.Run("wrong token type returns error", func(t *testing.T) {
 		// Create token with wrong type
 		token := model.NewToken(
