@@ -94,7 +94,7 @@ func TestPluginAccessControlModeMatrix(t *testing.T) {
 				assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
 			})
 
-			t.Run("Batch", func(t *testing.T) {
+			t.Run("Evaluations", func(t *testing.T) {
 				allowID, gated := model.NewId(), validPluginPolicy(model.NewId())
 				savePluginPolicyRow(t, th, gated)
 				mockACS := mode.mock()
@@ -106,17 +106,25 @@ func TestPluginAccessControlModeMatrix(t *testing.T) {
 						Return(model.AccessDecision{}, model.NewAppError("EvaluatePluginResource", "app.pdp.access_evaluation.app_error", nil, "boom", http.StatusInternalServerError)).Once()
 				}
 
-				decisions, err := th.App.EvaluatePluginAccessRequestBatch(th.Context, testAgentsPluginID, userID, resourceType, action, []string{allowID, gated.ID})
+				resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, &model.AccessEvaluationsRequest{
+					Subject: model.AccessSubject{Type: model.AccessSubjectTypeUser, ID: userID},
+					Action:  &model.AccessAction{Name: action},
+					Evaluations: []model.AccessEvaluationItem{
+						{Resource: &model.AccessResource{Type: resourceType, ID: allowID}},
+						{Resource: &model.AccessResource{Type: resourceType, ID: gated.ID}},
+					},
+				})
 				require.NoError(t, err)
-				_, present := decisions[gated.ID]
-				assert.False(t, present, "a governed ID the engine could not evaluate is omitted, which the caller reads as deny")
-				require.Contains(t, decisions, allowID)
+				require.Len(t, resp.Evaluations, 2)
+				allow, gatedDecision := resp.Evaluations[0], resp.Evaluations[1]
+				assert.False(t, gatedDecision.Decision)
+				assert.True(t, gatedDecision.IsError(), "a governed resource the engine could not evaluate is an error deny")
 				if mode.available {
-					assert.True(t, decisions[allowID].Decision)
-					assert.False(t, decisions[allowID].IsNoPolicy())
+					assert.True(t, allow.Decision)
+					assert.False(t, allow.IsNoPolicy())
 					mockACS.AssertExpectations(t)
 				} else {
-					assert.True(t, decisions[allowID].IsNoPolicy())
+					assert.True(t, allow.IsNoPolicy())
 					mockACS.AssertNotCalled(t, "EvaluatePluginResource", mock.Anything, mock.Anything)
 				}
 			})
