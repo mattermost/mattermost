@@ -43,7 +43,6 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
     const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
     const [ownerInput, setOwnerInput] = useState('');
-    const [credExpiryDays, setCredExpiryDays] = useState<string>('90');
 
     // Inline metadata editor
     const [editingMeta, setEditingMeta] = useState(false);
@@ -66,8 +65,12 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
             <AddMethodPage
                 identityId={identityId}
                 hasBot={Boolean(detail.data.bot_user_id)}
+                expiryRequired={Boolean(policy.data?.static_rules?.expiry_required)}
                 onBack={() => setSub('detail')}
-                onDone={() => {
+                onDone={(issued) => {
+                    if (issued) {
+                        setRevealedCred(issued);
+                    }
                     setSub('detail');
                     detail.reload();
                 }}
@@ -196,46 +199,6 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
     const owners = id.owners || [];
     const activeOwnerCount = owners.filter((o) => o.active).length;
     const events = activity.data || [];
-    const expiryRequired = Boolean(governing?.static_rules?.expiry_required);
-
-    const effectiveExpiryMs = () => {
-        const days = Number(credExpiryDays);
-        if (!days || days <= 0) {
-            return expiryRequired ? Date.now() + (90 * 24 * 60 * 60 * 1000) : 0;
-        }
-        return Date.now() + (days * 24 * 60 * 60 * 1000);
-    };
-
-    const mintClientCredentials = () => runAction(async () => {
-        const exp = effectiveExpiryMs();
-        const res = await post<{id: string; client_id?: string; client_secret?: string}>(`/identities/${identityId}/methods`, {
-            name: `${id.name} client credentials`,
-            type: 'client_credentials',
-            ...(exp > 0 ? {expires_at: exp} : {}),
-        });
-        setRevealedCred({
-            method_id: res.id,
-            type: 'client_credentials',
-            client_id: res.client_id,
-            client_secret: res.client_secret,
-        });
-    });
-
-    const mintStaticKey = () => runAction(async () => {
-        const exp = effectiveExpiryMs();
-        const res = await post<{id: string; token?: string; token_id?: string}>(`/identities/${identityId}/methods`, {
-            name: `${id.name} static key`,
-            type: 'static_token',
-            create_token: true,
-            ...(exp > 0 ? {expires_at: exp} : {}),
-        });
-        setRevealedCred({
-            method_id: res.id,
-            type: 'static_token',
-            token: res.token,
-            token_id: res.token_id,
-        });
-    });
 
     const rotateClientSecret = (methodId: string) => runAction(async () => {
         const res = await post<{id: string; client_id?: string; client_secret?: string}>(`/identities/${identityId}/methods/${methodId}/rotate`, {
@@ -630,41 +593,6 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                                         );
                                     })}
                                 </Table>
-                            )}
-                            {id.bot_user_id && (
-                                <div className='wi-mint-bar'>
-                                    <div className='wi-expiry-select'>
-                                        <Select
-                                            label={t('wi.methods.expiry_label')}
-                                            value={credExpiryDays}
-                                            options={[
-                                                {value: '30', label: t('wi.methods.expiry_days', {days: 30})},
-                                                {value: '90', label: t('wi.methods.expiry_days', {days: 90})},
-                                                {value: '180', label: t('wi.methods.expiry_days', {days: 180})},
-                                                {value: '365', label: t('wi.methods.expiry_days', {days: 365})},
-                                                ...(expiryRequired ? [] : [{value: '0', label: t('wi.methods.expiry_never')}]),
-                                            ]}
-                                            onChange={setCredExpiryDays}
-                                            data-testid='wi-method-expiry-select'
-                                        />
-                                    </div>
-                                    <Button
-                                        emphasis='tertiary'
-                                        size='small'
-                                        onClick={mintClientCredentials}
-                                        data-testid='wi-add-client-credentials'
-                                    >
-                                        {t('wi.methods.add_client_credentials')}
-                                    </Button>
-                                    <Button
-                                        emphasis='tertiary'
-                                        size='small'
-                                        onClick={mintStaticKey}
-                                        data-testid='wi-mint-static-key'
-                                    >
-                                        {t('wi.methods.mint_static_key')}
-                                    </Button>
-                                </div>
                             )}
                         </Panel>
 

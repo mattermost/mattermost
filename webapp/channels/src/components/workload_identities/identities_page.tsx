@@ -34,7 +34,7 @@ type View =
 type StatusFilter = 'all' | 'attention' | 'active';
 type BotMode = 'new' | 'existing' | 'none';
 type WebhookMode = 'enabled' | 'none';
-type InitialCredMode = 'none' | 'oidc_federation' | 'client_credentials' | 'static_token' | 'webhook_secret';
+type InitialCredMode = 'none' | 'oidc_federation' | 'client_credentials' | 'static_token';
 
 interface Props {
     teamId?: string;
@@ -498,7 +498,6 @@ const AddIdentity: React.FC<AddIdentityProps> = ({teamId, unmanaged, initialBotU
             {key: 'client_credentials', label: t('wi.wizard.cred_client_credentials')},
             {key: 'static_token', label: t('wi.wizard.cred_static_token')},
         ] : []),
-        ...(createWebhook ? [{key: 'webhook_secret', label: t('wi.wizard.cred_webhook_secret')}] : []),
     ];
     const effectiveCredMode: InitialCredMode = credOptions.some((o) => o.key === credMode) ? credMode : 'none';
     const selectedOidcIssuer = enabledIssuers.find((i) => i.id === oidcDraft.issuerId);
@@ -539,7 +538,7 @@ const AddIdentity: React.FC<AddIdentityProps> = ({teamId, unmanaged, initialBotU
                     channel_id: chosenChannel,
                     display_name: webhookDisplayName.trim() || name.trim(),
                     channel_locked: webhookLocked,
-                    legacy_secret_url: effectiveCredMode === 'webhook_secret',
+                    legacy_secret_url: false,
                     act_as_bot: hasBot && webhookActAsBot,
                 }];
             }
