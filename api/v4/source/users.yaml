@@ -2284,7 +2284,7 @@
         passkey login is needed.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2326,7 +2326,7 @@
         responds with 501.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2932,7 +2932,7 @@
         "Enable passkey login" settings are.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
