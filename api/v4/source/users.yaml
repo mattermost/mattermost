@@ -3363,10 +3363,6 @@
         authentication services, `auth_data` must be present and non-empty.
 
 
-        A session that was started by a passkey sign-in cannot change its own user's
-        authentication method (403). Changing another user's is not affected.
-
-
         __Minimum server version__: 4.6
 
         ##### Permissions
