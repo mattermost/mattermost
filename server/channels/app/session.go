@@ -117,6 +117,14 @@ func (a *App) isSessionIdleTimedOut(session *model.Session) bool {
 	return false
 }
 
+// isPasskeySessionRefused reports whether session was started by a passkey sign-in while passkey login is off.
+// The config listener revokes passkey sessions only when it sees passkey login turned off at runtime;
+// an environment variable, a config file edited while the server was down, or a sign-in racing the
+// change never reaches it, so every session check must refuse them too.
+func (a *App) isPasskeySessionRefused(session *model.Session) bool {
+	return session.Props[model.SessionPropLoginMethod] == model.SessionLoginMethodPasskey && !*a.Config().ServiceSettings.EnablePasskeyLogin
+}
+
 func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 	// Create a context as GetSession is used in a lot of places where no context is current present.
 	// Once more of the codebase is migrated to use a context, GetSession should accept one.
@@ -164,6 +172,16 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 			}
 		})
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "idle timeout, session_id="+session.Id, http.StatusUnauthorized)
+	}
+
+	if a.isPasskeySessionRefused(session) {
+		// In a goroutine for the same web hub reason as the idle timeout above.
+		a.Srv().Go(func() {
+			if err := a.RevokeSessionById(rctx, session.Id); err != nil {
+				rctx.Logger().Warn("Error while revoking session", mlog.Err(err))
+			}
+		})
+		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "passkey login is off, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
 	return session, nil
@@ -348,10 +366,14 @@ func (a *App) RevokePasskeySessions(rctx request.CTX) error {
 		return model.NewAppError("RevokePasskeySessions", "app.session.get_passkey_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	var errs []error
 	for _, session := range sessions {
 		if appErr := a.RevokeSession(rctx, session); appErr != nil {
-			return appErr
+			errs = append(errs, appErr)
 		}
+	}
+	if len(errs) > 0 {
+		return model.NewAppError("RevokePasskeySessions", "app.session.revoke_passkey_sessions.app_error", map[string]any{"Count": len(errs)}, "", http.StatusInternalServerError).Wrap(errors.Join(errs...))
 	}
 	return nil
 }

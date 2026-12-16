@@ -2243,6 +2243,12 @@
         use this endpoint after a suspected compromise.
 
 
+        This ends sessions only. Personal access tokens, OAuth app authorizations
+        and sign-in changes (such as a new password or sign-in method) made from
+        those sessions remain; after a suspected compromise, review them
+        separately.
+
+
         It works whether or not the `Passkeys` feature flag, an Enterprise or
         higher license and "Enable passkey login" are currently on.
 
