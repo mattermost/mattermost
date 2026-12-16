@@ -4,6 +4,8 @@
 import React, {useCallback} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import type {AdminConfig} from '@mattermost/types/config';
+
 import ConfirmModal from 'components/confirm_modal';
 
 import BooleanSetting from './boolean_setting';
@@ -13,6 +15,7 @@ type Props = {
     label: React.ReactNode;
     helpText: React.ReactNode;
     value: boolean;
+    config: AdminConfig;
     onChange: (id: string, value: boolean, confirm?: boolean, doSubmit?: boolean) => void;
     cancelSubmit: () => void;
     disabled?: boolean;
@@ -21,25 +24,29 @@ type Props = {
 };
 
 // onChange's third argument tells SchemaAdminSettings to open this modal at Save instead of saving,
-// so choosing true asks first and Cancel leaves the page unsaved.
+// so turning it on, or off once saved on (which logs out every passkey session), asks first and
+// Cancel leaves the page unsaved.
 const CustomEnablePasskeyLoginSetting = ({
     id,
     label,
     helpText,
     value,
+    config,
     onChange,
     cancelSubmit,
     disabled,
     setByEnv,
     showConfirm,
 }: Props) => {
+    const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
+
     const handleChange = useCallback((targetId: string, newValue: boolean) => {
-        onChange(targetId, newValue, newValue);
-    }, [onChange]);
+        onChange(targetId, newValue, newValue || savedValue);
+    }, [onChange, savedValue]);
 
     const handleConfirm = useCallback(() => {
-        onChange(id, true, false, true);
-    }, [onChange, id]);
+        onChange(id, value, false, true);
+    }, [onChange, id, value]);
 
     return (
         <>
@@ -73,6 +80,32 @@ const CustomEnablePasskeyLoginSetting = ({
                         id='admin.passkeys.loginConfirmButton'
                         defaultMessage='Turn on passkey login'
                         description="Confirm button of the dialog shown before saving 'Enable passkey login' as true."
+                    />
+                }
+                onConfirm={handleConfirm}
+                onCancel={cancelSubmit}
+            />
+            <ConfirmModal
+                show={showConfirm && !value}
+                title={
+                    <FormattedMessage
+                        id='admin.passkeys.loginOffConfirmTitle'
+                        defaultMessage='Save and turn off passkey login?'
+                        description="Title of the confirmation shown when an admin saves 'Enable passkey login' as false in the System Console while it is saved as true."
+                    />
+                }
+                message={
+                    <FormattedMessage
+                        id='admin.passkeys.loginOffConfirmMessage'
+                        defaultMessage='Everyone who logged in with a passkey will be logged out. Make sure their usual login method works first.'
+                        description="Body of the confirmation shown before saving 'Enable passkey login' as false: saving it logs out every session that was started with a passkey, so users need their normal login (password or SSO) to get back in."
+                    />
+                }
+                confirmButtonText={
+                    <FormattedMessage
+                        id='admin.passkeys.loginOffConfirmButton'
+                        defaultMessage='Turn off passkey login'
+                        description="Confirm button of the dialog shown before saving 'Enable passkey login' as false."
                     />
                 }
                 onConfirm={handleConfirm}
