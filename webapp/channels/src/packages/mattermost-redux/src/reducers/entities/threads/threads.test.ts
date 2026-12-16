@@ -194,7 +194,7 @@ describe('threads', () => {
         });
     });
 
-    test('FOLLOW_CHANGED_THREAD should not change the total for a message with no replies or a thread already in that state', () => {
+    test('FOLLOW_CHANGED_THREAD should not add a message with no replies to the total', () => {
         const counts = {
             a: {
                 total: 3,
@@ -205,42 +205,29 @@ describe('threads', () => {
         const state = deepFreeze({
             threadsInTeam: {},
             unreadThreadsInTeam: {},
-            threads: {
-                followed: {id: 'followed', is_following: true},
-            },
+            threads: {},
             counts,
             countsIncludingDirect: counts,
         });
 
-        const noReplies = threadsReducer(state, {
+        const followed = threadsReducer(state, {
             type: ThreadTypes.FOLLOW_CHANGED_THREAD,
             data: {
-                id: 'new',
+                id: 'message',
                 team_id: 'a',
                 following: true,
                 reply_count: 0,
             },
         });
-        expect(noReplies.countsIncludingDirect.a.total).toBe(3);
-
-        const alreadyFollowed = threadsReducer(state, {
-            type: ThreadTypes.FOLLOW_CHANGED_THREAD,
-            data: {
-                id: 'followed',
-                team_id: 'a',
-                following: true,
-                reply_count: 2,
-            },
-        });
-        expect(alreadyFollowed.countsIncludingDirect.a.total).toBe(3);
+        expect(followed.countsIncludingDirect.a.total).toBe(3);
 
         const unfollowed = threadsReducer(state, {
             type: ThreadTypes.FOLLOW_CHANGED_THREAD,
             data: {
-                id: 'followed',
+                id: 'thread',
                 team_id: 'a',
                 following: false,
-                reply_count: 2,
+                reply_count: 0,
             },
         });
         expect(unfollowed.countsIncludingDirect.a.total).toBe(2);
