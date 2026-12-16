@@ -4,6 +4,7 @@
 package app
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -75,6 +76,28 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		require.Equal(t, []string{f.th.BasicChannel.Id, f.dm.Id}, f.th.App.FilterChannelIDsByReadAccess(f.rctx, f.th.BasicUser.Id, ids))
 	})
 
+	t.Run("group message profiles drop denied conversations and never evaluate others'", func(t *testing.T) {
+		f := setupDMGMAccessTest(t)
+		third := f.th.CreateUser(t)
+		readable := f.th.CreateGroupChannel(t, f.th.BasicUser2, third)
+		foreign, appErr := f.th.App.CreateGroupChannel(f.th.Context, []string{f.th.BasicUser2.Id, f.th.SystemAdminUser.Id, third.Id}, f.th.BasicUser2.Id)
+		require.Nil(t, appErr)
+		requests := governPerConversation(t, f)
+
+		usersByChannelID, appErr := f.th.App.GetUsersByGroupChannelIds(f.rctx, []string{f.gm.Id, readable.Id, foreign.Id, model.NewId()}, false)
+		require.Nil(t, appErr)
+		require.ElementsMatch(t, []string{readable.Id}, slices.Collect(maps.Keys(usersByChannelID)))
+
+		// Only the user's own group messages are evaluated: the one they aren't in, and the
+		// id that names nothing, never reach the access control service.
+		// Only the foreign group message pairs third with SystemAdminUser.
+		for _, req := range *requests {
+			paired := pairedWith(req)
+			require.False(t, slices.Contains(paired, third.Id) && slices.Contains(paired, f.th.SystemAdminUser.Id),
+				"evaluated a group message the user isn't in")
+		}
+	})
+
 	t.Run("lists are left alone while one decision covers every conversation", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)
 		mockACS := f.mockACS(t)
@@ -104,8 +127,8 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		require.ElementsMatch(t, []string{f.th.BasicUser.Id, f.th.BasicUser2.Id, f.th.SystemAdminUser.Id}, members)
 	})
 
-	t.Run("the WebSocket decision is per conversation and cached", func(t *testing.T) {
-		f, requests := setup(t)
+	t.Run("the WebSocket decision is per conversation", func(t *testing.T) {
+		f, _ := setup(t)
 		// No per-request memo, as in the WebSocket hook.
 		read := func(channelID string) bool {
 			return f.th.App.HasDirectAndGroupReadAccessForSession(f.th.Context.WithSession(f.rctx.Session()), channelID)
@@ -114,11 +137,6 @@ func TestDMGMReadPerConversation(t *testing.T) {
 		require.True(t, read(f.dm.Id))
 		require.False(t, read(f.gm.Id))
 		require.False(t, read(""), "an event about several conversations is withheld")
-
-		evaluated := len(*requests)
-		require.True(t, read(f.dm.Id))
-		require.False(t, read(f.gm.Id))
-		require.Len(t, *requests, evaluated, "the session's and each conversation's decisions are reused")
 	})
 	t.Run("a denied conversation's post is refused as a denial about its members", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)

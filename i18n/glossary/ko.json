@@ -98,9 +98,6 @@
     "target": "게시물",
     "note": "Repo usage is mixed (메시지/글/게시물/게시글). Use 게시물 to keep the noun distinct from message = 메시지; 글 appears in some admin labels."
   },
-  "message": {
-    "target": "메시지"
-  },
   "thread": {
     "target": "스레드",
     "note": "Majority rendering (40 vs 22); older strings use 글타래 — prefer 스레드 for consistency."
@@ -179,13 +176,6 @@
   "guest": {
     "target": "게스트"
   },
-  "member": {
-    "target": "구성원",
-    "note": "Majority rendering (103 vs 32 멤버, 48 회원); use 구성원."
-  },
-  "user": {
-    "target": "사용자"
-  },
   "system admin": {
     "target": "시스템 관리자"
   },
@@ -206,14 +196,6 @@
     "target": "로그아웃",
     "note": "Verb: 로그아웃하다. Both 'sign out' and 'log out' map to 로그아웃."
   },
-  "join": {
-    "target": "참여",
-    "note": "Verb: 참여하다 for channels; teams often use 가입(하다) in existing strings — either is fine per object, but keep channels = 참여."
-  },
-  "leave": {
-    "target": "나가기",
-    "note": "Verb: 나가다. Repo mixes 떠나기/탈퇴/나가기; prefer 나가기 (탈퇴 acceptable for teams)."
-  },
   "archive": {
     "target": "보관",
     "note": "Verb: 보관하다; archived = 보관됨. A few strings use 아카이브 — prefer 보관."
@@ -224,7 +206,7 @@
   },
   "mute": {
     "target": "음소거",
-    "note": "Channel-mute strings often render 'Mute Channel' as 채널 알림 끄기; plain Mute label is 음소거. Keep Calls microphone mute also 음소거."
+    "note": "Channel-mute strings often render 'Mute Channel' as 채널 알림 끄기; plain Mute label is 음소거. Keep Calls microphone mute also 음소거. For a Site health finding the dashboard says 숨기기 ('이 발견 사항을 숨기세요'); muted = 숨긴; unmute = 숨김 해제. Not 음소거."
   },
   "follow": {
     "target": "팔로우",
@@ -237,10 +219,6 @@
   "favorite": {
     "target": "즐겨찾기",
     "note": "Verb: 즐겨찾기에 추가하다; unfavorite = 즐겨찾기에서 제거."
-  },
-  "search": {
-    "target": "검색",
-    "note": "Verb: 검색하다."
   },
   "integration": {
     "target": "통합"
@@ -273,7 +251,8 @@
     "target": "역할"
   },
   "permission": {
-    "target": "권한"
+    "target": "권한",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "스키마",
@@ -293,20 +272,9 @@
     "target": "워크스페이스",
     "note": "Majority rendering (33 vs 22 작업 공간); prefer 워크스페이스."
   },
-  "subscription": {
-    "target": "구독"
-  },
   "deactivate": {
     "target": "비활성화",
     "note": "Verb: 비활성화하다; deactivated = 비활성화됨."
-  },
-  "invite": {
-    "target": "초대",
-    "note": "Verb: 초대하다."
-  },
-  "invitation": {
-    "target": "초대",
-    "note": "For the email/link itself, 초대장 or 초대 링크 may be used where the sentence needs a concrete object."
   },
   "sidebar": {
     "target": "사이드바"
@@ -314,9 +282,6 @@
   "unread": {
     "target": "읽지 않음",
     "note": "Attributive: 읽지 않은 (e.g. 읽지 않은 메시지)."
-  },
-  "attachment": {
-    "target": "첨부 파일"
   },
   "public channel": {
     "target": "공개 채널"
@@ -373,9 +338,6 @@
   "channel banner": {
     "target": "채널 배너"
   },
-  "keyword": {
-    "target": "키워드"
-  },
   "user group": {
     "target": "사용자 그룹"
   },
@@ -429,12 +391,6 @@
   "Off-Topic": {
     "target": "잡담",
     "note": "Established default-channel name in server ko.json. '오프토픽' appears only in admin prose describing the channel."
-  },
-  "read-only": {
-    "target": "읽기 전용"
-  },
-  "server": {
-    "target": "서버"
   },
   "health dashboard": {
     "target": "사이트 건강 상태",
@@ -512,8 +468,42 @@
     "target": "메시지 옵션",
     "note": "Follows 채널 옵션 (Channel options) and 메시지. Keep distinct from 메시지 작업, the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "지원 패킷"
+  },
   "revoke": {
     "target": "해지",
     "note": "Verb: 해지하다 (세션 해지, 토큰 해지). Never 취소, which is the Cancel button: with it, the Revoke sessions dialog showed two 취소 buttons."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "범위가 지정된 세션",
+    "note": "The scoped-session strings have no translations yet. 범위가 지정된 follows app.import.bulk_import.imported_users_choice_required, which renders 'scoped export' as 범위가 지정된 내보내기 (also 채널 범위로 지정된 in app.import.bulk_import.destination_channel_requires_channel_scope.error); 세션 follows api.context.session_expired.app_error, app.session.save.app_error and admin.access_control.simulate_access.subtitle. Keep it distinct from a plain login 세션."
+  },
+  "session scope": {
+    "target": "세션 범위",
+    "note": "The session-scope strings have no translations yet. 범위 follows model.authorize.is_valid.scope.app_error, model.access_policy.is_valid.scope.app_error and admin.openid.additionalScopesTitle; the noun compound follows 팀 범위 in app.team.access_policies.reconcile_scope.app_error and 채널 범위 in app.pap.simulate.missing_channel_id. 세션 follows api.context.session_expired.app_error."
+  },
+  "server classification level": {
+    "target": "서버 분류 수준",
+    "note": "분류 수준 follows admin.classification_markings.levels.title, admin.classification_markings.levels.table.text.input and admin.classification_markings.error.duplicate_name; 서버 is this glossary's server. Departs from the five keys whose English now says server classification level (admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title, admin.classification_markings.global_banner.section_description): their translations (전역 분류 수준, 시스템 전체 분류, 전역 분류 배너) predate the rename from 'Global classification level', and this run retranslates them. Their 분류 수준 is kept."
+  },
+  "server level": {
+    "target": "서버 수준",
+    "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so 수준 follows 분류 수준 in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (수준 alone); 서버 is this glossary's server."
   }
 }

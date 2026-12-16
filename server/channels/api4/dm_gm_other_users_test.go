@@ -154,6 +154,42 @@ func TestDMGMDecisionSearchContext(t *testing.T) {
 		require.False(t, out.Decisions[model.AccessControlPolicyActionDMGMStart].Allowed)
 	})
 
+	t.Run("an unknown user is refused like a hidden one", func(t *testing.T) {
+		th := setupDMGMServer(t)
+		mockACS := installDMGMOtherUserRule(t, th, model.NewId())
+
+		_, resp, err := search(th, &model.ActionSearchContext{OtherUserIDs: []string{model.NewId()}}, model.AccessControlPolicyActionDMGMStart)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+	})
+
+	t.Run("a user hidden from the session user is refused", func(t *testing.T) {
+		th := setupDMGMServer(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
+		_, guestClient := th.CreateGuestAndClient(t)
+		hidden := th.CreateUser(t)
+		mockACS := installDMGMOtherUserRule(t, th, model.NewId())
+
+		_, resp, err := guestClient.SearchAccessControlDecisionActions(context.Background(), model.ActionSearchRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypePermission},
+			Actions:  []string{model.AccessControlPolicyActionDMGMStart},
+			Context:  &model.ActionSearchContext{OtherUserIDs: []string{hidden.Id}},
+		})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+
+		// Someone the guest shares a channel with is still evaluated.
+		out, _, err := guestClient.SearchAccessControlDecisionActions(context.Background(), model.ActionSearchRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypePermission},
+			Actions:  []string{model.AccessControlPolicyActionDMGMStart},
+			Context:  &model.ActionSearchContext{OtherUserIDs: []string{th.BasicUser2.Id}},
+		})
+		require.NoError(t, err)
+		require.True(t, out.Decisions[model.AccessControlPolicyActionDMGMStart].Allowed)
+	})
+
 	t.Run("a conversation the user can't read is refused", func(t *testing.T) {
 		th := setupDMGMServer(t)
 		others, appErr := th.App.GetOrCreateDirectChannel(th.Context, th.BasicUser2.Id, th.SystemAdminUser.Id)

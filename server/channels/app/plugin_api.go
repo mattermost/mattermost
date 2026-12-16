@@ -368,10 +368,22 @@ func (api *PluginAPI) CreateSession(session *model.Session) (*model.Session, *mo
 	return api.app.CreateSession(api.ctx, session)
 }
 
+func (api *PluginAPI) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	session, err := api.app.CreateScopedSession(api.ctx, api.id, req)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return session, nil
+}
+
 func (api *PluginAPI) ExtendSessionExpiry(sessionID string, expiresAt int64) *model.AppError {
 	session, err := api.app.ch.srv.platform.GetSessionByID(api.ctx, sessionID)
 	if err != nil {
 		return model.NewAppError("extendSessionExpiry", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if session.IsScoped() && (expiresAt <= 0 || expiresAt > session.CreateAt+model.SessionScopeMaxLifetimeMillis) {
+		return model.NewAppError("extendSessionExpiry", "app.session.create_scoped.expires_at.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if err := api.app.ch.srv.platform.ExtendSessionExpiry(session, expiresAt); err != nil {
@@ -1503,7 +1515,11 @@ func (api *PluginAPI) KVSetWithExpiry(key string, value []byte, expireInSeconds 
 }
 
 func (api *PluginAPI) KVGet(key string) ([]byte, *model.AppError) {
-	return api.app.GetPluginKey(api.id, key)
+	value, err := api.app.GetPluginKey(api.id, key)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return value, nil
 }
 
 func (api *PluginAPI) KVDelete(key string) *model.AppError {
@@ -1532,7 +1548,10 @@ func (api *PluginAPI) PublishWebSocketEvent(event string, payload map[string]any
 }
 
 func (api *PluginAPI) SendToastMessage(userID, connectionID, message string, options model.SendToastMessageOptions) *model.AppError {
-	return api.app.SendToastMessage(userID, connectionID, message, options)
+	if err := api.app.SendToastMessage(userID, connectionID, message, options); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) HasPermissionTo(userID string, permission *model.Permission) bool {
@@ -1616,7 +1635,10 @@ func (api *PluginAPI) EnsureBotUser(bot *model.Bot) (string, error) {
 }
 
 func (api *PluginAPI) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
-	return api.app.PublishUserTyping(userID, channelID, parentId)
+	if err := api.app.PublishUserTyping(userID, channelID, parentId); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) PluginHTTP(request *http.Request) *http.Response {

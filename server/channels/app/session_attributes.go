@@ -357,8 +357,14 @@ func (a *App) refreshSessionAttributes(rctx request.CTX, r *http.Request) *platf
 		// yet it can flip a decision.
 		watchDMGM := a.dmGmPoliciesReferenceSessionAttributes(rctx)
 		var before map[string]any
+		snapshotFailed := false
 		if watchDMGM {
-			before, _ = a.GetSessionAttributes(rctx, rctx.Session().Id)
+			var appErr *model.AppError
+			if before, appErr = a.GetSessionAttributes(rctx, rctx.Session().Id); appErr != nil {
+				// No baseline to compare against, so the session fetches its decisions again.
+				rctx.Logger().Debug("Failed to snapshot session attributes before the refresh", mlog.Err(appErr))
+				snapshotFailed = true
+			}
 		}
 
 		refreshAt := model.GetMillis()
@@ -366,7 +372,9 @@ func (a *App) refreshSessionAttributes(rctx request.CTX, r *http.Request) *platf
 			rctx.Logger().Warn("Failed to refresh session attributes", mlog.Err(err))
 		} else {
 			a.broadcastSessionAttributes(rctx, rctx.Session().Id, attrsToMerge, refreshAt)
-			if watchDMGM {
+			if snapshotFailed {
+				a.publishPermissionPolicyUpdateToSession(rctx.Session().UserId, rctx.Session().Id)
+			} else if watchDMGM {
 				a.notifySessionIfDMGMDecisionsChanged(rctx, before)
 			}
 			if len(resultState) > 0 {

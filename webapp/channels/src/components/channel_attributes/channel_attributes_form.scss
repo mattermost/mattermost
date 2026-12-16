@@ -32,9 +32,10 @@
             margin-bottom: 0;
         }
 
-        // Keeps the name level with the input once an error sits under it.
+        // Keeps the name level with the input once a line sits under it.
         // 10px = (40px Compass medium control - 20px label line) / 2.
-        &--error {
+        &--error,
+        &--hint {
             align-items: flex-start;
 
             .channel-attributes-form__label {
@@ -70,6 +71,10 @@
         .Input_wrapper input.form-control {
             border: none !important;
         }
+    }
+
+    &__hint {
+        margin: 5px 0 0;
     }
 
     // Same look as Input's own error, whose styles only apply inside .Input_container.

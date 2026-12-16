@@ -182,6 +182,7 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 		p + "DefaultCategoryName",
 		p + "Discoverable",
 		p + "DisableJoinLeaveMessages",
+		p + "HiddenFromChannelList",
 	}
 
 	if isSelect {
@@ -224,6 +225,7 @@ func channelToSlice(channel *model.Channel) []any {
 		channel.DefaultCategoryName,
 		channel.Discoverable,
 		channel.DisableJoinLeaveMessages,
+		channel.HiddenFromChannelList,
 	}
 }
 
@@ -783,9 +785,9 @@ func (s SqlChannelStore) saveChannelT(transaction *sqlxTxWrapper, channel *model
 		return nil, err // we just pass through the error as-is for now.
 	}
 
-	if channel.Type != model.ChannelTypeDirect && channel.Type != model.ChannelTypeGroup && channel.Type != model.ChannelTypeSpace && maxChannelsPerTeam > 0 {
+	if channel.Type != model.ChannelTypeDirect && channel.Type != model.ChannelTypeGroup && channel.Type != model.ChannelTypeSpace && !channel.HiddenFromChannelList && maxChannelsPerTeam > 0 {
 		var count int64
-		if err := transaction.Get(&count, "SELECT COUNT(0) FROM Channels WHERE TeamId = ? AND DeleteAt = 0 AND (Type = ? OR Type = ?)", channel.TeamId, model.ChannelTypeOpen, model.ChannelTypePrivate); err != nil {
+		if err := transaction.Get(&count, "SELECT COUNT(0) FROM Channels WHERE TeamId = ? AND DeleteAt = 0 AND HiddenFromChannelList = false AND (Type = ? OR Type = ?)", channel.TeamId, model.ChannelTypeOpen, model.ChannelTypePrivate); err != nil {
 			return nil, errors.Wrapf(err, "save_channel_count: teamId=%s", channel.TeamId)
 		} else if count >= maxChannelsPerTeam {
 			return nil, store.NewErrLimitExceeded("channels_per_team", int(count), "teamId="+channel.TeamId)
@@ -1194,6 +1196,10 @@ func (s SqlChannelStore) GetChannels(teamId string, userId string, opts *model.C
 		Where(sq.Eq{"ch.Type": messageChannelTypes}).
 		OrderBy("ch.DisplayName")
 
+	if !opts.IncludeHidden {
+		query = query.Where(sq.Eq{"ch.HiddenFromChannelList": false})
+	}
+
 	if teamId != "" {
 		query = query.Where(sq.Or{
 			sq.Eq{"ch.TeamId": teamId},
@@ -1247,6 +1253,7 @@ func (s SqlChannelStore) GetChannelsByUser(userId string, includeDeleted bool, l
 			sq.Eq{"ChannelMembers.UserId": userId},
 		).
 		Where(sq.Eq{"Channels.Type": messageChannelTypes}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("Channels.Id ASC")
 
 	if fromChannelID != "" {
@@ -1502,6 +1509,7 @@ func (s SqlChannelStore) GetMoreChannels(teamId string, userId string, offset in
 			"c.DeleteAt": 0,
 		}).
 		Where(sq.Expr("c.Id NOT IN (?)", subQuery)).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(uint64(limit)).
 		Offset(uint64(offset))
@@ -1547,6 +1555,7 @@ func (s SqlChannelStore) GetPublicChannelsForTeam(teamId string, offset int, lim
 			"pc.TeamId":   teamId,
 			"pc.DeleteAt": 0,
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("pc.DisplayName").
 		Limit(uint64(limit)).
 		Offset(uint64(offset))
@@ -1592,6 +1601,7 @@ func (s SqlChannelStore) GetPublicChannelsByIdsForTeam(teamId string, channelIds
 			sq.Eq{"pc.DeleteAt": 0},
 			sq.Eq{"pc.Id": channelIds},
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("pc.DisplayName")
 
 	queryString, args, err := builder.ToSql()
@@ -1786,6 +1796,7 @@ func (s SqlChannelStore) GetDeleted(teamId string, offset int, limit int, userId
 		}).
 		Where(sq.NotEq{"DeleteAt": 0}).
 		Where(sq.Eq{"Type": messageChannelTypes}).
+		Where(sq.Eq{"HiddenFromChannelList": false}).
 		OrderBy("DisplayName").
 		Limit(uint64(limit)).
 		Offset(uint64(offset))
@@ -3479,7 +3490,8 @@ func (s SqlChannelStore) Autocomplete(rctx request.CTX, userID, term string, inc
 			sq.Expr("t.id = tm.TeamId"),
 			sq.Eq{"tm.UserId": userID},
 		}).
-		Where(sq.Eq{"c.Type": messageChannelTypes})
+		Where(sq.Eq{"c.Type": messageChannelTypes}).
+		Where(sq.Eq{"c.HiddenFromChannelList": false})
 
 	// Always filter out soft-deleted team memberships - users removed from
 	// a team should not see channels from that team regardless of includeDeleted
@@ -3542,6 +3554,7 @@ func (s SqlChannelStore) buildAutocompleteInTeamQuery(teamID, userID, term strin
 		From("Channels c").
 		Where(sq.Eq{"c.TeamId": teamID}).
 		Where(sq.Eq{"c.Type": messageChannelTypes}).
+		Where(sq.Eq{"c.HiddenFromChannelList": false}).
 		Limit(model.ChannelSearchDefaultLimit)
 
 	if !includeDeleted {
@@ -3612,6 +3625,7 @@ func (s SqlChannelStore) AutocompleteInTeamForSearch(teamID string, userID strin
 			},
 			sq.Eq{"CM.UserId": userID},
 			sq.Eq{"C.Type": messageChannelTypes},
+			sq.Eq{"C.HiddenFromChannelList": false},
 		})
 
 	if !includeDeleted {
@@ -3735,6 +3749,7 @@ func (s SqlChannelStore) SearchInTeam(teamId string, term string, includeDeleted
 		From("Channels").
 		Join("PublicChannels c ON (c.Id = Channels.Id)").
 		Where(sq.Eq{"c.TeamId": teamId}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(100)
 
@@ -3761,6 +3776,7 @@ func (s SqlChannelStore) SearchForUserInTeam(userId string, teamId string, term 
 			"c.TeamId":  teamId,
 			"cm.UserId": userId,
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(100)
 
@@ -3816,6 +3832,9 @@ func (s SqlChannelStore) channelSearchQuery(opts *store.ChannelSearchOpts) sq.Se
 		query = query.Where(sq.NotEq{"c.DeleteAt": int(0)})
 	} else if !opts.IncludeDeleted {
 		query = query.Where(sq.Eq{"c.DeleteAt": int(0)})
+	}
+	if !opts.IncludeHidden {
+		query = query.Where(sq.Eq{"c.HiddenFromChannelList": false})
 	}
 
 	if opts.IsPaginated() && !opts.CountOnly {
@@ -3959,6 +3978,7 @@ func (s SqlChannelStore) SearchMore(userId string, teamId string, term string) (
 			sq.Eq{"c.DeleteAt": 0},
 			sq.Expr("c.Id NOT IN (?)", teamQuery),
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(100)
 
@@ -4888,4 +4908,114 @@ func (s SqlChannelStore) IsChannelReadOnlyScheme(schemeID string) (bool, error) 
 	}
 	permissionList := strings.Split(permissions, " ")
 	return slices.Index(permissionList, model.PermissionCreatePost.Id) == -1, nil
+}
+
+func (s SqlChannelStore) GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error) {
+	querySQL, args, ok, err := sessionScopeChannelIDsSQL(s.getSubQueryBuilder(), teamID, resources, publicOnly)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to build session scope channel ids query")
+	}
+	if !ok {
+		return []string{}, nil
+	}
+
+	ids := []string{}
+	if err := s.GetReplica().Select(&ids, querySQL, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to get channel ids in session scope")
+	}
+	return ids, nil
+}
+
+func (s SqlChannelStore) GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error) {
+	if offset < 0 || limit <= 0 || !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{
+			"Channels.TeamId": teamID,
+			"Channels.Type":   model.ChannelTypeOpen,
+		}).
+		OrderBy("Channels.DisplayName", "Channels.Id").
+		Limit(uint64(limit)).
+		Offset(uint64(offset))
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	channels := model.ChannelList{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find public channels in session scope with teamId=%s", teamID)
+	}
+	return channels, nil
+}
+
+func (s SqlChannelStore) SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelList{}, nil
+	}
+
+	query := s.getQueryBuilder().Select(channelSliceColumns(true, "Channels")...).
+		From("Channels").
+		Join("PublicChannels c ON (c.Id = Channels.Id)").
+		Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+		Where(sq.Eq{"c.TeamId": teamID}).
+		OrderBy("c.DisplayName").
+		Limit(100)
+	query = applySessionScopeChannelFilter(query, "Channels", "scope_team", teamID, resources)
+
+	if term != "" {
+		if searchClause := s.searchClause(term); searchClause != nil {
+			query = query.Where(searchClause)
+		}
+	}
+
+	return s.performSearch(query, term)
+}
+
+func (s SqlChannelStore) AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error) {
+	if !sessionScopeHasResources(resources) {
+		return model.ChannelListWithTeamData{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true, "c")...).
+		Columns(
+			"t.DisplayName AS TeamDisplayName",
+			"t.Name AS TeamName",
+			"t.UpdateAt AS TeamUpdateAt",
+		).
+		From("Channels c").
+		Join("Teams t ON t.Id = c.TeamId").
+		Limit(model.ChannelSearchDefaultLimit)
+	query = applySessionScopeChannelFilter(query, "c", "t", teamID, resources)
+	if teamID != "" {
+		query = query.Where(sq.Eq{"c.TeamId": teamID})
+	}
+	if opts != nil && opts.Public {
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypeOpen})
+	}
+	if opts != nil && opts.Private {
+		// Like the team picker, which is what Private is for: shared channels can't
+		// have team-scoped access control policies.
+		query = query.Where(sq.Eq{"c.Type": model.ChannelTypePrivate}).
+			Where(sq.Or{sq.Eq{"c.Shared": nil}, sq.Eq{"c.Shared": false}})
+	}
+	if opts != nil && opts.ExcludeGroupConstrained {
+		query = query.Where(sq.Or{
+			sq.NotEq{"c.GroupConstrained": true},
+			sq.Eq{"c.GroupConstrained": nil},
+		})
+	}
+	if searchClause := s.searchClause(term); searchClause != nil {
+		query = query.Where(searchClause)
+	}
+	query = orderByDisplayNameMatch(query, term)
+
+	channels := model.ChannelListWithTeamData{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find channels in session scope with term=%s", trimInput(term))
+	}
+	return channels, nil
 }

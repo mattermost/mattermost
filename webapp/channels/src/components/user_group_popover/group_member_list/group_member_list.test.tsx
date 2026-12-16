@@ -9,7 +9,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import {General} from 'mattermost-redux/constants';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import GroupMemberList from './group_member_list';
@@ -171,6 +171,26 @@ describe('component/user_group_popover/group_member_list', () => {
 
             await userEvent.click(sendMessageButtons()[0]);
             expect(openDirectChannelToUserId).toHaveBeenCalledWith(members[0].user.id);
+        });
+
+        test('a refused DM leaves the other members\' buttons working', async () => {
+            const openDirectChannelToUserId = jest.fn().
+                mockResolvedValueOnce({error: {server_error_id: 'start_denied'}}).
+                mockResolvedValue({data: {}});
+            renderWithContext(
+                <GroupMemberList
+                    {...baseProps}
+                    actions={{...baseProps.actions, openDirectChannelToUserId}}
+                />,
+                withDecisions({}) as any,
+            );
+
+            await userEvent.click(sendMessageButtons()[0]);
+            await waitFor(() => expect(openDirectChannelToUserId).toHaveBeenCalledTimes(1));
+
+            await userEvent.click(sendMessageButtons()[1]);
+            await waitFor(() => expect(openDirectChannelToUserId).toHaveBeenCalledTimes(2));
+            expect(openDirectChannelToUserId).toHaveBeenLastCalledWith(members[1].user.id);
         });
     });
 });

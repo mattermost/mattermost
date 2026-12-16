@@ -16,6 +16,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -433,6 +434,76 @@ func TestDMGMWriteAccessGatesGroupMessageConversion(t *testing.T) {
 		if err := convert(f); err != nil {
 			require.NotEqual(t, dmGmWriteDeniedErrorID, err.(*model.AppError).Id)
 		}
+	})
+}
+
+func TestDMGMReadAccessGatesGroupMessageConversion(t *testing.T) {
+	const memberReadDeniedErrorID = "api.channel.gm_to_channel_conversion.member_read_denied.app_error"
+
+	// setup makes a group message of team members, so a conversion the gates let
+	// through succeeds, and denies dm_gm_read_access to deniedUserID alone.
+	setup := func(t *testing.T, deniedUserID func(th *TestHelper, third *model.User) string) (*TestHelper, *model.Channel) {
+		t.Helper()
+		th := setupDMGMServer(t)
+		third := th.CreateUser(t)
+		th.LinkUserToTeam(t, third, th.BasicTeam)
+		gm, appErr := th.App.CreateGroupChannel(th.Context, []string{th.BasicUser.Id, th.BasicUser2.Id, third.Id}, th.BasicUser.Id)
+		require.Nil(t, appErr)
+
+		denied := deniedUserID(th, third)
+		mockACS := installMockACS(t, th)
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == model.AccessControlPolicyActionDMGMReadAccess && req.Subject.ID == denied
+		})).Return(model.AccessDecision{Decision: false}, nil)
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+			Return(model.AccessDecision{Decision: true}, nil)
+		return th, gm
+	}
+	convert := func(th *TestHelper, gm *model.Channel) (*model.Channel, error) {
+		resp, err := th.Client.DoAPIPostJSON(context.Background(), "/channels/"+gm.Id+"/convert_to_channel", &model.GroupMessageConversionRequestBody{
+			ChannelID:   gm.Id,
+			TeamID:      th.BasicTeam.Id,
+			Name:        "converted-" + model.NewId(),
+			DisplayName: "Converted",
+		})
+		if err != nil {
+			return nil, err
+		}
+		defer resp.Body.Close()
+		var converted model.Channel
+		if decodeErr := json.NewDecoder(resp.Body).Decode(&converted); decodeErr != nil {
+			return nil, decodeErr
+		}
+		return &converted, nil
+	}
+	requireStillGroup := func(t *testing.T, th *TestHelper, gm *model.Channel) {
+		t.Helper()
+		channel, appErr := th.App.GetChannel(th.Context, gm.Id)
+		require.Nil(t, appErr)
+		require.Equal(t, model.ChannelTypeGroup, channel.Type)
+	}
+
+	t.Run("refused when the converter may not read it", func(t *testing.T) {
+		th, gm := setup(t, func(th *TestHelper, _ *model.User) string { return th.BasicUser.Id })
+		_, err := convert(th, gm)
+		requireAppErrorID(t, err, dmGmReadDeniedErrorID)
+		requireStillGroup(t, th, gm)
+	})
+
+	t.Run("refused when another member may not read it", func(t *testing.T) {
+		th, gm := setup(t, func(_ *TestHelper, third *model.User) string { return third.Id })
+		_, err := convert(th, gm)
+		requireAppErrorID(t, err, memberReadDeniedErrorID)
+		require.Equal(t, http.StatusForbidden, err.(*model.AppError).StatusCode)
+		requireStillGroup(t, th, gm)
+	})
+
+	t.Run("converted when every member may read it", func(t *testing.T) {
+		th, gm := setup(t, func(*TestHelper, *model.User) string { return model.NewId() })
+		converted, err := convert(th, gm)
+		require.NoError(t, err)
+		require.Equal(t, model.ChannelTypePrivate, converted.Type)
 	})
 }
 
@@ -1064,6 +1135,57 @@ func TestDMGMReadAccessExcludesConversationsFromLists(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestDMGMBookmarkWritesWithholdContentWithoutRead(t *testing.T) {
+	f, _ := setupDMGMAccessAPI(t, false, true)
+	ctx := context.Background()
+
+	t.Run("update", func(t *testing.T) {
+		bookmark := f.bookmarks[f.dm.Id]
+		name := "renamed"
+		updated, resp, err := f.th.Client.UpdateChannelBookmark(ctx, f.dm.Id, bookmark.Id, &model.ChannelBookmarkPatch{DisplayName: &name})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotNil(t, updated.Updated)
+		assert.Equal(t, bookmark.Id, updated.Updated.Id)
+		assert.Empty(t, updated.Updated.DisplayName)
+		assert.Empty(t, updated.Updated.LinkUrl)
+		if updated.Deleted != nil {
+			assert.Empty(t, updated.Deleted.DisplayName)
+			assert.Empty(t, updated.Deleted.LinkUrl)
+		}
+	})
+
+	t.Run("delete", func(t *testing.T) {
+		bookmark := f.bookmarks[f.gm.Id]
+		deleted, resp, err := f.th.Client.DeleteChannelBookmark(ctx, f.gm.Id, bookmark.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, bookmark.Id, deleted.Id)
+		assert.NotZero(t, deleted.DeleteAt)
+		assert.Empty(t, deleted.DisplayName)
+		assert.Empty(t, deleted.LinkUrl)
+	})
+}
+
+func TestDMGMChannelMembersPageWithOnlyHiddenConversations(t *testing.T) {
+	f := setupDMGMListsAPI(t, false)
+	th := f.th
+	ctx := context.Background()
+
+	// A user on no team, whose only memberships are conversations.
+	loner := th.CreateUser(t)
+	_, appErr := th.App.GetOrCreateDirectChannel(th.Context, loner.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	_, _, err := client.Login(ctx, loner.Email, loner.Password)
+	require.NoError(t, err)
+
+	members, resp, err := client.GetChannelMembersWithTeamData(ctx, loner.Id, 0, 60)
+	require.NoError(t, err, "every membership is hidden, so the page is empty rather than missing")
+	CheckOKStatus(t, resp)
+	require.Empty(t, members)
 }
 
 func TestDMGMChannelMembersStreamWithOnlyHiddenConversations(t *testing.T) {

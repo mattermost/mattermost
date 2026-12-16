@@ -265,15 +265,23 @@ func (p *AccessControlPolicy) HasPermissionRuleAction() bool {
 	return false
 }
 
+// isChannelAccessFlagAction reports whether action is a channel permission action or a
+// direct and group message action: the actions the ChannelPermissionActions flag gates,
+// and that a system permission policy evaluates only for a built-in system role.
+func isChannelAccessFlagAction(action string) bool {
+	return IsChannelPermissionAction(action) || IsDMGMAction(action)
+}
+
 // HasChannelPermissionAction reports whether any rule on this policy carries a
-// channel permission action. API4 uses it to reject such policies while the
-// ChannelPermissionActions flag is off. Safe to call on a nil policy.
+// channel permission action or a direct and group message action. API4 uses it to
+// reject such policies while the ChannelPermissionActions flag is off. Safe to call
+// on a nil policy.
 func (p *AccessControlPolicy) HasChannelPermissionAction() bool {
 	if p == nil {
 		return false
 	}
 	for i := range p.Rules {
-		if slices.ContainsFunc(p.Rules[i].Actions, IsChannelPermissionAction) {
+		if slices.ContainsFunc(p.Rules[i].Actions, isChannelAccessFlagAction) {
 			return true
 		}
 	}
@@ -818,10 +826,11 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 		// (system_admin, system_guest or system_user, whatever custom roles the user also
 		// holds), and for a bot tries system_bot first, falling back to its system role when
 		// no system_bot policy covers the action. Its rules are matched without a channel
-		// role. A channel-access rule on any other role, or one carrying a rule role (the
-		// channel-policy shape), would save but never apply, and for a read rule an admin
-		// would believe the channel restricted when it isn't.
-		if p.Type == AccessControlPolicyTypePermission && slices.ContainsFunc(rule.Actions, IsChannelPermissionAction) {
+		// role. A channel-access or direct and group message rule on any other role, or one
+		// carrying a rule role (the channel-policy shape), would save but never apply, and
+		// for a read rule an admin would believe the channel or conversation restricted when
+		// it isn't.
+		if p.Type == AccessControlPolicyTypePermission && slices.ContainsFunc(rule.Actions, isChannelAccessFlagAction) {
 			if len(p.Roles) != 1 || !slices.Contains(permissionPolicyAllowedRoles, p.Roles[0]) {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_access_policy_role.app_error", nil, fmt.Sprintf("channel access actions require a %s, %s, %s or %s policy role", SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot), 400)
 			}

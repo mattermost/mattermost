@@ -16,7 +16,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {Client4} from 'mattermost-redux/client';
 import {hasDirectChannelWithUser} from 'mattermost-redux/selectors/entities/channels';
-import {canStartDmGm, isDmGmReadDenied} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDenied, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import ChannelMembersDropdown from 'components/channel_members_dropdown';
@@ -45,7 +45,10 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
     const dmGmReadDenied = useSelector(isDmGmReadDenied);
 
     // Messaging a member the user has no DM with yet starts a conversation.
-    const startDenied = useSelector((state: GlobalState) => !hasDirectChannelWithUser(state, member.user.id) && !canStartDmGm(state));
+    // A rule about the member decides too, once known: a refused click caches it. Not fetched for
+    // every row up front, which would be a request per member.
+    const startDenied = useSelector((state: GlobalState) => !hasDirectChannelWithUser(state, member.user.id) && !canStartDmGm(state, [member.user.id]));
+    const startDeniedForUser = useSelector((state: GlobalState) => startDenied && isDmGmStartDeniedForUsers(state, [member.user.id]));
 
     // Fetch remote info when component mounts for remote users
     useEffect(() => {
@@ -53,6 +56,22 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
             actions.fetchRemoteClusterInfo(member.user.remote_id, true);
         }
     }, [member.user.remote_id]);
+
+    let sendMessageTitle = formatMessage({
+        id: 'channel_members_rhs.member.send_message',
+        defaultMessage: 'Send message',
+    });
+    if (startDeniedForUser) {
+        sendMessageTitle = formatMessage({
+            id: 'user_profile.send.dm.start_denied_for_user',
+            defaultMessage: 'You can\'t start a conversation with this person',
+        });
+    } else if (startDenied) {
+        sendMessageTitle = formatMessage({
+            id: 'user_profile.send.dm.start_denied',
+            defaultMessage: 'You can\'t start new direct messages',
+        });
+    }
 
     const userProfileSrc = Client4.getProfilePictureUrl(member.user.id, member.user.last_picture_update);
 
@@ -146,13 +165,7 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
             </div>
             {!editing && !dmGmReadDenied && (
                 <WithTooltip
-                    title={startDenied ? formatMessage({
-                        id: 'user_profile.send.dm.start_denied',
-                        defaultMessage: 'You can\'t start new direct messages',
-                    }) : formatMessage({
-                        id: 'channel_members_rhs.member.send_message',
-                        defaultMessage: 'Send message',
-                    })}
+                    title={sendMessageTitle}
                 >
                     <IconButton
                         size='small'

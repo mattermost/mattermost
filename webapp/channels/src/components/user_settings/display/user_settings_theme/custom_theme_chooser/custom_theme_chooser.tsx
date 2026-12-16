@@ -119,17 +119,15 @@ const messages: Record<string, MessageDescriptor> = defineMessages({
 });
 
 type Props = {
+    idPrefix?: string;
     theme: Theme;
     updateTheme: (theme: Theme) => void;
     intl: IntlShape;
 };
 
-type State = {
-    copyTheme: string;
-};
-
-export class CustomThemeChooser extends React.PureComponent<Props, State> {
+export class CustomThemeChooser extends React.PureComponent<Props> {
     textareaRef: RefObject<HTMLTextAreaElement | null>;
+    copySuccessRef = createRef<HTMLSpanElement>();
     sidebarStylesHeaderRef: RefObject<HTMLButtonElement | null>;
     centerChannelStylesHeaderRef: RefObject<HTMLButtonElement | null>;
     linkAndButtonStylesHeaderRef: RefObject<HTMLButtonElement | null>;
@@ -146,13 +144,8 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
         this.sidebarStylesRef = createRef();
         this.centerChannelStylesRef = createRef();
         this.linkAndButtonStylesRef = createRef();
-
-        const copyTheme = this.setCopyTheme(this.props.theme);
-
-        this.state = {
-            copyTheme,
-        };
     }
+
     handleColorChange = (settingId: string, color: string) => {
         const {updateTheme, theme} = this.props;
         if (theme[settingId] !== color) {
@@ -168,16 +161,10 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
             }
 
             updateTheme(newTheme);
-
-            const copyTheme = this.setCopyTheme(newTheme);
-
-            this.setState({
-                copyTheme,
-            });
         }
     };
 
-    setCopyTheme(theme: Theme) {
+    serializeTheme(theme: Theme) {
         const copyTheme = Object.assign({}, theme);
         delete copyTheme.type;
         delete copyTheme.image;
@@ -207,10 +194,6 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
 
         theme = setThemeDefaults(theme);
 
-        this.setState({
-            copyTheme: JSON.stringify(theme),
-        });
-
         theme.type = 'custom';
         this.props.updateTheme(theme);
     };
@@ -219,7 +202,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
 
     selectTheme = () => {
         this.textareaRef.current?.focus();
-        this.textareaRef.current?.setSelectionRange(0, this.state.copyTheme.length);
+        this.textareaRef.current?.select();
     };
 
     toggleSidebarStyles = (e: MouseEvent<HTMLButtonElement>) => {
@@ -285,7 +268,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
     };
 
     showCopySuccess = () => {
-        const copySuccess: HTMLElement | null = document.querySelector('.copy-theme-success');
+        const copySuccess = this.copySuccessRef.current;
         if (copySuccess) {
             copySuccess.style.display = 'inline-block';
             setTimeout(() => {
@@ -295,10 +278,11 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
     };
 
     render() {
-        const {intl, theme} = this.props;
+        const {idPrefix = '', intl, theme} = this.props;
         const sidebarElements: JSX.Element[] = [];
         const centerChannelElements: JSX.Element[] = [];
         const linkAndButtonElements: JSX.Element[] = [];
+        const groups: Record<string, JSX.Element[]> = {sidebarElements, centerChannelElements, linkAndButtonElements};
         Constants.THEME_ELEMENTS.forEach((element, index) => {
             if (element.id === 'codeTheme') {
                 const codeThemeOptions: JSX.Element[] = [];
@@ -325,18 +309,18 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     >
                         <label
                             className='custom-label'
-                            htmlFor='codeThemeSelect'
+                            htmlFor={`${idPrefix}codeThemeSelect`}
                         >
                             <FormattedMessage {...messages[element.id]}/>
                         </label>
                         <div
                             className='input-group theme-group group--code dropdown'
-                            id={element.id}
+                            id={idPrefix + element.id}
                         >
                             <select
-                                id='codeThemeSelect'
+                                id={`${idPrefix}codeThemeSelect`}
                                 className='form-control'
-                                defaultValue={theme[element.id]}
+                                value={theme[element.id]}
                                 onChange={this.onCodeThemeChange}
                             >
                                 {codeThemeOptions}
@@ -362,50 +346,19 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                         </div>
                     </div>,
                 );
-            } else if (element.group === 'centerChannelElements') {
-                centerChannelElements.push(
+            } else {
+                const color = theme[element.id] || (element.id === 'mentionBg' && theme.mentionBj);
+                const group = groups[element.group] ?? linkAndButtonElements;
+                group.push(
                     <div
                         className='col-sm-6 form-group element'
-                        key={'custom-theme-key' + index}
+                        key={element.id}
                     >
                         <ColorChooser
                             id={element.id}
-                            label={<FormattedMessage {...messages[element.id]}/>}
-                            value={theme[element.id] || ''}
-                            onChange={this.handleColorChange}
-                        />
-                    </div>,
-                );
-            } else if (element.group === 'sidebarElements') {
-                // Need to support old typo mentionBj element for mentionBg
-                let color = theme[element.id];
-                if (!color && element.id === 'mentionBg') {
-                    color = theme.mentionBj;
-                }
-
-                sidebarElements.push(
-                    <div
-                        className='col-sm-6 form-group element'
-                        key={'custom-theme-key' + index}
-                    >
-                        <ColorChooser
-                            id={element.id}
+                            idPrefix={idPrefix}
                             label={<FormattedMessage {...messages[element.id]}/>}
                             value={color || ''}
-                            onChange={this.handleColorChange}
-                        />
-                    </div>,
-                );
-            } else {
-                linkAndButtonElements.push(
-                    <div
-                        className='col-sm-6 form-group element'
-                        key={'custom-theme-key' + index}
-                    >
-                        <ColorChooser
-                            id={element.id}
-                            label={<FormattedMessage {...messages[element.id]}/>}
-                            value={theme[element.id] || ''}
                             onChange={this.handleColorChange}
                         />
                     </div>,
@@ -417,7 +370,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
             <div className='col-sm-12'>
                 <label
                     className='custom-label'
-                    htmlFor='pasteBox'
+                    htmlFor={`${idPrefix}pasteBox`}
                 >
                     <FormattedMessage
                         id='user.settings.custom_theme.copyPaste'
@@ -427,8 +380,8 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                 <textarea
                     ref={this.textareaRef}
                     className='form-control'
-                    id='pasteBox'
-                    value={this.state.copyTheme}
+                    id={`${idPrefix}pasteBox`}
+                    value={this.serializeTheme(theme)}
                     onCopy={this.showCopySuccess}
                     onPaste={this.pasteBoxChange}
                     onChange={this.onChangeHandle}
@@ -445,6 +398,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                         />
                     </Button>
                     <span
+                        ref={this.copySuccessRef}
                         className='alert alert-success copy-theme-success'
                         role='alert'
                         style={{display: 'none'}}
@@ -460,18 +414,18 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
 
         return (
             <div
-                id='customThemesSection'
-                className='appearance-section pt-2'
-                aria-labelledby='customThemes'
+                id={`${idPrefix}customThemesSection`}
+                className='appearance-section'
+                aria-labelledby={`${idPrefix}customThemes`}
             >
                 <div className='theme-elements row'>
                     <h4 className='theme-elements__header'>
                         <button
                             ref={this.sidebarStylesHeaderRef}
-                            id='sidebarStylesAccordion'
+                            id={`${idPrefix}sidebarStylesAccordion`}
                             onClick={this.toggleSidebarStyles}
                             aria-expanded={false}
-                            aria-controls='sidebarStylesSection'
+                            aria-controls={`${idPrefix}sidebarStylesSection`}
                             className='theme-elements__header'
                         >
                             <FormattedMessage
@@ -494,8 +448,8 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     </h4>
                     <div
                         ref={this.sidebarStylesRef}
-                        id='sidebarStylesSection'
-                        aria-labelledby='sidebarStylesAccordion'
+                        id={`${idPrefix}sidebarStylesSection`}
+                        aria-labelledby={`${idPrefix}sidebarStylesAccordion`}
                         className='theme-elements__body'
                     >
                         {sidebarElements}
@@ -505,10 +459,10 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     <h4 className='theme-elements__header'>
                         <button
                             ref={this.centerChannelStylesHeaderRef}
-                            id='centerChannelStylesAccordion'
+                            id={`${idPrefix}centerChannelStylesAccordion`}
                             onClick={this.toggleCenterChannelStyles}
                             aria-expanded={false}
-                            aria-controls='centerChannelStylesSection'
+                            aria-controls={`${idPrefix}centerChannelStylesSection`}
                             className='theme-elements__header'
                         >
                             <FormattedMessage
@@ -531,9 +485,9 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     </h4>
                     <div
                         ref={this.centerChannelStylesRef}
-                        id='centerChannelStylesSection'
+                        id={`${idPrefix}centerChannelStylesSection`}
                         className='theme-elements__body'
-                        aria-labelledby='centerChannelStylesAccordion'
+                        aria-labelledby={`${idPrefix}centerChannelStylesAccordion`}
                     >
                         {centerChannelElements}
                     </div>
@@ -542,10 +496,10 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     <h4 className='theme-elements__header'>
                         <button
                             ref={this.linkAndButtonStylesHeaderRef}
-                            id='linkAndButtonsStylesAccordion'
+                            id={`${idPrefix}linkAndButtonsStylesAccordion`}
                             onClick={this.toggleLinkAndButtonStyles}
                             aria-expanded={false}
-                            aria-controls='linkAndButtonsStylesSection'
+                            aria-controls={`${idPrefix}linkAndButtonsStylesSection`}
                             className='theme-elements__header'
                         >
                             <FormattedMessage
@@ -567,10 +521,10 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                         </button>
                     </h4>
                     <div
-                        id='linkAndButtonsStylesSection'
+                        id={`${idPrefix}linkAndButtonsStylesSection`}
                         ref={this.linkAndButtonStylesRef}
                         className='theme-elements__body'
-                        aria-labelledby='linkAndButtonsStylesAccordion'
+                        aria-labelledby={`${idPrefix}linkAndButtonsStylesAccordion`}
                     >
                         {linkAndButtonElements}
                     </div>

@@ -38,6 +38,10 @@ type SearchParams struct {
 	// ExcludeDirectAndGroupChannels leaves direct and group messages out, for a
 	// searcher denied reading them. The server sets it; clients can't.
 	ExcludeDirectAndGroupChannels bool `json:"-"`
+
+	// ScopedChannels restricts the search to the channels of a session scope
+	// instead of the user's memberships. Only the server sets it.
+	ScopedChannels *SessionScopeResources `json:"-"`
 }
 
 // Returns the epoch timestamp of the start of the day specified by SearchParams.AfterDate

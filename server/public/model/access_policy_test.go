@@ -2155,11 +2155,12 @@ func TestChannelAccessActionsOnPermissionPolicyRoles(t *testing.T) {
 		}
 	}
 
-	for _, action := range []string{
+	// The direct and group message actions are resolved the same way.
+	for _, action := range append([]string{
 		AccessControlPolicyActionChannelReadAccess,
 		AccessControlPolicyActionChannelWriteAccess,
 		AccessControlPolicyActionChannelManagementAccess,
-	} {
+	}, DMGMActions()...) {
 		t.Run(action, func(t *testing.T) {
 			for _, role := range []string{SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot} {
 				t.Run("accepted for "+role, func(t *testing.T) {

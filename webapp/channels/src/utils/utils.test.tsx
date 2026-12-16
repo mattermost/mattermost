@@ -6,7 +6,7 @@ import type React from 'react';
 import {Preferences} from 'mattermost-redux/constants';
 
 import Constants, {FileTypes} from './constants';
-import {applyTheme, copyToClipboard, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
+import {applyTheme, copyToClipboard, getAdminSidebarColors, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
@@ -389,9 +389,14 @@ describe('Utils.applyTheme code theme', () => {
     const monokaiTheme = {...Preferences.THEMES.denim, codeTheme: 'monokai'};
     const originalXMLHttpRequest = window.XMLHttpRequest;
 
-    let link: HTMLLinkElement;
     let code: HTMLElement;
-    let requests: Array<{url: string; onload: (() => void) | null; onerror: (() => void) | null}>;
+    let requests: Array<{url: string; status: number; onload: (() => void) | null; onerror: (() => void) | null}>;
+
+    // updateCodeTheme swaps in a new <link> for each stylesheet it applies, so look it up each time
+    const link = () => document.querySelector<HTMLLinkElement>('link.code_theme')!;
+
+    // Code blocks show again only once the swapped-in stylesheet has loaded
+    const loadStylesheet = () => link().dispatchEvent(new Event('load'));
 
     beforeEach(() => {
         // Jest maps every CSS import to the same object, so give each code theme its own URL
@@ -400,9 +405,9 @@ describe('Utils.applyTheme code theme', () => {
             jest.replaceProperty(codeTheme, 'cssURL', `/static/${codeTheme.id}.css`);
         }
 
-        link = document.createElement('link');
-        link.className = 'code_theme';
-        document.head.appendChild(link);
+        const placeholder = document.createElement('link');
+        placeholder.className = 'code_theme';
+        document.head.appendChild(placeholder);
 
         code = document.createElement('code');
         code.className = 'hljs';
@@ -411,6 +416,7 @@ describe('Utils.applyTheme code theme', () => {
         requests = [];
         window.XMLHttpRequest = class {
             url = '';
+            status = 200;
             onload: (() => void) | null = null;
             onerror: (() => void) | null = null;
 
@@ -426,7 +432,7 @@ describe('Utils.applyTheme code theme', () => {
 
     afterEach(() => {
         window.XMLHttpRequest = originalXMLHttpRequest;
-        link.remove();
+        link().remove();
         code.remove();
         jest.restoreAllMocks();
     });
@@ -436,15 +442,17 @@ describe('Utils.applyTheme code theme', () => {
         applyTheme(monokaiTheme);
 
         requests[1].onload!();
+        loadStylesheet();
         requests[0].onload!();
 
-        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
         expect(code).toBeVisible();
     });
 
     test('should not request the code theme that is already applied', () => {
         applyTheme(monokaiTheme);
         requests[0].onload!();
+        loadStylesheet();
 
         applyTheme(monokaiTheme);
 
@@ -455,14 +463,21 @@ describe('Utils.applyTheme code theme', () => {
     test('should keep the applied code theme when switching back to it while another one is loading', () => {
         applyTheme(monokaiTheme);
         requests[0].onload!();
+        loadStylesheet();
 
         applyTheme(githubTheme);
         applyTheme(monokaiTheme);
         requests[1].onload!();
 
-        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
+
+        requests[2].onload!();
+        loadStylesheet();
+
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
         expect(code).toBeVisible();
     });
+
     test('should show code blocks again when the latest code theme request fails', () => {
         applyTheme(githubTheme);
         applyTheme(monokaiTheme);
@@ -470,13 +485,14 @@ describe('Utils.applyTheme code theme', () => {
         requests[1].onerror!();
         requests[0].onload!();
 
-        expect(link.getAttribute('href')).toBeNull();
+        expect(link().getAttribute('href')).toBeNull();
         expect(code).toBeVisible();
     });
 
     test('should ignore a failed older request for the same code theme', () => {
         applyTheme(githubTheme);
         requests[0].onload!();
+        loadStylesheet();
 
         applyTheme(monokaiTheme);
         applyTheme(githubTheme);
@@ -485,9 +501,10 @@ describe('Utils.applyTheme code theme', () => {
         requests[1].onerror!();
         expect(code).not.toBeVisible();
 
-        requests[2].onload!();
+        requests[3].onload!();
+        loadStylesheet();
 
-        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
         expect(code).toBeVisible();
     });
 
@@ -499,9 +516,25 @@ describe('Utils.applyTheme code theme', () => {
         expect(code).not.toBeVisible();
 
         requests[1].onload!();
+        loadStylesheet();
 
-        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(link().getAttribute('href')).toBe('/static/monokai.css');
         expect(code).toBeVisible();
+    });
+});
+
+describe('Utils.getAdminSidebarColors', () => {
+    it('darkens the text colour of light themes', () => {
+        expect(getAdminSidebarColors(Preferences.THEMES.denim)).toEqual({bg: '#1f2128', text: '#ffffff', activeBorder: '#608ae4'});
+    });
+
+    it('stays just off the background of dark themes', () => {
+        expect(getAdminSidebarColors(Preferences.THEMES.onyx)).toEqual({bg: '#212327', text: '#e3e4e8', activeBorder: '#80a3ee'});
+    });
+
+    it('ignores the theme\'s own sidebar colours', () => {
+        const theme = {...Preferences.THEMES.denim, sidebarBg: '#ff8800', sidebarText: '#000000'};
+        expect(getAdminSidebarColors(theme)).toEqual(getAdminSidebarColors(Preferences.THEMES.denim));
     });
 });
 

@@ -589,6 +589,28 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 		c.Equal(postA.Id, ids[0])
 	})
 
+	c.Run("Should not widen a scoped search to other public channels", func() {
+		publicChannel := createChannel(c.TH.BasicTeam.Id, "scoped-pub-"+model.NewId(), "Scoped Public", model.ChannelTypeOpen)
+
+		searchTerm := "scopedwidening" + model.NewId()
+		post := createPost(c.TH.BasicUser.Id, publicChannel.Id, searchTerm)
+		c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, "O"))
+		c.NoError(c.RefreshIndexFn())
+
+		channels := model.ChannelList{c.TH.BasicChannel}
+		ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: searchTerm}}, 0, 20)
+		c.Nil(err)
+		c.Len(ids, 1, "an unscoped search reaches the public channel")
+
+		scoped := []*model.SearchParams{{
+			Terms:          searchTerm,
+			ScopedChannels: &model.SessionScopeResources{ChannelIDs: []string{c.TH.BasicChannel.Id}},
+		}}
+		ids, _, err = c.ESImpl.SearchPosts(channels, scoped, 0, 20)
+		c.Nil(err)
+		c.Len(ids, 0, "a scoped search stays on the channels it is given")
+	})
+
 	c.Run("Should not return public channel posts when compliance mode is enabled", func() {
 		publicChannel := createChannel(c.TH.BasicTeam.Id, "compliance-pub-"+model.NewId(), "Compliance Public", model.ChannelTypeOpen)
 
@@ -1521,6 +1543,26 @@ func (c *CommonTestSuite) TestPurgeIndexList() {
 			c.ErrorContains(err, "404")
 		}
 	})
+}
+
+func (c *CommonTestSuite) TestSearchChannelsExcludesHiddenFromChannelList() {
+	visible := createChannel(c.TH.BasicTeam.Id, "hiddentest-visible", "Hiddentest Visible", model.ChannelTypeOpen)
+	hidden := createChannel(c.TH.BasicTeam.Id, "hiddentest-page", "Hiddentest Page", model.ChannelTypeOpen)
+	hidden.HiddenFromChannelList = true
+	for _, ch := range []*model.Channel{visible, hidden} {
+		c.Nil(c.ESImpl.IndexChannel(c.TH.Context, ch, []string{}, []string{c.TH.BasicUser.Id}))
+	}
+	c.NoError(c.RefreshIndexFn())
+
+	found, _, err := c.GetDocumentFn(IndexBaseChannels, hidden.Id)
+	c.NoError(err)
+	c.True(found, "hidden channels should stay in the index")
+
+	for _, teamID := range []string{c.TH.BasicTeam.Id, ""} {
+		ids, appErr := c.ESImpl.SearchChannels(teamID, c.TH.BasicUser.Id, "hiddentest", false, false)
+		c.Nil(appErr)
+		c.Equal([]string{visible.Id}, ids, "hidden channels must not be returned by channel search")
+	}
 }
 
 func (c *CommonTestSuite) TestSearchChannels() {

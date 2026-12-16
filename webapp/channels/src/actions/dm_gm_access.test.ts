@@ -17,7 +17,7 @@ import {openModal} from 'actions/views/modals';
 import configureStore from 'tests/test_store';
 import {ActionTypes, ModalIdentifiers} from 'utils/constants';
 
-import {fetchDmGmAccess, hideDirectAndGroupChannels, restoreDirectAndGroupChannels} from './dm_gm_access';
+import {RESTORE_RETRY_MS, fetchDmGmAccess, hideDirectAndGroupChannels, restoreDirectAndGroupChannels} from './dm_gm_access';
 
 jest.mock('mattermost-redux/actions/render_permissions', () => ({
     fetchSessionRenderDecisions: jest.fn(() => ({type: 'MOCK_FETCH_SESSION_DECISIONS'})),
@@ -184,6 +184,25 @@ describe('restoreDirectAndGroupChannels', () => {
         expect(loadProfilesForSidebar).toHaveBeenCalledTimes(1);
         expect(getMyTeamUnreads).toHaveBeenCalledWith(true);
         expect(getThreadCounts).toHaveBeenCalledWith('user1', 'team1');
+    });
+
+    it('should mark the conversations hidden again after a pause when a fetch fails, so the restore is retried', async () => {
+        jest.useFakeTimers({doNotFake: ['nextTick']});
+        try {
+            jest.mocked(fetchAllMyTeamsChannels).mockImplementationOnce((() => () => Promise.resolve({error: new Error('offline')})) as any);
+            const store = configureStore(makeState());
+
+            await store.dispatch(restoreDirectAndGroupChannels());
+
+            expect(store.getActions()).toEqual([{type: ActionTypes.SET_DM_GM_HIDDEN, data: false}, {type: 'MOCK_FETCH_ALL_MY_CHANNEL_MEMBERS'}]);
+            expect(fetchMyCategories).not.toHaveBeenCalled();
+
+            jest.advanceTimersByTime(RESTORE_RETRY_MS);
+
+            expect(store.getActions()).toContainEqual({type: ActionTypes.SET_DM_GM_HIDDEN, data: true});
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     it('should skip thread counts without collapsed threads', async () => {

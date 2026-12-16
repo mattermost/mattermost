@@ -8752,7 +8752,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "A feltöltött bővítmény mérete meghaladja a korlátot. Ez a korlát a Rendszerkonzolban módosítható a Fájltárolás > Maximális fájlméret beállításnál"
+    "translation": "A feltöltött bővítmény túl nagy. A feltöltött bővítmények mérete legfeljebb 1 GB lehet, vagy a Maximális fájlméret értéke, ha az magasabbra van állítva."
   },
   {
     "id": "api.post.burn_post.user_not_in_channel.app_error",
@@ -8837,14 +8837,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "A csatorna nem található"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Az üzenetszálak áthelyezése le van tiltva"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Nincs jogosultsága az üzenetszál áthelyezéséhez."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -11057,30 +11049,6 @@
     "translation": "Az Ön licence nem támogatja a bejegyzésekről készülő jelentéseket."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Ez az üzenetszál egy másik csatornából lett áthelyezve"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Egy {{.NumMessages}} üzenetet tartalmazó üzenetszál át lett helyezve: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Egy üzenet át lett helyezve: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Egy {{.NumMessages}} üzenetet tartalmazó üzenetszál át lett helyezve egy közvetlen/csoportos üzenetbe\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Egy üzenet át lett helyezve egy közvetlen/csoportos üzenetbe\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Nem sikerült eltávolítani az üzenetszálat"
-  },
-  {
     "id": "app.post.permanent_delete_post.error",
     "translation": "Nem sikerült véglegesen törölni a bejegyzést."
   },
@@ -12935,10 +12903,6 @@
     "translation": "Az AppsEnabled funkciójelölő már nem támogatott, ki kell kapcsolni."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "A MoveThreadsEnabled funkciójelölő már nem támogatott, ki kell kapcsolni."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Nem kényszerítheti ki a többtényezős hitelesítést a vendégfiókoknál, ha a varázslinkes hitelesítés engedélyezve van."
   },
@@ -13057,10 +13021,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Érvénytelen offline megőrzési időzítő érték. Az értéknek {{.Min}} és {{.Max}} óra között kell lennie."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Érvénytelen domain az üzenetszál-áthelyezési beállításoknál"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -13856,11 +13816,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Az SSO-felhasználó importadataiból hiányoznak kötelező mezők (felhasználónév vagy e-mail-cím)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "A(z) {{.Service}} hitelesítési szolgáltató nincs beállítva ezen a szerveren: {{.Detail}}"
+    "translation": "Az SSO-felhasználó importadataiból hiányoznak kötelező mezők (username, email, auth_service vagy auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13941,18 +13897,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Ennek a tulajdonságnak több mint {{.Max}} választható értéke van, ezért a lista nem lett betöltve, és nem cserélhető le. Ehelyett egyenként szerkessze a választható értékeit."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Ez az attribútum csak csökkenthető, nem növelhető."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Ez az attribútum a beállítása után nem módosítható."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Ez az attribútum csak növelhető, nem csökkenthető."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14749,10 +14693,6 @@
     "translation": "Ez a mező a maszkolt sablonja számára a saját értékek forrása, ezért az értékírási szintje nem lehet '{{.ValueWrite}}'. Ellenkező esetben a sablon által szűrt felhasználók szerkeszthetnék a saját értékeiket, és kibővíthetnék, amit láthatnak."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "A csak létrehozáskor beállítható módosíthatóság még nem támogatott."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Az OpenID Connect használatával szinkronizált attribútum nem szinkronizálható egyidejűleg AD/LDAP vagy SAML használatával is."
   },
@@ -14794,7 +14734,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Ez az érték csak az objektum létrehozásakor állítható be."
+    "translation": "A(z) {{.FieldName}} mező csak a bejegyzés létrehozásakor állítható be."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15753,10 +15693,6 @@
     "translation": "A Mattermost nem rögzít teljesítménymetrikákat, például az adatbázis-kapcsolatokat, a kérések késleltetését és a szerver terhelését. Ezek nélkül nincs visszatekinthető előzmény, amikor a felhasználók lassúságot jeleznek, és nincs mit megosztani a Mattermost támogatási csapatával."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Kapcsolja be a Teljesítmény monitorozás (Performance Monitoring) beállítást a Rendszerkonzolon, és ellenőrizze, hogy a Metrics bővítmény engedélyezve van-e a Bővítmények > Bővítmény kezelés oldalon. A bővítmény 15 napnyi metrikát tárol a szerveren, Prometheus nélkül. Ha Prometheust futtat, irányítsa a metrikafigyelőre (alapértelmezés szerint ez a `8067` port)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "A teljesítménymonitorozás ki van kapcsolva"
   },
@@ -16034,7 +15970,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Részesítse előnyben a soha újra ki nem osztott azonosítókat, például az `objectGUID` (AD) vagy egy nem módosítható azonosító (Microsoft Entra ID) használatát, és tekintse át az IdP azonosító-újrafelhasználási szabályzatát."
+    "translation": "Részesítse előnyben a soha újra ki nem osztott azonosítókat, például az `objectGUID` (AD) vagy egy nem módosítható azonosító (Microsoft Entra ID) használatát, és tekintse át az IdP azonosító-újrafelhasználási szabályzatát. Az `IdAttribute` módosítása kizárja a meglévő SAML-felhasználókat: fiókjaik továbbra is a régi azonosítóhoz vannak kötve, és a bejelentkezés nem tér vissza az e-mail-címre. A váltás előtt frissítse minden felhasználó hitelesítési adatait az `mmctl user edit authdata` paranccsal, vagy az új azonosítójára, vagy a kisbetűs e-mail-címére, amelyet a következő bejelentkezése lecserél az új azonosítóra."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16306,7 +16242,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "A jogosultsági szabályzat csatornahozzáférési műveletei csak a Rendszerfelhasználó, Rendszervendég vagy Rendszergazda szerepkörre vonatkozhatnak."
+    "translation": "A jogosultsági szabályzat csatornahozzáférési műveletei csak a Rendszerfelhasználó, Rendszervendég, Rendszergazda vagy Bot fiókok szerepkörre vonatkozhatnak."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16416,7 +16352,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "A lapozási kurzornak az azonosítójával és a létrehozási idejével együtt kell megadnia azt a választható értéket, amely után a lap folytatódik."
+    "translation": "A lapozási kurzornak a választható érték azonosítóját és létrehozási idejét is meg kell adnia."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16507,7 +16443,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "A(z) {{.FieldId}} mezőnek már van „{{.Name}}” nevű helyi választható értéke, és abban ennek a mezőnek a választható értékei is megjelennek, így ott a név két választható értékre utalna."
+    "translation": "A(z) {{.FieldId}} mezőnek már van „{{.Name}}” nevű helyi választható értéke, és az a mező ennek a mezőnek a választható értékeit is használja, így ott a név két választható értékre utalna."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16523,7 +16459,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "A választható értékek egy lapját pozitív lapmérettel kell lekérni."
+    "translation": "A lapméretnek nagyobbnak kell lennie nullánál."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16629,7 +16565,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Futtassa a Mattermost szolgáltatást egy dedikált, nem root felhasználóként, amely a Mattermost könyvtárának tulajdonosa, például a systemd unitban megadott `User=mattermost` beállítással. Ha a root jogosultságra csak a `80` vagy a `443` port lefoglalásához volt szükség, adja hozzá az `AmbientCapabilities=CAP_NET_BIND_SERVICE` sort a systemd unithoz, vagy futtassa a `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` parancsot, vagy helyezzen egy fordított proxyt a Mattermost elé, és a Mattermostot egy magas számú portra, például a `8065` portra kösse. A hivatalos Docker-image a 2000-es felhasználói azonosítóval fut, így ha egy konténerben root fut, akkor a felhasználót felülírták. Rootless Docker vagy felhasználói névterek (user namespaces) használatakor a konténerben futó root a gazdagépen jogosultság nélküli felhasználó, ilyenkor elnémíthatja ezt a megállapítást."
+    "translation": "Futtassa a Mattermost szolgáltatást egy dedikált, nem root felhasználóként, amely a Mattermost könyvtárának tulajdonosa, például a systemd unitban megadott `User=mattermost` beállítással. Ha a root jogosultságra csak a `80` vagy a `443` port lefoglalásához volt szükség, adja hozzá az `AmbientCapabilities=CAP_NET_BIND_SERVICE` sort a systemd unithoz, vagy futtassa a `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` parancsot, vagy helyezzen egy fordított proxyt a Mattermost elé, és a Mattermostot tartsa egy magas számú porton, például a `8065` porton. A hivatalos Docker-image a 2000-es felhasználói azonosítóval fut, így ha egy konténerben root fut, akkor a felhasználót felülírták. Rootless Docker vagy felhasználói névterek (user namespaces) használatakor a konténerben futó root a gazdagépen jogosultság nélküli felhasználó, ilyenkor elnémíthatja ezt a megállapítást."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16637,10 +16573,281 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "A megjelenítési név legfeljebb {{.MaxLength}} karakter hosszú lehet."
+    "translation": {
+      "one": "A megjelenítési név legfeljebb {{.MaxLength}} karakter hosszú lehet.",
+      "other": "A megjelenítési név legfeljebb {{.MaxLength}} karakter hosszú lehet."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "A DefaultMessageEditor beállítás értéke csak markdown vagy rich_text lehet."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Nem sikerült beállítani a sémát a csatornán, mert a megadott séma nem csatornaséma."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "A group_constrained engedélyezése előtt kapcsoljon legalább egy csoportot a csatornához."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Ez a kérés kívül esik a munkamenet hatókörén."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Nem sikerült kiszámítani a megjelölt bejegyzésről készült jelentésfájl ellenőrzőösszegét."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "A bővítménycsomag túl nagy. Az URL-ről telepített bővítmények mérete legfeljebb 1 GB lehet, vagy a Maximális fájlméret értéke, ha az magasabbra van állítva."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Nem listázhatja azokat a bejegyzéseket, amelyeket ez a módosítás érintene, mert nem láthatja az összes értéküket."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "A korlátokon kívül eső értékek listázása nem érhető el ezen a szerveren."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "A kérésnek pontosan egy javasolt módosítást kell megadnia: egy mező új szabályait vagy egy új értéket."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "A change_policy és az editable nem törölhető null értékkel. A mező zárolásának feloldásához küldje el a change_policy mezőt \"any\" értékkel, vagy állítsa a mutability értékét erre: \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} letöltött egy érintettségi jelentést a karanténba helyezett üzenetről.\n\nFájl: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} jelentést készített a karanténba helyezett üzenetről.\n\nFájl: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} felülvizsgálóként jelölte ki @{{.ReviewerUsername}} felhasználót"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "A karanténba helyezett üzenetet @{{.Username}} eltávolította"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "A karanténba helyezett üzenetet @{{.Username}} megtartotta"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Megjegyzéssel:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Az export olyan felhasználókat tartalmaz, akik {{.Provider}} használatával jelentkeznek be, de ezen a szerveren a(z) {{.Provider}} bejelentkezés nincs engedélyezve."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Az export AD/LDAP-felhasználókat tartalmaz, de ezen a szerveren nincs beállítva az AD/LDAP Azonosító attribútum, ezért a felhasználók nem párosíthatók a címtárbeli fiókjukkal."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Érvénytelen {{.Field}} a felhasználó számára: az értéknek JSON formátumú témaobjektumnak kell lennie."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Érvénytelen sync_theme_with_os beállítás a felhasználó számára: az értéknek \"true\" vagy \"false\" kell lennie."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "A szabály nem ellenőrizhető a már tárolt értékekkel szemben."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Korlátok és zároló módosíthatóság csak Enterprise Advanced licenccel adhatók egy mezőhöz."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} tárolt érték már megsérti ezt a szabályt, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "A change_policy ellentmond az ugyanabban a kérésben szereplő módosíthatóságnak vagy korlátoknak. Csak a módosíthatóságot (mutability) és a korlátokat (bounds) küldje el."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Ennek a mezőnek a szabályai nem fejezhetők ki a change_policy segítségével. Ehelyett a módosíthatóságot (mutability) és a korlátokat (bounds) állítsa be."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} érték törölt választható értékre hivatkozik, például itt: {{.Examples}}. A mező zárolása előtt javítsa vagy törölje ezeket."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "A következő mezők azon értékei, amelyekhez más értékeket hasonlítanak, a törlendő választható értékeket tartalmazzák: {{.FieldNames}}. A választható értékek törlése előtt módosítsa ezeket az értékeket, vagy távolítsa el a hozzájuk hasonlító szülőmező-szabályt."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "A következő mezők értékei nem módosíthatók, és a törlendő választható értékeket tartalmazzák: {{.FieldNames}}. A választható értékek törlése előtt tegye módosíthatóvá a következőket: {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "A következő mezők értékei csak növelhetők vagy csökkenthetők, és a törlendő választható értékeket tartalmazzák: {{.FieldNames}}. A választható értékek törlése előtt távolítsa el a csak növelést vagy csak csökkentést engedő szabályt a következőkről: {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Ezeknek a rangoknak a módosítása {{.Count}} tárolt értéket a korlátokon kívülre helyezne, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Nem sikerült listázni azokat az értékeket, amelyeket ez a módosítás a korlátokon kívül hagyna."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "A módosítás után {{.Count}} alárendelt érték a korlátokon kívül esne, például itt: {{.Examples}}. Először módosítsa ezeket az értékeket."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "A módosítás után a csatorna bejegyzései a korlátokon kívül esnének. Először módosítsa ezeket az értékeket."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Nem sikerült megszámolni az attribútumhoz tárolt értékeket."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "A(z) {{.FieldName}} mező nem módosítható."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "A(z) {{.FieldName}} attribútum csak a csatorna létrehozásakor állítható be."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Az Engedélyezett témák listának tartalmaznia kell legalább egyet a következők közül: denim, sapphire, quartz, indigo vagy onyx. Hagyja üresen az összes téma engedélyezéséhez."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Korlátozott hatókörű munkamenetek csak a CreateScopedSession használatával hozhatók létre."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "A korlátozott hatókörű munkamenet csatornáinak létezniük kell, és nem lehetnek közvetlen vagy csoportos üzenetek."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "A korlátozott hatókörű munkamenetek lejáratának a jövőben, a létrehozástól számított 24 órán belül kell lennie."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Korlátozott hatókörű munkamenet létrehozásához meg kell adni egy hatókört."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "A korlátozott hatókörű munkamenet csapatainak létezniük kell."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Korlátozott hatókörű munkamenetek csak aktív helyi felhasználók számára hozhatók létre."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Nem sikerült visszavonni {{.Count}} korlátozott hatókörű munkamenetet."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Olyan választ kaptunk az identitásszolgáltatótól, amelyet nem ehhez a Mattermost-példányhoz állítottak ki. Kérjük, forduljon a rendszergazdához."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Ez a szerver MySQL-en fut. A Mattermost v11 és újabb verziói csak PostgreSQL-en futnak, ezért ez a szerver nem frissíthető v11-re vagy újabbra, amíg az adatai nincsenek PostgreSQL-re migrálva."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Frissítés előtt migrálja az adatbázist PostgreSQL-re. A migráció tervezett leállással jár, ezért ütemezze hamarosan: ennek a szervernek a verziója már nem kap biztonsági javításokat."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Az adatbázis MySQL-en fut, amelyet a Mattermost már nem támogat"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Az Intune MAM SAML-en keresztül jelentkezteti be a felhasználókat, az AD/LDAP-szinkronizálás pedig felülírja a SAML kapcsolódási adatokat az LDAP azonosító attribútummal, amely `{{.attribute}}`, nem pedig `msDS-aadObjectId`. Így minden szinkronizálás a felhasználó SAML-azonosítóját olyan LDAP-értékre cseréli, amely eltér attól a Microsoft Entra ID objektumazonosítótól, amellyel az Intune bejelentkezteti a felhasználókat, ezért a mobilos Intune-bejelentkezés nem talál egyező fiókot."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Állítsa az AD/LDAP azonosító attribútumot `msDS-aadObjectId` értékre: ez a Microsoft Entra ID Domain Services azon attribútuma, amely az Entra ID objektumazonosítót tárolja. Ne használja az `objectGUID` attribútumot: az más értéket tartalmaz, és nem fog egyezni. Másik lehetőségként kapcsolja ki „A SAML kapcsolódási adatok felülírása AD/LDAP információkkal” beállítást, hogy a szinkronizálás megtartsa a SAML-azonosítót."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "Az AD/LDAP azonosító attribútum nem egyezik az Intune MAM által használt Entra ID objektumazonosítóval"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "Az `IdAttribute` értéke `{{.attribute}}`, ami nem tűnik a Microsoft Entra ID objektumazonosító-jogcímének. Az Intune MAM a felhasználókat a Microsoft-tokenjükben szereplő objektumazonosító alapján jelentkezteti be, így ha a SAML-fiókok más értékhez vannak kötve, a mobilos Intune-bejelentkezés nem talál egyező fiókot."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Állítsa az `IdAttribute` értékét arra a SAML-jogcímre, amely a Microsoft Entra ID objektumazonosítót hordozza: `http://schemas.microsoft.com/identity/claims/objectidentifier`. Ne használja az `objectGUID` attribútumot: az más értéket tartalmaz, és nem fog egyezni. Ha a beállított jogcím már más néven hordozza az objektumazonosítót, hagyja figyelmen kívül ezt a megállapítást. Az `IdAttribute` módosítása kizárja a meglévő SAML-felhasználókat: fiókjaik továbbra is a régi azonosítóhoz vannak kötve, és a bejelentkezés nem tér vissza az e-mail-címre. A váltás előtt frissítse minden felhasználó hitelesítési adatait az `mmctl user edit authdata` paranccsal, vagy az objektumazonosítójára, vagy a kisbetűs e-mail-címére, amelyet a következő bejelentkezése lecserél az objektumazonosítóra."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "Lehet, hogy a SAML IdAttribute nem egyezik az Intune MAM által használt Entra ID objektumazonosítóval"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Az Intune MAM SAML-en keresztüli bejelentkezésre van beállítva, de az `IdAttribute` üres, ezért a szerver kikapcsolva tartja az Intune MAM-et. A mobilalkalmazás továbbra is felkínálja az Intune-bejelentkezést, de minden kísérletet elutasít."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Állítsa az `IdAttribute` értékét arra a SAML-jogcímre, amely a Microsoft Entra ID objektumazonosítót hordozza: `http://schemas.microsoft.com/identity/claims/objectidentifier`. Ne használja az `objectGUID` attribútumot: az más értéket tartalmaz, és nem fog egyezni."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Az Intune MAM ki van kapcsolva, mert a SAML IdAttribute üres"
+  },
+  {
+    "id": "health.rule.metrics_off.remediation",
+    "translation": "Kapcsolja be a Teljesítmény monitorozást a Rendszerkonzolban, és ellenőrizze, hogy a Metrics bővítmény engedélyezve van-e a Bővítmények > Bővítmény kezelés alatt. A bővítmény 15 napnyi metrikát tárol a szerveren, Prometheus nélkül is. Ha Prometheust használ, irányítsa a metrikák figyelőjére (alapértelmezés szerint a `8067` port)."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Az üzenetexportnál a GlobalRelaySettings.CustomerType értékének a következők egyikének kell lennie: 'A9', 'A10' vagy 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
+    "translation": "Az üzenetexportálási feladatnál a GlobalRelaySettings.EmailAddress értékének érvényes e-mail-címnek kell lennie."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "Az üzenetexportálási feladatnál meg kell adni a GlobalRelaySettings.SmtpPassword értékét."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "Az üzenetexportálási feladatnál meg kell adni a GlobalRelaySettings.SmtpUsername értékét."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "A munkamenet-hatókör csatornaazonosítóinak érvényesnek kell lenniük, és legfeljebb {{.Max}} lehet belőlük."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "A munkamenet-hatókörnek meg kell neveznie az azt létrehozó bővítményt."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "A munkamenet-hatókörben szereplő képviselt felhasználó azonosítója érvénytelen."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "A munkamenet-hatókör jogosultságlistája nem lehet üres, és csak olvasási jogosultságokat tartalmazhat."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "A munkamenet-hatókör csapatazonosítóinak érvényesnek kell lenniük, és legfeljebb {{.Max}} lehet belőlük."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Nem sikerült frissíteni a bejegyzést, mert nem lett megadva bejegyzés."
   }
 ]

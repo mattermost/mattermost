@@ -30,6 +30,10 @@ type Props = {
     // Set when opened from inside another modal (Channel Settings) so this
     // one stacks instead of replacing its parent.
     isStacked?: boolean;
+
+    // Set when the rules compare against the other members (context.other_user), so Read is
+    // decided per conversation rather than for every one at once.
+    usesRecipient?: boolean;
 };
 
 /**
@@ -48,6 +52,7 @@ export default function ChannelAccessConfirmModal({
     actions,
     isSaving = false,
     isStacked = false,
+    usesRecipient = false,
 }: Props): JSX.Element {
     return (
         <GenericModal
@@ -145,10 +150,17 @@ export default function ChannelAccessConfirmModal({
                             />
                         </p>
                         <p>
-                            <FormattedMessage
-                                id='admin.permission_policies.dm_gm_read_access_confirm.body_effect'
-                                defaultMessage='Any session that does not meet the conditions will stop seeing direct and group messages, including messages from bots.'
-                            />
+                            {usesRecipient ? (
+                                <FormattedMessage
+                                    id='admin.permission_policies.dm_gm_read_access_confirm.body_effect_recipient'
+                                    defaultMessage='Each conversation is checked against its other members. A session will stop seeing only the direct and group messages whose members do not meet the conditions.'
+                                />
+                            ) : (
+                                <FormattedMessage
+                                    id='admin.permission_policies.dm_gm_read_access_confirm.body_effect'
+                                    defaultMessage='Any session that does not meet the conditions will stop seeing direct and group messages, including messages from bots.'
+                                />
+                            )}
                         </p>
                     </>
                 )}

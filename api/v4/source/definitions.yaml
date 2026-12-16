@@ -226,6 +226,14 @@ components:
           format: int64
         creator_id:
           type: string
+        hidden_from_channel_list:
+          description: >-
+            Whether the channel is left out of channel lists, the sidebar,
+            browse, autocomplete and channel search. Only plugins can set it,
+            when they create an open or private channel; the REST API ignores
+            it on create, update and patch.
+          type: boolean
+          readOnly: true
     ChannelStats:
       type: object
       properties:
@@ -763,6 +771,16 @@ components:
         total_count:
           type: integer
           format: int64
+    PropertyFieldValueCount:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+          description: >
+            Live, non-empty values stored for the field across every target.
+            Empty is null, an empty string, or an empty array. Soft-deleted
+            rows are excluded.
     ChannelAttributeComplianceSummary:
       type: object
       properties:

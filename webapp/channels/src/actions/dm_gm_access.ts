@@ -24,6 +24,11 @@ const FETCH_JITTER_MS = 5000;
 
 let jitterTimer: ReturnType<typeof setTimeout> | undefined;
 
+// How long a failed restore waits before DmGmAccessSync tries it again.
+export const RESTORE_RETRY_MS = 10000;
+
+let restoreRetryTimer: ReturnType<typeof setTimeout> | undefined;
+
 // Refetches the session's DM/GM decisions. With jitter, waits a random delay first and folds
 // further requests into the one already pending.
 export function fetchDmGmAccess({jitter = false} = {}): ThunkActionFunc<void> {
@@ -69,10 +74,22 @@ export function restoreDirectAndGroupChannels(): ThunkActionFunc<Promise<void>> 
         const currentTeamId = getCurrentTeamId(state);
         const crtEnabled = isCollapsedThreadsEnabled(state);
 
-        await Promise.all([
+        const results = await Promise.all([
             dispatch(fetchAllMyTeamsChannels()),
             dispatch(fetchAllMyChannelMembers()),
         ]);
+
+        // The fetches resolve with {error} rather than reject. Marking the conversations
+        // hidden again, after a pause, has DmGmAccessSync retry the restore.
+        if (results.some((result) => result && typeof result === 'object' && 'error' in result && result.error)) {
+            if (!restoreRetryTimer) {
+                restoreRetryTimer = setTimeout(() => {
+                    restoreRetryTimer = undefined;
+                    dispatch({type: ActionTypes.SET_DM_GM_HIDDEN, data: true});
+                }, RESTORE_RETRY_MS);
+            }
+            return;
+        }
 
         if (currentTeamId) {
             dispatch(fetchMyCategories(currentTeamId));

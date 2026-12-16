@@ -511,7 +511,7 @@ func TestReadLicense(t *testing.T) {
 		assert.Equal(t, 500, license.Users)
 		assert.Equal(t, model.LicenseShortSkuEnterprise, license.SkuShortName)
 		assert.True(t, license.IsTrial)
-		assert.Equal(t, int64(1792058400000), license.ExpiresAt)
+		assert.Equal(t, int64(1792058400000), license.ExpiresAt.UnixMilli())
 		assert.True(t, license.IsSeatCountEnforced)
 		assert.Equal(t, new(5), license.ExtraUsers)
 	})
