@@ -121,6 +121,21 @@ def previous_release_base(major: int, minor: int, branches: set, tags: set) -> t
     return f"origin/{branch}", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
 
 
+def release_head(major: int, minor: int, branches: set, tags: set) -> tuple[str, str]:
+    """(ref, fetch refspec) of this release, the head of the diff the entry is written from.
+
+    Its vX.Y.0 tag once it is pushed: the release branch moves on to the vX.Y.1 dot
+    release (a Go or plugin bump, say) before the changelog is merged, and reading the
+    branch head would put the dot release's changes in the vX.Y.0 entry. Before the tag,
+    the release branch; before the branch is cut, master.
+    """
+    if (major, minor) in tags:
+        tag = f"v{major}.{minor}.0"
+        return tag, f"+refs/tags/{tag}:refs/tags/{tag}"
+    branch = f"release-{major}.{minor}" if (major, minor) in branches else "master"
+    return f"origin/{branch}", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
+
+
 def release_type_for(version: str, requested: str, esr_versions: str) -> str:
     """``requested`` unless it is empty or "auto": then major for X.0, esr if listed, else feature."""
     requested = (requested or "").strip().lower()
@@ -198,7 +213,7 @@ def resolve(env: dict, ls_remote: str, read_file) -> dict:
             return {"run": "false", "reason": reason}
         raise ValueError(reason + " Use mode dry_run to preview it again.")
 
-    head_branch = f"release-{major}.{minor}" if (major, minor) in branches else "master"
+    head_ref, head_fetch = release_head(major, minor, branches, tags)
     base_ref, base_fetch = previous_release_base(major, minor, branches, tags) or ("", "")
     return {
         "run": "true",
@@ -208,8 +223,8 @@ def resolve(env: dict, ls_remote: str, read_file) -> dict:
         "release_type": release_type_for(version, env.get("INPUT_RELEASE_TYPE", ""), env.get("ESR_VERSIONS", "")),
         "mode": mode,
         "changelog": path,
-        "head_ref": f"origin/{head_branch}",
-        "head_fetch": f"+refs/heads/{head_branch}:refs/remotes/origin/{head_branch}",
+        "head_ref": head_ref,
+        "head_fetch": head_fetch,
         "base_ref": base_ref,
         "base_fetch": base_fetch,
     }
