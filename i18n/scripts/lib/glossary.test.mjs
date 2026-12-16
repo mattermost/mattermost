@@ -44,8 +44,16 @@ describe('termsIn', () => {
         assert.deepEqual(terms('Notifications appear in the notification area'), ['notification', 'notification area']);
     });
 
+    test('skips a match outside the prose it is given', () => {
+        const english = 'Leave {leave, select, team {the team} other {the channel}}';
+        const span = (text) => [english.indexOf(text), english.indexOf(text) + text.length];
+        assert.deepEqual(termsIn(glossary, english, [span('Leave '), span('the team'), span('the channel')]).map((t) => t.term), ['leave']);
+        assert.deepEqual(termsIn(glossary, english, [span('the team'), span('the channel')]).map((t) => t.term), []);
+    });
+
     test('matches a doNotTranslate term\'s excludes as written', () => {
         assert.deepEqual(terms('Boards and Cards'), []);
         assert.deepEqual(terms('Boards and cards'), ['Boards']);
     });
 });
+

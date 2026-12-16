@@ -93,10 +93,15 @@ export function readGlossary(tree, locale) {
  * definition says which sense the target is for, since a form can match a
  * string that means something else: a message thread, not an operating-system
  * thread.
+ *
+ * Given prose, the spans of the string a reader sees (rules.mjs, proseSpans),
+ * a match outside them is not the term: "scheme" in "{scheme, select, ...}"
+ * names an argument.
  */
-export function termsIn(glossary, english) {
+export function termsIn(glossary, english, prose = null) {
     const text = flatten(english);
-    const found = glossary.map((entry) => ({entry, spans: spansOf(entry, text)})).filter(({spans}) => spans.length);
+    const inProse = (span) => !prose || prose.some((outer) => within(span, outer));
+    const found = glossary.map((entry) => ({entry, spans: spansOf(entry, text).filter(inProse)})).filter(({spans}) => spans.length);
 
     // A form inside another term's longer match is that term's word, as
     // "notification" is in "notification area", and its hint would mislead.
