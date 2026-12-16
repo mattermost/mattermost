@@ -28,7 +28,7 @@ type Props = {
     isDropdown: boolean;
 };
 
-const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
+const MobileChannelHeaderPlugins = (props: Props): JSX.Element | null => {
     const mobileComponents = useSelector(getChannelMobileHeaderPluginButtons);
     const channelMember = useSelector(getMyCurrentChannelMembership);
     const getChannelHeaderBindings = useSelector(makeAppBindingsSelector(AppBindingLocations.CHANNEL_HEADER_ICON));
