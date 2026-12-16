@@ -2081,8 +2081,8 @@ func (s *FileSettings) SetDefaults(isUpdate bool) {
 	}
 
 	if s.InitialFont == nil {
-		// Defaults to "nunito-bold.ttf"
-		s.InitialFont = new("nunito-bold.ttf")
+		// Defaults to "metropolis-semibold.otf"
+		s.InitialFont = new("metropolis-semibold.otf")
 	}
 
 	if s.AmazonS3AccessKeyId == nil {

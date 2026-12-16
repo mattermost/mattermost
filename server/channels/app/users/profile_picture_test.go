@@ -40,14 +40,14 @@ func TestProfileInitials(t *testing.T) {
 }
 
 func TestCreateProfileImage(t *testing.T) {
-	b, err := createProfileImage("Corey", "Hulen", "coreyhulen", "eo1zkdr96pdj98pjmq8zy35wba", "nunito-bold.ttf")
+	b, err := createProfileImage("Corey", "Hulen", "coreyhulen", "eo1zkdr96pdj98pjmq8zy35wba", "metropolis-semibold.otf")
 	require.NoError(t, err)
 
 	rdr := bytes.NewReader(b)
 	img, _, err2 := image.Decode(rdr)
 	require.NoError(t, err2)
 
-	colorful := color.RGBA{155, 23, 107, 255}
+	colorful := color.RGBA{135, 16, 92, 255}
 
 	require.Equal(t, colorful, img.At(1, 1), "Failed to create correct color")
 }
@@ -58,13 +58,13 @@ func TestGetProfileImageGeneratedDefault(t *testing.T) {
 		Username:          "coreyhulen",
 		LastPictureUpdate: 0,
 	}
-	expectedColor := color.RGBA{155, 23, 107, 255}
+	expectedColor := color.RGBA{135, 16, 92, 255}
 
 	t.Run("empty file driver returns generated default with readFailed true", func(t *testing.T) {
 		cfg := &model.Config{}
 		cfg.SetDefaults()
 		cfg.FileSettings.DriverName = model.NewPointer("")
-		cfg.FileSettings.InitialFont = model.NewPointer("nunito-bold.ttf")
+		cfg.FileSettings.InitialFont = model.NewPointer("metropolis-semibold.otf")
 
 		us := &UserService{
 			config:  func() *model.Config { return cfg },
@@ -86,7 +86,7 @@ func TestGetProfileImageGeneratedDefault(t *testing.T) {
 		cfg.SetDefaults()
 		cfg.FileSettings.DriverName = model.NewPointer(model.ImageDriverLocal)
 		cfg.FileSettings.Directory = model.NewPointer(dir)
-		cfg.FileSettings.InitialFont = model.NewPointer("nunito-bold.ttf")
+		cfg.FileSettings.InitialFont = model.NewPointer("metropolis-semibold.otf")
 
 		us := &UserService{
 			config:  func() *model.Config { return cfg },

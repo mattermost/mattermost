@@ -16,13 +16,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/golang/freetype"
-	"github.com/golang/freetype/truetype"
-
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 	xfont "golang.org/x/image/font"
+	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 )
 
@@ -124,20 +122,20 @@ func profileInitials(firstName, lastName, username string) string {
 func createProfileImage(firstName, lastName, username, userID, initialFont string) ([]byte, error) {
 	// Light-theme avatar fallback colours from
 	// https://github.com/mattermost/compass-design/pull/450
-	// (white initials; WCAG AA >= 4.5:1 and OKLab ΔE >= 10 from US classification markings).
+	// (white initials; OKLab ΔE >= 10 from US classification markings).
 	colors := []color.NRGBA{
-		{16, 130, 130, 255}, // teal (#108282)
-		{14, 107, 146, 255}, // lagoon (#0e6b92)
-		{88, 115, 100, 255}, // jade (#587364)
-		{30, 91, 168, 255},  // cornflower (#1e5ba8)
-		{123, 62, 196, 255}, // violet (#7b3ec4)
-		{148, 38, 168, 255}, // fuchsia (#9426a8)
-		{155, 23, 107, 255}, // berry (#9b176b)
-		{196, 35, 122, 255}, // pink (#c4237a)
-		{156, 109, 43, 255}, // caramel (#9c6d2b)
-		{95, 92, 32, 255},   // ochre (#5f5c20)
-		{93, 44, 12, 255},   // bark (#5d2c0c)
-		{96, 102, 120, 255}, // neutral (#606678)
+		{45, 146, 151, 255},  // teal (#2d9297)
+		{40, 168, 241, 255},  // lagoon (#28a8f1)
+		{97, 125, 100, 255},  // jade (#617d64)
+		{21, 87, 132, 255},   // cornflower (#155784)
+		{142, 55, 220, 255},  // violet (#8e37dc)
+		{189, 12, 174, 255},  // fuchsia (#bd0cae)
+		{135, 16, 92, 255},   // berry (#87105c)
+		{241, 48, 117, 255},  // pink (#f13075)
+		{183, 123, 30, 255},  // caramel (#b77b1e)
+		{95, 91, 40, 255},    // ochre (#5f5b28)
+		{73, 42, 15, 255},    // bark (#492a0f)
+		{154, 161, 173, 255}, // neutral (#9aa1ad)
 	}
 
 	h := fnv.New32a()
@@ -159,9 +157,15 @@ func createProfileImage(firstName, lastName, username, userID, initialFont strin
 
 	size := float64(imageProfilePixelDimension) * 0.45
 
-	opts := truetype.Options{}
-	opts.Size = size
-	face := truetype.NewFace(font, &opts)
+	face, err := opentype.NewFace(font, &opentype.FaceOptions{
+		Size:    size,
+		DPI:     72,
+		Hinting: xfont.HintingFull,
+	})
+	if err != nil {
+		return nil, DefaultFontError
+	}
+	defer face.Close()
 
 	d := &xfont.Drawer{
 		Dst:  dstImg,
@@ -198,10 +202,10 @@ func createProfileImage(firstName, lastName, username, userID, initialFont strin
 	return buf.Bytes(), nil
 }
 
-func getFont(initialFont string) (*truetype.Font, error) {
-	// Some people have the old default font still set, so just treat that as if they're using the new default
-	if initialFont == "luximbi.ttf" {
-		initialFont = "nunito-bold.ttf"
+func getFont(initialFont string) (*opentype.Font, error) {
+	// Treat old default fonts as the new default Metropolis SemiBold font.
+	if initialFont == "luximbi.ttf" || initialFont == "nunito-bold.ttf" {
+		initialFont = "metropolis-semibold.otf"
 	}
 
 	fontDir, _ := fileutils.FindDir("fonts")
@@ -210,5 +214,5 @@ func getFont(initialFont string) (*truetype.Font, error) {
 		return nil, err
 	}
 
-	return freetype.ParseFont(fontBytes)
+	return opentype.Parse(fontBytes)
 }
