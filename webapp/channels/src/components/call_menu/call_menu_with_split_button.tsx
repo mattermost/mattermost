@@ -14,9 +14,8 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import * as Menu from 'components/menu';
 import type {MenuButtonComponentProps} from 'components/menu/menu';
 
-import {CallButtonReason, getCallButtonReasonId, getCallMenuItems, getCallMenuListProps} from './call_menu_items';
+import {getCallMenuItems, getCallMenuListProps} from './call_menu_items';
 import type {CallMenuRows} from './call_menu_items';
-import {callMenuMessages} from './call_menu_messages';
 
 type Props = {
     menuId: string;
@@ -45,7 +44,11 @@ export const CallMenuWithSplitButton = (props: Props) => {
     const items = getCallMenuItems(props.menuId, props.rows);
 
     // The left half takes the call state, so the chevron only names the menu.
-    const callOptionsLabel = formatMessage(callMenuMessages.callOptions);
+    const callOptionsLabel = formatMessage({
+        id: 'call_menu.call_options',
+        defaultMessage: 'Call options',
+        description: 'Accessible name and tooltip of the chevron button, beside Start call in the channel header, that opens the menu of ways to call.',
+    });
 
     // In call or Start call unavailable, the left half is disabled; the chevron still opens the menu, where the In call
     // row can be reached and read. While connecting, SplitButton shows its spinner on the left half and disables both
@@ -57,9 +60,6 @@ export const CallMenuWithSplitButton = (props: Props) => {
             id={`${props.buttonId}-primary`}
             leadingIcon={<Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>}
             disabled={!primaryAction}
-
-            // A reason Start call is unavailable belongs to the left half, the button it explains.
-            aria-describedby={startReason ? getCallButtonReasonId(props.buttonId) : undefined}
             onClick={primaryAction}
         >
             {props.label}
@@ -77,40 +77,34 @@ export const CallMenuWithSplitButton = (props: Props) => {
     }
 
     return (
-        <>
-            <SplitButton
-                ref={setSplitGroup}
-                emphasis='quaternary'
-                size='small'
-                disabled={props.disabled}
-                loading={props.connecting}
+        <SplitButton
+            ref={setSplitGroup}
+            emphasis='quaternary'
+            size='small'
+            disabled={props.disabled}
+            loading={props.connecting}
+        >
+            {primary}
+            <Menu.Container
+                menuButton={{
+                    id: props.buttonId,
+                    as: CallOptionsTrigger,
+                    'aria-label': callOptionsLabel,
+
+                    // With Start call unavailable and nothing else to offer, there is no menu to open.
+                    disabled: props.disabled || items.length === 0,
+                }}
+                menuButtonTooltip={{text: callOptionsLabel}}
+
+                // Opens under the whole split button, where it opens without one, not under the chevron alone.
+                anchorEl={splitGroup}
+                menu={getCallMenuListProps(props.menuId, callOptionsLabel, props.rows)}
+                anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
+                transformOrigin={{vertical: 'top', horizontal: 'right'}}
             >
-                {primary}
-                <Menu.Container
-                    menuButton={{
-                        id: props.buttonId,
-                        as: CallOptionsTrigger,
-                        'aria-label': callOptionsLabel,
-
-                        // With Start call unavailable and nothing else to offer, there is no menu to open.
-                        disabled: props.disabled || items.length === 0,
-                    }}
-                    menuButtonTooltip={{text: callOptionsLabel}}
-
-                    // Opens under the whole split button, where it opens without one, not under the chevron alone.
-                    anchorEl={splitGroup}
-                    menu={getCallMenuListProps(props.menuId, callOptionsLabel, props.rows)}
-                    anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
-                    transformOrigin={{vertical: 'top', horizontal: 'right'}}
-                >
-                    {items}
-                </Menu.Container>
-            </SplitButton>
-            <CallButtonReason
-                buttonId={props.buttonId}
-                reason={startReason}
-            />
-        </>
+                {items}
+            </Menu.Container>
+        </SplitButton>
     );
 };
 

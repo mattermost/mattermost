@@ -12,7 +12,6 @@ import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk'
 
 import * as Menu from 'components/menu';
 
-import {callMenuMessages} from './call_menu_messages';
 import type {DialablePhone} from './use_phone_call_options';
 
 // What the call menu offers, and what each row does. Both button menus fill their list from it.
@@ -112,7 +111,13 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                 disableCloseOnSelect={true}
                 aria-describedby={mattermostDescribedBy}
                 leadingElement={<PhoneInTalkIcon size={18}/>}
-                labels={<FormattedMessage {...callMenuMessages.inCall}/>}
+                labels={
+                    <FormattedMessage
+                        id='call_menu.in_call_item'
+                        defaultMessage='In call'
+                        description='Label of the call menu item once the user has started or joined a Mattermost call, including while it still rings the other person.'
+                    />
+                }
                 disabled={true}
             />,
         );
@@ -125,7 +130,13 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                 id={`${menuId}-joinCall`}
                 aria-describedby={mattermostDescribedBy}
                 leadingElement={<PhoneInTalkIcon size={18}/>}
-                labels={<FormattedMessage {...callMenuMessages.joinCall}/>}
+                labels={
+                    <FormattedMessage
+                        id='call_menu.join_call_item'
+                        defaultMessage='Join call'
+                        description='Label of the call menu item when a call is already going in the channel and this user has not joined it.'
+                    />
+                }
                 disabled={!onJoinCall}
                 onClick={onJoinCall}
             />,
@@ -247,28 +258,3 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
 
     return items;
 }
-
-// The reason Start call is unavailable, as in an archived channel or with a deactivated user, kept as a hidden copy
-// beside the call button so a screen reader reads it with the button. Both button menus point aria-describedby at it.
-export function getCallButtonReasonId(buttonId: string) {
-    return `${buttonId}-startCallUnavailable`;
-}
-
-type CallButtonReasonProps = {
-    buttonId: string;
-    reason?: React.ReactNode;
-};
-
-export const CallButtonReason = (props: CallButtonReasonProps) => {
-    if (!props.reason) {
-        return null;
-    }
-    return (
-        <span
-            id={getCallButtonReasonId(props.buttonId)}
-            className='sr-only'
-        >
-            {props.reason}
-        </span>
-    );
-};

@@ -7,7 +7,7 @@ import * as Menu from 'components/menu';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
-import {CallButtonReason, getCallButtonReasonId, getCallMenuItems, getCallMenuListProps} from './call_menu_items';
+import {getCallMenuItems, getCallMenuListProps} from './call_menu_items';
 import type {CallMenuRows} from './call_menu_items';
 import {dsnPhone, makeRows} from './call_menu_test_helpers';
 
@@ -157,26 +157,5 @@ describe('getCallMenuListProps', () => {
             autoFocusItem: true,
         }));
         expect(getCallMenuListProps('callMenu', 'Call options', makeRows({inCall: true})).autoFocusItem).toBe(false);
-    });
-});
-
-describe('CallButtonReason', () => {
-    test('keeps the reason as a hidden copy for the button to point at', () => {
-        renderWithContext(
-            <CallButtonReason
-                buttonId='callButton'
-                reason='Calls are not available in archived channels.'
-            />,
-        );
-
-        const reason = screen.getByText('Calls are not available in archived channels.');
-        expect(reason).toHaveAttribute('id', getCallButtonReasonId('callButton'));
-        expect(reason).toHaveClass('sr-only');
-    });
-
-    test('renders nothing without a reason', () => {
-        const {container} = renderWithContext(<CallButtonReason buttonId='callButton'/>);
-
-        expect(container).toBeEmptyDOMElement();
     });
 });

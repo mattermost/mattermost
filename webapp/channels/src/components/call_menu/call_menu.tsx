@@ -7,6 +7,11 @@ import {useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
 
+import {getUser} from 'mattermost-redux/selectors/entities/users';
+import {isDirectChannel} from 'mattermost-redux/utils/channel_utils';
+
+import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} from 'selectors/calls';
+
 import {suitePluginIds} from 'utils/constants';
 import {copyToClipboard} from 'utils/utils';
 
@@ -16,8 +21,6 @@ import type {CallButtonAction} from 'types/store/plugins';
 import {CallLinkCopyToast} from './call_link_copy_toast';
 import type {CallMenuRows} from './call_menu_items';
 import {getOtherPluginItems} from './call_menu_items_other_plugins';
-import {getCallButtonMessage} from './call_menu_messages';
-import type {CallConnecting} from './call_menu_messages';
 import {CallMenuWithIconButton} from './call_menu_with_icon_button';
 import {CallMenuWithSplitButton} from './call_menu_with_split_button';
 import useIsInCall, {useCallConnecting, useJoinableCall} from './use_is_in_call';
@@ -38,25 +41,16 @@ type Props = {
     channel?: Channel | null;
 
     /**
-     * Gets the channel to copy a call link for, when it may not exist yet, such as a DM that is created on first use.
-     * Defaults to `channel`. Only Copy call link uses it.
+     * Gets the DM to copy a call link for, creating it if it doesn't exist yet. Defaults to `channel`. Only Copy call
+     * link uses it.
      */
-    getChannel?: () => Promise<Channel | null | undefined>;
+    getDMChannel?: () => Promise<Channel | null | undefined>;
 
-    /** The other person in a DM, whose phone numbers are offered as rows. */
+    /**
+     * The other person in a DM, whose phone numbers are offered as rows. A call can't be started with them once
+     * they're deactivated.
+     */
     dmUserId?: string;
-
-    /**
-     * Whether Mattermost Calls adds its rows here: Start, Join, phone calls, Copy call link and Call settings.
-     * False where Calls can't run, so only the other calling plugins show.
-     */
-    showMattermostCalls: boolean;
-
-    /**
-     * Why a call can't be started here, such as an archived channel or a deactivated user. Read with the call button.
-     * Leaves out Start call and phone calls; Join call is still offered.
-     */
-    startUnavailableReason?: React.ReactNode;
 
     /** Starts or joins a call with the chosen plugin. The caller passes the plugin the channel and membership. */
     onStartCall: (button: CallButtonAction) => void;
@@ -78,6 +72,14 @@ export function getPluginProvidedCallGroups(plugins: CallButtonAction[] = []) {
     return {mattermostCallsPlugin, otherPlugins: plugins.filter((plugin) => plugin !== mattermostCallsPlugin)};
 }
 
+// canMattermostCallsRunIn reports whether Mattermost Calls can run in the channel at all: the plugin is on, calls
+// aren't turned off in the channel, and the license allows calls there. Group calls need a license that allows them;
+// a missing channel is a DM that doesn't exist yet. Test mode doesn't count, so the plugin can explain it when clicked.
+export function canMattermostCallsRunIn(state: GlobalState, channel?: Channel | null) {
+    const isDM = !channel || isDirectChannel(channel);
+    return isCallsEnabled(state) && !callsChannelExplicitlyDisabled(state, channel?.id ?? '') && (isDM || areGroupCallsAllowed(state));
+}
+
 /**
  * The call menu: the button for the call's state in this channel or DM, the menu of ways to call behind it, and the
  * toast that confirms Copy call link. It works out the state once and hands it to the button menu it shows.
@@ -90,10 +92,32 @@ export const CallMenu = (props: Props) => {
     const rhsJustClosed = useRhsJustClosed();
     const callButtons = useSelector((state: GlobalState) => state.plugins.components.CallButton ?? NO_CALL_BUTTONS);
     const callGroups = getPluginProvidedCallGroups(callButtons);
-    const mattermostCallsPlugin = props.showMattermostCalls ? callGroups.mattermostCallsPlugin : undefined;
+
+    // Where Mattermost Calls can't run, it adds no rows, and only the other calling plugins show.
+    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, props.channel));
+    const mattermostCallsPlugin = callsCanRun ? callGroups.mattermostCallsPlugin : undefined;
     const otherPlugins = callGroups.otherPlugins;
 
-    const canStartCall = Boolean(mattermostCallsPlugin?.startCallAction && !props.startUnavailableReason);
+    // Why a call can't be started here: an archived channel or a deactivated user. It's read with the call button and
+    // leaves out Start call and phone calls; Join call is still offered. An archived channel comes before a deactivated
+    // user, since archiving rules out every call in the channel.
+    const dmUserDeactivated = useSelector((state: GlobalState) => Boolean(props.dmUserId && getUser(state, props.dmUserId)?.delete_at));
+    let startUnavailableReason: string | undefined;
+    if (props.channel?.delete_at) {
+        startUnavailableReason = formatMessage({
+            id: 'call_menu.unavailable.archived_channel',
+            defaultMessage: 'Calls are not available in archived channels.',
+            description: 'Why a call cannot be started in an archived channel. Read by screen readers with the call button, and shown as its tooltip in the channel header.',
+        });
+    } else if (dmUserDeactivated) {
+        startUnavailableReason = formatMessage({
+            id: 'call_menu.unavailable.deactivated_user',
+            defaultMessage: 'Calls are not available with a deactivated user.',
+            description: 'Why a call cannot be started with a deactivated user, in their direct message or profile popover. Read by screen readers with the call button, and shown as its tooltip in the channel header.',
+        });
+    }
+
+    const canStartCall = Boolean(mattermostCallsPlugin?.startCallAction && !startUnavailableReason);
     const getCallLink = mattermostCallsPlugin?.getCallLink;
     const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
     const connected = useIsInCall(mattermostCallsPlugin, props.channel?.id, Boolean(mattermostCallsPlugin));
@@ -112,7 +136,6 @@ export const CallMenu = (props: Props) => {
     if (!inCall && joinableBeforeConnecting !== canJoin) {
         setJoinableBeforeConnecting(canJoin);
     }
-    const connectingAs: CallConnecting = joinableBeforeConnecting ? 'join' : 'start';
 
     // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
     // so its time starts over even when the result is the same as last time.
@@ -144,7 +167,7 @@ export const CallMenu = (props: Props) => {
         }
         let copied = false;
         try {
-            const resolvedChannel = props.getChannel ? await props.getChannel() : props.channel;
+            const resolvedChannel = props.getDMChannel ? await props.getDMChannel() : props.channel;
             if (resolvedChannel) {
                 await copyToClipboard(getCallLink(resolvedChannel));
                 copied = true;
@@ -183,10 +206,41 @@ export const CallMenu = (props: Props) => {
         onCopyCallLink: handleCopyCallLink,
         onOpenCallSettings: handleOpenCallSettings,
     };
-    const label = formatMessage(getCallButtonMessage(connecting ? connectingAs : undefined, rows.inCall, canJoin));
+    let label: string;
+    if (connecting && joinableBeforeConnecting) {
+        label = formatMessage({
+            id: 'call_menu.joining_call',
+            defaultMessage: 'Joining call…',
+            description: 'Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet.',
+        });
+    } else if (connecting) {
+        label = formatMessage({
+            id: 'call_menu.starting_call',
+            defaultMessage: 'Starting call…',
+            description: 'Call button label and tooltip, shown with a spinner, while a Mattermost call is being started and has not connected yet.',
+        });
+    } else if (rows.inCall) {
+        label = formatMessage({
+            id: 'call_menu.in_call',
+            defaultMessage: 'In call',
+            description: 'Label of the call button once the user has started or joined a Mattermost call, including while it still rings the other person.',
+        });
+    } else if (canJoin) {
+        label = formatMessage({
+            id: 'call_menu.join_call',
+            defaultMessage: 'Join call',
+            description: 'Label of the call button when a call is already going in the channel and this user has not joined it.',
+        });
+    } else {
+        label = formatMessage({
+            id: 'call_menu.button',
+            defaultMessage: 'Start call',
+            description: 'Label of the channel header button that starts a Mattermost call, and the accessible name and tooltip of the profile popover button that opens the call menu.',
+        });
+    }
 
     // The reason a call can't be started applies only where Start call would otherwise be offered.
-    const unavailableReason = mattermostCallsPlugin && !inCall && !canJoin ? props.startUnavailableReason : undefined;
+    const unavailableReason = mattermostCallsPlugin && !inCall && !canJoin ? startUnavailableReason : undefined;
 
     if (props.isSplitButton && mattermostCallsPlugin) {
         return (

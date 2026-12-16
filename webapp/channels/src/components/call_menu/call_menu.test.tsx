@@ -12,6 +12,7 @@ import {CallMenu, getPluginProvidedCallGroups} from './call_menu';
 import {
     callLink,
     dmChannel,
+    groupChannel,
     inCall,
     makeCallButton,
     makeStartMenuCallButton,
@@ -35,7 +36,6 @@ const renderCallMenu = (isSplitButton: boolean, state: State, props: Partial<Cal
             isSplitButton={isSplitButton}
             channel={dmChannel}
             dmUserId={userId}
-            showMattermostCalls={true}
             onStartCall={onStartCall}
             closeContainer={closeContainer}
             {...props}
@@ -74,6 +74,9 @@ describe.each([
 ])('CallMenu with the %s', (_label, isSplitButton) => {
     // The split button opens the menu from the chevron beside Start call; the icon button opens it itself.
     const menuButton = (name: string) => screen.getByRole('button', {name: isSplitButton ? 'Call options' : name});
+
+    // The split button's disabled left half takes its tooltip from the span around it; the icon button takes its own.
+    const tooltipTarget = (button: HTMLElement) => (isSplitButton ? button.parentElement! : button);
 
     test('renders nothing without Mattermost Calls or another calling plugin', () => {
         const {container} = renderCallMenu(isSplitButton, makeState({callButtons: []}));
@@ -146,22 +149,25 @@ describe.each([
         await waitFor(() => expect(onStartCall).toHaveBeenCalledWith(other));
     });
 
-    test('leaves out Start call and phone numbers where a call can\'t be started, and says why on the button', async () => {
-        const reason = 'Calls are not available with a deactivated user.';
+    test.each([
+        ['in an archived channel', 'Calls are not available in archived channels.', {}, {channel: {...dmChannel, delete_at: 1}}],
+        ['with a deactivated user', 'Calls are not available with a deactivated user.', {otherUserDeleteAt: 1}, {}],
+        ['in an archived DM with a deactivated user, giving the archived channel', 'Calls are not available in archived channels.', {otherUserDeleteAt: 1}, {channel: {...dmChannel, delete_at: 1}}],
+    ])('leaves out Start call and phone numbers %s, and says why in the button\'s tooltip', async (_label, reason, stateOptions, props) => {
         const callButton = makeStartMenuCallButton();
-        renderCallMenu(isSplitButton, makeState({callButtons: [callButton]}), {startUnavailableReason: reason});
+        renderCallMenu(isSplitButton, makeState({callButtons: [callButton], ...stateOptions}), props);
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAccessibleDescription(reason);
+        await userEvent.hover(tooltipTarget(screen.getByRole('button', {name: 'Start call'})));
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
         await userEvent.click(menuButton('Start call'));
         expect(menuItemNames()).toEqual(['Call settings']);
     });
 
-    test('still offers Join call where a call can\'t be started, without the reason', async () => {
+    test('still offers Join call where a call can\'t be started', async () => {
         const callButton = makeStartMenuCallButton();
-        const state = makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}});
-        const {onStartCall} = renderCallMenu(isSplitButton, state, {startUnavailableReason: 'Unavailable'});
+        const state = makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}, otherUserDeleteAt: 1});
+        const {onStartCall} = renderCallMenu(isSplitButton, state);
 
-        expect(screen.getByRole('button', {name: 'Join call'})).not.toHaveAccessibleDescription();
         await userEvent.click(menuButton('Join call'));
         expect(menuItemNames()).toEqual(['Join call', 'Call settings']);
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
@@ -315,20 +321,44 @@ describe.each([
 });
 
 describe('CallMenu', () => {
-    test('leaves out Mattermost Calls where it isn\'t offered, keeping the other plugins', async () => {
-        const calls = makeStartMenuCallButton();
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
-        renderCallMenu(true, makeState({callButtons: [calls, zoom]}), {showMattermostCalls: false});
+    describe.each([
+        ['the plugin is not installed', {callsInstalled: false}, {}],
+        ['calls are turned off in the channel', {channels: {[dmChannel.id]: {enabled: false}}}, {}],
+        ['the license only allows DM calls and the channel is a group message', {groupCallsAllowed: false}, {channel: groupChannel, dmUserId: undefined}],
+    ])('where Mattermost Calls can\'t run because %s', (_label, stateOptions, props) => {
+        test('leaves it out, keeping the other plugins', async () => {
+            const calls = makeStartMenuCallButton();
+            const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
+            renderCallMenu(true, makeState({callButtons: [calls, zoom], ...stateOptions}), props);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
 
-        expect(menuItemNames()).toEqual(['Zoom meeting']);
+            expect(menuItemNames()).toEqual(['Zoom meeting']);
+        });
+
+        test('renders nothing when no other plugin is registered', () => {
+            const {container} = renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()], ...stateOptions}), props);
+
+            expect(container).toBeEmptyDOMElement();
+        });
     });
 
-    test('renders nothing where Mattermost Calls isn\'t offered and no other plugin is registered', () => {
-        const {container} = renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()]}), {showMattermostCalls: false});
+    test('offers Mattermost Calls in a DM when the license only allows DM calls', () => {
+        renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()], groupCallsAllowed: false}));
 
-        expect(container).toBeEmptyDOMElement();
+        expect(screen.getByRole('button', {name: 'Call options'})).toBeInTheDocument();
+    });
+
+    test('offers Mattermost Calls for a DM that doesn\'t exist yet, even when the license only allows DM calls', () => {
+        renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()], groupCallsAllowed: false}), {channel: undefined});
+
+        expect(screen.getByRole('button', {name: 'Call options'})).toBeInTheDocument();
+    });
+
+    test('offers Mattermost Calls in test mode, so the plugin can explain test mode when clicked', () => {
+        renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()], defaultEnabled: false}));
+
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
     });
 
     test('without Mattermost Calls, falls back to the icon button even where a split button was asked for', async () => {
@@ -379,25 +409,25 @@ describe('CallMenu Copy call link', () => {
         expect(await screen.findByRole('status')).toHaveTextContent('Couldn\'t copy call link');
     });
 
-    test('copies the link of the channel getChannel finds', async () => {
+    test('copies the link of the DM getDMChannel finds', async () => {
         mockClipboard(jest.fn().mockResolvedValue(undefined));
         const callButton = linkButton();
-        const getChannel = jest.fn().mockResolvedValue(dmChannel);
-        renderCallMenu(false, makeState({callButtons: [callButton]}), {channel: undefined, getChannel});
+        const getDMChannel = jest.fn().mockResolvedValue(dmChannel);
+        renderCallMenu(false, makeState({callButtons: [callButton]}), {channel: undefined, getDMChannel});
 
         await copyLink();
 
         expect(await screen.findByRole('status')).toHaveTextContent('Call link copied');
-        expect(getChannel).toHaveBeenCalledTimes(1);
+        expect(getDMChannel).toHaveBeenCalledTimes(1);
         expect(callButton.getCallLink).toHaveBeenCalledWith(dmChannel);
     });
 
-    test('says the copy failed when getChannel finds no channel', async () => {
+    test('says the copy failed when getDMChannel finds no DM', async () => {
         mockClipboard(jest.fn().mockResolvedValue(undefined));
         const callButton = linkButton();
         renderCallMenu(false, makeState({callButtons: [callButton]}), {
             channel: undefined,
-            getChannel: jest.fn().mockResolvedValue(undefined),
+            getDMChannel: jest.fn().mockResolvedValue(undefined),
         });
 
         await copyLink();

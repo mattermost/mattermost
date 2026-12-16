@@ -519,12 +519,13 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
 
-    test('leaves Start call out of the menu for a deactivated user, and keeps the reason on the button', async () => {
+    test('leaves Start call out of the menu for a deactivated user, and shows the reason as the button\'s tooltip', async () => {
         const callButton = makeStartMenuCallButton();
         renderPopoverButton(makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
         const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toHaveAccessibleDescription('Calls are not available with a deactivated user.');
+        await userEvent.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Calls are not available with a deactivated user.');
         await userEvent.click(button);
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
     });

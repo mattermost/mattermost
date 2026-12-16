@@ -60,6 +60,18 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
+    test('renders nothing before the current channel is loaded', () => {
+        const callButton = makeStartMenuCallButton();
+        const state = makeState({callButtons: [callButton]});
+        const {container} = renderWithContext(
+            <ChannelHeaderCallMenuWrapper/>,
+            {...state, entities: {...state.entities, channels: {...state.entities.channels, currentChannelId: ''}}},
+            renderOptions,
+        );
+
+        expect(container).toBeEmptyDOMElement();
+    });
+
     test('in a DM, offers the other person\'s numbers and starts the call with the channel and membership', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton]);
@@ -156,7 +168,8 @@ describe('ChannelHeaderCallMenuWrapper', () => {
 
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toBeDisabled();
-        expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
+        await userEvent.hover(button.parentElement!);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Calls are not available in archived channels.');
 
         await openHeaderMenu();
         expect(menuItemNames()).toEqual(['Call settings']);
@@ -168,7 +181,8 @@ describe('ChannelHeaderCallMenuWrapper', () => {
 
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toBeDisabled();
-        expect(button).toHaveAccessibleDescription('Calls are not available with a deactivated user.');
+        await userEvent.hover(button.parentElement!);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Calls are not available with a deactivated user.');
 
         await openHeaderMenu();
         expect(menuItemNames()).toEqual(['Call settings']);

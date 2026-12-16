@@ -2,12 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {createDirectChannel, getMyChannelMember} from 'mattermost-redux/actions/channels';
 import {getChannelByName, getMyChannelMembership} from 'mattermost-redux/selectors/entities/channels';
-import {getUser} from 'mattermost-redux/selectors/entities/users';
 
 import {CallMenu, getPluginProvidedCallGroups, useCanStartCall} from 'components/call_menu';
 
@@ -27,7 +25,6 @@ const ProfilePopoverCallMenuWrapper = (props: Props) => {
     const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(props.currentUserId, props.userId)));
     const dmMember = useSelector((state: GlobalState) => (dmChannel ? getMyChannelMembership(state, dmChannel.id) : undefined));
     const canCall = useCanStartCall(dmChannel?.id ?? '', props.currentUserId);
-    const userDeactivated = useSelector((state: GlobalState) => Boolean(getUser(state, props.userId)?.delete_at));
     const callButtons = useSelector((state: GlobalState) => state.plugins.components?.CallButton);
     const {mattermostCallsPlugin} = getPluginProvidedCallGroups(callButtons);
 
@@ -63,24 +60,14 @@ const ProfilePopoverCallMenuWrapper = (props: Props) => {
         button.startCallAction?.(channel, member);
     }
 
-    const startUnavailableReason = userDeactivated ? (
-        <FormattedMessage
-            id='call_menu.unavailable.deactivated_user'
-            defaultMessage='Calls are not available with a deactivated user.'
-            description='Why a call cannot be started with a deactivated user, in their direct message or profile popover. Read by screen readers with the call button, and shown as its tooltip in the channel header.'
-        />
-    ) : undefined;
-
     return (
         <CallMenu
             menuId='profilePopoverStartCallMenu'
             buttonId='startCallButton'
             isSplitButton={false}
             channel={dmChannel}
-            getChannel={getDMChannel}
+            getDMChannel={getDMChannel}
             dmUserId={props.userId}
-            showMattermostCalls={true}
-            startUnavailableReason={startUnavailableReason}
             onStartCall={startDMCall}
             closeContainer={props.hide}
         />

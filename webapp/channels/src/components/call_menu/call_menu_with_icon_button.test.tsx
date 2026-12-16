@@ -13,7 +13,7 @@ type Options = {
     label?: string;
     disabled?: boolean;
     connecting?: boolean;
-    startUnavailableReason?: React.ReactNode;
+    startUnavailableReason?: string;
 };
 
 const renderIconButton = (rows: CallMenuRows, opts: Options = {}) => renderWithContext(
@@ -85,19 +85,14 @@ describe('CallMenuWithIconButton', () => {
         expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
     });
 
-    test('keeps the reason a call can\'t be started on the button, and the rest of the menu open to it', async () => {
+    test('shows the reason a call can\'t be started as the button\'s tooltip, and the rest of the menu open to it', async () => {
         const reason = 'Calls are not available with a deactivated user.';
         renderIconButton(makeRows({showCallSettings: true}), {startUnavailableReason: reason});
 
         const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toHaveAccessibleDescription(reason);
+        await userEvent.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
         await userEvent.click(button);
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
-    });
-
-    test('gives the button no description while a call can be started', () => {
-        renderIconButton(makeRows({onStartCall: jest.fn()}));
-
-        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAccessibleDescription();
     });
 });

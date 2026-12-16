@@ -111,25 +111,17 @@ describe('CallMenuWithSplitButton', () => {
         expect(screen.getByRole('button', {name: 'Call options'})).toBeDisabled();
     });
 
-    test('explains on the left half why a call can\'t be started, and leaves the chevron opening the menu', async () => {
+    test('explains in the left half\'s tooltip why a call can\'t be started, and leaves the chevron opening the menu', async () => {
         const reason = 'Calls are not available in archived channels.';
         renderSplitButton(makeRows({showCallSettings: true}), {startUnavailableReason: reason});
 
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toBeDisabled();
-        expect(button).toHaveAccessibleDescription(reason);
         await userEvent.hover(button.parentElement!);
         expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
-        expect(screen.getByRole('button', {name: 'Call options'})).not.toHaveAccessibleDescription();
 
         await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus());
-    });
-
-    test('gives the left half no description while a call can be started', () => {
-        renderSplitButton(makeRows({onStartCall: jest.fn()}));
-
-        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAccessibleDescription();
     });
 });
