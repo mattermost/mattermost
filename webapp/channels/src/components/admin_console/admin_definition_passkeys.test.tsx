@@ -25,15 +25,15 @@ function isHidden(sku: string | undefined, flag = true, consoleAccess = access(t
 
 function isDisabled(setting: AdminDefinitionSetting, consoleAccess: ConsoleAccess) {
     const check = setting.isDisabled as Exclude<Check, boolean>;
-    return check({}, {}, license(LicenseSkus.Professional), true, consoleAccess);
+    return check({}, {}, license(LicenseSkus.Enterprise), true, consoleAccess);
 }
 
 const settings = () => (passkeys.schema && 'settings' in passkeys.schema ? passkeys.schema.settings : []) as AdminDefinitionSetting[];
 const setting = (key: string) => settings().find((s) => s.key === key)!;
 
 describe('AdminDefinition - Passkeys', () => {
-    test('is shown with the flag on, a Professional or higher license and read permission', () => {
-        for (const sku of [LicenseSkus.Professional, LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced, LicenseSkus.Entry]) {
+    test('is shown with the flag on, an Enterprise or higher license and read permission', () => {
+        for (const sku of [LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced, LicenseSkus.Entry]) {
             expect(isHidden(sku)).toBe(false);
         }
     });
@@ -46,7 +46,8 @@ describe('AdminDefinition - Passkeys', () => {
         expect(isHidden(LicenseSkus.Enterprise, false)).toBe(true);
     });
 
-    test('is hidden below a Professional license', () => {
+    test('is hidden below an Enterprise license', () => {
+        expect(isHidden(LicenseSkus.Professional)).toBe(true);
         expect(isHidden(LicenseSkus.Starter)).toBe(true);
         expect(isHidden(undefined)).toBe(true);
     });
@@ -107,7 +108,7 @@ describe('AdminDefinition - Site URL passkey warning', () => {
         (s) => s.type === 'banner' && 'label' in s && (s.label as {id: string}).id === 'admin.service.siteURLPasskeyWarning',
     ) as AdminDefinitionSetting;
 
-    function hidden(saved: string, edited: string | undefined, sku: string | undefined = LicenseSkus.Professional, flag = true) {
+    function hidden(saved: string, edited: string | undefined, sku: string | undefined = LicenseSkus.Enterprise, flag = true) {
         const check = banner.isHidden as Exclude<Check, boolean>;
         return check({FeatureFlags: {Passkeys: flag}, ServiceSettings: {SiteURL: saved}} as unknown as Partial<AdminConfig>, {'ServiceSettings.SiteURL': edited}, license(sku));
     }
@@ -133,8 +134,9 @@ describe('AdminDefinition - Site URL passkey warning', () => {
         expect(hidden('https://chat.example.com', edited)).toBe(true);
     });
 
-    test('is hidden when the flag is off or the license is below Professional', () => {
-        expect(hidden('https://chat.example.com', 'https://mm.example.com', LicenseSkus.Professional, false)).toBe(true);
+    test('is hidden when the flag is off or the license is below Enterprise', () => {
+        expect(hidden('https://chat.example.com', 'https://mm.example.com', LicenseSkus.Enterprise, false)).toBe(true);
+        expect(hidden('https://chat.example.com', 'https://mm.example.com', LicenseSkus.Professional)).toBe(true);
         expect(hidden('https://chat.example.com', 'https://mm.example.com', LicenseSkus.Starter)).toBe(true);
         expect(hidden('https://chat.example.com', 'https://mm.example.com', '')).toBe(true);
     });

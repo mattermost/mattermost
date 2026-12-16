@@ -62,16 +62,16 @@ func TestPasskeysAvailable(t *testing.T) {
 		license  *License
 		expected bool
 	}{
-		"professional, flag on, https domain": {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuProfessional), true},
-		"enterprise":                          {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuEnterprise), true},
-		"enterprise advanced":                 {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuEnterpriseAdvanced), true},
-		"entry":                               {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuMattermostEntry), true},
-		"flag off":                            {cfg(false, site), NewTestLicenseSKU(LicenseShortSkuProfessional), false},
-		"nil license":                         {cfg(true, site), nil, false},
-		"legacy E20":                          {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuE20), false},
-		"legacy E10":                          {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuE10), false},
-		"unusable site url":                   {cfg(true, "http://chat.example.com"), NewTestLicenseSKU(LicenseShortSkuProfessional), false},
-		"empty site url":                      {cfg(true, ""), NewTestLicenseSKU(LicenseShortSkuProfessional), false},
+		"enterprise, flag on, https domain": {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuEnterprise), true},
+		"enterprise advanced":               {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuEnterpriseAdvanced), true},
+		"entry":                             {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuMattermostEntry), true},
+		"professional":                      {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuProfessional), false},
+		"flag off":                          {cfg(false, site), NewTestLicenseSKU(LicenseShortSkuEnterprise), false},
+		"nil license":                       {cfg(true, site), nil, false},
+		"legacy E20":                        {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuE20), false},
+		"legacy E10":                        {cfg(true, site), NewTestLicenseSKU(LicenseShortSkuE10), false},
+		"unusable site url":                 {cfg(true, "http://chat.example.com"), NewTestLicenseSKU(LicenseShortSkuEnterprise), false},
+		"empty site url":                    {cfg(true, ""), NewTestLicenseSKU(LicenseShortSkuEnterprise), false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, PasskeysAvailable(tc.c, tc.license))

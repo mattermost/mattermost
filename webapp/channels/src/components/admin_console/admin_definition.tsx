@@ -1073,7 +1073,7 @@ const AdminDefinition: AdminDefinitionType = {
                             banner_type: 'warning',
                             isHidden: it.any(
                                 it.configIsFalse('FeatureFlags', 'Passkeys'),
-                                it.not(it.minLicenseTier(LicenseSkus.Professional)),
+                                it.not(it.minLicenseTier(LicenseSkus.Enterprise)),
                                 (config, state) => !siteURLHostChanged(config.ServiceSettings?.SiteURL, state['ServiceSettings.SiteURL']),
                             ),
                         },
@@ -4710,7 +4710,7 @@ const AdminDefinition: AdminDefinitionType = {
                 title: defineMessage({id: 'admin.sidebar.passkeys', defaultMessage: 'Passkeys'}),
                 isHidden: it.any(
                     it.configIsFalse('FeatureFlags', 'Passkeys'),
-                    it.not(it.minLicenseTier(LicenseSkus.Professional)),
+                    it.not(it.minLicenseTier(LicenseSkus.Enterprise)),
                     it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                 ),
                 schema: {
