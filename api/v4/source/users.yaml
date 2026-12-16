@@ -2506,11 +2506,6 @@
         Additionally, specify `mfa_code` when trying to switch an account on LDAP/AD or email that has MFA activated.
 
 
-        A request made with a session that was started by a passkey sign-in is refused
-        with 403, whatever the direction of the switch. Other sessions of the same
-        user are not affected.
-
-
         ##### Permissions
 
         No current authentication required except when switching from OAuth2/SAML to email.
