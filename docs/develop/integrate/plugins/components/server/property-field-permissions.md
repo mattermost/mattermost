@@ -90,7 +90,7 @@ A field's creator counts as `creator` only while they can still access the team 
 
 User attributes are defined for the whole system, and their values belong to users. So for a user attribute, `member` means any logged-in user, and `admin` means a system admin.
 
-No level means "the user the value belongs to". For example, `value.read: sysadmin` on a user attribute also hides each user's own value from them. For writes, the REST API adds its own check. So with `value.write: member` on a user attribute, each user can set their own value, but changing another user's value also needs the `edit_other_users` permission. For a bot, managing the bot is enough. See [REST API checks](#rest-api-checks).
+No level means "the user the value belongs to". For example, `value.read: sysadmin` on a user attribute also hides each user's own value from them. For writes, the REST API adds its own check. So with `value.write: member` on a user attribute, each user can set their own value, but changing another user's value also needs the `edit_other_users` permission. For a bot, managing the bot is enough, unless the bot is a system admin. See [REST API checks](#rest-api-checks).
 
 Local-mode sessions, such as [mmctl](/administration-guide/manage/mmctl-command-line-tool) run with `--local`, meet every level, with two exceptions. They can't write values on a field that's synced from an identity provider, owned by a plugin or service, or protected. And masking still applies to them.
 
@@ -242,7 +242,7 @@ Things to know when you set permissions from a plugin:
 
 - **Grant your plugin access.** When you set `Permissions`, Mattermost doesn't add a grant for your plugin. If you leave your plugin out, it can't read or change its own field afterwards.
 - **Set `Permissions` explicitly.** A field created without it gets [default permissions](#fields-created-without-permissions), which include a grant that lets every installed plugin change the field.
-- **Set all five levels in `restrictions`.** A level you leave out is stored as `none`. The REST API only refuses a partial `restrictions` when you change a field, not when you create one.
+- **Set all five levels in `restrictions`.** A level you leave out is stored as `none`. The REST API refuses a partial `restrictions` when you change a field. When you create one, it refuses it only if it leaves out `field.write`.
 - **Plugin reads return the whole object.** Unlike the REST API, the plugin API doesn't hide parts of `permissions` from the caller. Options are still filtered by `option.read` and masking.
 - **Change `Permissions`, not the earlier settings.** Plugin reads still return `protected`, `permission_field`, `permission_values`, `permission_options`, and `owners` and `access_mode` in `Attrs`, worked out from `Permissions`, so older plugin code keeps working. Changing one of them rewrites part of `Permissions`. An update that changes both them and `Permissions` is refused.
 
@@ -270,7 +270,7 @@ A few rules keep the field within reach:
 - `restrictions` can't be removed, and `field.write` can't be set to `none`.
 - You must still have `field.write` after the change.
 
-If you send back the `permissions` object exactly as you read it, that isn't a change, and needs no extra permission. But if the object you read has `filtered: true`, it's missing parts, so leave `permissions` out of your patch.
+If you send back the `permissions` object exactly as you read it, that isn't a change, and needs no extra permission. On a field linked to a masked template, that holds only if the patch leaves out `linked_field_id`. With it, the `masking: {}` you read counts as the field's own masking, which a linked field can't have, and the patch is refused. And if the object you read has `filtered: true`, it's missing parts, so leave `permissions` out of your patch.
 
 To change only a field's options, send only `attrs.options` in the patch. That needs `option.write`, not `field.write`. Sending other keys, such as `name`, makes it a field change, even if their values are the same.
 
