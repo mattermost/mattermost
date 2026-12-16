@@ -11,7 +11,7 @@ import {getUser} from 'mattermost-redux/selectors/entities/users';
 import {
     CallMenu,
     callUnavailableReasons,
-    getCallMenuProviders,
+    getPluginProvidedCallGroups,
     useCanStartCall,
     useDMCallActions,
     useSidebarClickGuard,
@@ -33,12 +33,12 @@ const ProfilePopoverCallMenuWrapper = (props: Props) => {
     const canCall = useCanStartCall(dmChannel?.id ?? '', props.currentUserId);
     const userDeactivated = useSelector((state: GlobalState) => Boolean(getUser(state, props.userId)?.delete_at));
     const callButtons = useSelector((state: GlobalState) => state.plugins.components?.CallButton);
-    const {primary: callButtonAction, others} = getCallMenuProviders(callButtons);
+    const {mattermostCallsPlugin, otherPlugins} = getPluginProvidedCallGroups(callButtons);
     const {getDMChannel, startDMCall} = useDMCallActions(props.userId, dmChannel);
 
     // As before the menu, the popover offers calls only where Mattermost Calls can start one. Other calling
     // plugins then appear as extra rows.
-    if (!callButtons?.length || !callButtonAction || !canCall) {
+    if (!callButtons?.length || !mattermostCallsPlugin || !canCall) {
         return null;
     }
 
@@ -48,9 +48,10 @@ const ProfilePopoverCallMenuWrapper = (props: Props) => {
         <CallMenu
             menuId='profilePopoverStartCallMenu'
             buttonId='startCallButton'
-            callButton={callButtonAction}
-            canStartCall={Boolean(callButtonAction.startCallAction && !userDeactivated)}
-            otherCallButtons={others}
+            isSplitButton={false}
+            mattermostCallsPlugin={mattermostCallsPlugin}
+            otherPlugins={otherPlugins}
+            canStartCall={Boolean(mattermostCallsPlugin.startCallAction && !userDeactivated)}
             dmUserId={props.userId}
             channel={dmChannel}
             getDMChannel={getDMChannel}

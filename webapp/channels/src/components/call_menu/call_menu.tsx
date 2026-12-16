@@ -28,13 +28,10 @@ const CALL_LINK_TOAST_DURATION = 3000;
 type Props = {
     menuId: string;
     buttonId: string;
-
-    // Shows Start call beside a chevron that opens the menu, in the channel header. Without Mattermost Calls there is
-    // no call to start, so the button falls back to one that only opens the menu.
-    split?: boolean;
-    callButton?: CallButtonAction;
+    isSplitButton: boolean;
+    mattermostCallsPlugin?: CallButtonAction;
     canStartCall?: boolean;
-    otherCallButtons: CallButtonAction[];
+    otherPlugins: CallButtonAction[];
     dmUserId?: string;
     channel?: Channel | null;
     getDMChannel?: () => Promise<Channel | undefined>;
@@ -55,10 +52,10 @@ type Props = {
 export const CallMenu = ({
     menuId,
     buttonId,
-    split = false,
-    callButton,
+    isSplitButton,
+    mattermostCallsPlugin,
     canStartCall = true,
-    otherCallButtons,
+    otherPlugins,
     dmUserId,
     channel,
     getDMChannel,
@@ -68,16 +65,16 @@ export const CallMenu = ({
     onSelect,
 }: Props) => {
     const {formatMessage} = useIntl();
-    const getCallLink = callButton?.getCallLink;
-    const openCallSettings = callButton?.callSettingsAction;
-    const connected = useIsInCall(callButton, channel?.id, Boolean(callButton));
-    const connecting = useCallConnecting(callButton, channel?.id, Boolean(callButton));
-    const canJoin = useJoinableCall(callButton, channel?.id, Boolean(callButton) && !connected && !connecting);
+    const getCallLink = mattermostCallsPlugin?.getCallLink;
+    const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
+    const connected = useIsInCall(mattermostCallsPlugin, channel?.id, Boolean(mattermostCallsPlugin));
+    const connecting = useCallConnecting(mattermostCallsPlugin, channel?.id, Boolean(mattermostCallsPlugin));
+    const canJoin = useJoinableCall(mattermostCallsPlugin, channel?.id, Boolean(mattermostCallsPlugin) && !connected && !connecting);
 
     // Connecting counts as in the call for every row, so Start and Join can't be clicked again meanwhile.
     const inCall = connected || connecting;
-    const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && callButton?.startPhoneCallAction) && canStartCall && !inCall);
-    const pluginItems = getCallPluginItems(menuId, otherCallButtons, handleStartCall);
+    const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartCall && !inCall);
+    const pluginItems = getCallPluginItems(menuId, otherPlugins, handleStartCall);
 
     // Whether there was a call to join just before connecting began, so the spinner says Joining or Starting call
     // however the call was entered: this menu, the call post, the channel banner, or a slash command. It stops
@@ -109,7 +106,7 @@ export const CallMenu = ({
             return;
         }
         onSelect?.();
-        callButton?.startPhoneCallAction?.({number: phone.number, userId: dmUserId, label: phone.label, fieldId: phone.fieldId});
+        mattermostCallsPlugin?.startPhoneCallAction?.({number: phone.number, userId: dmUserId, label: phone.label, fieldId: phone.fieldId});
     }
 
     async function handleCopyCallLink() {
@@ -159,7 +156,7 @@ export const CallMenu = ({
         openCallSettings();
     }
 
-    if (!callButton && !pluginItems.length) {
+    if (!mattermostCallsPlugin && !pluginItems.length) {
         return null;
     }
 
@@ -170,8 +167,8 @@ export const CallMenu = ({
         canJoin,
         showCopyCallLink: Boolean(getCallLink),
         showCallSettings: Boolean(openCallSettings),
-        onStartCall: callButton && canStartCall && !canJoin && !inCall ? () => handleStartCall(callButton) : undefined,
-        onJoinCall: callButton && canJoin ? () => handleStartCall(callButton) : undefined,
+        onStartCall: mattermostCallsPlugin && canStartCall && !canJoin && !inCall ? () => handleStartCall(mattermostCallsPlugin) : undefined,
+        onJoinCall: mattermostCallsPlugin && canJoin ? () => handleStartCall(mattermostCallsPlugin) : undefined,
         onPhoneCall: handlePhoneCall,
         onCopyCallLink: handleCopyCallLink,
         onOpenCallSettings: handleOpenCallSettings,
@@ -179,17 +176,42 @@ export const CallMenu = ({
     const label = formatMessage(getCallButtonMessage(connecting ? connectingAs : undefined, rows.inCall, canJoin));
 
     // The reason a call can't be started applies only where Start call would otherwise be offered.
-    const unavailableReason = callButton && !inCall && !canJoin ? startUnavailableReason : undefined;
+    const unavailableReason = mattermostCallsPlugin && !inCall && !canJoin ? startUnavailableReason : undefined;
 
-    // Without Mattermost Calls there is no call for the left half to start, so the header falls back to the icon button.
-    const ButtonMenu = split && callButton ? CallMenuSplitButtonMenu : CallMenuIconButtonMenu;
+    if (isSplitButton && mattermostCallsPlugin) {
+        return (
+            <span
+                ref={setToastAnchor}
+                className='CallMenu'
+            >
+                <CallMenuSplitButtonMenu
+                    menuId={menuId}
+                    buttonId={buttonId}
+                    label={label}
+                    disabled={disabled}
+                    connecting={connecting}
+                    startUnavailableReason={unavailableReason}
+                    rows={rows}
+                />
+                {callLinkCopied !== undefined && (
+                    <CallLinkCopyToast
+                        anchor={toastAnchor}
+                        copied={callLinkCopied}
+                        onDismiss={dismissCallLinkToast}
+                        onPause={pauseCallLinkToast}
+                        onResume={resumeCallLinkToast}
+                    />
+                )}
+            </span>
+        );
+    }
 
     return (
         <span
             ref={setToastAnchor}
             className='CallMenu'
         >
-            <ButtonMenu
+            <CallMenuIconButtonMenu
                 menuId={menuId}
                 buttonId={buttonId}
                 label={label}

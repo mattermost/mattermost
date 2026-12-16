@@ -11,11 +11,11 @@ import {suitePluginIds} from 'utils/constants';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
-// getCallMenuProviders splits the registrations into Mattermost Calls, which fills the "Mattermost call" group, and
-// every other calling plugin, which gets its own row under "Others", even when it is the only one installed.
-export function getCallMenuProviders(buttons: CallButtonAction[] = []) {
-    const primary = buttons.find((button) => button.pluginId === suitePluginIds.calls);
-    return {primary, others: buttons.filter((button) => button !== primary)};
+// getPluginProvidedCallGroups groups the registrations into Mattermost Calls, which fills the "Mattermost call" group,
+// and every other calling plugin, which gets its own row under "Others", even when it is the only one installed.
+export function getPluginProvidedCallGroups(plugins: CallButtonAction[] = []) {
+    const mattermostCallsPlugin = plugins.find((plugin) => plugin.pluginId === suitePluginIds.calls);
+    return {mattermostCallsPlugin, otherPlugins: plugins.filter((plugin) => plugin !== mattermostCallsPlugin)};
 }
 
 export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], onSelect: (button: CallButtonAction) => void) {

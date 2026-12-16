@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 export {CallMenu} from './call_menu';
-export {getCallMenuProviders} from './call_plugin_items';
+export {getPluginProvidedCallGroups} from './call_plugin_items';
 export {callUnavailableReasons} from './unavailable_reasons';
 export {default as useCanStartCall, canStartCall} from './use_can_start_call';
 export {default as usePhoneCallOptions, getDialablePhones} from './use_phone_call_options';

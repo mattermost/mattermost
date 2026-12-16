@@ -12,7 +12,7 @@ import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/
 
 import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} from 'selectors/calls';
 
-import {CallMenu, callUnavailableReasons, getCallMenuProviders, useSidebarClickGuard} from 'components/call_menu';
+import {CallMenu, callUnavailableReasons, getPluginProvidedCallGroups, useSidebarClickGuard} from 'components/call_menu';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
@@ -31,7 +31,7 @@ export default function ChannelHeaderCallMenuWrapper() {
     const pluginCallComponents = useSelector((state: GlobalState) => state.plugins.components.CallButton ?? NO_CALL_BUTTONS);
     const clickEnabled = useSidebarClickGuard();
     const currentUserId = useSelector(getCurrentUserId);
-    const {primary, others} = getCallMenuProviders(pluginCallComponents);
+    const {mattermostCallsPlugin, otherPlugins} = getPluginProvidedCallGroups(pluginCallComponents);
     const isDM = Boolean(currentChannel && isDirectChannel(currentChannel));
     const otherUserId = isDM && currentChannel ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
     const otherUserDeactivated = useSelector((state: GlobalState) => Boolean(otherUserId && getUser(state, otherUserId)?.delete_at));
@@ -40,7 +40,7 @@ export default function ChannelHeaderCallMenuWrapper() {
     // Mattermost Calls stays out of the header where it can't run at all, as the plugin's own button did: calls
     // turned off in the channel, or a channel other than a DM when the license only allows DM calls. In test mode
     // Start stays enabled so the plugin can explain test mode when clicked.
-    const callsOffered = useSelector((state: GlobalState) => Boolean(primary && currentChannel && isCallsEnabled(state) &&
+    const callsOffered = useSelector((state: GlobalState) => Boolean(mattermostCallsPlugin && currentChannel && isCallsEnabled(state) &&
         !callsChannelExplicitlyDisabled(state, currentChannel.id) && (isDM || areGroupCallsAllowed(state))));
 
     if (pluginCallComponents.length === 0) {
@@ -67,10 +67,10 @@ export default function ChannelHeaderCallMenuWrapper() {
                 key={currentChannel?.id}
                 menuId='startCallMenu'
                 buttonId='startCallMenuButton'
-                split={true}
-                callButton={callsOffered ? primary : undefined}
-                canStartCall={Boolean(primary?.startCallAction && !startUnavailableReason)}
-                otherCallButtons={others}
+                isSplitButton={true}
+                mattermostCallsPlugin={callsOffered ? mattermostCallsPlugin : undefined}
+                canStartCall={Boolean(mattermostCallsPlugin?.startCallAction && !startUnavailableReason)}
+                otherPlugins={otherPlugins}
                 dmUserId={otherUserDeactivated || archived ? undefined : otherUserId}
                 channel={currentChannel}
                 disabled={!clickEnabled}
