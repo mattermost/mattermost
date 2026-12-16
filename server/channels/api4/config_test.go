@@ -3202,9 +3202,14 @@ func TestConfigDelegatedAccessEvaluation(t *testing.T) {
 			return req.Action == "errored_read_rate_limiting"
 		})).Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "app.pdp.error", nil, "", http.StatusInternalServerError))
 
-		_, resp, err := th.SystemAdminClient.GetConfig(context.Background())
+		_, resp, err := th.Client.GetConfig(context.Background())
 		require.Error(t, err)
 		CheckInternalErrorStatus(t, resp)
 		CheckErrorID(t, err, "app.pdp.error")
+
+		adminCfg, resp, err := th.SystemAdminClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Empty(t, adminCfg.RateLimitSettings.VaryByHeader)
 	})
 }
