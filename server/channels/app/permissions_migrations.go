@@ -1366,8 +1366,9 @@ func (a *App) getAddAIRecapsPermissionsMigration() (permissionsMap, error) {
 	}, nil
 }
 
-// The Passkeys permissions are new, so only the built-in admin roles get them. Passkey login
-// bypasses the identity provider, so custom roles are left for the admin to grant explicitly.
+// No role held the Passkeys permissions before this migration, so there is no earlier access to
+// carry over: only the built-in admin roles get them. Passkey login bypasses the identity provider,
+// so custom roles get them only when an admin grants them.
 func (a *App) getAddSysconsolePasskeysPermissionsMigration() (permissionsMap, error) {
 	return permissionsMap{
 		permissionTransformation{
