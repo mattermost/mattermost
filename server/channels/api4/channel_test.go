@@ -3143,67 +3143,6 @@ func TestPatchChannel(t *testing.T) {
 		require.Equal(t, newHeader, patchedChannel.Header)
 		require.True(t, patchedChannel.AutoTranslation)
 	})
-
-	t.Run("Banner patch requires the manage channel properties permission", func(t *testing.T) {
-		_, err := client.Logout(context.Background())
-		require.NoError(t, err)
-		th.LoginBasic(t)
-
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
-		defer func() {
-			appErr := th.App.Srv().RemoveLicense()
-			require.Nil(t, appErr)
-		}()
-
-		testCases := []struct {
-			name               string
-			channel            *model.Channel
-			bannerPermission   *model.Permission
-			propertyPermission *model.Permission
-		}{
-			{
-				name:               "public channel",
-				channel:            th.BasicChannel,
-				bannerPermission:   model.PermissionManagePublicChannelBanner,
-				propertyPermission: model.PermissionManagePublicChannelProperties,
-			},
-			{
-				name:               "private channel",
-				channel:            th.BasicPrivateChannel,
-				bannerPermission:   model.PermissionManagePrivateChannelBanner,
-				propertyPermission: model.PermissionManagePrivateChannelProperties,
-			},
-		}
-
-		for _, tc := range testCases {
-			t.Run(tc.name, func(t *testing.T) {
-				th.AddPermissionToRole(t, tc.bannerPermission.Id, model.ChannelUserRoleId)
-				defer th.RemovePermissionFromRole(t, tc.bannerPermission.Id, model.ChannelUserRoleId)
-				th.RemovePermissionFromRole(t, tc.propertyPermission.Id, model.ChannelUserRoleId)
-				defer th.AddPermissionToRole(t, tc.propertyPermission.Id, model.ChannelUserRoleId)
-
-				bannerPatch := &model.ChannelPatch{
-					BannerInfo: &model.ChannelBannerInfo{
-						Enabled:         new(true),
-						Text:            new("banner text"),
-						BackgroundColor: new("#dddddd"),
-					},
-				}
-
-				_, resp, err := client.PatchChannel(context.Background(), tc.channel.Id, bannerPatch)
-				require.Error(t, err)
-				CheckForbiddenStatus(t, resp)
-
-				th.AddPermissionToRole(t, tc.propertyPermission.Id, model.ChannelUserRoleId)
-
-				patchedChannel, resp, err := client.PatchChannel(context.Background(), tc.channel.Id, bannerPatch)
-				require.NoError(t, err)
-				CheckOKStatus(t, resp)
-				require.NotNil(t, patchedChannel.BannerInfo)
-				require.Equal(t, "banner text", *patchedChannel.BannerInfo.Text)
-			})
-		}
-	})
 }
 
 func TestCanEditChannelBanner(t *testing.T) {

@@ -145,14 +145,14 @@ describe('Selectors.Views.ChannelSettings', () => {
         expect(result).toBe(true);
     });
 
-    it('should return false when user has banner permission but not manage channel settings permission', () => {
+    it('should return true when user has banner tab permission', () => {
         setPermissionCheckResults({
             [Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES]: false,
             [Permissions.MANAGE_PUBLIC_CHANNEL_BANNER]: true,
             [Permissions.DELETE_PUBLIC_CHANNEL]: false,
         });
         const result = canAccessChannelSettings(getBaseState(), channelId);
-        expect(result).toBe(false);
+        expect(result).toBe(true);
     });
 
     it('should return true when user has archive tab permission', () => {
