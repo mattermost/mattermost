@@ -573,7 +573,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsBotExemptFromDM
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsDeactivatedUserEmail
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsDiscoverableJoinAllowed
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsPhase2MigrationCompleted
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsUserSignUpAllowed
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsUserTeamContentReviewer
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).JoinChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).JoinDefaultChannels
@@ -635,7 +634,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).PermanentDeleteUs
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ProcessRecapChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ProcessRecapChannelWithOptions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).PromoteGuestToUser
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).PublishUserTyping
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).PurgeElasticsearchIndexes
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).QueryLogs
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).QueryUsersForPluginAccessControlExpression
@@ -750,7 +748,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendReportToUser
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendTeamAccessControlAdditionNotification
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendTeamAccessControlRemovalNotification
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendTestMessage
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendToastMessage
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SessionHasPermissionToManageBot
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetAIBridgeTestHelperConfig
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetActiveChannel
@@ -923,14 +920,11 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkForExistingJ
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkIncomingWebhookDirectChannelTeamScope
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkLdapUserPasswordAndAllCriteria
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkMembershipRuleEditable
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkSSOProviderConfig
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkSelfInclusion
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkTeamMemberLimits
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).cleanupCSVChunks
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).clearPushNotificationSync
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).compileCSVChunks
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).countMentionsFromPost
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).countTeamMembersAfterImport
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).countThreadMentions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).createCommand
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).createContentReviewPost

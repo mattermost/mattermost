@@ -29,12 +29,20 @@
 //                      address. The
 //                      translator fixes it, or returns it unchanged when it is
 //                      right as it is.
+//   sync    with sync, the commit of another branch, such as master for a
+//           release branch: the keys whose English that commit has, identical,
+//           with a current translation, and the translation they take from it
+//           where the catalog differs. Current means translated, and in none of
+//           that commit's own worklists for the locale. Such a key is never in
+//           items or carry: the other branch's translation is the one it ships,
+//           with no translator involved, so a fix made there arrives here too.
 import {bySurface, catalogPath, flatten, isBlank, localesOf, parseCatalog, readBaseline, readSource, same, stableText, SURFACES} from './catalogs.mjs';
 import {readStyle} from './glossary.mjs';
 import {repairProblems} from './rules.mjs';
 
-export function computePlan({tree, history, base}) {
+export function computePlan({tree, history, base, sync = null}) {
     const baseline = readBaseline(tree);
+    const upstream = sync ? upstreamTranslations(history(sync.commit), history) : null;
     const sources = new Map();
     const sourceAt = (rev, surface) => {
         const id = `${rev}:${surface}`;
@@ -62,6 +70,15 @@ export function computePlan({tree, history, base}) {
                 }
             }
 
+            const synced = {};
+            const settled = upstream?.[surface]?.[locale];
+            for (const [k, {english}] of en) {
+                const theirs = settled?.get(k);
+                if (theirs && same(theirs.english, english)) {
+                    synced[k] = theirs.value;
+                }
+            }
+
             const stale = (k) => then?.has(k) && !same(then.get(k).english, en.get(k).english);
             const {carry, renamed} = findRenames({en, then, map, retired: Object.keys(prune)});
             const sameEnglish = settledByEnglish({en, map, stale});
@@ -69,6 +86,13 @@ export function computePlan({tree, history, base}) {
             const items = {};
             for (const [k, {english, description}] of en) {
                 const current = map.get(k);
+                if (k in synced) {
+                    delete carry[k];
+                    if (same(current, synced[k])) {
+                        delete synced[k];
+                    }
+                    continue;
+                }
                 if (carry[k]) {
                     continue;
                 }
@@ -94,11 +118,42 @@ export function computePlan({tree, history, base}) {
                 }
             }
 
-            locales[locale] = {marker, prune, carry, items};
+            locales[locale] = {marker, prune, carry, items, ...(sync ? {sync: synced} : {})};
         }
         plan.surfaces[surface] = {locales};
     }
+    if (sync) {
+        plan.sync = sync;
+    }
     return plan;
+}
+
+/**
+ * The translations another branch's commit ships as current, by surface and
+ * locale: key -> {english, value}. A locale with no baseline there has no
+ * history to tell a current translation from a stale one, so it has none.
+ */
+function upstreamTranslations(tree, history) {
+    const theirs = computePlan({tree, history, base: tree.rev});
+    const out = {};
+    for (const [surface, {locales}] of Object.entries(theirs.surfaces)) {
+        const en = readSource(tree, surface);
+        out[surface] = {};
+        for (const [locale, {marker, items}] of Object.entries(locales)) {
+            if (!marker) {
+                continue;
+            }
+            const {map} = parseCatalog(tree.read(catalogPath(surface, locale)), surface);
+            const current = new Map();
+            for (const [k, value] of map) {
+                if (en.has(k) && !isBlank(value) && !items[k]) {
+                    current.set(k, {english: en.get(k).english, value});
+                }
+            }
+            out[surface][locale] = current;
+        }
+    }
+    return out;
 }
 
 // How close two English strings are, from 0 to 1: the share of words they have
@@ -233,13 +288,14 @@ export function counts(plan) {
     const out = {};
     for (const [surface, {locales}] of Object.entries(plan.surfaces)) {
         for (const [locale, l] of Object.entries(locales)) {
-            out[locale] ||= {new: 0, changed: 0, repair: 0, carry: 0, prune: 0};
+            out[locale] ||= {new: 0, changed: 0, repair: 0, carry: 0, prune: 0, sync: 0};
             const c = out[locale];
             for (const item of Object.values(l.items)) {
                 c[item.kind]++;
             }
             c.carry += Object.keys(l.carry).length;
             c.prune += Object.keys(l.prune).length;
+            c.sync += Object.keys(l.sync || {}).length;
             c[surface] = Object.keys(l.items).length;
         }
     }

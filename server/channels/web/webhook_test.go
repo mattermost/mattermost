@@ -495,3 +495,21 @@ func largeWebhookRequest() *model.IncomingWebhookRequest {
 	}
 	return req
 }
+
+func TestIncomingWebhookObjectReplacementCharacters(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableIncomingWebhooks = true })
+
+	hook, appErr := th.App.CreateIncomingWebhookForChannel(th.BasicUser.Id, th.BasicChannel, &model.IncomingWebhook{ChannelId: th.BasicChannel.Id})
+	require.Nil(t, appErr)
+
+	resp, err := http.Post(apiClient.URL+"/hooks/"+hook.Id, "application/json", strings.NewReader(`{"text":"a￼b"}`))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	posts, appErr := th.App.GetPosts(th.Context, th.BasicChannel.Id, 0, 1)
+	require.Nil(t, appErr)
+	require.Len(t, posts.Order, 1)
+	require.Equal(t, "ab", posts.Posts[posts.Order[0]].Message)
+}
