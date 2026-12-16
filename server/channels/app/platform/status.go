@@ -363,6 +363,35 @@ func (ps *PlatformService) SetStatusOffline(userID string, manual bool, force bo
 	ps._setStatusOfflineAndNotify(userID, manual)
 }
 
+// SetStatusOfflineForDeactivation sets a deactivated user's status to offline
+// without advancing LastActivityAt: deactivating an account is not activity by
+// its user. A user without a status is left without one. If the status can't be
+// read, the user is still set offline, with the current time as LastActivityAt:
+// the hub skips deactivated users on disconnect, so nothing else would.
+func (ps *PlatformService) SetStatusOfflineForDeactivation(userID string) {
+	if !*ps.Config().ServiceSettings.EnableUserStatuses {
+		return
+	}
+
+	// GetStatus reads the cache first, which holds a fresher LastActivityAt
+	// than the database: SetStatusOnline throttles its database writes.
+	current, appErr := ps.GetStatus(userID)
+	if appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return
+		}
+		ps.Log().Warn("Failed to get status of deactivated user. Setting it to offline with the current time.", mlog.String("user_id", userID), mlog.Err(appErr))
+		ps._setStatusOfflineAndNotify(userID, false)
+		return
+	}
+
+	status := &model.Status{UserId: userID, Status: model.StatusOffline, Manual: false, LastActivityAt: current.LastActivityAt, ActiveChannel: ""}
+	ps.SaveAndBroadcastStatus(status)
+	if ps.sharedChannelService != nil {
+		ps.sharedChannelService.NotifyUserStatusChanged(status)
+	}
+}
+
 func (ps *PlatformService) _setStatusOfflineAndNotify(userID string, manual bool) {
 	status := &model.Status{UserId: userID, Status: model.StatusOffline, Manual: manual, LastActivityAt: model.GetMillis(), ActiveChannel: ""}
 	ps.SaveAndBroadcastStatus(status)

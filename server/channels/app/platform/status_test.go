@@ -4,13 +4,16 @@
 package platform
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 )
 
 func TestSaveStatus(t *testing.T) {
@@ -253,4 +256,31 @@ func TestSetStatusOffline(t *testing.T) {
 		assert.Equal(t, model.StatusOffline, after.Status)
 		assert.True(t, after.Manual)
 	})
+}
+
+func TestSetStatusOfflineForDeactivationWhenStatusLookupFails(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+
+	storeMock, ok := th.Service.Store.(*mocks.Store)
+	require.True(t, ok)
+	statusMock, ok := storeMock.Status().(*mocks.StatusStore)
+	require.True(t, ok)
+
+	userID := model.NewId()
+	statusMock.On("Get", userID).Return(nil, errors.New("connection reset"))
+
+	before := model.GetMillis()
+	th.Service.SetStatusOfflineForDeactivation(userID)
+
+	// The hub skips deactivated users on disconnect, so this is the only
+	// chance to set the user offline.
+	status := th.Service.GetStatusFromCache(userID)
+	require.NotNil(t, status, "a failed lookup must still set the user offline")
+	assert.Equal(t, model.StatusOffline, status.Status)
+	assert.False(t, status.Manual)
+	assert.GreaterOrEqual(t, status.LastActivityAt, before)
+	statusMock.AssertCalled(t, "SaveOrUpdate", mock.MatchedBy(func(s *model.Status) bool {
+		return s.UserId == userID && s.Status == model.StatusOffline
+	}))
 }
