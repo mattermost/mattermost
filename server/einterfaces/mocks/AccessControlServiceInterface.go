@@ -413,6 +413,36 @@ func (_m *AccessControlServiceInterface) HasMaskedValuesForCaller(rctx request.C
 	return r0, r1
 }
 
+// HasSystemSettingPolicyForSessionAttributes provides a mock function with given fields: rctx, attrNames
+func (_m *AccessControlServiceInterface) HasSystemSettingPolicyForSessionAttributes(rctx request.CTX, attrNames []string) (bool, *model.AppError) {
+	ret := _m.Called(rctx, attrNames)
+
+	if len(ret) == 0 {
+		panic("no return value specified for HasSystemSettingPolicyForSessionAttributes")
+	}
+
+	var r0 bool
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) (bool, *model.AppError)); ok {
+		return rf(rctx, attrNames)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) bool); ok {
+		r0 = rf(rctx, attrNames)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, []string) *model.AppError); ok {
+		r1 = rf(rctx, attrNames)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // Init provides a mock function with given fields: rctx
 func (_m *AccessControlServiceInterface) Init(rctx request.CTX) *model.AppError {
 	ret := _m.Called(rctx)
@@ -735,6 +765,38 @@ func (_m *AccessControlServiceInterface) SimulatePolicyForUsers(rctx request.CTX
 
 	if rf, ok := ret.Get(1).(func(request.CTX, model.PolicySimulationByUsersParams) *model.AppError); ok {
 		r1 = rf(rctx, params)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// SystemSettingPolicyRolesForFields provides a mock function with given fields: rctx, fieldIDs
+func (_m *AccessControlServiceInterface) SystemSettingPolicyRolesForFields(rctx request.CTX, fieldIDs []string) ([]string, *model.AppError) {
+	ret := _m.Called(rctx, fieldIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SystemSettingPolicyRolesForFields")
+	}
+
+	var r0 []string
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) ([]string, *model.AppError)); ok {
+		return rf(rctx, fieldIDs)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) []string); ok {
+		r0 = rf(rctx, fieldIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, []string) *model.AppError); ok {
+		r1 = rf(rctx, fieldIDs)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*model.AppError)

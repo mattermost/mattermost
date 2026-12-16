@@ -845,15 +845,15 @@ func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassPr
 		a.refreshAttributeViewsAfterOptionRemoval(rctx)
 	}
 
+	// Without this a deleted rank field's stale options would linger in the
+	// per-node cache until restart.
+	a.invalidatePolicyCachesForOptionChange(rctx, existing.ID)
+
 	// The matview filters out soft-deleted fields, so this attribute disappears from every subject
 	// while PropertyValues stays untouched and the per-user epoch cannot see it.
 	if existing.ObjectType == model.PropertyFieldObjectTypeUser {
 		a.invalidateAllUserAttributeCaches([]string{existing.ID})
 	}
-
-	// Without this a deleted rank field's stale options would linger in the
-	// per-node cache until restart.
-	a.invalidatePolicyCachesForOptionChange(rctx, existing.ID)
 
 	if existing.IsPSAv2() {
 		teamID, channelID, ok := propertyFieldBroadcastParams(rctx, existing)

@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -151,6 +152,27 @@ func TestClientConfigOverridesPush(t *testing.T) {
 				}
 				return evalFn(rctx, sub), nil
 			}).Maybe()
+		mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).
+			Return(func(_ request.CTX, fieldIDs []string) ([]string, *model.AppError) {
+				if fieldIDs == nil {
+					return []string{policyRole}, nil
+				}
+				for _, fid := range fieldIDs {
+					if strings.Contains(expression, "id_"+fid) || strings.Contains(expression, "user.attributes.") {
+						return []string{policyRole}, nil
+					}
+				}
+				return nil, nil
+			}).Maybe()
+		mockACS.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).
+			Return(func(_ request.CTX, attrNames []string) (bool, *model.AppError) {
+				for _, attr := range attrNames {
+					if strings.Contains(expression, "user.session."+attr) {
+						return true, nil
+					}
+				}
+				return false, nil
+			}).Maybe()
 		mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything).Return().Maybe()
 		mockACS.On("InvalidateAllPolicyCaches", mock.Anything).Return().Maybe()
 		acsSlot.swap(mockACS)
@@ -161,22 +183,7 @@ func TestClientConfigOverridesPush(t *testing.T) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
 		})
 
-		saved, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
-			ID:      model.NewId(),
-			Name:    "Biometrics",
-			Type:    model.AccessControlPolicyTypeSystemSetting,
-			Version: model.AccessControlPolicyVersionV0_6,
-			Roles:   []string{policyRole},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule(expression, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
-			},
-		})
-		require.NoError(t, err)
-		th.App.invalidateSystemSettingPolicyCache()
-
 		t.Cleanup(func() {
-			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, saved.ID)
-			th.App.invalidateSystemSettingPolicyCache()
 			acsSlot.swap(nil)
 		})
 		return mockACS
@@ -384,20 +391,35 @@ func TestClientConfigOverridesPush(t *testing.T) {
 		assert.Empty(t, attachedHooks(configChanged()))
 	})
 
-	t.Run("pushes nothing when no system_setting policy exists", func(t *testing.T) {
-		acsSlot.swap(&mocks.AccessControlServiceInterface{})
+	t.Run("pushes nothing when no system_setting policy exists or PDP metadata lookup errors", func(t *testing.T) {
+		emptyMock := &mocks.AccessControlServiceInterface{}
+		emptyMock.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string(nil), nil).Maybe()
+		emptyMock.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).Return(false, nil).Maybe()
+		acsSlot.swap(emptyMock)
 		t.Cleanup(func() { acsSlot.swap(nil) })
 		require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.FeatureFlags.SystemSettingPolicies = true
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
 		})
-		th.App.invalidateSystemSettingPolicyCache()
 		assert.Empty(t, attachedHooks(configChanged()))
 
-		messages, _ := connect(t, th.BasicUser.Id)
+		messages, sessionID := connect(t, th.BasicUser.Id)
 		_, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId, false)
 		require.Nil(t, appErr)
+		expectNothing(t, messages)
+
+		pdpErr := model.NewAppError("SystemSettingPolicyRolesForFields", "app.pdp.role_has_system_setting_policies.app_error", nil, "cache error", http.StatusInternalServerError)
+		failingMock := &mocks.AccessControlServiceInterface{}
+		failingMock.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string(nil), pdpErr).Maybe()
+		failingMock.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).Return(false, pdpErr).Maybe()
+		acsSlot.swap(failingMock)
+
+		assert.Empty(t, attachedHooks(configChanged()))
+		th.App.pushClientConfigOverrides(th.Context, th.BasicUser.Id, "", true)
+		th.App.pushClientConfigOverridesForUserAttributes(th.Context, th.BasicUser.Id, []string{deptFieldID})
+		th.App.pushClientConfigOverridesForFields(th.Context, []string{deptFieldID})
+		th.App.pushClientConfigOverridesForSessionAttributes(th.Context, th.BasicUser.Id, sessionID, []string{model.SessionAttributesPropertyFieldVPNActive})
 		expectNothing(t, messages)
 	})
 }
@@ -473,30 +495,15 @@ func TestClientConfigOverridesPushReadsSessionsFromMaster(t *testing.T) {
 		}).Maybe()
 	mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).
 		Return(map[string]string{testSettingKeyBiometrics: "true"}, nil).Maybe()
+	mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).
+		Return([]string{model.SystemAdminRoleId}, nil).Maybe()
 	acsSlot.swap(mockACS)
+	t.Cleanup(func() { acsSlot.swap(nil) })
 
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		cfg.FeatureFlags.SystemSettingPolicies = true
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
-	})
-
-	saved, err := originalStore.AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
-		ID:      model.NewId(),
-		Name:    "Biometrics",
-		Type:    model.AccessControlPolicyTypeSystemSetting,
-		Version: model.AccessControlPolicyVersionV0_6,
-		Roles:   []string{model.SystemAdminRoleId},
-		Rules: []model.AccessControlPolicyRule{
-			newSystemSettingRule("true", map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
-		},
-	})
-	require.NoError(t, err)
-	th.App.invalidateSystemSettingPolicyCache()
-	t.Cleanup(func() {
-		_ = originalStore.AccessControlPolicy().Delete(th.Context, saved.ID)
-		th.App.invalidateSystemSettingPolicyCache()
-		acsSlot.swap(nil)
 	})
 
 	messages, _ := connectSystemSettingWebSocket(t, th, th.BasicUser.Id)
@@ -720,12 +727,75 @@ func (e *systemSettingPolicyEngine) roleHasPolicies(rctx request.CTX, role strin
 	}
 	policies, appErr := e.storedPolicies(rctx)
 	if appErr != nil {
-		return true, appErr
+		return false, appErr
 	}
 	for _, p := range policies {
-		if len(p.Roles) > 0 && slices.Contains(roleChain, p.Roles[0]) {
-			if _, ok := newCachedSystemSettingPolicy(p); ok {
-				return true, nil
+		if version := newSystemSettingPolicyVersion(p); version != nil && len(version.rules) > 0 && slices.Contains(roleChain, version.role) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (e *systemSettingPolicyEngine) rolesForFields(rctx request.CTX, fieldIDs []string) ([]string, *model.AppError) {
+	if fieldIDs != nil && len(fieldIDs) == 0 {
+		return nil, nil
+	}
+	policies, appErr := e.storedPolicies(rctx)
+	if appErr != nil {
+		return nil, appErr
+	}
+	var roles []string
+	for _, p := range policies {
+		version := newSystemSettingPolicyVersion(p)
+		if version == nil || version.role == "" || len(version.rules) == 0 {
+			continue
+		}
+		if fieldIDs != nil {
+			matched := false
+			for _, rv := range version.rules {
+				if strings.Contains(rv.expression, "user.attributes.") {
+					matched = true
+					break
+				}
+				for _, fid := range fieldIDs {
+					if strings.Contains(rv.expression, "id_"+fid) {
+						matched = true
+						break
+					}
+				}
+				if matched {
+					break
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		roles = append(roles, version.role)
+	}
+	slices.Sort(roles)
+	return slices.Compact(roles), nil
+}
+
+func (e *systemSettingPolicyEngine) hasSessionAttributes(rctx request.CTX, attrNames []string) (bool, *model.AppError) {
+	if len(attrNames) == 0 {
+		return false, nil
+	}
+	policies, appErr := e.storedPolicies(rctx)
+	if appErr != nil {
+		return false, appErr
+	}
+	for _, p := range policies {
+		version := newSystemSettingPolicyVersion(p)
+		if version == nil || len(version.rules) == 0 {
+			continue
+		}
+		for _, rv := range version.rules {
+			for _, attr := range attrNames {
+				if strings.Contains(rv.expression, "user.session."+attr) || strings.Contains(rv.expression, `"`+attr+`" in user.session`) {
+					return true, nil
+				}
 			}
 		}
 	}
@@ -821,12 +891,13 @@ func enableSystemSettingPolicyEngine(t *testing.T, th *TestHelper) (*systemSetti
 	mockStoredSystemSettingPolicies(th, mockACS)
 	mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).Return(engine.roleHasPolicies).Maybe()
 	mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).Return(engine.evaluatePolicies).Maybe()
+	mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return(engine.rolesForFields).Maybe()
+	mockACS.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).Return(engine.hasSessionAttributes).Maybe()
 	mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything).Return().Maybe()
 	mockACS.On("InvalidateAllPolicyCaches", mock.Anything).Return().Maybe()
 	acsSlot.swap(mockACS)
 	t.Cleanup(func() {
 		acsSlot.swap(nil)
-		th.App.invalidateSystemSettingPolicyCache()
 	})
 
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
@@ -944,7 +1015,6 @@ func TestSystemSettingPolicyChangePush(t *testing.T) {
 		saved := save(t, policy)
 		t.Cleanup(func() {
 			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, saved.ID)
-			th.App.invalidateSystemSettingPolicyCache()
 		})
 		return saved
 	}
@@ -1222,68 +1292,6 @@ func TestSystemSettingPolicyChangePush(t *testing.T) {
 	})
 }
 
-type replicaLagPoliciesStore struct {
-	store.Store
-	policies *replicaLagPolicyStore
-}
-
-func (s *replicaLagPoliciesStore) AccessControlPolicy() store.AccessControlPolicyStore {
-	return s.policies
-}
-
-func TestSystemSettingPolicyChangePushReadsPoliciesFromMaster(t *testing.T) {
-	registerTestSystemSettingDefs(t)
-
-	th := SetupConfig(t, useCustomPushNotificationServer).InitBasic(t)
-	th.ConfigStore.SetReadOnlyFF(false)
-
-	originalStore := th.App.Srv().Store()
-	th.App.Srv().SetStore(&replicaLagPoliciesStore{
-		Store:    originalStore,
-		policies: &replicaLagPolicyStore{AccessControlPolicyStore: originalStore.AccessControlPolicy()},
-	})
-	t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
-
-	engine, adminCtx := enableSystemSettingPolicyEngine(t, th)
-	th.App.invalidateSystemSettingPolicyCache()
-	a, sessionA := connectSystemSettingWebSocket(t, th, th.BasicUser.Id)
-	b, _ := connectSystemSettingWebSocket(t, th, th.BasicUser2.Id)
-
-	before, after := `user.attributes.dept == "a"`, `user.attributes.dept == "b"`
-	engine.match(before, th.BasicUser.Id)
-	engine.match(after, th.BasicUser2.Id)
-	biometrics := map[string]any{testSettingKeyBiometrics: "true"}
-
-	saved, appErr := th.App.CreateOrUpdateAccessControlPolicy(adminCtx, biometricsPolicy(before))
-	require.Nil(t, appErr)
-	t.Cleanup(func() {
-		_ = originalStore.AccessControlPolicy().Delete(th.Context, saved.ID)
-		th.App.invalidateSystemSettingPolicyCache()
-	})
-	expectSystemSettingOverrides(t, th, a, biometrics)
-	expectSystemSettingOverrides(t, th, b, map[string]any{})
-
-	cached, err := th.App.Srv().Channels().systemSettingPoliciesCache.Get(th.Context, th.App.Srv().Store().AccessControlPolicy())
-	require.NoError(t, err)
-	require.Len(t, cached, 1)
-	assert.Equal(t, saved.ID, cached[0].ID)
-
-	session, err := originalStore.Session().Get(th.Context, sessionA)
-	require.NoError(t, err)
-	overrides, err := th.App.EvaluateClientConfigOverrides(th.Context.WithSession(session))
-	require.NoError(t, err)
-	assert.Equal(t, map[string]string{testSettingKeyBiometrics: "true"}, overrides)
-
-	updated := *saved
-	updated.Rules = []model.AccessControlPolicyRule{
-		newSystemSettingRule(after, map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
-	}
-	_, appErr = th.App.CreateOrUpdateAccessControlPolicy(adminCtx, &updated)
-	require.Nil(t, appErr)
-	expectSystemSettingOverrides(t, th, a, map[string]any{})
-	expectSystemSettingOverrides(t, th, b, biometrics)
-}
-
 // The push reads the subject right after the write, so reading the view before
 // it is refreshed would cache the pre-write attributes for later access checks.
 func TestClientConfigOverridesPushCachesTheWrittenAttributes(t *testing.T) {
@@ -1297,6 +1305,7 @@ func TestClientConfigOverridesPushCachesTheWrittenAttributes(t *testing.T) {
 	pushedAttributes := make(chan map[string]any, 10)
 	mockACS := &mocks.AccessControlServiceInterface{}
 	mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Maybe()
+	mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string{model.SystemUserRoleId}, nil).Maybe()
 	mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).Return(
 		func(_ request.CTX, sub model.Subject) (map[string]string, *model.AppError) {
 			pushedAttributes <- maps.Clone(sub.Attributes)
@@ -1328,17 +1337,6 @@ func TestClientConfigOverridesPushCachesTheWrittenAttributes(t *testing.T) {
 	}, false, "")
 	require.Nil(t, appErr)
 	fieldName.Store(field.Name)
-
-	policy := biometricsPolicy("user.attributes." + field.Name + ` == "b"`)
-	policy.ID = model.NewId()
-	policy.Version = model.AccessControlPolicyVersionV0_6
-	saved, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, policy)
-	require.NoError(t, err)
-	th.App.invalidateSystemSettingPolicyCache()
-	t.Cleanup(func() {
-		_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, saved.ID)
-		th.App.invalidateSystemSettingPolicyCache()
-	})
 
 	messages, _ := connectSystemSettingWebSocket(t, th, th.BasicUser.Id)
 	expectPushedValue := func(t *testing.T, value string) {
@@ -1417,6 +1415,7 @@ func TestClientConfigOverridesPushReadsAttributesFromMaster(t *testing.T) {
 	var fieldName atomic.Value
 	mockACS := &mocks.AccessControlServiceInterface{}
 	mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Maybe()
+	mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string{model.SystemUserRoleId}, nil).Maybe()
 	mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).Return(
 		func(_ request.CTX, sub model.Subject) (map[string]string, *model.AppError) {
 			name, _ := fieldName.Load().(string)
@@ -1469,17 +1468,6 @@ func TestClientConfigOverridesPushReadsAttributesFromMaster(t *testing.T) {
 	})
 	t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
 	originalStore.Attributes().InvalidateUserAttributes(th.BasicUser.Id)
-
-	policy := biometricsPolicy("user.attributes." + field.Name + ` == "fresh"`)
-	policy.ID = model.NewId()
-	policy.Version = model.AccessControlPolicyVersionV0_6
-	saved, saveErr := originalStore.AccessControlPolicy().Save(th.Context, policy)
-	require.NoError(t, saveErr)
-	th.App.invalidateSystemSettingPolicyCache()
-	t.Cleanup(func() {
-		_ = originalStore.AccessControlPolicy().Delete(th.Context, saved.ID)
-		th.App.invalidateSystemSettingPolicyCache()
-	})
 
 	messages, _ := connectSystemSettingWebSocket(t, th, th.BasicUser.Id)
 	th.App.pushClientConfigOverridesForUser(th.Context, th.BasicUser.Id, "", false)
