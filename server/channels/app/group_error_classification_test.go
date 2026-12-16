@@ -314,7 +314,7 @@ func TestGroupSyncableAndMemberStoreErrorClassification(t *testing.T) {
 			groupMock.On("DeleteGroupSyncable", "gid", "tid", model.GroupSyncableTypeTeam).
 				Return(&model.GroupSyncable{GroupId: "gid", SyncableId: "tid", Type: model.GroupSyncableTypeTeam}, nil).Once()
 			groupMock.On("GetAllGroupSyncablesByGroupId", "gid", model.GroupSyncableTypeChannel).
-				Return([]*model.GroupSyncable{{GroupId: "gid", SyncableId: "cid", Type: model.GroupSyncableTypeChannel}}, nil).Once()
+				Return([]*model.GroupSyncable{{GroupId: "gid", SyncableId: "cid", Type: model.GroupSyncableTypeChannel, TeamID: "tid"}}, nil).Once()
 			groupMock.On("DeleteGroupSyncable", "gid", "cid", model.GroupSyncableTypeChannel).Return(nil, c.err).Once()
 			_, err := th.App.DeleteGroupSyncable("gid", "tid", model.GroupSyncableTypeTeam)
 			check(t, err, c.id, c.status)

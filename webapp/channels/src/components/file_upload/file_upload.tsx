@@ -2,32 +2,27 @@
 // See LICENSE.txt for license information.
 
 import React, {PureComponent} from 'react';
-import type {ChangeEvent, DragEvent, MouseEvent, TouchEvent, RefObject} from 'react';
-import {defineMessages, FormattedMessage, injectIntl} from 'react-intl';
+import type {ChangeEvent, DragEvent, MouseEvent, RefObject} from 'react';
+import {defineMessages} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
-import {PaperclipIcon} from '@mattermost/compass-icons/components';
-import {Icon} from '@mattermost/compass-ui/components/icon';
-import {IconButton} from '@mattermost/compass-ui/components/icon-button';
-import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {ServerError} from '@mattermost/types/errors';
 import type {FileInfo, FileUploadResponse} from '@mattermost/types/files';
 
 import type {UploadFile} from 'actions/file_actions';
 
+import type {FileDropTarget} from 'components/file_drop_zone/file_drop_zone_context';
 import type {FilePreviewInfo} from 'components/file_preview/file_preview';
 import {
     DropOverlayIdCreateComment,
     DropOverlayIdEditPost,
     DropOverlayIdRHS,
 } from 'components/file_upload_overlay/file_upload_overlay';
-import KeyboardShortcutSequence, {KEYBOARD_SHORTCUTS} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
-import Menu from 'components/widgets/menu/menu';
-import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
 import Constants from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
 import dragster from 'utils/dragster';
+import {injectIntl} from 'utils/inject_intl';
 import {cmdOrCtrlPressed, isKeyPressed} from 'utils/keyboard';
 import {hasPlainText, createFileFromClipboardDataItem} from 'utils/paste';
 import {
@@ -39,7 +34,7 @@ import {
     isTextDroppableEvent,
 } from 'utils/utils';
 
-import type {FilesWillUploadHook, FileUploadMethodAction} from 'types/store/plugins';
+import type {FilesWillUploadHook} from 'types/store/plugins';
 
 const holders = defineMessages({
     limited: {
@@ -69,13 +64,6 @@ const holders = defineMessages({
 });
 
 const OVERLAY_TIMEOUT = 500;
-
-const customStyles = {
-    left: 'inherit',
-    right: 0,
-    bottom: '100%',
-    top: 'auto',
-};
 
 export type TextEditorLocationType = 'post' | 'comment' | 'thread' | 'edit_post';
 
@@ -148,10 +136,6 @@ export type Props = {
      */
     disabledByPolicy?: boolean;
 
-    /**
-     * Plugin file upload methods to be added
-     */
-    pluginFileUploadMethods: FileUploadMethodAction[];
     pluginFilesWillUploadHooks: FilesWillUploadHook[];
 
     /**
@@ -161,6 +145,7 @@ export type Props = {
 
     centerChannelPostBeingEdited: boolean;
     rhsPostBeingEdited: boolean;
+    dropTarget?: FileDropTarget;
 
     actions: {
 
@@ -173,7 +158,6 @@ export type Props = {
 
 type State = {
     requests: Record<string, XMLHttpRequest>;
-    menuOpen: boolean;
 };
 
 export class FileUpload extends PureComponent<Props, State> {
@@ -181,7 +165,6 @@ export class FileUpload extends PureComponent<Props, State> {
     unbindDragsterEvents?: () => void;
 
     static defaultProps = {
-        pluginFileUploadMethods: [],
         pluginFilesWillUploadHooks: [],
     };
 
@@ -189,12 +172,21 @@ export class FileUpload extends PureComponent<Props, State> {
         super(props);
         this.state = {
             requests: {},
-            menuOpen: false,
         };
         this.fileInput = React.createRef();
     }
 
-    getDragEventDefinition = () => {
+    getDragEventDefinition = (): {container: string | Element; overlaySelector: string} | null => {
+        if (this.props.dropTarget !== undefined && this.props.postType !== 'edit_post') {
+            if (!this.props.dropTarget.container) {
+                return null;
+            }
+            return {
+                container: this.props.dropTarget.container,
+                overlaySelector: this.props.dropTarget.overlaySelector,
+            };
+        }
+
         let containerSelector: string;
         let overlaySelector: string;
 
@@ -222,29 +214,36 @@ export class FileUpload extends PureComponent<Props, State> {
         }
 
         return {
-            containerSelector,
+            container: containerSelector,
             overlaySelector,
         };
     };
 
     componentDidMount() {
-        const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-        this.registerDragEvents(containerSelector, overlaySelector);
+        const definition = this.getDragEventDefinition();
+        if (definition) {
+            this.registerDragEvents(definition.container, definition.overlaySelector);
+        }
 
         document.addEventListener('paste', this.pasteUpload);
         document.addEventListener('keydown', this.keyUpload);
     }
 
     componentDidUpdate(prevProps: Readonly<Props>) {
-        // when a post starts or finishes being edited, we need to
+        // when a post starts or finishes being edited, or the drop target or upload policy changes,
         // clear existing drag handlers and register fresh ones in the right place.
         if (
             prevProps.centerChannelPostBeingEdited !== this.props.centerChannelPostBeingEdited ||
-            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited
+            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited ||
+            prevProps.dropTarget !== this.props.dropTarget ||
+            prevProps.disabledByPolicy !== this.props.disabledByPolicy ||
+            prevProps.canUploadFiles !== this.props.canUploadFiles
         ) {
             this.unbindDragsterEvents?.();
-            const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-            this.registerDragEvents(containerSelector, overlaySelector);
+            const definition = this.getDragEventDefinition();
+            if (definition) {
+                this.registerDragEvents(definition.container, definition.overlaySelector);
+            }
         }
     }
 
@@ -371,6 +370,12 @@ export class FileUpload extends PureComponent<Props, State> {
     };
 
     handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (this.props.disabledByPolicy) {
+            clearFileInput(e.target);
+            this.props.onUploadError(localizeMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}));
+            return;
+        }
+
         if (e.target.files && e.target.files.length > 0) {
             this.checkPluginHooksAndUploadFiles(e.target.files);
 
@@ -428,14 +433,24 @@ export class FileUpload extends PureComponent<Props, State> {
         this.props.onFileUploadChange();
     };
 
-    registerDragEvents = (containerSelector: string, overlaySelector: string) => {
+    registerDragEvents = (container: string | Element, overlaySelector: string) => {
         let overlay = document.querySelector(overlaySelector);
 
         const dragTimeout = new DelayedAction(() => {
             overlay?.classList.add('hidden');
         });
 
+        const isInsideInlineEdit = (e: CustomEvent) => (
+            this.props.dropTarget !== undefined &&
+            this.props.postType !== 'edit_post' &&
+            Boolean((e.detail?.target as Element | null)?.closest?.('.post--editing'))
+        );
+
         const enter = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
+
             // this null check is to deal with the race condition between rendering the post edit advanced text editor
             // and this hook querying the same in DOM to register event handler on it.
             if (!overlay) {
@@ -450,6 +465,9 @@ export class FileUpload extends PureComponent<Props, State> {
         };
 
         const leave = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
             const files = e.detail.dataTransfer;
 
             if (!isUriDrop(files) && isFileTransfer(files)) {
@@ -462,6 +480,9 @@ export class FileUpload extends PureComponent<Props, State> {
         };
 
         const over = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
             dragTimeout.fireAfter(OVERLAY_TIMEOUT);
             if (!isTextDroppableEvent(e.detail)) {
                 e.detail.preventDefault();
@@ -470,6 +491,9 @@ export class FileUpload extends PureComponent<Props, State> {
         const dropWithHiddenClass = (e: CustomEvent) => {
             overlay?.classList.add('hidden');
             dragTimeout.cancel();
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
 
             this.handleDrop(e.detail);
 
@@ -479,6 +503,9 @@ export class FileUpload extends PureComponent<Props, State> {
         };
 
         const drop = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
             this.handleDrop(e.detail);
 
             if (!isTextDroppableEvent(e.detail)) {
@@ -489,7 +516,7 @@ export class FileUpload extends PureComponent<Props, State> {
         const noop = () => {};
 
         let dragsterActions = {};
-        if (this.props.canUploadFiles) {
+        if (this.props.canUploadFiles && !this.props.disabledByPolicy) {
             dragsterActions = {
                 enter,
                 leave,
@@ -505,7 +532,12 @@ export class FileUpload extends PureComponent<Props, State> {
             };
         }
 
-        this.unbindDragsterEvents = dragster(containerSelector, dragsterActions);
+        const unbind = dragster(container, dragsterActions);
+        this.unbindDragsterEvents = () => {
+            dragTimeout.cancel();
+            overlay?.classList.add('hidden');
+            unbind();
+        };
     };
 
     containsEventTarget = (targetElement: HTMLInputElement | null, eventTarget: EventTarget | null) => targetElement && targetElement.contains(eventTarget as Node);
@@ -614,14 +646,16 @@ export class FileUpload extends PureComponent<Props, State> {
         } else {
             this.handleMaxUploadReached(e);
         }
-        this.setState({menuOpen: false});
     };
 
-    simulateInputClick = (e: MouseEvent<HTMLButtonElement | HTMLAnchorElement> | TouchEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+    openFileDialog = () => {
+        if (!this.props.canUploadFiles || this.props.disabledByPolicy) {
+            return;
+        }
 
-        if (this.props.disabledByPolicy) {
+        const uploadsRemaining = Constants.MAX_UPLOAD_FILES - this.props.fileCount;
+        if (uploadsRemaining <= 0) {
+            this.props.onUploadError(this.props.intl.formatMessage(holders.limited, {count: Constants.MAX_UPLOAD_FILES}));
             return;
         }
 
@@ -631,147 +665,26 @@ export class FileUpload extends PureComponent<Props, State> {
     render() {
         const {formatMessage} = this.props.intl;
 
-        const uploadsRemaining = Constants.MAX_UPLOAD_FILES - this.props.fileCount;
-
-        let bodyAction;
-        const buttonAriaLabel = formatMessage({id: 'accessibility.button.attachment', defaultMessage: 'attachment'});
-        const iconAriaLabel = formatMessage({id: 'generic_icons.attach', defaultMessage: 'Attachment Icon'});
-
-        const {disabledByPolicy} = this.props;
-
-        const dimmed = uploadsRemaining <= 0 || disabledByPolicy;
-
-        const uploadTooltip = disabledByPolicy ? formatMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}) : (
-            <KeyboardShortcutSequence
-                shortcut={KEYBOARD_SHORTCUTS.filesUpload}
-                hoistDescription={true}
-                isInsideTooltip={true}
-            />
-        );
-
-        // asChild + disabled: IconButton applies aria-disabled and the disabled class (not the
-        // native disabled attribute), so WithTooltip can still explain policy denial / show the
-        // shortcut. Every upload entry point also checks disabledByPolicy.
-        const attachmentButton = (onActivate?: (e: MouseEvent<HTMLButtonElement | HTMLAnchorElement> | TouchEvent) => void) => (
-            <WithTooltip title={uploadTooltip}>
-                <IconButton
-                    asChild={true}
-                    size='small'
-                    disabled={dimmed}
-                    icon={
-                        <Icon
-                            glyph={
-                                <PaperclipIcon
-                                    color='currentColor'
-                                    aria-label={iconAriaLabel}
-                                />
-                            }
-                        />
-                    }
-                    aria-label={buttonAriaLabel}
-                >
-                    <button
-                        id='fileUploadButton'
-                        type='button'
-                        onClick={onActivate}
-                        onTouchEnd={onActivate}
-                    />
-                </IconButton>
-            </WithTooltip>
-        );
-
-        // No entry points for a denied user: a menu of plugin sources that would each be rejected
-        // is worse than one control that says why.
-        if (disabledByPolicy) {
-            bodyAction = <div>{attachmentButton()}</div>;
-        } else if (this.props.pluginFileUploadMethods.length === 0) {
-            bodyAction = (
-                <div>
-                    {attachmentButton(this.simulateInputClick)}
-                    <input
-                        id='fileUploadInput'
-                        className='file-attachment-menu-item-input'
-                        tabIndex={-1}
-                        aria-label={formatMessage(holders.uploadFile)}
-                        ref={this.fileInput}
-                        type='file'
-                        onChange={this.handleChange}
-                        onClick={this.handleLocalFileUploaded}
-                        multiple={true}
-                    />
-                </div>
-            );
-        } else {
-            const pluginFileUploadMethods = this.props.pluginFileUploadMethods.map((item) => {
-                return (
-                    <li
-                        key={item.pluginId + '_fileuploadpluginmenuitem'}
-                        onClick={() => {
-                            if (item.action) {
-                                item.action(this.checkPluginHooksAndUploadFiles);
-                            }
-                            this.setState({menuOpen: false});
-                        }}
-                    >
-                        <a href='#'>
-                            <span className='mr-2'>
-                                {item.icon}
-                            </span>
-                            {item.text}
-                        </a>
-                    </li>
-                );
-            });
-            bodyAction = (
-                <div>
-                    <input
-                        tabIndex={-1}
-                        aria-label={formatMessage(holders.uploadFile)}
-                        ref={this.fileInput}
-                        type='file'
-                        className='file-attachment-menu-item-input'
-                        onChange={this.handleChange}
-                        onClick={this.handleLocalFileUploaded}
-                        multiple={true}
-                    />
-                    <MenuWrapper>
-                        {attachmentButton()}
-                        <Menu
-                            id='fileUploadOptions'
-                            openLeft={true}
-                            openUp={true}
-                            ariaLabel={formatMessage({id: 'file_upload.menuAriaLabel', defaultMessage: 'Upload type selector'})}
-                            customStyles={customStyles}
-                        >
-                            <li>
-                                <a
-                                    href='#'
-                                    onClick={this.simulateInputClick}
-                                    onTouchEnd={this.simulateInputClick}
-                                >
-                                    <span className='mr-2'>
-                                        <i className='fa fa-laptop'/>
-                                    </span>
-                                    <FormattedMessage
-                                        id='yourcomputer'
-                                        defaultMessage='Your computer'
-                                    />
-                                </a>
-                            </li>
-                            {pluginFileUploadMethods}
-                        </Menu>
-                    </MenuWrapper>
-                </div>
-            );
-        }
-
-        if (!this.props.canUploadFiles) {
+        // Drag, drop, paste and the keyboard shortcut stay on this component. The composer opens
+        // the file dialog from its + menu, so only the hidden input is rendered.
+        if (!this.props.canUploadFiles || this.props.disabledByPolicy) {
             return null;
         }
 
         return (
             <div className='style--none'>
-                {bodyAction}
+                <input
+                    id='fileUploadInput'
+                    className='file-attachment-menu-item-input'
+                    tabIndex={-1}
+                    aria-hidden={true}
+                    aria-label={formatMessage(holders.uploadFile)}
+                    ref={this.fileInput}
+                    type='file'
+                    onChange={this.handleChange}
+                    onClick={this.handleLocalFileUploaded}
+                    multiple={true}
+                />
             </div>
         );
     }

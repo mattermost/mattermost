@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {lazy} from 'react';
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
@@ -19,7 +18,7 @@ import {makeAsyncComponent} from 'components/async_load';
 
 import type {GlobalState} from 'types/store';
 
-const UserSettingsModalAsync = makeAsyncComponent('UserSettingsModal', lazy(() => import('./user_settings_modal')));
+const UserSettingsModalAsync = makeAsyncComponent('UserSettingsModal', () => import('./user_settings_modal'));
 
 import type {OwnProps} from './user_settings_modal';
 

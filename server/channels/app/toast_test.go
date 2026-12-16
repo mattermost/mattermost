@@ -20,8 +20,10 @@ func TestSendToastMessage(t *testing.T) {
 			Position: "bottom-right",
 		}
 		err := th.App.SendToastMessage("", "test-connection-id", "Test message", options)
-		require.NotNil(t, err)
-		assert.Equal(t, "app.toast.send_toast_message.user_id.app_error", err.Id)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.toast.send_toast_message.user_id.app_error", appErr.Id)
 	})
 
 	t.Run("should return error when message is empty", func(t *testing.T) {
@@ -29,8 +31,10 @@ func TestSendToastMessage(t *testing.T) {
 			Position: "bottom-right",
 		}
 		err := th.App.SendToastMessage(th.BasicUser.Id, "test-connection-id", "", options)
-		require.NotNil(t, err)
-		assert.Equal(t, "app.toast.send_toast_message.message.app_error", err.Id)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.toast.send_toast_message.message.app_error", appErr.Id)
 	})
 
 	t.Run("should successfully send toast to all user sessions", func(t *testing.T) {
@@ -38,7 +42,7 @@ func TestSendToastMessage(t *testing.T) {
 			Position: "top-center",
 		}
 		err := th.App.SendToastMessage(th.BasicUser.Id, "test-connection-id", "Test toast message", options)
-		require.Nil(t, err)
+		require.NoError(t, err)
 	})
 
 	t.Run("should successfully send toast to specific connection", func(t *testing.T) {
@@ -46,12 +50,12 @@ func TestSendToastMessage(t *testing.T) {
 			Position: "bottom-left",
 		}
 		err := th.App.SendToastMessage(th.BasicUser.Id, "test-connection-id", "Test toast message", options)
-		require.Nil(t, err)
+		require.NoError(t, err)
 	})
 
 	t.Run("should successfully send toast without position (default should be used)", func(t *testing.T) {
 		options := model.SendToastMessageOptions{}
 		err := th.App.SendToastMessage(th.BasicUser.Id, "test-connection-id", "Test toast message", options)
-		require.Nil(t, err)
+		require.NoError(t, err)
 	})
 }

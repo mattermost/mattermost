@@ -59,14 +59,17 @@ const (
 	PostTypeChannelRestored           = "system_channel_restored"
 	PostTypeEphemeral                 = "system_ephemeral"
 	PostTypeChangeChannelPrivacy      = "system_change_chan_privacy"
-	PostTypeWrangler                  = "system_wrangler"
-	PostTypeGMConvertedToChannel      = "system_gm_to_channel"
-	PostTypeAddBotTeamsChannels       = "add_bot_teams_channels"
-	PostTypeMe                        = "me"
-	PostCustomTypePrefix              = "custom_"
-	PostTypeReminder                  = "reminder"
-	PostTypeBurnOnRead                = "burn_on_read"
-	PostTypeCard                      = "card"
+	// PostTypeWrangler marks the notices the retired built-in move-thread
+	// feature posted in a thread's source and target channels. Nothing creates
+	// it any more, but servers that enabled that feature still store these
+	// posts, so the type stays valid for them to be read, edited and imported.
+	PostTypeWrangler             = "system_wrangler"
+	PostTypeGMConvertedToChannel = "system_gm_to_channel"
+	PostTypeAddBotTeamsChannels  = "add_bot_teams_channels"
+	PostTypeMe                   = "me"
+	PostCustomTypePrefix         = "custom_"
+	PostTypeReminder             = "reminder"
+	PostTypeBurnOnRead           = "burn_on_read"
 	// PostTypeSharedChannelState is a system post for share/unshare events; the client translates using props.
 	// Name must fit Posts.Type varchar(26) (see store migrations).
 	PostTypeSharedChannelState = "system_shared_chan_state"
@@ -255,10 +258,6 @@ type GetPersistentNotificationsPostsParams struct {
 	MaxTime      int64
 	MaxSentCount int16
 	PerPage      int
-}
-
-type MoveThreadParams struct {
-	ChannelId string `json:"channel_id"`
 }
 
 type SearchParameter struct {
@@ -519,8 +518,6 @@ type PostCountOptions struct {
 	ExcludeDeleted     bool
 	ExcludeSystemPosts bool
 	UsersPostsOnly     bool
-	// AllowFromCache looks up cache only when ExcludeDeleted and UsersPostsOnly are true and rest are falsy.
-	AllowFromCache bool
 
 	// retrieves posts in the inclusive range: [SinceUpdateAt + LastPostId, UntilUpdateAt]
 	SincePostID   string
@@ -605,7 +602,6 @@ func (o *Post) IsValid(maxPostSize int) *AppError {
 		PostTypeGMConvertedToChannel,
 		PostTypeAutotranslationChange,
 		PostTypeBurnOnRead,
-		PostTypeCard,
 		PostTypeSharedChannelState:
 	default:
 		if !strings.HasPrefix(o.Type, PostCustomTypePrefix) {

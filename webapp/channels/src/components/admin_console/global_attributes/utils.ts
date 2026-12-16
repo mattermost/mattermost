@@ -3,14 +3,15 @@
 
 import type {Dispatch} from 'redux';
 
-import {supportsHierarchy, type ChannelAttributeComplianceSummary, type ChannelAttributeNotifyResult, type ChannelsMissingAttributeValueList, type PropertyField, type PropertyFieldOption, type PropertyPermissionLevel} from '@mattermost/types/properties';
+import {supportsHierarchy, type ChannelAttributeComplianceSummary, type ChannelAttributeNotifyResult, type ChannelsMissingAttributeValueList, type PropertyBoundsBreaches, type PropertyBoundsBreachesRequest, type PropertyField, type PropertyFieldOption, type PropertyPermissionLevel} from '@mattermost/types/properties';
 
 import {GeneralTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
 
 import {clearGraphOptionNamesForField, commitGraphOptionNames} from 'components/property_fields/graph/use_graph_option_names';
 
-import {ALL_RESOURCE_TYPES} from './attribute_details/attribute_applies_to_constants';
+import type {ValueRulesPayload} from './applies_to/value_rules';
+import {ALL_RESOURCE_TYPES, APPLIES_TO_ORDER} from './attribute_details/attribute_applies_to_constants';
 import type {ResourceObjectType} from './attribute_details/attribute_applies_to_constants';
 import {ALL_EXTERNAL_SOURCES} from './attribute_details/external_source';
 import type {ExternalSourceLinks} from './attribute_details/external_source';
@@ -184,17 +185,18 @@ export async function fetchAttributeField(fieldId: string, allowedTypes: readonl
 }
 
 export function isResourceObjectType(value: string): value is ResourceObjectType {
-    return (ALL_RESOURCE_TYPES as string[]).includes(value);
+    return (APPLIES_TO_ORDER as string[]).includes(value);
 }
 
-// Lists user/channel/post fields and keeps those pointing at the template.
-// There is no cross-object-type listing endpoint.
+// Lists the fields of each allowed resource type and keeps those pointing at
+// the template. There is no cross-object-type listing endpoint. System fields
+// are listed only for a caller that allows 'system'.
 //
 // allowedTypes matches fetchAttributeField. That earlier fetch's own skip does
 // not protect this later Promise.all; a 501 on the channel scope would reject
 // the whole load and bounce the template details page to the list.
 export async function fetchLinkedFieldsForTemplate(templateFieldId: string, allowedTypes: readonly ResourceObjectType[]): Promise<PropertyField[]> {
-    const objectTypes = ALL_RESOURCE_TYPES.filter((type) => allowedTypes.includes(type));
+    const objectTypes = APPLIES_TO_ORDER.filter((type) => allowedTypes.includes(type));
     const pages = await Promise.all(
         objectTypes.map((objectType) => listPropertyFields(objectType)),
     );
@@ -203,6 +205,17 @@ export async function fetchLinkedFieldsForTemplate(templateFieldId: string, allo
         field.delete_at === 0 &&
         isResourceObjectType(field.object_type)
     ));
+}
+
+// The server's own value of a linked system field, or null when it holds none.
+export async function fetchSystemValue(fieldId: string): Promise<unknown> {
+    const values = await Client4.getSystemPropertyValues<unknown>(GLOBAL_ATTRIBUTES_GROUP_NAME);
+    return values?.find((value) => value.field_id === fieldId)?.value ?? null;
+}
+
+// null clears the value.
+export function saveSystemValue(fieldId: string, value: unknown): Promise<unknown> {
+    return Client4.patchSystemPropertyValues(GLOBAL_ATTRIBUTES_GROUP_NAME, [{field_id: fieldId, value}]);
 }
 
 export function linkedFieldsByResourceType(fields: PropertyField[]): Partial<Record<ResourceObjectType, PropertyField>> {
@@ -278,6 +291,9 @@ export type UpdateAttributeFieldPatch = {
     externalLinks: ExternalSourceLinks;
     resourceAttrs?: Record<string, unknown>;
     permissionValues?: PropertyPermissionLevel;
+
+    // A non-template field's own bounds and mutability (top-level, not attrs).
+    resourceRules?: ValueRulesPayload;
 };
 
 // Attrs are merge-patched (mergeAttrs=true on the server): each sync source
@@ -304,6 +320,7 @@ export function updateAttributeField(
             ...patch.resourceAttrs,
         },
         ...(patch.permissionValues ? {permission_values: patch.permissionValues} : {}),
+        ...patch.resourceRules,
     });
 }
 
@@ -311,6 +328,11 @@ export function updateAttributeField(
 // (CountLinkedFields > 0); callers are expected to surface that case distinctly
 // (or, for a save-time rollback, to only delete linked fields first -- see
 // createLinkedAttributeField).
+// Non-empty live values stored on one resource field, across every target.
+export function getAttributeFieldValueCount(objectType: string, fieldId: string): Promise<{count: number}> {
+    return Client4.getPropertyFieldValueCount(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId);
+}
+
 export function deleteAttributeField(objectType: string, fieldId: string): Promise<unknown> {
     return Client4.deletePropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId);
 }
@@ -325,9 +347,8 @@ export function deleteAttributeField(objectType: string, fieldId: string): Promi
 // `attrs` is what the resource's own settings contribute -- e.g. a Users row's
 // Profile display config, or a Channels row's required/change-policy attrs
 // (buildChannelFieldAttrs) -- bundled directly into the create request so the
-// row is never created bare and then immediately patched. Trailing and
-// optional so a resource type with no config panel yet keeps calling this
-// unchanged.
+// row is never created bare and then immediately patched. Optional because
+// Posts has no attrs of its own: its settings are `rules`, below.
 //
 // `permissionValues` sets the field's actual write-permission tier -- a
 // top-level PropertyField field, not part of attrs. The server would
@@ -335,6 +356,10 @@ export function deleteAttributeField(objectType: string, fieldId: string): Promi
 // whatever the caller picked; passing it explicitly here is honored for a
 // linked field (see server/channels/app/properties/property_field.go).
 // Omitting it takes the server's own per-object-type default.
+//
+// `rules` is the field's bounds and mutability, also top-level. The server
+// accepts them only while it serves the v3 field format, so callers pass them
+// only while value rules are enabled.
 export function createLinkedAttributeField(
     objectType: ResourceObjectType,
     name: string,
@@ -343,6 +368,7 @@ export function createLinkedAttributeField(
     linkedFieldId: string,
     attrs?: Record<string, unknown>,
     permissionValues?: PropertyPermissionLevel,
+    rules?: ValueRulesPayload,
 ): Promise<PropertyField> {
     const fieldType = toServerFieldType(typeId);
     const valueType = toValueType(typeId);
@@ -353,6 +379,7 @@ export function createLinkedAttributeField(
         target_id: '',
         linked_field_id: linkedFieldId,
         ...(permissionValues ? {permission_values: permissionValues} : {}),
+        ...rules,
         attrs: {
             display_name: displayName.trim() || undefined,
             ...(valueType ? {value_type: valueType} : {}),
@@ -383,10 +410,12 @@ export function patchLinkedAttributeField(
     fieldId: string,
     attrs?: Record<string, unknown>,
     permissionValues?: PropertyPermissionLevel,
+    rules?: ValueRulesPayload,
 ): Promise<PropertyField> {
     return Client4.patchPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId, {
         ...(attrs ? {attrs} : {}),
         ...(permissionValues ? {permission_values: permissionValues} : {}),
+        ...rules,
     });
 }
 
@@ -404,6 +433,11 @@ export function fetchChannelsMissingValueSummary(fieldId?: string): Promise<Chan
 
 export function fetchChannelsMissingValue(fieldId: string, page: number, perPage: number = CHANNEL_MISSING_VALUES_PER_PAGE): Promise<ChannelsMissingAttributeValueList> {
     return Client4.getChannelsMissingAttributeValue(GLOBAL_ATTRIBUTES_GROUP_NAME, fieldId, page, perPage);
+}
+
+// Channel rows only; the counts cover every target type either way.
+export function fetchBoundsBreaches(request: PropertyBoundsBreachesRequest, page: number, perPage: number): Promise<PropertyBoundsBreaches> {
+    return Client4.getPropertyBoundsBreaches(GLOBAL_ATTRIBUTES_GROUP_NAME, request, 'channel', page, perPage);
 }
 
 export function notifyChannelAdminsOfMissingValue(fieldId: string): Promise<ChannelAttributeNotifyResult> {

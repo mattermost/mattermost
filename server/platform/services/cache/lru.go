@@ -41,7 +41,7 @@ func NewLRU(opts *CacheOptions) Cache {
 		name:                   opts.Name,
 		size:                   opts.Size,
 		evictList:              list.New(),
-		items:                  make(map[string]*list.Element, opts.Size),
+		items:                  make(map[string]*list.Element),
 		defaultExpiry:          opts.DefaultExpiry,
 		invalidateClusterEvent: opts.InvalidateClusterEvent,
 	}

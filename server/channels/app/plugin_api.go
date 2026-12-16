@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -367,10 +368,22 @@ func (api *PluginAPI) CreateSession(session *model.Session) (*model.Session, *mo
 	return api.app.CreateSession(api.ctx, session)
 }
 
+func (api *PluginAPI) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	session, err := api.app.CreateScopedSession(api.ctx, api.id, req)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return session, nil
+}
+
 func (api *PluginAPI) ExtendSessionExpiry(sessionID string, expiresAt int64) *model.AppError {
 	session, err := api.app.ch.srv.platform.GetSessionByID(api.ctx, sessionID)
 	if err != nil {
 		return model.NewAppError("extendSessionExpiry", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if session.IsScoped() && (expiresAt <= 0 || expiresAt > session.CreateAt+model.SessionScopeMaxLifetimeMillis) {
+		return model.NewAppError("extendSessionExpiry", "app.session.create_scoped.expires_at.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if err := api.app.ch.srv.platform.ExtendSessionExpiry(session, expiresAt); err != nil {
@@ -522,7 +535,7 @@ func (api *PluginAPI) RestoreChannel(channelID string) *model.AppError {
 	if err != nil {
 		return err
 	}
-	_, err = api.app.RestoreChannel(api.ctx, channel, "")
+	_, err = api.app.RestoreChannel(api.ctx, channel, "", RestoreChannelOptions{})
 	return err
 }
 
@@ -532,6 +545,35 @@ func (api *PluginAPI) GetPublicChannelsForTeam(teamID string, page, perPage int)
 		return nil, err
 	}
 	return channels, err
+}
+
+func (api *PluginAPI) GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError) {
+	if !model.IsValidId(teamID) {
+		return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "team_id"}, "", http.StatusBadRequest)
+	}
+	if !model.IsValidId(userID) {
+		return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "user_id"}, "", http.StatusBadRequest)
+	}
+	for _, channelID := range channelIDs {
+		if !model.IsValidId(channelID) {
+			return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "channel_id"}, "", http.StatusBadRequest)
+		}
+	}
+	if len(channelIDs) == 0 {
+		return []*model.Channel{}, nil
+	}
+
+	channels, err := api.app.GetPublicChannelsByIdsForTeamForUser(api.ctx, teamID, userID, channelIDs)
+	if appErr := model.AsAppError(err); appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return []*model.Channel{}, nil
+		}
+		return nil, appErr
+	}
+	if channels == nil {
+		return []*model.Channel{}, nil
+	}
+	return channels, nil
 }
 
 func (api *PluginAPI) GetChannel(channelID string) (*model.Channel, *model.AppError) {
@@ -1112,6 +1154,10 @@ func (api *PluginAPI) GetPostsForChannel(channelID string, page, perPage int) (*
 }
 
 func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePost", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
 	// Display-identity props are not granted AllowIdentityPropsUpdate: no
 	// render path honors a plugin-authored override (see CreatePost above), so
 	// SanitizeProps' default strip-and-preserve-from-old behavior applies to
@@ -1125,6 +1171,10 @@ func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError
 
 // UpdatePostWithOptions updates a post using the supplied options.
 func (api *PluginAPI) UpdatePostWithOptions(post *model.Post, options *model.UpdatePostOptions) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePostWithOptions", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
 	options = options.Copy()
 	if options == nil {
 		options = &model.UpdatePostOptions{}
@@ -1248,28 +1298,83 @@ func (api *PluginAPI) GetFile(fileID string) ([]byte, *model.AppError) {
 	return api.app.GetFile(api.ctx, fileID)
 }
 
-func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
-	if sessionID == "" || fileID == "" || !model.IsPermissionAction(action) {
-		return false
+func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
+	if !model.IsValidId(sessionID) {
+		return nil
 	}
 
 	session, appErr := api.app.GetSessionById(api.ctx, sessionID)
-	if appErr != nil || session == nil || session.IsValid() != nil {
+	if appErr != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
+		return nil
+	}
+
+	if api.app.isSessionIdleTimedOut(session) {
+		return nil
+	}
+
+	user, appErr := api.app.GetUser(api.ctx, session.UserId)
+	if appErr != nil || user == nil || user.DeleteAt != 0 {
+		return nil
+	}
+
+	return session
+}
+
+func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, channelID, action string) bool {
+	if session == nil || !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
 		return false
 	}
 
-	session, appErr = api.app.GetSession(session.Token)
-	if appErr != nil || session == nil || session.Id != sessionID {
-		return false
-	}
-
-	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
-	if appErr != nil || fileInfo.ChannelId == "" {
+	channel, err := api.app.Srv().getChannel(api.ctx, channelID)
+	if err != nil || channel == nil {
 		return false
 	}
 
 	rctx := api.ctx.WithSession(session)
-	return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, fileInfo.ChannelId, action)
+	switch action {
+	case model.AccessControlPolicyActionChannelReadAccess:
+		return api.app.HasChannelReadAccess(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelWriteAccess:
+		return api.app.channelWriteAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelManagementAccess:
+		return api.app.channelManagementAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	default:
+		if model.IsChannelPermissionAction(action) {
+			return false
+		}
+		return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, channel.Id, action)
+	}
+}
+
+func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
+	if !model.IsValidId(fileID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
+	if appErr != nil || fileInfo == nil || fileInfo.DeleteAt != 0 || fileInfo.ChannelId == "" {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, fileInfo.ChannelId, action)
+}
+
+func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	if !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, channelID, action)
 }
 
 func (api *PluginAPI) UploadFile(data []byte, channelID string, filename string) (*model.FileInfo, *model.AppError) {
@@ -1410,7 +1515,11 @@ func (api *PluginAPI) KVSetWithExpiry(key string, value []byte, expireInSeconds 
 }
 
 func (api *PluginAPI) KVGet(key string) ([]byte, *model.AppError) {
-	return api.app.GetPluginKey(api.id, key)
+	value, err := api.app.GetPluginKey(api.id, key)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return value, nil
 }
 
 func (api *PluginAPI) KVDelete(key string) *model.AppError {
@@ -1418,7 +1527,10 @@ func (api *PluginAPI) KVDelete(key string) *model.AppError {
 }
 
 func (api *PluginAPI) KVDeleteAll() *model.AppError {
-	return api.app.DeleteAllKeysForPlugin(api.id)
+	if err := api.app.DeleteAllKeysForPlugin(api.id); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) KVList(page, perPage int) ([]string, *model.AppError) {
@@ -1436,7 +1548,10 @@ func (api *PluginAPI) PublishWebSocketEvent(event string, payload map[string]any
 }
 
 func (api *PluginAPI) SendToastMessage(userID, connectionID, message string, options model.SendToastMessageOptions) *model.AppError {
-	return api.app.SendToastMessage(userID, connectionID, message, options)
+	if err := api.app.SendToastMessage(userID, connectionID, message, options); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) HasPermissionTo(userID string, permission *model.Permission) bool {
@@ -1479,9 +1594,7 @@ func (api *PluginAPI) LogWarn(msg string, keyValuePairs ...any) {
 func (api *PluginAPI) CreateBot(bot *model.Bot) (*model.Bot, *model.AppError) {
 	// Bots created by a plugin should use the plugin's ID for the creator field, unless
 	// otherwise specified by the plugin.
-	if bot.OwnerId == "" {
-		bot.OwnerId = api.id
-	}
+	bot.OwnerId = cmp.Or(bot.OwnerId, api.id)
 	// Bots cannot be owners of other bots
 	if user, err := api.app.GetUser(api.ctx, bot.OwnerId); err == nil {
 		if user.IsBot {
@@ -1522,7 +1635,10 @@ func (api *PluginAPI) EnsureBotUser(bot *model.Bot) (string, error) {
 }
 
 func (api *PluginAPI) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
-	return api.app.PublishUserTyping(userID, channelID, parentId)
+	if err := api.app.PublishUserTyping(userID, channelID, parentId); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) PluginHTTP(request *http.Request) *http.Response {
@@ -1692,9 +1808,7 @@ func (api *PluginAPI) UpdateCommand(commandID string, updatedCmd *model.Command)
 	updatedCmd.UpdateAt = model.GetMillis()
 	updatedCmd.DeleteAt = oldCmd.DeleteAt
 	updatedCmd.PluginId = api.id
-	if updatedCmd.TeamId == "" {
-		updatedCmd.TeamId = oldCmd.TeamId
-	}
+	updatedCmd.TeamId = cmp.Or(updatedCmd.TeamId, oldCmd.TeamId)
 
 	if err := api.app.validateCommandTriggerUniqueness(updatedCmd.TeamId, updatedCmd.Trigger, updatedCmd.Id); err != nil {
 		return nil, err

@@ -979,8 +979,9 @@ describe('Actions.Integrations', () => {
                 post('/actions/dialogs/lookup', lookup).
                 replyWithError('Network error');
 
+            // fetch rejects every network failure with a generic TypeError, like browsers do.
             const {error} = await store.dispatch(Actions.lookupInteractiveDialog(lookup));
-            expect(error.message).toContain('Network error');
+            expect(error.message).toBe('fetch failed');
         });
 
         it('lookupInteractiveDialog with complex submission data', async () => {

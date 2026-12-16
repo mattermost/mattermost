@@ -8,7 +8,7 @@ import type {FieldType, PropertyField, PropertyValue} from '@mattermost/types/pr
 import type {PostAttribute} from './utils';
 import {
     allocateChipBudget,
-    chipCount,
+    hasChipContent,
     hasPostAttributeContent,
     hasValueControl,
     isChipVisible,
@@ -73,9 +73,9 @@ function visible(field: PropertyField, value: unknown): PostAttribute {
     return {field, value: makeValue(value, field.id)};
 }
 
-describe('chipCount', () => {
-    it('is zero for a missing value', () => {
-        expect(chipCount(makeField(), undefined)).toBe(0);
+describe('hasChipContent', () => {
+    it('is false for a missing value', () => {
+        expect(hasChipContent(makeField(), undefined)).toBe(false);
     });
 
     it.each([
@@ -83,11 +83,11 @@ describe('chipCount', () => {
         ['an empty string', ''],
         ['an empty array', []],
     ])('is zero for %s', (_label, raw) => {
-        expect(chipCount(makeField(), makeValue(raw))).toBe(0);
+        expect(hasChipContent(makeField(), makeValue(raw))).toBe(false);
     });
 
     it('is one for a single-valued field whose value resolves to an option', () => {
-        expect(chipCount(makeField(), makeValue('SECRET'))).toBe(1);
+        expect(hasChipContent(makeField(), makeValue('SECRET'))).toBe(true);
     });
 
     // The chip *is* the option: both its text and its colour come from the option
@@ -95,7 +95,7 @@ describe('chipCount', () => {
     // nothing to render. Counting it would spend a chip slot on nothing and, when
     // it is the post's only attribute, leave an empty chip row on screen.
     it('is zero when the value names an option that no longer exists', () => {
-        expect(chipCount(makeField(), makeValue('WITHDRAWN'))).toBe(0);
+        expect(hasChipContent(makeField(), makeValue('WITHDRAWN'))).toBe(false);
     });
 
     // A post attribute keeps its options on the field, so a field with none left
@@ -106,7 +106,7 @@ describe('chipCount', () => {
         ['an empty options list', {options: []}],
         ['no options list', {}],
     ])('counts nothing on a field with %s', (_, attrs) => {
-        expect(chipCount({...makeField(), attrs}, makeValue('opt_secret'))).toBe(0);
+        expect(hasChipContent({...makeField(), attrs}, makeValue('opt_secret'))).toBe(false);
     });
 
     // A field with too many options to send arrives with none and the marker
@@ -114,24 +114,24 @@ describe('chipCount', () => {
     it('counts the stored entries of a field whose options the server withheld', () => {
         const attrs = {options_omitted: true, options_count: 1500};
 
-        expect(chipCount({...makeField(), attrs}, makeValue('opt_secret'))).toBe(1);
-        expect(chipCount({...makeField({type: 'multiselect'}), attrs}, makeValue(['opt_a', 'opt_b']))).toBe(2);
+        expect(hasChipContent({...makeField(), attrs}, makeValue('opt_secret'))).toBe(true);
+        expect(hasChipContent({...makeField({type: 'multiselect'}), attrs}, makeValue(['opt_a', 'opt_b']))).toBe(true);
     });
 
     it('counts only the resolvable entries of a multiselect', () => {
         const field = makeField({type: 'multiselect'});
 
-        expect(chipCount(field, makeValue(['SECRET', 'WITHDRAWN', 'INTERNAL']))).toBe(2);
-        expect(chipCount(field, makeValue(['WITHDRAWN', 'RETIRED']))).toBe(0);
+        expect(hasChipContent(field, makeValue(['SECRET', 'WITHDRAWN', 'INTERNAL']))).toBe(true);
+        expect(hasChipContent(field, makeValue(['WITHDRAWN', 'RETIRED']))).toBe(false);
     });
 
     it('counts a rank field by its options, the same as a select', () => {
-        expect(chipCount(makeField({type: 'rank'}), makeValue('SECRET'))).toBe(1);
-        expect(chipCount(makeField({type: 'rank'}), makeValue('WITHDRAWN'))).toBe(0);
+        expect(hasChipContent(makeField({type: 'rank'}), makeValue('SECRET'))).toBe(true);
+        expect(hasChipContent(makeField({type: 'rank'}), makeValue('WITHDRAWN'))).toBe(false);
     });
 
-    it('is zero for a set date field, which has no renderer', () => {
-        expect(chipCount(makeField({type: 'date' as FieldType}), makeValue(1642694400000))).toBe(0);
+    it('is false for a set date field, which has no renderer', () => {
+        expect(hasChipContent(makeField({type: 'date' as FieldType}), makeValue(1642694400000))).toBe(false);
     });
 
     // Every text subtype renders — the specialised ones through their own
@@ -145,7 +145,7 @@ describe('chipCount', () => {
         ['one this client does not know', 'not_a_subtype'],
     ])('is one for a %s text subtype', (_label, subType) => {
         const field = makeField({type: 'text' as FieldType, attrs: subType ? {subType} : {}});
-        expect(chipCount(field, makeValue('MM-1'))).toBe(1);
+        expect(hasChipContent(field, makeValue('MM-1'))).toBe(true);
     });
 
     /*
@@ -157,16 +157,16 @@ describe('chipCount', () => {
     it('counts every stored entry of a multiuser, whether or not the user resolves', () => {
         const field = makeField({type: 'multiuser' as FieldType});
 
-        expect(chipCount(field, makeValue(['user_1', 'user_2', 'user_3']))).toBe(3);
-        expect(chipCount(field, makeValue(['user_1']))).toBe(1);
+        expect(hasChipContent(field, makeValue(['user_1', 'user_2', 'user_3']))).toBe(true);
+        expect(hasChipContent(field, makeValue(['user_1']))).toBe(true);
 
         // No profile fixture is loaded here at all, so all three ids are
         // unresolvable — and all three still count.
-        expect(chipCount(field, makeValue(['nobody_1', 'nobody_2']))).toBe(2);
+        expect(hasChipContent(field, makeValue(['nobody_1', 'nobody_2']))).toBe(true);
 
         // A bare value normalises to a one-entry list; an empty one is unset.
-        expect(chipCount(field, makeValue('user_1'))).toBe(1);
-        expect(chipCount(field, makeValue([]))).toBe(0);
+        expect(hasChipContent(field, makeValue('user_1'))).toBe(true);
+        expect(hasChipContent(field, makeValue([]))).toBe(false);
     });
 
     // An empty entry names no user, so it is not a stored id. The hover card and
@@ -175,16 +175,16 @@ describe('chipCount', () => {
     it('does not count empty entries of a multiuser', () => {
         const field = makeField({type: 'multiuser' as FieldType});
 
-        expect(chipCount(field, makeValue(['u1', '', null]))).toBe(1);
-        expect(chipCount(field, makeValue(['', undefined]))).toBe(0);
+        expect(hasChipContent(field, makeValue(['u1', '', null]))).toBe(true);
+        expect(hasChipContent(field, makeValue(['', undefined]))).toBe(false);
     });
 
     // A field with no options has no option to resolve against, so a set value is
     // a chip on its own terms.
     it('is one for a set field that carries no options', () => {
-        expect(chipCount(makeField({type: 'text'}), makeValue('free text'))).toBe(1);
-        expect(chipCount(makeField({type: 'text'}), makeValue(0))).toBe(1);
-        expect(chipCount(makeField({type: 'user'}), makeValue('user_1'))).toBe(1);
+        expect(hasChipContent(makeField({type: 'text'}), makeValue('free text'))).toBe(true);
+        expect(hasChipContent(makeField({type: 'text'}), makeValue(0))).toBe(true);
+        expect(hasChipContent(makeField({type: 'user'}), makeValue('user_1'))).toBe(true);
     });
 });
 
@@ -209,7 +209,7 @@ describe('isChipVisible', () => {
         expect(isChipVisible(makeField(), undefined)).toBe(false);
     });
 
-    // Same rule as `chipCount`, reached through the filter the row actually runs:
+    // Same rule as `hasChipContent`, reached through the filter the row actually runs:
     // a value the renderer cannot turn into a chip is indistinguishable from unset.
     it('hides a field whose value names an option that no longer exists', () => {
         expect(isChipVisible(makeField(), makeValue('WITHDRAWN'))).toBe(false);
@@ -260,7 +260,7 @@ describe('isFieldValueVisible', () => {
 });
 
 describe('allocateChipBudget', () => {
-    it('spends one slot per single-valued field and counts the rest as overflow', () => {
+    it('shows the first attributes up to the budget and counts the rest as overflow', () => {
         const attributes = [
             visible(makeField({id: 'a'}), 'SECRET'),
             visible(makeField({id: 'b'}), 'INTERNAL'),
@@ -270,146 +270,38 @@ describe('allocateChipBudget', () => {
         const {shown, overflow} = allocateChipBudget(attributes, 2);
 
         expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-        expect(shown.every((entry) => entry.maxItems === undefined)).toBe(true);
         expect(overflow).toBe(1);
     });
 
-    it('caps a single multi-valued field at the whole budget rather than the field', () => {
-        // Slicing the field list would let one field with twelve entries render
-        // twelve chips inside the first slot.
-        const twelve = Array.from({length: 12}, (_, index) => ({id: `opt_${index}`, name: `OPT_${index}`}));
-        const attributes = [visible(
-            makeField({id: 'a', type: 'multiselect', attrs: {options: twelve}}),
-            twelve.map((option) => option.id),
-        )];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown).toHaveLength(1);
-        expect(shown[0].maxItems).toBe(2);
-        expect(overflow).toBe(10);
-    });
-
-    it('counts remaining values rather than remaining fields', () => {
+    // One chip per attribute, so a multi-valued field spends one slot and its
+    // values are not counted into `+N`.
+    it('counts attributes, not values: a five-value multiselect among four attributes at a budget of 2 overflows 2', () => {
+        const five = Array.from({length: 5}, (_, index) => ({id: `opt_${index}`, name: `OPT_${index}`}));
         const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect'}), ['SECRET', 'INTERNAL', 'RESTRICTED']),
-            visible(makeField({id: 'b'}), 'Execution'),
-        ];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown).toHaveLength(1);
-        expect(shown[0].maxItems).toBe(2);
-
-        // One value left on the multiselect plus the whole second field.
-        expect(overflow).toBe(2);
-    });
-
-    it('gives a multi-valued field only what the budget has left', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'b', type: 'multiselect'}), ['INTERNAL', 'RESTRICTED', 'CONFIDENTIAL']),
+            visible(makeField({id: 'a', type: 'multiselect', attrs: {options: five}}), five.map((option) => option.id)),
+            visible(makeField({id: 'b'}), 'INTERNAL'),
+            visible(makeField({id: 'c'}), 'RESTRICTED'),
+            visible(makeField({id: 'd'}), 'Execution'),
         ];
 
         const {shown, overflow} = allocateChipBudget(attributes, 2);
 
         expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-        expect(shown[1].maxItems).toBe(1);
         expect(overflow).toBe(2);
     });
 
-    it('treats a wrong-shaped multi value as a single entry', () => {
-        const attributes = [visible(makeField({id: 'a', type: 'multiselect'}), 'SECRET')];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown[0].maxItems).toBe(1);
-        expect(overflow).toBe(0);
-    });
-
-    it('shows nothing and overflows everything when the budget is zero', () => {
-        const attributes = [visible(makeField({id: 'a'}), 'SECRET')];
-
-        expect(allocateChipBudget(attributes, 0)).toEqual({shown: [], overflow: 1});
-    });
-
-    it('has no overflow when everything fits', () => {
-        const attributes = [visible(makeField({id: 'a'}), 'SECRET')];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown).toHaveLength(1);
-        expect(overflow).toBe(0);
-    });
-
-    // The budget and the renderer must agree on how many chips a field is worth,
-    // or `+N` misreports. Both count resolved options, so an unresolvable entry
-    // is invisible to both.
-    it('budgets a multiselect by its resolvable entries only', () => {
+    it('a post with three attributes, the first a five-value multiselect, overflows 1 at a budget of 2', () => {
+        const five = Array.from({length: 5}, (_, index) => ({id: `opt_${index}`, name: `OPT_${index}`}));
         const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect'}), ['SECRET', 'WITHDRAWN', 'INTERNAL', 'RESTRICTED']),
-        ];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown[0].maxItems).toBe(2);
-
-        // Three entries resolve, two fit, so one overflows — the deleted option is
-        // not counted as a fourth.
-        expect(overflow).toBe(1);
-    });
-
-    it('leaves a field whose value resolves to nothing out of the row and out of +N', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'gone'}), 'WITHDRAWN'),
+            visible(makeField({id: 'a', type: 'multiselect', attrs: {options: five}}), five.map((option) => option.id)),
             visible(makeField({id: 'b'}), 'INTERNAL'),
             visible(makeField({id: 'c'}), 'RESTRICTED'),
         ];
 
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-
-        // Only `c` is unshown. Counting the unresolvable field would say +2 and
-        // promise the user an attribute that cannot be displayed anywhere.
-        expect(overflow).toBe(1);
+        expect(allocateChipBudget(attributes, 2).overflow).toBe(1);
     });
 
-    it('does not spend a slot on a field whose type has no renderer', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'due', type: 'date'}), 1642694400000),
-            visible(makeField({id: 'b'}), 'INTERNAL'),
-        ];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        // Both selects fit. Counting the date would push `b` out of a row that had
-        // room for it, and draw one visible chip where there should be two.
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-        expect(overflow).toBe(0);
-    });
-
-    it('does not let a date inflate the overflow count', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'b'}), 'INTERNAL'),
-            visible(makeField({id: 'due', type: 'date'}), 1642694400000),
-        ];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-
-        // Not +1: that one would promise a chip that can never be rendered.
-        expect(overflow).toBe(0);
-    });
-
-    // The inverted half. Five users past a spent budget are five chips the user
-    // cannot see, so `+N` has to say five — one slot per user, the same arity
-    // `multiselect` has.
-    it('counts every user of an unshown multiuser into the overflow', () => {
+    it('a multiuser with five users is one attribute in the overflow', () => {
         const attributes = [
             visible(makeField({id: 'a'}), 'SECRET'),
             visible(makeField({id: 'b'}), 'INTERNAL'),
@@ -419,38 +311,43 @@ describe('allocateChipBudget', () => {
         const {shown, overflow} = allocateChipBudget(attributes, 2);
 
         expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-        expect(overflow).toBe(5);
+        expect(overflow).toBe(1);
     });
 
-    // Without `multiuser` in `MULTI_VALUED_TYPES` the allocation carries no
-    // `maxItems`, and the renderer would draw all three users inside the one
-    // slot the budget paid for.
-    it('caps a multiuser that only half fits and counts the rest as overflow', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'reviewers', type: 'multiuser'}), ['u1', 'u2', 'u3']),
-        ];
+    it('shows nothing and overflows everything when the budget is zero', () => {
+        const attributes = [visible(makeField({id: 'a'}), 'SECRET')];
 
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
+        expect(allocateChipBudget(attributes, 0)).toEqual({shown: [], overflow: 1});
+    });
 
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'reviewers']);
-        expect(shown.map((entry) => entry.maxItems)).toEqual([undefined, 1]);
-        expect(overflow).toBe(2);
+    it('treats a negative budget as zero', () => {
+        const attributes = [visible(makeField({id: 'a'}), 'SECRET'), visible(makeField({id: 'b'}), 'INTERNAL')];
+
+        expect(allocateChipBudget(attributes, -3)).toEqual({shown: [], overflow: 2});
+    });
+
+    it('has no overflow when everything fits, or when the budget exceeds the list', () => {
+        const attributes = [visible(makeField({id: 'a'}), 'SECRET')];
+
+        const {shown, overflow} = allocateChipBudget(attributes, 5);
+
+        expect(shown).toHaveLength(1);
+        expect(overflow).toBe(0);
     });
 
     it('shows nothing for an empty list', () => {
         expect(allocateChipBudget([], 2)).toEqual({shown: [], overflow: 0});
     });
 
-    // A later field cannot jump the queue when an earlier multi-valued one has
-    // already spent the budget — the row's order has to match the field order.
-    it('never skips ahead to a field that would fit', () => {
+    // The row keeps the field order: a later attribute never takes the place of
+    // an earlier one.
+    it('keeps the order of the attributes', () => {
         const attributes = [
             visible(makeField({id: 'a', type: 'multiselect'}), ['SECRET', 'INTERNAL']),
             visible(makeField({id: 'b'}), 'Execution'),
         ];
 
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
+        const {shown, overflow} = allocateChipBudget(attributes, 1);
 
         expect(shown.map((entry) => entry.field.id)).toEqual(['a']);
         expect(overflow).toBe(1);

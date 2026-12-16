@@ -428,7 +428,7 @@ func testAutocompleteUserByEmail(t *testing.T, th *SearchTestHelper) {
 	})
 	t.Run("Should autocomplete users that share the same email domain", func(t *testing.T) {
 		options := createDefaultOptions(false, true, false)
-		users, err := th.Store.User().AutocompleteUsersInChannel(th.Context, th.Team.Id, th.ChannelBasic.Id, "simulator.amazon.com", options)
+		users, err := th.Store.User().AutocompleteUsersInChannel(th.Context, th.Team.Id, th.ChannelBasic.Id, "simulator.amazonses.com", options)
 		require.NoError(t, err)
 		th.assertUsersMatchInAnyOrder(t, []*model.User{th.User}, users.InChannel)
 		th.assertUsersMatchInAnyOrder(t, []*model.User{th.User2}, users.OutOfChannel)
@@ -447,7 +447,7 @@ func testAutocompleteUserByEmail(t *testing.T, th *SearchTestHelper) {
 	})
 	t.Run("Should search users that share the same email domain", func(t *testing.T) {
 		options := createDefaultOptions(false, true, false)
-		users, err := th.Store.User().Search(th.Context, th.Team.Id, "simulator.amazon.com", options)
+		users, err := th.Store.User().Search(th.Context, th.Team.Id, "simulator.amazonses.com", options)
 		require.NoError(t, err)
 		th.assertUsersMatchInAnyOrder(t, []*model.User{th.User}, users)
 	})

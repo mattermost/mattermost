@@ -5,12 +5,14 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,6 +32,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mfa"
 )
 
@@ -45,7 +48,7 @@ const (
 
 func (a *App) CreateUserWithToken(rctx request.CTX, user *model.User, token *model.Token) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !token.IsInvitationToken() {
@@ -237,7 +240,7 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 
 func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteId, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	team, nErr := a.Srv().Store().Team().GetByInviteId(inviteId)
@@ -275,7 +278,7 @@ func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteI
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -288,7 +291,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -296,7 +299,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 
 func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !a.IsFirstUserAccount() && !*a.Config().TeamSettings.EnableOpenServer {
@@ -312,13 +315,13 @@ func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect 
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
 }
 
-func (a *App) IsUserSignUpAllowed() *model.AppError {
+func (a *App) IsUserSignUpAllowed() error {
 	if !*a.Config().EmailSettings.EnableSignUpWithEmail || !*a.Config().TeamSettings.EnableUserCreation {
 		err := model.NewAppError("IsUserSignUpAllowed", "api.user.create_user.signup_email_disabled.app_error", nil, "", http.StatusNotImplemented)
 		return err
@@ -359,6 +362,12 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	if err := a.isUniqueToGroupNames(user.Username); err != nil {
 		err.Where = "createUserOrGuest"
 		return nil, err
+	}
+
+	if err := a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+		appErr := model.AsAppError(err)
+		appErr.Where = "createUserOrGuest"
+		return nil, appErr
 	}
 
 	ruser, nErr := a.ch.srv.userService.CreateUser(rctx, user, users.UserCreateOptions{Guest: guest})
@@ -416,7 +425,22 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	tutorialStepPref := model.Preference{UserId: ruser.Id, Category: model.PreferenceCategoryTutorialSteps, Name: ruser.Id, Value: "0"}
 	gmASdmPref := model.Preference{UserId: ruser.Id, Category: model.PreferenceCategorySystemNotice, Name: "GMasDM", Value: "true"}
 
-	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref}
+	wysiwygEditorPref := model.Preference{
+		UserId:   ruser.Id,
+		Category: model.PreferenceCategoryDisplaySettings,
+		Name:     model.PreferenceNameWysiwygEditor,
+		Value:    strconv.FormatBool(*a.Config().ServiceSettings.DefaultMessageEditor == model.DefaultMessageEditorRichText),
+	}
+
+	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref, wysiwygEditorPref}
+	if !ruser.IsBot && !ruser.IsRemote() {
+		preferences = append(preferences, model.Preference{
+			UserId:   ruser.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameSyncThemeWithOS,
+			Value:    "true",
+		})
+	}
 	if err := a.Srv().Store().Preference().Save(preferences); err != nil {
 		rctx.Logger().Warn("Encountered error saving user preferences", mlog.Err(err))
 	}
@@ -475,9 +499,7 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 	if getErr != nil {
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.create.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(getErr)
 	}
-	if user.AuthService == "" {
-		user.AuthService = service
-	}
+	user.AuthService = cmp.Or(user.AuthService, service)
 
 	found := true
 	count := 0
@@ -505,6 +527,14 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 			}
 			return userByEmail, false, nil
 		}
+		// Admins need the incoming auth data to relink the account, e.g. when the
+		// identity provider issued a new ID to a returning user.
+		rctx.Logger().Warn("SSO login rejected: the email belongs to an existing user with different auth data",
+			mlog.String("user_id", userByEmail.Id),
+			mlog.String("existing_auth_service", userByEmail.AuthService),
+			mlog.String("auth_service", user.AuthService),
+			mlog.String("auth_data", *user.AuthData),
+		)
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.already_attached.app_error", map[string]any{"Service": service, "Auth": userByEmail.AuthService}, "email="+user.Email+" authData="+*user.AuthData, http.StatusBadRequest)
 	}
 
@@ -1224,6 +1254,7 @@ func (a *App) invalidateUserChannelMembersCaches(rctx request.CTX, userID string
 	for _, team := range teamsForUser {
 		channelsForUser, err := a.GetChannelsForTeamForUser(rctx, team.Id, userID, &model.ChannelSearchOpts{
 			IncludeDeleted: false,
+			IncludeHidden:  true,
 			LastDeleteAt:   0,
 		})
 		if err != nil {
@@ -1564,6 +1595,22 @@ func (a *App) isUniqueToGroupNames(val string) *model.AppError {
 	return nil
 }
 
+func (a *App) isUniqueToUserIDs(rctx request.CTX, val string) error {
+	normalized := model.NormalizeUsername(model.SanitizeUnicode(val))
+	if normalized == "" || !model.IsValidId(normalized) {
+		return nil
+	}
+	var notFoundErr *store.ErrNotFound
+	user, err := a.Srv().Store().User().Get(rctx, normalized)
+	if err != nil && !errors.As(err, &notFoundErr) {
+		return model.NewAppError("isUniqueToUserIDs", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if user != nil {
+		return model.NewAppError("isUniqueToUserIDs", "app.user.save.username_exists.app_error", nil, fmt.Sprintf("user id %s exists", val), http.StatusBadRequest)
+	}
+	return nil
+}
+
 func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications bool) (*model.User, *model.AppError) {
 	prev, err := a.ch.srv.userService.GetUser(rctx, user.Id)
 	if err != nil {
@@ -1584,6 +1631,12 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if err := a.isUniqueToGroupNames(user.Username); err != nil {
 			err.Where = "UpdateUser"
 			return nil, err
+		}
+
+		if err = a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+			appErr := model.AsAppError(err)
+			appErr.Where = "UpdateUser"
+			return nil, appErr
 		}
 
 		// Blocks renaming a bot's user into a protected username; see CreateBot/PatchBot.
@@ -1672,13 +1725,13 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 			if *a.Config().EmailSettings.RequireEmailVerification {
 				a.Srv().Go(func() {
 					if err := a.SendEmailVerification(newUser, newEmail, ""); err != nil {
-						rctx.Logger().Error("Failed to send email verification", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email verification", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			} else {
 				a.Srv().Go(func() {
 					if err := a.Srv().EmailService.SendEmailChangeEmail(userUpdate.Old.Email, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-						rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			}
@@ -1687,7 +1740,7 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if newUser.Username != userUpdate.Old.Username {
 			a.Srv().Go(func() {
 				if err := a.Srv().EmailService.SendChangeUsernameEmail(newUser.Username, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-					rctx.Logger().Error("Failed to send change username email", mlog.Err(err))
+					rctx.Logger().Error("Failed to send change username email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 				}
 			})
 		}
@@ -1756,7 +1809,7 @@ func (a *App) UpdateMfa(rctx request.CTX, activate bool, userID, token string) *
 		}
 
 		if err := a.Srv().EmailService.SendMfaChangeEmail(user.Email, activate, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send mfa change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send mfa change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1803,27 +1856,21 @@ func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword str
 
 func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User) *model.AppError {
 	if *a.Config().ServiceSettings.TerminateSessionsOnPasswordChange {
-		// Get currently active sessions if request is user-initiated to retain it
+		// Keep the requester's session if the request is user-initiated, unless it's an OAuth
+		// session: then it's revoked with its grant, so no refresh token outlives the change.
 		currentSession := ""
-		if rctx.Session() != nil && rctx.Session().UserId == user.Id {
+		if rctx.Session() != nil && rctx.Session().UserId == user.Id && !rctx.Session().IsOAuth {
 			currentSession = rctx.Session().Id
 		}
 
-		sessions, err := a.GetSessions(rctx, user.Id)
+		removed, err := a.Srv().Platform().RevokeSessionsExcept(rctx, user.Id, currentSession)
+		if len(removed) > 0 {
+			a.Srv().Go(func() {
+				a.sendMobileWipeSignal(rctx, removed...)
+			})
+		}
 		if err != nil {
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-
-		// Revoke all but current session
-		for _, session := range sessions {
-			if session.Id == currentSession {
-				continue
-			}
-
-			err := a.RevokeSessionById(rctx, session.Id)
-			if err != nil {
-				return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-			}
 		}
 	}
 
@@ -1837,7 +1884,7 @@ func (a *App) UpdatePasswordSendEmail(rctx request.CTX, user *model.User, newPas
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1858,7 +1905,7 @@ func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPa
 	method := T("api.user.reset_password.method")
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1946,6 +1993,11 @@ func (a *App) resetPasswordFromToken(rctx request.CTX, userSuppliedTokenString, 
 }
 
 func (a *App) SendPasswordReset(rctx request.CTX, email string, siteURL string) (bool, *model.AppError) {
+	// Checked before the user lookup, so every address gets the same answer and no unusable token is created.
+	if !a.Srv().MailServiceConfig().IsConfigured() {
+		return false, model.NewAppError("SendPasswordReset", "api.user.send_password_reset.smtp_not_configured.app_error", nil, "", http.StatusNotImplemented).Wrap(mail.ErrSMTPNotConfigured)
+	}
+
 	user, err := a.GetUserByEmail(email)
 	if err != nil {
 		return false, nil
@@ -2448,7 +2500,7 @@ func (a *App) VerifyEmailFromToken(rctx request.CTX, userSuppliedTokenString str
 	if user.Email != tokenData.Email {
 		a.Srv().Go(func() {
 			if err := a.Srv().EmailService.SendEmailChangeEmail(user.Email, tokenData.Email, user.Locale, a.GetSiteURL()); err != nil {
-				rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+				rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 			}
 		})
 	}
@@ -2876,6 +2928,10 @@ func (a *App) GetViewUsersRestrictions(rctx request.CTX, userID string) (*model.
 		}
 	}
 
+	if session := requestScopedSession(rctx, userID); session != nil {
+		return a.scopedViewUsersRestrictions(rctx, session, teamIDsWithPermission), nil
+	}
+
 	userChannelMembers, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, userID, true, true)
 	if err != nil {
 		return nil, model.NewAppError("GetViewUsersRestrictions", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -3002,7 +3058,7 @@ func (a *App) DemoteUserToGuest(rctx request.CTX, user *model.User) *model.AppEr
 	return nil
 }
 
-func (a *App) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
+func (a *App) PublishUserTyping(userID, channelID, parentId string) error {
 	omitUsers := make(map[string]bool, 1)
 	omitUsers[userID] = true
 
@@ -3096,8 +3152,9 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 	}
 
 	if !options.ThreadsOnly {
-		// The page below drops threads in denied channels, so the totals must too.
-		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID)
+		// Leave denied channels out of the totals, and of the page query, which shares
+		// options. The thread queries don't skip archived channels, so neither does this.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
 		if err != nil {
 			return nil, model.AsAppError(err)
 		}
@@ -3153,7 +3210,7 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 
 	if !options.TotalsOnly {
 		eg.Go(func() error {
-			threads, err := a.threadsForUserPage(rctx, userID, teamID, options)
+			threads, err := a.threadsForUserPage(rctx, userID, teamID, options, !options.ThreadsOnly)
 			if err != nil {
 				return errors.Wrapf(err, "failed to get threads for user id=%s", userID)
 			}
@@ -3190,13 +3247,40 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 // applies when the caller leaves PageSize unset.
 const defaultThreadsPageSize = 30
 
-func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
+// threadsForUserPage reads one page of the user's threads, leaving out denied channels.
+// deniedKnown says the caller already set options.ExcludeChannelIds; otherwise it is
+// worked out here, and only once a read turns up a denied thread.
+func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts, deniedKnown bool) ([]*model.ThreadResponse, error) {
 	fetch := func(opts model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
 		return a.Srv().Store().Thread().GetThreadsForUser(rctx, userID, teamID, opts)
 	}
 
 	if !a.ChannelAccessEnforcementActive() {
 		return fetch(options)
+	}
+
+	keep := func(thread *model.ThreadResponse) bool {
+		return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
+	}
+
+	if !deniedKnown {
+		// Working out the denied list evaluates every channel the user is in, too much for
+		// each page of a scroll, so read the page first: usually nothing in it is denied.
+		page, err := fetch(options)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(page, func(thread *model.ThreadResponse) bool { return !keep(thread) }) {
+			return page, nil
+		}
+
+		// Filtering here would leave the page short and the client would stop paging, so
+		// leave denied channels out in the query and read the page again.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
+		if err != nil {
+			return nil, err
+		}
+		options.ExcludeChannelIds = denied
 	}
 
 	advance := func(opts model.GetUserThreadsOpts, page []*model.ThreadResponse) model.GetUserThreadsOpts {
@@ -3215,10 +3299,7 @@ func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, option
 	if want == 0 {
 		want = defaultThreadsPageSize
 	}
-	threads, truncated, err := putils.FetchUntil(options, want, fetch,
-		func(thread *model.ThreadResponse) bool {
-			return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
-		},
+	threads, _, truncated, err := putils.FetchUntil(options, want, fetch, keep,
 		func(page []*model.ThreadResponse) model.GetUserThreadsOpts {
 			return advance(options, page)
 		},

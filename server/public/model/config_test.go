@@ -355,16 +355,6 @@ func TestFeatureFlagsIsValid(t *testing.T) {
 		require.NotNil(t, appErr)
 		require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
 	})
-
-	t.Run("MoveThreadsEnabled is rejected", func(t *testing.T) {
-		f := &FeatureFlags{}
-		f.SetDefaults()
-		f.MoveThreadsEnabled = true
-
-		appErr := f.isValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
-	})
 }
 
 func TestConfigIsValidAppsEnabled(t *testing.T) {
@@ -376,21 +366,6 @@ func TestConfigIsValidAppsEnabled(t *testing.T) {
 	appErr := c.IsValid()
 	require.NotNil(t, appErr)
 	require.Equal(t, "model.config.is_valid.feature_flags.apps_enabled.app_error", appErr.Id)
-
-	// A nil FeatureFlags must not panic the validation chain.
-	c.FeatureFlags = nil
-	require.Nil(t, c.IsValid())
-}
-
-func TestConfigIsValidMoveThreadsEnabled(t *testing.T) {
-	c := Config{}
-	c.SetDefaults()
-	require.Nil(t, c.IsValid())
-
-	c.FeatureFlags.MoveThreadsEnabled = true
-	appErr := c.IsValid()
-	require.NotNil(t, appErr)
-	require.Equal(t, "model.config.is_valid.feature_flags.move_threads_enabled.app_error", appErr.Id)
 
 	// A nil FeatureFlags must not panic the validation chain.
 	c.FeatureFlags = nil
@@ -462,11 +437,53 @@ func TestServiceSettingsIsValid(t *testing.T) {
 			},
 			ExpectError: false,
 		},
+		"DefaultMessageEditor is markdown": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorMarkdown),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is rich_text": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorRichText),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is invalid": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new("wysiwyg"),
+			},
+			ExpectError: true,
+		},
 		"FeatureFlagSyncIntervalSeconds is zero": {
 			ServiceSettings: ServiceSettings{
 				FeatureFlagSyncIntervalSeconds: new(0),
 			},
 			ExpectError: true,
+		},
+		"MaxEmailInvitationsPerUserPerHour is zero": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(0),
+			},
+			ExpectError: true,
+		},
+		"MaxEmailInvitationsPerUserPerHour is above the upper limit": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit + 1),
+			},
+			ExpectError: true,
+		},
+		"MaxEmailInvitationsPerUserPerHour is at the upper limit": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit),
+			},
+			ExpectError: false,
+		},
+		"MaxEmailInvitationsPerUserPerHour is positive": {
+			ServiceSettings: ServiceSettings{
+				MaxEmailInvitationsPerUserPerHour: new(100),
+			},
+			ExpectError: false,
 		},
 		"FeatureFlagSyncIntervalSeconds is negative": {
 			ServiceSettings: ServiceSettings{
@@ -675,6 +692,20 @@ func TestSqlSettingsIsValid(t *testing.T) {
 	})
 }
 
+func TestEmailSettingsSetDefaultsLeavesSMTPEmpty(t *testing.T) {
+	for _, isUpdate := range []bool{false, true} {
+		t.Run(fmt.Sprintf("isUpdate=%t", isUpdate), func(t *testing.T) {
+			settings := &EmailSettings{}
+			settings.SetDefaults(isUpdate)
+
+			require.NotNil(t, settings.SMTPServer)
+			require.NotNil(t, settings.SMTPPort)
+			assert.Empty(t, *settings.SMTPServer)
+			assert.Empty(t, *settings.SMTPPort)
+		})
+	}
+}
+
 func TestEmailSettingsIsValid(t *testing.T) {
 	t.Run("default is valid", func(t *testing.T) {
 		settings := &EmailSettings{}
@@ -682,6 +713,17 @@ func TestEmailSettingsIsValid(t *testing.T) {
 
 		require.Nil(t, settings.isValid())
 	})
+
+	for name, server := range map[string]string{"without a server": "", "with a server": "smtp.example.com"} {
+		t.Run("empty SMTP port "+name, func(t *testing.T) {
+			cfg := &Config{}
+			cfg.SetDefaults()
+			cfg.EmailSettings.SMTPServer = NewPointer(server)
+			cfg.EmailSettings.SMTPPort = NewPointer("")
+
+			require.Nil(t, cfg.IsValid())
+		})
+	}
 
 	for _, value := range []int{0, -1} {
 		t.Run(fmt.Sprintf("invalid push notification buffer %d", value), func(t *testing.T) {
@@ -722,6 +764,14 @@ func TestEmailSettingsIsValid(t *testing.T) {
 			},
 			errID: "model.config.is_valid.port.app_error",
 		},
+		{
+			name: "non-numeric SMTP port",
+			mutate: func(settings *EmailSettings) {
+				settings.SMTPServer = NewPointer("smtp.example.com")
+				settings.SMTPPort = NewPointer("smtp")
+			},
+			errID: "model.config.is_valid.port.app_error",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			settings := &EmailSettings{}
@@ -755,7 +805,8 @@ func TestEmailSettingsIsSMTPConfigured(t *testing.T) {
 		{name: "localhost relay on port 25", server: NewPointer("localhost"), port: NewPointer("25"), configured: true},
 		{name: "loopback address on the default port", server: NewPointer("127.0.0.1"), port: NewPointer("10025"), configured: true},
 		{name: "remote server", server: NewPointer("smtp.example.com"), port: NewPointer("587"), configured: true},
-		{name: "remote server without port", server: NewPointer("smtp.example.com"), configured: true},
+		{name: "remote server, port unset", server: NewPointer("smtp.example.com"), configured: false},
+		{name: "remote server, empty port", server: NewPointer("smtp.example.com"), port: NewPointer(""), configured: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			settings := &EmailSettings{SMTPServer: tc.server, SMTPPort: tc.port}
@@ -1352,24 +1403,76 @@ func TestConfigOverwriteSignatureAlgorithm(t *testing.T) {
 	require.Equal(t, *c1.SamlSettings.CanonicalAlgorithm, testAlgorithm)
 }
 
-func TestWranglerSettingsIsValid(t *testing.T) {
-	// // Test valid domains
-	w := &WranglerSettings{
-		AllowedEmailDomain: []string{"example.com", "subdomain.example.com"},
-	}
-	if err := w.IsValid(); err != nil {
-		t.Errorf("Expected no error for valid domains, but got %v", err)
-	}
+func TestSamlSettingsVerifyAudienceDefaults(t *testing.T) {
+	t.Run("fresh install defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
 
-	// Test invalid domains
-	w = &WranglerSettings{
-		AllowedEmailDomain: []string{"example", "example..com", "example-.com", "-example.com", "example.com.", "example.com-"},
-	}
-	if err := w.IsValid(); err == nil {
-		t.Errorf("Expected error for invalid domains, but got none")
-	}
+	t.Run("upgrade without SAML enabled defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("upgrade with SAML enabled defaults VerifyAudience to false", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable: new(true),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.False(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("explicit VerifyAudience is preserved regardless of SAML Enable", func(t *testing.T) {
+		enabledCfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable:         new(true),
+				VerifyAudience: new(true),
+			},
+		}
+		enabledCfg.SetDefaults()
+		require.NotNil(t, enabledCfg.SamlSettings.VerifyAudience)
+		assert.True(t, *enabledCfg.SamlSettings.VerifyAudience)
+
+		disabledCfg := Config{
+			SamlSettings: SamlSettings{
+				Enable:         new(false),
+				VerifyAudience: new(false),
+			},
+		}
+		disabledCfg.SetDefaults()
+		require.NotNil(t, disabledCfg.SamlSettings.VerifyAudience)
+		assert.False(t, *disabledCfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("SamlSettings.SetDefaults keys off Enable", func(t *testing.T) {
+		disabled := SamlSettings{}
+		disabled.SetDefaults()
+		require.NotNil(t, disabled.VerifyAudience)
+		assert.True(t, *disabled.VerifyAudience)
+
+		enabled := SamlSettings{Enable: new(true)}
+		enabled.SetDefaults()
+		require.NotNil(t, enabled.VerifyAudience)
+		assert.False(t, *enabled.VerifyAudience)
+	})
 }
-
 func TestConfigIsValidDefaultAlgorithms(t *testing.T) {
 	c1 := Config{}
 	c1.SetDefaults()
@@ -1601,6 +1704,81 @@ func TestConfigDefaultChannelExportPluginState(t *testing.T) {
 
 		assert.Nil(t, c1.PluginSettings.PluginStates["com.mattermost.plugin-channel-export"])
 	})
+}
+
+func TestPluginSettingsSetDefaultsRemovesNilPluginStates(t *testing.T) {
+	const arbitraryPluginID = "com.example.someplugin"
+	const otherPluginID = "com.example.otherplugin"
+
+	testCases := []struct {
+		name   string
+		states map[string]*PluginState
+	}{
+		{
+			name:   "nil entry for an arbitrary plugin",
+			states: map[string]*PluginState{arbitraryPluginID: nil},
+		},
+		{
+			name:   "nil entry for the channel export plugin",
+			states: map[string]*PluginState{"com.mattermost.plugin-channel-export": nil},
+		},
+		{
+			name: "nil entry alongside non-nil entries",
+			states: map[string]*PluginState{
+				arbitraryPluginID: nil,
+				otherPluginID:     {Enable: true},
+			},
+		},
+		{
+			name: "nil entries for built-in plugins",
+			states: map[string]*PluginState{
+				PluginIdNPS:       nil,
+				PluginIdCalls:     nil,
+				PluginIdPlaybooks: nil,
+				PluginIdAI:        nil,
+				arbitraryPluginID: nil,
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			expected := map[string]PluginState{}
+			for id, state := range tc.states {
+				if state != nil {
+					expected[id] = *state
+				}
+			}
+
+			c := Config{}
+			c.PluginSettings.PluginStates = tc.states
+			c.SetDefaults()
+
+			states := c.PluginSettings.PluginStates
+			for id, state := range states {
+				assert.NotNilf(t, state, "PluginStates[%q] must not be nil after SetDefaults", id)
+			}
+
+			for id, want := range expected {
+				require.Contains(t, states, id)
+				assert.Equal(t, want, *states[id])
+			}
+
+			_, present := states[arbitraryPluginID]
+			assert.False(t, present, "nil entry for a non built-in plugin should be removed")
+			_, present = states["com.mattermost.plugin-channel-export"]
+			assert.False(t, present, "nil entry for the channel export plugin should be removed")
+
+			require.NotNil(t, states[PluginIdNPS])
+			assert.True(t, states[PluginIdNPS].Enable)
+			require.NotNil(t, states[PluginIdCalls])
+			assert.True(t, states[PluginIdCalls].Enable)
+			require.NotNil(t, states[PluginIdPlaybooks])
+			assert.True(t, states[PluginIdPlaybooks].Enable)
+			require.NotNil(t, states[PluginIdAI])
+			assert.True(t, states[PluginIdAI].Enable)
+		})
+	}
 }
 
 func TestTeamSettingsIsValidSiteNameEmpty(t *testing.T) {
@@ -3178,6 +3356,9 @@ func TestConfigSanitize(t *testing.T) {
 	*c.ServiceSettings.GoogleDeveloperKey = "google-api-key"
 	*c.ServiceSettings.GiphySdkKey = "giphy-sdk-key"
 	*c.AutoTranslationSettings.LibreTranslate.APIKey = "libre-api-key"
+	*c.ElasticsearchSettings.Password = "elastic-password"
+	*c.CacheSettings.RedisPassword = "redis-password"
+	*c.ServiceSettings.SplitKey = "split-key"
 	c.SqlSettings.DataSourceReplicas = []string{"stuff"}
 	c.SqlSettings.DataSourceSearchReplicas = []string{"stuff"}
 	c.SqlSettings.ReplicaLagSettings = []*ReplicaLagSettings{{
@@ -3198,6 +3379,8 @@ func TestConfigSanitize(t *testing.T) {
 	assert.Equal(t, FakeSetting, *c.AutoTranslationSettings.LibreTranslate.APIKey)
 	assert.Equal(t, FakeSetting, *c.SqlSettings.DataSource)
 	assert.Equal(t, FakeSetting, *c.ElasticsearchSettings.Password)
+	assert.Equal(t, FakeSetting, *c.CacheSettings.RedisPassword)
+	assert.Equal(t, FakeSetting, *c.ServiceSettings.SplitKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GoogleDeveloperKey)
 	assert.Equal(t, FakeSetting, *c.ServiceSettings.GiphySdkKey)
 	assert.Equal(t, FakeSetting, c.SqlSettings.DataSourceReplicas[0])
@@ -3214,6 +3397,19 @@ func TestConfigSanitize(t *testing.T) {
 		c.Sanitize(nil, nil)
 
 		assert.Len(t, c.SqlSettings.ReplicaLagSettings, 0)
+	})
+
+	t.Run("unset secrets stay empty", func(t *testing.T) {
+		c := Config{}
+		c.SetDefaults()
+		*c.ElasticsearchSettings.Password = ""
+		*c.CacheSettings.RedisPassword = ""
+		*c.ServiceSettings.SplitKey = ""
+		c.Sanitize(nil, nil)
+
+		assert.Empty(t, *c.ElasticsearchSettings.Password)
+		assert.Empty(t, *c.CacheSettings.RedisPassword)
+		assert.Empty(t, *c.ServiceSettings.SplitKey)
 	})
 
 	t.Run("partially sanitize DataSource", func(t *testing.T) {
