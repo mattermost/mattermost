@@ -17,8 +17,6 @@ import (
 )
 
 func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
-	notFoundErr := model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)
-
 	t.Run("non-sysadmin self-excluding expression rejected", func(t *testing.T) {
 		th := SetupConfig(t, func(cfg *model.Config) {
 			cfg.FeatureFlags.AttributeValueMasking = false
@@ -29,7 +27,6 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 		th.App.Srv().ch.AccessControl = mockACS
 
 		p := validPluginPolicy(model.NewId())
-		mockACS.On("GetPolicy", mock.Anything, p.ID).Return(nil, notFoundErr).Once()
 		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 			Return([]*model.User{}, int64(0), nil).Once()
 
@@ -51,7 +48,6 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 		th.App.Srv().ch.AccessControl = mockACS
 
 		p := validPluginPolicy(model.NewId())
-		mockACS.On("GetPolicy", mock.Anything, p.ID).Return(nil, notFoundErr).Once()
 		mockACS.On("SavePolicy", mock.MatchedBy(func(c request.CTX) bool {
 			return c.Session() != nil && c.Session().UserId == adminID
 		}), mock.Anything).Return(p, nil).Once()
@@ -73,7 +69,6 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 
 		p := validPluginPolicy(model.NewId())
 		valueErr := model.NewAppError("ValidateExpressionValuesForCaller", "app.pap.save_policy.forbidden", nil, "", http.StatusForbidden)
-		mockACS.On("GetPolicy", mock.Anything, p.ID).Return(nil, notFoundErr).Once()
 		mockACS.On("ValidateExpressionValuesForCaller", mock.Anything, p.Rules[0].Expression, mock.Anything).
 			Return(valueErr).Once()
 
@@ -97,7 +92,6 @@ func TestSavePluginAccessControlPolicyWriteGuards(t *testing.T) {
 		th.App.Srv().ch.AccessControl = mockACS
 
 		p := validPluginPolicy(model.NewId())
-		mockACS.On("GetPolicy", mock.Anything, p.ID).Return(nil, notFoundErr).Once()
 		mockACS.On("ValidateExpressionValuesForCaller", mock.Anything, p.Rules[0].Expression, mock.Anything).
 			Return(nil).Once()
 		mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).

@@ -1104,3 +1104,16 @@ func (p *AccessControlPolicy) Auditable() map[string]any {
 		"revision": p.Revision,
 	}
 }
+
+// PluginAccessControlCapabilities reports which capabilities are available
+// for plugin-owned access control policies on this server.
+type PluginAccessControlCapabilities struct {
+	// PoliciesAvailable is true when plugin policies can be saved and
+	// evaluated. Without ConditionsAvailable they are limited to user-ID rules
+	// (true, false, user.id == / in, !, &&, ||).
+	PoliciesAvailable bool `json:"policies_available"`
+	// ConditionsAvailable is true when plugin policy rules may go beyond
+	// user-ID rules, for example user.attributes.*. Requires an Enterprise
+	// Advanced license and ABAC enabled.
+	ConditionsAvailable bool `json:"conditions_available"`
+}
