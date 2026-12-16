@@ -988,6 +988,35 @@ describe('Copy call link', () => {
         }
     });
 
+    test('copying again while the toast shows gives it its full time again', async () => {
+        jest.useFakeTimers();
+        try {
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+            mockClipboard(jest.fn().mockResolvedValue(undefined));
+            const callButton = makeStartMenuCallButton(false, {getCallLink: () => callLink});
+            renderHeaderButton([callButton], openChannel);
+
+            await user.click(screen.getByRole('button', {name: 'Call options'}));
+            await user.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
+            await act(() => jest.runOnlyPendingTimersAsync());
+            await act(() => jest.advanceTimersByTimeAsync(1000));
+
+            // The menu copies once its close animation ends, about 1.1s into the first toast.
+            await user.click(screen.getByRole('button', {name: 'Call options'}));
+            await user.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
+            await act(() => jest.advanceTimersByTimeAsync(500));
+
+            // Past the first toast's 3s, but not the second's.
+            await act(() => jest.advanceTimersByTimeAsync(2000));
+            expect(screen.getByRole('status')).toHaveTextContent('Call link copied');
+
+            await act(() => jest.advanceTimersByTimeAsync(1000));
+            expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     test('holds the toast while the pointer is over it, then hides it after the time it had left', async () => {
         jest.useFakeTimers();
         try {

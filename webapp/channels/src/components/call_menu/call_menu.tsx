@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -22,8 +22,6 @@ import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
 
 import './call_menu.scss';
-
-const CALL_LINK_TOAST_DURATION = 3000;
 
 type Props = {
     menuId: string;
@@ -85,16 +83,10 @@ export const CallMenu = ({
     }
     const connectingAs: CallConnecting = joinableBeforeConnecting ? 'join' : 'start';
 
-    // Whether the last Copy call link worked, while its toast shows.
-    const [callLinkCopied, setCallLinkCopied] = useState<boolean>();
-    const callLinkToastTimer = useRef<number | undefined>(undefined);
-
-    // When the toast is due to hide, and how long it had left when the pointer paused it.
-    const callLinkToastHidesAt = useRef(0);
-    const callLinkToastRemaining = useRef(CALL_LINK_TOAST_DURATION);
-
+    // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
+    // so its time starts over even when the result is the same as last time.
+    const [callLinkToast, setCallLinkToast] = useState<{copied: boolean; id: number}>();
     const [toastAnchor, setToastAnchor] = useState<HTMLSpanElement | null>(null);
-    useEffect(() => () => window.clearTimeout(callLinkToastTimer.current), []);
 
     function handleStartCall(button: CallButtonAction) {
         onSelect?.();
@@ -123,30 +115,11 @@ export const CallMenu = ({
         } catch {
             // Report link and clipboard failures through the same toast.
         }
-        setCallLinkCopied(copied);
-        hideCallLinkToastIn(CALL_LINK_TOAST_DURATION);
+        setCallLinkToast((previous) => ({copied, id: (previous?.id ?? 0) + 1}));
     }
 
-    function hideCallLinkToastIn(duration: number) {
-        window.clearTimeout(callLinkToastTimer.current);
-        callLinkToastHidesAt.current = Date.now() + duration;
-        callLinkToastTimer.current = window.setTimeout(() => setCallLinkCopied(undefined), duration);
-    }
-
-    // The toast waits while the pointer is over it, so it isn't hidden mid-read, and then takes up where it left off.
-    function pauseCallLinkToast() {
-        window.clearTimeout(callLinkToastTimer.current);
-        callLinkToastRemaining.current = Math.max(callLinkToastHidesAt.current - Date.now(), 0);
-    }
-
-    function resumeCallLinkToast() {
-        hideCallLinkToastIn(callLinkToastRemaining.current);
-    }
-
-    function dismissCallLinkToast() {
-        window.clearTimeout(callLinkToastTimer.current);
-        setCallLinkCopied(undefined);
-    }
+    // Stable, so the toast's timer doesn't restart when this menu re-renders.
+    const hideCallLinkToast = useCallback(() => setCallLinkToast(undefined), []);
 
     function handleOpenCallSettings() {
         if (!openCallSettings) {
@@ -193,13 +166,12 @@ export const CallMenu = ({
                     startUnavailableReason={unavailableReason}
                     rows={rows}
                 />
-                {callLinkCopied !== undefined && (
+                {callLinkToast && (
                     <CallLinkCopyToast
+                        key={callLinkToast.id}
                         anchor={toastAnchor}
-                        copied={callLinkCopied}
-                        onDismiss={dismissCallLinkToast}
-                        onPause={pauseCallLinkToast}
-                        onResume={resumeCallLinkToast}
+                        copied={callLinkToast.copied}
+                        onHide={hideCallLinkToast}
                     />
                 )}
             </span>
@@ -220,13 +192,12 @@ export const CallMenu = ({
                 startUnavailableReason={unavailableReason}
                 rows={rows}
             />
-            {callLinkCopied !== undefined && (
+            {callLinkToast && (
                 <CallLinkCopyToast
+                    key={callLinkToast.id}
                     anchor={toastAnchor}
-                    copied={callLinkCopied}
-                    onDismiss={dismissCallLinkToast}
-                    onPause={pauseCallLinkToast}
-                    onResume={resumeCallLinkToast}
+                    copied={callLinkToast.copied}
+                    onHide={hideCallLinkToast}
                 />
             )}
         </span>
