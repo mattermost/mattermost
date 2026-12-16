@@ -102,7 +102,7 @@ var supportedLocales = []string{
 	"hr",
 	"lt",
 	"nb-NO",
-	"pt",
+	"pt-PT",
 	"fi",
 }
 
