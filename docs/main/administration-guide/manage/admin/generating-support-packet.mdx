@@ -50,6 +50,8 @@ Please sanitize any confidential data you wish to exclude before sharing the pac
 
 When present, the following information is automatically sanitized during packet generation: `LdapSettings.BindPassword`, `FileSettings.PublicLinkSalt`, `FileSettings.AmazonS3SecretAccessKey`, `EmailSettings.SMTPPassword`, `GitLabSettings.Secret`, `GoogleSettings.Secret`, `Office365Settings.Secret`, `OpenIdSettings.Secret`, `SqlSettings.DataSource`, `ElasticsearchSettings.Password`, `All SqlSettings.DataSourceReplicas`, `All SqlSettings.DataSourceSearchReplicas`, `MessageExportSettings.GlobalRelaySettings.SmtpPassword`, `ServiceSettings.SplitKey`, `FileSettings.ExportAmazonS3SecretAccessKey`, `ServiceSettings.GoogleDeveloperKey`, and `ServiceSettings.GiphySdkKey` (from Mattermost v11.6.0).
 
+From Mattermost v12.3.0, these settings are also masked in `config_history.json`. A changed secret is still listed, with both its old and new values masked, so you can see that it changed.
+
 <Important>
 
 Plugins may not be sanitized during packet generation.
@@ -83,6 +85,7 @@ The following cluster-wide files are located in the root directory of the Suppor
 - [metadata.yaml](#metadata)
 - `plugins.json` (all active and inactive plugins)
 - `sanitized_config.json` (sanitized copy of the Mattermost configuration)
+- `config_history.json` (from Mattermost v12.3.0, when the [configuration is stored in the database](/administration-guide/configure/configuration-in-your-database): the configurations saved in the last 14 days, at most 10, newest first, with the settings each one changed. Values are sanitized as in `sanitized_config.json`. The list is empty when no configuration was saved in that time.)
 - `stats.yaml` (Mattermost usage statistics)
 - `jobs.yaml` (last runs of important jobs; from Mattermost v12.3.0, also a `job_summary` section with each job type's last run, last success, and run and failure counts for the last 30 days)
 - `diagnostics.yaml` (system and plugin diagnostics)
