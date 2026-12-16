@@ -66,6 +66,13 @@ type MenuButtonProps = {
     'aria-hidden'?: boolean;
     tabIndex?: number;
     disabled?: boolean;
+
+    /**
+     * Makes the trigger ignore clicks, Enter and hovers but keep keyboard focus, unlike `disabled`, which drops focus to
+     * the page when it is set while the trigger has it. Its tooltip still opens, so it can say why. A custom `as`
+     * trigger gets it as aria-disabled, and should look disabled with it.
+     */
+    'aria-disabled'?: boolean;
     class?: string;
     as?: 'button' | 'div' | ComponentType<MenuButtonComponentProps>;
     children?: ReactNode;
@@ -505,6 +512,7 @@ export function Menu(props: Props) {
         const MenuButtonComponent = props.menuButton.as ?? 'button';
         const isDivTrigger = MenuButtonComponent === 'div';
         const isDisabled = props.menuButton.disabled ?? false;
+        const ignoresActivation = isDisabled || Boolean(props.menuButton['aria-disabled']);
         let divTabIndex: number | undefined;
         if (isDivTrigger) {
             divTabIndex = isDisabled ? -1 : 0;
@@ -525,7 +533,7 @@ export function Menu(props: Props) {
                 // Native <button> uses disabled. Div triggers are not form
                 // controls, so they expose aria-disabled for AT instead.
                 disabled={isDivTrigger ? undefined : isDisabled}
-                aria-disabled={isDivTrigger ? isDisabled : undefined}
+                aria-disabled={isDivTrigger ? ignoresActivation : props.menuButton['aria-disabled'] || undefined}
                 role={isDivTrigger ? 'button' : undefined}
                 tabIndex={props.menuButton.tabIndex ?? divTabIndex}
                 aria-hidden={props.menuButton['aria-hidden']}
@@ -534,10 +542,10 @@ export function Menu(props: Props) {
                 aria-invalid={props.menuButton?.['aria-invalid']}
                 className={props.menuButton?.class ?? ''}
                 onMouseDown={props.menuButton?.onMouseDown}
-                onMouseEnter={isDisabled ? undefined : handleHoverEnter}
-                onMouseLeave={isDisabled ? undefined : handleHoverLeave}
-                onClick={isDisabled ? undefined : handleMenuButtonClick}
-                onKeyDown={isDivTrigger && !isDisabled ? handleMenuButtonKeyDown : undefined}
+                onMouseEnter={ignoresActivation ? undefined : handleHoverEnter}
+                onMouseLeave={ignoresActivation ? undefined : handleHoverLeave}
+                onClick={ignoresActivation ? undefined : handleMenuButtonClick}
+                onKeyDown={isDivTrigger && !ignoresActivation ? handleMenuButtonKeyDown : undefined}
                 {...customTriggerProps}
             >
                 {props.menuButton.children}

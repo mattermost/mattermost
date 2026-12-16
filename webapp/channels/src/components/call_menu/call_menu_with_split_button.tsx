@@ -35,49 +35,49 @@ export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
         description: 'Accessible name and tooltip of the chevron button, beside Start call in the channel header, that opens the menu of ways to call.',
     });
 
-    // While connecting, in a call, or with Start call unavailable, the left half ignores clicks. Except while connecting,
-    // the chevron still opens the menu, where the In call row can be reached and read.
-    const primaryAction = props.connecting || inCall ? undefined : onJoinCall ?? onStartCall;
+    // While connecting, in a call, with Start call unavailable, or for a moment after the right-hand sidebar closes, the
+    // left half ignores clicks. Except while connecting or just after the sidebar closes, the chevron still opens the
+    // menu, where the In call row can be reached and read.
+    const primaryAction = props.disabled || props.connecting || inCall ? undefined : onJoinCall ?? onStartCall;
     const startReasonId = `${props.buttonId}-startUnavailableReason`;
 
-    // Neither half is ever natively disabled while it could have focus: a disabled button drops keyboard focus to the
-    // page, and the left half has it right after it is pressed, as the chevron has it once a menu row is chosen. Through
-    // asChild, Button is aria-disabled instead, with the same disabled style. It shows the spinner itself, as the
-    // SplitButton's loading would natively disable the chevron. The reason a call can't be started is its tooltip, which
-    // keyboard focus opens too, and its description, which a screen reader reads with it.
-    let primary = (
-        <Button
-            asChild={true}
-            leadingIcon={props.connecting ? (
-                <Spinner
-                    size='12'
-                    aria-hidden={true}
-                />
-            ) : <Icon glyph={getCallIcon(props.rows)}/>}
-            disabled={!primaryAction}
+    // Neither half is ever natively disabled, so SplitButton isn't either: a disabled button drops keyboard focus to the
+    // page, and either half can have it when it turns unavailable, such as right after it is pressed or a menu row is
+    // chosen, or when the sidebar closes from the keyboard. Through asChild, Button is aria-disabled instead, with the
+    // same disabled style. It shows the spinner itself, as the SplitButton's loading would natively disable the
+    // chevron. The reason a call can't be started is its tooltip, which keyboard focus opens too, and its description,
+    // which a screen reader reads with it. The tooltip wraps the button even without a reason, so the button isn't
+    // remounted, losing focus, when a reason comes or goes.
+    const primary = (
+        <WithTooltip
+            title={startReason ?? ''}
+            disabled={!startReason}
         >
-            <button
-                id={`${props.buttonId}-primary`}
-                type='button'
-                aria-busy={props.connecting || undefined}
-
-                // Only In call is a state the button shows pressed.
-                aria-pressed={inCall || undefined}
-                aria-describedby={startReason ? startReasonId : undefined}
-                onClick={primaryAction}
+            <Button
+                asChild={true}
+                leadingIcon={props.connecting ? (
+                    <Spinner
+                        size='12'
+                        aria-hidden={true}
+                    />
+                ) : <Icon glyph={getCallIcon(props.rows)}/>}
+                disabled={!primaryAction}
             >
-                {props.label}
-            </button>
-        </Button>
-    );
+                <button
+                    id={`${props.buttonId}-primary`}
+                    type='button'
+                    aria-busy={props.connecting || undefined}
 
-    if (startReason) {
-        primary = (
-            <WithTooltip title={startReason}>
-                {primary}
-            </WithTooltip>
-        );
-    }
+                    // Only In call is a state the button shows pressed.
+                    aria-pressed={inCall || undefined}
+                    aria-describedby={startReason ? startReasonId : undefined}
+                    onClick={primaryAction}
+                >
+                    {props.label}
+                </button>
+            </Button>
+        </WithTooltip>
+    );
 
     return (
         <>
@@ -85,7 +85,6 @@ export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
                 ref={setSplitGroup}
                 emphasis='quaternary'
                 size='small'
-                disabled={props.disabled}
             >
                 {primary}
                 <Menu.Container
@@ -95,8 +94,7 @@ export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
                         'aria-label': callOptionsLabel,
 
                         // With Start call unavailable and nothing else to offer, there is no menu to open.
-                        disabled: props.disabled || items.length === 0,
-                        loading: props.connecting,
+                        'aria-disabled': props.disabled || props.connecting || items.length === 0,
                     }}
                     menuButtonTooltip={{text: callOptionsLabel}}
 
@@ -124,17 +122,16 @@ export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
 };
 
 // The split button's chevron, as the menu's trigger. SplitButtonTrigger sets aria-expanded from open, so pass the
-// menu's open state through. It draws its own chevron. While the call connects it ignores clicks, Enter and the arrow
-// keys, but keeps focus: it is aria-disabled, which call_menu.scss styles as disabled, not disabled.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: SplitButtonTrigger takes neither of them
-function CallOptionsTrigger({children, count, loading, className, onClick, ...props}: MenuButtonComponentProps) {
+// menu's open state through. It draws its own chevron. When the menu makes it aria-disabled, as while the call connects,
+// the menu leaves out its click handler, so it ignores clicks, Enter and the arrow keys but keeps focus; call_menu.scss
+// styles it as disabled.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: SplitButtonTrigger takes none of them
+function CallOptionsTrigger({children, count, loading, className, ...props}: MenuButtonComponentProps) {
     const open = props['aria-expanded'] === true || props['aria-expanded'] === 'true';
     return (
         <SplitButtonTrigger
             {...props}
             className={classNames('CallMenu__optionsTrigger', className)}
-            aria-disabled={loading || undefined}
-            onClick={loading ? undefined : onClick}
             open={open}
         />
     );

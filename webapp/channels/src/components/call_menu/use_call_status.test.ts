@@ -34,18 +34,67 @@ describe('getCallStatus', () => {
         expect(getCallStatus(stateFor(), makeCallButton(false, {...notConnecting, isInCall: () => false, channelHasCall: () => false}), dmChannel.id)).toBe('idle');
     });
 
-    describe('for a Calls version that passes neither isInCall nor channelHasCall', () => {
-        test('counts any session of the current user as being in the call', () => {
-            expect(getCallStatus(stateFor(sessionOf(currentUserId)), makeCallButton(), dmChannel.id)).toBe('connected');
+    describe('for a Calls version that passes neither isInCall nor channelHasCall, such as v1.12.7', () => {
+        afterEach(() => {
+            delete (window as Window & {callsClient?: unknown}).callsClient;
         });
 
-        test('is connected rather than joinable once the current user is in the call going there', () => {
+        test('is connected when this client\'s own call is in the channel, as its client state or client says', () => {
+            const thisClientInCall = {...callGoing, ...sessionOf(currentUserId), currentCallChannelId: dmChannel.id};
+            expect(getCallStatus(stateFor(thisClientInCall), makeCallButton(), dmChannel.id)).toBe('connected');
+
+            (window as Window & {callsClient?: unknown}).callsClient = {channelID: dmChannel.id};
             expect(getCallStatus(stateFor({...callGoing, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('connected');
+        });
+
+        test('offers to join a call the user is in on another device or tab', () => {
+            expect(getCallStatus(stateFor({...callGoing, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('joinable');
+            expect(getCallStatus(stateFor(sessionOf(currentUserId)), makeCallButton(), dmChannel.id)).toBe('joinable');
+        });
+
+        test('is joinable rather than connected when this client\'s call is in another channel', () => {
+            expect(getCallStatus(stateFor({...callGoing, currentCallChannelId: 'other_channel'}), makeCallButton(), dmChannel.id)).toBe('joinable');
         });
 
         test('offers to join a call in the plugin\'s state, or another user\'s session', () => {
             expect(getCallStatus(stateFor(callGoing), makeCallButton(), dmChannel.id)).toBe('joinable');
             expect(getCallStatus(stateFor(sessionOf(userId)), makeCallButton(), dmChannel.id)).toBe('joinable');
+        });
+
+        test('is starting or joining while this client connects to the channel\'s call', () => {
+            const connecting = {clientConnecting: true, currentCallChannelId: dmChannel.id};
+            expect(getCallStatus(stateFor(connecting), makeCallButton(), dmChannel.id)).toBe('starting');
+            expect(getCallStatus(stateFor({...connecting, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('starting');
+            expect(getCallStatus(stateFor({...connecting, ...sessionOf(userId)}), makeCallButton(), dmChannel.id)).toBe('joining');
+        });
+
+        test('is not connecting in a channel other than the one this client connects to', () => {
+            expect(getCallStatus(stateFor({clientConnecting: true, currentCallChannelId: 'other_channel'}), makeCallButton(), dmChannel.id)).toBe('idle');
+        });
+
+        test('is full when the call has as many users as MaxCallParticipants allows, counting each user once', () => {
+            const twoUsers = {sessions: {[dmChannel.id]: {s1: {user_id: userId}, s2: {user_id: currentUserId}, s3: {user_id: currentUserId}}}};
+            expect(getCallStatus(stateFor({...twoUsers, maxCallParticipants: 2}), makeCallButton(), dmChannel.id)).toBe('full');
+            expect(getCallStatus(stateFor({...twoUsers, maxCallParticipants: 3}), makeCallButton(), dmChannel.id)).toBe('joinable');
+            expect(getCallStatus(stateFor({...twoUsers, maxCallParticipants: 0}), makeCallButton(), dmChannel.id)).toBe('joinable');
+        });
+
+        test('stays joinable when full on Cloud Starter, where clicking Join offers a free trial', () => {
+            const full = {...sessionOf(userId), maxCallParticipants: 1};
+            const cloudStarter = (license: object) => {
+                const state = stateFor(full);
+                (state.entities.general as {license?: object}).license = license;
+                return state;
+            };
+
+            expect(getCallStatus(cloudStarter({Cloud: 'true', SkuShortName: 'starter'}), makeCallButton(), dmChannel.id)).toBe('joinable');
+            expect(getCallStatus(cloudStarter({Cloud: 'true', SkuShortName: 'professional'}), makeCallButton(), dmChannel.id)).toBe('full');
+            expect(getCallStatus(cloudStarter({Cloud: 'false', SkuShortName: 'starter'}), makeCallButton(), dmChannel.id)).toBe('full');
+        });
+
+        test('is connected rather than full once this client is in the full call', () => {
+            const full = {...sessionOf(currentUserId), maxCallParticipants: 1, currentCallChannelId: dmChannel.id};
+            expect(getCallStatus(stateFor(full), makeCallButton(), dmChannel.id)).toBe('connected');
         });
 
         test('is idle with no call or session in the channel', () => {
@@ -60,6 +109,11 @@ describe('getCallStatus', () => {
 
             expect(getCallStatus(state, makeCallButton(false, {isInCall}), dmChannel.id)).toBe('idle');
             expect(isInCall).toHaveBeenCalledWith(state, dmChannel.id);
+        });
+
+        test('is never full: the plugin explains a full call itself', () => {
+            const full = {...sessionOf(userId), ...callGoing, maxCallParticipants: 1};
+            expect(getCallStatus(stateFor(full), makeCallButton(false, {isInCall: () => false}), dmChannel.id)).toBe('joinable');
         });
 
         test('trusts only the calls the plugin lists, not another user\'s session', () => {

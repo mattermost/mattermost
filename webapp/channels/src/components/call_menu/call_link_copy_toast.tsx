@@ -3,7 +3,7 @@
 
 import {autoUpdate, flip, FloatingPortal, offset, shift, useFloating} from '@floating-ui/react';
 import React, {useEffect} from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {defineMessages, useIntl} from 'react-intl';
 
 import {Toast} from '@mattermost/compass-ui/components/toast';
 
@@ -12,6 +12,21 @@ const GAP = 4;
 const EDGE_PADDING = 8;
 
 const DURATION = 3000;
+
+// What the toast says, which CallMenu also reads aloud: a screen reader often skips a status region that appears with
+// its text already in it.
+export const callLinkCopyMessages = defineMessages({
+    copied: {
+        id: 'call_menu.call_link_copied',
+        defaultMessage: 'Call link copied',
+        description: 'Toast under the call button, also read by screen readers, after Copy call link put the link to join a call in the channel on the clipboard.',
+    },
+    failed: {
+        id: 'call_menu.call_link_copy_failed',
+        defaultMessage: "Couldn't copy call link",
+        description: 'Toast under the call button, also read by screen readers, when Copy call link could not put the link on the clipboard, for example because the browser blocked it.',
+    },
+});
 
 type Props = {
 
@@ -55,19 +70,7 @@ export const CallLinkCopyToast = (props: Props) => {
             >
                 <Toast
                     type={props.copied ? 'general' : 'danger'}
-                    message={props.copied ? (
-                        <FormattedMessage
-                            id='call_menu.call_link_copied'
-                            defaultMessage='Call link copied'
-                            description='Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard.'
-                        />
-                    ) : (
-                        <FormattedMessage
-                            id='call_menu.call_link_copy_failed'
-                            defaultMessage="Couldn't copy call link"
-                            description='Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it.'
-                        />
-                    )}
+                    message={formatMessage(props.copied ? callLinkCopyMessages.copied : callLinkCopyMessages.failed)}
                     dismissLabel={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
                     onDismiss={props.onHide}
                 />

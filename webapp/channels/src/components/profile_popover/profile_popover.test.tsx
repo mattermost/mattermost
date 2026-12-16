@@ -519,6 +519,11 @@ describe('components/ProfilePopover', () => {
             };
         })['plugins-com.mattermost.calls'].sessions = {dmChannelId: {currentUser: {user_id: 'currentUser'}}};
 
+        // This client's own call, as Calls versions without isInCall keep it.
+        (initialState as DeepPartial<GlobalState> & {
+            'plugins-com.mattermost.calls': {clientStateReducer?: {channelID: string}};
+        })['plugins-com.mattermost.calls'].clientStateReducer = {channelID: 'dmChannelId'};
+
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         const button = await screen.findByLabelText('In call');
         expect(button).not.toHaveAttribute('aria-pressed');

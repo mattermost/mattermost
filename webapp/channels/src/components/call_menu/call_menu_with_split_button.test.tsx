@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import type {CallMenuRows} from './call_menu_items';
 import {makeRows} from './call_menu_test_helpers';
@@ -16,7 +16,7 @@ type Options = {
     startUnavailableReason?: string;
 };
 
-const renderSplitButton = (rows: CallMenuRows, opts: Options = {}) => renderWithContext(
+const splitButton = (rows: CallMenuRows, opts: Options = {}) => (
     <CallMenuWithSplitButton
         menuId='startCallMenu'
         buttonId='startCallMenuButton'
@@ -25,8 +25,10 @@ const renderSplitButton = (rows: CallMenuRows, opts: Options = {}) => renderWith
         connecting={opts.connecting ?? false}
         startUnavailableReason={opts.startUnavailableReason}
         rows={rows}
-    />,
+    />
 );
+
+const renderSplitButton = (rows: CallMenuRows, opts: Options = {}) => renderWithContext(splitButton(rows, opts));
 
 describe('CallMenuWithSplitButton', () => {
     test('starts the call from the left half without opening the menu', async () => {
@@ -122,14 +124,51 @@ describe('CallMenuWithSplitButton', () => {
         expect(start).toHaveAttribute('aria-disabled', 'true');
         await userEvent.click(start);
         expect(rows.onStartCall).not.toHaveBeenCalled();
-        expect(screen.getByRole('button', {name: 'Call options'})).toBeDisabled();
+
+        const chevron = screen.getByRole('button', {name: 'Call options'});
+        expect(chevron).toHaveAttribute('aria-disabled', 'true');
+        expect(chevron).toBeEnabled();
+        await userEvent.click(chevron);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
-    test('disables the chevron when the menu has nothing to offer', () => {
+    test('keeps focus on either half when it turns disabled, as when the right-hand sidebar closes from the keyboard', () => {
+        const rows = makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()});
+        const {rerender} = renderSplitButton(rows);
+
+        for (const name of ['Start call', 'Call options']) {
+            rerender(splitButton(rows));
+            const button = screen.getByRole('button', {name});
+            act(() => button.focus());
+
+            rerender(splitButton(rows, {disabled: true}));
+
+            expect(button).toHaveFocus();
+            expect(button).toHaveAttribute('aria-disabled', 'true');
+        }
+    });
+
+    test('keeps focus on the left half when the reason a call can\'t be started comes or goes', () => {
+        const rows = makeRows({onOpenCallSettings: jest.fn()});
+        const {rerender} = renderSplitButton(rows);
+        const button = screen.getByRole('button', {name: 'Start call'});
+        act(() => button.focus());
+
+        rerender(splitButton(rows, {startUnavailableReason: 'Calls are not available in archived channels.'}));
+        expect(button).toHaveFocus();
+        expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
+
+        rerender(splitButton(rows));
+        expect(button).toHaveFocus();
+    });
+
+    test('makes the chevron ignore clicks, keeping focus, when the menu has nothing to offer', () => {
         renderSplitButton(makeRows());
 
         expect(screen.getByRole('button', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
-        expect(screen.getByRole('button', {name: 'Call options'})).toBeDisabled();
+        const chevron = screen.getByRole('button', {name: 'Call options'});
+        expect(chevron).toHaveAttribute('aria-disabled', 'true');
+        expect(chevron).toBeEnabled();
     });
 
     test('explains why a call can\'t be started when the left half has keyboard focus, and to screen readers', async () => {

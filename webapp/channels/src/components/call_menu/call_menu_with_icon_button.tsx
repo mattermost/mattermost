@@ -5,8 +5,6 @@ import React from 'react';
 
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
 import {Icon} from '@mattermost/compass-ui/components/icon';
-import {IconButton} from '@mattermost/compass-ui/components/icon-button';
-import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import * as Menu from 'components/menu';
 import {createMenuIconButtonTrigger} from 'components/menu';
@@ -20,70 +18,54 @@ import type {CallMenuButtonProps} from './call_menu_items';
  */
 export const CallMenuWithIconButton = (props: CallMenuButtonProps) => {
     const items = getCallMenuItems(props.menuId, props.rows);
-    const icons = (
-        <>
-            <Icon glyph={getCallIcon(props.rows)}/>
-            <Icon
-                className='CallMenu__chevron'
-                glyph={<ChevronDownIcon/>}
-            />
-        </>
-    );
+    const reason = props.startUnavailableReason;
+    const reasonId = `${props.buttonId}-startUnavailableReason`;
 
-    // With Start call unavailable and nothing else to offer, there is no menu to open. The button ignores clicks but,
-    // unlike a disabled one, still takes keyboard focus, which opens its tooltip; a screen reader reads why with it.
-    if (items.length === 0) {
-        const reasonId = `${props.buttonId}-startUnavailableReason`;
-        return (
-            <>
-                <WithTooltip title={props.startUnavailableReason || props.label}>
-                    <IconButton
-                        asChild={true}
-                        size='small'
-                        className='CallMenu__button'
-                        icon={icons}
-                        aria-label={props.label}
-                        disabled={true}
-                    >
-                        <button
-                            id={props.buttonId}
-                            type='button'
-                            aria-describedby={props.startUnavailableReason ? reasonId : undefined}
-                        />
-                    </IconButton>
-                </WithTooltip>
-                {props.startUnavailableReason && (
-                    <span
-                        id={reasonId}
-                        hidden={true}
-                    >
-                        {props.startUnavailableReason}
-                    </span>
-                )}
-            </>
-        );
-    }
-
+    // The trigger is never natively disabled, as that drops keyboard focus to the page when it has it. With Start call
+    // unavailable and nothing else to offer, there is no menu to open, and for a moment after the right-hand sidebar
+    // closes it ignores clicks: either way it is aria-disabled, so it keeps focus and its tooltip still opens. The
+    // button stays the same element whether or not there are rows or a reason, so it doesn't lose focus as they change.
+    // A screen reader reads the reason a call can't be started with the button, rows or not.
     return (
-        <Menu.Container
-            menuButton={{
-                id: props.buttonId,
-                as: IconButtonTrigger,
-                'aria-label': props.label,
-                disabled: props.disabled,
+        <>
+            <Menu.Container
+                menuButton={{
+                    id: props.buttonId,
+                    as: IconButtonTrigger,
+                    'aria-label': props.label,
+                    'aria-describedby': reason ? reasonId : undefined,
+                    'aria-disabled': props.disabled || items.length === 0,
 
-                // While the call connects, the trigger shows its spinner in place of the icons and ignores clicks, but
-                // keeps the focus it has right after Start or Join call was chosen.
-                loading: props.connecting,
-                children: icons,
-            }}
-            menuButtonTooltip={{text: props.startUnavailableReason || props.label}}
-            menu={getCallMenuListProps(props.menuId, props.label, props.rows)}
-            anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
-            transformOrigin={{vertical: 'top', horizontal: 'right'}}
-        >
-            {items}
-        </Menu.Container>
+                    // While the call connects, the trigger shows its spinner in place of the icons and ignores clicks,
+                    // but keeps the focus it has right after Start or Join call was chosen.
+                    loading: props.connecting,
+                    children: (
+                        <>
+                            <Icon glyph={getCallIcon(props.rows)}/>
+                            <Icon
+                                className='CallMenu__chevron'
+                                size='12'
+                                glyph={<ChevronDownIcon/>}
+                            />
+                        </>
+                    ),
+                }}
+                menuButtonTooltip={{text: reason || props.label}}
+                menu={getCallMenuListProps(props.menuId, props.label, props.rows)}
+                anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
+                transformOrigin={{vertical: 'top', horizontal: 'right'}}
+            >
+                {items}
+            </Menu.Container>
+            {reason && (
+                <span
+                    id={reasonId}
+                    hidden={true}
+                >
+                    {reason}
+                </span>
+            )}
+        </>
     );
 };
 

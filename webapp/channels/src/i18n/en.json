@@ -19913,11 +19913,11 @@
   },
   "call_menu.call_link_copied": {
     "defaultMessage": "Call link copied",
-    "description": "Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard."
+    "description": "Toast under the call button, also read by screen readers, after Copy call link put the link to join a call in the channel on the clipboard."
   },
   "call_menu.call_link_copy_failed": {
     "defaultMessage": "Couldn't copy call link",
-    "description": "Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it."
+    "description": "Toast under the call button, also read by screen readers, when Copy call link could not put the link on the clipboard, for example because the browser blocked it."
   },
   "call_menu.call_options": {
     "defaultMessage": "Call options",
@@ -19974,6 +19974,10 @@
   "call_menu.unavailable.archived_channel": {
     "defaultMessage": "Calls are not available in archived channels.",
     "description": "Why a call cannot be started in an archived channel. Read by screen readers with the call button, and shown as its tooltip in the channel header."
+  },
+  "call_menu.unavailable.call_full": {
+    "defaultMessage": "This call is full.",
+    "description": "Why a call going in the channel cannot be joined: it already has as many participants as the server allows. Read by screen readers with the call button, and shown as its tooltip."
   },
   "call_menu.unavailable.deactivated_user": {
     "defaultMessage": "Calls are not available with a deactivated user.",

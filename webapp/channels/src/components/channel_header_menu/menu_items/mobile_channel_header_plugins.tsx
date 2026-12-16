@@ -15,9 +15,11 @@ import {getMyCurrentChannelMembership} from 'mattermost-redux/selectors/entities
 import {handleBindingClick, openAppsModal, postEphemeralCallResponseForChannel} from 'actions/apps';
 import {getChannelMobileHeaderPluginButtons} from 'selectors/plugins';
 
+import {clickPluginButtonFromRow, clickPluginButtonOnEnterOrSpace} from 'components/call_menu/call_menu_items_other_plugins';
 import * as Menu from 'components/menu';
 
 import {createCallContext} from 'utils/apps';
+import {suitePluginIds} from 'utils/constants';
 
 import type {MobileChannelHeaderButtonAction} from 'types/store/plugins';
 
@@ -69,13 +71,25 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
         const handlePluginButtonClick = () => fireAction(plug);
 
         if (props.isDropdown) {
+            // A calling plugin without dropdown text draws its own row, as in the call menu: its dropdown control, or
+            // its button. One without an action starts its call from that control, which the row's clicks and keys
+            // are passed to.
+            const text = plug.dropdownText;
+            const custom = text ? undefined : plug.dropdownButton || plug.button;
+            if (!text && !custom) {
+                return null;
+            }
+            const forwardToControl = Boolean(custom) && !plug.action;
             return (
                 <Menu.Item
                     key={'mobileChannelHeaderItem' + plug.id}
                     id={'mobileChannelHeaderItem' + plug.id}
+                    className={custom ? 'CallMenu__customPluginItem' : undefined}
                     onClick={handlePluginButtonClick}
-                    labels={<span>{plug.dropdownText}</span>}
-                    leadingElement={plug.icon}
+                    onClickCapture={forwardToControl ? clickPluginButtonFromRow : undefined}
+                    onKeyDownCapture={forwardToControl ? clickPluginButtonOnEnterOrSpace : undefined}
+                    labels={text ? <span>{text}</span> : <>{custom}</>}
+                    leadingElement={text ? plug.icon : undefined}
                 />
             );
         }
@@ -94,8 +108,10 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
         );
     };
 
+    // Mattermost Calls comes first, as in the call menu; the rest keep the order they registered in.
     const createList = (plugs: MobileChannelHeaderButtonAction[]) => {
-        return plugs.map(createButton);
+        const isCalls = (plug: MobileChannelHeaderButtonAction) => plug.pluginId === suitePluginIds.calls;
+        return [...plugs.filter(isCalls), ...plugs.filter((plug) => !isCalls(plug))].map(createButton);
     };
 
     const createAppList = (bindings: AppBinding[]) => {

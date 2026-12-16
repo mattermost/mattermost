@@ -66,6 +66,11 @@ export type StateOptions = {
     sessions?: object;
     channels?: object;
     otherUserDeleteAt?: number;
+
+    // This client's own call, as Calls v1.12.7 keeps it: the channel it is in or connecting to, and whether it connects.
+    currentCallChannelId?: string;
+    clientConnecting?: boolean;
+    maxCallParticipants?: number;
 };
 
 // makeState is a store with the DM between the current user and the other user, who has a DSN phone number.
@@ -75,10 +80,13 @@ export const makeState = (opts: StateOptions) => ({
             DefaultEnabled: opts.defaultEnabled ?? true,
             EnableSIPOutbound: opts.dialing ?? true,
             GroupCallsAllowed: opts.groupCallsAllowed ?? true,
+            MaxCallParticipants: opts.maxCallParticipants ?? 0,
         },
         calls: opts.calls ?? {},
         sessions: opts.sessions ?? {},
         channels: opts.channels ?? {},
+        clientStateReducer: opts.currentCallChannelId ? {channelID: opts.currentCallChannelId} : null,
+        clientConnecting: opts.clientConnecting ?? false,
     },
     plugins: {
         plugins: opts.callsInstalled === false ? {} : {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},
@@ -107,8 +115,8 @@ export const makeState = (opts: StateOptions) => ({
     views: {rhs: {isSidebarOpen: false}},
 });
 
-// The current user is in the DM's call.
-export const inCall = {sessions: {[dmChannel.id]: {session1: {user_id: currentUserId}}}};
+// This client is in the DM's call.
+export const inCall = {sessions: {[dmChannel.id]: {session1: {user_id: currentUserId}}}, currentCallChannelId: dmChannel.id};
 
 export const renderOptions = {pluginReducers: ['plugins-com.mattermost.calls']};
 

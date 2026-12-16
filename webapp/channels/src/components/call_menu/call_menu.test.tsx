@@ -23,6 +23,11 @@ import {
     userId,
 } from './call_menu_test_helpers';
 
+const mockReadAloud = jest.fn();
+jest.mock('hooks/useReadout', () => ({
+    useReadout: () => mockReadAloud,
+}));
+
 type CallMenuProps = React.ComponentProps<typeof CallMenu>;
 type State = ReturnType<typeof makeState>;
 
@@ -169,6 +174,32 @@ describe.each([
         expect(menuItemNames()).toEqual(['Join call', 'Call settings']);
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
         await waitFor(() => expect(onStartCall).toHaveBeenCalledWith(callButton));
+    });
+
+    test('offers no Join call in an archived channel whose call is still listed, and says why', async () => {
+        const callButton = makeCallButton();
+        const archived = {...dmChannel, delete_at: 1};
+        const {onStartCall} = renderCallMenu(isSplitButton, makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}}), {channel: archived});
+
+        const button = screen.getByRole('button', {name: 'Join call'});
+        expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
+        await userEvent.click(button);
+        expect(screen.queryByRole('menuitem', {name: 'Join call'})).not.toBeInTheDocument();
+        expect(onStartCall).not.toHaveBeenCalled();
+    });
+
+    test('offers no Join call, Start call or phone numbers when an older Calls version\'s call is full, and says why', async () => {
+        const callButton = makeStartMenuCallButton();
+        const full = {sessions: {[dmChannel.id]: {session1: {user_id: userId}}}, maxCallParticipants: 1};
+        const {onStartCall} = renderCallMenu(isSplitButton, makeState({callButtons: [callButton], ...full}));
+
+        expect(screen.getByRole('button', {name: 'Join call'})).toHaveAccessibleDescription('This call is full.');
+        if (isSplitButton) {
+            await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
+            expect(onStartCall).not.toHaveBeenCalled();
+        }
+        await userEvent.click(menuButton('Join call'));
+        expect(menuItemNames()).toEqual(['Call settings']);
     });
 
     test('offers no phone numbers while there is a call to join', async () => {
@@ -319,13 +350,9 @@ describe.each([
 
             updateStoreState({views: {rhs: {isSidebarOpen: false}}});
 
-            // The split button's left half ignores clicks through aria-disabled, as Compass's Button does through
-            // asChild; the icon button is disabled.
-            if (isSplitButton) {
-                expect(screen.getByRole('button', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
-            } else {
-                expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
-            }
+            // Either button ignores clicks through aria-disabled, keeping focus, rather than being disabled.
+            expect(screen.getByRole('button', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
+            expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
 
             act(() => {
                 jest.advanceTimersByTime(Constants.CHANNEL_HEADER_BUTTON_DISABLE_TIMEOUT);
@@ -414,6 +441,22 @@ describe('CallMenu', () => {
         expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
     });
 
+    test('leaves out plugins that registered only a button when calls go to a DM through getDMChannel', async () => {
+        const calls = makeStartMenuCallButton(false);
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
+        const buttonOnly = makeCallButton(false, {id: 'old', pluginId: 'provider.old', button: <button>{'Old meeting'}</button>, dropdownButton: undefined, startCallAction: undefined});
+        const state = makeState({callButtons: [calls, zoom, buttonOnly]});
+
+        const {unmount} = renderCallMenu(false, state, {getDMChannel: jest.fn()});
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(menuItemNames()).toEqual(['Start call', 'Call settings', 'Zoom meeting']);
+        unmount();
+
+        renderCallMenu(false, state);
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(menuItemNames()).toEqual(['Start call', 'Call settings', 'Zoom meeting', 'Old meeting']);
+    });
+
     test('without Mattermost Calls, falls back to the icon button even where a split button was asked for', async () => {
         const zoom = makeCallButton(false, {pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
         renderCallMenu(true, makeState({callButtons: [zoom]}));
@@ -428,6 +471,7 @@ describe('CallMenu', () => {
 describe('CallMenu Copy call link', () => {
     afterEach(() => {
         resetClipboard();
+        mockReadAloud.mockClear();
     });
 
     const linkButton = (extra: Partial<CallButtonAction> = {}) => makeStartMenuCallButton(false, {getCallLink: jest.fn(() => callLink), ...extra});
@@ -446,6 +490,7 @@ describe('CallMenu Copy call link', () => {
         await copyLink();
 
         expect(await screen.findByRole('status')).toHaveTextContent('Call link copied');
+        expect(mockReadAloud).toHaveBeenCalledWith('Call link copied');
         expect(callButton.getCallLink).toHaveBeenCalledWith(dmChannel);
         expect(writeText).toHaveBeenCalledWith(callLink);
         expect(onStartCall).not.toHaveBeenCalled();
@@ -460,6 +505,7 @@ describe('CallMenu Copy call link', () => {
         await copyLink();
 
         expect(await screen.findByRole('status')).toHaveTextContent('Couldn\'t copy call link');
+        expect(mockReadAloud).toHaveBeenCalledWith('Couldn\'t copy call link');
     });
 
     test('copies the link of the DM getDMChannel finds', async () => {
@@ -475,7 +521,7 @@ describe('CallMenu Copy call link', () => {
         expect(callButton.getCallLink).toHaveBeenCalledWith(dmChannel);
     });
 
-    test('starts the copy within the click, before the DM exists, where the browser takes the link as a promise', async () => {
+    test('starts the copy before the DM exists, where the browser takes the link as a promise', async () => {
         const items: Array<Record<string, Promise<Blob>>> = [];
         const write = jest.fn().mockImplementation(async ([item]: [{items: Record<string, Promise<Blob>>}]) => {
             await item.items['text/plain'];

@@ -155,28 +155,21 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         expect(calls.startCallAction).not.toHaveBeenCalled();
     });
 
-    test('creates no DM for a calling plugin that starts its call from its own button, and closes the popover', async () => {
-        const createDM = jest.spyOn(channelActions, 'createDirectChannel');
-        const onClick = jest.fn();
+    test('leaves out a calling plugin that starts its call from its own button, which would call the channel being viewed', async () => {
         const calls = makeStartMenuCallButton();
         const old = makeCallButton(false, {
             id: 'old',
             pluginId: 'provider.old',
-            button: <button onClick={onClick}>{'Old meeting'}</button>,
+            button: <button>{'Old meeting'}</button>,
             dropdownButton: undefined,
             startCallAction: undefined,
         });
-        const state = makeState({callButtons: [calls, old]});
-        delete state.entities.channels.channels[dmChannel.id];
-        const hide = jest.fn();
-        renderPopoverButton(state, hide);
+        renderPopoverButton(makeState({callButtons: [calls, old]}));
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        await userEvent.click(screen.getByRole('button', {name: 'Old meeting'}));
 
-        await waitFor(() => expect(hide).toHaveBeenCalledTimes(1));
-        expect(onClick).toHaveBeenCalledTimes(1);
-        expect(createDM).not.toHaveBeenCalled();
+        expect(screen.getByRole('menuitem', {name: 'Start call'})).toBeInTheDocument();
+        expect(screen.queryByText('Old meeting')).not.toBeInTheDocument();
     });
 
     test('offers Join call when the other person is already in the DM call', async () => {

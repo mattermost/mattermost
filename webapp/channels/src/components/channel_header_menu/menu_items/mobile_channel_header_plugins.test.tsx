@@ -119,6 +119,48 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
         expect(action).toHaveBeenCalledTimes(1);
     });
 
+    const renderDropdownWith = (buttons: object[]) => renderWithContext(
+        <WithTestMenuContext>
+            <MobileChannelHeaderPlugins
+                channel={channel}
+                isDropdown={true}
+            />
+        </WithTestMenuContext>,
+        {plugins: {components: {MobileChannelHeaderButton: buttons}}},
+    );
+
+    test('shows a calling plugin without dropdown text through its own dropdown control, and runs its action once', async () => {
+        const meetAction = jest.fn();
+        renderDropdownWith([{id: 'meet', pluginId: 'meet', action: meetAction, dropdownButton: <span>{'Start Google Meet'}</span>, button: <button>{'Meet'}</button>}]);
+
+        const row = screen.getByRole('menuitem', {name: 'Start Google Meet'});
+        await userEvent.click(row);
+        expect(meetAction).toHaveBeenCalledTimes(1);
+    });
+
+    test('passes a click on the row to the control of a plugin that registered only a button', async () => {
+        const onClick = jest.fn();
+        renderDropdownWith([{id: 'p2p', pluginId: 'p2p', button: <button onClick={onClick}>{'Peer-to-peer video call'}</button>}]);
+
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Peer-to-peer video call'}));
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('lists Mattermost Calls first, whatever order the plugins registered in', () => {
+        renderDropdownWith([
+            {id: 'meet', pluginId: 'meet', action: jest.fn(), dropdownText: 'Start Google Meet'},
+            {id: 'calls', pluginId: 'com.mattermost.calls', action: jest.fn(), dropdownText: 'Start call'},
+        ]);
+
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Start call', 'Start Google Meet']);
+    });
+
+    test('leaves out a plugin with no text and no control', () => {
+        renderDropdownWith([{id: 'empty', pluginId: 'empty', action: jest.fn()}]);
+
+        expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+    });
+
     test('renders the component correctly, with two extended component', () => {
         const testState = {
             ...pluginState,

@@ -323,7 +323,10 @@ export const MenuItemStyled = styled(MuiMenuItem, {
                 // focus indicator.
                 // - https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html
                 // - https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
+                // MUI dims a disabled item with opacity, which would dim its focus ring too; its text is already dimmed
+                // by color.
                 '&.Mui-disabled:focus-visible': {
+                    opacity: 1,
                     boxShadow: isRegular ? '0 0 0 2px var(--sidebar-text-active-border) inset' : '0 0 0 2px rgba(var(--button-color-rgb), 0.16) inset',
                 },
 

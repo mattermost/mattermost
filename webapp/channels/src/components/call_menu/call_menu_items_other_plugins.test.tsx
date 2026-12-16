@@ -119,4 +119,39 @@ describe('getOtherPluginItems', () => {
         expect(onSelect).toHaveBeenCalledTimes(1);
         expect(onSelect).toHaveBeenCalledWith(old);
     });
+
+    test('runs a button-only plugin\'s own handler, and selects its row once, when the row is clicked beside the control', async () => {
+        const onClick = jest.fn();
+        const old = plugin('old', {
+            button: <button onClick={onClick}>{'Old meeting'}</button>,
+            dropdownButton: undefined,
+            startCallAction: undefined,
+        });
+        const {onSelect} = await openPluginRows([old]);
+
+        // The row's padding, outside the plugin's control.
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Old meeting'}));
+
+        expect(onClick).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+        await waitFor(() => expect(onSelect).toHaveBeenCalled());
+        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(onSelect).toHaveBeenCalledWith(old);
+    });
+
+    test('runs a button-only plugin\'s own handler once when its control itself is clicked', async () => {
+        const onClick = jest.fn();
+        const old = plugin('old', {
+            button: <button onClick={onClick}>{'Old meeting'}</button>,
+            dropdownButton: undefined,
+            startCallAction: undefined,
+        });
+        const {onSelect} = await openPluginRows([old]);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Old meeting'}));
+
+        expect(onClick).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(onSelect).toHaveBeenCalled());
+        expect(onSelect).toHaveBeenCalledTimes(1);
+    });
 });

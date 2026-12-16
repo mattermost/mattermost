@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import type {CallMenuRows} from './call_menu_items';
 import {dsnPhone, makeRows} from './call_menu_test_helpers';
@@ -16,7 +16,7 @@ type Options = {
     startUnavailableReason?: string;
 };
 
-const renderIconButton = (rows: CallMenuRows, opts: Options = {}) => renderWithContext(
+const iconButton = (rows: CallMenuRows, opts: Options = {}) => (
     <CallMenuWithIconButton
         menuId='profilePopoverStartCallMenu'
         buttonId='startCallButton'
@@ -25,8 +25,10 @@ const renderIconButton = (rows: CallMenuRows, opts: Options = {}) => renderWithC
         connecting={opts.connecting ?? false}
         startUnavailableReason={opts.startUnavailableReason}
         rows={rows}
-    />,
+    />
 );
+
+const renderIconButton = (rows: CallMenuRows, opts: Options = {}) => renderWithContext(iconButton(rows, opts));
 
 describe('CallMenuWithIconButton', () => {
     test('opens the menu instead of starting a call', async () => {
@@ -77,10 +79,36 @@ describe('CallMenuWithIconButton', () => {
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
-    test('is disabled while disabled, as just after the right-hand sidebar closes', () => {
-        renderIconButton(makeRows({onStartCall: jest.fn()}), {disabled: true});
+    test('ignores clicks while disabled, as just after the right-hand sidebar closes, keeping focus', async () => {
+        const rows = makeRows({onStartCall: jest.fn()});
+        const {rerender} = renderIconButton(rows);
+        const button = screen.getByRole('button', {name: 'Start call'});
+        act(() => button.focus());
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+        rerender(iconButton(rows, {disabled: true}));
+
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.click(button);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    test('keeps focus when its menu empties, as when a call can no longer be started', () => {
+        const {rerender} = renderIconButton(makeRows({onStartCall: jest.fn()}));
+        const button = screen.getByRole('button', {name: 'Start call'});
+        act(() => button.focus());
+
+        rerender(iconButton(makeRows(), {startUnavailableReason: 'Calls are not available with a deactivated user.'}));
+
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('tells screen readers why a call can\'t be started while its menu still has rows', () => {
+        const reason = 'Calls are not available with a deactivated user.';
+        renderIconButton(makeRows({onOpenCallSettings: jest.fn()}), {startUnavailableReason: reason});
+
+        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAccessibleDescription(reason);
     });
 
     test('with nothing to offer, ignores clicks but stays reachable by keyboard', async () => {
@@ -88,7 +116,6 @@ describe('CallMenuWithIconButton', () => {
 
         const button = screen.getByRole('button', {name: 'Start call'});
         expect(button).toHaveAttribute('aria-disabled', 'true');
-        expect(button).not.toHaveAttribute('aria-haspopup');
 
         await userEvent.tab();
         expect(button).toHaveFocus();
