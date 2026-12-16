@@ -108,11 +108,11 @@ func TestCoreTimeDSTObservingZones(t *testing.T) {
 	summer := time.Date(2025, time.July, 15, 12, 0, 0, 0, time.UTC)
 
 	cases := []struct {
-		name      string
-		message   string
-		value     string
-		posted    time.Time
-		wantUTC   time.Time
+		name    string
+		message string
+		value   string
+		posted  time.Time
+		wantUTC time.Time
 	}{
 		{
 			name:    "ET in winter resolves as EST (UTC-5)",
