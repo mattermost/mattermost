@@ -445,8 +445,8 @@ type ServiceSettings struct {
 	AllowedUntrustedInternalConnections    *string  `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	EnableMultifactorAuthentication        *bool    `access:"authentication_mfa"`
 	EnforceMultifactorAuthentication       *bool    `access:"authentication_mfa"`
-	EnablePasskeyEnrollment                *bool    `access:"authentication_mfa"`
-	EnablePasskeyLogin                     *bool    `access:"authentication_mfa"`
+	EnablePasskeyEnrollment                *bool    `access:"authentication_passkeys"`
+	EnablePasskeyLogin                     *bool    `access:"authentication_passkeys"`
 	EnableUserAccessTokens                 *bool    `access:"integrations_integration_management"`
 	MaximumPersonalAccessTokenLifetimeDays *int     `access:"integrations_integration_management"`
 	AllowCorsFrom                          *string  `access:"integrations_cors,write_restrictable,cloud_restrictable"`

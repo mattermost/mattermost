@@ -178,10 +178,10 @@ func PasskeyRPID(siteURL string) (string, bool) {
 }
 
 // PasskeysAvailable reports whether passkeys may be used: the Passkeys feature flag is on, the
-// license is Professional or higher, and the Site URL yields a relying-party ID. It deliberately
+// license is Enterprise or higher, and the Site URL yields a relying-party ID. It deliberately
 // ignores the enrollment and login settings so endpoints can gate on it independently of them.
 func PasskeysAvailable(c *Config, license *License) bool {
-	if !c.FeatureFlags.Passkeys || !MinimumProfessionalLicense(license) {
+	if !c.FeatureFlags.Passkeys || !MinimumEnterpriseLicense(license) {
 		return false
 	}
 	_, ok := PasskeyRPID(*c.ServiceSettings.SiteURL)

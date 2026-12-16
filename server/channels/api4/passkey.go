@@ -49,14 +49,14 @@ func requirePasskeys(c *Context) bool {
 }
 
 // requirePasskeyFlagAndLicense is the part of the gate that needs no caller: the Passkeys feature
-// flag and a Professional license.
+// flag and an Enterprise license.
 func requirePasskeyFlagAndLicense(c *Context) bool {
 	if !c.App.Config().FeatureFlags.Passkeys {
 		c.Err = model.NewAppError("requirePasskeys", "api.passkey.feature_disabled.app_error", nil, "", http.StatusNotImplemented)
 		return false
 	}
 
-	if !model.MinimumProfessionalLicense(c.App.Channels().License()) {
+	if !model.MinimumEnterpriseLicense(c.App.Channels().License()) {
 		c.Err = model.NewAppError("requirePasskeys", "api.passkey.license.app_error", nil, "", http.StatusNotImplemented)
 		return false
 	}
@@ -418,8 +418,8 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 // revokePasskeySessions checks the permission before the flag and license so a non-admin learns
-// nothing about them. It ignores the login and enrollment settings: the moment an admin needs it is
-// right after turning passkey sign-in off, when sessions started while it was on still exist.
+// nothing about them. It ignores the login and enrollment settings, so an admin can end passkey
+// sessions, for example after a suspected compromise, without turning passkey login off.
 func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		c.SetPermissionError(model.PermissionManageSystem)

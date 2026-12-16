@@ -812,6 +812,49 @@ func TestRevokePasskeySessions(t *testing.T) {
 	})
 }
 
+func TestTurningPasskeyLoginOffRevokesPasskeySessions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	create := func(t *testing.T, method string) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Props:  model.StringMap{model.SessionPropLoginMethod: method},
+		})
+		require.Nil(t, appErr)
+		return session
+	}
+	alive := func(session *model.Session) bool {
+		_, appErr := th.App.GetSession(session.Token)
+		return appErr == nil
+	}
+	setLogin := func(on bool) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(on) })
+	}
+
+	t.Run("turning it off logs out passkey sessions only", func(t *testing.T) {
+		setLogin(true)
+		passkey := create(t, model.SessionLoginMethodPasskey)
+		standard := create(t, model.SessionLoginMethodStandard)
+
+		setLogin(false)
+
+		assert.False(t, alive(passkey))
+		assert.True(t, alive(standard))
+	})
+
+	t.Run("other config changes log out nobody", func(t *testing.T) {
+		setLogin(false)
+		passkey := create(t, model.SessionLoginMethodPasskey)
+
+		setLogin(true)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyEnrollment = false })
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.Passkeys = false })
+
+		assert.True(t, alive(passkey))
+	})
+}
+
 func TestRevokeAllSessionsSendsWipeSignal(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
