@@ -3614,11 +3614,6 @@
     "description": "API error when an endpoint requires a paid license; 'E10' and 'E20' are legacy Mattermost license tier names."
   },
   {
-    "id": "api.oauth.allow_oauth.passkey_session.app_error",
-    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then authorize the app.",
-    "description": "Error shown when a session that was started by signing in with a passkey tries to authorize an OAuth app to access the account. 'Passkey' is a sign-in credential stored on the user's device or password manager."
-  },
-  {
     "id": "api.oauth.allow_oauth.pkce_required_public.app_error",
     "translation": "PKCE (Proof Key for Code Exchange) is required for public OAuth clients using authorization code flow.",
     "description": "OAuth authorization error shown to developers/users when a public OAuth client omits PKCE; keep 'PKCE' and the parenthetical expansion technical."
@@ -6263,11 +6258,6 @@
     "description": "API error when creating a user would exceed the unlicensed server's safety user limit; 'ERROR_SAFETY_LIMITS_EXCEEDED' is a support error code and must not be translated."
   },
   {
-    "id": "api.user.create_user_access_token.passkey_session.app_error",
-    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then manage your access tokens.",
-    "description": "API error when a session that was started by signing in with a passkey tries to create, re-enable or rotate (issue a new secret for) a personal access token for its own account. 'Passkey' is a sign-in credential stored on the user's device or password manager."
-  },
-  {
     "id": "api.user.delete_channel.not_enabled.app_error",
     "translation": "Permanent channel deletion feature is not enabled. Please contact your System Administrator.",
     "description": "Error shown to end users when permanent (non-archive) channel deletion is attempted but disabled by configuration."
@@ -6706,11 +6696,6 @@
     "id": "api.user.update_active.permissions.app_error",
     "translation": "You do not have the appropriate permissions.",
     "description": "API error when the caller lacks permission to activate or deactivate a user account."
-  },
-  {
-    "id": "api.user.update_mfa.passkey_session.app_error",
-    "translation": "You logged in with a passkey. Log in with your password, then change multi-factor authentication.",
-    "description": "API error when a session that was started by logging in with a passkey tries to turn multi-factor authentication on or off, or to generate a new multi-factor authentication secret, for its own account (PUT /users/{user_id}/mfa and POST /users/{user_id}/mfa/generate). 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
     "id": "api.user.update_oauth_user_attrs.get_user.app_error",
