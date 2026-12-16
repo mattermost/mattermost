@@ -1440,6 +1440,14 @@ func setPostReminder(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// target_time is a Unix timestamp in seconds and must not be in the past. Values above the
+	// limit below are rejected because they can only be milliseconds (year 5138 in seconds).
+	const maxTargetTimeSeconds = 100_000_000_000
+	if reminder.TargetTime < model.GetMillis()/1000 || reminder.TargetTime > maxTargetTimeSeconds {
+		c.SetInvalidParam("target_time")
+		return
+	}
+
 	appErr := c.App.SetPostReminder(c.AppContext, c.Params.PostId, c.Params.UserId, reminder.TargetTime)
 	if appErr != nil {
 		c.Err = appErr
