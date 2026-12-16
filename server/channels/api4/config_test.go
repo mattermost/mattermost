@@ -2538,6 +2538,18 @@ func TestSupportPacketConfigHistory(t *testing.T) {
 	})
 }
 
+func TestSupportPacketConfigHistoryNotSupported(t *testing.T) {
+	th := Setup(t)
+
+	noCPUProfile := time.Duration(0)
+	for _, file := range th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
+		assert.NotEqual(t, model.SupportPacketConfigHistoryFileName, file.Filename, "a configuration store without history should have no "+model.SupportPacketConfigHistoryFileName)
+		if file.Filename == model.SupportPacketErrorFile {
+			assert.NotContains(t, string(file.Body), "configuration history", "a configuration store without history should not add a warning")
+		}
+	}
+}
+
 func TestGetHistoricalConfig(t *testing.T) {
 	th := setupConfigHistory(t)
 
