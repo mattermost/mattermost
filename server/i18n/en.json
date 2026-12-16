@@ -21138,6 +21138,16 @@
     "description": "Heading of the error page shown when the plugin auth handoff endpoint is disabled on the server."
   },
   {
+    "id": "web.plugin_auth_handoff.internal_error.message",
+    "translation": "Something went wrong while completing your sign-in. Return to Mattermost Desktop and try again.",
+    "description": "Error body shown on the plugin auth handoff browser page when an internal server error occurs after the single-use handoff token has already been consumed."
+  },
+  {
+    "id": "web.plugin_auth_handoff.internal_error.title",
+    "translation": "Sign-in failed",
+    "description": "Heading of the error page shown on the plugin auth handoff browser page when an internal server error prevents completing sign-in."
+  },
+  {
     "id": "web.plugin_auth_handoff.invalid_token.message",
     "translation": "This sign-in link is invalid or has expired. Return to Mattermost Desktop and try again.",
     "description": "Error body shown on the browser plugin auth handoff page when the token is missing, invalid, already used, or expired."

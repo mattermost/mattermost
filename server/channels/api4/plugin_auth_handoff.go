@@ -46,7 +46,7 @@ func newPluginAuthHandoffRateLimiter(logger mlog.LoggerIFace) *throttled.GCRARat
 
 	limiter, err := throttled.NewGCRARateLimiterCtx(memStore, throttled.RateQuota{
 		MaxRate:  throttled.PerMin(pluginAuthHandoffRateLimitPerMin),
-		MaxBurst: pluginAuthHandoffRateLimitMaxBurst,
+		MaxBurst: pluginAuthHandoffRateLimitMaxBurst - 1,
 	})
 	if err != nil {
 		logger.Error("Failed to initialize plugin auth handoff rate limiter", mlog.Err(err))
@@ -115,7 +115,7 @@ func makeCreatePluginAuthHandoffHandler(rateLimiter *throttled.GCRARateLimiterCt
 			c.SetInvalidParam("target_path")
 			return
 		}
-		auditRec.AddEventParameter("target_path", req.TargetPath)
+		auditRec.AddEventParameter("target_path", app.PluginHandoffAuditTargetPath(req.TargetPath))
 
 		user, appErr := c.App.GetUser(c.AppContext, session.UserId)
 		if appErr != nil {
@@ -127,15 +127,16 @@ func makeCreatePluginAuthHandoffHandler(rateLimiter *throttled.GCRARateLimiterCt
 			return
 		}
 
-		token, normalizedPath, appErr := c.App.CreatePluginAuthHandoffToken(c.AppContext, user, req.TargetPath)
-		if appErr != nil {
-			c.Err = appErr
+		token, normalizedPath, createErr := c.App.CreatePluginAuthHandoffToken(c.AppContext, user, req.TargetPath)
+		if createErr != nil {
+			c.Err = model.AsAppError(createErr)
 			return
 		}
-		auditRec.AddEventParameter("target_path", normalizedPath)
+		auditTargetPath := app.PluginHandoffAuditTargetPath(normalizedPath)
+		auditRec.AddEventParameter("target_path", auditTargetPath)
 
 		auditRec.Success()
-		c.LogAudit("target_path=" + normalizedPath)
+		c.LogAudit("target_path=" + auditTargetPath)
 
 		w.Header().Set("Cache-Control", "no-store")
 		if err := json.NewEncoder(w).Encode(pluginAuthHandoffResponse{Token: token.Token}); err != nil {

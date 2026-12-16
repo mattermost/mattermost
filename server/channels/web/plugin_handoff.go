@@ -171,9 +171,13 @@ func pluginHandoffActionPath(config *model.Config) string {
 	return path.Join(subpath, "auth/plugin_handoff")
 }
 
-func setPluginHandoffCSRFCookie(c *Context, w http.ResponseWriter, r *http.Request, value string, maxAge int) {
+func pluginHandoffCSRFCookieName(tokenStr string) string {
+	return pluginHandoffCSRFCookie + "_" + tokenDigest(tokenStr)
+}
+
+func setPluginHandoffCSRFCookie(c *Context, w http.ResponseWriter, r *http.Request, tokenStr, value string, maxAge int) {
 	cookie := &http.Cookie{
-		Name:     pluginHandoffCSRFCookie,
+		Name:     pluginHandoffCSRFCookieName(tokenStr),
 		Value:    value,
 		Path:     pluginHandoffActionPath(c.App.Config()),
 		Domain:   c.App.GetCookieDomain(),
@@ -277,8 +281,9 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, extra, appErr := c.App.GetPluginAuthHandoffToken(c.AppContext, tokenStr)
-	if appErr != nil {
+	_, extra, getErr := c.App.GetPluginAuthHandoffToken(c.AppContext, tokenStr)
+	if getErr != nil {
+		appErr := model.AsAppError(getErr)
 		auditRec.AddMeta("outcome", "invalid_or_expired_token")
 		auditRec.AddErrorCode(appErr.StatusCode)
 		renderPluginHandoffError(
@@ -291,7 +296,8 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	auditRec.AddEventParameter("target_path", extra.TargetPath)
+	auditTargetPath := app.PluginHandoffAuditTargetPath(extra.TargetPath)
+	auditRec.AddEventParameter("target_path", auditTargetPath)
 	auditRec.AddEventParameter("target_user_id", extra.UserID)
 	if auditRec.Actor.UserId == "" {
 		auditRec.Actor.UserId = extra.UserID
@@ -312,12 +318,13 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if checkErr := c.App.CheckPluginAuthHandoffUser(c.AppContext, targetUser); checkErr != nil {
+		appErr := model.AsAppError(checkErr)
 		auditRec.AddMeta("outcome", "user_not_allowed")
-		auditRec.AddErrorCode(checkErr.StatusCode)
+		auditRec.AddErrorCode(appErr.StatusCode)
 		renderPluginHandoffError(
 			c,
 			w,
-			checkErr.StatusCode,
+			appErr.StatusCode,
 			c.AppContext.T("web.plugin_auth_handoff.user_not_allowed.title"),
 			c.AppContext.T("web.plugin_auth_handoff.user_not_allowed.message"),
 		)
@@ -336,12 +343,13 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 		// Same user already signed in: consume the token and redirect without creating a new session.
 		_, consumedExtra, consumeErr := c.App.ConsumePluginAuthHandoffToken(tokenStr)
 		if consumeErr != nil {
+			appErr := model.AsAppError(consumeErr)
 			auditRec.AddMeta("outcome", "invalid_or_expired_token")
-			auditRec.AddErrorCode(consumeErr.StatusCode)
+			auditRec.AddErrorCode(appErr.StatusCode)
 			renderPluginHandoffError(
 				c,
 				w,
-				consumeErr.StatusCode,
+				appErr.StatusCode,
 				c.AppContext.T("web.plugin_auth_handoff.invalid_token.title"),
 				c.AppContext.T("web.plugin_auth_handoff.invalid_token.message"),
 			)
@@ -350,7 +358,7 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 
 		auditRec.AddMeta("outcome", "reused_session")
 		auditRec.Success()
-		c.LogAuditWithUserId(targetUser.Id, "reused_session target_path="+consumedExtra.TargetPath)
+		c.LogAuditWithUserId(targetUser.Id, "reused_session target_path="+app.PluginHandoffAuditTargetPath(consumedExtra.TargetPath))
 
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, consumedExtra.TargetPath, http.StatusFound)
@@ -359,7 +367,7 @@ func getPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// No browser session: render confirmation interstitial without consuming the token.
 	csrfToken := model.NewRandomString(pluginHandoffCSRFTokenSize)
-	setPluginHandoffCSRFCookie(c, w, r, csrfToken, pluginHandoffCSRFCookieMaxAge)
+	setPluginHandoffCSRFCookie(c, w, r, tokenStr, csrfToken, pluginHandoffCSRFCookieMaxAge)
 	setPluginHandoffSecurityHeaders(w)
 
 	siteName := pluginHandoffSiteName(c)
@@ -423,9 +431,6 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	// Always clear the single-use interstitial CSRF cookie on POST.
-	setPluginHandoffCSRFCookie(c, w, r, "", -1)
-
 	if err := r.ParseForm(); err != nil {
 		auditRec.AddMeta("outcome", "invalid_form")
 		auditRec.AddErrorCode(http.StatusBadRequest)
@@ -435,21 +440,6 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 			http.StatusBadRequest,
 			c.AppContext.T("web.plugin_auth_handoff.invalid_token.title"),
 			c.AppContext.T("web.plugin_auth_handoff.invalid_token.message"),
-		)
-		return
-	}
-
-	csrfCookie, cookieErr := r.Cookie(pluginHandoffCSRFCookie)
-	formCSRF := r.FormValue("csrf_token")
-	if cookieErr != nil || csrfCookie.Value == "" || formCSRF == "" || subtle.ConstantTimeCompare([]byte(csrfCookie.Value), []byte(formCSRF)) != 1 {
-		auditRec.AddMeta("outcome", "csrf_failed")
-		auditRec.AddErrorCode(http.StatusForbidden)
-		renderPluginHandoffError(
-			c,
-			w,
-			http.StatusForbidden,
-			c.AppContext.T("web.plugin_auth_handoff.csrf_failed.title"),
-			c.AppContext.T("web.plugin_auth_handoff.csrf_failed.message"),
 		)
 		return
 	}
@@ -468,24 +458,43 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// Clear only this handoff's single-use interstitial CSRF cookie on POST.
+	setPluginHandoffCSRFCookie(c, w, r, tokenStr, "", -1)
+
+	csrfCookie, cookieErr := r.Cookie(pluginHandoffCSRFCookieName(tokenStr))
+	formCSRF := r.FormValue("csrf_token")
+	if cookieErr != nil || csrfCookie.Value == "" || formCSRF == "" || subtle.ConstantTimeCompare([]byte(csrfCookie.Value), []byte(formCSRF)) != 1 {
+		auditRec.AddMeta("outcome", "csrf_failed")
+		auditRec.AddErrorCode(http.StatusForbidden)
+		renderPluginHandoffError(
+			c,
+			w,
+			http.StatusForbidden,
+			c.AppContext.T("web.plugin_auth_handoff.csrf_failed.title"),
+			c.AppContext.T("web.plugin_auth_handoff.csrf_failed.message"),
+		)
+		return
+	}
+
 	// If a browser session already exists for a different user, refuse without
 	// consuming the token or signing in.
 	currentSession := c.AppContext.Session()
 	if currentSession != nil && currentSession.UserId != "" {
 		_, peekExtra, peekErr := c.App.GetPluginAuthHandoffToken(c.AppContext, tokenStr)
 		if peekErr != nil {
+			appErr := model.AsAppError(peekErr)
 			auditRec.AddMeta("outcome", "invalid_or_expired_token")
-			auditRec.AddErrorCode(peekErr.StatusCode)
+			auditRec.AddErrorCode(appErr.StatusCode)
 			renderPluginHandoffError(
 				c,
 				w,
-				peekErr.StatusCode,
+				appErr.StatusCode,
 				c.AppContext.T("web.plugin_auth_handoff.invalid_token.title"),
 				c.AppContext.T("web.plugin_auth_handoff.invalid_token.message"),
 			)
 			return
 		}
-		auditRec.AddEventParameter("target_path", peekExtra.TargetPath)
+		auditRec.AddEventParameter("target_path", app.PluginHandoffAuditTargetPath(peekExtra.TargetPath))
 		auditRec.AddEventParameter("target_user_id", peekExtra.UserID)
 
 		if currentSession.UserId != peekExtra.UserID {
@@ -502,19 +511,21 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 
 	_, extra, consumeErr := c.App.ConsumePluginAuthHandoffToken(tokenStr)
 	if consumeErr != nil {
+		appErr := model.AsAppError(consumeErr)
 		auditRec.AddMeta("outcome", "invalid_or_expired_token")
-		auditRec.AddErrorCode(consumeErr.StatusCode)
+		auditRec.AddErrorCode(appErr.StatusCode)
 		renderPluginHandoffError(
 			c,
 			w,
-			consumeErr.StatusCode,
+			appErr.StatusCode,
 			c.AppContext.T("web.plugin_auth_handoff.invalid_token.title"),
 			c.AppContext.T("web.plugin_auth_handoff.invalid_token.message"),
 		)
 		return
 	}
 
-	auditRec.AddEventParameter("target_path", extra.TargetPath)
+	auditTargetPath := app.PluginHandoffAuditTargetPath(extra.TargetPath)
+	auditRec.AddEventParameter("target_path", auditTargetPath)
 	auditRec.AddEventParameter("target_user_id", extra.UserID)
 	if auditRec.Actor.UserId == "" {
 		auditRec.Actor.UserId = extra.UserID
@@ -522,6 +533,18 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 
 	user, userErr := c.App.GetUser(c.AppContext, extra.UserID)
 	if userErr != nil {
+		if userErr.StatusCode >= http.StatusInternalServerError {
+			auditRec.AddMeta("outcome", "internal_error")
+			auditRec.AddErrorCode(http.StatusInternalServerError)
+			renderPluginHandoffError(
+				c,
+				w,
+				http.StatusInternalServerError,
+				c.AppContext.T("web.plugin_auth_handoff.internal_error.title"),
+				c.AppContext.T("web.plugin_auth_handoff.internal_error.message"),
+			)
+			return
+		}
 		auditRec.AddMeta("outcome", "user_not_found")
 		auditRec.AddErrorCode(http.StatusUnauthorized)
 		renderPluginHandoffError(
@@ -535,12 +558,13 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 	}
 
 	if checkErr := c.App.CheckPluginAuthHandoffUser(c.AppContext, user); checkErr != nil {
+		appErr := model.AsAppError(checkErr)
 		auditRec.AddMeta("outcome", "user_not_allowed")
-		auditRec.AddErrorCode(checkErr.StatusCode)
+		auditRec.AddErrorCode(appErr.StatusCode)
 		renderPluginHandoffError(
 			c,
 			w,
-			checkErr.StatusCode,
+			appErr.StatusCode,
 			c.AppContext.T("web.plugin_auth_handoff.user_not_allowed.title"),
 			c.AppContext.T("web.plugin_auth_handoff.user_not_allowed.message"),
 		)
@@ -551,7 +575,7 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 	if currentSession != nil && currentSession.UserId == extra.UserID {
 		auditRec.AddMeta("outcome", "reused_session")
 		auditRec.Success()
-		c.LogAuditWithUserId(user.Id, "reused_session target_path="+extra.TargetPath)
+		c.LogAuditWithUserId(user.Id, "reused_session target_path="+auditTargetPath)
 
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, extra.TargetPath, http.StatusSeeOther)
@@ -564,6 +588,18 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 		IsPluginAuthHandoff: true,
 	})
 	if loginErr != nil {
+		if loginErr.StatusCode >= http.StatusInternalServerError {
+			auditRec.AddMeta("outcome", "internal_error")
+			auditRec.AddErrorCode(loginErr.StatusCode)
+			renderPluginHandoffError(
+				c,
+				w,
+				loginErr.StatusCode,
+				c.AppContext.T("web.plugin_auth_handoff.internal_error.title"),
+				c.AppContext.T("web.plugin_auth_handoff.internal_error.message"),
+			)
+			return
+		}
 		auditRec.AddMeta("outcome", "login_failed")
 		auditRec.AddErrorCode(loginErr.StatusCode)
 		renderPluginHandoffError(
@@ -583,7 +619,7 @@ func consumePluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request
 	auditRec.Actor.SessionId = session.Id
 	auditRec.AddMeta("outcome", "session_created")
 	auditRec.Success()
-	c.LogAuditWithUserId(user.Id, "success target_path="+extra.TargetPath)
+	c.LogAuditWithUserId(user.Id, "success target_path="+auditTargetPath)
 
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, extra.TargetPath, http.StatusSeeOther)

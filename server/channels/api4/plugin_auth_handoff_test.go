@@ -106,12 +106,14 @@ func TestCreatePluginAuthHandoff(t *testing.T) {
 		require.NoError(t, json.Unmarshal(raw, &payload))
 		assert.Len(t, payload.Token, model.TokenSize)
 
-		// Verify audit record was emitted with actor, success, target_path, and NEVER the token.
+		// Verify audit record was emitted with actor, success, path-only target_path,
+		// and NEVER the token or query parameters.
 		require.NoError(t, th.Server.Audit.Flush())
 		auditBytes, readErr := os.ReadFile(auditPath)
 		require.NoError(t, readErr)
 		auditContent := string(auditBytes)
 		assert.NotContains(t, auditContent, payload.Token, "audit log must never contain handoff token")
+		assert.NotContains(t, auditContent, "foo=bar", "audit log must strip query parameters from target_path")
 
 		var found map[string]any
 		for line := range strings.SplitSeq(strings.TrimSpace(auditContent), "\n") {
@@ -129,7 +131,7 @@ func TestCreatePluginAuthHandoff(t *testing.T) {
 		assert.Equal(t, th.BasicUser.Id, actor["user_id"])
 		event := found[model.AuditKeyEvent].(map[string]any)
 		params := event["parameters"].(map[string]any)
-		assert.Equal(t, "/plugins/myplugin/oauth/start?foo=bar", params["target_path"])
+		assert.Equal(t, "/plugins/myplugin/oauth/start", params["target_path"])
 	})
 
 	t.Run("bot caller rejected", func(t *testing.T) {
@@ -213,6 +215,7 @@ func TestCreatePluginAuthHandoff(t *testing.T) {
 		require.NoError(t, err)
 
 		var gotRateLimited bool
+		var okCount int
 		for range pluginAuthHandoffRateLimitMaxBurst + 3 {
 			resp, _ := postPluginAuthHandoff(t, th.Client.URL, map[string]any{
 				"target_path": "/plugins/myplugin/oauth/start",
@@ -225,8 +228,10 @@ func TestCreatePluginAuthHandoff(t *testing.T) {
 				break
 			}
 			require.Equal(t, http.StatusOK, resp.StatusCode)
+			okCount++
 		}
 		assert.True(t, gotRateLimited, "expected per-user rate limit to trigger")
+		assert.Equal(t, pluginAuthHandoffRateLimitMaxBurst, okCount, "expected exact burst size before rate limiting")
 
 		// A different user must not be affected by userA's rate limit.
 		respB, _ := postPluginAuthHandoff(t, th.Client.URL, map[string]any{

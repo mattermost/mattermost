@@ -40,6 +40,10 @@ func containsControlChar(s string) bool {
 	return false
 }
 
+func hasSingleLeadingSlash(s string) bool {
+	return len(s) > 1 && s[0] == '/' && s[1] != '/' && s[1] != '\\'
+}
+
 func containsForbiddenPathEscapes(s string) bool {
 	lower := strings.ToLower(s)
 	return strings.Contains(lower, "%2f") ||
@@ -51,13 +55,31 @@ func containsForbiddenPathEscapes(s string) bool {
 		strings.Contains(lower, "%09")
 }
 
+// PluginHandoffAuditTargetPath strips any query string and fragment from a
+// target path so sensitive query parameters are never written to audit records.
+func PluginHandoffAuditTargetPath(targetPath string) string {
+	beforeFrag, _, _ := strings.Cut(targetPath, "#")
+	pathOnly, _, _ := strings.Cut(beforeFrag, "?")
+	return pathOnly
+}
+
+func exceedsPluginHandoffTargetLength(config *model.Config, s string) bool {
+	if len(s) > maxPluginHandoffTargetPathLength {
+		return true
+	}
+	if config != nil && config.ServiceSettings.MaximumURLLength != nil && *config.ServiceSettings.MaximumURLLength > 0 && len(s) > *config.ServiceSettings.MaximumURLLength {
+		return true
+	}
+	return false
+}
+
 // ValidateAndNormalizePluginHandoffTargetPath verifies that targetPath is a
 // safe relative path under <subpath>/plugins/ and returns its normalized form.
 // It acts as an open-redirect boundary: schemes, hosts, leading //, backslashes,
 // dot-dot traversal, control characters, and percent-encoded variants in the
 // path are all rejected.
-func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPath string) (string, *model.AppError) {
-	invalidErr := func(detail string) *model.AppError {
+func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPath string) (string, error) {
+	invalidErr := func(detail string) error {
 		return model.NewAppError("ValidateAndNormalizePluginHandoffTargetPath", "app.plugin_auth_handoff.invalid_target_path.app_error", nil, detail, http.StatusBadRequest)
 	}
 
@@ -67,11 +89,8 @@ func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPat
 	if strings.TrimSpace(targetPath) != targetPath {
 		return "", invalidErr("leading or trailing whitespace")
 	}
-	if len(targetPath) > maxPluginHandoffTargetPathLength {
+	if exceedsPluginHandoffTargetLength(config, targetPath) {
 		return "", invalidErr("target_path exceeds maximum length")
-	}
-	if config != nil && config.ServiceSettings.MaximumURLLength != nil && *config.ServiceSettings.MaximumURLLength > 0 && len(targetPath) > *config.ServiceSettings.MaximumURLLength {
-		return "", invalidErr("target_path exceeds configured MaximumURLLength")
 	}
 	if containsControlChar(targetPath) {
 		return "", invalidErr("control character in target_path")
@@ -79,7 +98,7 @@ func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPat
 	if strings.Contains(targetPath, "\\") {
 		return "", invalidErr("backslash in target_path")
 	}
-	if !strings.HasPrefix(targetPath, "/") || strings.HasPrefix(targetPath, "//") {
+	if !hasSingleLeadingSlash(targetPath) {
 		return "", invalidErr("target_path must start with a single slash")
 	}
 
@@ -94,7 +113,7 @@ func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPat
 	beforeFrag, rawFragment, hasFrag := strings.Cut(targetPath, "#")
 	rawPath, rawQuery, hasQuery := strings.Cut(beforeFrag, "?")
 
-	if !strings.HasPrefix(rawPath, "/") || strings.HasPrefix(rawPath, "//") {
+	if !hasSingleLeadingSlash(rawPath) {
 		return "", invalidErr("invalid path prefix")
 	}
 
@@ -106,7 +125,7 @@ func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPat
 		if strings.Contains(cur, "\\") || strings.Contains(cur, "..") || containsControlChar(cur) {
 			return "", invalidErr("forbidden path sequence")
 		}
-		if !strings.HasPrefix(cur, "/") || strings.HasPrefix(cur, "//") {
+		if !hasSingleLeadingSlash(cur) {
 			return "", invalidErr("invalid path prefix")
 		}
 		if stageURL, parseErr := url.Parse(cur); parseErr != nil || stageURL.Scheme != "" || stageURL.Host != "" || stageURL.Opaque != "" || stageURL.User != nil {
@@ -127,7 +146,7 @@ func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPat
 	if containsForbiddenPathEscapes(cur) || strings.Contains(cur, "\\") || strings.Contains(cur, "..") || containsControlChar(cur) {
 		return "", invalidErr("forbidden decoded path sequence")
 	}
-	if !strings.HasPrefix(cur, "/") || strings.HasPrefix(cur, "//") {
+	if !hasSingleLeadingSlash(cur) {
 		return "", invalidErr("invalid decoded path prefix")
 	}
 
@@ -160,8 +179,12 @@ func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPat
 		normalized += "#" + rawFragment
 	}
 
+	if exceedsPluginHandoffTargetLength(config, normalized) {
+		return "", invalidErr("normalized target_path exceeds maximum length")
+	}
+
 	finalURL, err := url.Parse(normalized)
-	if err != nil || finalURL.Scheme != "" || finalURL.Host != "" || finalURL.Opaque != "" || finalURL.User != nil || strings.HasPrefix(normalized, "//") || !strings.HasPrefix(finalURL.Path, pluginPrefix) {
+	if err != nil || finalURL.Scheme != "" || finalURL.Host != "" || finalURL.Opaque != "" || finalURL.User != nil || !hasSingleLeadingSlash(normalized) || !strings.HasPrefix(finalURL.Path, pluginPrefix) {
 		return "", invalidErr("normalized target_path failed final validation")
 	}
 
@@ -180,7 +203,7 @@ func ValidateAndNormalizePluginHandoffTargetPath(config *model.Config, targetPat
 //     within the 60s single-use token TTL.
 //   - If MFA is enforced for the user's account type and the user has not yet
 //     enrolled (MfaActive == false), handoff is blocked to match MFARequired.
-func (a *App) CheckPluginAuthHandoffUser(rctx request.CTX, user *model.User) *model.AppError {
+func (a *App) CheckPluginAuthHandoffUser(rctx request.CTX, user *model.User) error {
 	if authErr := a.CheckUserAllAuthenticationCriteria(rctx, user, ""); authErr != nil {
 		return model.AsAppError(authErr)
 	}
@@ -202,36 +225,36 @@ func (a *App) CheckPluginAuthHandoffUser(rctx request.CTX, user *model.User) *mo
 	return nil
 }
 
-func (a *App) CreatePluginAuthHandoffToken(rctx request.CTX, user *model.User, targetPath string) (*model.Token, string, *model.AppError) {
-	if appErr := a.CheckPluginAuthHandoffUser(rctx, user); appErr != nil {
-		return nil, "", appErr
+func (a *App) CreatePluginAuthHandoffToken(rctx request.CTX, user *model.User, targetPath string) (*model.Token, string, error) {
+	if err := a.CheckPluginAuthHandoffUser(rctx, user); err != nil {
+		return nil, "", err
 	}
 
-	normalizedPath, appErr := ValidateAndNormalizePluginHandoffTargetPath(a.Config(), targetPath)
-	if appErr != nil {
-		return nil, "", appErr
+	normalizedPath, err := ValidateAndNormalizePluginHandoffTargetPath(a.Config(), targetPath)
+	if err != nil {
+		return nil, "", err
 	}
 
-	extraBytes, err := json.Marshal(PluginAuthHandoffTokenExtra{
+	extraBytes, marshalErr := json.Marshal(PluginAuthHandoffTokenExtra{
 		UserID:     user.Id,
 		TargetPath: normalizedPath,
 	})
-	if err != nil {
-		return nil, "", model.NewAppError("CreatePluginAuthHandoffToken", "app.plugin_auth_handoff.create_token.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	if marshalErr != nil {
+		return nil, "", model.NewAppError("CreatePluginAuthHandoffToken", "app.plugin_auth_handoff.create_token.app_error", nil, "", http.StatusInternalServerError).Wrap(marshalErr)
 	}
 	if len(extraBytes) > model.TokenExtraMaxLength {
 		return nil, "", model.NewAppError("CreatePluginAuthHandoffToken", "app.plugin_auth_handoff.invalid_target_path.app_error", nil, "encoded token extra exceeds maximum size", http.StatusBadRequest)
 	}
 
 	token := model.NewToken(model.TokenTypePluginAuthHandoff, string(extraBytes))
-	if err := a.Srv().Store().Token().Save(token); err != nil {
-		return nil, "", model.NewAppError("CreatePluginAuthHandoffToken", "app.plugin_auth_handoff.create_token.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	if saveErr := a.Srv().Store().Token().Save(token); saveErr != nil {
+		return nil, "", model.NewAppError("CreatePluginAuthHandoffToken", "app.plugin_auth_handoff.create_token.app_error", nil, "", http.StatusInternalServerError).Wrap(saveErr)
 	}
 
 	return token, normalizedPath, nil
 }
 
-func (a *App) parseAndValidatePluginAuthHandoffToken(token *model.Token) (*PluginAuthHandoffTokenExtra, *model.AppError) {
+func (a *App) parseAndValidatePluginAuthHandoffToken(token *model.Token) (*PluginAuthHandoffTokenExtra, error) {
 	if token == nil || token.Type != model.TokenTypePluginAuthHandoff {
 		return nil, model.NewAppError("parseAndValidatePluginAuthHandoffToken", "app.plugin_auth_handoff.invalid_token.app_error", nil, "", http.StatusUnauthorized)
 	}
@@ -247,8 +270,8 @@ func (a *App) parseAndValidatePluginAuthHandoffToken(token *model.Token) (*Plugi
 		return nil, model.NewAppError("parseAndValidatePluginAuthHandoffToken", "app.plugin_auth_handoff.invalid_token.app_error", nil, "", http.StatusUnauthorized)
 	}
 
-	normalizedPath, appErr := ValidateAndNormalizePluginHandoffTargetPath(a.Config(), extra.TargetPath)
-	if appErr != nil {
+	normalizedPath, err := ValidateAndNormalizePluginHandoffTargetPath(a.Config(), extra.TargetPath)
+	if err != nil {
 		return nil, model.NewAppError("parseAndValidatePluginAuthHandoffToken", "app.plugin_auth_handoff.invalid_token.app_error", nil, "", http.StatusUnauthorized)
 	}
 	extra.TargetPath = normalizedPath
@@ -258,7 +281,7 @@ func (a *App) parseAndValidatePluginAuthHandoffToken(token *model.Token) (*Plugi
 
 // GetPluginAuthHandoffToken validates a handoff token without consuming it.
 // Used by GET /auth/plugin_handoff to render the confirmation interstitial.
-func (a *App) GetPluginAuthHandoffToken(rctx request.CTX, tokenStr string) (*model.Token, *PluginAuthHandoffTokenExtra, *model.AppError) {
+func (a *App) GetPluginAuthHandoffToken(rctx request.CTX, tokenStr string) (*model.Token, *PluginAuthHandoffTokenExtra, error) {
 	if len(tokenStr) != model.TokenSize {
 		return nil, nil, model.NewAppError("GetPluginAuthHandoffToken", "app.plugin_auth_handoff.invalid_token.app_error", nil, "", http.StatusUnauthorized)
 	}
@@ -271,14 +294,14 @@ func (a *App) GetPluginAuthHandoffToken(rctx request.CTX, tokenStr string) (*mod
 		return nil, nil, model.NewAppError("GetPluginAuthHandoffToken", "app.plugin_auth_handoff.get_token.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	extra, appErr := a.parseAndValidatePluginAuthHandoffToken(token)
-	if appErr != nil {
+	extra, validateErr := a.parseAndValidatePluginAuthHandoffToken(token)
+	if validateErr != nil {
 		if token.Type == model.TokenTypePluginAuthHandoff && token.IsExpired() {
 			if delErr := a.Srv().Store().Token().Delete(token.Token); delErr != nil {
 				rctx.Logger().Warn("Failed to delete expired plugin auth handoff token", mlog.Err(delErr))
 			}
 		}
-		return nil, nil, appErr
+		return nil, nil, validateErr
 	}
 
 	return token, extra, nil
@@ -286,7 +309,7 @@ func (a *App) GetPluginAuthHandoffToken(rctx request.CTX, tokenStr string) (*mod
 
 // ConsumePluginAuthHandoffToken atomically deletes and validates a single-use
 // plugin auth handoff token.
-func (a *App) ConsumePluginAuthHandoffToken(tokenStr string) (*model.Token, *PluginAuthHandoffTokenExtra, *model.AppError) {
+func (a *App) ConsumePluginAuthHandoffToken(tokenStr string) (*model.Token, *PluginAuthHandoffTokenExtra, error) {
 	if len(tokenStr) != model.TokenSize {
 		return nil, nil, model.NewAppError("ConsumePluginAuthHandoffToken", "app.plugin_auth_handoff.invalid_token.app_error", nil, "", http.StatusUnauthorized)
 	}
@@ -299,9 +322,9 @@ func (a *App) ConsumePluginAuthHandoffToken(tokenStr string) (*model.Token, *Plu
 		return nil, nil, appErr
 	}
 
-	extra, appErr := a.parseAndValidatePluginAuthHandoffToken(token)
-	if appErr != nil {
-		return nil, nil, appErr
+	extra, validateErr := a.parseAndValidatePluginAuthHandoffToken(token)
+	if validateErr != nil {
+		return nil, nil, validateErr
 	}
 
 	return token, extra, nil

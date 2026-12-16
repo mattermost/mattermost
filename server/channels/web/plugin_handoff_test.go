@@ -79,7 +79,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 	t.Run("no session: GET shows interstitial without consuming; POST creates flagged session and redirects", func(t *testing.T) {
 		targetPath := "/plugins/com.mattermost.agents/oauth/start?provider=atlassian"
 		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 
 		// 1. GET renders interstitial and does not consume token or set session cookies.
 		cGet := newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff")
@@ -101,11 +101,12 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		// Must NOT set MMAUTHTOKEN on GET.
 		assert.Nil(t, extractCookie(recGet.Result().Cookies(), model.SessionCookieToken))
 
-		// CSRF cookie must be set and match hidden form input.
-		csrfCookie := extractCookie(recGet.Result().Cookies(), pluginHandoffCSRFCookie)
+		// CSRF cookie must be scoped to this handoff and match hidden form input.
+		csrfCookie := extractCookie(recGet.Result().Cookies(), pluginHandoffCSRFCookieName(token.Token))
 		require.NotNil(t, csrfCookie)
 		assert.True(t, csrfCookie.HttpOnly)
 		assert.Equal(t, http.SameSiteLaxMode, csrfCookie.SameSite)
+		assert.NotContains(t, csrfCookie.Name, token.Token, "CSRF cookie name must not leak raw handoff token")
 		matches := hiddenCSRFPattern.FindStringSubmatch(body)
 		require.Len(t, matches, 2)
 		assert.Equal(t, csrfCookie.Value, matches[1])
@@ -161,12 +162,13 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		consumePluginAuthHandoff(cReplay, recReplay, reqReplay)
 		assert.Equal(t, http.StatusUnauthorized, recReplay.Code)
 
-		// Verify audit records exist and never contain the raw token.
+		// Verify audit records exist and never contain the raw token or query string.
 		require.NoError(t, th.App.Srv().Audit.Flush())
 		auditBytes, readErr := os.ReadFile(auditPath)
 		require.NoError(t, readErr)
 		auditContent := string(auditBytes)
 		assert.NotContains(t, auditContent, token.Token, "audit log must never contain handoff token")
+		assert.NotContains(t, auditContent, "provider=atlassian", "audit log must strip query string from target_path")
 
 		var sawInterstitial, sawSessionCreated bool
 		for line := range strings.SplitSeq(strings.TrimSpace(auditContent), "\n") {
@@ -189,17 +191,59 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 				assert.Equal(t, createdSession.Id, actor["session_id"])
 				event := rec[model.AuditKeyEvent].(map[string]any)
 				params := event["parameters"].(map[string]any)
-				assert.Equal(t, targetPath, params["target_path"])
+				assert.Equal(t, "/plugins/com.mattermost.agents/oauth/start", params["target_path"])
 			}
 		}
 		assert.True(t, sawInterstitial, "expected interstitial_shown audit record")
 		assert.True(t, sawSessionCreated, "expected session_created audit record")
 	})
 
+	t.Run("multiple concurrent pending handoffs use independent CSRF cookies", func(t *testing.T) {
+		tokenA, _, errA := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, "/plugins/pluginA/oauth")
+		require.NoError(t, errA)
+		tokenB, _, errB := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, "/plugins/pluginB/oauth")
+		require.NoError(t, errB)
+
+		recGetA := httptest.NewRecorder()
+		getPluginAuthHandoff(newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff"), recGetA, httptest.NewRequest(http.MethodGet, testSiteURL+"/auth/plugin_handoff?token="+tokenA.Token, nil))
+		require.Equal(t, http.StatusOK, recGetA.Code)
+		cookieA := extractCookie(recGetA.Result().Cookies(), pluginHandoffCSRFCookieName(tokenA.Token))
+		require.NotNil(t, cookieA)
+
+		recGetB := httptest.NewRecorder()
+		getPluginAuthHandoff(newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff"), recGetB, httptest.NewRequest(http.MethodGet, testSiteURL+"/auth/plugin_handoff?token="+tokenB.Token, nil))
+		require.Equal(t, http.StatusOK, recGetB.Code)
+		cookieB := extractCookie(recGetB.Result().Cookies(), pluginHandoffCSRFCookieName(tokenB.Token))
+		require.NotNil(t, cookieB)
+		assert.NotEqual(t, cookieA.Name, cookieB.Name)
+
+		// Confirm A while browser holds both cookies; A succeeds and clears only A's cookie.
+		formA := url.Values{"token": {tokenA.Token}, "csrf_token": {cookieA.Value}}
+		reqPostA := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(formA.Encode()))
+		reqPostA.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		reqPostA.AddCookie(cookieA)
+		reqPostA.AddCookie(cookieB)
+		recPostA := httptest.NewRecorder()
+		consumePluginAuthHandoff(newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff"), recPostA, reqPostA)
+		require.Equal(t, http.StatusSeeOther, recPostA.Code)
+		assert.Equal(t, "/plugins/pluginA/oauth", recPostA.Header().Get("Location"))
+		assert.Nil(t, extractCookie(recPostA.Result().Cookies(), cookieB.Name), "confirming A must not clear B's CSRF cookie")
+
+		// Confirm B afterwards; B also succeeds.
+		formB := url.Values{"token": {tokenB.Token}, "csrf_token": {cookieB.Value}}
+		reqPostB := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(formB.Encode()))
+		reqPostB.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		reqPostB.AddCookie(cookieB)
+		recPostB := httptest.NewRecorder()
+		consumePluginAuthHandoff(newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff"), recPostB, reqPostB)
+		require.Equal(t, http.StatusSeeOther, recPostB.Code)
+		assert.Equal(t, "/plugins/pluginB/oauth", recPostB.Header().Get("Location"))
+	})
+
 	t.Run("same user session: GET consumes and redirects without creating a new session", func(t *testing.T) {
 		targetPath := "/plugins/github/oauth/connect"
 		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 
 		existingSession, sessErr := th.App.CreateSession(th.Context, &model.Session{
 			UserId: th.BasicUser.Id,
@@ -231,7 +275,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 	t.Run("different user session: GET and POST refuse with clear message and do not sign in", func(t *testing.T) {
 		targetPath := "/plugins/jira/oauth/connect"
 		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 
 		otherSession, sessErr := th.App.CreateSession(th.Context, &model.Session{
 			UserId: th.SystemAdminUser.Id,
@@ -261,7 +305,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		recPost := httptest.NewRecorder()
 		reqPost := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(form.Encode()))
 		reqPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		reqPost.AddCookie(&http.Cookie{Name: pluginHandoffCSRFCookie, Value: csrfVal})
+		reqPost.AddCookie(&http.Cookie{Name: pluginHandoffCSRFCookieName(token.Token), Value: csrfVal})
 		consumePluginAuthHandoff(cPost, recPost, reqPost)
 
 		require.Equal(t, http.StatusConflict, recPost.Code)
@@ -273,7 +317,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 	t.Run("concurrent POST consume only creates one session", func(t *testing.T) {
 		targetPath := "/plugins/zoom/oauth/connect"
 		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 
 		csrfVal := model.NewRandomString(pluginHandoffCSRFTokenSize)
 		const workers = 10
@@ -289,7 +333,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 				rec := httptest.NewRecorder()
 				req := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(form.Encode()))
 				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-				req.AddCookie(&http.Cookie{Name: pluginHandoffCSRFCookie, Value: csrfVal})
+				req.AddCookie(&http.Cookie{Name: pluginHandoffCSRFCookieName(token.Token), Value: csrfVal})
 				consumePluginAuthHandoff(c, rec, req)
 				if rec.Code == http.StatusSeeOther {
 					successes.Add(1)
@@ -304,16 +348,32 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 	})
 
 	t.Run("expired token rejected on GET and POST", func(t *testing.T) {
-		expired := model.NewToken(model.TokenTypePluginAuthHandoff, `{"user_id":"`+th.BasicUser.Id+`","target_path":"/plugins/myplugin/oauth"}`)
-		expired.CreateAt = model.GetMillis() - model.PluginAuthHandoffExpiryTime - 5000
-		require.NoError(t, th.App.Srv().Store().Token().Save(expired))
+		expiredGet := model.NewToken(model.TokenTypePluginAuthHandoff, `{"user_id":"`+th.BasicUser.Id+`","target_path":"/plugins/myplugin/oauth"}`)
+		expiredGet.CreateAt = model.GetMillis() - model.PluginAuthHandoffExpiryTime - 5000
+		require.NoError(t, th.App.Srv().Store().Token().Save(expiredGet))
 
 		cGet := newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff")
 		recGet := httptest.NewRecorder()
-		reqGet := httptest.NewRequest(http.MethodGet, testSiteURL+"/auth/plugin_handoff?token="+expired.Token, nil)
+		reqGet := httptest.NewRequest(http.MethodGet, testSiteURL+"/auth/plugin_handoff?token="+expiredGet.Token, nil)
 		getPluginAuthHandoff(cGet, recGet, reqGet)
 		assert.Equal(t, http.StatusUnauthorized, recGet.Code)
 		assert.Nil(t, extractCookie(recGet.Result().Cookies(), model.SessionCookieToken))
+
+		// Use a separate expired token for POST so we test POST expiry directly.
+		expiredPost := model.NewToken(model.TokenTypePluginAuthHandoff, `{"user_id":"`+th.BasicUser.Id+`","target_path":"/plugins/myplugin/oauth"}`)
+		expiredPost.CreateAt = model.GetMillis() - model.PluginAuthHandoffExpiryTime - 5000
+		require.NoError(t, th.App.Srv().Store().Token().Save(expiredPost))
+
+		csrfVal := model.NewRandomString(pluginHandoffCSRFTokenSize)
+		form := url.Values{"token": {expiredPost.Token}, "csrf_token": {csrfVal}}
+		cPost := newPluginHandoffContext(t, th, nil, "/auth/plugin_handoff")
+		recPost := httptest.NewRecorder()
+		reqPost := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(form.Encode()))
+		reqPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		reqPost.AddCookie(&http.Cookie{Name: pluginHandoffCSRFCookieName(expiredPost.Token), Value: csrfVal})
+		consumePluginAuthHandoff(cPost, recPost, reqPost)
+		assert.Equal(t, http.StatusUnauthorized, recPost.Code)
+		assert.Nil(t, extractCookie(recPost.Result().Cookies(), model.SessionCookieToken))
 	})
 
 	t.Run("deactivated user rejected on consume", func(t *testing.T) {
@@ -324,10 +384,10 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 			EmailVerified: true,
 		})
 		require.Nil(t, createErr)
-		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, user, "/plugins/myplugin/oauth")
-		require.Nil(t, appErr)
+		token, _, tokenErr := th.App.CreatePluginAuthHandoffToken(th.Context, user, "/plugins/myplugin/oauth")
+		require.NoError(t, tokenErr)
 
-		_, appErr = th.App.UpdateActive(th.Context, user, false)
+		_, appErr := th.App.UpdateActive(th.Context, user, false)
 		require.Nil(t, appErr)
 
 		csrfVal := model.NewRandomString(pluginHandoffCSRFTokenSize)
@@ -336,7 +396,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		recPost := httptest.NewRecorder()
 		reqPost := httptest.NewRequest(http.MethodPost, testSiteURL+"/auth/plugin_handoff", strings.NewReader(form.Encode()))
 		reqPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		reqPost.AddCookie(&http.Cookie{Name: pluginHandoffCSRFCookie, Value: csrfVal})
+		reqPost.AddCookie(&http.Cookie{Name: pluginHandoffCSRFCookieName(token.Token), Value: csrfVal})
 		consumePluginAuthHandoff(cPost, recPost, reqPost)
 
 		assert.Equal(t, http.StatusUnauthorized, recPost.Code)
@@ -356,7 +416,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 
 		targetPath := "/subpath/plugins/github/oauth/connect"
 		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 
 		cGet := newPluginHandoffContext(t, th, nil, "/subpath/auth/plugin_handoff")
 		recGet := httptest.NewRecorder()
@@ -365,7 +425,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 
 		require.Equal(t, http.StatusOK, recGet.Code)
 		assert.Contains(t, recGet.Body.String(), `action="/subpath/auth/plugin_handoff"`)
-		csrfCookie := extractCookie(recGet.Result().Cookies(), pluginHandoffCSRFCookie)
+		csrfCookie := extractCookie(recGet.Result().Cookies(), pluginHandoffCSRFCookieName(token.Token))
 		require.NotNil(t, csrfCookie)
 		assert.Equal(t, "/subpath/auth/plugin_handoff", csrfCookie.Path)
 	})
@@ -392,7 +452,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 	t.Run("router dispatches GET and POST /auth/plugin_handoff ahead of static catch-all", func(t *testing.T) {
 		targetPath := "/plugins/routerplugin/oauth/start"
 		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, targetPath)
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 
 		// GET via RootRouter
 		recGet := httptest.NewRecorder()
@@ -401,7 +461,7 @@ func TestPluginAuthHandoffInterstitialAndConsume(t *testing.T) {
 		require.Equal(t, http.StatusOK, recGet.Code)
 		assert.Contains(t, recGet.Body.String(), "Continue to /plugins/routerplugin/oauth/start as @"+th.BasicUser.Username)
 
-		csrfCookie := extractCookie(recGet.Result().Cookies(), pluginHandoffCSRFCookie)
+		csrfCookie := extractCookie(recGet.Result().Cookies(), pluginHandoffCSRFCookieName(token.Token))
 		require.NotNil(t, csrfCookie)
 
 		// POST via RootRouter

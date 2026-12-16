@@ -5,6 +5,7 @@ package app
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -65,7 +66,7 @@ func TestValidateAndNormalizePluginHandoffTargetPath(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				got, err := ValidateAndNormalizePluginHandoffTargetPath(rootCfg, tc.input)
-				require.Nil(t, err)
+				require.NoError(t, err)
 				assert.Equal(t, tc.expected, got)
 			})
 		}
@@ -73,7 +74,7 @@ func TestValidateAndNormalizePluginHandoffTargetPath(t *testing.T) {
 
 	t.Run("valid paths with subpath", func(t *testing.T) {
 		got, err := ValidateAndNormalizePluginHandoffTargetPath(subpathCfg, "/subpath/plugins/github/oauth/connect?private=true")
-		require.Nil(t, err)
+		require.NoError(t, err)
 		assert.Equal(t, "/subpath/plugins/github/oauth/connect?private=true", got)
 	})
 
@@ -123,14 +124,15 @@ func TestValidateAndNormalizePluginHandoffTargetPath(t *testing.T) {
 			{"trailing whitespace", rootCfg, "/plugins/myplugin/oauth "},
 			{"malformed percent encoding", rootCfg, "/plugins/myplugin/%zz"},
 			{"trailing percent", rootCfg, "/plugins/myplugin/%"},
-			{"exceeds max length", rootCfg, "/plugins/myplugin/" + string(make([]byte, maxPluginHandoffTargetPathLength))},
+			{"exceeds max length", rootCfg, "/plugins/myplugin/" + strings.Repeat("a", maxPluginHandoffTargetPathLength)},
+			{"non-ASCII expansion exceeds max length", rootCfg, "/plugins/myplugin/" + strings.Repeat("é", 350)},
 		}
 
 		for _, tc := range invalidCases {
 			t.Run(tc.name, func(t *testing.T) {
 				got, err := ValidateAndNormalizePluginHandoffTargetPath(tc.cfg, tc.input)
-				require.NotNil(t, err, "expected error for input %q", tc.input)
-				assert.Equal(t, http.StatusBadRequest, err.StatusCode)
+				require.Error(t, err, "expected error for input %q", tc.input)
+				assert.Equal(t, http.StatusBadRequest, model.AsAppError(err).StatusCode)
 				assert.Empty(t, got)
 			})
 		}
@@ -142,7 +144,7 @@ func TestPluginAuthHandoffTokenLifecycle(t *testing.T) {
 
 	t.Run("mint, peek without consuming, and single-use consume", func(t *testing.T) {
 		token, normalizedPath, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, "/plugins/myplugin/oauth/start?foo=bar")
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 		require.NotNil(t, token)
 		assert.Equal(t, "/plugins/myplugin/oauth/start?foo=bar", normalizedPath)
 		assert.Len(t, token.Token, model.TokenSize)
@@ -150,7 +152,7 @@ func TestPluginAuthHandoffTokenLifecycle(t *testing.T) {
 		// Non-consuming lookup succeeds repeatedly.
 		for range 2 {
 			peeked, extra, peekErr := th.App.GetPluginAuthHandoffToken(th.Context, token.Token)
-			require.Nil(t, peekErr)
+			require.NoError(t, peekErr)
 			assert.Equal(t, token.Token, peeked.Token)
 			assert.Equal(t, th.BasicUser.Id, extra.UserID)
 			assert.Equal(t, normalizedPath, extra.TargetPath)
@@ -158,20 +160,20 @@ func TestPluginAuthHandoffTokenLifecycle(t *testing.T) {
 
 		// Consume succeeds once.
 		consumed, extra, consumeErr := th.App.ConsumePluginAuthHandoffToken(token.Token)
-		require.Nil(t, consumeErr)
+		require.NoError(t, consumeErr)
 		assert.Equal(t, token.Token, consumed.Token)
 		assert.Equal(t, th.BasicUser.Id, extra.UserID)
 		assert.Equal(t, normalizedPath, extra.TargetPath)
 
 		// Second consume fails.
 		_, _, secondErr := th.App.ConsumePluginAuthHandoffToken(token.Token)
-		require.NotNil(t, secondErr)
-		assert.Equal(t, http.StatusUnauthorized, secondErr.StatusCode)
+		require.Error(t, secondErr)
+		assert.Equal(t, http.StatusUnauthorized, model.AsAppError(secondErr).StatusCode)
 	})
 
 	t.Run("single-use under concurrent consume", func(t *testing.T) {
 		token, _, appErr := th.App.CreatePluginAuthHandoffToken(th.Context, th.BasicUser, "/plugins/myplugin/oauth/start")
-		require.Nil(t, appErr)
+		require.NoError(t, appErr)
 
 		const workers = 16
 		var succeeded atomic.Int32
@@ -200,16 +202,16 @@ func TestPluginAuthHandoffTokenLifecycle(t *testing.T) {
 		require.NoError(t, th.App.Srv().Store().Token().Save(expired))
 
 		_, _, getErr := th.App.GetPluginAuthHandoffToken(th.Context, expired.Token)
-		require.NotNil(t, getErr)
-		assert.Equal(t, http.StatusUnauthorized, getErr.StatusCode)
+		require.Error(t, getErr)
+		assert.Equal(t, http.StatusUnauthorized, model.AsAppError(getErr).StatusCode)
 
 		expired2 := model.NewToken(model.TokenTypePluginAuthHandoff, `{"user_id":"`+th.BasicUser.Id+`","target_path":"/plugins/myplugin/oauth"}`)
 		expired2.CreateAt = model.GetMillis() - model.PluginAuthHandoffExpiryTime - 1000
 		require.NoError(t, th.App.Srv().Store().Token().Save(expired2))
 
 		_, _, consumeErr := th.App.ConsumePluginAuthHandoffToken(expired2.Token)
-		require.NotNil(t, consumeErr)
-		assert.Equal(t, http.StatusUnauthorized, consumeErr.StatusCode)
+		require.Error(t, consumeErr)
+		assert.Equal(t, http.StatusUnauthorized, model.AsAppError(consumeErr).StatusCode)
 	})
 
 	t.Run("wrong token type rejected", func(t *testing.T) {
@@ -217,12 +219,12 @@ func TestPluginAuthHandoffTokenLifecycle(t *testing.T) {
 		require.NoError(t, th.App.Srv().Store().Token().Save(otherToken))
 
 		_, _, getErr := th.App.GetPluginAuthHandoffToken(th.Context, otherToken.Token)
-		require.NotNil(t, getErr)
-		assert.Equal(t, http.StatusUnauthorized, getErr.StatusCode)
+		require.Error(t, getErr)
+		assert.Equal(t, http.StatusUnauthorized, model.AsAppError(getErr).StatusCode)
 
 		_, _, consumeErr := th.App.ConsumePluginAuthHandoffToken(otherToken.Token)
-		require.NotNil(t, consumeErr)
-		assert.Equal(t, http.StatusUnauthorized, consumeErr.StatusCode)
+		require.Error(t, consumeErr)
+		assert.Equal(t, http.StatusUnauthorized, model.AsAppError(consumeErr).StatusCode)
 	})
 
 	t.Run("MFA enforcement check", func(t *testing.T) {
@@ -234,13 +236,13 @@ func TestPluginAuthHandoffTokenLifecycle(t *testing.T) {
 
 		// User without MFA active is blocked when MFA is enforced.
 		err := th.App.CheckPluginAuthHandoffUser(th.Context, th.BasicUser)
-		require.NotNil(t, err)
-		assert.Equal(t, http.StatusForbidden, err.StatusCode)
+		require.Error(t, err)
+		assert.Equal(t, http.StatusForbidden, model.AsAppError(err).StatusCode)
 
 		// User with MFA active is allowed.
 		mfaUser := *th.BasicUser
 		mfaUser.MfaActive = true
 		err = th.App.CheckPluginAuthHandoffUser(th.Context, &mfaUser)
-		require.Nil(t, err)
+		require.NoError(t, err)
 	})
 }
