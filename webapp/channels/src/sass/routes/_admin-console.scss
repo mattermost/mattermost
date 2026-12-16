@@ -646,6 +646,7 @@
     height: 100%;
     min-height: 0;
     flex-direction: column;
+    border-right: 1px solid rgba(var(--admin-sidebar-text-rgb), 0.08);
     background: var(--admin-sidebar-bg);
     color: var(--admin-sidebar-text);
     grid-area: lhs;

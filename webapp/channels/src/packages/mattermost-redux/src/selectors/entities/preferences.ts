@@ -312,6 +312,11 @@ export function getTheme(state: GlobalState): Theme {
     return getSystemDarkMode(state) ? getSyncedDarkTheme(state) : getSyncedLightTheme(state);
 }
 
+// getGlobalUserTheme is getTheme for pages outside any team, such as the System Console: it ignores team themes.
+export function getGlobalUserTheme(state: GlobalState): Theme {
+    return getIsSystemThemeEnabled(state) ? getTheme(state) : getGlobalTheme(state);
+}
+
 export function makeGetStyleFromTheme<Style>(): (state: GlobalState, getStyleFromTheme: (theme: Theme) => Style) => Style {
     return createSelector(
         'makeGetStyleFromTheme',
