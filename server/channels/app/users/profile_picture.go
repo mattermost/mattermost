@@ -99,10 +99,29 @@ func (us *UserService) GetDefaultProfileImage(user *model.User) ([]byte, error) 
 		return botDefaultImage, nil
 	}
 
-	return createProfileImage(user.Username, user.Id, *us.config().FileSettings.InitialFont)
+	return createProfileImage(user.FirstName, user.LastName, user.Username, user.Id, *us.config().FileSettings.InitialFont)
 }
 
-func createProfileImage(username string, userID string, initialFont string) ([]byte, error) {
+func profileInitials(firstName, lastName, username string) string {
+	first := []rune(strings.ToUpper(strings.TrimSpace(firstName)))
+	last := []rune(strings.ToUpper(strings.TrimSpace(lastName)))
+	if len(first) > 0 && len(last) > 0 {
+		return string([]rune{first[0], last[0]})
+	}
+	if len(first) > 0 {
+		if len(first) >= 2 {
+			return string(first[:2])
+		}
+		return string(first)
+	}
+	user := []rune(strings.ToUpper(strings.TrimSpace(username)))
+	if len(user) >= 2 {
+		return string(user[:2])
+	}
+	return string(user)
+}
+
+func createProfileImage(firstName, lastName, username, userID, initialFont string) ([]byte, error) {
 	// Light-theme avatar fallback colours from
 	// https://github.com/mattermost/compass-design/pull/450
 	// (white initials; WCAG AA >= 4.5:1 and OKLab ΔE >= 10 from US classification markings).
@@ -125,7 +144,7 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 	h.Write([]byte(userID))
 	seed := h.Sum32()
 
-	initial := string(strings.ToUpper(username)[0])
+	initials := profileInitials(firstName, lastName, username)
 
 	font, err := getFont(initialFont)
 	if err != nil {
@@ -138,7 +157,7 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 
 	draw.Draw(dstImg, dstImg.Bounds(), &image.Uniform{color}, image.Point{}, draw.Src)
 
-	size := float64(imageProfilePixelDimension / 2)
+	size := float64(imageProfilePixelDimension) * 0.45
 
 	opts := truetype.Options{}
 	opts.Size = size
@@ -150,20 +169,22 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 		Face: face,
 	}
 
-	bounds, advance, ok := face.GlyphBounds([]rune(initial)[0])
-
-	if !ok {
-		return nil, GlyphError
+	for _, r := range initials {
+		if _, _, ok := face.GlyphBounds(r); !ok {
+			return nil, GlyphError
+		}
 	}
 
+	bounds, advance := d.BoundString(initials)
+
 	x := (fixed.I(imageProfilePixelDimension) - advance) / 2
-	y := (fixed.I(imageProfilePixelDimension) + (bounds.Max.Y - bounds.Min.Y)) / 2
+	y := (fixed.I(imageProfilePixelDimension) - (bounds.Min.Y + bounds.Max.Y)) / 2
 
 	d.Dot = fixed.Point26_6{
 		X: x,
 		Y: y,
 	}
-	d.DrawString(initial)
+	d.DrawString(initials)
 
 	buf := new(bytes.Buffer)
 

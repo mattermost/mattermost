@@ -16,8 +16,31 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 )
 
+func TestProfileInitials(t *testing.T) {
+	tests := []struct {
+		name      string
+		firstName string
+		lastName  string
+		username  string
+		expected  string
+	}{
+		{"first and last name", "Jordan", "Lee", "jlee", "JL"},
+		{"first name only", "Jordan", "", "jlee", "JO"},
+		{"username fallback", "", "", "jlee", "JL"},
+		{"single-letter first name", "J", "", "jlee", "J"},
+		{"single-letter username", "", "", "x", "X"},
+		{"whitespace and unicode", "  Élodie ", " Dupont ", "ed", "ÉD"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.expected, profileInitials(tc.firstName, tc.lastName, tc.username))
+		})
+	}
+}
+
 func TestCreateProfileImage(t *testing.T) {
-	b, err := createProfileImage("Corey Hulen", "eo1zkdr96pdj98pjmq8zy35wba", "nunito-bold.ttf")
+	b, err := createProfileImage("Corey", "Hulen", "coreyhulen", "eo1zkdr96pdj98pjmq8zy35wba", "nunito-bold.ttf")
 	require.NoError(t, err)
 
 	rdr := bytes.NewReader(b)
