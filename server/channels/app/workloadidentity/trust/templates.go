@@ -157,7 +157,7 @@ func BuildWithAudienceRule(tpl model.WorkloadIssuerTemplate, issuerID string, pa
 			audTrustRule,
 			{Key: "subject", Check: "Subject", Op: "is", Values: []string{subject}, Must: "is " + subject},
 		}
-	case model.WorkloadIssuerTemplateSPIFFE, model.WorkloadIssuerTemplateGenericOIDC:
+	case model.WorkloadIssuerTemplateGenericOIDC:
 		cfg.SubjectValue = get("subject")
 		subOp := "is"
 		if get("subject_match") == string(model.WorkloadSubjectMatchPattern) {

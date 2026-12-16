@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -151,6 +152,9 @@ func (s *Service) Exchange(ctx context.Context, req Request) (*Response, error) 
 	if ref != nil {
 		return nil, a.refuse(ctx, *ref)
 	}
+	if len(botBinding.Constraints.AllowedMethodTypes) > 0 && !slices.Contains(botBinding.Constraints.AllowedMethodTypes, model.WorkloadAuthMethodOIDCFederation) {
+		return nil, a.refuse(ctx, refusal{reason: "Authentication method type is not allowed for this target binding"})
+	}
 	a.event.TargetRef = botBinding.TargetRef
 
 	pr, ref := s.checkToken(ctx, a, adm, req.SubjectToken, model.TargetKindBotLogin)
@@ -246,6 +250,9 @@ func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*
 	botBinding, ref := s.enabledBinding(ctx, identity.ID, model.TargetKindBotLogin, "No enabled bot login target binding")
 	if ref != nil {
 		return nil, a.refuse(ctx, *ref)
+	}
+	if len(botBinding.Constraints.AllowedMethodTypes) > 0 && !slices.Contains(botBinding.Constraints.AllowedMethodTypes, model.WorkloadAuthMethodClientCredentials) {
+		return nil, a.refuse(ctx, refusal{reason: "Authentication method type is not allowed for this target binding", methodID: method.ID})
 	}
 	a.event.TargetRef = botBinding.TargetRef
 	a.event.SubjectTruncated = model.TruncateWorkloadSubject("client:" + req.ClientID)

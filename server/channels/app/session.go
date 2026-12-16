@@ -738,6 +738,8 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 		return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "inactive_user_id="+user.Id, http.StatusUnauthorized)
 	}
 
+	workloadIdentityID := token.WorkloadIdentityId
+	workloadMethodID := ""
 	if user.IsBot || token.WorkloadIdentityId != "" {
 		bot, bErr := a.Srv().Store().Bot().Get(user.Id, true)
 		if bErr != nil {
@@ -759,8 +761,11 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 				if ident.ID != token.WorkloadIdentityId {
 					return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_mismatch", http.StatusUnauthorized)
 				}
-			} else if !a.isActiveGovernedStaticBotToken(rctx, ident, token) {
+			} else if methodID, ok := a.isActiveGovernedStaticBotToken(rctx, ident, token); !ok {
 				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "static_token_refused_for_workload_bot", http.StatusUnauthorized)
+			} else {
+				workloadIdentityID = ident.ID
+				workloadMethodID = methodID
 			}
 		} else if token.WorkloadIdentityId != "" {
 			if !a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
@@ -788,8 +793,11 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 
 	session.AddProp(model.SessionPropUserAccessTokenId, token.Id)
 	session.AddProp(model.SessionPropType, model.SessionTypeUserAccessToken)
-	if token.WorkloadIdentityId != "" {
-		session.AddProp("workload_identity_id", token.WorkloadIdentityId)
+	if workloadIdentityID != "" {
+		session.AddProp("workload_identity_id", workloadIdentityID)
+	}
+	if workloadMethodID != "" {
+		session.AddProp("workload_method_id", workloadMethodID)
 	}
 	if user.IsBot {
 		session.AddProp(model.SessionPropIsBot, model.SessionPropIsBotValue)

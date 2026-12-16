@@ -950,6 +950,13 @@ func (a *App) checkIncomingWebhookDirectChannelTeamScope(rctx request.CTX, hook 
 }
 
 func (a *App) HandleIncomingWebhook(rctx request.CTX, hookID string, req *model.IncomingWebhookRequest) *model.AppError {
+	return a.HandleIncomingWebhookWithUser(rctx, hookID, req, "")
+}
+
+// HandleIncomingWebhookWithUser dispatches an incoming webhook, optionally overriding the
+// posting user in memory (e.g., for Workload Identity ActAsBot or deactivated-creator fallback)
+// without mutating the stored webhook record.
+func (a *App) HandleIncomingWebhookWithUser(rctx request.CTX, hookID string, req *model.IncomingWebhookRequest, overrideUserID string) *model.AppError {
 	if !*a.Config().ServiceSettings.EnableIncomingWebhooks {
 		return model.NewAppError("HandleIncomingWebhook", "web.incoming_webhook.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
@@ -979,7 +986,13 @@ func (a *App) HandleIncomingWebhook(rctx request.CTX, hookID string, req *model.
 	if result.NErr != nil {
 		return model.NewAppError("HandleIncomingWebhook", "web.incoming_webhook.invalid.app_error", nil, "", http.StatusBadRequest).Wrap(result.NErr)
 	}
-	hook = result.Data
+	if overrideUserID != "" && overrideUserID != result.Data.UserId {
+		hookCopy := *result.Data
+		hookCopy.UserId = overrideUserID
+		hook = &hookCopy
+	} else {
+		hook = result.Data
+	}
 
 	uchan := make(chan store.StoreResult[*model.User], 1)
 	go func() {

@@ -427,13 +427,13 @@ func (a *App) WorkloadIdentityPopulateBindingView(b *model.WorkloadTargetBinding
 
 // isActiveGovernedStaticBotToken checks whether a static bot PAT is explicitly governed as an enabled
 // static_token method on an active WorkloadIdentity and permitted by its policy.
-func (a *App) isActiveGovernedStaticBotToken(rctx request.CTX, ident *model.WorkloadIdentity, token *model.UserAccessToken) bool {
+func (a *App) isActiveGovernedStaticBotToken(rctx request.CTX, ident *model.WorkloadIdentity, token *model.UserAccessToken) (string, bool) {
 	if ident.TokensRevokedBefore > 0 && token.CreateAt <= ident.TokensRevokedBefore {
-		return false
+		return "", false
 	}
 	methods, err := a.Srv().Store().WorkloadIdentity().ListMethodsByIdentity(rctx, ident.ID)
 	if err != nil {
-		return false
+		return "", false
 	}
 	now := model.GetMillis()
 	for _, m := range methods {
@@ -444,16 +444,16 @@ func (a *App) isActiveGovernedStaticBotToken(rctx request.CTX, ident *model.Work
 			continue
 		}
 		if m.ExpiresAt > 0 && m.ExpiresAt <= now {
-			return false
+			return "", false
 		}
-		_, decision, evalErr := a.EvaluateStaticTokenCompliance(rctx, ident, m)
+		_, decision, evalErr := a.EvaluateStaticTokenCompliance(rctx, ident, m, false)
 		if evalErr != nil || decision.Enforced() {
-			return false
+			return "", false
 		}
 		_ = a.Srv().Store().WorkloadIdentity().RecordMethodUse(rctx, m.ID, now, rctx.IPAddress())
-		return true
+		return m.ID, true
 	}
-	return false
+	return "", false
 }
 
 // WorkloadIdentityPrimaryTargetKind resolves the primary target kind for an identity from its bot or bindings.
@@ -662,9 +662,27 @@ func (a *App) CheckLegacyCreationWorkloadPolicy(rctx request.CTX, targetKind mod
 		return nil
 	}
 	syntheticIdent := &model.WorkloadIdentity{ID: "", Name: "legacy-create"}
+	var ownerGroups []string
+	if userID := rctx.Session().UserId; userID != "" {
+		if groups, gerr := a.Srv().Store().Group().GetByUser(userID, model.GroupSearchOpts{}); gerr == nil {
+			groupSet := make(map[string]struct{}, len(groups))
+			for _, g := range groups {
+				if g.Name != nil && *g.Name != "" {
+					groupSet[*g.Name] = struct{}{}
+				}
+				if g.DisplayName != "" {
+					groupSet[g.DisplayName] = struct{}{}
+				}
+			}
+			for name := range groupSet {
+				ownerGroups = append(ownerGroups, name)
+			}
+		}
+	}
 	selected := policy.Select(policies, policy.Subject{
-		Identity:   syntheticIdent,
-		TargetKind: targetKind,
+		Identity:    syntheticIdent,
+		OwnerGroups: ownerGroups,
+		TargetKind:  targetKind,
 	})
 	if selected == nil {
 		return nil
@@ -674,11 +692,13 @@ func (a *App) CheckLegacyCreationWorkloadPolicy(rctx request.CTX, targetKind mod
 		CreatedAt: model.GetMillis(),
 	}
 	dec := policy.Evaluate(selected, policy.Subject{
-		Identity:   syntheticIdent,
-		Method:     syntheticMethod,
-		TargetKind: targetKind,
-		Address:    rctx.IPAddress(),
-		NowMillis:  model.GetMillis(),
+		Identity:      syntheticIdent,
+		OwnerGroups:   ownerGroups,
+		Method:        syntheticMethod,
+		TargetKind:    targetKind,
+		Address:       rctx.IPAddress(),
+		SkipCIDRCheck: true,
+		NowMillis:     model.GetMillis(),
 	})
 	if dec.ReportOnlyRefusal() {
 		_ = ws.RecordActivity(rctx, &model.WorkloadActivityEvent{
@@ -748,13 +768,12 @@ func (a *App) WorkloadIdentityHandleVerifiedWebhook(rctx request.CTX, binding *m
 		}
 	}
 
+	overrideUserID := ""
 	if postUserID != hook.UserId {
-		updatedHook := *hook
-		updatedHook.UserId = postUserID
-		_, _ = a.UpdateIncomingWebhook(hook, &updatedHook)
+		overrideUserID = postUserID
 	}
 
-	return a.HandleIncomingWebhook(rctx, binding.TargetRef, req)
+	return a.HandleIncomingWebhookWithUser(rctx, binding.TargetRef, req, overrideUserID)
 }
 
 // WorkloadIdentityAudit logs an administrative workload identity audit record.
@@ -815,7 +834,8 @@ func (a *App) getWorkloadIdentityHMACKey() ([]byte, error) {
 
 // EvaluateStaticTokenCompliance evaluates policy compliance for an adopted static bot token method,
 // measuring age from UserAccessTokens.CreateAt when available (falling back to method.CreatedAt).
-func (a *App) EvaluateStaticTokenCompliance(rctx request.CTX, ident *model.WorkloadIdentity, m *model.WorkloadAuthMethod) (createdAt int64, decision policy.Decision, err error) {
+// Pass skipCIDRCheck=true for admin-time creation/adoption checks where no workload caller IP exists yet.
+func (a *App) EvaluateStaticTokenCompliance(rctx request.CTX, ident *model.WorkloadIdentity, m *model.WorkloadAuthMethod, skipCIDRCheck bool) (createdAt int64, decision policy.Decision, err error) {
 	createdAt = m.CreatedAt
 	if m.StaticConfig != nil && m.StaticConfig.TokenID != "" {
 		if pat, perr := a.Srv().Store().UserAccessToken().Get(m.StaticConfig.TokenID); perr == nil && pat != nil && pat.CreateAt > 0 {
@@ -841,6 +861,8 @@ func (a *App) EvaluateStaticTokenCompliance(rctx request.CTX, ident *model.Workl
 		OwnerGroups:               groups,
 		Method:                    m,
 		TargetKind:                model.TargetKindBotLogin,
+		Address:                   rctx.IPAddress(),
+		SkipCIDRCheck:             skipCIDRCheck,
 		NowMillis:                 model.GetMillis(),
 		StaticCredentialCreatedAt: createdAt,
 	})

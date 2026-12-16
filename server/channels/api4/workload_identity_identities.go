@@ -787,6 +787,9 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 
 	switch in.Type {
 	case model.WorkloadAuthMethodClientCredentials:
+		if identity.BotUserID == "" {
+			return nil, http.StatusBadRequest, "client credentials require a bot account on this identity"
+		}
 		secret, prefix, hash, err := app.WorkloadIdentityGenerateClientSecret()
 		if err != nil {
 			return nil, http.StatusInternalServerError, "failed to generate client secret"
@@ -813,7 +816,7 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 			},
 		}
 		_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
-		_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, method)
+		_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, method, true)
 		if evalErr != nil {
 			return nil, http.StatusInternalServerError, "failed to evaluate policy"
 		}
@@ -859,7 +862,7 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 				UpdatedAt:  now,
 			}
 			_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
-			_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, probe)
+			_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, probe, true)
 			if evalErr != nil {
 				return nil, http.StatusInternalServerError, "failed to evaluate policy"
 			}
@@ -920,7 +923,7 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 		}
 		if !in.CreateToken {
 			_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
-			_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, method)
+			_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, method, true)
 			if evalErr != nil {
 				return nil, http.StatusInternalServerError, "failed to evaluate policy"
 			}

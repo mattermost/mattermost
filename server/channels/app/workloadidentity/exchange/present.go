@@ -5,6 +5,7 @@ package exchange
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -37,6 +38,9 @@ func (s *Service) Present(ctx context.Context, req PresentRequest) (*model.Workl
 	}
 	if binding.Kind != model.TargetKindIncomingWebhook {
 		return nil, a.refuse(ctx, refusal{reason: "Direct presentation is not supported for this target"})
+	}
+	if len(binding.Constraints.AllowedMethodTypes) > 0 && !slices.Contains(binding.Constraints.AllowedMethodTypes, model.WorkloadAuthMethodOIDCFederation) {
+		return nil, a.refuse(ctx, refusal{reason: "Authentication method type is not allowed for this target binding"})
 	}
 	if req.Token == "" {
 		return nil, a.refuse(ctx, refusal{reason: "Missing bearer token"})

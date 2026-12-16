@@ -21,6 +21,7 @@ type Subject struct {
 	IssuerID                  string
 	TargetKind                model.TargetKind
 	Address                   string
+	SkipCIDRCheck             bool
 	NowMillis                 int64
 	ActiveTokens              int
 	StaticCredentialCreatedAt int64
@@ -92,7 +93,7 @@ func Evaluate(p *model.WorkloadPolicy, s Subject) Decision {
 	if len(p.AllowedTargetKinds) > 0 && s.TargetKind != "" && !slices.Contains(p.AllowedTargetKinds, s.TargetKind) {
 		d.Violations = append(d.Violations, fmt.Sprintf("Target kind %s is not allowed by policy %q", s.TargetKind, p.Name))
 	}
-	if len(p.AllowedCIDRs) > 0 && !addressInAny(s.Address, p.AllowedCIDRs) {
+	if len(p.AllowedCIDRs) > 0 && !s.SkipCIDRCheck && !addressInAny(s.Address, p.AllowedCIDRs) {
 		d.Violations = append(d.Violations, fmt.Sprintf("Network address is not in the ranges allowed by policy %q", p.Name))
 	}
 	if s.Method != nil && (s.Method.Type == model.WorkloadAuthMethodStaticToken ||

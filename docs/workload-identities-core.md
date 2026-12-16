@@ -28,7 +28,7 @@ A **Workload Identity** is the canonical authentication, ownership, and governan
 
 Core only maintains PostgreSQL migrations under `server/channels/db/migrations/postgres/` (MySQL support was previously removed from Mattermost core). Two additive migration pairs were added:
 
-1. `000245_create_workload_identities.{up,down}.sql`:
+1. `000248_create_workload_identities_tables.{up,down}.sql`:
    - `wi_issuers`
    - `wi_identities`
    - `wi_owners`
@@ -38,12 +38,12 @@ Core only maintains PostgreSQL migrations under `server/channels/db/migrations/p
    - `wi_activity`
    - `wi_jti` (replay cache with expiry index)
    - `wi_issued_tokens`
-2. `000246_add_workload_identity_columns.{up,down}.sql`:
+2. `000249_add_workload_identity_columns.{up,down}.sql`:
    - `bots.useworkloadidentity` (`boolean NOT NULL DEFAULT false`)
    - `incomingwebhooks.useworkloadidentity` (`boolean NOT NULL DEFAULT false`)
    - `useraccesstokens.createat` (`bigint NOT NULL DEFAULT 0`)
    - `useraccesstokens.workloadidentityid` (`varchar(26) NOT NULL DEFAULT ''`)
-3. `000247_workload_identity_constraints_and_telemetry.{up,down}.sql`:
+3. `000250_workload_identity_constraints_and_telemetry.{up,down}.sql`:
    - Partial unique index `idx_wi_target_bindings_unique_webhook` preventing one incoming webhook from being bound to two identities.
    - `wi_target_bindings.legacy_last_used_at` and `wi_target_bindings.federated_last_used_at` for cutover telemetry.
    - Updates untouched `default-workload-policy` to `min_owners: 1` and includes `client_credentials` and `webhook_secret` in `allowed_method_types`.

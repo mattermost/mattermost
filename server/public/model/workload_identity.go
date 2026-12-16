@@ -11,7 +11,6 @@ const (
 	WorkloadIssuerTemplateEntraID       WorkloadIssuerTemplate = "entra_id"
 	WorkloadIssuerTemplateGitLabCI      WorkloadIssuerTemplate = "gitlab_ci"
 	WorkloadIssuerTemplateKubernetes    WorkloadIssuerTemplate = "kubernetes"
-	WorkloadIssuerTemplateSPIFFE        WorkloadIssuerTemplate = "spiffe"
 )
 
 type WorkloadKeySourceType string

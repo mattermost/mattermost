@@ -18,7 +18,7 @@ import {ErrorText, Stack, useLoader, useT} from './util';
 type Scope = 'all' | 'labels' | 'owner_groups';
 
 const LIFETIMES = [60, 120, 300, 900, 1800, 3600];
-const TARGETS: PolicyTargetKind[] = ['incoming_webhook', 'plugin_trigger', 'bot_login'];
+const TARGETS: PolicyTargetKind[] = ['incoming_webhook', 'bot_login'];
 
 const emptyPolicy = (): Policy => ({
     id: '',
@@ -224,12 +224,6 @@ export const PolicyEditor: React.FC<{policy?: Policy; onBack: () => void; onDone
                                                 onChange={(e) => set({applies_to: {...form.applies_to, target_kinds: toggle<PolicyTargetKind>(form.applies_to.target_kinds, 'incoming_webhook', e.target.checked)}})}
                                             >
                                                 {t('wi.policies.target_incoming_webhook')}
-                                            </Checkbox>
-                                            <Checkbox
-                                                checked={(form.applies_to.target_kinds || []).includes('plugin_trigger')}
-                                                onChange={(e) => set({applies_to: {...form.applies_to, target_kinds: toggle<PolicyTargetKind>(form.applies_to.target_kinds, 'plugin_trigger', e.target.checked)}})}
-                                            >
-                                                {t('wi.policies.target_plugin_trigger')}
                                             </Checkbox>
                                         </div>
                                     </Field>

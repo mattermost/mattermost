@@ -359,8 +359,8 @@ func TestWorkloadIdentitiesMultiProviderAuth(t *testing.T) {
 			},
 		},
 		{
-			name:      "SPIFFE ID (JWKS URL)",
-			template:  model.WorkloadIssuerTemplateSPIFFE,
+			name:      "Generic OIDC (JWKS URL, exact subject)",
+			template:  model.WorkloadIssuerTemplateGenericOIDC,
 			keySource: model.WorkloadKeySourceJWKSURL,
 			params:    map[string]string{"subject": "spiffe://cluster.local/ns/prod/sa/alerts"},
 			validClaims: jwt.MapClaims{

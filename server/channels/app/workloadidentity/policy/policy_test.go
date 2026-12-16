@@ -96,6 +96,14 @@ func TestEvaluateViolations(t *testing.T) {
 		assert.True(t, Evaluate(p, Subject{Method: oidc, TargetKind: model.TargetKindIncomingWebhook}).Refused())
 		assert.False(t, Evaluate(p, Subject{Method: oidc, TargetKind: model.TargetKindBotLogin}).Refused())
 	})
+	t.Run("cidr check respects SkipCIDRCheck for admin-time checks", func(t *testing.T) {
+		p := basePolicy("p", 1)
+		p.AllowedCIDRs = []string{"10.0.0.0/8"}
+		assert.True(t, Evaluate(p, Subject{Method: oidc, Address: "203.0.113.5"}).Refused())
+		assert.True(t, Evaluate(p, Subject{Method: oidc, Address: ""}).Refused())
+		assert.False(t, Evaluate(p, Subject{Method: oidc, Address: "10.1.2.3"}).Refused())
+		assert.False(t, Evaluate(p, Subject{Method: oidc, Address: "203.0.113.5", SkipCIDRCheck: true}).Refused())
+	})
 }
 
 func TestEnforcedVersusReportOnly(t *testing.T) {

@@ -207,7 +207,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	require.NoError(t, ws.CreateMethod(rctx, staticMethod))
 
 	// Verify static token age uses UserAccessTokens.CreateAt (45 days old).
-	createdAt, _, err := th.App.EvaluateStaticTokenCompliance(rctx, ident, staticMethod)
+	createdAt, _, err := th.App.EvaluateStaticTokenCompliance(rctx, ident, staticMethod, true)
 	require.NoError(t, err)
 	assert.Equal(t, adoptedPAT.CreateAt, createdAt)
 
