@@ -84,6 +84,13 @@
     line-height: var(--line-height-100, 20px);
 }
 
+@media (max-width: 768px) {
+    .wi-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
 .wi-page-body {
     max-width: none;
 }
@@ -522,8 +529,8 @@
 .wi-issuer-cards {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: var(--spacing-s);
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
 .wi-issuer-card {
