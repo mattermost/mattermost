@@ -29,11 +29,14 @@ import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import {openModal, closeModal} from 'actions/views/modals';
 import {getIsMobileView} from 'selectors/views/browser';
+import {isModalOpen} from 'selectors/views/modals';
 
 import CompassDesignProvider from 'components/compass_design_provider';
 
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
+
+import type {GlobalState} from 'types/store';
 
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
 import {MenuContext, useMenuContextValue} from './menu_context';
@@ -305,6 +308,11 @@ export function Menu(props: Props) {
     const [menuButton, setMenuButton] = useState<HTMLElement | null>(null);
     const mobileModalOpenedRef = useRef(false);
 
+    // Whether a button-triggered menu's MenuModal is open. It is kept apart from mobileModalOpenedRef
+    // so that unmounting the trigger leaves that modal as it was.
+    const buttonModalOpenRef = useRef(false);
+    const menuModalOpen = useSelector((state: GlobalState) => isModalOpen(state, props.menu.id));
+
     // Mirror the controlled prop into internal state on transition.
     // undefined → no sync; release of control keeps the current state.
     // Pattern: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
@@ -393,6 +401,7 @@ export function Menu(props: Props) {
 
     function handleMenuModalClose(modalId: MenuProps['id']) {
         mobileModalOpenedRef.current = false;
+        buttonModalOpenRef.current = false;
         dispatch(closeModal(modalId));
         setIsMenuOpen(false);
     }
@@ -483,6 +492,7 @@ export function Menu(props: Props) {
         setHoverSession(false);
 
         if (isMobileView) {
+            buttonModalOpenRef.current = true;
             openMenuModal();
         } else if (props.menu.allowTriggerInteraction) {
             setIsMenuOpen((open) => !open);
@@ -574,11 +584,27 @@ export function Menu(props: Props) {
         }
     }, [isMenuOpen]);
 
-    // For button-less externally controlled menus (e.g. PostPriorityPicker popover),
-    // mirror open state to MenuModal on mobile and keep dialogProps synced when stateful
-    // children/footer re-render.
+    // Keep an open MenuModal's dialogProps synced when stateful children/footer re-render, such as
+    // the call menu's rows when a call ends while it is open. For button-less externally controlled
+    // menus (e.g. PostPriorityPicker popover), also mirror open state to MenuModal on mobile. A
+    // button-triggered menu's modal opens and closes on its own, without isMenuOpen.
     useEffect(() => {
         if (props.menuButton) {
+            if (!buttonModalOpenRef.current) {
+                return;
+            }
+
+            // Something else closed the modal, so don't open it again.
+            if (!menuModalOpen) {
+                buttonModalOpenRef.current = false;
+                return;
+            }
+            if (isMobileView) {
+                openMenuModal();
+            } else {
+                buttonModalOpenRef.current = false;
+                dispatch(closeModal(props.menu.id));
+            }
             return;
         }
         if (!isMobileView) {
@@ -597,7 +623,7 @@ export function Menu(props: Props) {
             mobileModalOpenedRef.current = false;
             dispatch(closeModal(props.menu.id));
         }
-    }, [isMobileView, isMenuOpen, props.children, props.menuHeader, props.menuFooter]);
+    }, [isMobileView, isMenuOpen, props.children, props.menuHeader, props.menuFooter, menuModalOpen]);
 
     // Close the mobile modal if this menu unmounts while it is open.
     useEffect(() => () => {
