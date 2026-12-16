@@ -94,10 +94,6 @@
     "target": "публикация",
     "note": "Established. Distinct from 'message' = съобщение."
   },
-  "message": {
-    "target": "съобщение",
-    "note": "Plural: съобщения."
-  },
   "thread": {
     "target": "разговор",
     "note": "Established majority ('Разговор', 'непрочетени разговори'). A few strings use 'тема'; avoid the calque 'нишка'."
@@ -185,14 +181,6 @@
     "target": "гост",
     "note": "Plural: гости. Guest access = 'достъп за гости'."
   },
-  "member": {
-    "target": "член",
-    "note": "Plural: членове."
-  },
-  "user": {
-    "target": "потребител",
-    "note": "Plural: потребители."
-  },
   "system admin": {
     "target": "системен администратор"
   },
@@ -214,14 +202,6 @@
   "sign out": {
     "target": "излизане",
     "note": "Button: 'Излез' (established). Translate 'log out' identically."
-  },
-  "join": {
-    "target": "присъединяване",
-    "note": "Button: 'Присъедини се' / 'Присъедини' (established)."
-  },
-  "leave": {
-    "target": "напускане",
-    "note": "Button: 'Напусни' (established)."
   },
   "archive": {
     "target": "архивиране",
@@ -246,10 +226,6 @@
   "favorite": {
     "target": "любим",
     "note": "Sidebar category: 'Любими' (established). Verb: 'Добави в любими'; unfavorite: 'Премахни от любими'."
-  },
-  "search": {
-    "target": "търсене",
-    "note": "Established. Verb/command: 'търси'."
   },
   "integration": {
     "target": "интеграция",
@@ -307,20 +283,9 @@
   "workspace": {
     "target": "работно пространство"
   },
-  "subscription": {
-    "target": "абонамент"
-  },
   "deactivate": {
     "target": "деактивиране",
     "note": "Button: 'Деактивирай' (established)."
-  },
-  "invite": {
-    "target": "покана",
-    "note": "Noun; verb/button: 'покани' (established slash command name)."
-  },
-  "invitation": {
-    "target": "покана",
-    "note": "Same word as 'invite' noun; plural 'покани'."
   },
   "sidebar": {
     "target": "странична лента",
@@ -329,10 +294,6 @@
   "unread": {
     "target": "непрочетен",
     "note": "Inflects: 'непрочетено' (neuter), 'непрочетени' (plural, used for the Unreads filter)."
-  },
-  "attachment": {
-    "target": "прикачен файл",
-    "note": "Established. Plural: прикачени файлове."
   },
   "public channel": {
     "target": "публичен канал",
@@ -393,10 +354,6 @@
   "channel banner": {
     "target": "банер на канала"
   },
-  "keyword": {
-    "target": "ключова дума",
-    "note": "Established: 'Ключови думи'."
-  },
   "user group": {
     "target": "потребителска група",
     "note": "Group = 'група' established; plural 'потребителски групи'."
@@ -451,13 +408,6 @@
   "Off-Topic": {
     "target": "Извън темата",
     "note": "Established default channel name in server bg.json."
-  },
-  "read-only": {
-    "target": "само за четене"
-  },
-  "server": {
-    "target": "сървър",
-    "note": "Established. Plural: сървъри."
   },
   "health dashboard": {
     "target": "Състояние на сайта",

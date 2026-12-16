@@ -43,7 +43,8 @@ recipe they follow for a run.
   `supportedLocales` list and the webapp `languages` map disagree.
 - **Renaming a language**, such as `pt` to `pt-PT`, is a pull request of its
   own on a `translations/*` branch: move each catalog and glossary file to the
-  new name as it is, and its entries in `baseline.json` with it.
+  new name as it is, and its entries in `baseline.json` and, if it has one, in
+  `style.json` with it.
   `check_changes.mjs` recognizes the move and keeps the language's history.
 
 ## Contributing translations

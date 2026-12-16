@@ -1102,8 +1102,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.LdapSettings.LoginIdAttribute = model.NewPointer("uid")
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.UserAuthServiceLdap))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err)
 	})
 
 	t.Run("LDAP disabled — error", func(t *testing.T) {
@@ -1111,8 +1111,9 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.LdapSettings.Enable = model.NewPointer(false)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.UserAuthServiceLdap))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 		assert.Equal(t, "app.import.preflight.auth_provider_not_enabled.error", appErr.Id)
 		assert.Equal(t, "The export contains AD/LDAP users, but AD/LDAP sign-in is not enabled on this server.", appErr.Message)
@@ -1150,8 +1151,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.SamlSettings.IdpCertificateFile = model.NewPointer("saml-idp.crt")
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.UserAuthServiceSaml))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err)
 	})
 
 	t.Run("SAML disabled — error", func(t *testing.T) {
@@ -1159,8 +1160,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.SamlSettings.Enable = model.NewPointer(false)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.UserAuthServiceSaml))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.Error(t, err)
 	})
 
 	t.Run("skip-preflight bypasses disabled provider check", func(t *testing.T) {
@@ -1168,8 +1169,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.LdapSettings.Enable = model.NewPointer(false)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.UserAuthServiceLdap))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, true)
-		require.Nil(t, appErr, "skip-preflight should suppress the error")
+		err := th.App.checkSSOProviderConfig(th.Context, zr, true)
+		require.NoError(t, err, "skip-preflight should suppress the error")
 	})
 
 	t.Run("email-only export — no error regardless of SSO config", func(t *testing.T) {
@@ -1180,8 +1181,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 		emailOnlyJSONL := versionLine + "\n" +
 			`{"type":"user","user":{"username":"alice","email":"alice@example.com"}}`
 		zr := makeZipWithJSONL(t, emailOnlyJSONL)
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr, "email-only export should never trigger preflight failures")
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err, "email-only export should never trigger preflight failures")
 	})
 
 	t.Run("mixed SSO types — all checked, first failure returns error", func(t *testing.T) {
@@ -1194,16 +1195,16 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			`{"type":"user","user":{"username":"ldap-user","email":"ldap@example.com","auth_service":"ldap","auth_data":"uid1"}}` + "\n" +
 			`{"type":"user","user":{"username":"saml-user","email":"saml@example.com","auth_service":"saml","auth_data":"saml-id"}}`
 		zr := makeZipWithJSONL(t, mixed)
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr, "should fail because SAML is disabled")
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.Error(t, err, "should fail because SAML is disabled")
 	})
 
 	t.Run("no attachments reader (non-zip import) — preflight skipped silently", func(t *testing.T) {
 		// When attachmentsReader is nil the call site skips checkSSOProviderConfig entirely.
 		// This test documents that the function itself handles a nil-entry zip gracefully.
 		emptyZR := makeZipWithJSONL(t, "")
-		appErr := th.App.checkSSOProviderConfig(th.Context, emptyZR, false)
-		require.Nil(t, appErr, "empty JSONL should not trigger any failure")
+		err := th.App.checkSSOProviderConfig(th.Context, emptyZR, false)
+		require.NoError(t, err, "empty JSONL should not trigger any failure")
 	})
 
 	t.Run("GitLab disabled — error", func(t *testing.T) {
@@ -1211,8 +1212,9 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.GitLabSettings.Enable = model.NewPointer(false)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceGitlab))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
 
@@ -1221,8 +1223,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.GitLabSettings.Enable = model.NewPointer(true)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceGitlab))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err)
 	})
 
 	t.Run("Google disabled — error", func(t *testing.T) {
@@ -1230,8 +1232,9 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.GoogleSettings.Enable = model.NewPointer(false)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceGoogle))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
 
@@ -1240,8 +1243,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.GoogleSettings.Enable = model.NewPointer(true)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceGoogle))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err)
 	})
 
 	t.Run("Office365 disabled — error", func(t *testing.T) {
@@ -1249,8 +1252,9 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.Office365Settings.Enable = model.NewPointer(false)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceOffice365))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
 
@@ -1259,8 +1263,8 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.Office365Settings.Enable = model.NewPointer(true)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceOffice365))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err)
 	})
 
 	t.Run("OpenID disabled — error", func(t *testing.T) {
@@ -1268,8 +1272,9 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.OpenIdSettings.Enable = model.NewPointer(false)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceOpenid))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.NotNil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
 
@@ -1278,14 +1283,14 @@ func TestCheckSSOProviderConfig(t *testing.T) {
 			cfg.OpenIdSettings.Enable = model.NewPointer(true)
 		})
 		zr := makeZipWithJSONL(t, makeJSONL(model.ServiceOpenid))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr)
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err)
 	})
 
 	t.Run("unknown auth_service — passes silently (default case)", func(t *testing.T) {
 		zr := makeZipWithJSONL(t, makeJSONL("some-custom-sso-provider"))
-		appErr := th.App.checkSSOProviderConfig(th.Context, zr, false)
-		require.Nil(t, appErr, "unrecognised auth_service should not block import")
+		err := th.App.checkSSOProviderConfig(th.Context, zr, false)
+		require.NoError(t, err, "unrecognised auth_service should not block import")
 	})
 }
 
@@ -1305,9 +1310,10 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		th.LinkUserToTeam(t, th.CreateUser(t), team)
 		return team
 	}
-	requireLimitError := func(t *testing.T, appErr *model.AppError, expectedMessage string) {
+	requireLimitError := func(t *testing.T, err error, expectedMessage string) {
 		t.Helper()
-		require.NotNil(t, appErr)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.import.preflight.team_member_limit_exceeded.error", appErr.Id)
 		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 		appErr.Translate(i18n.GetUserTranslations("en"))
@@ -1319,8 +1325,8 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		team := teamWithOneMember(t)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(model.NewUsername(), team.Name)}, "\n"))
 
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
-		requireLimitError(t, appErr, "This file adds 2 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
+		requireLimitError(t, err, "This file adds 2 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	t.Run("passes when the team stays within the limit", func(t *testing.T) {
@@ -1328,7 +1334,7 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		team := teamWithOneMember(t)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(model.NewUsername(), team.Name)}, "\n"))
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
 	})
 
 	t.Run("no limit configured", func(t *testing.T) {
@@ -1336,7 +1342,7 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		team := teamWithOneMember(t)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(model.NewUsername(), team.Name)}, "\n"))
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
 	})
 
 	t.Run("skip-preflight proceeds despite the limit", func(t *testing.T) {
@@ -1344,7 +1350,7 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		team := teamWithOneMember(t)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(model.NewUsername(), team.Name)}, "\n"))
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, true))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, true))
 		require.NoError(t, th.TestLogger.Flush())
 		testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "PREFLIGHT (skipped): import takes a team past TeamSettings.MaxUsersPerTeam — proceeding anyway as --skip-preflight was set")
 	})
@@ -1359,8 +1365,8 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 			userLine(model.NewUsername(), teamName),
 		}, "\n"))
 
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
-		requireLimitError(t, appErr, "This file adds 2 users to team "+teamName+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
+		requireLimitError(t, err, "This file adds 2 users to team "+teamName+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	t.Run("re-importing existing members adds nobody", func(t *testing.T) {
@@ -1372,7 +1378,7 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		th.LinkUserToTeam(t, member2, team)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(member1.Username, team.Name), userLine(member2.Username, team.Name)}, "\n"))
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
 	})
 
 	t.Run("a team already over the limit gaining nobody passes", func(t *testing.T) {
@@ -1385,7 +1391,7 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		setLimit(t, 2)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(members[0].Username, team.Name)}, "\n"))
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
 	})
 
 	t.Run("existing non-members count as gained", func(t *testing.T) {
@@ -1393,8 +1399,8 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		team := teamWithOneMember(t)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(th.CreateUser(t).Username, team.Name), userLine(th.CreateUser(t).Username, team.Name)}, "\n"))
 
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
-		requireLimitError(t, appErr, "This file adds 2 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
+		requireLimitError(t, err, "This file adds 2 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	t.Run("users imported deactivated are not counted", func(t *testing.T) {
@@ -1403,7 +1409,7 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		deactivated := `{"type":"user","user":{"username":"` + model.NewUsername() + `","email":"` + model.NewId() + `@example.com","delete_at":1700000000000,"teams":[{"name":"` + team.Name + `"}]}}`
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), deactivated}, "\n"))
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
 	})
 
 	t.Run("remote users are not counted", func(t *testing.T) {
@@ -1411,20 +1417,20 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		team := teamWithOneMember(t)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(model.NewUsername()+":connection-to-remote", team.Name)}, "\n"))
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
 	})
 
 	t.Run("new accounts are not counted when they are created inactive", func(t *testing.T) {
 		setLimit(t, 2)
 		team := teamWithOneMember(t)
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(model.NewUsername(), team.Name)}, "\n"))
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, true, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, true, false))
 
 		setLimit(t, 1)
 		existingUser := th.CreateUser(t)
 		zr = makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(existingUser.Username, team.Name), userLine(model.NewUsername(), team.Name)}, "\n"))
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, true, false)
-		requireLimitError(t, appErr, "This file adds 1 users to team "+team.Name+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, true, false)
+		requireLimitError(t, err, "This file adds 1 users to team "+team.Name+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	t.Run("existing deactivated accounts count only when the file reactivates them", func(t *testing.T) {
@@ -1435,12 +1441,12 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		require.Nil(t, appErr)
 
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), userLine(deactivated.Username, team.Name)}, "\n"))
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
 
 		reactivated := `{"type":"user","user":{"username":"` + deactivated.Username + `","email":"` + deactivated.Email + `","delete_at":0,"teams":[{"name":"` + team.Name + `"}]}}`
 		zr = makeZipWithJSONL(t, strings.Join([]string{versionLine, userLine(model.NewUsername(), team.Name), reactivated}, "\n"))
-		appErr = th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
-		requireLimitError(t, appErr, "This file adds 2 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
+		requireLimitError(t, err, "This file adds 2 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	t.Run("a deactivated member reactivated by the file counts as gained", func(t *testing.T) {
@@ -1454,8 +1460,8 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 
 		reactivated := `{"type":"user","user":{"username":"` + deactivatedMember.Username + `","email":"` + deactivatedMember.Email + `","delete_at":0,"teams":[{"name":"` + team.Name + `"}]}}`
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, reactivated}, "\n"))
-		appErr = th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
-		requireLimitError(t, appErr, "This file adds 1 users to team "+team.Name+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
+		requireLimitError(t, err, "This file adds 1 users to team "+team.Name+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	t.Run("counts memberships remapped to the destination team", func(t *testing.T) {
@@ -1469,8 +1475,8 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 			userLine(model.NewUsername(), srcTeamName),
 		}, "\n"))
 
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", destTeam.Name, false, false, false)
-		requireLimitError(t, appErr, "This file adds 2 users to team "+destTeam.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", destTeam.Name, false, false, false)
+		requireLimitError(t, err, "This file adds 2 users to team "+destTeam.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	ssoUser := func(t *testing.T, authData string) *model.User {
@@ -1490,8 +1496,8 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		th.LinkUserToTeam(t, ssoUser(t, authData), team)
 
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, ssoUserLine(model.NewUsername(), authData, team.Name)}, "\n"))
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, false, false))
 	})
 
 	t.Run("an SSO user whose auth_data matches a non-member counts as gained even if the username is a member", func(t *testing.T) {
@@ -1504,8 +1510,8 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		ssoUser(t, authData)
 
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, ssoUserLine(member.Username, authData, team.Name)}, "\n"))
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, false, false)
-		requireLimitError(t, appErr, "This file adds 1 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, false, false)
+		requireLimitError(t, err, "This file adds 1 users to team "+team.Name+", giving it 3 members, but TeamSettings.MaxUsersPerTeam is 2. Raise the limit or set it to 0 (no limit) before importing.")
 	})
 
 	t.Run("an unmatched SSO user falls back to username only in a full import", func(t *testing.T) {
@@ -1515,11 +1521,11 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		th.LinkUserToTeam(t, th.CreateUser(t), team)
 
 		zr := makeZipWithJSONL(t, strings.Join([]string{versionLine, ssoUserLine(nonMember.Username, model.NewId(), team.Name)}, "\n"))
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
-		requireLimitError(t, appErr, "This file adds 1 users to team "+team.Name+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
+		err := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
+		requireLimitError(t, err, "This file adds 1 users to team "+team.Name+", giving it 2 members, but TeamSettings.MaxUsersPerTeam is 1. Raise the limit or set it to 0 (no limit) before importing.")
 
 		// A scoped import can't create the account, as the username is taken.
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, false, false))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", true, false, false))
 	})
 
 	t.Run("an archive without a readable JSONL fails unless skip-preflight is set", func(t *testing.T) {
@@ -1532,11 +1538,12 @@ func TestCheckTeamMemberLimits(t *testing.T) {
 		zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
 		require.NoError(t, err)
 
-		appErr := th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
-		require.NotNil(t, appErr)
+		err = th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, false)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.import.preflight.team_member_limit_read.error", appErr.Id)
 
-		require.Nil(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, true))
+		require.NoError(t, th.App.checkTeamMemberLimits(th.Context, zr, "", "", false, false, true))
 		require.NoError(t, th.TestLogger.Flush())
 		testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "PREFLIGHT (skipped): unable to read the import file to check TeamSettings.MaxUsersPerTeam — proceeding anyway as --skip-preflight was set")
 	})
