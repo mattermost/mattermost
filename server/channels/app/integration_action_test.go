@@ -1562,6 +1562,11 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 			expectCall: false,
 		},
 		{
+			name:       "custom slash command response relative plugin route",
+			author:     "custom-command",
+			expectCall: true,
+		},
+		{
 			name:       "oauth app relative plugin route",
 			author:     "oauth",
 			expectCall: false,
@@ -1724,7 +1729,7 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 				require.Equal(t, "true", created.GetProp(model.PostPropsFromPlugin))
 				require.False(t, th.BasicUser.IsBot)
 				postID = created.Id
-			case "plugin-command", "builtin-command":
+			case "plugin-command", "builtin-command", "custom-command":
 				args := &model.CommandArgs{
 					TeamId:    th.BasicTeam.Id,
 					ChannelId: th.BasicChannel.Id,
@@ -1738,7 +1743,7 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 					_, cmdErr := th.App.HandleCommandResponse(th.Context, &model.Command{Trigger: "routebutton"}, args, &model.CommandResponse{
 						ResponseType: model.CommandResponseTypeInChannel,
 						Text:         "interactive",
-					}, true)
+					}, tc.author == "builtin-command")
 					require.Nil(t, cmdErr)
 				}
 				posts, postsErr := th.App.GetPosts(th.Context, th.BasicChannel.Id, 0, 1)
@@ -1850,6 +1855,9 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 			case "builtin-command":
 				require.Nil(t, reloaded.GetProp(model.PostPropsFromPlugin))
 				require.Nil(t, reloaded.GetProp(model.PostPropsFromWebhook))
+			case "custom-command":
+				require.Equal(t, "true", reloaded.GetProp(model.PostPropsFromWebhook))
+				require.Nil(t, reloaded.GetProp(model.PostPropsFromPlugin))
 			case "oauth":
 				require.Equal(t, "true", reloaded.GetProp(model.PostPropsFromOAuthApp))
 				require.Nil(t, reloaded.GetProp(model.PostPropsFromBot))
@@ -1978,6 +1986,9 @@ func TestCheckPostEditPluginRouteActions(t *testing.T) {
 
 	changedContext := pluginAction("a1", "/plugins/myplugin/one")
 	changedContext.Integration.Context = map[string]any{"step": "two"}
+	relabeled := pluginAction("a1", "/plugins/myplugin/one")
+	relabeled.Name = "renamed"
+	relabeled.Style = "danger"
 
 	testCases := []struct {
 		name      string
@@ -2003,6 +2014,18 @@ func TestCheckPostEditPluginRouteActions(t *testing.T) {
 			rctx:     userCtx,
 			oldPost:  webhookPost,
 			newProps: model.StringInterface{},
+		},
+		{
+			name:     "plugin action resent without its id on webhook post",
+			rctx:     userCtx,
+			oldPost:  webhookPost,
+			newProps: attachmentProps(pluginAction("", "/plugins/myplugin/one")),
+		},
+		{
+			name:     "plugin action label and style changed on webhook post",
+			rctx:     userCtx,
+			oldPost:  webhookPost,
+			newProps: attachmentProps(relabeled),
 		},
 		{
 			name:      "plugin action url changed on webhook post",
@@ -2119,24 +2142,54 @@ func TestPluginRouteActionsFromPlugins(t *testing.T) {
 			plugin.MattermostPlugin
 		}
 
+		func applyHook(post *model.Post) bool {
+			attachments := post.Attachments()
+			switch post.Message {
+			case "add-button", "add-button-noid":
+				actionID := "hookaction"
+				if post.Message == "add-button-noid" {
+					actionID = ""
+				}
+				attachments = append(attachments, &model.MessageAttachment{
+					Text: "from hook",
+					Actions: []*model.PostAction{{
+						Id:   actionID,
+						Type: model.PostActionTypeButton,
+						Name: "hook",
+						Integration: &model.PostActionIntegration{
+							URL: "/plugins/myplugin/myaction?source=button",
+						},
+					}},
+				})
+			case "tag-actions":
+				for _, attachment := range attachments {
+					for _, action := range attachment.Actions {
+						if action.Integration == nil {
+							continue
+						}
+						if action.Integration.Context == nil {
+							action.Integration.Context = map[string]any{}
+						}
+						action.Integration.Context["tagged"] = "true"
+					}
+				}
+			default:
+				return false
+			}
+			post.AddProp(model.PostPropsAttachments, attachments)
+			return true
+		}
+
 		func (p *MyPlugin) MessageWillBePosted(c *plugin.Context, post *model.Post) (*model.Post, string) {
-			if post.Message != "add-button" {
+			if !applyHook(post) {
 				return nil, ""
 			}
-			attachments := post.Attachments()
-			attachments = append(attachments, &model.MessageAttachment{
-				Text: "from hook",
-				Actions: []*model.PostAction{{
-					Id:   "hookaction",
-					Type: model.PostActionTypeButton,
-					Name: "hook",
-					Integration: &model.PostActionIntegration{
-						URL: "/plugins/myplugin/myaction?source=button",
-					},
-				}},
-			})
-			post.AddProp(model.PostPropsAttachments, attachments)
 			return post, ""
+		}
+
+		func (p *MyPlugin) MessageWillBeUpdated(c *plugin.Context, newPost, oldPost *model.Post) (*model.Post, string) {
+			applyHook(newPost)
+			return newPost, ""
 		}
 
 		func (p *MyPlugin) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Request) {
@@ -2410,6 +2463,142 @@ func TestPluginRouteActionsFromPlugins(t *testing.T) {
 		saved, updateErr := api.UpdatePost(edited)
 		require.Nil(t, updateErr)
 		requireCalled(t, click(t, saved.Id, "pluginupdate", nil))
+	})
+
+	t.Run("action added by a hook without an id", func(t *testing.T) {
+		created, _, createErr := th.App.CreatePostAsUser(th.Context, attachmentPost(
+			"add-button-noid",
+			pluginAction("", "/plugins/myplugin/myaction?source=user"),
+		), "", true)
+		require.Nil(t, createErr)
+		attachments := created.Attachments()
+		require.Len(t, attachments, 2)
+		userActionID := attachments[0].Actions[0].Id
+		hookActionID := attachments[1].Actions[0].Id
+		require.NotEmpty(t, userActionID)
+		require.NotEmpty(t, hookActionID)
+
+		requireNotCalled(t, click(t, created.Id, userActionID, nil))
+		requireCalled(t, click(t, created.Id, hookActionID, nil))
+	})
+
+	t.Run("user action modified by a hook", func(t *testing.T) {
+		created, _, createErr := th.App.CreatePostAsUser(th.Context, attachmentPost(
+			"tag-actions",
+			pluginAction("useraction", "/plugins/myplugin/myaction?source=button"),
+		), "", true)
+		require.Nil(t, createErr)
+		requireTagged := func(t *testing.T, postID string) {
+			t.Helper()
+			stored, err := th.App.Srv().Store().Post().GetSingle(th.Context, postID, false)
+			require.NoError(t, err)
+			action := stored.GetAction("useraction")
+			require.NotNil(t, action)
+			require.NotNil(t, action.Integration)
+			require.Equal(t, "true", action.Integration.Context["tagged"])
+		}
+		requireTagged(t, created.Id)
+		requireNotCalled(t, click(t, created.Id, "useraction", nil))
+
+		plain, _, createErr := th.App.CreatePostAsUser(th.Context, attachmentPost(
+			"plain",
+			pluginAction("useraction", "/plugins/myplugin/myaction?source=button"),
+		), "", true)
+		require.Nil(t, createErr)
+		edited, err := th.App.Srv().Store().Post().GetSingle(th.Context, plain.Id, false)
+		require.NoError(t, err)
+		edited.Message = "tag-actions"
+		saved, _, updateErr := th.App.UpdatePost(th.Context, edited, model.DefaultUpdatePostOptions())
+		require.Nil(t, updateErr)
+		requireTagged(t, saved.Id)
+		requireNotCalled(t, click(t, saved.Id, "useraction", nil))
+	})
+
+	t.Run("ephemeral update returned by an external action", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "localhost,127.0.0.1"
+		})
+		external := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"update":{"message":"updated","props":{"attachments":[{"text":"hello","actions":[{"id":"next","type":"button","name":"next","integration":{"url":"/plugins/myplugin/myaction?source=button"}}]}]}}}`))
+		}))
+		t.Cleanup(external.Close)
+
+		api := NewPluginAPI(th.App, th.Context, &model.Manifest{Id: "myplugin"})
+		sent := api.SendEphemeralPost(th.BasicUser2.Id, attachmentPost("ephemeral", pluginAction("eph", external.URL+"/action")))
+		actionID, cookie := cookieFrom(t, sent)
+		require.True(t, cookie.PluginOrigin)
+
+		messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostEdited})
+		defer closeWS()
+		require.Nil(t, click(t, sent.Id, actionID, cookie))
+
+		var updated *model.Post
+		select {
+		case msg := <-messages:
+			postJSON, ok := msg.GetData()["post"].(string)
+			require.True(t, ok)
+			require.NoError(t, json.Unmarshal([]byte(postJSON), &updated))
+		case <-time.After(10 * time.Second):
+			require.FailNow(t, "ephemeral update was not sent")
+		}
+		nextID, nextCookie := cookieFrom(t, updated)
+		require.Equal(t, "next", nextID)
+		require.False(t, nextCookie.PluginOrigin)
+		requireNotCalled(t, click(t, updated.Id, nextID, nextCookie))
+	})
+
+	t.Run("copied post keeps plugin actions", func(t *testing.T) {
+		target := th.CreateChannel(t, th.BasicTeam)
+		th.AddUserToChannel(t, th.BasicUser2, target)
+		api := NewPluginAPI(th.App, th.Context, &model.Manifest{Id: "myplugin"})
+
+		copyPost := func(t *testing.T, source *model.Post) *model.Post {
+			t.Helper()
+			copied, _, copyErr := th.App.CopyWranglerPostlist(th.Context, &model.WranglerPostList{Posts: []*model.Post{source}}, target)
+			require.Nil(t, copyErr)
+			require.NotEqual(t, source.Id, copied.Id)
+			require.Equal(t, target.Id, copied.ChannelId)
+			return copied
+		}
+
+		pluginPost, createErr := api.CreatePost(attachmentPost("from plugin", pluginAction("pluginaction", "/plugins/myplugin/myaction?source=button")))
+		require.Nil(t, createErr)
+		stored, getErr := th.App.GetSinglePost(th.Context, pluginPost.Id, false)
+		require.Nil(t, getErr)
+		copied := copyPost(t, stored)
+		require.Equal(t, "true", copied.GetProp(model.PostPropsFromPlugin))
+		requireCalled(t, click(t, copied.Id, "pluginaction", nil))
+
+		created, _, createErr2 := th.App.CreatePostAsUser(th.Context, attachmentPost(
+			"plain",
+			pluginAction("useraction", "/plugins/myplugin/myaction?source=user"),
+		), "", true)
+		require.Nil(t, createErr2)
+		edited := created.Clone()
+		edited.SetProps(model.StringInterface{
+			model.PostPropsAttachments: []*model.MessageAttachment{{
+				Text: "hello",
+				Actions: []*model.PostAction{
+					pluginAction("useraction", "/plugins/myplugin/myaction?source=user"),
+					pluginAction("pluginupdate", "/plugins/myplugin/myaction?source=button"),
+				},
+			}},
+		})
+		_, updateErr := api.UpdatePost(edited)
+		require.Nil(t, updateErr)
+		stored, getErr = th.App.GetSinglePost(th.Context, created.Id, false)
+		require.Nil(t, getErr)
+		copied = copyPost(t, stored)
+		require.Nil(t, copied.GetProp(model.PostPropsFromPlugin))
+		requireCalled(t, click(t, copied.Id, "pluginupdate", nil))
+		requireNotCalled(t, click(t, copied.Id, "useraction", nil))
+
+		remote := stored.Clone()
+		remote.RemoteId = model.NewPointer(model.NewId())
+		remote.AddProp(model.PostPropsFromPlugin, "true")
+		copied = copyPost(t, remote)
+		requireNotCalled(t, click(t, copied.Id, "pluginupdate", nil))
 	})
 }
 

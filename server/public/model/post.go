@@ -431,6 +431,9 @@ type CreatePostFlags struct {
 	// AllowMmBlocksActions permits props.mm_blocks_actions on create. Set only
 	// by CreateWebhookPost — from_webhook is user-forgeable on the REST API.
 	AllowMmBlocksActions bool
+	// PluginRouteActions carries the plugin-route action allowlist of a post
+	// being copied to another channel. Set only by CopyWranglerPostlist.
+	PluginRouteActions []string
 
 	// Display-identity overrides applied by trusted integration entry points
 	// (incoming webhooks, slash commands). SanitizeProps strips the matching

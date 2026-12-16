@@ -216,17 +216,20 @@ func (a *App) actionURLIsPluginRoute(rawURL string) bool {
 	return isSitePluginActionURL(siteURL, inURL, subpath)
 }
 
-// CheckPostEditPluginRouteActions rejects a client edit that adds or changes a
-// plugin-route action on a post whose plugin-route actions are dispatched,
-// unless the editor is the post's bot author.
+// CheckPostEditPluginRouteActions rejects a client edit that adds or changes
+// the callback of a plugin-route action on a post whose plugin-route actions
+// are dispatched, unless the editor is the post's bot author.
 func (a *App) CheckPostEditPluginRouteActions(rctx request.CTX, oldPost *model.Post, newProps model.StringInterface) error {
 	updated := &model.Post{}
 	updated.SetProps(newProps)
 
-	existing := a.pluginRouteActions(oldPost)
+	var existing []string
+	for _, action := range a.pluginRouteActions(oldPost) {
+		existing = append(existing, action.key)
+	}
 	changed := false
 	for _, action := range a.pluginRouteActions(updated) {
-		if !slices.Contains(existing, action) {
+		if !slices.Contains(existing, action.key) {
 			changed = true
 			break
 		}
@@ -256,80 +259,53 @@ func (a *App) CheckPostEditPluginRouteActions(rctx request.CTX, oldPost *model.P
 	return model.NewAppError("CheckPostEditPluginRouteActions", "api.post.update_post.plugin_route_actions.app_error", nil, "", http.StatusBadRequest)
 }
 
-// pluginRouteActions returns the JSON of each attachment action and
-// mm_blocks_actions entry on post that a click sends to a plugin route.
-func (a *App) pluginRouteActions(post *model.Post) []string {
-	var actions []string
-	add := func(v any) {
-		if b, err := json.Marshal(v); err == nil {
-			actions = append(actions, string(b))
-		}
-	}
-
+// postActionIDs returns the id of every attachment action and
+// mm_blocks_actions entry on post.
+func postActionIDs(post *model.Post) map[string]struct{} {
+	ids := map[string]struct{}{}
 	for _, attachment := range post.Attachments() {
+		if attachment == nil {
+			continue
+		}
 		for _, action := range attachment.Actions {
-			if action != nil && action.Integration != nil && a.actionURLIsPluginRoute(action.Integration.URL) {
-				add(struct {
-					Attachment *model.PostAction
-				}{action})
+			if action != nil && action.Id != "" {
+				ids[action.Id] = struct{}{}
 			}
 		}
 	}
-
-	raw := post.GetProp(model.PostPropsMmBlocksActions)
-	if raw == nil {
-		return actions
+	for _, id := range mmBlocksActionIDs(post) {
+		ids[id] = struct{}{}
 	}
-	encoded, err := json.Marshal(raw)
-	if err != nil {
-		return actions
-	}
-	var entries map[string]json.RawMessage
-	if json.Unmarshal(encoded, &entries) != nil {
-		return actions
-	}
-	for id := range entries {
-		spec := post.GetMmBlocksActionSpec(id)
-		if spec != nil && spec.Type == model.MmBlocksActionTypeExternal && a.actionURLIsPluginRoute(spec.URL) {
-			add(struct {
-				MmBlocksID string
-				Spec       *model.MmBlocksActionSpec
-			}{id, spec})
-		}
-	}
-	return actions
+	return ids
 }
 
 // recordPluginRouteActions stores the plugin-route actions a plugin added.
-// beforeHook is the set of plugin-route keys on post before MessageWillBePosted
-// or MessageWillBeUpdated. trustNew also records keys this update added on top
-// of oldPost, for the plugin update API and a plugin-route action response.
-func (a *App) recordPluginRouteActions(post, oldPost *model.Post, beforeHook []string, trustNew bool) {
+// beforeHook is the set of action ids on post before MessageWillBePosted or
+// MessageWillBeUpdated ran, so an action the hook only modified is not
+// recorded. trustNew also records keys this update added on top of oldPost,
+// for the plugin update API and a plugin-route action response.
+func (a *App) recordPluginRouteActions(post, oldPost *model.Post, beforeHook map[string]struct{}, trustNew bool) {
 	if post == nil || post.IsRemote() {
 		return
 	}
 	post.DelProp(model.PostPropsPluginRouteActions)
 
-	before := map[string]struct{}{}
-	for _, key := range beforeHook {
-		before[key] = struct{}{}
-	}
 	oldKeys := map[string]struct{}{}
-	for _, key := range a.pluginRouteActionKeys(oldPost) {
-		oldKeys[key] = struct{}{}
+	for _, action := range a.pluginRouteActions(oldPost) {
+		oldKeys[action.key] = struct{}{}
 	}
 	oldAllowed := pluginRouteActionAllowlist(oldPost)
 
 	var hashes []string
 	seen := map[string]struct{}{}
-	for _, key := range a.pluginRouteActionKeys(post) {
-		_, onBefore := before[key]
-		_, onOld := oldKeys[key]
-		hash := pluginRouteActionHash(key)
+	for _, action := range a.pluginRouteActions(post) {
+		_, onBefore := beforeHook[action.id]
+		_, onOld := oldKeys[action.key]
+		hash := pluginRouteActionHash(action.key)
 		_, wasAllowed := oldAllowed[hash]
 		keep := false
 		switch {
-		case !onBefore:
+		case action.id == "" || !onBefore:
 			keep = true
 		case wasAllowed:
 			keep = true
@@ -358,11 +334,18 @@ func pluginRouteActionAllowed(post *model.Post, key string) bool {
 	return allowed
 }
 
-func (a *App) pluginRouteActionKeys(post *model.Post) []string {
+type pluginRouteAction struct {
+	id  string
+	key string
+}
+
+// pluginRouteActions returns each attachment action and mm_blocks_actions
+// entry on post that a click sends to a plugin route.
+func (a *App) pluginRouteActions(post *model.Post) []pluginRouteAction {
 	if post == nil {
 		return nil
 	}
-	var keys []string
+	var actions []pluginRouteAction
 	for _, attachment := range post.Attachments() {
 		if attachment == nil {
 			continue
@@ -371,29 +354,37 @@ func (a *App) pluginRouteActionKeys(post *model.Post) []string {
 			if action == nil || action.Integration == nil || !a.actionURLIsPluginRoute(action.Integration.URL) {
 				continue
 			}
-			keys = append(keys, attachmentPluginRouteKey(action))
+			actions = append(actions, pluginRouteAction{id: action.Id, key: attachmentPluginRouteKey(action)})
 		}
 	}
 
+	for _, id := range mmBlocksActionIDs(post) {
+		spec := post.GetMmBlocksActionSpec(id)
+		if spec != nil && spec.Type == model.MmBlocksActionTypeExternal && a.actionURLIsPluginRoute(spec.URL) {
+			actions = append(actions, pluginRouteAction{id: id, key: mmBlocksPluginRouteKey(spec)})
+		}
+	}
+	return actions
+}
+
+func mmBlocksActionIDs(post *model.Post) []string {
 	raw := post.GetProp(model.PostPropsMmBlocksActions)
 	if raw == nil {
-		return keys
+		return nil
 	}
 	encoded, err := json.Marshal(raw)
 	if err != nil {
-		return keys
+		return nil
 	}
 	var entries map[string]json.RawMessage
 	if json.Unmarshal(encoded, &entries) != nil {
-		return keys
+		return nil
 	}
+	ids := make([]string, 0, len(entries))
 	for id := range entries {
-		spec := post.GetMmBlocksActionSpec(id)
-		if spec != nil && spec.Type == model.MmBlocksActionTypeExternal && a.actionURLIsPluginRoute(spec.URL) {
-			keys = append(keys, mmBlocksPluginRouteKey(spec))
-		}
+		ids = append(ids, id)
 	}
-	return keys
+	return ids
 }
 
 // attachmentPluginRouteKey identifies an attachment action by every field that

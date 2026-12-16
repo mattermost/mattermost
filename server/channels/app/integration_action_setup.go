@@ -491,7 +491,7 @@ func (a *App) applyPostActionUpdate(
 		if setup.ephemeralSetUserID && update.UserId == "" {
 			update.UserId = userID
 		}
-		a.updateEphemeralPost(rctx, userID, update, setup.pluginOrigin)
+		a.updateEphemeralPost(rctx, userID, update, setup.pluginOrigin && a.actionURLIsPluginRoute(setup.upstreamURL))
 		return nil
 	}
 

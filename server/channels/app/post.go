@@ -429,7 +429,8 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 	pluginContext := pluginContext(rctx)
 
 	var willBePostedPluginIDs []string
-	beforeHook := a.pluginRouteActionKeys(post)
+	post.GenerateActionIds()
+	beforeHook := postActionIDs(post)
 	if post.Type != model.PostTypeBurnOnRead {
 		newPost, deliveredIDs, guardErr := a.runGuardedMessageWillBePosted(rctx, post)
 		if guardErr != nil {
@@ -444,7 +445,12 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 			return nil, false, model.NewAppError("CreatePost", "api.post.create_post.attributes_burn_on_read.app_error", nil, "", http.StatusBadRequest)
 		}
 	}
-	a.recordPluginRouteActions(post, nil, beforeHook, false)
+	var copiedFrom *model.Post
+	if len(flags.PluginRouteActions) > 0 {
+		copiedFrom = &model.Post{}
+		copiedFrom.AddProp(model.PostPropsPluginRouteActions, flags.PluginRouteActions)
+	}
+	a.recordPluginRouteActions(post, copiedFrom, beforeHook, false)
 
 	// Pre-fill the CreateAt field for link previews to get the correct timestamp.
 	if post.CreateAt == 0 {
@@ -797,8 +803,9 @@ func (a *App) FillInPostProps(rctx request.CTX, post *model.Post, channel *model
 //     which is a human SSO login)
 //   - flags.FromIncomingWebhook — set only by app.CreateWebhookPost and
 //     app.CreateCommandPost (trusted server entry points)
-//   - flags.FromPlugin        — set only by PluginAPI.CreatePost and
-//     app.createCommandPost for plugin slash command responses
+//   - flags.FromPlugin        — set only by PluginAPI.CreatePost,
+//     app.createCommandPost for plugin slash command responses, and
+//     app.CopyWranglerPostlist for a copied plugin post
 //
 // Do NOT add Session.IsUserAccessToken() here to "align" with IsIntegration():
 // that would re-open silent-post forgery for every PAT-holding human user.
@@ -1182,7 +1189,8 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		oldPost.RemoteId = new(*receivedUpdatedPost.RemoteId)
 	}
 
-	beforeHook := a.pluginRouteActionKeys(newPost)
+	newPost.GenerateActionIds()
+	beforeHook := postActionIDs(newPost)
 	if newPost.Type != model.PostTypeBurnOnRead {
 		var appErr2 *model.AppError
 		newPost, appErr2 = a.runGuardedMessageWillBeUpdated(rctx, newPost, oldPost)
@@ -3861,6 +3869,12 @@ func (a *App) CopyWranglerPostlist(rctx request.CTX, wpl *model.WranglerPostList
 			flags.OverrideIconURL, _ = post.GetProp(model.PostPropsOverrideIconURL).(string)
 			flags.OverrideIconEmoji, _ = post.GetProp(model.PostPropsOverrideIconEmoji).(string)
 			flags.WebhookDisplayName, _ = post.GetProp(model.PostPropsWebhookDisplayName).(string)
+		}
+		if !post.IsRemote() {
+			flags.FromPlugin = post.GetProp(model.PostPropsFromPlugin) == "true"
+			for hash := range pluginRouteActionAllowlist(post) {
+				flags.PluginRouteActions = append(flags.PluginRouteActions, hash)
+			}
 		}
 
 		if i == 0 {
