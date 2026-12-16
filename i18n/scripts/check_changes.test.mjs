@@ -401,6 +401,57 @@ describe('check_changes.mjs on a run that describes a renamed key', () => {
     });
 });
 
+describe('check_changes.mjs on a renamed locale', () => {
+    let repo;
+    let base;
+
+    before(() => {
+        repo = makeRepo();
+        base = seed(repo).C;
+    });
+    after(() => {
+        fs.rmSync(repo.root, {recursive: true, force: true});
+    });
+
+    const rename = (branch, edit = () => {}) => {
+        repo.git('checkout', '-q', '-B', branch, base);
+        for (const dir of ['webapp/channels/src/i18n', 'server/i18n', 'i18n/glossary']) {
+            repo.git('mv', `${dir}/de.json`, `${dir}/de-DE.json`);
+        }
+        const baseline = JSON.parse(repo.read('i18n/baseline.json'));
+        for (const entries of Object.values(baseline)) {
+            entries['de-DE'] = entries.de;
+            delete entries.de;
+        }
+        repo.write('i18n/baseline.json', json(baseline));
+        edit();
+        repo.commit('Rename de to de-DE');
+        return repo.run('check_changes.mjs', '--base', base);
+    };
+
+    test('passes the catalogs and baseline moved to the new name, and checks it as no run', () => {
+        const r = rename('translations/rename-de');
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.doesNotMatch(r.stdout, /checked as a translation run/);
+    });
+
+    test('checks a rename that also changes a translation as a translation run', () => {
+        const r = rename('translations/rename-de-edited', () => {
+            const de = JSON.parse(repo.read('webapp/channels/src/i18n/de-DE.json'));
+            de['app.title'] = 'Kanal-Einstellungen';
+            repo.write('webapp/channels/src/i18n/de-DE.json', json(de));
+        });
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /translation run: /);
+    });
+
+    test('rejects a rename outside a translations/* branch', () => {
+        const r = rename('rename-de');
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /de-DE\.json: changed outside a translation run/);
+    });
+});
+
 describe('check_changes.mjs on a run master has moved past', () => {
     let repo;
     let base;

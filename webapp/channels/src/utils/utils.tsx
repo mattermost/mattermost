@@ -1642,12 +1642,17 @@ export function numberToFixedDynamic(num: number, places: number): string {
 
 export function getDatePickerLocalesForDateFns(locale: string, loadedLocales: Record<string, Locale>) {
     if (locale && locale !== 'en' && !loadedLocales[locale]) {
-        try {
-            /* eslint-disable global-require, @typescript-eslint/no-require-imports */
-            loadedLocales[locale] = require(`date-fns/locale/${locale}/index.js`);
-            /* eslint-enable global-require, @typescript-eslint/no-require-imports */
-        } catch (e) {
-            console.log(e); // eslint-disable-line no-console
+        // date-fns names some locales by their language alone, such as pt for
+        // pt-PT and nb for nb-NO, so fall back from the tag to its language.
+        for (const tag of new Set([locale, locale.split('-')[0]])) {
+            try {
+                /* eslint-disable global-require, @typescript-eslint/no-require-imports */
+                loadedLocales[locale] = require(`date-fns/locale/${tag}/index.js`);
+                /* eslint-enable global-require, @typescript-eslint/no-require-imports */
+                break;
+            } catch {
+                // Try the next tag.
+            }
         }
     }
 
