@@ -33,5 +33,5 @@ test('System Console follows the global theme and ignores team themes', {tag: '@
     await expect(page.locator('.admin-console__header').first()).toHaveCSS('background-color', 'rgb(25, 27, 31)');
 
     // * The sidebar takes a neutral colour from the theme's center channel colours, not the theme's sidebar colour
-    await expect(page.locator('.admin-sidebar')).toHaveCSS('background-color', 'rgb(33, 35, 39)');
+    await expect(page.locator('.admin-sidebar')).toHaveCSS('background-color', 'rgb(29, 31, 35)');
 });
