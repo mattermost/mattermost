@@ -440,367 +440,26 @@ func ageSession(t *testing.T, th *TestHelper, client *model.Client4) {
 	th.App.ClearSessionCacheForUser(th.BasicUser.Id)
 }
 
-func TestCreatePasskeyEnrollmentTicket(t *testing.T) {
-	t.Run("issues a ticket through me and the explicit id", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-
-		for _, userID := range []string{model.Me, th.BasicUser.Id} {
-			ticket, resp, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), userID)
-			require.NoError(t, err)
-			CheckCreatedStatus(t, resp)
-			assert.Len(t, ticket.Ticket, 64)
-			assert.InDelta(t, model.GetMillis()+model.PasskeyEnrollmentTicketExpiryTime, ticket.ExpireAt, 5000)
-		}
-	})
-
-	t.Run("ticket belongs to the request's own session", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		other := th.CreateClient()
-		th.LoginBasicWithClient(t, other)
-
-		ticket, _, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
-		require.NoError(t, err)
-
-		token, err := th.App.Srv().Store().Token().GetByToken(ticket.Ticket)
-		require.NoError(t, err)
-		var extra struct {
-			SessionID string `json:"session_id"`
-		}
-		require.NoError(t, json.Unmarshal([]byte(token.Extra), &extra))
-		own, appErr := th.App.GetSession(th.Client.AuthToken)
-		require.Nil(t, appErr)
-		otherSession, appErr := th.App.GetSession(other.AuthToken)
-		require.Nil(t, appErr)
-		assert.Equal(t, own.Id, extra.SessionID)
-		assert.NotEqual(t, otherSession.Id, extra.SessionID)
-	})
-
-	t.Run("enrollment on with login off still issues", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
-			*cfg.ServiceSettings.EnablePasskeyLogin = false
-		})
-
-		_, resp, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-	})
-
-	t.Run("session older than ten minutes still issues", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		ageSession(t, th, th.Client)
-
-		_, resp, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-	})
-
-	checkNotImplemented := func(t *testing.T, th *TestHelper, id string) {
+func TestPasskeyVerification(t *testing.T) {
+	begin := func(t *testing.T, client *model.Client4) *model.PasskeyLoginOptions {
 		t.Helper()
-		_, resp, err := th.Client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-		var appErr *model.AppError
-		require.ErrorAs(t, err, &appErr)
-		assert.Equal(t, id, appErr.Id)
-	}
-
-	t.Run("flag off", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) { cfg.FeatureFlags.Passkeys = false })
-		checkNotImplemented(t, th, "api.passkey.feature_disabled.app_error")
-	})
-
-	t.Run("no license", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		th.App.Srv().SetLicense(nil)
-		checkNotImplemented(t, th, "api.passkey.license.app_error")
-	})
-
-	t.Run("enrollment off", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
-			*cfg.ServiceSettings.EnablePasskeyEnrollment = false
-		})
-		checkNotImplemented(t, th, "api.passkey.enrollment_disabled.app_error")
-	})
-
-	t.Run("Site URL that cannot serve passkeys", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
-			*cfg.ServiceSettings.SiteURL = "http://chat.example.com"
-		})
-		checkNotImplemented(t, th, "api.passkey.unavailable.app_error")
-	})
-
-	t.Run("another user's id is forbidden even for a system admin", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		th.LoginSystemAdmin(t)
-
-		_, resp, err := th.SystemAdminClient.CreatePasskeyEnrollmentTicket(context.Background(), th.BasicUser.Id)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		_, resp, err = th.Client.CreatePasskeyEnrollmentTicket(context.Background(), th.BasicUser2.Id)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-	})
-
-	t.Run("bot is refused", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableBotAccountCreation = true })
-		th.LoginSystemAdmin(t)
-		bot := th.CreateBotWithSystemAdminClient(t)
-		token, _, err := th.SystemAdminClient.CreateUserAccessToken(context.Background(), bot.UserId, "test", 0)
-		require.NoError(t, err)
-		botClient := th.CreateClient()
-		botClient.SetToken(token.Token)
-
-		_, resp, err := botClient.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-		var appErr *model.AppError
-		require.ErrorAs(t, err, &appErr)
-		assert.Equal(t, "app.passkey.user_not_allowed.app_error", appErr.Id)
-	})
-}
-
-// registerWithTicket runs a full ticket ceremony on client, which needs no session.
-func registerWithTicket(t *testing.T, client *model.Client4, ticket string) (*model.Passkey, *model.Response, error) {
-	t.Helper()
-
-	opts, _, err := client.BeginPasskeyRegistrationWithTicket(context.Background(), ticket)
-	require.NoError(t, err)
-	auth, err := testlib.NewSoftAuthenticator()
-	require.NoError(t, err)
-	credential, err := auth.CreateResponse(opts.Options, "http://localhost:8065")
-	require.NoError(t, err)
-
-	return client.FinishPasskeyRegistrationWithTicket(context.Background(), &model.PasskeyRegistrationFinish{
-		CeremonyId: opts.CeremonyId,
-		Credential: credential,
-	})
-}
-
-func TestPasskeyRegistrationWithTicket(t *testing.T) {
-	issue := func(t *testing.T, client *model.Client4) string {
-		t.Helper()
-		ticket, _, err := client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
-		require.NoError(t, err)
-		return ticket.Ticket
-	}
-
-	checkBeginFails := func(t *testing.T, client *model.Client4, ticket string, check func(testing.TB, *model.Response), id string) {
-		t.Helper()
-		_, resp, err := client.BeginPasskeyRegistrationWithTicket(context.Background(), ticket)
-		require.Error(t, err)
-		check(t, resp)
-		CheckErrorID(t, err, id)
-	}
-
-	t.Run("a client that never signed in registers a passkey for the ticket's user", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		browser := th.CreateClient()
-
-		pk, resp, err := registerWithTicket(t, browser, issue(t, th.Client))
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-		assert.Equal(t, th.BasicUser.Id, pk.UserId)
-
-		list, _, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
-		require.NoError(t, err)
-		require.Len(t, list, 1)
-		assert.Equal(t, pk.Id, list[0].Id)
-	})
-
-	t.Run("the ticket, not the browser's session, decides the account", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		browser := th.CreateClient()
-		th.LoginBasic2WithClient(t, browser)
-
-		pk, _, err := registerWithTicket(t, browser, issue(t, th.Client))
-		require.NoError(t, err)
-		assert.Equal(t, th.BasicUser.Id, pk.UserId)
-
-		mine, _, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
-		require.NoError(t, err)
-		assert.Len(t, mine, 1)
-		theirs, _, err := browser.GetPasskeysForUser(context.Background(), model.Me)
-		require.NoError(t, err)
-		assert.Empty(t, theirs)
-	})
-
-	t.Run("login off still registers", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
-			*cfg.ServiceSettings.EnablePasskeyLogin = false
-		})
-
-		_, resp, err := registerWithTicket(t, th.CreateClient(), issue(t, th.Client))
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-	})
-
-	t.Run("a spent ticket is refused", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		browser := th.CreateClient()
-		ticket := issue(t, th.Client)
-
-		_, _, err := registerWithTicket(t, browser, ticket)
-		require.NoError(t, err)
-
-		checkBeginFails(t, browser, ticket, CheckBadRequestStatus, "app.passkey.ticket_invalid.app_error")
-	})
-
-	t.Run("an expired ticket is refused", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		ticket := issue(t, th.Client)
-		_, err := th.Server.Store().GetInternalMasterDB().Exec(
-			`UPDATE Tokens SET CreateAt = $1 WHERE Token = $2`,
-			model.GetMillis()-model.PasskeyEnrollmentTicketExpiryTime-1000, ticket)
-		require.NoError(t, err)
-
-		checkBeginFails(t, th.CreateClient(), ticket, CheckBadRequestStatus, "app.passkey.ticket_invalid.app_error")
-	})
-
-	t.Run("a ticket whose issuing session signed out is refused", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		ticket := issue(t, th.Client)
-		_, err := th.Client.Logout(context.Background())
-		require.NoError(t, err)
-
-		checkBeginFails(t, th.CreateClient(), ticket, CheckBadRequestStatus, "app.passkey.ticket_invalid.app_error")
-	})
-
-	t.Run("recency is judged on the issuing session", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		fresh := th.CreateClient()
-		th.LoginBasicWithClient(t, fresh)
-		ticket := issue(t, th.Client)
-		ageSession(t, th, th.Client)
-
-		checkBeginFails(t, th.CreateClient(), ticket, CheckForbiddenStatus, "app.passkey.recent_login_required.app_error")
-	})
-
-	t.Run("a ticket issued from a passkey sign-in is refused", func(t *testing.T) {
-		th := setupPasskeyLogin(t)
-		auth, _ := registerAndAuthenticator(t, th)
-		viaPasskey := th.CreateClient()
-		_, _, err := signInWithPasskey(t, viaPasskey, auth)
-		require.NoError(t, err)
-
-		checkBeginFails(t, th.CreateClient(), issue(t, viaPasskey), CheckForbiddenStatus, "app.passkey.recent_login_required.app_error")
-	})
-
-	t.Run("a ceremony begun with a ticket cannot finish through the session route", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		browser := th.CreateClient()
-		ticket := issue(t, th.Client)
-
-		opts, _, err := browser.BeginPasskeyRegistrationWithTicket(context.Background(), ticket)
-		require.NoError(t, err)
-		auth, err := testlib.NewSoftAuthenticator()
-		require.NoError(t, err)
-		credential, err := auth.CreateResponse(opts.Options, "http://localhost:8065")
-		require.NoError(t, err)
-
-		_, _, err = th.Client.FinishPasskeyRegistration(context.Background(), model.Me, &model.PasskeyRegistrationFinish{
-			CeremonyId: opts.CeremonyId, Credential: credential,
-		})
-		require.Error(t, err)
-		CheckErrorID(t, err, "app.passkey.ceremony_invalid.app_error")
-
-		_, resp, err := registerWithTicket(t, browser, ticket)
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-	})
-
-	checkGated := func(t *testing.T, th *TestHelper, id string) {
-		t.Helper()
-		browser := th.CreateClient()
-		_, resp, err := browser.BeginPasskeyRegistrationWithTicket(context.Background(), model.NewId())
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-		CheckErrorID(t, err, id)
-
-		_, resp, err = browser.FinishPasskeyRegistrationWithTicket(context.Background(), &model.PasskeyRegistrationFinish{
-			CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
-		})
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-		CheckErrorID(t, err, id)
-	}
-
-	t.Run("flag off", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) { cfg.FeatureFlags.Passkeys = false })
-		checkGated(t, th, "api.passkey.feature_disabled.app_error")
-	})
-
-	t.Run("no license", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		th.App.Srv().SetLicense(nil)
-		checkGated(t, th, "api.passkey.license.app_error")
-	})
-
-	t.Run("enrollment off", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
-			*cfg.ServiceSettings.EnablePasskeyEnrollment = false
-		})
-		checkGated(t, th, "api.passkey.enrollment_disabled.app_error")
-	})
-
-	t.Run("Site URL that cannot serve passkeys", func(t *testing.T) {
-		th := setupPasskeyRegistration(t, func(cfg *model.Config) {
-			*cfg.ServiceSettings.SiteURL = "http://chat.example.com"
-		})
-		checkGated(t, th, "api.passkey.unavailable.app_error")
-	})
-
-	t.Run("malformed body or missing fields", func(t *testing.T) {
-		th := setupPasskeyRegistration(t)
-		browser := th.CreateClient()
-
-		for _, path := range []string{"begin", "finish"} {
-			r, err := browser.DoAPIPost(context.Background(), "/users/passkeys/enrollment/registration/"+path, "not json")
-			require.Error(t, err)
-			CheckBadRequestStatus(t, model.BuildResponse(r))
-		}
-
-		_, resp, err := browser.BeginPasskeyRegistrationWithTicket(context.Background(), "")
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-
-		_, resp, err = browser.FinishPasskeyRegistrationWithTicket(context.Background(), &model.PasskeyRegistrationFinish{
-			Credential: json.RawMessage(`{}`),
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-
-		_, resp, err = browser.FinishPasskeyRegistrationWithTicket(context.Background(), &model.PasskeyRegistrationFinish{
-			CeremonyId: model.NewId(),
-		})
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-}
-
-func TestPasskeyVerificationWithTicket(t *testing.T) {
-	issue := func(t *testing.T, client *model.Client4) string {
-		t.Helper()
-		ticket, _, err := client.CreatePasskeyEnrollmentTicket(context.Background(), model.Me)
-		require.NoError(t, err)
-		return ticket.Ticket
-	}
-
-	begin := func(t *testing.T, client *model.Client4, ticket string) *model.PasskeyLoginOptions {
-		t.Helper()
-		opts, _, err := client.BeginPasskeyVerificationWithTicket(context.Background(), ticket)
+		opts, _, err := client.BeginPasskeyVerification(context.Background(), model.Me)
 		require.NoError(t, err)
 		return opts
 	}
 
-	finish := func(t *testing.T, client *model.Client4, auth *testlib.SoftAuthenticator, opts *model.PasskeyLoginOptions) (*model.PasskeyVerification, *model.Response, error) {
+	assertion := func(t *testing.T, auth *testlib.SoftAuthenticator, opts *model.PasskeyLoginOptions) []byte {
 		t.Helper()
 		credential, err := auth.GetAssertion(opts.Options, "http://localhost:8065")
 		require.NoError(t, err)
-		return client.FinishPasskeyVerificationWithTicket(context.Background(), &model.PasskeyLoginFinish{
+		return credential
+	}
+
+	finish := func(t *testing.T, client *model.Client4, auth *testlib.SoftAuthenticator, opts *model.PasskeyLoginOptions) (*model.Response, error) {
+		t.Helper()
+		return client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
 			CeremonyId: opts.CeremonyId,
-			Credential: credential,
+			Credential: assertion(t, auth, opts),
 		})
 	}
 
@@ -811,36 +470,44 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		return len(sessions)
 	}
 
-	t.Run("a client that never signed in verifies a passkey and records its use", func(t *testing.T) {
-		th := setupPasskeyLogin(t)
-		auth, pk := registerAndAuthenticator(t, th)
-		browser := th.CreateClient()
-
-		opts := begin(t, browser, issue(t, th.Client))
-		verified, resp, err := finish(t, browser, auth, opts)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		assert.Equal(t, th.BasicUser.Id, verified.UserId)
-
+	lastUsedAt := func(t *testing.T, th *TestHelper) int64 {
+		t.Helper()
 		list, appErr := th.App.GetPasskeysForUser(th.BasicUser.Id)
 		require.NoError(t, appErr)
 		require.Len(t, list, 1)
-		assert.Equal(t, pk.Id, list[0].Id)
-		assert.NotZero(t, list[0].LastUsedAt)
+		return list[0].LastUsedAt
+	}
+
+	t.Run("verifies the user's own passkey through me and the explicit id, and records its use", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+
+		for i, userID := range []string{model.Me, th.BasicUser.Id} {
+			auth.SignCount = uint32(i + 1)
+			opts, _, err := th.Client.BeginPasskeyVerification(context.Background(), userID)
+			require.NoError(t, err)
+			resp, err := th.Client.FinishPasskeyVerification(context.Background(), userID, &model.PasskeyLoginFinish{
+				CeremonyId: opts.CeremonyId,
+				Credential: assertion(t, auth, opts),
+			})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+		}
+		assert.NotZero(t, lastUsedAt(t, th))
 	})
 
 	t.Run("creates no session and sets no cookies", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		auth, _ := registerAndAuthenticator(t, th)
-		browser := th.CreateClient()
-		browser.HTTPHeader[model.HeaderRequestedWith] = model.HeaderRequestedWithXML
+		th.Client.HTTPHeader[model.HeaderRequestedWith] = model.HeaderRequestedWithXML
+		token := th.Client.AuthToken
 		before := sessionCount(t, th)
 
-		_, resp, err := finish(t, browser, auth, begin(t, browser, issue(t, th.Client)))
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
 		require.NoError(t, err)
 		assert.Empty(t, resp.Header.Get(model.HeaderToken))
 		assert.Empty(t, resp.Header.Values("Set-Cookie"))
-		assert.Empty(t, browser.AuthToken)
+		assert.Equal(t, token, th.Client.AuthToken)
 		assert.Equal(t, before, sessionCount(t, th))
 	})
 
@@ -849,9 +516,18 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 			*cfg.ServiceSettings.EnablePasskeyLogin = false
 		})
 		auth, _ := registerAndAuthenticator(t, th)
-		browser := th.CreateClient()
 
-		_, resp, err := finish(t, browser, auth, begin(t, browser, issue(t, th.Client)))
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("a session older than the recent sign-in window still verifies", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		ageSession(t, th, th.Client)
+
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 	})
@@ -859,19 +535,75 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 	t.Run("a user without passkeys has nothing to verify", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 
-		_, resp, err := th.CreateClient().BeginPasskeyVerificationWithTicket(context.Background(), issue(t, th.Client))
+		_, resp, err := th.Client.BeginPasskeyVerification(context.Background(), model.Me)
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 		CheckErrorID(t, err, "app.passkey.none_registered.app_error")
 	})
 
+	t.Run("another user's id is forbidden even for a system admin", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		registerAndAuthenticator(t, th)
+		th.LoginSystemAdmin(t)
+
+		for _, tc := range []struct {
+			client *model.Client4
+			userID string
+		}{
+			{th.SystemAdminClient, th.BasicUser.Id},
+			{th.Client, th.BasicUser2.Id},
+		} {
+			_, resp, err := tc.client.BeginPasskeyVerification(context.Background(), tc.userID)
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+
+			resp, err = tc.client.FinishPasskeyVerification(context.Background(), tc.userID, &model.PasskeyLoginFinish{
+				CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
+			})
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+		}
+	})
+
+	t.Run("a ceremony begun in another session of the same user is refused", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		other := th.CreateClient()
+		th.LoginBasicWithClient(t, other)
+
+		resp, err := finish(t, other, auth, begin(t, th.Client))
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.ceremony_invalid.app_error")
+		assert.Zero(t, lastUsedAt(t, th))
+	})
+
+	t.Run("a ceremony can only be finished once", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		opts := begin(t, th.Client)
+		credential := assertion(t, auth, opts)
+
+		for i := range 2 {
+			resp, err := th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
+				CeremonyId: opts.CeremonyId, Credential: credential,
+			})
+			if i == 0 {
+				require.NoError(t, err)
+				continue
+			}
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "app.passkey.ceremony_invalid.app_error")
+		}
+	})
+
 	t.Run("an undecodable credential is refused", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		registerAndAuthenticator(t, th)
-		browser := th.CreateClient()
-		opts := begin(t, browser, issue(t, th.Client))
+		opts := begin(t, th.Client)
 
-		_, resp, err := browser.FinishPasskeyVerificationWithTicket(context.Background(), &model.PasskeyLoginFinish{
+		resp, err := th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
 			CeremonyId: opts.CeremonyId,
 			Credential: json.RawMessage(`{"id":1}`),
 		})
@@ -896,68 +628,36 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		browser := th.CreateClient()
-		_, resp, err := finish(t, browser, otherAuth, begin(t, browser, issue(t, th.Client)))
+		resp, err := finish(t, th.Client, otherAuth, begin(t, th.Client))
 		require.Error(t, err)
 		CheckUnauthorizedStatus(t, resp)
 		CheckErrorID(t, err, "app.passkey.invalid_credential.app_error")
+		assert.Zero(t, lastUsedAt(t, th))
 	})
 
 	t.Run("a counter that did not advance is refused", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		auth, _ := registerAndAuthenticator(t, th)
-		browser := th.CreateClient()
 		auth.SignCount = 5
-		_, resp, err := finish(t, browser, auth, begin(t, browser, issue(t, th.Client)))
+		resp, err := finish(t, th.Client, auth, begin(t, th.Client))
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 
-		_, resp, err = finish(t, browser, auth, begin(t, browser, issue(t, th.Client)))
+		resp, err = finish(t, th.Client, auth, begin(t, th.Client))
 		require.Error(t, err)
 		CheckUnauthorizedStatus(t, resp)
 		CheckErrorID(t, err, "app.passkey.counter_regressed.app_error")
 	})
 
-	t.Run("a spent ticket is refused", func(t *testing.T) {
-		th := setupPasskeyLogin(t)
-		auth, _ := registerAndAuthenticator(t, th)
-		browser := th.CreateClient()
-		ticket := issue(t, th.Client)
-
-		_, _, err := finish(t, browser, auth, begin(t, browser, ticket))
-		require.NoError(t, err)
-
-		_, resp, err := browser.BeginPasskeyVerificationWithTicket(context.Background(), ticket)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "app.passkey.ticket_invalid.app_error")
-	})
-
-	t.Run("a ticket whose session aged past the sign-in window still verifies", func(t *testing.T) {
-		th := setupPasskeyLogin(t)
-		auth, _ := registerAndAuthenticator(t, th)
-		browser := th.CreateClient()
-		ticket := issue(t, th.Client)
-		ageSession(t, th, th.Client)
-
-		_, resp, err := finish(t, browser, auth, begin(t, browser, ticket))
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-	})
-
 	t.Run("a verification ceremony cannot finish as a sign-in", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		auth, _ := registerAndAuthenticator(t, th)
+		opts := begin(t, th.Client)
 		browser := th.CreateClient()
-		opts := begin(t, browser, issue(t, th.Client))
 
 		user, resp, err := browser.FinishPasskeyLogin(context.Background(), &model.PasskeyLoginFinish{
 			CeremonyId: opts.CeremonyId,
-			Credential: func() []byte {
-				credential, err := auth.GetAssertion(opts.Options, "http://localhost:8065")
-				require.NoError(t, err)
-				return credential
-			}(),
+			Credential: assertion(t, auth, opts),
 		})
 		require.Error(t, err)
 		assert.Nil(t, user)
@@ -966,15 +666,29 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		assert.Empty(t, browser.AuthToken)
 	})
 
+	t.Run("a client without a session is refused", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		browser := th.CreateClient()
+
+		_, resp, err := browser.BeginPasskeyVerification(context.Background(), th.BasicUser.Id)
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+
+		resp, err = browser.FinishPasskeyVerification(context.Background(), th.BasicUser.Id, &model.PasskeyLoginFinish{
+			CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
+		})
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+	})
+
 	checkGated := func(t *testing.T, th *TestHelper, id string) {
 		t.Helper()
-		browser := th.CreateClient()
-		_, resp, err := browser.BeginPasskeyVerificationWithTicket(context.Background(), model.NewId())
+		_, resp, err := th.Client.BeginPasskeyVerification(context.Background(), model.Me)
 		require.Error(t, err)
 		CheckNotImplementedStatus(t, resp)
 		CheckErrorID(t, err, id)
 
-		_, resp, err = browser.FinishPasskeyVerificationWithTicket(context.Background(), &model.PasskeyLoginFinish{
+		resp, err = th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
 			CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
 		})
 		require.Error(t, err)
@@ -1009,25 +723,18 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 
 	t.Run("malformed body or missing fields", func(t *testing.T) {
 		th := setupPasskeyRegistration(t)
-		browser := th.CreateClient()
 
-		for _, path := range []string{"begin", "finish"} {
-			r, err := browser.DoAPIPost(context.Background(), "/users/passkeys/enrollment/verification/"+path, "not json")
-			require.Error(t, err)
-			CheckBadRequestStatus(t, model.BuildResponse(r))
-		}
-
-		_, resp, err := browser.BeginPasskeyVerificationWithTicket(context.Background(), "")
+		r, err := th.Client.DoAPIPost(context.Background(), "/users/me/passkeys/verification/finish", "not json")
 		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
+		CheckBadRequestStatus(t, model.BuildResponse(r))
 
-		_, resp, err = browser.FinishPasskeyVerificationWithTicket(context.Background(), &model.PasskeyLoginFinish{
+		resp, err := th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
 			Credential: json.RawMessage(`{}`),
 		})
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 
-		_, resp, err = browser.FinishPasskeyVerificationWithTicket(context.Background(), &model.PasskeyLoginFinish{
+		resp, err = th.Client.FinishPasskeyVerification(context.Background(), model.Me, &model.PasskeyLoginFinish{
 			CeremonyId: model.NewId(),
 		})
 		require.Error(t, err)
@@ -1709,11 +1416,8 @@ func TestPasskeyRateLimit(t *testing.T) {
 			"/users/login/passkey/finish",
 			"/users/me/passkeys/registration/begin",
 			"/users/me/passkeys/registration/finish",
-			"/users/me/passkeys/enrollment/ticket",
-			"/users/passkeys/enrollment/registration/begin",
-			"/users/passkeys/enrollment/registration/finish",
-			"/users/passkeys/enrollment/verification/begin",
-			"/users/passkeys/enrollment/verification/finish",
+			"/users/me/passkeys/verification/begin",
+			"/users/me/passkeys/verification/finish",
 		} {
 			assert.True(t, limited(th, path), path)
 		}

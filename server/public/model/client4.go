@@ -2106,43 +2106,10 @@ func (c *Client4) FinishPasskeyRegistration(ctx context.Context, userID string, 
 	return DecodeJSONFromResponse[*Passkey](r)
 }
 
-// CreatePasskeyEnrollmentTicket asks for a single-use ticket that lets the system browser enroll a
-// passkey for the calling session. Only the user themselves may do this.
-func (c *Client4) CreatePasskeyEnrollmentTicket(ctx context.Context, userID string) (*PasskeyEnrollmentTicket, *Response, error) {
-	r, err := c.doAPIPost(ctx, c.userRoute(userID).Join("passkeys", "enrollment", "ticket"), "")
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*PasskeyEnrollmentTicket](r)
-}
-
-// BeginPasskeyRegistrationWithTicket starts a registration ceremony for the user who issued the
-// enrollment ticket. It needs no session: the ticket decides the account.
-func (c *Client4) BeginPasskeyRegistrationWithTicket(ctx context.Context, ticket string) (*PasskeyRegistrationOptions, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "registration", "begin"), &PasskeyEnrollmentTicket{Ticket: ticket})
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*PasskeyRegistrationOptions](r)
-}
-
-// FinishPasskeyRegistrationWithTicket completes the ceremony begun by
-// BeginPasskeyRegistrationWithTicket and returns the new passkey. It needs no session.
-func (c *Client4) FinishPasskeyRegistrationWithTicket(ctx context.Context, finish *PasskeyRegistrationFinish) (*Passkey, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "registration", "finish"), finish)
-	if err != nil {
-		return nil, BuildResponse(r), err
-	}
-	defer closeBody(r)
-	return DecodeJSONFromResponse[*Passkey](r)
-}
-
-// BeginPasskeyVerificationWithTicket starts a ceremony that proves the device holds one of the
-// passkeys of the user who issued the enrollment ticket. It needs no session.
-func (c *Client4) BeginPasskeyVerificationWithTicket(ctx context.Context, ticket string) (*PasskeyLoginOptions, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "verification", "begin"), &PasskeyEnrollmentTicket{Ticket: ticket})
+// BeginPasskeyVerification starts a ceremony that proves this device holds one of the user's own
+// passkeys, so a client can record the device as enrolled. Only the user themselves may do this.
+func (c *Client4) BeginPasskeyVerification(ctx context.Context, userID string) (*PasskeyLoginOptions, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.userRoute(userID).Join("passkeys", "verification", "begin"), "")
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -2150,15 +2117,15 @@ func (c *Client4) BeginPasskeyVerificationWithTicket(ctx context.Context, ticket
 	return DecodeJSONFromResponse[*PasskeyLoginOptions](r)
 }
 
-// FinishPasskeyVerificationWithTicket completes the ceremony begun by
-// BeginPasskeyVerificationWithTicket. It needs no session and, unlike FinishPasskeyLogin, starts none.
-func (c *Client4) FinishPasskeyVerificationWithTicket(ctx context.Context, finish *PasskeyLoginFinish) (*PasskeyVerification, *Response, error) {
-	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("passkeys", "enrollment", "verification", "finish"), finish)
+// FinishPasskeyVerification completes the ceremony begun by BeginPasskeyVerification from the same
+// session. Unlike FinishPasskeyLogin, it starts no session.
+func (c *Client4) FinishPasskeyVerification(ctx context.Context, userID string, finish *PasskeyLoginFinish) (*Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.userRoute(userID).Join("passkeys", "verification", "finish"), finish)
 	if err != nil {
-		return nil, BuildResponse(r), err
+		return BuildResponse(r), err
 	}
 	defer closeBody(r)
-	return DecodeJSONFromResponse[*PasskeyVerification](r)
+	return BuildResponse(r), nil
 }
 
 // BeginPasskeyLogin starts a usernameless passkey sign-in ceremony and returns the options to hand

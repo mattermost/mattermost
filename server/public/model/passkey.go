@@ -140,13 +140,6 @@ type PasskeyRegistrationOptions struct {
 	Options    json.RawMessage `json:"options"`
 }
 
-// PasskeyEnrollmentTicket is a single-use, short-lived credential that lets the system browser
-// enroll a passkey for the session that requested it. It is also the body that presents the ticket.
-type PasskeyEnrollmentTicket struct {
-	Ticket   string `json:"ticket"`
-	ExpireAt int64  `json:"expire_at"`
-}
-
 // PasskeyRegistrationFinish is the body that completes a registration ceremony. Credential is the
 // browser's registration response, kept opaque so this package does not import the WebAuthn library.
 type PasskeyRegistrationFinish struct {
@@ -167,12 +160,6 @@ type PasskeyLoginOptions struct {
 type PasskeyLoginFinish struct {
 	CeremonyId string          `json:"ceremony_id"`
 	Credential json.RawMessage `json:"credential"`
-}
-
-// PasskeyVerification is the result of confirming a passkey with an enrollment ticket. The caller
-// has no session, so UserId is how it learns whose passkey was confirmed.
-type PasskeyVerification struct {
-	UserId string `json:"user_id"`
 }
 
 // PasskeyCoverage counts the users who could add a passkey (active, not bots, not remote users;
