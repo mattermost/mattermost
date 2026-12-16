@@ -37,6 +37,12 @@
     cursor: pointer;
     line-height: 0;
 
+    // Bootstrap stacks the input at z-index 2, which hides the left edge of the focus ring
+    &:focus-visible {
+        position: relative;
+        z-index: 3;
+    }
+
     &--disabled {
         background: rgba(var(--center-channel-color-rgb), 0.1) !important;
         cursor: not-allowed;
