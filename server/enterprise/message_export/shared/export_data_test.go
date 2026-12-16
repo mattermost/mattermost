@@ -538,6 +538,31 @@ func TestGetGenericExportDataOnlyAttachmentRemovedByEdit(t *testing.T) {
 	assert.Len(t, channel.UploadStarts, 1)
 	require.Len(t, channel.DeletedFiles, 1)
 	assert.Equal(t, FileDeleted, channel.DeletedFiles[0].UpdatedType)
+
+	t.Run("pre-edit copy in another batch", func(t *testing.T) {
+		// A reply moved the edited post's UpdateAt past the batch holding its pre-edit copy.
+		laterPost := *editedPost
+		laterPost.PostUpdateAt = new(int64(20))
+
+		mockStore := &storetest.Store{}
+		defer mockStore.AssertExpectations(t)
+		mockStore.FileInfoStore.On("GetForPost", "post1", true, true, false).Return([]*model.FileInfo{fileInfo}, nil)
+
+		data, err := GetGenericExportData(ExportParams{
+			ChannelMetadata: map[string]*MetadataChannel{
+				"channel1": {ChannelId: "channel1", ChannelName: "channel1", ChannelType: model.ChannelTypeOpen},
+			},
+			Posts:          []*model.MessageExport{&laterPost},
+			JobStartTime:   1,
+			BatchStartTime: 10,
+			BatchEndTime:   30,
+			Db:             NewMessageExportStore(mockStore),
+		})
+		require.NoError(t, err)
+		require.Len(t, data.Exports, 1)
+		require.Len(t, data.Exports[0].DeletedFiles, 1)
+		assert.Equal(t, FileDeleted, data.Exports[0].DeletedFiles[0].UpdatedType)
+	})
 }
 
 func TestGetJoinLeavePosts(t *testing.T) {

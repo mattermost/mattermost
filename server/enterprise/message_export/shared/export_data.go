@@ -131,12 +131,12 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 	uploadStopsByChannel := make(map[string][]*FileUploadStopExport)
 	deletedFilesByChannel := make(map[string][]PostExport)
 
-	// An edit that removes a post's last attachment empties its FileIds, but the pre-edit copy still lists them.
-	postsWithFilesBeforeEdit := make(map[string]bool)
-	for _, post := range p.Posts {
-		if isEditedOriginalMsg(post) && len(post.PostFileIds) > 0 {
-			postsWithFilesBeforeEdit[*post.PostOriginalId] = true
-		}
+	// An edit that removes a post's last attachment empties its FileIds. The pre-edit copy still lists them, but it
+	// can be in another batch (a later reply or reaction moves the post's UpdateAt), so look up the files of any post
+	// edited during this job instead.
+	editedInThisJob := func(post *model.MessageExport) bool {
+		editAt := model.SafeDereference(post.PostEditAt)
+		return !isEditedOriginalMsg(post) && editAt > 0 && editAt >= p.JobStartTime
 	}
 
 	processPostAttachments := func(post *model.MessageExport, postExport PostExport, originalPostThatWillBeDeletedLater bool) error {
@@ -148,7 +148,7 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 
 		channelId := *post.ChannelId
 		uploadedFiles, startUploads, stopUploads, deleteFileMessages, err :=
-			postToAttachmentsEntries(post, p.Db, originalPostThatWillBeDeletedLater, postsWithFilesBeforeEdit[*post.PostId])
+			postToAttachmentsEntries(post, p.Db, originalPostThatWillBeDeletedLater, editedInThisJob(post))
 		if err != nil {
 			return err
 		}
