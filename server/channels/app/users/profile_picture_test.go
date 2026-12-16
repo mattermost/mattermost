@@ -47,7 +47,7 @@ func TestCreateProfileImage(t *testing.T) {
 	img, _, err2 := image.Decode(rdr)
 	require.NoError(t, err2)
 
-	colorful := color.RGBA{135, 16, 92, 255}
+	colorful := color.RGBA{165, 9, 106, 255}
 
 	require.Equal(t, image.Rect(0, 0, imageProfilePixelDimension, imageProfilePixelDimension), img.Bounds(), "Failed to create image with expected dimensions")
 	require.Equal(t, colorful, img.At(1, 1), "Failed to create correct color")
@@ -69,7 +69,7 @@ func TestGetProfileImageGeneratedDefault(t *testing.T) {
 		Username:          "coreyhulen",
 		LastPictureUpdate: 0,
 	}
-	expectedColor := color.RGBA{135, 16, 92, 255}
+	expectedColor := color.RGBA{165, 9, 106, 255}
 
 	t.Run("empty file driver returns generated default with readFailed true", func(t *testing.T) {
 		cfg := &model.Config{}
