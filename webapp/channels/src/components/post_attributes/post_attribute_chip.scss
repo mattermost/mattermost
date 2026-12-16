@@ -1,10 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// A text, joined-options or several-people chip is capped so two chips and the
-// `+N` badge fit on one line in the thread sidebar: its post body is 296px, and
-// 2 x 124px + two 6px row gaps + the ~30px badge is ~290px. The label
-// ellipsises and the hover card has the rest. Two classes, so the cap outranks
+// A text, joined-options or several-people chip is capped so one long value
+// cannot take the whole line, and the chips after it still get room. The label
+// ellipsises and the hover card has the rest. How many chips fit on a line is
+// measured, not assumed from these caps. Two classes, so the cap outranks
 // Compass `Chip`'s own single-class `max-width: 100%` whatever order its CSS
 // lands in: the bundle's lazy chunks, or a plugin bundling Compass that
 // injects it again after this sheet.
@@ -12,15 +12,10 @@
     max-width: 124px;
 }
 
-// A several-people chip gets more room for the first name in the centre
-// channel and the composer, so it stays recognisable next to two avatars. The
-// thread sidebar keeps 124px for its one-line rule above.
+// A several-people chip gets more room for the first name, in the thread
+// sidebar too, so it stays recognisable next to two avatars.
 .PostAttributeChip.PostAttributeChip--capped.PostAttributeChip--users {
     max-width: 160px;
-}
-
-.post--thread .PostAttributeChip.PostAttributeChip--capped.PostAttributeChip--users {
-    max-width: 124px;
 }
 
 // The people of a multi-user chip: two 16px avatars, the second overlapping the

@@ -2,17 +2,22 @@
 // See LICENSE.txt for license information.
 
 import {
+    FloatingFocusManager,
     FloatingPortal,
     autoUpdate,
     flip,
     offset,
     safePolygon,
     shift,
+    useDismiss,
     useFloating,
+    useFocus,
     useHover,
     useInteractions,
+    useMergeRefs,
 } from '@floating-ui/react';
-import React, {useCallback, useState} from 'react';
+import classNames from 'classnames';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
@@ -29,11 +34,10 @@ import {ModalIdentifiers, RootHtmlPortalId} from 'utils/constants';
 import PostAttributeChip from './post_attribute_chip';
 import PostAttributesHoverCard from './post_attributes_hover_card';
 import PostAttributesModal from './post_attributes_modal';
-import {allocateChipBudget, useVisibleAttributes} from './utils';
+import {OVERFLOW_CHIP_CLASS, useChipFit} from './use_chip_fit';
+import {MAX_VISIBLE_CHIPS, useVisibleAttributes} from './utils';
 
 import './post_attributes_chips.scss';
-
-const MAX_VISIBLE_CHIPS = 2;
 
 type Props = {
     post: Post;
@@ -49,10 +53,31 @@ function PostAttributesChips({post, channel}: Props) {
     const visible = useVisibleAttributes(fields, values);
 
     // Every hook has to run before the two early returns below, which is why the
-    // budget is spent here rather than next to the render that uses it.
-    const {shown, overflow} = allocateChipBudget(visible, MAX_VISIBLE_CHIPS);
+    // fit is measured here rather than next to the render that uses it. The
+    // chips are measured again when what they say changes.
+    const contentKey = useMemo(() => visible.slice(0, MAX_VISIBLE_CHIPS).map(({field, value}) => {
+        return `${field.id}:${field.update_at}:${value?.update_at}:${JSON.stringify(value?.value)}`;
+    }).join('|'), [visible]);
+    const {frameRef, rowRef, measuring, count, overflow} = useChipFit(visible.length, contentKey);
+
+    // The first `count` chips are drawn, or while the line is being measured the
+    // first three, at their natural width, and a badge to measure with.
+    const shown = visible.slice(0, measuring ? MAX_VISIBLE_CHIPS : count);
+    const showBadge = measuring ? visible.length > 1 : overflow > 0;
+    const badgeCount = measuring ? visible.length - 1 : overflow;
+
+    // The card lists what the line could not show, so it exists only while the
+    // badge does. With nothing hidden, each chip carries its own tooltip.
+    const hasHidden = overflow > 0;
 
     const [open, setOpen] = useState(false);
+
+    // Widening the line until every chip fits takes the card's reason away.
+    useEffect(() => {
+        if (!hasHidden) {
+            setOpen(false);
+        }
+    }, [hasHidden]);
 
     // The card is a hover surface; leaving it up behind the modal would leave two
     // readings of the same values on screen at once.
@@ -82,8 +107,11 @@ function PostAttributesChips({post, channel}: Props) {
         ],
     });
 
+    // Focus opens the card too, and Escape closes it, so a keyboard user can
+    // reach the card's Edit button.
     const {getReferenceProps, getFloatingProps} = useInteractions([
         useHover(context, {
+            enabled: hasHidden,
             mouseOnly: true,
             delay: {
                 open: 300,
@@ -94,7 +122,11 @@ function PostAttributesChips({post, channel}: Props) {
                 blockPointerEvents: false,
             }),
         }),
+        useFocus(context, {enabled: hasHidden}),
+        useDismiss(context, {enabled: hasHidden}),
     ]);
+
+    const rowRefs = useMergeRefs([refs.setReference, rowRef]);
 
     // Ahead of every other check, including the one for fields. The server sets this
     // only when it was asked for a post's values and could not read them, and it never
@@ -126,69 +158,85 @@ function PostAttributesChips({post, channel}: Props) {
         return null;
     }
 
+    const tooltip = hasHidden || measuring ? 'none' : 'attribute';
+
     return (
         <>
             <div
-                className='PostAttributesChips'
-                data-testid='post-attributes-chips'
-                ref={refs.setReference}
-                {...getReferenceProps()}
+                className='PostAttributesChipsFrame'
+                ref={frameRef}
             >
-                {shown.map(({field, value}) => value && (
-                    <PostAttributeChip
-                        key={field.id}
-                        field={field}
-                        value={value}
-                    />
-                ))}
-                {overflow > 0 && (
+                <div
+                    className={classNames('PostAttributesChips', 'PostAttributesChips--fit', {'PostAttributesChips--measuring': measuring})}
+                    data-testid='post-attributes-chips'
+                    ref={rowRefs}
+                    tabIndex={hasHidden ? 0 : undefined}
+                    {...getReferenceProps()}
+                >
+                    {shown.map(({field, value}) => value && (
+                        <PostAttributeChip
+                            key={field.id}
+                            field={field}
+                            value={value}
+                            tooltip={tooltip}
+                        />
+                    ))}
+                    {showBadge && (
 
-                    /*
-                     * `role='img'` rather than a bare span, because a span maps to the
-                     * `generic` role, which ARIA prohibits naming — `aria-label` on one is
-                     * non-conforming and announced inconsistently. The role also makes the
-                     * badge opaque to assistive technology, so the label replaces "+2"
-                     * rather than being read alongside it. `Chip` passes both through:
-                     * without `onRemove` it sets no role of its own.
-                     */
-                    <Chip
-                        size='small'
-                        compact={true}
-                        className='PostAttributesChips__overflow'
-                        data-testid='post-attributes-overflow'
-                        role='img'
-                        aria-label={formatMessage(
-                            {
-                                id: 'generic.more_attributes',
-                                defaultMessage: '{count, plural, one {# more attribute} other {# more attributes}}',
-                                description: 'Accessible label (screen readers only) on the overflow badge that stands in for attribute chips that do not fit, shown on channel attribute labels and on post attribute chips. {count} is the number of hidden attributes.',
-                            },
-                            {count: overflow},
-                        )}
-                    >
-                        <FormattedMessage
-                            id='post_attributes.chips.overflow'
-                            defaultMessage='+{count, number}'
-                            description='Visible text of the overflow badge after the attribute chips under a post, for chips that do not fit. {count} is the number of hidden attributes.'
-                            values={{count: overflow}}
-                        />
-                    </Chip>
-                )}
+                        /*
+                         * `role='img'` rather than a bare span, because a span maps to the
+                         * `generic` role, which ARIA prohibits naming — `aria-label` on one is
+                         * non-conforming and announced inconsistently. The role also makes the
+                         * badge opaque to assistive technology, so the label replaces "+2"
+                         * rather than being read alongside it. `Chip` passes both through:
+                         * without `onRemove` it sets no role of its own.
+                         */
+                        <Chip
+                            size='small'
+                            compact={true}
+                            className={OVERFLOW_CHIP_CLASS}
+                            data-testid='post-attributes-overflow'
+                            role='img'
+                            aria-label={formatMessage(
+                                {
+                                    id: 'generic.more_attributes',
+                                    defaultMessage: '{count, plural, one {# more attribute} other {# more attributes}}',
+                                    description: 'Accessible label (screen readers only) on the overflow badge that stands in for attribute chips that do not fit, shown on channel attribute labels and on post attribute chips. {count} is the number of hidden attributes.',
+                                },
+                                {count: badgeCount},
+                            )}
+                        >
+                            <FormattedMessage
+                                id='post_attributes.chips.overflow'
+                                defaultMessage='+{count, number}'
+                                description='Visible text of the overflow badge after the attribute chips under a post, for chips that do not fit. {count} is the number of hidden attributes.'
+                                values={{count: badgeCount}}
+                            />
+                        </Chip>
+                    )}
+                </div>
             </div>
-            {open && (
+            {open && hasHidden && (
                 <FloatingPortal id={RootHtmlPortalId}>
-                    <div
-                        ref={refs.setFloating}
-                        className='PostAttributesHoverCard__anchor'
-                        style={floatingStyles}
-                        data-testid='post-attributes-card'
-                        {...getFloatingProps()}
+                    <FloatingFocusManager
+                        context={context}
+                        modal={false}
+                        initialFocus={-1}
+                        returnFocus={false}
                     >
-                        <PostAttributesHoverCard
-                            attributes={visible}
-                            onEdit={handleEdit}
-                        />
-                    </div>
+                        <div
+                            ref={refs.setFloating}
+                            className='PostAttributesHoverCard__anchor'
+                            style={floatingStyles}
+                            data-testid='post-attributes-card'
+                            {...getFloatingProps()}
+                        >
+                            <PostAttributesHoverCard
+                                attributes={visible}
+                                onEdit={handleEdit}
+                            />
+                        </div>
+                    </FloatingFocusManager>
                 </FloatingPortal>
             )}
         </>

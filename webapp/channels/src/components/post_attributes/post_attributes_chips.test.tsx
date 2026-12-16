@@ -7,7 +7,7 @@ import type {Channel} from '@mattermost/types/channels';
 import type {Post} from '@mattermost/types/posts';
 import type {FieldType, PropertyField, PropertyValue} from '@mattermost/types/properties';
 
-import {act, fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
+import {act, fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {RootHtmlPortalId} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
@@ -100,7 +100,79 @@ function makeState(fields: PropertyField[], values: Array<PropertyValue<unknown>
 const post = {id: POST_ID} as Post;
 const channel = {id: CHANNEL_ID, team_id: TEAM_ID} as Channel;
 
+// Three single-valued attributes. With the default layout below two chips and the
+// badge fit, so the third is hidden: the row has a "+1" and the card has a reason
+// to exist.
+const THREE_FIELDS = [
+    makeField({id: 'f_a', name: 'alpha', attrs: {options: OPTIONS, sort_order: 10}}),
+    makeField({id: 'f_b', name: 'bravo', attrs: {options: OPTIONS, sort_order: 20}}),
+    makeField({id: 'f_c', name: 'charlie', attrs: {options: OPTIONS, sort_order: 30}}),
+];
+const THREE_VALUES = [
+    makeValue({id: 'v_a', field_id: 'f_a', value: 'opt_secret'}),
+    makeValue({id: 'v_b', field_id: 'f_b', value: 'opt_unclassified'}),
+    makeValue({id: 'v_c', field_id: 'f_c', value: 'opt_secret'}),
+];
+
+// jsdom has no layout, so every width is zero and the fit would always show the
+// most the cap allows. These widths are what the browser would report: how much
+// room the frame has, and how wide each chip and the badge are. With the
+// defaults, two chips and the badge fit (60 + 60 + 30 = 150) and three chips do
+// not.
+type Layout = {
+    frame: number;
+    chip: (element: Element) => number;
+    badge: number;
+};
+
+let layout: Layout;
+let resizeCallbacks: Set<(entries: unknown[]) => void>;
+const originalResizeObserver = global.ResizeObserver;
+
+// Stands in for the browser telling every observer that something was resized.
+function resize() {
+    act(() => {
+        resizeCallbacks.forEach((callback) => callback([]));
+    });
+}
+
 describe('PostAttributesChips', () => {
+    beforeEach(() => {
+        layout = {frame: 150, chip: () => 60, badge: 30};
+        resizeCallbacks = new Set();
+
+        jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+            let width = 0;
+            if (this.classList.contains('PostAttributesChipsFrame')) {
+                width = layout.frame;
+            } else if (this.classList.contains('PostAttributesChips__overflow')) {
+                width = layout.badge;
+            } else if (this.classList.contains('PostAttributeChip')) {
+                width = layout.chip(this);
+            }
+
+            return {width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({})} as DOMRect;
+        });
+
+        global.ResizeObserver = class {
+            private callback: (entries: unknown[]) => void;
+            constructor(callback: (entries: unknown[]) => void) {
+                this.callback = callback;
+                resizeCallbacks.add(callback);
+            }
+            observe() {}
+            unobserve() {}
+            disconnect() {
+                resizeCallbacks.delete(this.callback);
+            }
+        } as unknown as typeof ResizeObserver;
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+        global.ResizeObserver = originalResizeObserver;
+    });
+
     test('renders a chip for a set value, labelled by the option name', () => {
         renderWithContext(
             <PostAttributesChips
@@ -835,13 +907,15 @@ describe('PostAttributesChips', () => {
             jest.useRealTimers();
         });
 
+        // Three attributes, so the row hides one behind its badge: the card is
+        // only there when the row has something to add to what it shows.
         function renderRow(postOverride: Post = post) {
             renderWithContext(
                 <PostAttributesChips
                     post={postOverride}
                     channel={channel}
                 />,
-                makeState([makeField()], [makeValue()]),
+                makeState(THREE_FIELDS, THREE_VALUES),
             );
         }
 
@@ -974,7 +1048,6 @@ describe('PostAttributesChips', () => {
         test.each([
             ['four attributes, two of them hidden behind the badge', FOUR_FIELDS, FOUR_VALUES, 4],
             ['three attributes', FOUR_FIELDS.slice(0, 3), FOUR_VALUES.slice(0, 3), 3],
-            ['one attribute that fits', [makeField()], [makeValue()], 1],
         ])('lists as many rows as the row shows chips plus its overflow, for %s', (_name, fields, values, expected) => {
             open(fields, values);
 
@@ -982,40 +1055,50 @@ describe('PostAttributesChips', () => {
             expect(chipLabels().length + overflowCount()).toBe(expected);
         });
 
-        // A multiselect is one row and one chip, however many values it holds.
+        // A multiselect is one row and one chip, however many values it holds. The
+        // card only exists while the row hides something, so two more attributes
+        // follow the multiselect and one of them is the hidden one.
         test('counts a multiselect as one row and one chip', () => {
             const fields = [
-                makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MANY_OPTIONS, sort_order: 10}}),
+                makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MANY_OPTIONS, sort_order: 5}}),
+                ...FOUR_FIELDS.slice(0, 2),
             ];
             const values = [
                 makeValue({id: 'v_tags', field_id: 'f_tags', value: ['opt_a', 'opt_b', 'opt_c']}),
+                ...FOUR_VALUES.slice(0, 2),
             ];
 
             open(fields, values);
 
-            expect(cardRows()).toEqual(['tagsALPHA, BRAVO, and CHARLIE']);
-            expect(chipLabels()).toEqual(['ALPHA + 2 more']);
-            expect(overflowCount()).toBe(0);
+            expect(cardRows()).toEqual(['tagsALPHA, BRAVO, and CHARLIE', 'alphaSECRET', 'bravoUNCLASSIFIED']);
+            expect(chipLabels()).toEqual(['ALPHA + 2 more', 'SECRET']);
+            expect(overflowCount()).toBe(1);
         });
 
+        // Three attributes are set and a fourth holds a deleted option: the badge
+        // counts the third only, so the stale one is not in it, and not in the card.
         test('leaves out a value whose option no longer exists, exactly as the badge does', () => {
             const fields = [
                 makeField({id: 'f_a', name: 'alpha', attrs: {options: OPTIONS, sort_order: 10}}),
                 makeField({id: 'f_stale', name: 'bravo', attrs: {options: OPTIONS, sort_order: 20}}),
+                makeField({id: 'f_b', name: 'charlie', attrs: {options: OPTIONS, sort_order: 30}}),
+                makeField({id: 'f_c', name: 'delta', attrs: {options: OPTIONS, sort_order: 40}}),
             ];
             const values = [
                 makeValue({id: 'v_a', field_id: 'f_a', value: 'opt_secret'}),
                 makeValue({id: 'v_stale', field_id: 'f_stale', value: 'opt_deleted'}),
+                makeValue({id: 'v_b', field_id: 'f_b', value: 'opt_secret'}),
+                makeValue({id: 'v_c', field_id: 'f_c', value: 'opt_unclassified'}),
             ];
 
             open(fields, values);
 
-            expect(cardRows()).toEqual(['alphaSECRET']);
-            expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
+            expect(cardRows()).toEqual(['alphaSECRET', 'charlieSECRET', 'deltaUNCLASSIFIED']);
+            expect(overflowCount()).toBe(1);
         });
 
         test('carries no role and no accessible name', () => {
-            open([makeField()], [makeValue()]);
+            open(FOUR_FIELDS, FOUR_VALUES);
 
             const card = screen.getByTestId('post-attributes-card');
 
@@ -1028,12 +1111,407 @@ describe('PostAttributesChips', () => {
 
         // Portalled so it escapes the post's stacking and overflow contexts.
         test('mounts outside the chip row', () => {
-            open([makeField()], [makeValue()]);
+            open(FOUR_FIELDS, FOUR_VALUES);
 
             const card = screen.getByTestId('post-attributes-card');
 
             expect(screen.getByTestId('post-attributes-chips')).not.toContainElement(card);
             expect(document.getElementById(RootHtmlPortalId)).toContainElement(card);
+        });
+    });
+
+    describe('the one-line fit', () => {
+        const FIVE_FIELDS = ['a', 'b', 'c', 'd', 'e'].map((id, index) => makeField({id: `f_${id}`, name: `field_${id}`, attrs: {options: OPTIONS, sort_order: (index + 1) * 10}}));
+        const FIVE_VALUES = FIVE_FIELDS.map((field, index) => makeValue({id: `v_${index}`, field_id: field.id, value: 'opt_secret'}));
+
+        function renderFive() {
+            renderWithContext(
+                <PostAttributesChips
+                    post={post}
+                    channel={channel}
+                />,
+                makeState(FIVE_FIELDS, FIVE_VALUES),
+            );
+        }
+
+        function chipCount() {
+            return screen.queryAllByTestId('select-property').length;
+        }
+
+        function badge() {
+            return screen.queryByTestId('post-attributes-overflow');
+        }
+
+        test('shows three chips and +2 for five attributes on a line with room to spare', () => {
+            layout.frame = 1000;
+            renderFive();
+
+            expect(chipCount()).toBe(3);
+            expect(badge()).toHaveTextContent('+2');
+        });
+
+        test('shows fewer chips when the line has less room, keeping room for the badge', () => {
+            // 60 + 60 + 30: two chips and the badge, exactly.
+            layout.frame = 150;
+            renderFive();
+
+            expect(chipCount()).toBe(2);
+            expect(badge()).toHaveTextContent('+3');
+        });
+
+        test('shows one chip and +N when the line holds the badge and little else', () => {
+            // The chip is 60 and the badge 30, so 70 holds neither pair whole; the
+            // 40px left beside the badge is the least a chip is shown in.
+            layout.frame = 70;
+            renderFive();
+
+            expect(chipCount()).toBe(1);
+            expect(badge()).toHaveTextContent('+4');
+        });
+
+        test('shows only +N when the line is narrower than the badge plus a minimum chip', () => {
+            layout.frame = 50;
+            renderFive();
+
+            expect(chipCount()).toBe(0);
+            expect(badge()).toHaveTextContent('+5');
+        });
+
+        test('shows a single chip even when it is wider than the line', () => {
+            layout.frame = 20;
+            layout.chip = () => 200;
+
+            renderWithContext(
+                <PostAttributesChips
+                    post={post}
+                    channel={channel}
+                />,
+                makeState([makeField()], [makeValue()]),
+            );
+
+            expect(chipCount()).toBe(1);
+            expect(badge()).not.toBeInTheDocument();
+        });
+
+        test('shows the most the cap allows, with no layout to measure against', () => {
+            layout.frame = 0;
+            renderFive();
+
+            expect(chipCount()).toBe(3);
+            expect(badge()).toHaveTextContent('+2');
+        });
+
+        test('measures again when the width of the line changes', () => {
+            layout.frame = 150;
+            renderFive();
+            expect(chipCount()).toBe(2);
+
+            layout.frame = 1000;
+            resize();
+            expect(chipCount()).toBe(3);
+            expect(badge()).toHaveTextContent('+2');
+
+            layout.frame = 70;
+            resize();
+            expect(chipCount()).toBe(1);
+            expect(badge()).toHaveTextContent('+4');
+
+            layout.frame = 50;
+            resize();
+            expect(chipCount()).toBe(0);
+            expect(badge()).toHaveTextContent('+5');
+        });
+
+        test('drops the badge when the line grows to hold every chip', () => {
+            layout.frame = 150;
+            renderWithContext(
+                <PostAttributesChips
+                    post={post}
+                    channel={channel}
+                />,
+                makeState(THREE_FIELDS, THREE_VALUES),
+            );
+            expect(chipCount()).toBe(2);
+            expect(badge()).toHaveTextContent('+1');
+
+            // 3 x 60 and no badge.
+            layout.frame = 180;
+            resize();
+
+            expect(chipCount()).toBe(3);
+            expect(badge()).not.toBeInTheDocument();
+        });
+
+        // A name that loads after the chips were measured makes its chip wider than
+        // the width the fit used.
+        test('measures again when a chip on the line has grown', () => {
+            // Three chips and the badge: 3 x 60 + 30.
+            layout.frame = 210;
+            renderFive();
+            expect(chipCount()).toBe(3);
+
+            // Once the first chip is 100px the three no longer fit with the badge.
+            layout.chip = (element) => (element.parentElement?.firstElementChild === element ? 100 : 60);
+            resize();
+
+            expect(chipCount()).toBe(2);
+            expect(badge()).toHaveTextContent('+3');
+        });
+
+        test('never wraps: the row is the no-wrap row, and its chips are siblings in it', () => {
+            layout.frame = 1000;
+            renderFive();
+
+            const row = screen.getByTestId('post-attributes-chips');
+
+            expect(row).toHaveClass('PostAttributesChips--fit');
+            expect(row).not.toHaveClass('PostAttributesChips--measuring');
+            expect(row.children).toHaveLength(4);
+        });
+
+        test('draws each chip and test id once, with no second copy of the chips to measure', () => {
+            layout.frame = 150;
+            renderFive();
+
+            expect(screen.getAllByText('SECRET')).toHaveLength(2);
+            expect(screen.getAllByTestId('post-attributes-overflow')).toHaveLength(1);
+        });
+
+        test('keeps the badge a compact small chip, as before', () => {
+            layout.frame = 150;
+            renderFive();
+
+            expect(badge()!.className).toMatch(/chip--size-small/);
+            expect(badge()!.className).toMatch(/chip--compact/);
+        });
+    });
+
+    describe('the card and the tooltips', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            act(() => {
+                jest.runOnlyPendingTimers();
+            });
+            jest.useRealTimers();
+        });
+
+        function renderThree() {
+            renderWithContext(
+                <PostAttributesChips
+                    post={post}
+                    channel={channel}
+                />,
+                makeState(THREE_FIELDS, THREE_VALUES),
+            );
+        }
+
+        // A line that holds all three chips: nothing is hidden.
+        function renderThreeThatFit() {
+            layout.frame = 1000;
+            renderThree();
+        }
+
+        // user-event waits on timers between actions; with fake timers it has to be
+        // told how to advance them.
+        function user() {
+            return userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+        }
+
+        function rest(ms = 1000) {
+            act(() => {
+                jest.advanceTimersByTime(ms);
+            });
+        }
+
+        describe('with chips hidden behind +N', () => {
+            test('opens the card when the pointer rests on the row', () => {
+                renderThree();
+                expect(screen.getByTestId('post-attributes-overflow')).toHaveTextContent('+1');
+
+                fireEvent.mouseEnter(screen.getByTestId('post-attributes-chips'));
+                rest();
+
+                expect(screen.getByTestId('post-attributes-card')).toBeInTheDocument();
+            });
+
+            test('opens the card when the row takes keyboard focus, and Escape closes it', async () => {
+                renderThree();
+
+                expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
+
+                await user().tab();
+
+                expect(screen.getByTestId('post-attributes-chips')).toHaveFocus();
+                expect(screen.getByTestId('post-attributes-card')).toBeInTheDocument();
+
+                await user().keyboard('{Escape}');
+
+                expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
+            });
+
+            test('makes the row a tab stop', () => {
+                renderThree();
+
+                expect(screen.getByTestId('post-attributes-chips')).toHaveAttribute('tabindex', '0');
+            });
+
+            test('leaves the chips with no tooltip of their own, native or otherwise', () => {
+                renderThree();
+
+                for (const chip of screen.getAllByTestId('select-property')) {
+                    expect(chip).not.toHaveAttribute('title');
+                    fireEvent.mouseEnter(chip);
+                }
+                rest();
+
+                // The card is the only floating surface, and the pointer has not rested
+                // long enough on the row for it: nothing is a tooltip.
+                expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+            });
+
+            test('closes the card when the line grows until nothing is hidden', () => {
+                renderThree();
+
+                fireEvent.mouseEnter(screen.getByTestId('post-attributes-chips'));
+                rest();
+                expect(screen.getByTestId('post-attributes-card')).toBeInTheDocument();
+
+                layout.frame = 1000;
+                resize();
+
+                expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
+                expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
+            });
+        });
+
+        describe('with nothing hidden', () => {
+            test('has no badge, no tab stop and no card', () => {
+                renderThreeThatFit();
+
+                const row = screen.getByTestId('post-attributes-chips');
+
+                expect(screen.getAllByTestId('select-property')).toHaveLength(3);
+                expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
+                expect(row).not.toHaveAttribute('tabindex');
+
+                fireEvent.mouseEnter(row);
+                fireEvent.mouseMove(row);
+                rest();
+
+                expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
+            });
+
+            test('is not a tab stop, and focus opens nothing', async () => {
+                renderThreeThatFit();
+
+                await user().tab();
+
+                expect(screen.getByTestId('post-attributes-chips')).not.toHaveFocus();
+                expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
+            });
+
+            test('gives each chip a tooltip naming its attribute, and no native title', async () => {
+                renderThreeThatFit();
+
+                const [first, second] = screen.getAllByTestId('select-property');
+                expect(first).not.toHaveAttribute('title');
+
+                await user().hover(first);
+                rest();
+
+                expect(screen.getByRole('tooltip')).toHaveTextContent('alpha: SECRET');
+
+                await user().unhover(first);
+                await user().hover(second);
+                rest();
+
+                expect(screen.getByText('bravo: UNCLASSIFIED')).toBeInTheDocument();
+            });
+
+            test('names the attribute by its label, not its field name, when it has a display name', async () => {
+                layout.frame = 1000;
+                const field = makeField({name: 'caveat', attrs: {options: [{id: 'opt_noforn', name: 'NOFORN'}]}});
+
+                renderWithContext(
+                    <PostAttributesChips
+                        post={post}
+                        channel={channel}
+                    />,
+                    makeState([field], [makeValue({value: 'opt_noforn'})]),
+                );
+
+                await user().hover(screen.getByTestId('select-property'));
+                rest();
+
+                expect(screen.getByRole('tooltip')).toHaveTextContent('caveat: NOFORN');
+            });
+
+            test('lists everyone in a people chip\'s tooltip', async () => {
+                layout.frame = 1000;
+                const fields = [makeField({id: 'f_rev', name: 'reviewers', type: 'multiuser' as FieldType, attrs: {}})];
+                const values = [makeValue({id: 'v_rev', field_id: 'f_rev', value: [alice.id, bob.id]})];
+
+                renderWithContext(
+                    <PostAttributesChips
+                        post={post}
+                        channel={channel}
+                    />,
+                    makeState(fields, values),
+                );
+
+                const chip = screen.getByTestId('multiuser-property');
+                expect(chip).not.toHaveAttribute('title');
+
+                await user().hover(chip);
+                rest();
+
+                expect(screen.getByRole('tooltip')).toHaveTextContent('reviewers: alice and bob');
+            });
+
+            test('names the person in a single-person chip\'s tooltip', async () => {
+                layout.frame = 1000;
+                const fields = [makeField({id: 'f_owner', name: 'owner', type: 'user' as FieldType, attrs: {}})];
+                const values = [makeValue({id: 'v_owner', field_id: 'f_owner', value: alice.id})];
+
+                renderWithContext(
+                    <PostAttributesChips
+                        post={post}
+                        channel={channel}
+                    />,
+                    makeState(fields, values),
+                );
+
+                await user().hover(screen.getByTestId('user-property'));
+                rest();
+
+                expect(screen.getByRole('tooltip')).toHaveTextContent('owner: alice');
+            });
+
+            test('gives a text chip a tooltip with the whole text', async () => {
+                layout.frame = 1000;
+                const long = 'a long value that the chip cuts short with an ellipsis';
+                const fields = [makeField({id: 'f_note', name: 'note', type: 'text', attrs: {}})];
+                const values = [makeValue({id: 'v_note', field_id: 'f_note', value: long})];
+
+                renderWithContext(
+                    <PostAttributesChips
+                        post={post}
+                        channel={channel}
+                    />,
+                    makeState(fields, values),
+                );
+
+                const chip = screen.getByTestId('text-property');
+                expect(chip).not.toHaveAttribute('title');
+
+                await user().hover(chip);
+                rest();
+
+                expect(screen.getByRole('tooltip')).toHaveTextContent(`note: ${long}`);
+            });
         });
     });
 });

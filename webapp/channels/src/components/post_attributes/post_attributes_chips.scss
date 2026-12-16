@@ -15,6 +15,45 @@
     text-align: start;
 }
 
+// The room a post's chip row has: as wide as the space it sits in, whatever the
+// chips hold, because the number of chips that fit is measured against this
+// element's width. The row inside it is only as wide as its chips, so the hover
+// card does not open from the empty space to their right.
+.PostAttributesChipsFrame {
+    position: relative;
+    min-width: 0;
+    margin-block: var(--spacing-xxxs) var(--spacing-xs);
+}
+
+// A post's chip row never wraps: the chips that do not fit are counted in the
+// "+N" badge instead. Clipped, so a frame in which the chips are still wider
+// than the line cannot spill out of it.
+.PostAttributesChips.PostAttributesChips--fit {
+    overflow: hidden;
+    flex-wrap: nowrap;
+    margin-block: 0;
+}
+
+// The frame in which the chips are laid out at their natural width to be
+// measured. The row may be wider than its container then, and no chip shrinks
+// to make room for the next.
+.PostAttributesChips.PostAttributesChips--fit.PostAttributesChips--measuring {
+    overflow: visible;
+    max-width: none;
+
+    > * {
+        flex-shrink: 0;
+    }
+}
+
+// The row is a tab stop while the "+N" badge stands for chips the line could
+// not fit; focusing it opens the card that lists them.
+.PostAttributesChips--fit:focus-visible {
+    border-radius: var(--radius-s);
+    outline: 2px solid var(--button-bg);
+    outline-offset: 2px;
+}
+
 // Only a count; the hover card behind the row lists what it stands for, so
 // the badge itself takes no pointer events.
 .PostAttributesChips__overflow {

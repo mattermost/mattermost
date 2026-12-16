@@ -8,12 +8,13 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {getMissingProfilesByIds} from 'mattermost-redux/actions/users';
 
-import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
+import {act, fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
 
 import PostAttributeChip from './post_attribute_chip';
+import type {ChipTooltip} from './post_attribute_chip';
 
 jest.mock('mattermost-redux/actions/users', () => ({
     ...jest.requireActual('mattermost-redux/actions/users'),
@@ -448,6 +449,85 @@ describe('PostAttributeChip option colours', () => {
         test('a text chip', () => {
             renderChip(textField(), 'some text');
             expectCompact(screen.getByTestId('text-property'));
+        });
+    });
+
+    // What a chip offers on hover is chosen by the caller: the composer keeps the
+    // native title, a post's chips show "{attribute}: {value}" when nothing is
+    // hidden, and none at all when the hover card lists them.
+    describe('tooltip', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            act(() => {
+                jest.runOnlyPendingTimers();
+            });
+            jest.useRealTimers();
+        });
+
+        const CASES: Array<[string, PropertyField, unknown, string, string]> = [
+            ['an option', makeField({name: 'classification'}), 'opt_secret', 'select-property', 'Classification: SECRET'],
+            ['a multiselect, with every option', makeField({name: 'classification', type: 'multiselect'}), ['opt_secret', 'opt_open', 'opt_draft'], 'select-property', 'Classification: SECRET, OPEN, DRAFT'],
+            ['a person', makeField({name: 'owner', type: 'user'}), alice.id, 'user-property', 'owner: alice'],
+            ['several people, naming everyone', makeField({name: 'reviewers', type: 'multiuser'}), [alice.id, bob.id, carol.id], 'multiuser-property', 'reviewers: alice, bob, and carol'],
+            ['text', makeField({name: 'note', type: 'text' as FieldType, attrs: {}}), 'some text', 'text-property', 'note: some text'],
+            ['a channel', makeField({name: 'where', type: 'text' as FieldType, attrs: {subType: 'channel'}}), CHANNEL_ID, 'channel-property', 'where: Town Square'],
+            ['a team', makeField({name: 'unit', type: 'text' as FieldType, attrs: {subType: 'team'}}), TEAM_ID, 'team-property', 'unit: Local Team'],
+        ];
+
+        function renderWith(field: PropertyField, value: unknown, tooltip?: ChipTooltip) {
+            return renderWithContext(
+                <PostAttributeChip
+                    field={field}
+                    value={makeValue(value)}
+                    tooltip={tooltip}
+                />,
+                state,
+            );
+        }
+
+        test.each(CASES)('%s: the attribute mode shows "{attribute}: {value}" on hover and no native title', async (_name, field, value, testId, expected) => {
+            renderWith(field, value, 'attribute');
+
+            const chip = screen.getByTestId(testId);
+            expect(chip).not.toHaveAttribute('title');
+
+            await userEvent.setup({advanceTimers: jest.advanceTimersByTime}).hover(chip);
+            act(() => {
+                jest.advanceTimersByTime(1000);
+            });
+
+            expect(screen.getByRole('tooltip')).toHaveTextContent(expected);
+        });
+
+        test.each(CASES)('%s: the none mode has neither a title nor a tooltip', async (_name, field, value, testId) => {
+            renderWith(field, value, 'none');
+
+            const chip = screen.getByTestId(testId);
+            expect(chip).not.toHaveAttribute('title');
+
+            await userEvent.setup({advanceTimers: jest.advanceTimersByTime}).hover(chip);
+            act(() => {
+                jest.advanceTimersByTime(1000);
+            });
+
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        });
+
+        test.each(CASES.filter(([, , , testId]) => testId !== 'user-property' && testId !== 'channel-property' && testId !== 'team-property'))('%s: by default the value is still the native title, as in the composer', async (_name, field, value, testId, expected) => {
+            renderWith(field, value);
+
+            const chip = screen.getByTestId(testId);
+            expect(chip).toHaveAttribute('title', expected.slice(expected.indexOf(': ') + 2));
+
+            await userEvent.setup({advanceTimers: jest.advanceTimersByTime}).hover(chip);
+            act(() => {
+                jest.advanceTimersByTime(1000);
+            });
+
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
         });
     });
 });
