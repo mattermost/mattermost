@@ -5,14 +5,12 @@ package app
 
 import (
 	"maps"
-	"net/http"
 	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
-	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
 func (a *App) systemSettingPoliciesForPush(rctx request.CTX) []cachedSystemSettingPolicy {
@@ -168,21 +166,6 @@ func (a *App) pushClientConfigOverridesForUser(rctx request.CTX, userID, session
 	message.Add("config", a.Srv().Platform().ClientConfigWithComputed())
 	useSystemSettingOverridesBySessionHook(message, overridesBySession)
 	a.Publish(message)
-}
-
-func (a *App) systemSettingPolicyBeforeSave(rctx request.CTX, acs einterfaces.AccessControlServiceInterface, policyID string) (policy *model.AccessControlPolicy, ok bool) {
-	stored, appErr := acs.GetPolicy(rctx, policyID)
-	if appErr != nil {
-		if appErr.StatusCode == http.StatusNotFound {
-			return nil, true
-		}
-		rctx.Logger().Warn("Failed to read system setting policy before save; the save will re-evaluate every connection",
-			mlog.String("policy_id", policyID),
-			mlog.Err(appErr),
-		)
-		return nil, false
-	}
-	return stored, true
 }
 
 // A nil targetRoles reaches every connection.

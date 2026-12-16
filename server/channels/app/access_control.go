@@ -191,7 +191,15 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		if isNewPolicy {
 			storedSystemSettingKnown = true
 		} else {
-			storedSystemSetting, storedSystemSettingKnown = a.systemSettingPolicyBeforeSave(rctx, acs, policy.ID)
+			storedSystemSetting, appErr = acs.GetPolicy(rctx, policy.ID)
+			if appErr == nil || appErr.StatusCode == http.StatusNotFound {
+				storedSystemSettingKnown = true
+			} else {
+				rctx.Logger().Warn("Failed to read system setting policy before save; the save will re-evaluate every connection",
+					mlog.String("policy_id", policy.ID),
+					mlog.Err(appErr),
+				)
+			}
 		}
 		publishSystemSetting = true
 	}
