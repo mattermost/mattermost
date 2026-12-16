@@ -301,6 +301,25 @@ function siteURLHostChanged(saved?: string, edited?: string) {
     }
 }
 
+// Must match model.PasskeyRPID on the server, which turns passkeys off for a Site URL that fails these checks.
+// The URL parser already lowercases the host, converts it to punycode and normalizes IPv4 addresses to dotted form.
+function siteURLSupportsPasskeys(siteURL?: string) {
+    let url;
+    try {
+        url = new URL(siteURL ?? '');
+    } catch {
+        return false;
+    }
+    const host = url.hostname;
+    if (!host || host.startsWith('[') || (/^\d+\.\d+\.\d+\.\d+$/).test(host) || host.endsWith('.')) {
+        return false;
+    }
+    if (host !== 'localhost' && !host.includes('.')) {
+        return false;
+    }
+    return url.protocol === 'https:' || host === 'localhost';
+}
+
 const siteHealthHidden = it.any(
     it.not(it.configIsTrue('FeatureFlags', 'HealthDashboard')),
     it.not(it.minLicenseTier(LicenseSkus.Professional)),
@@ -4700,8 +4719,9 @@ const AdminDefinition: AdminDefinitionType = {
                     settings: [
                         {
                             type: 'banner',
-                            label: defineMessage({id: 'admin.passkeys.siteUrlBanner', defaultMessage: 'Passkeys work only when the Site URL uses HTTPS and a domain name, not an IP address. localhost is allowed for development.'}),
-                            banner_type: 'info',
+                            label: defineMessage({id: 'admin.passkeys.siteUrlBanner', defaultMessage: 'Passkeys are unavailable: the Site URL must use HTTPS and a domain name, not an IP address or a single-word host name. localhost is allowed for development.'}),
+                            banner_type: 'warning',
+                            isHidden: (config) => siteURLSupportsPasskeys(config.ServiceSettings?.SiteURL),
                         },
                         {
                             type: 'bool',

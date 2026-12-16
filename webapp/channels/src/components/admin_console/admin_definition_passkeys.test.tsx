@@ -56,6 +56,34 @@ describe('AdminDefinition - Passkeys', () => {
         expect(isDisabled(s, access(true, false))).toBe(true);
         expect(isDisabled(s, access(true, true))).toBe(false);
     });
+
+    describe('Site URL banner', () => {
+        const banner = () => settings().find((s) => s.type === 'banner' && 'label' in s && (s.label as {id: string}).id === 'admin.passkeys.siteUrlBanner')!;
+
+        function bannerHidden(siteURL: string) {
+            const check = banner().isHidden;
+            return typeof check === 'function' ? check({ServiceSettings: {SiteURL: siteURL}} as Partial<AdminConfig>, {}, license(LicenseSkus.Enterprise)) : Boolean(check);
+        }
+
+        test.each([
+            'https://chat.example.com',
+            'https://chat.example.com:8443/mm',
+            'http://localhost:8065',
+        ])('is hidden for a Site URL that supports passkeys: %p', (siteURL) => {
+            expect(bannerHidden(siteURL)).toBe(true);
+        });
+
+        test.each([
+            'http://chat.example.com',
+            'https://10.0.0.5',
+            'https://[2001:db8::1]',
+            'https://intranet',
+            'https://chat.example.com.',
+            '',
+        ])('is shown for a Site URL that cannot support passkeys: %p', (siteURL) => {
+            expect(bannerHidden(siteURL)).toBe(false);
+        });
+    });
 });
 
 describe('AdminDefinition - Site URL passkey warning', () => {
