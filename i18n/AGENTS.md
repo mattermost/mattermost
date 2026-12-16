@@ -84,7 +84,8 @@ The pass, over the `strings.json` that `find_new_strings.mjs` writes before
 planning, which holds every English string the run will translate:
 
 1. Pull out the noun phrases that name a product concept: a feature, a UI
-   surface, an entity, a role, a state. Ignore ordinary English.
+   surface, an entity, a role, a state. Ignore ordinary English, by the
+   inclusion rule in the [glossary README](./glossary/README.md).
 2. Drop any term already in `glossary/en.json`, including its `aliases`.
 3. Drop any term that already appears in shipped strings and has a settled
    rendering in the catalogs. Search for it before deciding it is new. An
@@ -209,13 +210,12 @@ The hints are drawn from the locale's own catalog. `terms` lists the glossary
 entries the English uses, with the term's definition and this locale's target
 and note. A term is matched by its words, less the phrases its entry
 `excludes`, so check the definition. Where the word is only ordinary English,
-as "follow" is in "the following steps" or "leave" in "leave the field
-empty", ignore the hint and write no note. Where the string uses another
-product or technical sense of the word, such as an operating-system thread
-rather than a message thread, use the word the sense needs, and say so in a
-`glossary` note, since the glossary may need that sense too. `siblings` gives
-translations of the nearest keys under the same prefix. Use them to match what
-the product already says.
+as "follow" is in "the following steps", ignore the hint and write no note.
+Where the string uses another product or technical sense of the word, such as
+an operating-system thread rather than a message thread, use the word the sense
+needs, and say so in a `glossary` note, since the glossary may need that sense
+too. `siblings` gives translations of the nearest keys under the same prefix.
+Use them to match what the product already says.
 
 `labels` is for a string that points the user through the UI, as in "Settings >
 Display > Rich text editing". For each step it gives the locale's translations

@@ -105,10 +105,6 @@
     "target": "objava",
     "note": "Existing permission/moderation strings use 'objava'; in user-facing prose 'poruka' is used interchangeably with message."
   },
-  "message": {
-    "target": "poruka",
-    "note": "Feminine; plural 'poruke', genitive plural 'poruka'."
-  },
   "thread": {
     "target": "nit",
     "note": "Feminine; plural 'niti'. No settled rendering in the existing catalog (threading.* strings are empty); use 'nit' consistently, Threads view = 'Niti'. Avoid 'rasprava' and 'tema'."
@@ -195,14 +191,6 @@
     "target": "gost",
     "note": "Masculine; plural 'gosti'. Guest access = 'pristup za goste'."
   },
-  "member": {
-    "target": "član",
-    "note": "Masculine; plural 'članovi', genitive plural 'članova'."
-  },
-  "user": {
-    "target": "korisnik",
-    "note": "Plural 'korisnici'. Adjective 'korisnički' (korisničko ime)."
-  },
   "system admin": {
     "target": "administrator sustava",
     "note": "Consistent existing rendering; not 'sistemski administrator'."
@@ -224,14 +212,6 @@
   "sign out": {
     "target": "odjavi se",
     "note": "Both 'sign out' and 'log out' = 'odjavi se' (noun 'odjava'). The existing catalog has the typo 'Odajvi se' — do not copy it."
-  },
-  "join": {
-    "target": "pridruži se",
-    "note": "Takes dative: 'pridruži se kanalu', 'pridruži se timu'."
-  },
-  "leave": {
-    "target": "napusti",
-    "note": "'Napusti kanal', 'Napusti tim'."
   },
   "archive": {
     "target": "arhiviraj",
@@ -255,10 +235,6 @@
   "favorite": {
     "target": "favorit",
     "note": "Sidebar category 'Favoriti'. Verb: 'Dodaj u favorite'; unfavorite: 'Ukloni iz favorita' (existing)."
-  },
-  "search": {
-    "target": "pretraga",
-    "note": "Noun 'pretraga' (existing button label); verb 'pretraži'."
   },
   "integration": {
     "target": "integracija"
@@ -317,20 +293,9 @@
     "target": "radni prostor",
     "note": "Masculine; plural 'radni prostori'."
   },
-  "subscription": {
-    "target": "pretplata",
-    "note": "Existing rendering ('Pretplata')."
-  },
   "deactivate": {
     "target": "deaktiviraj",
     "note": "Deactivated account = 'deaktivirani račun'."
-  },
-  "invite": {
-    "target": "pozovi",
-    "note": "Verb (existing 'Pozovi'); as a noun use 'poziv' or 'pozivnica'."
-  },
-  "invitation": {
-    "target": "pozivnica"
   },
   "sidebar": {
     "target": "bočna traka",
@@ -339,10 +304,6 @@
   "unread": {
     "target": "nepročitano",
     "note": "Adjective agrees: 'nepročitani kanali', 'nepročitane poruke'; Unreads view = 'Nepročitano'."
-  },
-  "attachment": {
-    "target": "privitak",
-    "note": "Masculine; plural 'privici'. The catalog mixes 'privitak' and 'prilog'; prefer 'privitak'."
   },
   "public channel": {
     "target": "javni kanal"
@@ -404,10 +365,6 @@
   "channel banner": {
     "target": "baner kanala"
   },
-  "keyword": {
-    "target": "ključna riječ",
-    "note": "Existing rendering ('Ključne riječi')."
-  },
   "user group": {
     "target": "korisnička grupa",
     "note": "Bare 'group' = 'grupa'."
@@ -465,14 +422,6 @@
   "Off-Topic": {
     "target": "Van teme",
     "note": "Established default-channel name in the server catalog."
-  },
-  "read-only": {
-    "target": "samo za čitanje",
-    "note": "'Ovaj kanal je samo za čitanje.'"
-  },
-  "server": {
-    "target": "server",
-    "note": "The existing catalog uses 'server' (not 'poslužitelj'); declined normally ('serveru', 'servera')."
   },
   "health dashboard": {
     "target": "Zdravlje sustava",
