@@ -4,7 +4,7 @@
 import type {AccessControlVisualAST} from '@mattermost/types/access_control';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
-import {parsePersonPath, personPathFor, personTargetUnavailableReason} from './recipient';
+import {operatorSupportsPersonTarget, parsePersonPath, personPathFor, personTargetUnavailableReason} from './recipient';
 import {OperatorLabel, isSimpleExpression} from './shared';
 import {parseExpression, rowToCEL} from './table_editor/table_editor';
 import type {TableRow} from './table_editor/value_selector_menu';
@@ -57,6 +57,8 @@ describe('personTargetUnavailableReason', () => {
     const rank = field('clearance', 'rank');
     const otherRank = field('level', 'rank');
     const graph = field('programs', 'graph');
+    const linkedGraph = {...field('units', 'graph'), linked_field_id: graph.id};
+    const otherGraph = field('sites', 'graph');
     const email = field('email', 'text', {native: true});
     const verified = field('verified', 'select', {native: true});
     const createat = field('createat', 'text', {native: true});
@@ -73,7 +75,12 @@ describe('personTargetUnavailableReason', () => {
         ['multiselect is one of a multiselect', multi, otherMulti, OperatorLabel.IN, 'type'],
         ['rank against another rank', rank, otherRank, OperatorLabel.IS_AT_LEAST, 'same_field'],
         ['rank against text', rank, text, OperatorLabel.IS, 'same_field'],
-        ['graph against graph', graph, graph, OperatorLabel.HAS_ANY_OF, 'graph'],
+        ['graph has any of the same graph', graph, graph, OperatorLabel.HAS_ANY_OF, undefined],
+        ['graph covers a graph sharing its options', graph, linkedGraph, OperatorLabel.COVERS_ANY, undefined],
+        ['graph within a graph sharing its options', linkedGraph, graph, OperatorLabel.WITHIN_ALL, undefined],
+        ['graph against a graph with other options', graph, otherGraph, OperatorLabel.COVERS_ALL, 'graph'],
+        ['graph against a select', graph, select, OperatorLabel.HAS_ANY_OF, 'graph'],
+        ['graph is one of a graph', graph, graph, OperatorLabel.IN, 'operator'],
         ['email against verified', email, verified, OperatorLabel.IS, 'native'],
         ['email against a custom text', email, text, OperatorLabel.IS, 'native'],
         ['created has no target', createat, createat, OperatorLabel.IS, 'native'],
@@ -82,6 +89,15 @@ describe('personTargetUnavailableReason', () => {
     ])('%s', (_name, left, target, operator, want) => {
         expect(personTargetUnavailableReason(left, target, operator)).toBe(want);
     });
+});
+
+test.each([
+    [OperatorLabel.COVERS_ALL, true],
+    [OperatorLabel.WITHIN_ANY, true],
+    [OperatorLabel.HAS_ANY_OF, true],
+    [OperatorLabel.STARTS_WITH, false],
+])('operatorSupportsPersonTarget(%s)', (op, want) => {
+    expect(operatorSupportsPersonTarget(op)).toBe(want);
 });
 
 describe('recipient rows in the table editor', () => {
@@ -97,7 +113,10 @@ describe('recipient rows in the table editor', () => {
         ['a multiselect has any of the recipient\'s', {...base, attribute: 'teams', attribute_type: 'multiselect', operator: OperatorLabel.HAS_ANY_OF, targetAttribute: 'teams', targetParty: 'recipient'}, 'user.attributes.teams.hasAnyOf(context.other_user.attributes.teams)'],
         ['the same built-in', {...base, attribute: 'email', isNative: true, targetAttribute: 'email', targetParty: 'recipient', targetIsNative: true}, 'user.email == context.other_user.email'],
         ['a recipient attribute against the user\'s', {...base, party: 'recipient', operator: OperatorLabel.IN, targetAttribute: 'teams', targetParty: 'user'}, 'context.other_user.attributes.program in user.attributes.teams'],
+        ['a graph covers the recipient\'s', {...base, attribute: 'org', attribute_type: 'graph', operator: OperatorLabel.COVERS_ANY, targetAttribute: 'org', targetParty: 'recipient'}, 'user.attributes.org.coversAny(context.other_user.attributes.org)'],
+        ['a recipient graph within the user\'s', {...base, attribute: 'org', attribute_type: 'graph', party: 'recipient', operator: OperatorLabel.WITHIN_ALL, targetAttribute: 'org', targetParty: 'user'}, 'context.other_user.attributes.org.withinAll(user.attributes.org)'],
         ['a channel target is unchanged', {...base, targetAttribute: 'program'}, 'user.attributes.program == resource.attributes.program'],
+        ['a graph channel target is unchanged', {...base, attribute: 'org', attribute_type: 'graph', operator: OperatorLabel.COVERS_ALL, targetAttribute: 'org'}, 'user.attributes.org.coversAll(resource.attributes.org)'],
     ])('rowToCEL: %s', (_name, row, want) => {
         expect(rowToCEL(row)).toBe(want);
     });
@@ -110,6 +129,7 @@ describe('recipient rows in the table editor', () => {
                 {attribute: 'user.email', operator: '==', value: 'context.other_user.email', value_type: 1, attribute_type: ''},
                 {attribute: 'context.other_user.attributes.program', operator: 'in', value: 'user.attributes.teams', value_type: 1, attribute_type: ''},
                 {attribute: 'user.attributes.teams', operator: 'hasAllOf', value: 'context.other_user.attributes.teams', value_type: 1, attribute_type: 'multiselect'},
+                {attribute: 'context.other_user.attributes.org', operator: 'coversAll', value: 'user.attributes.org', value_type: 1, attribute_type: 'graph'},
             ],
         };
         const rows = parseExpression(ast);
@@ -124,6 +144,7 @@ describe('recipient rows in the table editor', () => {
             'user.email == context.other_user.email',
             'context.other_user.attributes.program in user.attributes.teams',
             'user.attributes.teams.hasAllOf(context.other_user.attributes.teams)',
+            'context.other_user.attributes.org.coversAll(user.attributes.org)',
         ]);
     });
 });
@@ -139,6 +160,7 @@ describe('recipient expressions', () => {
         'user.email == context.other_user.email',
         'context.other_user.isbot == false',
         '"a" in context.other_user.attributes.teams && user.attributes.program == "x"',
+        'user.attributes.org.coversAny(context.other_user.attributes.org)',
     ])('%s is simple', (expr) => {
         expect(isSimpleExpression(expr)).toBe(true);
     });

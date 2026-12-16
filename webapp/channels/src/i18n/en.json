@@ -2024,8 +2024,8 @@
     "description": "Value shown in a row of the access rule table editor when the row is compared against an attribute of the recipient (the other person in a direct or group message). {name} is the attribute's name."
   },
   "admin.access_control.table_editor.rhs.unavailable.graph": {
-    "defaultMessage": "Hierarchy attributes can't be compared between people",
-    "description": "Reason shown for a hierarchy attribute listed as not available in the access rule table editor: hierarchy attributes can't be compared between the user and the recipient."
+    "defaultMessage": "Hierarchy attributes compare only with one that shares their options",
+    "description": "Reason shown for an attribute listed as not available in the access rule table editor: a hierarchy attribute can be compared with the other person's attribute only when that is a hierarchy attribute drawing on the same options."
   },
   "admin.access_control.table_editor.rhs.unavailable.native": {
     "defaultMessage": "Built-in attributes compare only with the same attribute",
