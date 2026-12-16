@@ -25,7 +25,6 @@ import LoggedInRoute from 'components/logged_in_route';
 import {LAUNCHING_WORKSPACE_FULLSCREEN_Z_INDEX} from 'components/preparing_workspace/launching_workspace';
 import {Animations} from 'components/preparing_workspace/steps';
 import ProductPluggable from 'components/product_pluggable';
-import QueryParamActionController from 'components/query_param_actions/query_param_action_controller';
 import Readout from 'components/readout/readout';
 import {WithUserTheme} from 'components/theme_provider';
 
@@ -76,6 +75,7 @@ const TeamSidebar = makeAsyncComponent('TeamSidebar', lazy(() => import('compone
 const ProductRail = makeAsyncComponent('ProductRail', lazy(() => import('components/product_rail/product_rail')));
 const SidebarRight = makeAsyncComponent('SidebarRight', lazy(() => import('components/sidebar_right')));
 const ModalController = makeAsyncComponent('ModalController', lazy(() => import('components/modal_controller')));
+const QueryParamActionController = makeAsyncComponent('QueryParamActionController', lazy(() => import('components/query_param_actions/query_param_action_controller')));
 const AppBar = makeAsyncComponent('AppBar', lazy(() => import('components/app_bar/app_bar')));
 const ComponentLibrary = makeAsyncComponent('ComponentLibrary', lazy(() => import('components/component_library')));
 const PopoutController = makeAsyncComponent('PopoutController', lazy(() => import('components/popout_controller')));
