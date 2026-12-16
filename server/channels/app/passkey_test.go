@@ -733,7 +733,6 @@ func TestPasskeyVerification(t *testing.T) {
 		_, appErr = th.App.FinishPasskeyRegistration(th.Context, session, opts.CeremonyId, "a", "", resp)
 		require.NoError(t, appErr)
 	}
-	// registered returns a user with one passkey and a session of that user.
 	registered := func(t *testing.T) (*model.User, *testlib.SoftAuthenticator, *model.Session) {
 		t.Helper()
 		user, auth := th.CreateUser(t), newAuthenticator(t)

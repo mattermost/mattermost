@@ -129,8 +129,9 @@ func (u *passkeyUser) WebAuthnCredentials() []webauthn.Credential {
 	return creds
 }
 
-// passkeyCeremony is the server-side state of a registration ceremony, stored in the Extra field of
-// a passkey_registration token. The challenge lives here and never travels through the client.
+// passkeyCeremony is the server-side state of a registration, sign-in or verification ceremony,
+// stored in the Extra field of the ceremony's token. The challenge lives here and never travels
+// through the client. A sign-in ceremony has no user or session yet, so both ids are empty.
 type passkeyCeremony struct {
 	UserID      string                `json:"user_id"`
 	SessionID   string                `json:"session_id"`
