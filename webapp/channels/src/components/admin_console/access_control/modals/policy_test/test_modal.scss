@@ -168,7 +168,7 @@
         // which would clip an outset ring or a UA outline on the sides.
         &:focus-visible {
             background: rgba(var(--center-channel-color-rgb), 0.08);
-            box-shadow: inset 0 0 0 2px var(--sidebar-text-active-border);
+            box-shadow: inset 0 0 0 2px var(--button-bg);
             outline: none;
         }
     }

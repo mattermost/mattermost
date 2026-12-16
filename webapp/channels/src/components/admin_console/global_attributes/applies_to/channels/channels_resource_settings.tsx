@@ -9,11 +9,12 @@ import {useSelector} from 'react-redux';
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
-import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {isChannelAttributesRequiredEnabled, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {isChannelFieldFillableByCreators, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import * as Menu from 'components/menu';
 
+import type {ChannelsAboveLevel} from './channels_above_level';
 import ChannelsMissingValuesBanner from './channels_missing_values_banner';
 import type {NotifyStatus} from './channels_missing_values_banner';
 import {useChannelsWithoutValueModal} from './channels_without_value_modal';
@@ -25,6 +26,8 @@ import useChannelField from './use_channel_field';
 import useChannelMissingValues from './use_channel_missing_values';
 
 import {notifyChannelAdminsOfMissingValue} from '../../utils';
+import type {ValueRules} from '../value_rules';
+import ValueRulesFields from '../value_rules_fields';
 
 import './channels_resource_settings.scss';
 
@@ -61,6 +64,15 @@ type Props = {
 
     // See useChannelMissingValues' revision.
     channelFieldUpdateAt?: number;
+
+    // Whether a system field linked to the same template exists, which the
+    // Limit compares a channel with, and that field's current level. See
+    // ValueRulesFields for these and the two after them.
+    serverField?: boolean;
+    serverLevelName?: string;
+    classification?: boolean;
+    warnWithoutLimit?: boolean;
+    limitBreaches?: ChannelsAboveLevel | null;
 };
 
 /**
@@ -73,7 +85,7 @@ type Props = {
  * Two hosts render this component — the Applies-to card's Channels row and
  * the Classification page — and each still owns its own Save.
  */
-const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt}: Props) => {
+const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName, classification, warnWithoutLimit, limitBreaches}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
 
@@ -82,6 +94,10 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
     // leaving it interactive would let an admin configure a state that quietly
     // does nothing until the flag is enabled.
     const requiredEnforcementEnabled = useSelector(isChannelAttributesRequiredEnabled);
+
+    // With either flag off, bounds and mutability can't be set, so the
+    // change_policy menu edits how the value may change.
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
 
     // This component only mounts while its host's Channels row is expanded,
     // so the fetch is already deferred until the admin actually looks at this
@@ -243,6 +259,10 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
         onChange({...value, changePolicy});
     }, [onChange, value]);
 
+    const handleRulesChange = useCallback((rules: ValueRules) => {
+        onChange({...value, rules});
+    }, [onChange, value]);
+
     const handleLocationChange = useCallback((location: ChannelDisplayLocation, checked: boolean) => {
         // Rebuilt in canonical order rather than appended, so two identically
         // configured attributes serialize the same way whatever the tick order.
@@ -384,49 +404,64 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                 </div>
             </div>
 
-            <div className='ChannelsResourceSettings__field'>
-                <span className='ChannelsResourceSettings__label'>
-                    <FormattedMessage {...messages.changePolicyLabel}/>
-                </span>
-                <div className='ChannelsResourceSettings__control'>
-                    <Menu.Container
-                        menuButton={{
-                            id: 'channelsResourceChangePolicyButton',
-                            class: 'ChannelsResourceSettings__selectButton',
-                            disabled,
-                            'aria-label': formatMessage(messages.changePolicyAriaLabel, {value: formatMessage(changePolicyLabel)}),
-                            children: (
-                                <>
-                                    <FormattedMessage {...changePolicyLabel}/>
-                                    <i className='icon icon-chevron-down'/>
-                                </>
-                            ),
-                            dataTestId: 'channelsResourceChangePolicyButton',
-                        }}
-                        menu={{
-                            id: 'channelsResourceChangePolicyMenu',
-                            'aria-label': formatMessage(messages.changePolicyLabel),
-                        }}
-                    >
-                        {changePolicies.map((policy) => (
-                            <Menu.Item
-                                id={`channelsResourceChangePolicy-${policy}`}
-                                key={policy}
-                                role='menuitemradio'
-                                aria-checked={policy === value.changePolicy}
-                                forceCloseOnSelect={true}
-                                onClick={() => handleChangePolicySelect(policy)}
-                                labels={<FormattedMessage {...changePolicyLabelFor(policy)}/>}
-                            />
-                        ))}
-                    </Menu.Container>
-                    {!ordered && (
-                        <p className='ChannelsResourceSettings__help'>
-                            <FormattedMessage {...messages.changePolicyUnorderedHelp}/>
-                        </p>
-                    )}
+            {rulesEnabled ? (
+                <ValueRulesFields
+                    resource='channel'
+                    value={value.rules}
+                    onChange={handleRulesChange}
+                    ordered={Boolean(ordered)}
+                    disabled={disabled}
+                    serverField={serverField}
+                    serverLevelName={serverLevelName}
+                    classification={classification}
+                    warnWithoutLimit={warnWithoutLimit}
+                    limitBreaches={limitBreaches}
+                />
+            ) : (
+                <div className='ChannelsResourceSettings__field'>
+                    <span className='ChannelsResourceSettings__label'>
+                        <FormattedMessage {...messages.changePolicyLabel}/>
+                    </span>
+                    <div className='ChannelsResourceSettings__control'>
+                        <Menu.Container
+                            menuButton={{
+                                id: 'channelsResourceChangePolicyButton',
+                                class: 'ChannelsResourceSettings__selectButton',
+                                disabled,
+                                'aria-label': formatMessage(messages.changePolicyAriaLabel, {value: formatMessage(changePolicyLabel)}),
+                                children: (
+                                    <>
+                                        <FormattedMessage {...changePolicyLabel}/>
+                                        <i className='icon icon-chevron-down'/>
+                                    </>
+                                ),
+                                dataTestId: 'channelsResourceChangePolicyButton',
+                            }}
+                            menu={{
+                                id: 'channelsResourceChangePolicyMenu',
+                                'aria-label': formatMessage(messages.changePolicyLabel),
+                            }}
+                        >
+                            {changePolicies.map((policy) => (
+                                <Menu.Item
+                                    id={`channelsResourceChangePolicy-${policy}`}
+                                    key={policy}
+                                    role='menuitemradio'
+                                    aria-checked={policy === value.changePolicy}
+                                    forceCloseOnSelect={true}
+                                    onClick={() => handleChangePolicySelect(policy)}
+                                    labels={<FormattedMessage {...changePolicyLabelFor(policy)}/>}
+                                />
+                            ))}
+                        </Menu.Container>
+                        {!ordered && (
+                            <p className='ChannelsResourceSettings__help'>
+                                <FormattedMessage {...messages.changePolicyUnorderedHelp}/>
+                            </p>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 };

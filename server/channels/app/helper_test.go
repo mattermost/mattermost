@@ -360,24 +360,12 @@ func (th *TestHelper) DeleteBots(tb testing.TB) *TestHelper {
 	return th
 }
 
-// testEmail returns a unique address for a test user or team. It must not
-// contain a "+": Inbucket drops everything from the "+" on when it names a
-// mailbox, so "success+<id>@..." addresses would all share one "success"
-// mailbox with every other test that sends mail while running in parallel.
-func testEmail(id string) string {
-	return id + "@simulator.amazonses.com"
-}
-
-func (*TestHelper) MakeEmail() string {
-	return "success_" + model.NewId() + "@simulator.amazonses.com"
-}
-
 func (th *TestHelper) CreateTeam(tb testing.TB) *model.Team {
 	id := model.NewId()
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        "name" + id,
-		Email:       testEmail(id),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -398,7 +386,7 @@ func (th *TestHelper) CreateUserOrGuest(tb testing.TB, guest bool) *model.User {
 	id := model.NewId()
 
 	user := &model.User{
-		Email:         testEmail(id),
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),
