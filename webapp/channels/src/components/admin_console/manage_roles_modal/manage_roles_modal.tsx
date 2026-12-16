@@ -7,6 +7,8 @@ import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
+import {Radio} from '@mattermost/compass-ui/components/radio';
 import type {Role} from '@mattermost/types/roles';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -236,19 +238,17 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                 </p>
                 {availableRoles.map((name) => (
                     <div
-                        className='checkbox'
+                        className='manage-roles-modal__checkbox'
                         key={name}
                     >
-                        <label>
-                            <input
-                                type='checkbox'
-                                checked={Boolean(this.state.delegatedRoles[name])}
-                                onChange={this.handleDelegatedRoleChange(name)}
-                            />
+                        <Checkbox
+                            checked={Boolean(this.state.delegatedRoles[name])}
+                            onChange={this.handleDelegatedRoleChange(name)}
+                        >
                             <strong>
                                 <FormattedMessage {...rolesStrings[name].name}/>
                             </strong>
-                        </label>
+                        </Checkbox>
                     </div>
                 ))}
             </div>
@@ -289,14 +289,12 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                             }}
                         />
                     </p>
-                    <div className='checkbox'>
-                        <label>
-                            <input
-                                type='checkbox'
-                                checked={this.state.hasPostAllRole || this.state.isSystemAdmin}
-                                disabled={this.state.isSystemAdmin}
-                                onChange={this.handlePostAllChange}
-                            />
+                    <div className='manage-roles-modal__checkbox'>
+                        <Checkbox
+                            checked={this.state.hasPostAllRole || this.state.isSystemAdmin}
+                            disabled={this.state.isSystemAdmin}
+                            onChange={this.handlePostAllChange}
+                        >
                             <strong>
                                 <FormattedMessage
                                     id='admin.manage_roles.postAllRoleTitle'
@@ -307,16 +305,14 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                                 id='admin.manage_roles.postAllRole'
                                 defaultMessage='Access to post to all Mattermost channels including direct messages.'
                             />
-                        </label>
+                        </Checkbox>
                     </div>
-                    <div className='checkbox'>
-                        <label>
-                            <input
-                                type='checkbox'
-                                checked={this.state.hasPostAllPublicRole || this.state.hasPostAllRole || this.state.isSystemAdmin}
-                                disabled={this.state.hasPostAllRole || this.state.isSystemAdmin}
-                                onChange={this.handlePostAllPublicChange}
-                            />
+                    <div className='manage-roles-modal__checkbox'>
+                        <Checkbox
+                            checked={this.state.hasPostAllPublicRole || this.state.hasPostAllRole || this.state.isSystemAdmin}
+                            disabled={this.state.hasPostAllRole || this.state.isSystemAdmin}
+                            onChange={this.handlePostAllPublicChange}
+                        >
                             <strong>
                                 <FormattedMessage
                                     id='admin.manage_roles.postAllPublicRoleTitle'
@@ -327,7 +323,7 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                                 id='admin.manage_roles.postAllPublicRole'
                                 defaultMessage='Access to post to all Mattermost public channels.'
                             />
-                        </label>
+                        </Checkbox>
                     </div>
                     <p>
                         <FormattedMessage
@@ -364,14 +360,12 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                                 />
                             </strong>
                         </p>
-                        <div className='checkbox'>
-                            <label>
-                                <input
-                                    type='checkbox'
-                                    checked={this.state.hasUserAccessTokenRole || this.state.isSystemAdmin}
-                                    disabled={this.state.isSystemAdmin}
-                                    onChange={this.handleUserAccessTokenChange}
-                                />
+                        <div className='manage-roles-modal__checkbox'>
+                            <Checkbox
+                                checked={this.state.hasUserAccessTokenRole || this.state.isSystemAdmin}
+                                disabled={this.state.isSystemAdmin}
+                                onChange={this.handleUserAccessTokenChange}
+                            >
                                 <FormattedMessage
                                     id='admin.manage_roles.allowUserAccessTokens'
                                     defaultMessage='Allow this account to generate <link>personal access tokens</link>.'
@@ -392,7 +386,7 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                                         defaultMessage="Removing this permission doesn't delete existing tokens. To delete them, go to the user's Manage Tokens menu."
                                     />
                                 </span>
-                            </label>
+                            </Checkbox>
                         </div>
                         <div className='member-row--padded'>
                             {additionalRoles}
@@ -426,35 +420,27 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                     </div>
                 </div>
                 <div>
-                    <div className='manage-row--inner'>
-                        <div className='radio-inline'>
-                            <label>
-                                <input
-                                    name='systemadmin'
-                                    type='radio'
-                                    checked={this.state.isSystemAdmin}
-                                    onChange={this.handleSystemAdminChange}
-                                />
-                                <FormattedMessage
-                                    id='admin.manage_roles.systemAdmin'
-                                    defaultMessage='System Admin'
-                                />
-                            </label>
-                        </div>
-                        <div className='radio-inline'>
-                            <label>
-                                <input
-                                    name='systemmember'
-                                    type='radio'
-                                    checked={!this.state.isSystemAdmin}
-                                    onChange={this.handleSystemAdminChange}
-                                />
-                                <FormattedMessage
-                                    id='admin.manage_roles.systemMember'
-                                    defaultMessage='Member'
-                                />
-                            </label>
-                        </div>
+                    <div className='manage-row--inner manage-roles-modal__system-role'>
+                        <Radio
+                            name='systemadmin'
+                            checked={this.state.isSystemAdmin}
+                            onChange={this.handleSystemAdminChange}
+                        >
+                            <FormattedMessage
+                                id='admin.manage_roles.systemAdmin'
+                                defaultMessage='System Admin'
+                            />
+                        </Radio>
+                        <Radio
+                            name='systemmember'
+                            checked={!this.state.isSystemAdmin}
+                            onChange={this.handleSystemAdminChange}
+                        >
+                            <FormattedMessage
+                                id='admin.manage_roles.systemMember'
+                                defaultMessage='Member'
+                            />
+                        </Radio>
                     </div>
                     {!user.is_bot && this.renderDelegatedAdminRoles()}
                     {userAccessTokenContent}

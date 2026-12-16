@@ -5,6 +5,7 @@ import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {Button} from '@mattermost/shared/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -221,8 +222,7 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
                 <hr className='team-access-rules__divider'/>
                 <div className='team-access-rules__auto-sync'>
                     <div className='team-access-rules__auto-sync-checkbox-container'>
-                        <input
-                            type='checkbox'
+                        <Checkbox
                             id='teamAutoAddMembersCheckbox'
                             name='autoAddMembers'
                             className='team-access-rules__auto-sync-checkbox'
@@ -230,10 +230,6 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
                             onChange={handleAutoSyncToggle}
                             disabled={autoSyncDisabled}
                             data-testid='team-auto-add-members-checkbox'
-                        />
-                        <label
-                            htmlFor='teamAutoAddMembersCheckbox'
-                            className='team-access-rules__auto-sync-label'
                         >
                             <span className={`team-access-rules__auto-sync-text${autoSyncDisabled ? ' disabled' : ''}`}>
                                 <FormattedMessage
@@ -241,7 +237,7 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
                                     defaultMessage='Auto-add members based on access rules'
                                 />
                             </span>
-                        </label>
+                        </Checkbox>
                     </div>
                     <p className='team-access-rules__auto-sync-description'>
                         {effectiveAutoSync ? (

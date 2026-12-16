@@ -8,6 +8,7 @@ import {useSelector} from 'react-redux';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
+import {Switch} from '@mattermost/compass-ui/components/switch';
 
 import {isChannelAttributesRequiredEnabled, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {isChannelFieldFillableByCreators, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
@@ -297,31 +298,18 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                         <FormattedMessage {...messages.requiredLabel}/>
                     </span>
                     <div className='ChannelsResourceSettings__control'>
-                        <label
+                        <Switch
+                            id='channelsResourceRequired'
+                            size='small'
                             className='ChannelsResourceSettings__switch'
-                            htmlFor='channelsResourceRequired'
+                            checked={value.required}
+                            disabled={disabled || requiredStatusPending}
+                            onChange={handleRequiredToggle}
+                            aria-label={formatMessage(messages.requiredLabel)}
+                            data-testid='channelsResourceRequired-button'
                         >
-                            <span className='ChannelsResourceSettings__switchLabel'>
-                                <FormattedMessage {...(value.required ? messages.on : messages.off)}/>
-                            </span>
-                            <span className='ChannelsResourceSettings__switchTrack'>
-                                <input
-                                    id='channelsResourceRequired'
-                                    type='checkbox'
-                                    role='switch'
-                                    className='ChannelsResourceSettings__switchInput'
-                                    checked={value.required}
-                                    disabled={disabled || requiredStatusPending}
-                                    onChange={handleRequiredToggle}
-                                    aria-label={formatMessage(messages.requiredLabel)}
-                                    data-testid='channelsResourceRequired-button'
-                                />
-                                <span
-                                    className='ChannelsResourceSettings__switchKnob'
-                                    aria-hidden={true}
-                                />
-                            </span>
-                        </label>
+                            <FormattedMessage {...(value.required ? messages.on : messages.off)}/>
+                        </Switch>
                         <p className='ChannelsResourceSettings__help'>
                             <FormattedMessage {...(value.required ? messages.requiredOnHelp : messages.requiredOffHelp)}/>
                         </p>
