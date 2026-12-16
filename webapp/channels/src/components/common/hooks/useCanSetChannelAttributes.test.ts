@@ -155,12 +155,12 @@ describe('useCanSetChannelAttributes', () => {
         expect(result.current(field('none'))).toBe(false);
     });
 
-    test('a never change_policy locks an already-set value even when the tier would allow it', () => {
+    // Locks depend on the stored value and the write, so allowedOptions decides them.
+    test('a never change_policy does not refuse here', () => {
         mockChannelPermissions = {read_channel: true, manage_channel_roles: true};
         const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState());
 
-        expect(result.current(field(undefined, 'never'), true)).toBe(false);
-        expect(result.current(field(undefined, 'never'), false)).toBe(true);
+        expect(result.current(field(undefined, 'never'))).toBe(true);
     });
 
     // The server refuses a session write to these before permission_values is
@@ -174,16 +174,13 @@ describe('useCanSetChannelAttributes', () => {
             ['a saml-synced attribute', {saml: 'Department'}],
         ];
 
-        // Unlike a change policy, ownership does not wait for a value to exist,
-        // so both directions of hasValue have to be refused.
         test.each(ownership)(
-            '%s is not settable by a system admin on the member tier, set or unset',
+            '%s is not settable by a system admin on the member tier',
             (_name, attrs) => {
                 mockChannelPermissions = {read_channel: true, manage_channel_roles: true};
                 const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState(true));
 
-                expect(result.current(field('member', undefined, attrs), true)).toBe(false);
-                expect(result.current(field('member', undefined, attrs), false)).toBe(false);
+                expect(result.current(field('member', undefined, attrs))).toBe(false);
             },
         );
 
