@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	imageProfilePixelDimension = 128
+	imageProfilePixelDimension = 256
 )
 
 func (us *UserService) GetProfileImage(user *model.User) ([]byte, bool, error) {

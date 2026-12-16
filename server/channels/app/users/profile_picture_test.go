@@ -49,6 +49,7 @@ func TestCreateProfileImage(t *testing.T) {
 
 	colorful := color.RGBA{135, 16, 92, 255}
 
+	require.Equal(t, image.Rect(0, 0, imageProfilePixelDimension, imageProfilePixelDimension), img.Bounds(), "Failed to create image with expected dimensions")
 	require.Equal(t, colorful, img.At(1, 1), "Failed to create correct color")
 }
 
