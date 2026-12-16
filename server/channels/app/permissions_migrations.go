@@ -1366,8 +1366,8 @@ func (a *App) getAddAIRecapsPermissionsMigration() (permissionsMap, error) {
 	}, nil
 }
 
-// The Passkeys System Console page used to be gated by the MFA permissions, so every role keeps the
-// access it had to the page.
+// Releases before the Passkeys permissions existed gated the Passkeys System Console page by the MFA
+// permissions, so on upgrade every role keeps the access to the page it had.
 func (a *App) getAddSysconsolePasskeysPermissionsMigration() (permissionsMap, error) {
 	return permissionsMap{
 		permissionTransformation{
