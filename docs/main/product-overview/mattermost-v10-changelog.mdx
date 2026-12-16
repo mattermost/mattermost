@@ -92,7 +92,7 @@ If you upgrade from a release earlier than v10.10, please read the other [Import
 
 </Attention>
 
-- **10.11.27, released 2026-12-15**
+- **10.11.27, released 2026-12-17**
   - Mattermost v10.11.27 contains High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
   - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
   - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
