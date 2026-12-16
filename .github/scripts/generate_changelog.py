@@ -17,7 +17,7 @@ Expects these environment variables:
   GO_VERSION        - (optional) Go version used in this release (e.g. "go1.22.5").
                       If not provided, it is read from RELEASE_HEAD_REF's
                       server/build/Dockerfile.buildenv, then from the previous entry.
-  RELEASE_HEAD_REF  - (optional) Git ref of this release, e.g. "origin/release-12.1".
+  RELEASE_HEAD_REF  - (optional) Git ref of this release: "origin/release-12.1", or "v12.1.0" once tagged.
   RELEASE_BASE_REF  - (optional) Git ref of the previous release, e.g. "v12.0.0". With
                       both set, plugin version changes, WebSocket events and schema
                       migrations between them are added as notes (see changelog_release.py).
@@ -2524,7 +2524,8 @@ def default_pr_body() -> str:
         "Re-running the **Generate Changelog** workflow in `auto` mode adds release notes "
         "from newly merged PRs to this PR and leaves every existing line, including edits "
         "made here, untouched, except that the Go version, the pre-packaged plugin version "
-        "links and the benchmarking line are kept in step with the release branch and the "
+        "links and the benchmarking line are kept in step with the release (its release branch, "
+        f"then its `{VERSION}` tag once pushed, so a dot release's changes stay out) and the "
         "performance report. `regenerate` mode rebuilds the entry from scratch and discards "
         "those edits.\n"
     )

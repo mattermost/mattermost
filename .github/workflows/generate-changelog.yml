@@ -155,7 +155,9 @@ jobs:
   # lands (the tag is pushed about five working days before release day), else the
   # oldest cut branch with a vX.Y.0-rcN tag and no vX.Y.0 tag, from
   # CHANGELOG_SCHEDULE_FROM on. A cut branch without an RC yet is skipped. The diff base is the previous release's vX.Y.0 tag, or
-  # its release branch until that is tagged. It also fails a dispatch whose version and
+  # its release branch until that is tagged. The head is this release's vX.Y.0 tag once
+  # pushed, so a dot release's changes on the release branch (vX.Y.1) stay out of the
+  # entry; before that, its release branch. It also fails a dispatch whose version and
   # milestone disagree on the major version, which would file one release's notes
   # under another's.
   resolve:

@@ -78,6 +78,11 @@ class ResolveTest(unittest.TestCase):
         path = cr.changelog_path("v12.1.0")
         out = cr.resolve({"EVENT_NAME": "schedule"}, tagged, files({path: V12_ENTRY}))
         self.assertEqual((out["run"], out["version"], out["base_ref"]), ("true", "v12.1.0", "v12.0.0"))
+        # Once tagged, the entry is read from the tag: release-12.1 moves on to v12.1.1.
+        self.assertEqual((out["head_ref"], out["head_fetch"]),
+                         ("v12.1.0", "+refs/tags/v12.1.0:refs/tags/v12.1.0"))
+        out = cr.resolve({"INPUT_VERSION": "v12.1.0", "INPUT_MODE": "dry_run"}, tagged, files({path: V12_ENTRY}))
+        self.assertEqual(out["head_ref"], "v12.1.0")
 
         merged = files({path: V12_ENTRY + "\n## Release v12.1 - [Feature Release](x)\n"})
         self.assertEqual(cr.resolve({"EVENT_NAME": "schedule"}, tagged, merged)["version"], "v12.2.0")
