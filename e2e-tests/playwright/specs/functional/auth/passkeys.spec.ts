@@ -49,11 +49,18 @@ async function setupPasskeys(pw: PlaywrightExtended) {
     );
 
     const {ServiceSettings: found} = await setup.adminClient.getConfig();
-    await setup.adminClient.patchConfig({ServiceSettings: {EnablePasskeyEnrollment: true, EnablePasskeyLogin: false}});
+    await setup.adminClient.patchConfig({
+        ServiceSettings: {
+            EnablePasskeyEnrollment: true,
+            EnablePasskeyEnrollmentPrompt: true,
+            EnablePasskeyLogin: false,
+        },
+    });
     const restore = () =>
         setup.adminClient.patchConfig({
             ServiceSettings: {
                 EnablePasskeyEnrollment: found.EnablePasskeyEnrollment,
+                EnablePasskeyEnrollmentPrompt: found.EnablePasskeyEnrollmentPrompt,
                 EnablePasskeyLogin: found.EnablePasskeyLogin,
             },
         });
