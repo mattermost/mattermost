@@ -268,7 +268,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_private_channel_properties: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_private_channel_properties.name',
-            defaultMessage: 'Manage Channel Settings',
+            defaultMessage: 'Manage Channel Info',
         },
         description: {
             id: 'admin.permissions.permission.manage_private_channel_properties.description',
@@ -278,7 +278,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_public_channel_properties: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_public_channel_properties.name',
-            defaultMessage: 'Manage Channel Settings',
+            defaultMessage: 'Manage Channel Info',
         },
         description: {
             id: 'admin.permissions.permission.manage_public_channel_properties.description',

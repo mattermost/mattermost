@@ -12160,7 +12160,7 @@
     "description": "Description text for the permission to edit private channel names, headers, and purposes, in the System Console permission scheme editor."
   },
   "admin.permissions.permission.manage_private_channel_properties.name": {
-    "defaultMessage": "Manage Channel Settings",
+    "defaultMessage": "Manage Channel Info",
     "description": "Row label for the permission to edit channel name/header/purpose; shown under the private channels section of the permission scheme editor."
   },
   "admin.permissions.permission.manage_public_channel_auto_translation.description": {
@@ -12184,7 +12184,7 @@
     "description": "Description text for the permission to edit public channel names, headers, and purposes, in the System Console permission scheme editor."
   },
   "admin.permissions.permission.manage_public_channel_properties.name": {
-    "defaultMessage": "Manage Channel Settings",
+    "defaultMessage": "Manage Channel Info",
     "description": "Row label for the permission to edit channel name/header/purpose; shown under the public channels section of the permission scheme editor."
   },
   "admin.permissions.permission.manage_roles.description": {
