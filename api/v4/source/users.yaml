@@ -97,7 +97,7 @@
         `POST /api/v4/users/login/passkey/finish` within 5 minutes.
 
 
-        Available only when the `Passkeys` feature flag is on, the server has a
+        Available only when the `Passkeys` feature flag is on, the server has an
         Enterprise or higher license, the Site URL is HTTPS (or
         `http://localhost`) with a domain name as its host, and "Enable passkey
         login" is on. Otherwise the endpoint responds with 501.
