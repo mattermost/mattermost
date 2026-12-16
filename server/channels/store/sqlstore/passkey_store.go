@@ -4,6 +4,8 @@
 package sqlstore
 
 import (
+	"bytes"
+
 	sq "github.com/mattermost/squirrel"
 	"github.com/pkg/errors"
 
@@ -30,7 +32,7 @@ func (s *SqlPasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit int) (*
 		return nil, appErr
 	}
 
-	// Locking the owner's row serializes this user's saves so the COUNT/INSERT check cannot race.
+	// Locking the owner's row serializes this user's saves so the limit and handle checks cannot race.
 	// SERIALIZABLE would instead abort overlapping saves from different users with 40001.
 	tx, err := s.GetMaster().Begin()
 	if err != nil {
@@ -43,13 +45,18 @@ func (s *SqlPasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit int) (*
 		return nil, errors.Wrapf(err, "failed to lock user for passkey SaveIfUnderLimit userId=%s", passkey.UserId)
 	}
 
-	var count int
-	countQuery := s.getQueryBuilder().Select("COUNT(*)").From("passkeys").Where(sq.Eq{"userid": passkey.UserId})
-	if err = tx.GetBuilder(&count, countQuery); err != nil {
-		return nil, errors.Wrapf(err, "failed to count passkeys for userId=%s", passkey.UserId)
+	var handles [][]byte
+	handlesQuery := s.getQueryBuilder().Select("userhandle").From("passkeys").Where(sq.Eq{"userid": passkey.UserId}).OrderBy("createat ASC")
+	if err = tx.SelectBuilder(&handles, handlesQuery); err != nil {
+		return nil, errors.Wrapf(err, "failed to get passkey user handles for userId=%s", passkey.UserId)
 	}
-	if count >= limit {
-		err = store.NewErrLimitExceeded("passkeys_per_user", count, "userId="+passkey.UserId)
+	if len(handles) >= limit {
+		err = store.NewErrLimitExceeded("passkeys_per_user", len(handles), "userId="+passkey.UserId)
+		return nil, err
+	}
+	// A first registration begun in two tabs draws two handles; only the first to finish keeps its own.
+	if len(handles) > 0 && !bytes.Equal(handles[0], passkey.UserHandle) {
+		err = store.NewErrInvalidInput("Passkey", "UserHandle", passkey.UserId)
 		return nil, err
 	}
 

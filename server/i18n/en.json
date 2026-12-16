@@ -10758,6 +10758,11 @@
     "description": "API error when finishing passkey registration with a ceremony that is unknown, already used, expired, or begun by a different session or user."
   },
   {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "This passkey request is no longer valid. Start again.",
+    "description": "API error when finishing passkey registration after another registration, begun earlier for the same user, already finished and set the user's passkey identity."
+  },
+  {
     "id": "app.passkey.delete.app_error",
     "translation": "Unable to delete the passkey.",
     "description": "API error when deleting a user's passkey from the database fails."

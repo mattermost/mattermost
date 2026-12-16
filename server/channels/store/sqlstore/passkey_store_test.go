@@ -21,7 +21,7 @@ func newTestPasskey(userID string) *model.Passkey {
 	return &model.Passkey{
 		UserId:         userID,
 		Name:           "Laptop",
-		UserHandle:     []byte(model.NewId()),
+		UserHandle:     []byte("handle-" + userID),
 		CredentialId:   []byte(model.NewId()),
 		PublicKey:      []byte{1, 2, 3},
 		AAGUID:         []byte{4, 5, 6},
@@ -186,6 +186,30 @@ func TestPasskeyStore(t *testing.T) {
 				var conflictErr *store.ErrConflict
 				require.ErrorAs(t, err, &conflictErr)
 			}
+		})
+
+		t.Run("SaveRefusesADifferentUserHandle", func(t *testing.T) {
+			userID := model.NewId()
+			p1 := newTestPasskey(userID)
+			_, err := ss.Passkey().SaveIfUnderLimit(p1, model.PasskeyMaxPerUser)
+			require.NoError(t, err)
+
+			p2 := newTestPasskey(userID)
+			p2.UserHandle = []byte("another-handle")
+			_, err = ss.Passkey().SaveIfUnderLimit(p2, model.PasskeyMaxPerUser)
+			var invalidErr *store.ErrInvalidInput
+			require.ErrorAs(t, err, &invalidErr)
+			got, err := ss.Passkey().GetForUser(userID)
+			require.NoError(t, err)
+			require.Len(t, got, 1)
+
+			p3 := newTestPasskey(userID)
+			p3.UserHandle = p1.UserHandle
+			_, err = ss.Passkey().SaveIfUnderLimit(p3, model.PasskeyMaxPerUser)
+			require.NoError(t, err)
+			got, err = ss.Passkey().GetForUser(userID)
+			require.NoError(t, err)
+			assert.Len(t, got, 2)
 		})
 
 		t.Run("DeleteChecksOwner", func(t *testing.T) {

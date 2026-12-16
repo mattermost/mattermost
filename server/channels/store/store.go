@@ -1725,7 +1725,8 @@ type RecapStore interface {
 
 type PasskeyStore interface {
 	// SaveIfUnderLimit inserts the passkey unless the user already has limit of them
-	// (ErrLimitExceeded) or its credential id is already registered (ErrConflict).
+	// (ErrLimitExceeded), its user handle differs from the user's oldest passkey's
+	// (ErrInvalidInput), or its credential id is already registered (ErrConflict).
 	SaveIfUnderLimit(passkey *model.Passkey, limit int) (*model.Passkey, error)
 	// GetForUser returns the user's passkeys, oldest first.
 	GetForUser(userID string) ([]*model.Passkey, error)

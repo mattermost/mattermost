@@ -295,6 +295,9 @@ func (a *App) FinishPasskeyRegistration(rctx request.CTX, session *model.Session
 		if _, ok := errors.AsType[*store.ErrConflict](err); ok {
 			return nil, model.NewAppError(where, "app.passkey.already_registered.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 		}
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
+			return nil, model.NewAppError(where, "app.passkey.ceremony_stale.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
 		if validationErr, ok := errors.AsType[*model.AppError](err); ok {
 			return nil, validationErr
 		}
