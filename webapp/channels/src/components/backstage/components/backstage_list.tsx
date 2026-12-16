@@ -59,7 +59,7 @@ const getPaging = (remainingProps: Props, childCount: number, hasFilter: boolean
     return {startCount, endCount, total, isFirstPage, isLastPage};
 };
 
-type FooterProps = {
+export type FooterProps = {
     startCount: number;
     endCount: number;
     total: number;
