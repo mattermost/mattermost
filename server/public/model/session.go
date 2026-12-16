@@ -35,6 +35,7 @@ const (
 	SessionTypeCloudKey                   = "CloudKey"
 	SessionTypeRemoteclusterToken         = "RemoteClusterToken"
 	SessionPropIsGuest                    = "is_guest"
+	SessionPropPluginAuthHandoff          = "plugin_auth_handoff"
 	SessionActivityTimeout                = 1000 * 60 * 5  // 5 minutes
 	SessionUserAccessTokenExpiryHours     = 100 * 365 * 24 // 100 years
 )
@@ -53,11 +54,12 @@ type MobileSessionMetadata struct {
 // than a positional argument list so future additions don't keep changing
 // the DoLogin signature and rippling through every caller.
 type LoginOptions struct {
-	DeviceId     string
-	VoIPDeviceId string
-	IsMobile     bool
-	IsOAuthUser  bool
-	IsSaml       bool
+	DeviceId            string
+	VoIPDeviceId        string
+	IsMobile            bool
+	IsOAuthUser         bool
+	IsSaml              bool
+	IsPluginAuthHandoff bool
 }
 
 // Session contains the user session details.

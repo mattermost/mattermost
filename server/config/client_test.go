@@ -917,12 +917,14 @@ func TestGetLimitedClientConfig(t *testing.T) {
 					TestFeature:       "myvalue",
 					PostAttributes:    true,
 					SessionAttributes: true,
+					PluginAuthHandoff: true,
 				},
 			},
 			"",
 			nil,
 			map[string]string{
 				"FeatureFlagSessionAttributes": "true",
+				"FeatureFlagPluginAuthHandoff": "true",
 			},
 			[]string{
 				"FeatureFlagTestFeature",

@@ -235,6 +235,9 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 	} else {
 		session.AddProp(model.SessionPropIsGuest, "false")
 	}
+	if opts.IsPluginAuthHandoff {
+		session.AddProp(model.SessionPropPluginAuthHandoff, "true")
+	}
 
 	var err *model.AppError
 	if session, err = a.CreateSession(rctx, session); err != nil {

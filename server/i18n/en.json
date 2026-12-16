@@ -6523,6 +6523,21 @@
     "description": "API error when a profile update tries to change a field the admin has locked from editing; {{.Field}} is the profile field name."
   },
   {
+    "id": "api.user.plugin_auth_handoff.disabled.app_error",
+    "translation": "Plugin authentication handoff is disabled on this server.",
+    "description": "API error returned when POST /api/v4/users/me/plugin_auth_handoff is called while the PluginAuthHandoff feature flag is turned off."
+  },
+  {
+    "id": "api.user.plugin_auth_handoff.rate_limited.app_error",
+    "translation": "Too many plugin authentication handoff requests. Please try again shortly.",
+    "description": "API error returned with HTTP 429 when a user exceeds the per-user rate limit for minting desktop-to-browser plugin auth handoff tokens."
+  },
+  {
+    "id": "api.user.plugin_auth_handoff.real_session_required.app_error",
+    "translation": "Plugin authentication handoff requires an interactive user session.",
+    "description": "API error returned when a bot account, personal access token, or integration session attempts to mint a plugin auth handoff token."
+  },
+  {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Unable to convert the guest to regular user because the guest uses magic link authentication.",
     "description": "API error when a guest signed in via magic link (passwordless email link) cannot be promoted to a regular user account."
@@ -11006,6 +11021,36 @@
     "id": "app.plugin.write_file.saving.app_error",
     "translation": "An error occurred while saving the file.",
     "description": "Internal error when saving a file during a plugin file-write operation fails."
+  },
+  {
+    "id": "app.plugin_auth_handoff.create_token.app_error",
+    "translation": "Unable to create plugin authentication handoff token.",
+    "description": "Internal error returned when storing a newly generated desktop-to-browser plugin auth handoff token fails."
+  },
+  {
+    "id": "app.plugin_auth_handoff.expired_token.app_error",
+    "translation": "This plugin authentication handoff link has expired.",
+    "description": "Error returned when a desktop-to-browser plugin auth handoff token has passed its 60-second lifetime."
+  },
+  {
+    "id": "app.plugin_auth_handoff.get_token.app_error",
+    "translation": "Unable to verify plugin authentication handoff token.",
+    "description": "Internal error returned when loading a plugin auth handoff token from the store fails unexpectedly."
+  },
+  {
+    "id": "app.plugin_auth_handoff.invalid_target_path.app_error",
+    "translation": "Invalid plugin target path.",
+    "description": "API error returned when target_path for a plugin auth handoff is not a safe relative path under the server's plugins directory."
+  },
+  {
+    "id": "app.plugin_auth_handoff.invalid_token.app_error",
+    "translation": "This plugin authentication handoff link is invalid or has already been used.",
+    "description": "Error returned when a desktop-to-browser plugin auth handoff token is missing, malformed, unknown, or already consumed."
+  },
+  {
+    "id": "app.plugin_auth_handoff.subpath.app_error",
+    "translation": "Unable to determine server subpath.",
+    "description": "Internal error returned when parsing the configured SiteURL subpath fails while validating a plugin auth handoff target path."
   },
   {
     "id": "app.plugin_store.delete.app_error",
@@ -21056,5 +21101,75 @@
     "id": "web.incoming_webhook.user.app_error",
     "translation": "Couldn't find the user {{.user}}",
     "description": "API error when the user record tied to an incoming webhook cannot be found; {{.user}} is a user ID."
+  },
+  {
+    "id": "web.plugin_auth_handoff.continue_button",
+    "translation": "Continue",
+    "description": "Submit button label on the browser confirmation interstitial for desktop-to-browser plugin auth handoff."
+  },
+  {
+    "id": "web.plugin_auth_handoff.csrf_failed.message",
+    "translation": "Could not verify your request. Return to Mattermost Desktop and try again.",
+    "description": "Error body shown on the plugin auth handoff browser page when the interstitial CSRF check fails."
+  },
+  {
+    "id": "web.plugin_auth_handoff.csrf_failed.title",
+    "translation": "Confirmation expired",
+    "description": "Heading of the plugin auth handoff browser error page when the interstitial CSRF check fails."
+  },
+  {
+    "id": "web.plugin_auth_handoff.different_user.message",
+    "translation": "You are currently signed in to {{.SiteName}} as @{{.CurrentUsername}}, but this link is for @{{.TargetUsername}}. Sign out of your browser or open this link in a different browser profile, then try again from Mattermost Desktop.",
+    "description": "Error body shown when opening a plugin auth handoff link in a browser already signed in as another user; {{.SiteName}} is the Mattermost site name, {{.CurrentUsername}} is the browser session's username, and {{.TargetUsername}} is the handoff token's username."
+  },
+  {
+    "id": "web.plugin_auth_handoff.different_user.title",
+    "translation": "Signed in as a different user",
+    "description": "Heading of the error page shown when a plugin auth handoff link is opened in a browser signed in as a different Mattermost account."
+  },
+  {
+    "id": "web.plugin_auth_handoff.disabled.message",
+    "translation": "Plugin authentication handoff is disabled on this server.",
+    "description": "Error body shown on the browser plugin auth handoff page when the feature is disabled by server configuration."
+  },
+  {
+    "id": "web.plugin_auth_handoff.disabled.title",
+    "translation": "Feature unavailable",
+    "description": "Heading of the error page shown when the plugin auth handoff endpoint is disabled on the server."
+  },
+  {
+    "id": "web.plugin_auth_handoff.invalid_token.message",
+    "translation": "This sign-in link is invalid or has expired. Return to Mattermost Desktop and try again.",
+    "description": "Error body shown on the browser plugin auth handoff page when the token is missing, invalid, already used, or expired."
+  },
+  {
+    "id": "web.plugin_auth_handoff.invalid_token.title",
+    "translation": "Link invalid or expired",
+    "description": "Heading of the error page shown when a plugin auth handoff link cannot be used because its token is invalid or expired."
+  },
+  {
+    "id": "web.plugin_auth_handoff.prompt",
+    "translation": "Continue to {{.Target}} as @{{.Username}} on {{.SiteName}}?",
+    "description": "Main confirmation question on the browser interstitial before signing the user in for a desktop-to-browser plugin auth handoff; {{.Target}} is the plugin path, {{.Username}} is the Mattermost username, and {{.SiteName}} is the server's site name."
+  },
+  {
+    "id": "web.plugin_auth_handoff.title",
+    "translation": "Confirm sign-in",
+    "description": "Page title and heading of the browser confirmation interstitial for desktop-to-browser plugin auth handoff."
+  },
+  {
+    "id": "web.plugin_auth_handoff.user_not_allowed.message",
+    "translation": "Your account cannot complete this sign-in right now.",
+    "description": "Error body shown on the browser plugin auth handoff page when the target user account is disabled or does not meet sign-in requirements."
+  },
+  {
+    "id": "web.plugin_auth_handoff.user_not_allowed.title",
+    "translation": "Sign-in unavailable",
+    "description": "Heading of the error page shown when the target account is not allowed to sign in via plugin auth handoff."
+  },
+  {
+    "id": "web.plugin_auth_handoff.warning",
+    "translation": "Only continue if you opened this link from Mattermost Desktop.",
+    "description": "Security warning below the prompt on the plugin auth handoff browser interstitial to deter phishing links."
   }
 ]
