@@ -311,6 +311,24 @@ func TestUpdateUser(t *testing.T) {
 		require.Empty(t, u.Password)
 	})
 
+	t.Run("updates default profile picture when user has default profile picture and first or last name is changed", func(t *testing.T) {
+		firstNameUser := th.CreateUser(t)
+		require.Equal(t, int64(0), firstNameUser.LastPictureUpdate)
+		firstNameUser.FirstName = "UpdatedFirst"
+		u, err := th.App.UpdateUser(th.Context, firstNameUser, false)
+		require.Nil(t, err)
+		require.NotNil(t, u)
+		require.Less(t, u.LastPictureUpdate, int64(0))
+
+		lastNameUser := th.CreateUser(t)
+		require.Equal(t, int64(0), lastNameUser.LastPictureUpdate)
+		lastNameUser.LastName = "UpdatedLast"
+		u, err = th.App.UpdateUser(th.Context, lastNameUser, false)
+		require.Nil(t, err)
+		require.NotNil(t, u)
+		require.Less(t, u.LastPictureUpdate, int64(0))
+	})
+
 	t.Run("fails if profile picture is updated when user has custom profile picture and username is changed", func(t *testing.T) {
 		// Give the user a LastPictureUpdate to mimic having a custom profile picture
 		err := th.App.Srv().Store().User().UpdateLastPictureUpdate(user.Id)
@@ -327,6 +345,20 @@ func TestUpdateUser(t *testing.T) {
 		require.NotNil(t, updatedUser)
 		require.Equal(t, updatedUser.LastPictureUpdate, iLastPictureUpdate)
 	})
+}
+
+func TestGetProfileImageEmptyDriver(t *testing.T) {
+	th := Setup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.FileSettings.DriverName = ""
+	})
+
+	user := th.CreateUser(t)
+	data, isDefault, appErr := th.App.GetProfileImage(user)
+	require.Nil(t, appErr)
+	require.True(t, isDefault)
+	require.NotEmpty(t, data)
 }
 
 func TestUpdateUserNilUpdateResult(t *testing.T) {
