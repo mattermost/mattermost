@@ -2,8 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {Provider} from 'react-redux';
-import configureStore from 'redux-mock-store';
 
 import * as channelActions from 'mattermost-redux/actions/channels';
 
@@ -12,6 +10,7 @@ import {
     channelMember,
     currentUserId as currentUser,
     dmChannel,
+    inCall,
     makeCallButton,
     makeStartMenuCallButton,
     makeState,
@@ -22,419 +21,64 @@ import {
     userId as otherUser,
 } from 'components/call_menu/call_menu_test_helpers';
 
-import {render, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import ProfilePopoverCallMenuWrapper from './profile_popover_call_menu_wrapper';
 
-import {TestHelper} from '../../utils/test_helper';
-
 describe('ProfilePopoverCallMenuWrapper', () => {
-    const configure = configureStore();
-    const mockStore = (state: any) => configure({
-        ...state,
-        entities: {
-            ...state.entities,
-            general: {config: {}, license: {}, ...state.entities?.general},
-            teams: {currentTeamId: '', teams: {}, ...state.entities?.teams},
-            preferences: state.entities?.preferences ?? {myPreferences: {}},
-        },
-        views: {
-            browser: {windowSize: 'desktop'},
-            rhs: {isSidebarOpen: false},
-            ...state.views,
-        },
-    });
-    const userId = 'user1';
-    const currentUserId = 'current_user';
-    const dmChannelId = 'dm_channel_id';
-    const baseProps = {
-        userId,
-        currentUserId,
-    };
-    const PluginComponent = () => {
-        return <button>{'Start Call'}</button>;
+    const baseProps = {userId: otherUser, currentUserId: currentUser};
+    const callButtons = [makeStartMenuCallButton()];
+
+    const renderWrapper = (state: ReturnType<typeof makeState>) => renderWithContext(<ProfilePopoverCallMenuWrapper {...baseProps}/>, state, renderOptions);
+
+    // asAdmin makes the current user a system admin, whom only a channel's explicit disabling keeps from calling.
+    const asAdmin = (state: ReturnType<typeof makeState>) => {
+        state.entities.users.profiles[currentUser].roles = 'system_admin';
+        return state;
     };
 
     test('should not render when calls are disabled', () => {
-        const store = mockStore({
-            'plugins-com.mattermost.calls': {
-                enabled: false,
-            },
-            entities: {
-                channels: {
-                    channels: {
-                        currentChannelId: dmChannelId,
-                        channels: {
-                            current_channel_id: TestHelper.getChannelMock({
-                                id: dmChannelId,
-                                name: `${currentUserId}__${userId}`,
-                                display_name: `${currentUserId}__${userId}`,
-                                delete_at: 0,
-                                type: 'D',
-                            }),
-                        },
-                    },
-                },
-                users: {
-                    profiles: {
-                        [currentUserId]: TestHelper.getUserMock({
-                            id: currentUserId,
-                            roles: 'system_user',
-                        }),
-                    },
-                },
-            },
-            plugins: {
-                plugins: {
-                    'com.mattermost.calls': {
-                        id: 'com.mattermost.calls',
-                        version: '1.0.0',
-                    },
-                },
-                components: {},
-            },
-        });
+        // Mattermost Calls' call button is registered, but the plugin isn't running.
+        renderWrapper(makeState({callButtons, callsInstalled: false}));
 
-        render(
-            <Provider store={store}>
-                <ProfilePopoverCallMenuWrapper {...baseProps}/>
-            </Provider>,
-        );
-
-        expect(screen.queryByTestId('startCallButton')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
     test('should render for admin even in test mode', () => {
-        const store = mockStore({
-            'plugins-com.mattermost.calls': {
-                enabled: true,
-                config: {
-                    DefaultEnabled: false,
-                },
-            },
-            entities: {
-                channels: {
-                    currentChannelId: dmChannelId,
-                    channels: {
-                        current_channel_id: TestHelper.getChannelMock({
-                            id: dmChannelId,
-                            name: `${currentUserId}__${userId}`,
-                            display_name: `${currentUserId}__${userId}`,
-                            delete_at: 0,
-                            type: 'D',
-                        }),
-                    },
-                    myMembers: {
-                        [dmChannelId]: TestHelper.getChannelMembershipMock({channel_id: dmChannelId}),
-                    },
-                },
-                users: {
-                    currentUserId,
-                    profiles: {
-                        [currentUserId]: TestHelper.getUserMock({
-                            id: currentUserId,
-                            roles: 'system_admin',
-                        }),
-                    },
-                },
-            },
-            plugins: {
-                plugins: {
-                    'com.mattermost.calls': {
-                        id: 'com.mattermost.calls',
-                        version: '1.0.0',
-                    },
-                },
-                components: {
-                    CallButton: [{
-                        pluginId: 'com.mattermost.calls',
-                        id: 'CallButton',
-                        plugin_id: 'com.mattermost.calls',
-                        button: PluginComponent,
-                    }],
-                },
-            },
-            views: {
-                rhs: {
-                    isSidebarOpen: false,
-                },
-            },
-        });
+        renderWrapper(asAdmin(makeState({callButtons, defaultEnabled: false})));
 
-        render(
-            <Provider store={store}>
-                <ProfilePopoverCallMenuWrapper {...baseProps}/>
-            </Provider>,
-        );
-
-        expect(screen.getByLabelText('Start call')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
-    test('should render when calls are enabled and not in test mode', () => {
-        const store = mockStore({
-            'plugins-com.mattermost.calls': {
-                enabled: true,
-                config: {
-                    DefaultEnabled: true,
-                },
-                channels: {},
-                sessions: {},
-            },
-            entities: {
-                channels: {
-                    currentChannelId: dmChannelId,
-                    channels: {
-                        current_channel_id: TestHelper.getChannelMock({
-                            id: dmChannelId,
-                            name: `${currentUserId}__${userId}`,
-                            display_name: `${currentUserId}__${userId}`,
-                            delete_at: 0,
-                            type: 'D',
-                        }),
-                    },
-                    myMembers: {
-                        [dmChannelId]: TestHelper.getChannelMembershipMock({channel_id: dmChannelId}),
-                    },
-                },
-                users: {
-                    currentUserId,
-                    profiles: {
-                        [currentUserId]: TestHelper.getUserMock({
-                            id: currentUserId,
-                            roles: 'system_admin',
-                        }),
-                    },
-                },
-            },
-            plugins: {
-                plugins: {
-                    'com.mattermost.calls': {
-                        id: 'com.mattermost.calls',
-                        version: '1.0.0',
-                    },
-                },
-                components: {
-                    CallButton: [{
-                        pluginId: 'com.mattermost.calls',
-                        id: 'CallButton',
-                        plugin_id: 'com.mattermost.calls',
-                        button: PluginComponent,
-                    }],
-                },
-            },
-            views: {
-                rhs: {
-                    isSidebarOpen: false,
-                },
-            },
-        });
+    test('should not render for a user in test mode', () => {
+        renderWrapper(makeState({callButtons, defaultEnabled: false}));
 
-        render(
-            <Provider store={store}>
-                <ProfilePopoverCallMenuWrapper {...baseProps}/>
-            </Provider>,
-        );
-
-        expect(screen.getByLabelText('Start call')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    test('should render when channel is explicitly enabled regardless of test mode', () => {
-        const store = mockStore({
-            'plugins-com.mattermost.calls': {
-                enabled: true,
-                config: {
-                    DefaultEnabled: false,
-                },
-                channels: {
-                    [dmChannelId]: {enabled: true},
-                },
-                sessions: {},
-            },
-            entities: {
-                channels: {
-                    currentChannelId: dmChannelId,
-                    channels: {
-                        current_channel_id: TestHelper.getChannelMock({
-                            id: dmChannelId,
-                            name: `${currentUserId}__${userId}`,
-                            display_name: `${currentUserId}__${userId}`,
-                            delete_at: 0,
-                            type: 'D',
-                        }),
-                    },
-                    myMembers: {
-                        [dmChannelId]: TestHelper.getChannelMembershipMock({channel_id: dmChannelId}),
-                    },
-                },
-                users: {
-                    currentUserId,
-                    profiles: {
-                        [currentUserId]: TestHelper.getUserMock({
-                            id: currentUserId,
-                            roles: 'system_admin',
-                        }),
-                    },
-                },
-            },
-            plugins: {
-                plugins: {
-                    'com.mattermost.calls': {
-                        id: 'com.mattermost.calls',
-                        version: '1.0.0',
-                    },
-                },
-                components: {
-                    CallButton: [{
-                        pluginId: 'com.mattermost.calls',
-                        id: 'CallButton',
-                        plugin_id: 'com.mattermost.calls',
-                        button: PluginComponent,
-                    }],
-                },
-            },
-            views: {
-                rhs: {
-                    isSidebarOpen: false,
-                },
-            },
-        });
+    test('should render for a user when calls are enabled and not in test mode', () => {
+        renderWrapper(makeState({callButtons, defaultEnabled: true}));
 
-        render(
-            <Provider store={store}>
-                <ProfilePopoverCallMenuWrapper {...baseProps}/>
-            </Provider>,
-        );
-
-        expect(screen.getByLabelText('Start call')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
-    test('should not render when channel is explicitly disabled', () => {
-        const store = mockStore({
-            'plugins-com.mattermost.calls': {
-                enabled: true,
-                config: {
-                    DefaultEnabled: true,
-                },
-                channels: {
-                    [dmChannelId]: {enabled: false},
-                },
-                sessions: {},
-            },
-            entities: {
-                channels: {
-                    currentChannelId: dmChannelId,
-                    channels: {
-                        current_channel_id: TestHelper.getChannelMock({
-                            id: dmChannelId,
-                            name: `${currentUserId}__${userId}`,
-                            display_name: `${currentUserId}__${userId}`,
-                            delete_at: 0,
-                            type: 'D',
-                        }),
-                    },
-                    myMembers: {
-                        [dmChannelId]: TestHelper.getChannelMembershipMock({channel_id: dmChannelId}),
-                    },
-                },
-                users: {
-                    profiles: {
-                        [currentUserId]: TestHelper.getUserMock({
-                            id: currentUserId,
-                            roles: 'system_admin',
-                        }),
-                    },
-                },
-            },
-            plugins: {
-                plugins: {
-                    'com.mattermost.calls': {
-                        id: 'com.mattermost.calls',
-                        version: '1.0.0',
-                    },
-                },
-                components: {},
-            },
-        });
+    test('should render for a user when the channel is explicitly enabled, regardless of test mode', () => {
+        renderWrapper(makeState({callButtons, defaultEnabled: false, channels: {[dmChannel.id]: {enabled: true}}}));
 
-        render(
-            <Provider store={store}>
-                <ProfilePopoverCallMenuWrapper {...baseProps}/>
-            </Provider>,
-        );
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
+    });
 
-        expect(screen.queryByLabelText('Start call')).not.toBeInTheDocument();
+    test('should not render when the channel is explicitly disabled, even for an admin out of test mode', () => {
+        renderWrapper(asAdmin(makeState({callButtons, defaultEnabled: true, channels: {[dmChannel.id]: {enabled: false}}})));
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
     test('shows In call while this user is in the direct-message call', () => {
-        const store = mockStore({
-            'plugins-com.mattermost.calls': {
-                enabled: true,
-                config: {
-                    DefaultEnabled: true,
-                },
-                sessions: {
-                    [dmChannelId]: {
-                        session1: {
-                            user_id: currentUserId,
-                        },
-                    },
-                },
-            },
-            entities: {
-                channels: {
-                    currentChannelId: dmChannelId,
-                    channels: {
-                        current_channel_id: TestHelper.getChannelMock({
-                            id: dmChannelId,
-                            name: `${currentUserId}__${userId}`,
-                            display_name: `${currentUserId}__${userId}`,
-                            delete_at: 0,
-                            type: 'D',
-                        }),
-                    },
-                    myMembers: {
-                        [dmChannelId]: TestHelper.getChannelMembershipMock({channel_id: dmChannelId}),
-                    },
-                },
-                users: {
-                    currentUserId,
-                    profiles: {
-                        [currentUserId]: TestHelper.getUserMock({
-                            id: currentUserId,
-                            roles: 'system_admin',
-                        }),
-                    },
-                },
-            },
-            plugins: {
-                plugins: {
-                    'com.mattermost.calls': {
-                        id: 'com.mattermost.calls',
-                        version: '1.0.0',
-                    },
-                },
-                components: {
-                    CallButton: [{
-                        id: 'CallButton',
-                        pluginId: 'com.mattermost.calls',
-                        button: PluginComponent,
-                    }],
-                },
-            },
-            views: {
-                rhs: {
-                    isSidebarOpen: false,
-                },
-            },
-        });
+        renderWrapper(makeState({callButtons, ...inCall}));
 
-        render(
-            <Provider store={store}>
-                <ProfilePopoverCallMenuWrapper {...baseProps}/>
-            </Provider>,
-        );
-
-        const button = screen.getByLabelText('In call');
+        // It only shows a state, and opens the call menu, so it isn't announced as a toggle that pressing would turn off.
+        const button = screen.getByRole('button', {name: 'In call'});
         expect(button).not.toHaveAttribute('aria-pressed');
     });
 });
@@ -509,6 +153,30 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
 
         await waitFor(() => expect(other.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
         expect(calls.startCallAction).not.toHaveBeenCalled();
+    });
+
+    test('creates no DM for a calling plugin that starts its call from its own button, and closes the popover', async () => {
+        const createDM = jest.spyOn(channelActions, 'createDirectChannel');
+        const onClick = jest.fn();
+        const calls = makeStartMenuCallButton();
+        const old = makeCallButton(false, {
+            id: 'old',
+            pluginId: 'provider.old',
+            button: <button onClick={onClick}>{'Old meeting'}</button>,
+            dropdownButton: undefined,
+            startCallAction: undefined,
+        });
+        const state = makeState({callButtons: [calls, old]});
+        delete state.entities.channels.channels[dmChannel.id];
+        const hide = jest.fn();
+        renderPopoverButton(state, hide);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Old meeting'}));
+
+        await waitFor(() => expect(hide).toHaveBeenCalledTimes(1));
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(createDM).not.toHaveBeenCalled();
     });
 
     test('offers Join call when the other person is already in the DM call', async () => {

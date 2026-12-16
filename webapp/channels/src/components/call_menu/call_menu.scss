@@ -17,11 +17,24 @@
     }
 }
 
+// While the call connects, the split button's chevron ignores clicks but keeps focus, so it is aria-disabled rather than
+// disabled. SplitButton styles only a disabled chevron, so give it the disabled colors it reads from the split button's
+// variables, at rest and on hover or press.
+.CallMenu__optionsTrigger[aria-disabled='true'] {
+    --button-fg-rest: var(--button-fg-disabled);
+    --button-fg-hover: var(--button-fg-disabled);
+    --button-fg-active: var(--button-fg-disabled);
+    --button-bg-hover: var(--button-bg-disabled);
+    --button-bg-active: var(--button-bg-disabled);
+
+    cursor: not-allowed;
+}
+
 .CallMenu__chevron {
     // IconButton sizes the icon slot; the chevron is a smaller glyph beside the phone.
     width: 12px;
     height: 12px;
-    margin-left: 2px;
+    margin-left: var(--spacing-xxxxs);
     font-size: 12px;
 }
 
@@ -30,7 +43,7 @@
 // label. Its box (padding, border, background, display) stays the plugin's own.
 .CallMenu__customPluginItem > .label-elements > * {
     // Applies only when the plugin lays its control out as flex or grid.
-    gap: 10px;
+    gap: var(--spacing-s);
 
     // A button centers its text by default, which would indent a second label line.
     text-align: start;
@@ -78,7 +91,7 @@
 .CallMenu__customPluginItem .call-button-dropdown {
     display: flex;
     align-items: flex-start;
-    line-height: 20px;
+    line-height: var(--line-height-100);
 
     > div {
         display: flex;
@@ -87,7 +100,7 @@
 
     .call-button-dropdown-sublabel {
         color: rgba(var(--center-channel-color-rgb), 0.75);
-        font-size: 12px;
-        line-height: 16px;
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
     }
 }

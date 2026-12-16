@@ -1,0 +1,4 @@
+// Matches the height of the channel header's other buttons. No margin: the header's `.flex-child` rule sets it to 0.
+.ChannelHeaderCallMenuWrapper {
+    height: 32px;
+}

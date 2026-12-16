@@ -147,7 +147,7 @@ export function WithTooltip({
         ],
     });
 
-    const {isMounted, styles: transitionStyles} = useTransitionStyles(floatingContext, prefersReducedMotion() ? REDUCED_MOTION_TRANSITION_STYLE_PROPS : TRANSITION_STYLE_PROPS);
+    const {isMounted, styles: transitionStyles} = useTransitionStyles(floatingContext, TRANSITION_STYLE_PROPS);
 
     const hover = useHover(floatingContext, {
         restMs: OverlaysTimings.CURSOR_REST_TIME_BEFORE_OPEN,
@@ -218,19 +218,3 @@ const TRANSITION_STYLE_PROPS = {
     },
     initial: OverlayTransitionStyles.START,
 };
-
-const REDUCED_MOTION_TRANSITION_STYLE_PROPS = {
-    ...TRANSITION_STYLE_PROPS,
-    duration: 0,
-};
-
-// Created once and read on each render: its matches follows the system setting, so a change applies to the next tooltip.
-let reducedMotionQuery: MediaQueryList | undefined;
-
-function prefersReducedMotion() {
-    if (typeof window === 'undefined' || !window.matchMedia) {
-        return false;
-    }
-    reducedMotionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)');
-    return Boolean(reducedMotionQuery?.matches);
-}

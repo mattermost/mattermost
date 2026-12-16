@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import type {CallMenuRows} from './call_menu_items';
 import {dsnPhone, makeRows} from './call_menu_test_helpers';
@@ -62,14 +62,18 @@ describe('CallMenuWithIconButton', () => {
         expect(button).toHaveFocus();
     });
 
-    test('while connecting, shows a spinner in place of its icons and ignores clicks', () => {
+    test('while connecting, shows a spinner in place of its icons and ignores clicks, but stays reachable by keyboard', async () => {
         renderIconButton(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()}), {label: 'Starting call…', connecting: true});
 
         const button = screen.getByRole('button', {name: 'Starting call…'});
-        expect(button).toBeDisabled();
+        expect(button).toHaveAttribute('aria-disabled', 'true');
         expect(button.querySelector('[class*="spinner"]')).not.toBeNull();
         expect(button.querySelector('.CallMenu__chevron')).toBeNull();
-        fireEvent.click(button);
+
+        await userEvent.tab();
+        expect(button).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await userEvent.click(button);
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
@@ -79,10 +83,30 @@ describe('CallMenuWithIconButton', () => {
         expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
     });
 
-    test('is disabled when the menu has nothing to offer', () => {
+    test('with nothing to offer, ignores clicks but stays reachable by keyboard', async () => {
         renderIconButton(makeRows());
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).not.toHaveAttribute('aria-haspopup');
+
+        await userEvent.tab();
+        expect(button).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await userEvent.click(button);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    test('with nothing to offer, explains why a call can\'t be started on keyboard focus, and to screen readers', async () => {
+        const reason = 'Calls are not available with a deactivated user.';
+        renderIconButton(makeRows(), {startUnavailableReason: reason});
+
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAccessibleDescription(reason);
+
+        await userEvent.tab();
+        expect(button).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
     });
 
     test('shows the reason a call can\'t be started as the button\'s tooltip, and the rest of the menu open to it', async () => {

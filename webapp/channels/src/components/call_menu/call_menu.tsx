@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -24,7 +24,7 @@ import type {CallMenuRows} from './call_menu_items';
 import {getOtherPluginItems} from './call_menu_items_other_plugins';
 import {CallMenuWithIconButton} from './call_menu_with_icon_button';
 import {CallMenuWithSplitButton} from './call_menu_with_split_button';
-import useCallStatus from './use_is_in_call';
+import useCallStatus from './use_call_status';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
 import useRhsJustClosed from './use_rhs_just_closed';
@@ -90,30 +90,40 @@ function canMattermostCallsRunIn(state: GlobalState, plugin: CallButtonAction | 
     return !callsChannelExplicitlyDisabled(state, target.id) && (target.type === General.DM_CHANNEL || areGroupCallsAllowed(state));
 }
 
+// getCallLinkForChannel is the call link for the channel, or for the DM, which may have to be created first.
+async function getCallLinkForChannel(getLink: (channel: Channel) => string, channel?: Channel | null, getDMChannel?: Props['getDMChannel']) {
+    const resolvedChannel = getDMChannel ? await getDMChannel() : channel;
+    if (!resolvedChannel) {
+        throw new Error('No channel to link to');
+    }
+    return getLink(resolvedChannel);
+}
+
 /**
  * The call menu: the button for the call's state in this channel or DM, the menu of ways to call behind it, and the
  * toast that confirms Copy call link. It works out the state once and hands it to the button menu it shows.
  */
 export const CallMenu = (props: Props) => {
+    const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer} = props;
     const {formatMessage} = useIntl();
 
     // Ignores clicks for a moment after the right-hand sidebar closes, so a quick second click on its close button
     // doesn't start a call.
     const rhsJustClosed = useRhsJustClosed();
     const callButtons = useSelector(getCallButtonPluginComponents);
-    const callGroups = getPluginProvidedCallGroups(callButtons);
+    const callGroups = useMemo(() => getPluginProvidedCallGroups(callButtons), [callButtons]);
 
     // Where Mattermost Calls can't run, it adds no rows, and only the other calling plugins show.
-    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, callGroups.mattermostCallsPlugin, props.channel));
+    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, callGroups.mattermostCallsPlugin, channel));
     const mattermostCallsPlugin = callsCanRun ? callGroups.mattermostCallsPlugin : undefined;
     const otherPlugins = callGroups.otherPlugins;
 
     // Why a call can't be started here: an archived channel or a deactivated user. It's read with the call button and
     // leaves out Start call and phone calls; Join call is still offered. An archived channel comes before a deactivated
     // user, since archiving rules out every call in the channel.
-    const dmUserDeactivated = useSelector((state: GlobalState) => Boolean(props.dmUserId && getUser(state, props.dmUserId)?.delete_at));
+    const dmUserDeactivated = useSelector((state: GlobalState) => Boolean(dmUserId && getUser(state, dmUserId)?.delete_at));
     let startUnavailableReason: string | undefined;
-    if (props.channel?.delete_at) {
+    if (channel?.delete_at) {
         startUnavailableReason = formatMessage({
             id: 'call_menu.unavailable.archived_channel',
             defaultMessage: 'Calls are not available in archived channels.',
@@ -130,7 +140,7 @@ export const CallMenu = (props: Props) => {
     const canStartCall = Boolean(mattermostCallsPlugin?.startCallAction && !startUnavailableReason);
     const getCallLink = mattermostCallsPlugin?.getCallLink;
     const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
-    const callStatus = useCallStatus(mattermostCallsPlugin, props.channel?.id);
+    const callStatus = useCallStatus(mattermostCallsPlugin, channel?.id);
     const connecting = callStatus === 'starting' || callStatus === 'joining';
     const canJoin = callStatus === 'joinable';
 
@@ -138,73 +148,61 @@ export const CallMenu = (props: Props) => {
     const inCall = connecting || callStatus === 'connected';
 
     // A phone call is offered only where a Mattermost call could be started, not while there is one to join.
-    const phones = usePhoneCallOptions(props.dmUserId, Boolean(props.dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartCall && !inCall && !canJoin);
-    const pluginItems = getOtherPluginItems(props.menuId, otherPlugins, handleStartCall);
+    const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartCall && !inCall && !canJoin);
 
     // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
     // so its time starts over even when the result is the same as last time.
     const [callLinkToast, setCallLinkToast] = useState<{copied: boolean; id: number}>();
     const [toastAnchor, setToastAnchor] = useState<HTMLSpanElement | null>(null);
 
-    function handleStartCall(button: CallButtonAction) {
-        props.closeContainer?.();
-        props.onStartCall(button);
-    }
+    const handleStartCall = useCallback((button: CallButtonAction) => {
+        closeContainer?.();
+        onStartCall(button);
+    }, [closeContainer, onStartCall]);
 
-    function handleMattermostCall() {
+    const pluginItems = useMemo(() => getOtherPluginItems(menuId, otherPlugins, handleStartCall), [menuId, otherPlugins, handleStartCall]);
+
+    const handleMattermostCall = useCallback(() => {
         if (mattermostCallsPlugin) {
             handleStartCall(mattermostCallsPlugin);
         }
-    }
+    }, [mattermostCallsPlugin, handleStartCall]);
 
-    function handlePhoneCall(phone: DialablePhone) {
-        if (!props.dmUserId) {
+    const handlePhoneCall = useCallback((phone: DialablePhone) => {
+        if (!dmUserId) {
             return;
         }
-        props.closeContainer?.();
-        mattermostCallsPlugin?.startPhoneCallAction?.({number: phone.number, userId: props.dmUserId, label: phone.label, fieldId: phone.fieldId});
-    }
+        closeContainer?.();
+        mattermostCallsPlugin?.startPhoneCallAction?.({number: phone.number, userId: dmUserId, label: phone.label, fieldId: phone.fieldId});
+    }, [dmUserId, closeContainer, mattermostCallsPlugin]);
 
-    // The link for the channel, or for the DM, which may have to be created first.
-    async function getCallLinkForChannel(getLink: (channel: Channel) => string) {
-        const resolvedChannel = props.getDMChannel ? await props.getDMChannel() : props.channel;
-        if (!resolvedChannel) {
-            throw new Error('No channel to link to');
-        }
-        return getLink(resolvedChannel);
-    }
-
-    async function handleCopyCallLink() {
+    const handleCopyCallLink = useCallback(async () => {
         if (!getCallLink) {
             return;
         }
         let copied = false;
         try {
             // Starts the copy within the click, before the DM is created, so Safari allows it.
-            await copyPendingTextToClipboard(getCallLinkForChannel(getCallLink));
+            await copyPendingTextToClipboard(getCallLinkForChannel(getCallLink, channel, getDMChannel));
             copied = true;
         } catch {
             // Report link and clipboard failures through the same toast.
         }
         setCallLinkToast((previous) => ({copied, id: (previous?.id ?? 0) + 1}));
-    }
+    }, [getCallLink, channel, getDMChannel]);
 
     // Stable, so the toast's timer doesn't restart when this menu re-renders.
     const hideCallLinkToast = useCallback(() => setCallLinkToast(undefined), []);
 
-    function handleOpenCallSettings() {
+    const handleOpenCallSettings = useCallback(() => {
         if (!openCallSettings) {
             return;
         }
-        props.closeContainer?.();
+        closeContainer?.();
         openCallSettings();
-    }
+    }, [openCallSettings, closeContainer]);
 
-    if (!mattermostCallsPlugin && !pluginItems.length) {
-        return null;
-    }
-
-    const rows: CallMenuRows = {
+    const rows = useMemo((): CallMenuRows => ({
         phones,
         pluginItems,
         inCall: callStatus === 'connected',
@@ -215,7 +213,25 @@ export const CallMenu = (props: Props) => {
         // A link isn't offered where a call can't be started, such as an archived channel: it couldn't be used.
         onCopyCallLink: getCallLink && !startUnavailableReason ? handleCopyCallLink : undefined,
         onOpenCallSettings: openCallSettings ? handleOpenCallSettings : undefined,
-    };
+    }), [
+        phones,
+        pluginItems,
+        callStatus,
+        canStartCall,
+        canJoin,
+        inCall,
+        handleMattermostCall,
+        handlePhoneCall,
+        getCallLink,
+        startUnavailableReason,
+        handleCopyCallLink,
+        openCallSettings,
+        handleOpenCallSettings,
+    ]);
+
+    if (!mattermostCallsPlugin && !pluginItems.length) {
+        return null;
+    }
 
     // The plugin says whether it is starting or joining, however the call was entered: this menu, the call post, the
     // channel banner, or a slash command.
@@ -269,7 +285,7 @@ export const CallMenu = (props: Props) => {
             className='CallMenu'
         >
             <CallMenuVariant
-                menuId={props.menuId}
+                menuId={menuId}
                 buttonId={props.buttonId}
                 label={label}
                 disabled={rhsJustClosed}

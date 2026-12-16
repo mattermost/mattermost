@@ -36,9 +36,7 @@ export function getOtherPluginItems(menuId: string, buttons: CallButtonAction[],
                 )) : undefined}
                 labels={text ? <span>{text}</span> : <>{custom}</>}
                 onClick={() => onSelect(button)}
-
-                // Spread rather than pass undefined: an undefined onKeyDown would replace Menu.Item's own key handler.
-                {...(text || button.startCallAction ? {} : {onKeyDown: clickPluginButtonOnEnterOrSpace})}
+                onKeyDownCapture={text || button.startCallAction ? undefined : clickPluginButtonOnEnterOrSpace}
             />
         );
     });
@@ -46,12 +44,14 @@ export function getOtherPluginItems(menuId: string, buttons: CallButtonAction[],
 
 // A plugin that registered only `button`, with no start action, starts its call from that control's own click
 // handler. The menu row holds keyboard focus, so Enter or Space clicks the control while it is still mounted; the
-// click then bubbles to the row, which closes the menu.
+// click then bubbles to the row, which closes the menu and selects the row. The key is handled before the row's own
+// handlers and goes no further: MUI's row also clicks on Enter, which would select the row a second time.
 function clickPluginButtonOnEnterOrSpace(event: React.KeyboardEvent<HTMLElement>) {
     if (!isKeyPressed(event, Constants.KeyCodes.ENTER) && !isKeyPressed(event, Constants.KeyCodes.SPACE)) {
         return;
     }
     event.preventDefault();
+    event.stopPropagation();
     const labels = event.currentTarget.querySelector('.label-elements');
     const control = labels?.querySelector<HTMLElement>('button, a[href], [role="button"]') ?? labels?.firstElementChild;
     if (control instanceof HTMLElement) {

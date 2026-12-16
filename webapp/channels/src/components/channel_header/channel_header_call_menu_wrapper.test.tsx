@@ -162,26 +162,30 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         expect(screen.getByRole('menuitem', {name: 'Join call'})).toBeEnabled();
     });
 
-    test('disables Start call in an archived channel and says why', async () => {
+    test('makes Start call ignore clicks in an archived channel, and says why to keyboard and screen reader users', async () => {
         const callButton = makeStartMenuCallButton();
         renderHeaderButton([callButton], {...privateChannel, delete_at: 1});
 
         const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toBeDisabled();
-        await userEvent.hover(button.parentElement!);
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
+        await userEvent.tab();
+        expect(button).toHaveFocus();
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Calls are not available in archived channels.');
 
         await openHeaderMenu();
         expect(menuItemNames()).toEqual(['Call settings']);
     });
 
-    test('disables Start call in a DM with a deactivated user and says why', async () => {
+    test('makes Start call ignore clicks in a DM with a deactivated user, and says why to keyboard and screen reader users', async () => {
         const callButton = makeStartMenuCallButton();
         renderHeaderButton([callButton], dmChannel, makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
         const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toBeDisabled();
-        await userEvent.hover(button.parentElement!);
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toHaveAccessibleDescription('Calls are not available with a deactivated user.');
+        await userEvent.tab();
+        expect(button).toHaveFocus();
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Calls are not available with a deactivated user.');
 
         await openHeaderMenu();

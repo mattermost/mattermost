@@ -77,8 +77,8 @@ type MenuButtonProps = {
     count?: number;
 
     /**
-     * Shows a spinner in place of a Compass IconButton trigger's icon and disables it (`menuButton.as`).
-     * Not applied to native button/div triggers.
+     * Shows a spinner in place of a Compass IconButton trigger's icon, and makes it ignore clicks while keeping
+     * keyboard focus: it is aria-disabled, not disabled (`menuButton.as`). Not applied to native button/div triggers.
      */
     loading?: boolean;
 

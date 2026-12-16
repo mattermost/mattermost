@@ -75,9 +75,6 @@ describe.each([
     // The split button opens the menu from the chevron beside Start call; the icon button opens it itself.
     const menuButton = (name: string) => screen.getByRole('button', {name: isSplitButton ? 'Call options' : name});
 
-    // The split button's disabled left half takes its tooltip from the span around it; the icon button takes its own.
-    const tooltipTarget = (button: HTMLElement) => (isSplitButton ? button.parentElement! : button);
-
     test('renders nothing without Mattermost Calls or another calling plugin', () => {
         const {container} = renderCallMenu(isSplitButton, makeState({callButtons: []}));
 
@@ -157,7 +154,7 @@ describe.each([
         const callButton = makeStartMenuCallButton(true, {getCallLink: () => callLink});
         renderCallMenu(isSplitButton, makeState({callButtons: [callButton], ...stateOptions}), props);
 
-        await userEvent.hover(tooltipTarget(screen.getByRole('button', {name: 'Start call'})));
+        await userEvent.hover(screen.getByRole('button', {name: 'Start call'}));
         expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
         await userEvent.click(menuButton('Start call'));
         expect(menuItemNames()).toEqual(['Call settings']);
@@ -217,7 +214,7 @@ describe.each([
     test('says Starting call while the plugin says it is starting the call, then In call', () => {
         const connecting = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => 'starting'});
         const {unmount} = renderCallMenu(isSplitButton, makeState({callButtons: [connecting]}));
-        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toHaveAttribute('aria-disabled', 'true');
         unmount();
 
         const connected = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => false});
@@ -236,7 +233,7 @@ describe.each([
         connecting = true;
         updateStoreState({...state});
 
-        expect(await screen.findByRole('button', {name: 'Joining call…'})).toBeDisabled();
+        expect(await screen.findByRole('button', {name: 'Joining call…'})).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('says Joining call when the call is joined from outside this menu, such as the call post', () => {
@@ -249,7 +246,7 @@ describe.each([
         connecting = true;
         updateStoreState({...state});
 
-        expect(screen.getByRole('button', {name: 'Joining call…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Joining call…'})).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('keeps saying Starting call when the new call appears while it connects, as the plugin still starts it', () => {
@@ -257,20 +254,22 @@ describe.each([
         const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting && 'starting'});
         const state = makeState({callButtons: [callButton]});
         const {updateStoreState} = renderCallMenu(isSplitButton, state);
+        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAttribute('aria-disabled');
         expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
 
         connecting = true;
         updateStoreState({...state});
-        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toHaveAttribute('aria-disabled', 'true');
 
         updateStoreState({'plugins-com.mattermost.calls': {calls: {[dmChannel.id]: {id: 'call'}}}} as Partial<State>);
-        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('shows no connecting state without isConnecting', () => {
         const callButton = makeStartMenuCallButton(false);
         renderCallMenu(isSplitButton, makeState({callButtons: [callButton]}));
 
+        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAttribute('aria-disabled');
         expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
     });
 
@@ -283,13 +282,14 @@ describe.each([
         updateStoreState(makeState({callButtons: [callButton], ...inCall}));
 
         expect(await screen.findByRole('button', {name: 'In call'})).toBe(button);
+        expect(button).toHaveFocus();
 
-        // The split button's left half is disabled in a call, which drops focus in a browser; the chevron stays usable.
+        // The split button's left half ignores clicks in a call, but isn't disabled, which would drop its focus in a
+        // browser. The chevron stays usable.
         if (isSplitButton) {
-            expect(button).toBeDisabled();
+            expect(button).not.toBeDisabled();
+            expect(button).toHaveAttribute('aria-disabled', 'true');
             expect(screen.getByRole('button', {name: 'Call options'})).toBeEnabled();
-        } else {
-            expect(button).toHaveFocus();
         }
     });
 
@@ -314,14 +314,23 @@ describe.each([
             const state = makeState({callButtons: [callButton]});
             state.views.rhs.isSidebarOpen = true;
             const {updateStoreState} = renderCallMenu(isSplitButton, state);
+            expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAttribute('aria-disabled');
             expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
 
             updateStoreState({views: {rhs: {isSidebarOpen: false}}});
-            expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+
+            // The split button's left half ignores clicks through aria-disabled, as Compass's Button does through
+            // asChild; the icon button is disabled.
+            if (isSplitButton) {
+                expect(screen.getByRole('button', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
+            } else {
+                expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+            }
 
             act(() => {
                 jest.advanceTimersByTime(Constants.CHANNEL_HEADER_BUTTON_DISABLE_TIMEOUT);
             });
+            expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAttribute('aria-disabled');
             expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
         } finally {
             jest.useRealTimers();
@@ -401,6 +410,7 @@ describe('CallMenu', () => {
     test('offers Mattermost Calls in test mode, so the plugin can explain test mode when clicked', () => {
         renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()], defaultEnabled: false}));
 
+        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAttribute('aria-disabled');
         expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
     });
 

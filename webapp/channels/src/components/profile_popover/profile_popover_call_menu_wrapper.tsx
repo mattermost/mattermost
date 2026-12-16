@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {useCallback} from 'react';
 import {useDispatch, useSelector, useStore} from 'react-redux';
 
 import {createDirectChannel, getMyChannelMember} from 'mattermost-redux/actions/channels';
@@ -23,30 +23,29 @@ type Props = {
     hide?: () => void;
 };
 
-const ProfilePopoverCallMenuWrapper = (props: Props) => {
+const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => {
     const dispatch = useDispatch();
     const store = useStore<GlobalState>();
-    const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(props.currentUserId, props.userId)));
-    const canCall = useCanStartCall(dmChannel?.id ?? '', props.currentUserId);
+    const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(currentUserId, userId)));
+    const canCall = useCanStartCall(dmChannel?.id ?? '', currentUserId);
     const hasMattermostCalls = useSelector((state: GlobalState) => getCallButtonPluginComponents(state).some((button) => button.pluginId === suitePluginIds.calls));
 
-    // As before the menu, the popover offers calls only where Mattermost Calls can start one. Other calling
-    // plugins then appear as extra rows.
-    if (!hasMattermostCalls || !canCall) {
-        return null;
-    }
-
     // The DM may not exist yet, so it's created the first time a call needs it.
-    async function getDMChannel() {
+    const getDMChannel = useCallback(async () => {
         if (dmChannel) {
             return dmChannel;
         }
 
-        const {data} = await dispatch(createDirectChannel(props.currentUserId, props.userId));
+        const {data} = await dispatch(createDirectChannel(currentUserId, userId));
         return data;
-    }
+    }, [dmChannel, dispatch, currentUserId, userId]);
 
-    async function startDMCall(button: CallButtonAction) {
+    const startDMCall = useCallback(async (button: CallButtonAction) => {
+        // A plugin that registered only a button starts its call from that button, and has no use for the DM.
+        if (!button.startCallAction) {
+            return;
+        }
+
         // Awaits only when the DM has to be created, so an existing DM's call starts within the click.
         const channel = dmChannel ?? await getDMChannel();
         if (!channel) {
@@ -59,7 +58,13 @@ const ProfilePopoverCallMenuWrapper = (props: Props) => {
         if (!member) {
             ({data: member} = await dispatch(getMyChannelMember(channel.id)));
         }
-        button.startCallAction?.(channel, member);
+        button.startCallAction(channel, member);
+    }, [dmChannel, getDMChannel, store, dispatch]);
+
+    // As before the menu, the popover offers calls only where Mattermost Calls can start one. Other calling
+    // plugins then appear as extra rows.
+    if (!hasMattermostCalls || !canCall) {
+        return null;
     }
 
     return (
@@ -69,9 +74,9 @@ const ProfilePopoverCallMenuWrapper = (props: Props) => {
             isSplitButton={false}
             channel={dmChannel}
             getDMChannel={getDMChannel}
-            dmUserId={props.userId}
+            dmUserId={userId}
             onStartCall={startDMCall}
-            closeContainer={props.hide}
+            closeContainer={hide}
         />
     );
 };

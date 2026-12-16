@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import {fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import type {CallMenuRows} from './call_menu_items';
 import {makeRows} from './call_menu_test_helpers';
@@ -33,8 +33,10 @@ describe('CallMenuWithSplitButton', () => {
         const rows = makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()});
         renderSplitButton(rows);
 
-        expect(screen.getByRole('group')).toContainElement(screen.getByRole('button', {name: 'Start call'}));
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        const start = screen.getByRole('button', {name: 'Start call'});
+        expect(screen.getByRole('group')).toContainElement(start);
+        expect(start).not.toHaveAttribute('aria-pressed');
+        await userEvent.click(start);
 
         expect(rows.onStartCall).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -69,11 +71,14 @@ describe('CallMenuWithSplitButton', () => {
         expect(rows.onStartCall).not.toHaveBeenCalled();
     });
 
-    test('in a call, disables the left half and keeps the chevron opening the menu', async () => {
+    test('in a call, shows the left half pressed and ignoring clicks but focusable, and keeps the chevron opening the menu', async () => {
         renderSplitButton(makeRows({inCall: true, onOpenCallSettings: jest.fn()}), {label: 'In call'});
 
         const button = screen.getByRole('button', {name: 'In call'});
-        expect(button).toBeDisabled();
+        expect(button).toHaveAttribute('aria-pressed', 'true');
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.tab();
+        expect(button).toHaveFocus();
         await userEvent.click(button);
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
@@ -83,32 +88,61 @@ describe('CallMenuWithSplitButton', () => {
         expect(screen.getByRole('menuitem', {name: 'In call'})).toBeInTheDocument();
     });
 
-    test('while connecting, shows the spinner on the left half and disables both halves', () => {
-        renderSplitButton(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()}), {label: 'Starting call…', connecting: true});
+    test('while connecting, shows the spinner on the left half, and both halves ignore clicks but stay reachable by keyboard', async () => {
+        const rows = makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()});
+        renderSplitButton(rows, {label: 'Starting call…', connecting: true});
 
         const start = screen.getByRole('button', {name: 'Starting call…'});
-        expect(start).toBeDisabled();
+        expect(start).toHaveAttribute('aria-disabled', 'true');
+        expect(start).toHaveAttribute('aria-busy', 'true');
         expect(start.querySelector('[class*="spinner"]')).not.toBeNull();
 
         const options = screen.getByRole('button', {name: 'Call options'});
-        expect(options).toBeDisabled();
+        expect(options).toHaveAttribute('aria-disabled', 'true');
         expect(options.querySelector('[class*="spinner"]')).toBeNull();
-        fireEvent.click(options);
+
+        await userEvent.tab();
+        expect(start).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        expect(rows.onStartCall).not.toHaveBeenCalled();
+
+        await userEvent.tab();
+        expect(options).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.click(options);
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
-    test('disables both halves while disabled, as just after the right-hand sidebar closes', () => {
-        renderSplitButton(makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()}), {disabled: true});
+    test('ignores both halves while disabled, as just after the right-hand sidebar closes', async () => {
+        const rows = makeRows({onStartCall: jest.fn(), onOpenCallSettings: jest.fn()});
+        renderSplitButton(rows, {disabled: true});
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+        const start = screen.getByRole('button', {name: 'Start call'});
+        expect(start).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.click(start);
+        expect(rows.onStartCall).not.toHaveBeenCalled();
         expect(screen.getByRole('button', {name: 'Call options'})).toBeDisabled();
     });
 
     test('disables the chevron when the menu has nothing to offer', () => {
         renderSplitButton(makeRows());
 
-        expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
         expect(screen.getByRole('button', {name: 'Call options'})).toBeDisabled();
+    });
+
+    test('explains why a call can\'t be started when the left half has keyboard focus, and to screen readers', async () => {
+        const reason = 'Calls are not available in archived channels.';
+        renderSplitButton(makeRows({onOpenCallSettings: jest.fn()}), {startUnavailableReason: reason});
+
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toHaveAccessibleDescription(reason);
+
+        await userEvent.tab();
+        expect(button).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
     });
 
     test('explains in the left half\'s tooltip why a call can\'t be started, and leaves the chevron opening the menu', async () => {
@@ -116,8 +150,7 @@ describe('CallMenuWithSplitButton', () => {
         renderSplitButton(makeRows({onOpenCallSettings: jest.fn()}), {startUnavailableReason: reason});
 
         const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toBeDisabled();
-        await userEvent.hover(button.parentElement!);
+        await userEvent.hover(button);
         expect(await screen.findByRole('tooltip')).toHaveTextContent(reason);
 
         await userEvent.click(screen.getByRole('button', {name: 'Call options'}));

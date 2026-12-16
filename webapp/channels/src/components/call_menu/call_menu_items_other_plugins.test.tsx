@@ -99,19 +99,24 @@ describe('getOtherPluginItems', () => {
         }
     });
 
-    test.each(['{Enter}', ' '])('runs a button-only plugin\'s own handler when its row is activated with %j', async (key) => {
+    test.each(['{Enter}', ' '])('runs a button-only plugin\'s own handler, and selects its row once, when the row is activated with %j', async (key) => {
         const onClick = jest.fn();
         const old = plugin('old', {
             button: <button onClick={onClick}>{'Old meeting'}</button>,
             dropdownButton: undefined,
             startCallAction: undefined,
         });
-        await openPluginRows([old]);
+        const {onSelect} = await openPluginRows([old]);
 
         screen.getByRole('menuitem', {name: 'Old meeting'}).focus();
         await userEvent.keyboard(key);
 
         expect(onClick).toHaveBeenCalledTimes(1);
         await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+        // The menu runs every selection it deferred in one go once it has closed, so the first call shows them all.
+        await waitFor(() => expect(onSelect).toHaveBeenCalled());
+        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(onSelect).toHaveBeenCalledWith(old);
     });
 });
