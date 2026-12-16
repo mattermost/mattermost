@@ -573,6 +573,16 @@ describe('Selectors.Preferences', () => {
             expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
         });
 
+        it('ignores team themes for pages outside any team', () => {
+            const state = stateWith({
+                'theme--': {value: JSON.stringify({type: 'Onyx'})},
+                'theme--team1': {value: JSON.stringify({type: 'Sapphire'})},
+            });
+
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.sapphire);
+            expect(Selectors.getGlobalUserTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
         it('uses the server default and Onyx when nothing is saved', () => {
             const state = stateWith({'theme--team1': {value: JSON.stringify({type: 'Indigo'})}});
 

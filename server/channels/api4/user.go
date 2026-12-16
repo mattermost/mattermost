@@ -3658,7 +3658,7 @@ func publishUserTyping(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.PublishUserTyping(c.Params.UserId, typingRequest.ChannelId, typingRequest.ParentId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 

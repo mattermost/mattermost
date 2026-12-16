@@ -76,11 +76,14 @@ const ConvertGmToChannelModal = (props: Props) => {
 
     const attributesToAsk = useRequiredChannelAttributesToAsk({teamId: selectedTeamId ?? ''}, {requiredOnly: true});
 
-    // Only required fields are asked here; the optional classification courtesy
-    // the create dialog offers is not part of a conversion. Source-managed fields
-    // are written by their owner only: the server refuses a value for them, and
-    // doesn't wait for one.
-    const requiredFields = useMemo(() => attributesToAsk.fields.filter((field) => isPropertyFieldRequired(field) && !isPropertyFieldSourceManaged(field)), [attributesToAsk.fields]);
+    // Required fields and set_on_create ones are asked here (a conversion creates
+    // the channel, so it's the only write that can set one); the optional
+    // classification courtesy the create dialog offers is not part of a
+    // conversion. Only required ones block it. Source-managed fields are written
+    // by their owner only: the server refuses a value for them, and doesn't wait
+    // for one.
+    const askedFields = useMemo(() => attributesToAsk.fields.filter((field) => (isPropertyFieldRequired(field) || field.mutability === 'set_on_create') && !isPropertyFieldSourceManaged(field)), [attributesToAsk.fields]);
+    const requiredFields = useMemo(() => askedFields.filter(isPropertyFieldRequired), [askedFields]);
     const [attributeValues, setAttributeValues] = useState<ChannelAttributeSelection>({});
     const [converting, setConverting] = useState(false);
 
@@ -146,7 +149,7 @@ const ConvertGmToChannelModal = (props: Props) => {
             return;
         }
 
-        const propertyValues = requiredFields.map((field) => ({field_id: field.id, value: attributeValues[field.id]}));
+        const propertyValues = askedFields.flatMap((field) => (field.id in attributeValues ? [{field_id: field.id, value: attributeValues[field.id]}] : []));
 
         const name = channelName.trim();
         const url = channelURL.current.trim();
@@ -181,7 +184,7 @@ const ConvertGmToChannelModal = (props: Props) => {
 
         setConversionError(undefined);
         props.onExited();
-    }, [selectedTeamId, props, channelName, formatMessage, requiredFields, attributeValues]);
+    }, [selectedTeamId, props, channelName, formatMessage, askedFields, attributeValues]);
 
     const showLoader = !commonTeamsFetched || !loadingAnimationTimeout;
     const canCreate = selectedTeamId !== undefined && channelName !== '' && !nameError && !urlError && requiredAttributesFilled && !(attributesToAsk.enabled && (attributesToAsk.loading || converting));
@@ -237,10 +240,11 @@ const ConvertGmToChannelModal = (props: Props) => {
                     />
 
                     <ChannelAttributesForm
-                        fields={requiredFields}
+                        fields={askedFields}
                         values={attributeValues}
                         onChange={handleAttributeChange}
                         disabled={converting}
+                        writeKind='create'
                     />
 
                     {
@@ -262,7 +266,7 @@ const ConvertGmToChannelModal = (props: Props) => {
                     loading: showLoader,
                     'single-team': Object.keys(commonTeamsById).length === 1,
                     'multi-team': Object.keys(commonTeamsById).length > 1,
-                    'with-attributes': requiredFields.length > 0,
+                    'with-attributes': askedFields.length > 0,
                 })}
             >
                 {subBody}
