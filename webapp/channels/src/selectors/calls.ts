@@ -32,9 +32,13 @@ export function isCallsPhoneDialingEnabled(state: GlobalState) {
     return Boolean(pluginState(state)?.callsConfig?.EnableSIPOutbound);
 }
 
-// areGroupCallsAllowed is false when the license only allows calls in direct messages.
+// TODO(MM-73083): areGroupCallsAllowed, channelHasCall and getSessionsInCalls serve only the call menu's fallback for
+// Calls versions without isCallsAvailable, channelHasCall and isInCall. Remove them with it.
+
+// areGroupCallsAllowed is false when the license only allows calls in direct messages. Calls versions before v1.0.0
+// don't send GroupCallsAllowed, and had no such limit, so a missing value allows group calls.
 export function areGroupCallsAllowed(state: GlobalState): boolean {
-    return Boolean(pluginState(state)?.callsConfig?.GroupCallsAllowed);
+    return pluginState(state)?.callsConfig?.GroupCallsAllowed !== false;
 }
 
 export function channelHasCall(state: GlobalState, channelId: string): boolean {

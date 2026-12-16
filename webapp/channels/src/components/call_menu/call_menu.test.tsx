@@ -153,8 +153,8 @@ describe.each([
         ['in an archived channel', 'Calls are not available in archived channels.', {}, {channel: {...dmChannel, delete_at: 1}}],
         ['with a deactivated user', 'Calls are not available with a deactivated user.', {otherUserDeleteAt: 1}, {}],
         ['in an archived DM with a deactivated user, giving the archived channel', 'Calls are not available in archived channels.', {otherUserDeleteAt: 1}, {channel: {...dmChannel, delete_at: 1}}],
-    ])('leaves out Start call and phone numbers %s, and says why in the button\'s tooltip', async (_label, reason, stateOptions, props) => {
-        const callButton = makeStartMenuCallButton();
+    ])('leaves out Start call, phone numbers and Copy call link %s, and says why in the button\'s tooltip', async (_label, reason, stateOptions, props) => {
+        const callButton = makeStartMenuCallButton(true, {getCallLink: () => callLink});
         renderCallMenu(isSplitButton, makeState({callButtons: [callButton], ...stateOptions}), props);
 
         await userEvent.hover(tooltipTarget(screen.getByRole('button', {name: 'Start call'})));
@@ -172,6 +172,15 @@ describe.each([
         expect(menuItemNames()).toEqual(['Join call', 'Call settings']);
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
         await waitFor(() => expect(onStartCall).toHaveBeenCalledWith(callButton));
+    });
+
+    test('offers no phone numbers while there is a call to join', async () => {
+        const callButton = makeStartMenuCallButton();
+        renderCallMenu(isSplitButton, makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}}));
+
+        await userEvent.click(menuButton('Join call'));
+
+        expect(menuItemNames()).toEqual(['Join call', 'Call settings']);
     });
 
     test('offers Join call while the other person is in the DM call', async () => {
@@ -343,6 +352,14 @@ describe('CallMenu', () => {
         });
     });
 
+    test('offers Mattermost Calls in a group message with a Calls version too old to send GroupCallsAllowed', () => {
+        const state = makeState({callButtons: [makeStartMenuCallButton()]});
+        const oldCallsState = {...state, 'plugins-com.mattermost.calls': {...state['plugins-com.mattermost.calls'], callsConfig: {DefaultEnabled: true, EnableSIPOutbound: true}}};
+        renderCallMenu(true, oldCallsState as unknown as State, {channel: groupChannel, dmUserId: undefined});
+
+        expect(screen.getByRole('button', {name: 'Call options'})).toBeInTheDocument();
+    });
+
     test('offers Mattermost Calls in a DM when the license only allows DM calls', () => {
         renderCallMenu(true, makeState({callButtons: [makeStartMenuCallButton()], groupCallsAllowed: false}));
 
@@ -446,6 +463,50 @@ describe('CallMenu Copy call link', () => {
         expect(await screen.findByRole('status')).toHaveTextContent('Call link copied');
         expect(getDMChannel).toHaveBeenCalledTimes(1);
         expect(callButton.getCallLink).toHaveBeenCalledWith(dmChannel);
+    });
+
+    test('starts the copy within the click, before the DM exists, where the browser takes the link as a promise', async () => {
+        const items: Array<Record<string, Promise<Blob>>> = [];
+        const write = jest.fn().mockImplementation(async ([item]: [{items: Record<string, Promise<Blob>>}]) => {
+            await item.items['text/plain'];
+        });
+        Object.defineProperty(window, 'ClipboardItem', {
+            value: class {
+                items: Record<string, Promise<Blob>>;
+                constructor(clipboardItems: Record<string, Promise<Blob>>) {
+                    this.items = clipboardItems;
+                    items.push(clipboardItems);
+                }
+            },
+            configurable: true,
+        });
+        Object.defineProperty(navigator, 'clipboard', {value: {write}, configurable: true});
+        let createDM: (channel: typeof dmChannel) => void = () => {};
+        const getDMChannel = jest.fn(() => new Promise<typeof dmChannel>((resolve) => {
+            createDM = resolve;
+        }));
+
+        try {
+            renderCallMenu(false, makeState({callButtons: [linkButton()]}), {channel: undefined, getDMChannel});
+            await copyLink();
+
+            // The DM is still being created when the write starts.
+            await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+            expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+            createDM(dmChannel);
+
+            expect(await screen.findByRole('status')).toHaveTextContent('Call link copied');
+            const blob = await items[0]['text/plain'];
+            const text = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsText(blob);
+            });
+            expect(text).toBe(callLink);
+        } finally {
+            delete (window as {ClipboardItem?: unknown}).ClipboardItem;
+        }
     });
 
     test('says the copy failed when getDMChannel finds no DM', async () => {

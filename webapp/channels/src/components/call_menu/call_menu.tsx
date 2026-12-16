@@ -14,7 +14,7 @@ import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} fr
 import {getCallButtonPluginComponents} from 'selectors/plugins';
 
 import {suitePluginIds} from 'utils/constants';
-import {copyToClipboard} from 'utils/utils';
+import {copyPendingTextToClipboard} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
@@ -85,6 +85,8 @@ function canMattermostCallsRunIn(state: GlobalState, plugin: CallButtonAction | 
     if (plugin.isCallsAvailable) {
         return plugin.isCallsAvailable(state, target);
     }
+
+    // TODO(MM-73083): remove this fallback once every supported Calls version passes isCallsAvailable.
     return !callsChannelExplicitlyDisabled(state, target.id) && (target.type === General.DM_CHANNEL || areGroupCallsAllowed(state));
 }
 
@@ -134,7 +136,9 @@ export const CallMenu = (props: Props) => {
 
     // Connecting counts as in the call for every row, so Start and Join can't be clicked again meanwhile.
     const inCall = connecting || callStatus === 'connected';
-    const phones = usePhoneCallOptions(props.dmUserId, Boolean(props.dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartCall && !inCall);
+
+    // A phone call is offered only where a Mattermost call could be started, not while there is one to join.
+    const phones = usePhoneCallOptions(props.dmUserId, Boolean(props.dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartCall && !inCall && !canJoin);
     const pluginItems = getOtherPluginItems(props.menuId, otherPlugins, handleStartCall);
 
     // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
@@ -161,17 +165,24 @@ export const CallMenu = (props: Props) => {
         mattermostCallsPlugin?.startPhoneCallAction?.({number: phone.number, userId: props.dmUserId, label: phone.label, fieldId: phone.fieldId});
     }
 
+    // The link for the channel, or for the DM, which may have to be created first.
+    async function getCallLinkForChannel(getLink: (channel: Channel) => string) {
+        const resolvedChannel = props.getDMChannel ? await props.getDMChannel() : props.channel;
+        if (!resolvedChannel) {
+            throw new Error('No channel to link to');
+        }
+        return getLink(resolvedChannel);
+    }
+
     async function handleCopyCallLink() {
         if (!getCallLink) {
             return;
         }
         let copied = false;
         try {
-            const resolvedChannel = props.getDMChannel ? await props.getDMChannel() : props.channel;
-            if (resolvedChannel) {
-                await copyToClipboard(getCallLink(resolvedChannel));
-                copied = true;
-            }
+            // Starts the copy within the click, before the DM is created, so Safari allows it.
+            await copyPendingTextToClipboard(getCallLinkForChannel(getCallLink));
+            copied = true;
         } catch {
             // Report link and clipboard failures through the same toast.
         }
@@ -200,7 +211,9 @@ export const CallMenu = (props: Props) => {
         onStartCall: canStartCall && !canJoin && !inCall ? handleMattermostCall : undefined,
         onJoinCall: canJoin ? handleMattermostCall : undefined,
         onPhoneCall: handlePhoneCall,
-        onCopyCallLink: getCallLink ? handleCopyCallLink : undefined,
+
+        // A link isn't offered where a call can't be started, such as an archived channel: it couldn't be used.
+        onCopyCallLink: getCallLink && !startUnavailableReason ? handleCopyCallLink : undefined,
         onOpenCallSettings: openCallSettings ? handleOpenCallSettings : undefined,
     };
 

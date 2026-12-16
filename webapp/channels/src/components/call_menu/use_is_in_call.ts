@@ -19,6 +19,8 @@ export function isInCall(state: GlobalState, callButton: CallButtonAction | unde
     if (callButton?.isInCall) {
         return callButton.isInCall(state, channelId);
     }
+
+    // TODO(MM-73083): remove this fallback once every supported Calls version passes isInCall.
     const userId = getCurrentUserId(state);
     return Object.values(getSessionsInCalls(state)[channelId] ?? {}).some((session) => session.user_id === userId);
 }
@@ -37,6 +39,8 @@ function hasCallToJoin(state: GlobalState, callButton: CallButtonAction | undefi
     if (callButton?.channelHasCall) {
         return callButton.channelHasCall(state, channelId);
     }
+
+    // TODO(MM-73083): remove this fallback once every supported Calls version passes channelHasCall.
     if (channelHasCall(state, channelId)) {
         return true;
     }
