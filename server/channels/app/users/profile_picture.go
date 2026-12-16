@@ -103,33 +103,21 @@ func (us *UserService) GetDefaultProfileImage(user *model.User) ([]byte, error) 
 }
 
 func createProfileImage(username string, userID string, initialFont string) ([]byte, error) {
+	// Proposal D avatar fallback palette (light-theme fills for white initials;
+	// WCAG AA >= 4.5:1 initials contrast and OKLab ΔE >= 10 from US classification markings).
 	colors := []color.NRGBA{
-		{197, 8, 126, 255},
-		{227, 207, 18, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
+		{16, 130, 130, 255}, // teal (#108282)
+		{14, 107, 146, 255}, // lagoon (#0e6b92)
+		{88, 115, 100, 255}, // jade (#587364)
+		{30, 91, 168, 255},  // cornflower (#1e5ba8)
+		{123, 62, 196, 255}, // violet (#7b3ec4)
+		{148, 38, 168, 255}, // fuchsia (#9426a8)
+		{155, 23, 107, 255}, // berry (#9b176b)
+		{196, 35, 122, 255}, // pink (#c4237a)
+		{156, 109, 43, 255}, // caramel (#9c6d2b)
+		{95, 92, 32, 255},   // ochre (#5f5c20)
+		{93, 44, 12, 255},   // bark (#5d2c0c)
+		{90, 96, 114, 255},  // neutral (#5a6072)
 	}
 
 	h := fnv.New32a()

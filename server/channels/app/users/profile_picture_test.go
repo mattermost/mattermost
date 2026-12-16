@@ -20,7 +20,7 @@ func TestCreateProfileImage(t *testing.T) {
 	img, _, err2 := image.Decode(rdr)
 	require.NoError(t, err2)
 
-	colorful := color.RGBA{116, 49, 196, 255}
+	colorful := color.RGBA{155, 23, 107, 255}
 
 	require.Equal(t, colorful, img.At(1, 1), "Failed to create correct color")
 }
