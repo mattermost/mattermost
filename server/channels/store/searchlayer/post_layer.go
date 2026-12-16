@@ -4,6 +4,8 @@
 package searchlayer
 
 import (
+	"slices"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -155,6 +157,15 @@ func (s SearchPostStore) searchPostsForUserByEngine(engine searchengine.SearchEn
 	userChannels, err2 := s.rootStore.searchChannelsForUser(paramsList, userId, teamId)
 	if err2 != nil {
 		return nil, err2
+	}
+
+	// Every params object carries the same flag. An empty channel list would search
+	// every channel, so a searcher with only hidden conversations gets nothing.
+	if paramsList[0].ExcludeDirectAndGroupChannels {
+		userChannels = slices.DeleteFunc(userChannels, (*model.Channel).IsGroupOrDirect)
+		if len(userChannels) == 0 {
+			return model.MakePostSearchResults(model.NewPostList(), nil), nil
+		}
 	}
 
 	postIds, matches, err := engine.SearchPosts(userChannels, paramsList, page, perPage)

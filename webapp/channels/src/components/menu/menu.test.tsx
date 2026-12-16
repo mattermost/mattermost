@@ -677,6 +677,40 @@ describe('Menu with openOnHover', () => {
     });
 });
 
+describe('SubMenu whose items are all disabled', () => {
+    test('Escape closes the submenu', async () => {
+        renderWithContext(
+            <Menu
+                menu={{id: 'disabled-sub-menu'}}
+                menuButton={{id: 'disabled-sub-menu-button', 'aria-label': 'menu with a disabled submenu', children: <DotsVerticalIcon size={16}/>}}
+            >
+                <OtherMenuItem/>
+                <SubMenu
+                    id='disabled-sub-menu-trigger'
+                    labels={<>{'Not available'}</>}
+                    menuId='disabled-sub-menu-list'
+                >
+                    <MenuItem
+                        disabled={true}
+                        labels={<span>{'Disabled item'}</span>}
+                    />
+                </SubMenu>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('menu with a disabled submenu'));
+        await userEvent.hover(screen.getByText('Not available'));
+        expect(screen.getByText('Disabled item')).toBeInTheDocument();
+
+        // No item can take focus, so the popover holds it rather than the list
+        await waitFor(() => expect(screen.getByText('Disabled item').closest('li')).not.toHaveFocus());
+        await userEvent.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByText('Disabled item')).not.toBeInTheDocument());
+        expect(screen.getByText('Not available')).toBeInTheDocument();
+    });
+});
+
 describe('mobile button-triggered menu', () => {
     test('opens MenuModal without setting desktop popover open state or triggering onToggle(true)', async () => {
         const onToggle = jest.fn();

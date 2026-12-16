@@ -11,8 +11,10 @@ import {
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
+import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
 
 import {getChannelByName} from 'mattermost-redux/selectors/entities/channels';
+import {canStartDmGm, isDmGmReadDeniedWith, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 
 import {
     isCallsEnabled as getIsCallsEnabled,
@@ -21,6 +23,7 @@ import {
 
 import type {DialablePhone} from 'components/call_options_menu';
 import CallOptionsMenu, {useCanStartCall, usePhoneCallOptions, useStartDMCall} from 'components/call_options_menu';
+import {useDmGmDecisionWith} from 'components/common/hooks/useDmGmDecisionWith';
 import type {MenuButtonComponentProps} from 'components/menu';
 import ProfilePopoverCallButton from 'components/profile_popover/profile_popover_calls_button';
 
@@ -61,6 +64,16 @@ const CallButton = ({
     const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(currentUserId, userId)));
     const shouldRenderButton = useCanStartCall(dmChannel?.id ?? '', currentUserId);
 
+    // A call takes place in the DM, which a Read rule about this person may keep the user out of.
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, undefined, [userId]);
+    const dmGmReadDenied = useSelector((state: GlobalState) => isDmGmReadDeniedWith(state, [userId]));
+
+    // A call takes place in the DM, so calling someone without one starts a conversation, which a
+    // Start rule about them may refuse.
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_START, undefined, dmChannel ? undefined : [userId]);
+    const startDenied = useSelector((state: GlobalState) => !dmChannel && !canStartDmGm(state, [userId]));
+    const startDeniedForUser = useSelector((state: GlobalState) => startDenied && isDmGmStartDeniedForUsers(state, [userId]));
+
     const hasDMCall = useSelector((state: GlobalState) => {
         if (isCallsEnabled && dmChannel) {
             return isUserInCall(state, currentUserId, dmChannel.id) || isUserInCall(state, userId, dmChannel.id);
@@ -84,9 +97,17 @@ const CallButton = ({
         phoneAction?.({number: phone.number, userId, label: phone.label, fieldId: phone.fieldId});
     }
 
-    if (!shouldRenderButton) {
+    if (!shouldRenderButton || dmGmReadDenied) {
         return null;
     }
+
+    const startDeniedMessage = startDeniedForUser ? formatMessage({
+        id: 'user_profile.send.dm.start_denied_for_user',
+        defaultMessage: 'You can\'t start a conversation with this person',
+    }) : formatMessage({
+        id: 'user_profile.send.dm.start_denied',
+        defaultMessage: 'You can\'t start new direct messages',
+    });
 
     if (phoneAction && phones.length > 0) {
         return (
@@ -97,9 +118,31 @@ const CallButton = ({
                 phones={phones}
                 onStartCall={handleStartCall}
                 onPhoneCall={handlePhoneCall}
+                startCallDisabledReason={startDenied ? startDeniedMessage : undefined}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
                 transformOrigin={{vertical: 'top', horizontal: 'right'}}
             />
+        );
+    }
+
+    if (startDenied) {
+        // aria-disabled rather than disabled, so the button stays focusable and its tooltip
+        // can explain why.
+        return (
+            <WithTooltip title={startDeniedMessage}>
+                <button
+                    id='startCallButton'
+                    type='button'
+                    aria-disabled={true}
+                    className='btn btn-icon btn-sm style--none'
+                    aria-label={startDeniedMessage}
+                >
+                    <span
+                        className='icon icon-phone'
+                        aria-hidden='true'
+                    />
+                </button>
+            </WithTooltip>
         );
     }
 
