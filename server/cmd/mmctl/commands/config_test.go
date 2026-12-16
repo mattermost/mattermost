@@ -1057,61 +1057,57 @@ func (s *MmctlUnitTestSuite) TestConfigEditCmd() {
 		s.T().Setenv("EDITOR", script)
 	}
 
-	s.Run("Warn if a feature flag is changed", func() {
-		printer.Clean()
-		warnings := captureWarnings(s)
-		setEditorScript(`s/"HealthDashboard": true/"HealthDashboard": false/`)
+	testCases := []struct {
+		name        string
+		sedExpr     string
+		change      func(*model.Config)
+		wantWarning bool
+	}{
+		{
+			name:        "Warn if a feature flag is changed",
+			sedExpr:     `s/"HealthDashboard": true/"HealthDashboard": false/`,
+			change:      func(cfg *model.Config) { cfg.FeatureFlags.HealthDashboard = false },
+			wantWarning: true,
+		},
+		{
+			name:    "Don't warn if no feature flag is changed",
+			sedExpr: `s/"SiteName": "Mattermost"/"SiteName": "ADifferentName"/`,
+			change:  func(cfg *model.Config) { cfg.TeamSettings.SiteName = model.NewPointer("ADifferentName") },
+		},
+	}
+	for _, tc := range testCases {
+		s.Run(tc.name, func() {
+			printer.Clean()
+			warnings := captureWarnings(s)
+			setEditorScript(tc.sedExpr)
 
-		currentConfig := &model.Config{}
-		currentConfig.SetDefaults()
-		expectedConfig := &model.Config{}
-		expectedConfig.SetDefaults()
-		expectedConfig.FeatureFlags.HealthDashboard = false
+			currentConfig := &model.Config{}
+			currentConfig.SetDefaults()
+			expectedConfig := &model.Config{}
+			expectedConfig.SetDefaults()
+			tc.change(expectedConfig)
 
-		s.client.
-			EXPECT().
-			GetConfig(context.TODO()).
-			Return(currentConfig, &model.Response{}, nil).
-			Times(1)
-		s.client.
-			EXPECT().
-			UpdateConfig(context.TODO(), expectedConfig).
-			Return(expectedConfig, &model.Response{}, nil).
-			Times(1)
+			s.client.
+				EXPECT().
+				GetConfig(context.TODO()).
+				Return(currentConfig, &model.Response{}, nil).
+				Times(1)
+			s.client.
+				EXPECT().
+				UpdateConfig(context.TODO(), expectedConfig).
+				Return(expectedConfig, &model.Response{}, nil).
+				Times(1)
 
-		err := configEditCmdF(s.client, &cobra.Command{}, nil)
-		s.Require().NoError(err)
-		s.Require().Equal([]any{expectedConfig}, printer.GetLines())
-		s.Require().Contains(warnings.String(), featureFlagsIgnoredWarning)
-	})
-
-	s.Run("Don't warn if no feature flag is changed", func() {
-		printer.Clean()
-		warnings := captureWarnings(s)
-		setEditorScript(`s/"SiteName": "Mattermost"/"SiteName": "ADifferentName"/`)
-
-		currentConfig := &model.Config{}
-		currentConfig.SetDefaults()
-		expectedConfig := &model.Config{}
-		expectedConfig.SetDefaults()
-		expectedConfig.TeamSettings.SiteName = model.NewPointer("ADifferentName")
-
-		s.client.
-			EXPECT().
-			GetConfig(context.TODO()).
-			Return(currentConfig, &model.Response{}, nil).
-			Times(1)
-		s.client.
-			EXPECT().
-			UpdateConfig(context.TODO(), expectedConfig).
-			Return(expectedConfig, &model.Response{}, nil).
-			Times(1)
-
-		err := configEditCmdF(s.client, &cobra.Command{}, nil)
-		s.Require().NoError(err)
-		s.Require().Equal([]any{expectedConfig}, printer.GetLines())
-		s.Require().Empty(warnings.String())
-	})
+			err := configEditCmdF(s.client, &cobra.Command{}, nil)
+			s.Require().NoError(err)
+			s.Require().Equal([]any{expectedConfig}, printer.GetLines())
+			if tc.wantWarning {
+				s.Require().Contains(warnings.String(), featureFlagsIgnoredWarning)
+			} else {
+				s.Require().Empty(warnings.String())
+			}
+		})
+	}
 }
 
 func (s *MmctlUnitTestSuite) TestConfigShowCmd() {
