@@ -103,7 +103,7 @@ func (us *UserService) GetDefaultProfileImage(user *model.User) ([]byte, error) 
 }
 
 func createProfileImage(username string, userID string, initialFont string) ([]byte, error) {
-	// Proposal D avatar fallback palette (light-theme fills for white initials;
+	// Avatar fallback palette (light-theme fills for white initials;
 	// WCAG AA >= 4.5:1 initials contrast and OKLab ΔE >= 10 from US classification markings).
 	colors := []color.NRGBA{
 		{16, 130, 130, 255}, // teal (#108282)
