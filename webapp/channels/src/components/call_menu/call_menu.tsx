@@ -23,7 +23,7 @@ import {CallMenuWithSplitButton} from './call_menu_with_split_button';
 import useIsInCall, {useCallConnecting, useJoinableCall} from './use_is_in_call';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
-import useSidebarClickGuard from './use_sidebar_click_guard';
+import useRhsJustClosed from './use_rhs_just_closed';
 
 import './call_menu.scss';
 
@@ -87,7 +87,7 @@ export const CallMenu = (props: Props) => {
 
     // Ignores clicks for a moment after the right-hand sidebar closes, so a quick second click on its close button
     // doesn't start a call.
-    const clickEnabled = useSidebarClickGuard();
+    const rhsJustClosed = useRhsJustClosed();
     const callButtons = useSelector((state: GlobalState) => state.plugins.components.CallButton ?? NO_CALL_BUTTONS);
     const callGroups = getPluginProvidedCallGroups(callButtons);
     const mattermostCallsPlugin = props.showMattermostCalls ? callGroups.mattermostCallsPlugin : undefined;
@@ -198,7 +198,7 @@ export const CallMenu = (props: Props) => {
                     menuId={props.menuId}
                     buttonId={props.buttonId}
                     label={label}
-                    disabled={!clickEnabled}
+                    disabled={rhsJustClosed}
                     connecting={connecting}
                     startUnavailableReason={unavailableReason}
                     rows={rows}
@@ -224,7 +224,7 @@ export const CallMenu = (props: Props) => {
                 menuId={props.menuId}
                 buttonId={props.buttonId}
                 label={label}
-                disabled={!clickEnabled}
+                disabled={rhsJustClosed}
                 connecting={connecting}
                 startUnavailableReason={unavailableReason}
                 rows={rows}
