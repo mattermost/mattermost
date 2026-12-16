@@ -775,6 +775,7 @@ func TestSendMobileWipeSignal(t *testing.T) {
 
 func TestRevokePasskeySessions(t *testing.T) {
 	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 
 	create := func(userId, method string) *model.Session {
 		props := model.StringMap{}
@@ -852,6 +853,50 @@ func TestTurningPasskeyLoginOffRevokesPasskeySessions(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.Passkeys = false })
 
 		assert.True(t, alive(passkey))
+	})
+}
+
+func TestGetSessionRefusesPasskeySessionsWhilePasskeyLoginIsOff(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	create := func(t *testing.T, method string) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Props:  model.StringMap{model.SessionPropLoginMethod: method},
+		})
+		require.Nil(t, appErr)
+		return session
+	}
+
+	t.Run("off: refused and revoked, standard session unaffected", func(t *testing.T) {
+		// Already off, so the config listener sees no change and revokes nothing.
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+		passkey := create(t, model.SessionLoginMethodPasskey)
+		standard := create(t, model.SessionLoginMethodStandard)
+
+		got, appErr := th.App.GetSession(passkey.Token)
+		require.NotNil(t, appErr)
+		assert.Nil(t, got)
+		assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+		assert.Equal(t, "api.context.invalid_session.error", appErr.Id)
+		assert.Equal(t, "passkey login is off, session_id="+passkey.Id, appErr.DetailedError)
+		require.Eventually(t, func() bool {
+			_, err := th.App.Srv().Store().Session().Get(th.Context, passkey.Id)
+			return err != nil
+		}, 5*time.Second, 50*time.Millisecond)
+
+		_, appErr = th.App.GetSession(standard.Token)
+		require.Nil(t, appErr)
+	})
+
+	t.Run("on: passkey session works", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+		passkey := create(t, model.SessionLoginMethodPasskey)
+
+		got, appErr := th.App.GetSession(passkey.Token)
+		require.Nil(t, appErr)
+		assert.Equal(t, passkey.Id, got.Id)
 	})
 }
 

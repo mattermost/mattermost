@@ -2916,6 +2916,7 @@ func TestUserUnicodeNames(t *testing.T) {
 func TestUpdateUserAuthPasskeySession(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 
 	session, appErr := th.App.CreateSession(th.Context, &model.Session{
 		UserId: th.SystemAdminUser.Id,
@@ -6679,6 +6680,7 @@ func TestSwitchAccount(t *testing.T) {
 
 	t.Run("Passkey session can switch sign-in method", func(t *testing.T) {
 		setupUserAuth(t, model.UserAuthServiceGitlab, true)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 		session, appErr := th.App.CreateSession(th.Context, &model.Session{
 			UserId: th.BasicUser.Id,
 			Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},

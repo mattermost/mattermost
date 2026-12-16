@@ -166,6 +166,19 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "idle timeout, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
+	// The config listener revokes passkey sessions only when it sees passkey login turned off at runtime.
+	// An environment variable, a config file edited while the server was down, or a sign-in racing the
+	// change never reaches it.
+	if session.Props[model.SessionPropLoginMethod] == model.SessionLoginMethodPasskey && !*a.Config().ServiceSettings.EnablePasskeyLogin {
+		// In a goroutine for the same web hub reason as the idle timeout above.
+		a.Srv().Go(func() {
+			if err := a.RevokeSessionById(rctx, session.Id); err != nil {
+				rctx.Logger().Warn("Error while revoking session", mlog.Err(err))
+			}
+		})
+		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "passkey login is off, session_id="+session.Id, http.StatusUnauthorized)
+	}
+
 	return session, nil
 }
 
