@@ -166,7 +166,7 @@ PLUGIN_PACKAGES += mattermost-plugin-github-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-gitlab-v2.0.0
 PLUGIN_PACKAGES += mattermost-plugin-jira-v5.1.1
 PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.13.0
-PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.0.0
+PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.1.0
 PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0
 PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0
 PLUGIN_PACKAGES += mattermost-plugin-mscalendar-v2.1.0
@@ -465,6 +465,10 @@ default-roles-permissions: setup-go-work start-docker ## Generates the Cypress a
 	$(GO) run $(GOFLAGS) ./scripts/default_permissions_generator \
 		-out ../e2e-tests/cypress/tests/support/api/default_roles_permissions.js \
 		-out ../e2e-tests/playwright/lib/src/server/default_roles_permissions.ts
+
+.PHONY: release-lifecycle
+release-lifecycle: setup-go-work ## Adds the release lifecycle entry for VERSION (e.g. 12.4.0) on the release cadence.
+	$(GO) run $(GOFLAGS) ./scripts/release_lifecycle_generator -version "$(VERSION)"
 
 .PHONY: default-feature-flags
 default-feature-flags: setup-go-work ## Generates the Playwright default_feature_flags file from the model defaults.

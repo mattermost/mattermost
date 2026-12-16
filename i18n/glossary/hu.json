@@ -95,9 +95,6 @@
     "target": "bejegyzés",
     "note": "Established; distinct from 'üzenet' (message) even though English uses them interchangeably."
   },
-  "message": {
-    "target": "üzenet"
-  },
   "thread": {
     "target": "üzenetszál",
     "note": "Established compound; plural 'üzenetszálak'."
@@ -177,12 +174,6 @@
   "guest": {
     "target": "vendég"
   },
-  "member": {
-    "target": "tag"
-  },
-  "user": {
-    "target": "felhasználó"
-  },
   "system admin": {
     "target": "rendszergazda",
     "note": "Established; 'rendszer adminisztrátor' appears in legacy server strings — prefer 'rendszergazda'."
@@ -204,14 +195,6 @@
   "sign out": {
     "target": "kijelentkezés",
     "note": "Verb: 'kijelentkezik'; translate 'log out' identically."
-  },
-  "join": {
-    "target": "csatlakozás",
-    "note": "Verb: 'csatlakozik' + -hoz/-hez (e.g. 'Csatlakozás a csatornához')."
-  },
-  "leave": {
-    "target": "kilépés",
-    "note": "Verb: 'kilép' + -ból/-ből (e.g. 'Kilépés a csatornából')."
   },
   "archive": {
     "target": "archiválás",
@@ -236,10 +219,6 @@
   "favorite": {
     "target": "kedvenc",
     "note": "Noun 'kedvenc', category 'Kedvencek'; verb 'kedvencnek jelöl', unfavorite = 'eltávolítás a kedvencekből'."
-  },
-  "search": {
-    "target": "keresés",
-    "note": "Verb: 'keres'."
   },
   "integration": {
     "target": "integráció",
@@ -275,7 +254,8 @@
     "target": "szerepkör"
   },
   "permission": {
-    "target": "jogosultság"
+    "target": "jogosultság",
+    "note": "For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'engedély', as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "séma",
@@ -296,30 +276,15 @@
   "workspace": {
     "target": "munkaterület"
   },
-  "subscription": {
-    "target": "előfizetés"
-  },
   "deactivate": {
     "target": "deaktivál",
     "note": "Majority 'deaktivál' (Fiók deaktiválása); 'letilt' also appears for accounts — reserve 'letilt' for disable."
-  },
-  "invite": {
-    "target": "meghívás",
-    "note": "Verb: 'meghív'; noun act: 'meghívás'."
-  },
-  "invitation": {
-    "target": "meghívó",
-    "note": "The email/link artifact is 'meghívó' (invitation), distinct from the act 'meghívás'."
   },
   "sidebar": {
     "target": "oldalsáv"
   },
   "unread": {
     "target": "olvasatlan"
-  },
-  "attachment": {
-    "target": "melléklet",
-    "note": "Majority; 'csatolmány' also appears — prefer 'melléklet'."
   },
   "public channel": {
     "target": "nyilvános csatorna"
@@ -379,10 +344,6 @@
   "channel banner": {
     "target": "csatorna banner"
   },
-  "keyword": {
-    "target": "kulcsszó",
-    "note": "Same word as the repo rendering of 'trigger word'; context disambiguates."
-  },
   "user group": {
     "target": "felhasználói csoport",
     "note": "Plain 'group' = 'csoport'."
@@ -434,14 +395,6 @@
   },
   "Off-Topic": {
     "target": "Egyebek"
-  },
-  "read-only": {
-    "target": "csak olvasható",
-    "note": "Majority; 'írásvédett' also appears — prefer 'csak olvasható'."
-  },
-  "server": {
-    "target": "szerver",
-    "note": "Majority in webapp/server; 'kiszolgáló' also widely used (especially mobile). Prefer 'szerver' for core product; keep consistency within a given surface."
   },
   "health dashboard": {
     "target": "Rendszerállapot",
@@ -520,5 +473,43 @@
   "message options": {
     "target": "üzenetopciók",
     "note": "From the catalog's 'opciók' for options menus ('Csatorna opciók', 'Tábla opciók', 'Bejegyzés extra opciók'), written as one word like 'rendszerüzenet'. Not 'üzenetbeállítások' (message settings). Keep distinct from 'Üzenet műveletek' (Message actions, post_info.tooltip.actions)."
+  },
+  "Support Packet": {
+    "target": "támogatási csomag"
+  },
+  "revoke": {
+    "target": "visszavonás",
+    "note": "Button 'Visszavonás'. Not 'Mégsem' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "korlátozott hatókörű munkamenet",
+    "note": "No precedent for the term; built from its parts. 'munkamenet' as in the session term and app.session.get.app_error, app.session.remove.app_error and activity_log.sessionsDescription; 'hatókör' for scope as in model.access_policy.is_valid.scope.app_error, model.authorize.is_valid.scope.app_error, api.property_field.get.scope_required.app_error and model.config.is_valid.sso_additional_scopes.app_error, which all agree. Suffixes go on 'munkamenet': 'korlátozott hatókörű munkamenetek', 'korlátozott hatókörű munkamenetet'. Keep distinct from an ordinary login 'munkamenet'."
+  },
+  "session scope": {
+    "target": "munkamenet-hatókör",
+    "note": "No precedent for the term; built from its parts. 'hatókör' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error ('hatókör-azonosító'), app.import.validate_scheme_import_data.null_scope.error and app.export.export_version.scope_marshal.error ('csatornahatókört'); 'munkamenet' as in the session term. Hyphenated because the compound exceeds six syllables. Suffixes go on the end: 'munkamenet-hatóköre', 'a munkamenet-hatókörön kívül'."
+  },
+  "server classification level": {
+    "target": "szerver minősítési szintje",
+    "note": "'minősítési szint' as in admin.classification_markings.levels.title, admin.classification_markings.error.duplicate_name, admin.classification_markings.levels.table.text.input and channel_settings.classification.level_label; 'szerver' the catalogs' word for server. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say 'globális minősítési szint' or only mention the global banner: follow their 'minősítési szint', not 'globális'. Use with the article: label 'A szerver minősítési szintje', in sentences 'a szerver minősítési szintjét'."
+  },
+  "server level": {
+    "target": "szerverszint",
+    "note": "No precedent for the term; built from its parts. 'szerver' the catalogs' word for server, and 'szint' as in admin.classification_markings.global_banner.level.missing_error and 'minősítési szint' (admin.classification_markings.levels.title), compounded like 'rendszerszintű' in admin.classification_markings.global_banner.enable.description. Suffixes: 'a szerverszint fölé', 'a szerverszintnél magasabb'. Short for 'a szerver minősítési szintje' on the classification attribute."
   }
 }

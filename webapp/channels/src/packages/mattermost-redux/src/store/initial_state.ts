@@ -14,6 +14,7 @@ const state: GlobalState = {
         },
         general: {
             config: {},
+            systemDarkMode: false,
             license: {},
             serverVersion: '',
             firstAdminVisitMarketplaceStatus: false,
@@ -81,6 +82,7 @@ const state: GlobalState = {
         },
         channelBookmarks: {
             byChannelId: {},
+            syncedAt: {},
         },
         posts: {
             posts: {},

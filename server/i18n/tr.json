@@ -8562,26 +8562,6 @@
     "translation": "Biçim geçersiz: {{.Error}}"
   },
   {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "{{.NumMessages}} ileti bulunan bir konu taşındı: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Bir ileti taşındı: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "{{.NumMessages}} ileti bulunan bir konu Doğrudan/Grup iletisine taşındı\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Bir ileti Doğrudan/Grup iletisine taşındı\n"
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Bu konu başka bir kanaldan taşınmış"
-  },
-  {
     "id": "api.channel.bookmark.channel_bookmark.license.error",
     "translation": "Lisansınız kanal yer imleri özelliğini desteklemiyor."
   },
@@ -8826,10 +8806,6 @@
     "translation": "Hizmet ayarları için en fazla yük boyutu geçersiz. Sıfırdan büyük bir tam sayı olmalıdır."
   },
   {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Bu konuyu taşımak için izniniz yok."
-  },
-  {
     "id": "api.roles.get_multiple_by_name_too_many.request_error",
     "translation": "Ada göre bu kadar çok rol alınamadı. Aynı anda yalnızca {{.MaxNames}} rol istenebilir."
   },
@@ -9002,10 +8978,6 @@
     "translation": "Rapor biçimi desteklenmiyor."
   },
   {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Konu kaldırılamadı"
-  },
-  {
     "id": "app.report.date_range.last_30_days",
     "translation": "son 30 gün"
   },
@@ -9110,10 +9082,6 @@
     "translation": "{{.Username}} bu takımın bir üyesi olmadığından bu anma ile bilgilendirilmedi."
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Konuları taşıma özelliği kapalı"
-  },
-  {
     "id": "api.server.cws.disabled",
     "translation": "Mattermost müşteri portalı ile etkileşim kurma özelliği sistem yöneticisi tarafından kapatılmış."
   },
@@ -9188,10 +9156,6 @@
   {
     "id": "app.channel.add_member.deleted_user.app_error",
     "translation": "Kullanıcı kanala üye olarak eklenemedi."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Konu taşıma ayarlarındaki etki alanı geçersiz"
   },
   {
     "id": "api.templates.ip_filters_changed.button",
@@ -9403,7 +9367,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Yüklenen uygulama eki boyut sınırını aşıyor. Bu sınır sistem panosundan Dosya depolama alanı > En büyük dosya boyutu bölümünden değiştirilebilir"
+    "translation": "Yüklenen uygulama eki çok büyük. Yüklenen uygulama eklerinin boyutu en fazla 1 GB, En büyük dosya boyutu daha yüksek olarak ayarlanmışsa en fazla bu değer kadar olabilir."
   },
   {
     "id": "api.upload.create.upload_channel_not_shared_with_remote.app_error",
@@ -13290,10 +13254,6 @@
     "translation": "AppsEnabled özellik bayrağı artık desteklenmiyor ve kapatılmalıdır."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "MoveThreadsEnabled özellik bayrağı artık desteklenmiyor ve kapatılmalıdır."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Sihirli bağlantı ile kimlik doğrulama açıkken konuk hesapları için çok aşamalı kimlik doğrulamasını zorunlu kılamazsınız."
   },
@@ -13875,11 +13835,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "SSO kullanıcısı içe aktarma verilerinde zorunlu alanlar (kullanıcı adı ya da e-posta) eksik."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "{{.Service}} kimlik doğrulama hizmeti sağlayıcısı bu sunucuda yapılandırılmamış: {{.Detail}}"
+    "translation": "SSO kullanıcısı içe aktarma verilerinde zorunlu alanlar (username, email, auth_service ya da auth_data) eksik."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13960,18 +13916,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Bu özelliğin {{.Max}} taneden fazla seçeneği olduğundan seçenek listesi yüklenmedi ve değiştirilemez. Bunun yerine seçeneklerini tek tek düzenleyin."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Bu öznitelik yalnızca düşürülebilir, asla yükseltilemez."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Bu öznitelik ayarlandıktan sonra değiştirilemez."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Bu öznitelik yalnızca yükseltilebilir, asla düşürülemez."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14768,10 +14712,6 @@
     "translation": "Bu alan, maskelenmiş şablonunun sahip olunan değerler kaynağı olduğundan değer yazma düzeyi '{{.ValueWrite}}' olamaz. Aksi durumda şablonun süzdüğü kişiler sahip oldukları değerleri düzenleyerek görebildiklerini genişletebilir."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Oluşturma sırasında ayarlanan değiştirilebilirlik henüz desteklenmiyor."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "OpenID Connect üzerinden eşitlenen bir öznitelik ayrıca AD/LDAP ya da SAML üzerinden eşitlenemez."
   },
@@ -14813,7 +14753,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Bu değer yalnızca nesne oluşturulurken ayarlanabilir."
+    "translation": "{{.FieldName}} yalnızca ileti oluşturulurken ayarlanabilir."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15189,7 +15129,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Uygulama tarafında istek kuyruğu gözlemlenirse `SqlSettings.MaxOpenConns` değerini izlenen gereksinime göre yükseltin (100/50 varsayılanları başlangıç noktasıdır). Gerçek veri tabanı üst sınırı `MaxOpenConns` x düğüm sayısı x veri kaynağı sayısı olduğundan, yükseltmeden önce veri tabanının `max_connections` değerinin bu toplamı karşıladığını doğrulayın."
+    "translation": "Uygulama tarafında istek kuyruğu gözlemlenirse `SqlSettings.MaxOpenConns` değerini izlenen gereksinime göre yükseltin (100/50 varsayılanları başlangıç noktasıdır). Gerçek veri tabanı üst sınırı `MaxOpenConns` × düğüm sayısı × veri kaynağı sayısı olduğundan, yükseltmeden önce veri tabanının `max_connections` değerinin bu toplamı karşıladığını doğrulayın."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16053,7 +15993,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "`objectGUID` (AD) ya da değiştirilemez bir kimlik (Microsoft Entra ID) gibi hiçbir zaman yeniden atanmayan bir tanımlayıcı kullanmayı yeğleyin ve kimlik hizmeti sağlayıcının (IdP) tanımlayıcıların yeniden kullanılmasına ilişkin ilkesini gözden geçirin."
+    "translation": "`objectGUID` (AD) ya da değiştirilemez bir kimlik (Microsoft Entra ID) gibi hiçbir zaman yeniden atanmayan bir tanımlayıcı kullanmayı yeğleyin ve kimlik hizmeti sağlayıcının (IdP) tanımlayıcıların yeniden kullanılmasına ilişkin ilkesini gözden geçirin. `IdAttribute` değerinin değiştirilmesi, var olan SAML kullanıcılarının hesaplarına erişmesini engeller: Hesapları eski kimlik ile eşleşmiş olarak kalır ve oturum açma işlemi e-posta adresine geri dönmez. Değiştirmeden önce her kullanıcının kimlik doğrulama verilerini `mmctl user edit authdata` ile yeni kimliğine ya da küçük harfli e-posta adresine güncelleyin. E-posta adresi, kullanıcının bir sonraki oturum açışında yeni kimlik ile değiştirilir."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16325,7 +16265,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "İzin ilkesindeki kanal erişimi eylemleri yalnızca Sistem kullanıcısı, Sistem konuğu ya da Sistem yöneticisi rolüne uygulanabilir."
+    "translation": "İzin ilkesindeki kanal erişimi eylemleri yalnızca Sistem kullanıcısı, Sistem konuğu, Sistem yöneticisi ya da Bot hesapları rolüne uygulanabilir."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16435,7 +16375,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Bir sayfa imleci, sayfanın ardından sürdüğü seçeneği hem kimliği hem de oluşturulma zamanı ile belirtmelidir."
+    "translation": "Bir sayfa imleci, seçeneğin hem kimliğini hem de oluşturulma zamanını belirtmelidir."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16542,7 +16482,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Bir seçenek sayfası sıfırdan büyük bir sayfa boyutu ile istenmelidir."
+    "translation": "Sayfa boyutu sıfırdan büyük olmalıdır."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16648,7 +16588,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Mattermost hizmetini, Mattermost klasörünün sahibi olan ve root olmayan ayrı bir kullanıcı ile çalıştırın. Örneğin systemd biriminde `User=mattermost` ayarını kullanın. Root yalnızca `80` ya da `443` bağlantı noktasını kullanmak için gerekiyorsa systemd birimine `AmbientCapabilities=CAP_NET_BIND_SERVICE` ekleyin, `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` komutunu yürütün ya da Mattermost önüne bir ters vekil sunucu koyup Mattermost uygulamasını `8065` gibi yüksek bir bağlantı noktasına bağlayın. Resmi Docker görüntüsü 2000 kullanıcı kimliği ile çalışır. Bu nedenle bir kapsayıcıda root kullanılıyorsa kullanıcı değiştirilmiş demektir. Rootless Docker ya da kullanıcı ad alanları (user namespaces) kullanılıyorsa kapsayıcıdaki root, ana makinede ayrıcalıkları olmayan bir kullanıcıdır ve bu bulguyu sessize alabilirsiniz."
+    "translation": "Mattermost hizmetini, Mattermost klasörünün sahibi olan ve root olmayan ayrı bir kullanıcı ile çalıştırın. Örneğin systemd biriminde `User=mattermost` ayarını kullanın. Root yalnızca `80` ya da `443` bağlantı noktasını kullanmak için gerekiyorsa systemd birimine `AmbientCapabilities=CAP_NET_BIND_SERVICE` ekleyin, `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` komutunu yürütün ya da Mattermost önüne bir ters vekil sunucu koyup Mattermost uygulamasını `8065` gibi yüksek bir bağlantı noktasında çalıştırın. Resmi Docker görüntüsü 2000 kullanıcı kimliği ile çalışır. Bu nedenle bir kapsayıcıda root kullanılıyorsa kullanıcı değiştirilmiş demektir. Rootless Docker ya da kullanıcı ad alanları (user namespaces) kullanılıyorsa kapsayıcıdaki root, ana makinede ayrıcalıkları olmayan bir kullanıcıdır ve bu bulguyu sessize alabilirsiniz."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16656,10 +16596,261 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Görüntülenecek ad en fazla {{.MaxLength}} karakter uzunluğunda olabilir."
+    "translation": {
+      "one": "Görüntülenecek ad en fazla {{.MaxLength}} karakter uzunluğunda olabilir.",
+      "other": "Görüntülenecek ad en fazla {{.MaxLength}} karakter uzunluğunda olabilir."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "DefaultMessageEditor ayarı markdown ya da rich_text olmalıdır."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Belirtilen şema bir kanal şeması olmadığından kanalın şeması ayarlanamadı."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "group_constrained seçeneğini açmadan önce kanala en az bir grup bağlayın."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Bu istek, oturum kapsamının dışında."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "İşaretlenmiş ileti raporu dosyasının sağlama toplamı hesaplanamadı."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Uygulama eki paketi çok büyük. Bir adresten kurulan uygulama eklerinin boyutu en fazla 1 GB, En büyük dosya boyutu daha yüksek olarak ayarlanmışsa en fazla bu değer kadar olabilir."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Bu iletilerin tüm değerlerini göremediğiniz için bu değişikliğin etkileyeceği iletileri listeleyemezsiniz."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Sınırların dışında kalan değerlerin listelenmesi bu sunucuda kullanılamıyor."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "İstekte tam olarak bir önerilen değişiklik belirtilmelidir: Bir alanın yeni kuralları ya da yeni bir değer."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy ve editable değerleri null ile temizlenemez. Alanın kilidini açmak için bunun yerine change_policy değerini \"any\" olarak gönderin ya da mutability değerini \"mutable\" olarak ayarlayın."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} karantinaya alınmış ileti için bir maruz kalma raporu indirdi.\n\nDosya: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} karantinaya alınmış ileti için bir rapor oluşturdu.\n\nDosya: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}}, @{{.AssignedByUsername}} tarafından inceleyici olarak atandı"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Karantinaya alınmış ileti @{{.Username}} tarafından silindi"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Karantinaya alınmış ileti @{{.Username}} tarafından tutuldu"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Yorum:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Dışa aktarmada {{.Provider}} kullanıcıları var ancak bu sunucuda {{.Provider}} ile oturum açma etkin değil."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Dışa aktarmada AD/LDAP kullanıcıları var ancak bu sunucuda AD/LDAP Kimlik özniteliği ayarlanmamış. Bu nedenle bu kullanıcılar dizindeki hesapları ile eşleştirilemez."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Kullanıcı için {{.Field}} geçersiz: Değer JSON biçiminde bir tema nesnesi olmalıdır."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Kullanıcı için sync_theme_with_os ayarı geçersiz: Değer \"true\" ya da \"false\" olmalıdır."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Kural, zaten kaydedilmiş değerlerle karşılaştırılarak denetlenemiyor."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Bir alana sınırlar ve kilitleyen bir değiştirilebilirlik ayarı yalnızca Enterprise Advanced lisansı ile eklenebilir."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Kaydedilmiş {{.Count}} değer zaten bu kurala uymuyor (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy, aynı istekteki değiştirilebilirlik ya da sınırlar ayarları ile çelişiyor. Yalnızca değiştirilebilirlik ve sınırlar ayarlarını gönderin."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Bu alanın kuralları change_policy ile ifade edilemez. Bunun yerine değiştirilebilirlik ve sınırlar ayarlarını yapın."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} değer silinmiş bir seçeneği belirtiyor (örneğin şunlarda: {{.Examples}}). Alanı kilitlemeden önce bu değerleri düzeltin ya da temizleyin."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Şu alanlarda, diğer değerlerin karşılaştırıldığı değerler silinmekte olan seçenekleri içeriyor: {{.FieldNames}}. Bu seçenekleri silmeden önce bu değerleri değiştirin ya da bu değerlerle karşılaştırma yapan üst kuralı kaldırın."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Şu alanların değerleri değiştirilemez ve silinmekte olan seçenekleri içeriyor: {{.FieldNames}}. Bu seçenekleri silmeden önce {{.FieldNames}} alanlarını değiştirilebilir yapın."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Şu alanların değerleri yalnızca yükseltilebilir ya da düşürülebilir ve silinmekte olan seçenekleri içeriyor: {{.FieldNames}}. Bu seçenekleri silmeden önce {{.FieldNames}} alanlarından yalnızca yükseltme ya da yalnızca düşürme kuralını kaldırın."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Bu sıraların değiştirilmesi, kaydedilmiş {{.Count}} değeri sınırların dışına çıkarır (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Bu değişikliğin sınırların dışında bırakacağı değerler listelenemedi."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Bu değişiklikten sonra bu değerin altında kalan {{.Count}} değer sınırların dışına çıkar (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Bu değişiklikten sonra bu kanaldaki iletiler sınırların dışına çıkar. Önce bu değerleri değiştirin."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Bu öznitelik için kaydedilmiş değerler sayılamadı."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} değiştirilemez."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} yalnızca bir kanal oluşturulurken ayarlanabilir."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "İzin verilen temalar, denim, sapphire, quartz, indigo ya da onyx temalarından en az birini içermelidir. Tüm temalara izin vermek için boş bırakın."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Kapsamlı oturumlar yalnızca CreateScopedSession ile oluşturulabilir."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kapsamlı oturum kanalları var olmalı ve doğrudan ya da grup iletisi olmamalıdır."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Kapsamlı oturumların geçerlilik süresi gelecekte ve oluşturulduktan sonraki 24 saat içinde dolmalıdır."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Kapsamlı bir oturum oluşturmak için bir kapsam gereklidir."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Kapsamlı oturum takımları var olmalıdır."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Kapsamlı oturumlar yalnızca etkin yerel kullanıcılar için oluşturulabilir."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "{{.Count}} kapsamlı oturum kapatılamadı."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Kimlik hizmeti sağlayıcıdan bu Mattermost kurulumu için verilmemiş bir yanıt alındı. Lütfen sistem yöneticiniz ile görüşün."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Bu sunucu MySQL üzerinde çalışıyor. Mattermost v11 ve sonraki sürümler yalnızca PostgreSQL üzerinde çalışır. Bu nedenle verileri PostgreSQL üzerine aktarılana kadar bu sunucu v11 ya da sonraki bir sürüme yükseltilemez."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Yükseltmeden önce veri tabanını PostgreSQL üzerine aktarın. Aktarım planlı bir hizmet kesintisi gerektirir. Bu nedenle aktarımı yakın bir zamana planlayın: Bu sunucunun sürümü artık güvenlik düzeltmeleri almıyor."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Veri tabanı, Mattermost tarafından artık desteklenmeyen MySQL üzerinde çalışıyor"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM, SAML üzerinden oturum açar ve AD/LDAP eşitlemesi SAML bağlantı verilerini LDAP kimlik özniteliği ile değiştirir. Bu öznitelik `msDS-aadObjectId` yerine `{{.attribute}}` olarak ayarlanmış. Bu durumda her eşitleme, kullanıcının SAML kimliğini, Intune tarafından kullanıcıların oturum açtırılmasında kullanılan Microsoft Entra ID nesne kimliğinden farklı bir LDAP değeri ile değiştirir. Böylece mobil uygulamada Intune ile oturum açılırken eşleşen bir hesap bulunamaz."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "AD/LDAP kimlik özniteliğini, Entra ID nesne kimliğini tutan Microsoft Entra ID Domain Services özniteliği olan `msDS-aadObjectId` olarak ayarlayın. `objectGUID` kullanmayın: Bu öznitelik farklı bir değer tutar ve eşleşmez. Alternatif olarak, eşitlemenin SAML kimliğini koruması için \"SAML bağlantı verisi yerine AD/LDAP bilgisi kullanılsın\" seçeneğini kapatın."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP kimlik özniteliği, Intune MAM tarafından kullanılan Entra ID nesne kimliği ile eşleşmiyor"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` değeri `{{.attribute}}`. Bu değer Microsoft Entra ID nesne tanımlayıcısı talebine benzemiyor. Intune MAM, kullanıcıların oturumunu Microsoft kodlarındaki nesne kimliği ile açar. Bu nedenle SAML hesapları başka bir değer ile eşleştirildiğinde, mobil uygulamada Intune ile oturum açılırken eşleşen bir hesap bulunamaz."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "`IdAttribute` değerini, Microsoft Entra ID nesne kimliğini taşıyan SAML talebi olan `http://schemas.microsoft.com/identity/claims/objectidentifier` olarak ayarlayın. `objectGUID` kullanmayın: Bu öznitelik farklı bir değer tutar ve eşleşmez. Yapılandırılmış talep nesne kimliğini zaten başka bir ad altında taşıyorsa bu bulguyu yok sayın. `IdAttribute` değerinin değiştirilmesi, var olan SAML kullanıcılarının hesaplarına erişmesini engeller: Hesapları eski kimlik ile eşleşmiş olarak kalır ve oturum açma işlemi e-posta adresine geri dönmez. Değiştirmeden önce her kullanıcının kimlik doğrulama verilerini `mmctl user edit authdata` ile nesne kimliğine ya da küçük harfli e-posta adresine güncelleyin. E-posta adresi, kullanıcının bir sonraki oturum açışında nesne kimliği ile değiştirilir."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute, Intune MAM tarafından kullanılan Entra ID nesne kimliği ile eşleşmiyor olabilir"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM, SAML üzerinden oturum açacak şekilde ayarlanmış ancak `IdAttribute` boş olduğundan sunucu Intune MAM özelliğini kapalı tutuyor. Mobil uygulama Intune ile oturum açmayı sunmaya devam eder ve her girişim reddedilir."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "`IdAttribute` değerini, Microsoft Entra ID nesne kimliğini taşıyan SAML talebi olan `http://schemas.microsoft.com/identity/claims/objectidentifier` olarak ayarlayın. `objectGUID` kullanmayın: Bu öznitelik farklı bir değer tutar ve eşleşmez."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "SAML IdAttribute boş olduğundan Intune MAM kapalı"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Oturum kapsamındaki kanal kimlikleri geçerli olmalı ve en fazla {{.Max}} tane olmalıdır."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Oturum kapsamı, kendisini oluşturan uygulama ekini belirtmelidir."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Oturum kapsamında adına işlem yapılan kullanıcının kimliği geçersiz."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Oturum kapsamı izinleri, okuma izinlerinden oluşan ve boş olmayan bir liste olmalıdır."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Oturum kapsamındaki takım kimlikleri geçerli olmalı ve en fazla {{.Max}} tane olmalıdır."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Bir ileti belirtilmediğinden ileti güncellenemedi."
   }
 ]

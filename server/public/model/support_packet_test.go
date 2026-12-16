@@ -6,6 +6,7 @@ package model
 import (
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -178,6 +179,53 @@ func TestNewSupportPacketCertificate(t *testing.T) {
 
 	t.Run("nothing to report", func(t *testing.T) {
 		assert.Nil(t, NewSupportPacketCertificate(nil, nil))
+	})
+}
+
+func TestSupportPacketTimeYAML(t *testing.T) {
+	t.Parallel()
+
+	type license struct {
+		ExpiresAt SupportPacketTime `yaml:"expires_at,omitempty"`
+	}
+	expiresAt := time.Date(2027, 1, 2, 3, 4, 5, 0, time.FixedZone("CET", 60*60))
+
+	t.Run("written as a timestamp in its own location", func(t *testing.T) {
+		data, err := yaml.Marshal(license{ExpiresAt: SupportPacketTime{Time: expiresAt}})
+		require.NoError(t, err)
+		assert.Equal(t, "expires_at: 2027-01-02T03:04:05+01:00\n", string(data))
+
+		var roundTrip license
+		require.NoError(t, yaml.Unmarshal(data, &roundTrip))
+		assert.True(t, expiresAt.Equal(roundTrip.ExpiresAt.Time))
+	})
+
+	t.Run("zero is omitted", func(t *testing.T) {
+		data, err := yaml.Marshal(license{})
+		require.NoError(t, err)
+		assert.Equal(t, "{}\n", string(data))
+	})
+
+	t.Run("JSON stays in epoch milliseconds for older cluster nodes", func(t *testing.T) {
+		data, err := json.Marshal(license{ExpiresAt: SupportPacketTime{Time: expiresAt}})
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"ExpiresAt":1798855445000}`, string(data))
+
+		var roundTrip license
+		require.NoError(t, json.Unmarshal(data, &roundTrip))
+		assert.True(t, expiresAt.Equal(roundTrip.ExpiresAt.Time))
+
+		data, err = json.Marshal(license{})
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"ExpiresAt":0}`, string(data))
+		require.NoError(t, json.Unmarshal(data, &roundTrip))
+		assert.True(t, roundTrip.ExpiresAt.IsZero())
+	})
+
+	t.Run("epoch milliseconds from older packets are read", func(t *testing.T) {
+		var older license
+		require.NoError(t, yaml.Unmarshal([]byte("expires_at: 1798855445000\n"), &older))
+		assert.True(t, expiresAt.Equal(older.ExpiresAt.Time))
 	})
 }
 

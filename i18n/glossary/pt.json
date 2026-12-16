@@ -104,10 +104,6 @@
     "target": "mensagem",
     "note": "Same as message in user-facing strings. Admin/analytics strings use 'publicação' (e.g. 'Publicações de Robôs'); never 'artigo', which appears wrongly in a few channel-moderation strings."
   },
-  "message": {
-    "target": "mensagem",
-    "note": "Feminine: a mensagem."
-  },
   "thread": {
     "target": "tópico",
     "note": "Masculine: o tópico, plural tópicos; the Threads view is 'Tópicos'. Not rendered in the existing catalog yet; a handful of keys ('muteConversation', 'leaveConversation') refer to the conversation, which is 'conversa'."
@@ -187,19 +183,12 @@
     "note": "Kept as 'Offline' in the existing server catalog. 'desligado' is used only for a disconnected server."
   },
   "out of office": {
-    "target": "Fora do escritório"
+    "target": "Fora do escritório",
+    "note": "Not 'Ausente do escritório': 'Ausente' is the Away status."
   },
   "guest": {
     "target": "convidado",
     "note": "Masculine: o convidado, plural convidados. Guest access = 'Acesso de Convidado'. Note the same word is the past participle of 'convidar' (invited); rephrase if the sentence would be ambiguous."
-  },
-  "member": {
-    "target": "membro",
-    "note": "Masculine: o membro, plural membros."
-  },
-  "user": {
-    "target": "utilizador",
-    "note": "Never 'usuário' (pt-BR)."
   },
   "system admin": {
     "target": "Administrador do Sistema",
@@ -225,14 +214,6 @@
     "target": "terminar sessão",
     "note": "Both 'sign out' and 'log out' = terminar sessão (button: 'Terminar sessão')."
   },
-  "join": {
-    "target": "juntar-se a",
-    "note": "'juntar-se ao canal', 'juntou-se à equipa' (combined_system_message). Button label 'Juntar-se'. 'Aderir' appears in 'Qualquer Um Pode Aderir'."
-  },
-  "leave": {
-    "target": "sair de",
-    "note": "'Sair do canal', 'Sair da equipa'. Not 'abandonar'."
-  },
   "archive": {
     "target": "arquivar",
     "note": "Adjective 'archived' = arquivado. Note 'arquivo' means archive, never 'file' (that is 'ficheiro')."
@@ -255,10 +236,6 @@
   "favorite": {
     "target": "favorito",
     "note": "Masculine: o favorito; sidebar category 'Favoritos'. Verb: 'adicionar aos favoritos'; unfavorite: 'remover dos favoritos'."
-  },
-  "search": {
-    "target": "procurar",
-    "note": "Verb and button label 'Procurar' (5 vs 1 'Pesquisar'); noun 'procura'. 'browse' = explorar ('Explorar canais')."
   },
   "integration": {
     "target": "integração",
@@ -298,7 +275,7 @@
   },
   "permission": {
     "target": "permissão",
-    "note": "Feminine; plural permissões."
+    "note": "Feminine; plural permissões. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "esquema",
@@ -319,21 +296,9 @@
     "target": "espaço de trabalho",
     "note": "Masculine: o espaço de trabalho (9 occurrences)."
   },
-  "subscription": {
-    "target": "subscrição",
-    "note": "Feminine. Never 'assinatura' (pt-BR)."
-  },
   "deactivate": {
     "target": "desativar",
     "note": "Deactivated account = 'conta desativada'."
-  },
-  "invite": {
-    "target": "convidar",
-    "note": "Verb; as a noun use 'convite'."
-  },
-  "invitation": {
-    "target": "convite",
-    "note": "Masculine: o convite."
   },
   "sidebar": {
     "target": "barra lateral"
@@ -341,10 +306,6 @@
   "unread": {
     "target": "por ler",
     "note": "Established in accessibility.sidebar.types.unread. 'Unreads' filter = 'Por ler'. Not 'não lido'."
-  },
-  "attachment": {
-    "target": "anexo",
-    "note": "Masculine: o anexo, plural anexos."
   },
   "public channel": {
     "target": "canal público",
@@ -409,10 +370,6 @@
     "target": "faixa do canal",
     "note": "Established: 'Gerir Faixa do Canal'."
   },
-  "keyword": {
-    "target": "palavra-chave",
-    "note": "Plural 'palavras-chave' (notification settings and compliance reports)."
-  },
   "user group": {
     "target": "grupo de utilizadores",
     "note": "Bare 'group' = grupo."
@@ -470,14 +427,6 @@
   "Off-Topic": {
     "target": "Fora do Tópico",
     "note": "Established default-channel name in server i18n (api.channel.create_default_channels.off_topic)."
-  },
-  "read-only": {
-    "target": "apenas de leitura",
-    "note": "Established: 'Canais de anúncio apenas de leitura'. Not 'somente leitura' (pt-BR)."
-  },
-  "server": {
-    "target": "servidor",
-    "note": "Masculine: o servidor, plural servidores."
   },
   "health dashboard": {
     "target": "Saúde do site",
@@ -556,5 +505,43 @@
   "message options": {
     "target": "opções da mensagem",
     "note": "Opções follows the catalog (Opções, opções de formatação). Feminine plural: as opções da mensagem. Not ações da mensagem, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Pacote de Suporte",
+    "note": "Capitalized as in the catalog. Not left in English."
+  },
+  "revoke": {
+    "target": "revogar"
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sessão com âmbito",
+    "note": "The catalogs translate no scoped-session string yet; built from its parts. Session is sessão, as in activity_log.sessionsDescription and api.context.session_expired.app_error. Scoped is com âmbito, as in app.import.bulk_import.imported_users_choice_required.error (uma exportação com âmbito) and app.pap.simulate.missing_channel_id (uma política com âmbito de canal). Feminine: a sessão com âmbito, plural sessões com âmbito. Distinct from an ordinary sessão."
+  },
+  "session scope": {
+    "target": "âmbito da sessão",
+    "note": "The catalogs translate no session-scope string yet; built from its parts. Scope is âmbito, as in app.import.validate_scheme_import_data.null_scope.error (O âmbito do esquema), model.access_policy.is_valid.scope.app_error and model.authorize.is_valid.scope.app_error; session is sessão, as in activity_log.sessionsDescription. Masculine: o âmbito da sessão."
+  },
+  "server classification level": {
+    "target": "nível de classificação do servidor",
+    "note": "Classification level is nível de classificação, as in channel_modal.classification.level_label, channel_settings.classification.level_label and admin.classification_markings.levels.title; server is servidor. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say nível de classificação global; follow their nível de classificação, not their global. Masculine: o nível de classificação do servidor."
+  },
+  "server level": {
+    "target": "nível do servidor",
+    "note": "The catalogs translate no server-level string yet; built from its parts. Level is nível, as in admin.classification_markings.levels.title and channel_settings.classification.level_label; server is servidor. A noun naming the server's own value (acima do nível do servidor), not the locative ao nível do sistema of system_policy_indicator.summary.single. Masculine: o nível do servidor."
   }
 }
