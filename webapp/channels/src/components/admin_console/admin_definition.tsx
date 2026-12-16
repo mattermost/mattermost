@@ -6043,7 +6043,7 @@ const AdminDefinition: AdminDefinitionType = {
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.GUEST_ACCESS)),
                                 it.stateIsFalse('GuestAccountsSettings.EnableGuestMagicLink'),
                             ),
-                            validate: validators.numberInRange(1, 2880, defineMessage({
+                            validate: validators.requiredNumberInRange(1, 2880, defineMessage({
                                 id: 'admin.guest_access.magicLinkInvitationExpiryRange',
                                 defaultMessage: 'Must be a number between 1 and 2880 minutes (48 hours).',
                             })),
