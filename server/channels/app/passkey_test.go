@@ -79,6 +79,7 @@ func TestGetPasskeysForUser(t *testing.T) {
 func TestDeletePasskey(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 
 	t.Run("deletes the user's own passkey", func(t *testing.T) {
 		passkey := savePasskey(t, th, th.BasicUser.Id, "mine", model.GetMillis())
@@ -352,6 +353,7 @@ func TestRenamePasskey(t *testing.T) {
 func TestConfirmPasskeySession(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 
 	sessionFor := func(t *testing.T, pk *model.Passkey) *model.Session {
 		t.Helper()
