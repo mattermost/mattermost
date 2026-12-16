@@ -225,13 +225,12 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
                         <Checkbox
                             id='teamAutoAddMembersCheckbox'
                             name='autoAddMembers'
-                            className='team-access-rules__auto-sync-checkbox'
                             checked={effectiveAutoSync}
                             onChange={handleAutoSyncToggle}
                             disabled={autoSyncDisabled}
                             data-testid='team-auto-add-members-checkbox'
                         >
-                            <span className={`team-access-rules__auto-sync-text${autoSyncDisabled ? ' disabled' : ''}`}>
+                            <span className='team-access-rules__auto-sync-text'>
                                 <FormattedMessage
                                     id='team_settings.membership_tab.auto_add'
                                     defaultMessage='Auto-add members based on access rules'

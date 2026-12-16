@@ -55,7 +55,8 @@
 }
 
 // Compass Switch defaults to width: 100%; keep the click target to the On/Off label and track.
-.ChannelsResourceSettings__switch {
+// Scoped under the control so it outranks Compass's own rule regardless of stylesheet order.
+.ChannelsResourceSettings__control > .ChannelsResourceSettings__switch {
     display: inline-flex;
     width: auto;
     min-height: 32px;

@@ -85,7 +85,6 @@ const UnlimitedNumberSetting: React.FC<Props> = ({
                     data-testid={`${id}number`}
                     type='number'
                     className='form-control'
-                    style={{display: 'inline-block', width: 'auto', marginRight: '16px'}}
                     value={inputValue}
                     onChange={handleNumberChange}
                     disabled={isDisabled || isUnlimited}
