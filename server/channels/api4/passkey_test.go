@@ -2063,7 +2063,7 @@ func withPasskeyAuditLog(t *testing.T) (func(cfg *model.Config), func(t *testing
 }
 
 func TestPasskeyAudit(t *testing.T) {
-	// The audit log needs an Enterprise Advanced license; Professional still satisfies the passkey gate.
+	// The audit log needs an Enterprise Advanced license, which also satisfies the passkey gate.
 	setup := func(t *testing.T) (*TestHelper, func(t *testing.T, th *TestHelper, event string) []*AuditEntry) {
 		t.Helper()
 		configure, entries := withPasskeyAuditLog(t)

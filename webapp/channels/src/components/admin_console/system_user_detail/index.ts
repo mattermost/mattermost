@@ -19,7 +19,7 @@ import {setNavigationBlocked} from 'actions/admin_actions';
 import {openModal} from 'actions/views/modals';
 import {getShowLockedManageUserSettings, getShowManageUserSettings} from 'selectors/admin_console';
 
-import {isEnterpriseLicense, isMinimumProfessionalLicense} from 'utils/license_utils';
+import {isEnterpriseLicense, isMinimumEnterpriseLicense} from 'utils/license_utils';
 
 import SystemUserDetail from './system_user_detail';
 
@@ -43,7 +43,7 @@ function mapStateToProps(state: GlobalState) {
         canEditAdminManaged: isSystemAdmin,
 
         // The server lets only system admins see another user's passkeys.
-        showPasskeys: isSystemAdmin && config?.FeatureFlagPasskeys === 'true' && license.IsLicensed === 'true' && isMinimumProfessionalLicense(license),
+        showPasskeys: isSystemAdmin && config?.FeatureFlagPasskeys === 'true' && license.IsLicensed === 'true' && isMinimumEnterpriseLicense(license),
         showManageUserSettings,
         showLockedManageUserSettings,
     };

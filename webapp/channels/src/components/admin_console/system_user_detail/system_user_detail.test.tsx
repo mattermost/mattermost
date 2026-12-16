@@ -14,6 +14,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {Client4} from 'mattermost-redux/client';
 
+import ConnectedSystemUserDetail from 'components/admin_console/system_user_detail';
 import SystemUserDetail, {getUserAuthenticationTextField} from 'components/admin_console/system_user_detail/system_user_detail';
 import type {Params, Props} from 'components/admin_console/system_user_detail/system_user_detail';
 import {clearPropertyFieldOptionWalks, pageAllAccessControlFieldOptions} from 'components/property_fields/graph/page_all_access_control_field_options';
@@ -130,6 +131,58 @@ describe('SystemUserDetail', () => {
         expect(screen.queryByText('Passkeys')).not.toBeInTheDocument();
         expect(getPasskeys).not.toHaveBeenCalled();
         getPasskeys.mockRestore();
+    });
+
+    describe('passkeys licence', () => {
+        let getPasskeys: jest.SpyInstance;
+
+        beforeEach(() => {
+            jest.spyOn(Client4, 'getUser').mockResolvedValue(user);
+            jest.spyOn(Client4, 'getCustomProfileAttributeFields').mockResolvedValue([]);
+            jest.spyOn(Client4, 'getUserCustomProfileAttributesValues').mockResolvedValue({});
+            getPasskeys = jest.spyOn(Client4, 'getPasskeys').mockResolvedValue([]);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        const renderConnected = (skuShortName: string) => renderWithContext(
+            <ConnectedSystemUserDetail {...({match: {params: {user_id: user.id}}} as RouteComponentProps<Params>)}/>,
+            {
+                entities: {
+                    general: {
+                        config: {FeatureFlagPasskeys: 'true'},
+                        license: {IsLicensed: 'true', SkuShortName: skuShortName},
+                    },
+                    users: {
+                        currentUserId: 'admin1',
+                        profiles: {admin1: TestHelper.getUserMock({id: 'admin1', roles: 'system_user system_admin'})},
+                    },
+                    roles: {
+                        roles: {system_admin: TestHelper.getRoleMock({name: 'system_admin', permissions: ['manage_system']})},
+                    },
+                },
+            },
+        );
+
+        test('hides the passkeys panel on a Professional licence', async () => {
+            renderConnected('professional');
+
+            await waitForLoadingToFinish();
+
+            expect(screen.queryByText('Passkeys')).not.toBeInTheDocument();
+            expect(getPasskeys).not.toHaveBeenCalled();
+        });
+
+        test('shows the passkeys panel on an Enterprise licence', async () => {
+            renderConnected('enterprise');
+
+            await waitForLoadingToFinish();
+
+            expect(await screen.findByText('This user has no passkeys.')).toBeInTheDocument();
+            expect(getPasskeys).toHaveBeenCalledWith(user.id);
+        });
     });
 
     test('should not fetch CPA data if disabled', async () => {
