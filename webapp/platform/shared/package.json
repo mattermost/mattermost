@@ -1,6 +1,6 @@
 {
   "name": "@mattermost/shared",
-  "version": "12.2.1",
+  "version": "12.2.2",
   "description": "Shared components and utilities for use by the Mattermost web app and its plugins",
   "keywords": [
     "mattermost"
@@ -82,7 +82,7 @@
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "peerDependencies": {
-    "@mattermost/types": "12.2.1",
+    "@mattermost/types": "12.2.2",
     "@testing-library/react": "^16",
     "react": ">=17",
     "react-intl": ">=7",
