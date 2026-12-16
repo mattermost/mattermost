@@ -12,7 +12,7 @@ import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/
 
 import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} from 'selectors/calls';
 
-import {CallMenu, callUnavailableReasons, getPluginProvidedCallGroups, useSidebarClickGuard} from 'components/call_menu';
+import {CallMenu, getPluginProvidedCallGroups} from 'components/call_menu';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
@@ -29,9 +29,8 @@ export default function ChannelHeaderCallMenuWrapper() {
     const currentChannel = useSelector(getCurrentChannel);
     const channelMember = useSelector(getMyCurrentChannelMembership);
     const pluginCallComponents = useSelector((state: GlobalState) => state.plugins.components.CallButton ?? NO_CALL_BUTTONS);
-    const clickEnabled = useSidebarClickGuard();
     const currentUserId = useSelector(getCurrentUserId);
-    const {mattermostCallsPlugin, otherPlugins} = getPluginProvidedCallGroups(pluginCallComponents);
+    const {mattermostCallsPlugin} = getPluginProvidedCallGroups(pluginCallComponents);
     const isDM = Boolean(currentChannel && isDirectChannel(currentChannel));
     const otherUserId = isDM && currentChannel ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
     const otherUserDeactivated = useSelector((state: GlobalState) => Boolean(otherUserId && getUser(state, otherUserId)?.delete_at));
@@ -49,9 +48,21 @@ export default function ChannelHeaderCallMenuWrapper() {
 
     let startUnavailableReason;
     if (archived) {
-        startUnavailableReason = <FormattedMessage {...callUnavailableReasons.archivedChannel}/>;
+        startUnavailableReason = (
+            <FormattedMessage
+                id='call_menu.unavailable.archived_channel'
+                defaultMessage='Calls are not available in archived channels.'
+                description='Why a call cannot be started in an archived channel. Read by screen readers with the call button, and shown as its tooltip in the channel header.'
+            />
+        );
     } else if (otherUserDeactivated) {
-        startUnavailableReason = <FormattedMessage {...callUnavailableReasons.deactivatedUser}/>;
+        startUnavailableReason = (
+            <FormattedMessage
+                id='call_menu.unavailable.deactivated_user'
+                defaultMessage='Calls are not available with a deactivated user.'
+                description='Why a call cannot be started with a deactivated user, in their direct message or profile popover. Read by screen readers with the call button, and shown as its tooltip in the channel header.'
+            />
+        );
     }
 
     function handleStartCall(button: CallButtonAction) {
@@ -68,12 +79,9 @@ export default function ChannelHeaderCallMenuWrapper() {
                 menuId='startCallMenu'
                 buttonId='startCallMenuButton'
                 isSplitButton={true}
-                mattermostCallsPlugin={callsOffered ? mattermostCallsPlugin : undefined}
-                canStartCall={Boolean(mattermostCallsPlugin?.startCallAction && !startUnavailableReason)}
-                otherPlugins={otherPlugins}
-                dmUserId={otherUserDeactivated || archived ? undefined : otherUserId}
                 channel={currentChannel}
-                disabled={!clickEnabled}
+                dmUserId={otherUserId}
+                showMattermostCalls={callsOffered}
                 startUnavailableReason={startUnavailableReason}
                 onStartCall={handleStartCall}
             />

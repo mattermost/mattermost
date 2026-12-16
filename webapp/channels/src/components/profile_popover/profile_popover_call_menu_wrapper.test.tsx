@@ -1,10 +1,28 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {screen, render} from '@testing-library/react';
 import React from 'react';
 import {Provider} from 'react-redux';
 import configureStore from 'redux-mock-store';
+
+import * as channelActions from 'mattermost-redux/actions/channels';
+
+import {
+    callLink,
+    channelMember,
+    currentUserId as currentUser,
+    dmChannel,
+    makeCallButton,
+    makeStartMenuCallButton,
+    makeState,
+    mockClipboard,
+    openChannel,
+    renderOptions,
+    resetClipboard,
+    userId as otherUser,
+} from 'components/call_menu/call_menu_test_helpers';
+
+import {render, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import ProfilePopoverCallMenuWrapper from './profile_popover_call_menu_wrapper';
 
@@ -416,5 +434,160 @@ describe('ProfilePopoverCallMenuWrapper', () => {
 
         const button = screen.getByLabelText('In call');
         expect(button).not.toHaveAttribute('aria-pressed');
+    });
+});
+
+describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
+    const renderPopoverButton = (state: ReturnType<typeof makeState>, hide = jest.fn()) => renderWithContext(
+        <ProfilePopoverCallMenuWrapper
+            userId={otherUser}
+            currentUserId={currentUser}
+            hide={hide}
+        />,
+        state,
+        renderOptions,
+    );
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+        resetClipboard();
+    });
+
+    test('renders nothing when only a third-party provider is installed', () => {
+        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
+        renderPopoverButton(makeState({callButtons: [zoom], callsInstalled: false}));
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test('opens the menu with the other person\'s numbers instead of starting a call', async () => {
+        const callButton = makeCallButton();
+        renderPopoverButton(makeState({callButtons: [callButton]}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+
+        expect(screen.getByRole('menuitem', {name: 'Start call'})).toBeInTheDocument();
+        expect(screen.getByText('Call DSN')).toBeInTheDocument();
+        expect(callButton.startCallAction).not.toHaveBeenCalled();
+    });
+
+    test('dials a number through the plugin and closes the popover', async () => {
+        const callButton = makeCallButton();
+        const hide = jest.fn();
+        renderPopoverButton(makeState({callButtons: [callButton]}), hide);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByText('Call DSN'));
+
+        await waitFor(() => expect(callButton.startPhoneCallAction).toHaveBeenCalledWith({number: '312-555-0174', userId: otherUser, label: 'DSN', fieldId: 'dsn'}));
+        expect(hide).toHaveBeenCalled();
+    });
+
+    test('starts the call in the DM with its membership, even from another channel, and closes the popover', async () => {
+        const callButton = makeCallButton();
+        const hide = jest.fn();
+        const state = makeState({callButtons: [callButton]});
+        state.entities.channels.currentChannelId = openChannel.id;
+        renderPopoverButton(state, hide);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        expect(hide).toHaveBeenCalledTimes(1);
+    });
+
+    test('starts other calling plugins in the DM too', async () => {
+        const calls = makeStartMenuCallButton();
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Audio meeting'});
+        renderPopoverButton(makeState({callButtons: [calls, other]}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Audio meeting'}));
+
+        await waitFor(() => expect(other.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        expect(calls.startCallAction).not.toHaveBeenCalled();
+    });
+
+    test('offers Join call when the other person is already in the DM call', async () => {
+        const callButton = makeCallButton();
+        renderPopoverButton(makeState({callButtons: [callButton], sessions: {[dmChannel.id]: {session1: {user_id: otherUser}}}}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
+
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+    });
+
+    test('leaves Start call out of the menu for a deactivated user, and keeps the reason on the button', async () => {
+        const callButton = makeStartMenuCallButton();
+        renderPopoverButton(makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
+
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAccessibleDescription('Calls are not available with a deactivated user.');
+        await userEvent.click(button);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
+    });
+
+    test('copies the call link of a DM it creates on demand, keeping the popover open', async () => {
+        const createDM = jest.spyOn(channelActions, 'createDirectChannel').
+            mockReturnValueOnce(async () => ({error: new Error('Unavailable')})).
+            mockReturnValueOnce(async () => ({data: dmChannel}));
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        mockClipboard(writeText);
+        const callButton = makeStartMenuCallButton(false, {getCallLink: jest.fn(() => callLink)});
+        const state = makeState({callButtons: [callButton]});
+        delete state.entities.channels.channels[dmChannel.id];
+        const hide = jest.fn();
+        renderPopoverButton(state, hide);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(createDM).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
+        expect(await screen.findByRole('status')).toHaveTextContent('Couldn\'t copy call link');
+        expect(callButton.getCallLink).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
+        await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call link copied'));
+        expect(createDM).toHaveBeenCalledWith(currentUser, otherUser);
+        expect(callButton.getCallLink).toHaveBeenCalledWith(dmChannel);
+        expect(writeText).toHaveBeenCalledWith(callLink);
+        expect(hide).not.toHaveBeenCalled();
+    });
+
+    test('starts a call in a DM it creates, with the membership fetched for it', async () => {
+        const createDM = jest.spyOn(channelActions, 'createDirectChannel').
+            mockReturnValueOnce(async () => ({data: dmChannel}));
+        const fetchMember = jest.spyOn(channelActions, 'getMyChannelMember').
+            mockReturnValueOnce(async () => ({data: channelMember}));
+        const callButton = makeStartMenuCallButton(false);
+        const state = makeState({callButtons: [callButton]});
+        delete state.entities.channels.channels[dmChannel.id];
+        renderPopoverButton(state);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        expect(createDM).toHaveBeenCalledWith(currentUser, otherUser);
+        expect(fetchMember).toHaveBeenCalledWith(dmChannel.id);
+    });
+
+    test('fetches the membership of a loaded DM that lacks one before starting a call', async () => {
+        const createDM = jest.spyOn(channelActions, 'createDirectChannel');
+        const fetchMember = jest.spyOn(channelActions, 'getMyChannelMember').
+            mockReturnValueOnce(async () => ({data: channelMember}));
+        const callButton = makeStartMenuCallButton(false);
+        const state = makeState({callButtons: [callButton]});
+        delete state.entities.channels.myMembers[dmChannel.id];
+        renderPopoverButton(state);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        expect(fetchMember).toHaveBeenCalledWith(dmChannel.id);
+        expect(createDM).not.toHaveBeenCalled();
     });
 });

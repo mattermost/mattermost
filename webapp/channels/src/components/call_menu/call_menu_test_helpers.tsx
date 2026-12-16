@@ -1,0 +1,135 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+// Fixtures shared by the call menu's tests and the tests of the wrappers that place it in the channel header and the
+// profile popover.
+
+import React from 'react';
+
+import type {UserPropertyField} from '@mattermost/types/properties_user';
+
+import {TestHelper} from 'utils/test_helper';
+
+import type {CallButtonAction} from 'types/store/plugins';
+
+import type {CallMenuRows} from './call_menu_items';
+import type {DialablePhone} from './use_phone_call_options';
+
+export const currentUserId = 'current_user';
+export const userId = 'user1';
+
+export const dmChannel = TestHelper.getChannelMock({
+    id: 'dm_channel_id',
+    name: `${currentUserId}__${userId}`,
+    display_name: `${currentUserId}__${userId}`,
+    type: 'D',
+    delete_at: 0,
+});
+export const openChannel = TestHelper.getChannelMock({id: 'open_channel_id', name: 'town-square', type: 'O', delete_at: 0});
+export const privateChannel = TestHelper.getChannelMock({id: 'private_channel_id', name: 'private', type: 'P', delete_at: 0});
+export const groupChannel = TestHelper.getChannelMock({id: 'group_channel_id', name: 'group', type: 'G', delete_at: 0});
+export const channelMember = TestHelper.getChannelMembershipMock({channel_id: dmChannel.id});
+
+export const phoneField = (id: string, name: string, attrs: Partial<UserPropertyField['attrs']> = {}) => ({
+    id,
+    name,
+    type: 'text',
+    attrs: {sort_order: 0, visibility: 'when_set', value_type: 'phone', ...attrs},
+} as UserPropertyField);
+
+export const dsnField = phoneField('dsn', 'DSN');
+
+// A Mattermost Calls registration, as an older plugin made it: a start action, and a phone action unless left out.
+export const makeCallButton = (withPhoneAction = true, extra: Partial<CallButtonAction> = {}) => ({
+    id: 'call_button',
+    pluginId: 'com.mattermost.calls',
+    button: <button>{'Plugin call button'}</button>,
+    dropdownButton: <span>{'Plugin dropdown button'}</span>,
+    startCallAction: jest.fn(),
+    startPhoneCallAction: withPhoneAction ? jest.fn() : undefined,
+    ...extra,
+} as unknown as CallButtonAction);
+
+// A Mattermost Calls registration that also opens call settings, as plugins with the call menu make it.
+export const makeStartMenuCallButton = (withPhoneAction = true, extra: Partial<CallButtonAction> = {}) => makeCallButton(withPhoneAction, {
+    callSettingsAction: jest.fn(),
+    ...extra,
+});
+
+export type StateOptions = {
+    callButtons: CallButtonAction[];
+    callsInstalled?: boolean;
+    dialing?: boolean;
+    groupCallsAllowed?: boolean;
+    defaultEnabled?: boolean;
+    calls?: object;
+    sessions?: object;
+    channels?: object;
+    otherUserDeleteAt?: number;
+};
+
+// makeState is a store with the DM between the current user and the other user, who has a DSN phone number.
+export const makeState = (opts: StateOptions) => ({
+    'plugins-com.mattermost.calls': {
+        callsConfig: {
+            DefaultEnabled: opts.defaultEnabled ?? true,
+            EnableSIPOutbound: opts.dialing ?? true,
+            GroupCallsAllowed: opts.groupCallsAllowed ?? true,
+        },
+        calls: opts.calls ?? {},
+        sessions: opts.sessions ?? {},
+        channels: opts.channels ?? {},
+    },
+    plugins: {
+        plugins: opts.callsInstalled === false ? {} : {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},
+        components: {CallButton: opts.callButtons},
+    },
+    entities: {
+        general: {customProfileAttributes: {[dsnField.id]: dsnField}},
+        channels: {
+            currentChannelId: dmChannel.id,
+            channels: {[dmChannel.id]: dmChannel},
+            myMembers: {[dmChannel.id]: channelMember},
+        },
+        users: {
+            currentUserId,
+            profiles: {
+                [currentUserId]: TestHelper.getUserMock({id: currentUserId, roles: 'system_user'}),
+                [userId]: TestHelper.getUserMock({
+                    id: userId,
+                    username: 'leonard',
+                    delete_at: opts.otherUserDeleteAt ?? 0,
+                    custom_profile_attributes: {[dsnField.id]: '312-555-0174'},
+                }),
+            },
+        },
+    },
+    views: {rhs: {isSidebarOpen: false}},
+});
+
+// The current user is in the DM's call.
+export const inCall = {sessions: {[dmChannel.id]: {session1: {user_id: currentUserId}}}};
+
+export const renderOptions = {pluginReducers: ['plugins-com.mattermost.calls']};
+
+export const mockClipboard = (writeText: jest.Mock) => Object.defineProperty(navigator, 'clipboard', {value: {writeText}, configurable: true});
+
+export const resetClipboard = () => Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true});
+
+export const callLink = 'https://example.com/team/channels/town-square?join_call=true';
+
+export const dsnPhone: DialablePhone = {fieldId: 'dsn', label: 'DSN', number: '312-555-0174'};
+
+// makeRows is what a button menu offers: nothing unless the test passes rows to show and what they do.
+export const makeRows = (rows: Partial<CallMenuRows> = {}): CallMenuRows => ({
+    phones: [],
+    pluginItems: [],
+    inCall: false,
+    canJoin: false,
+    showCopyCallLink: false,
+    showCallSettings: false,
+    onPhoneCall: jest.fn(),
+    onCopyCallLink: jest.fn(),
+    onOpenCallSettings: jest.fn(),
+    ...rows,
+});

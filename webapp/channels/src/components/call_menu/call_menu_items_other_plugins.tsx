@@ -7,18 +7,10 @@ import PhoneIcon from '@mattermost/compass-icons/components/phone';
 
 import * as Menu from 'components/menu';
 
-import {suitePluginIds} from 'utils/constants';
-
 import type {CallButtonAction} from 'types/store/plugins';
 
-// getPluginProvidedCallGroups groups the registrations into Mattermost Calls, which fills the "Mattermost call" group,
-// and every other calling plugin, which gets its own row under "Others", even when it is the only one installed.
-export function getPluginProvidedCallGroups(plugins: CallButtonAction[] = []) {
-    const mattermostCallsPlugin = plugins.find((plugin) => plugin.pluginId === suitePluginIds.calls);
-    return {mattermostCallsPlugin, otherPlugins: plugins.filter((plugin) => plugin !== mattermostCallsPlugin)};
-}
-
-export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], onSelect: (button: CallButtonAction) => void) {
+// getOtherPluginItems builds the rows under "Others": one for each calling plugin other than Mattermost Calls.
+export function getOtherPluginItems(menuId: string, buttons: CallButtonAction[], onSelect: (button: CallButtonAction) => void) {
     return buttons.flatMap((button) => {
         const text = button.dropdownText;
 
