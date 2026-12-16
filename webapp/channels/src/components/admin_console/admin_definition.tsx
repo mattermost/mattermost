@@ -6462,6 +6462,17 @@ const AdminDefinition: AdminDefinitionType = {
                     ],
                 },
             },
+            workload_identity_new: {
+                url: 'integrations/workload_identities/new',
+                isHidden: it.any(
+                    it.configIsFalse('FeatureFlags', 'WorkloadIdentities'),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.INTEGRATIONS.WORKLOAD_IDENTITIES)),
+                ),
+                schema: {
+                    id: 'WorkloadIdentityNew',
+                    component: IdentitiesConsolePage,
+                },
+            },
             workload_identity_detail: {
                 url: `integrations/workload_identities/:identity_id(${ID_PATH_PATTERN})`,
                 isHidden: it.any(

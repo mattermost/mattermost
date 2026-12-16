@@ -65,9 +65,6 @@ func Templates() []TemplateInfo {
 			{Key: "namespace", Label: "Namespace", Required: true},
 			{Key: "service_account", Label: "Service account", Required: true},
 		}},
-		{ID: model.WorkloadIssuerTemplateSPIFFE, Name: "SPIFFE ID (mapped to generic)", Issuer: "Your SPIFFE trust domain issuer", Fields: []TemplateField{
-			{Key: "subject", Label: "SPIFFE ID", Required: true},
-		}},
 		{ID: model.WorkloadIssuerTemplateGenericOIDC, Name: "Generic OIDC", Issuer: "Any OIDC issuer", Fields: []TemplateField{
 			{Key: "subject", Label: "Subject", Required: true},
 			{Key: "subject_match", Label: "Subject match", Options: []string{"exact", "pattern"}},

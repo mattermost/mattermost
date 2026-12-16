@@ -95,7 +95,7 @@ export const IdentitiesPage: React.FC<Props> = ({teamId, teamName}) => {
                 history.push(`${base}/${next.id}`);
                 return;
             }
-            if (next.name === 'add' && teamName) {
+            if (next.name === 'add') {
                 setLocalView(next);
                 history.push(next.capabilityPreset ? `${base}/new?capability=${next.capabilityPreset}` : `${base}/new`);
                 return;
@@ -279,7 +279,7 @@ export const IdentitiesPage: React.FC<Props> = ({teamId, teamName}) => {
                                     </div>
                                     <Table
                                         headers={[t('wi.identities.col_name'), t('wi.identities.col_bot'), t('wi.identities.col_owners'), t('wi.identities.col_status'), t('wi.identities.col_last_used'), '']}
-                                        cols={['24%', '18%', '24%', '16%', '10%', '8%']}
+                                        cols={['28%', '18%', '20%', '18%', '10%', '6%']}
                                         testId='wi-identities-table'
                                     >
                                         {filteredList.map((i) => {

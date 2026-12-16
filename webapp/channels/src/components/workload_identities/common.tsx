@@ -129,7 +129,10 @@ export const Panel: React.FC<{
 
     if (!title) {
         return (
-            <AdminPanel footer={footer}>
+            <AdminPanel
+                className='wi-panel'
+                footer={footer}
+            >
                 {body}
             </AdminPanel>
         );
@@ -137,6 +140,7 @@ export const Panel: React.FC<{
 
     return (
         <AdminPanel
+            className='wi-panel'
             title={title}
             subtitle={subtitle}
             headerActions={headerActions ?? actions}

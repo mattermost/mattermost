@@ -41,7 +41,11 @@
 }
 
 .wi-console-content.wi-console-content.wi-console-content {
-    max-width: 1120px;
+    max-width: 1200px;
+}
+
+.wi-panel.wi-panel {
+    max-width: none;
 }
 
 .wi-page {
@@ -122,7 +126,7 @@
 }
 
 .wi-form {
-    max-width: 560px;
+    max-width: 720px;
 }
 
 .wi-form-footer {
@@ -347,8 +351,9 @@
 
 .wi-template-grid {
     display: grid;
+    width: 100%;
     gap: var(--spacing-s);
-    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 
 .wi-template-card {

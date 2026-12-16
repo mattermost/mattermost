@@ -109,30 +109,6 @@ function iconSvg(template: string): React.ReactNode {
                 />
             </svg>
         );
-    case 'spiffe':
-        return (
-            <svg
-                width='18'
-                height='18'
-                viewBox='0 0 24 24'
-                fill='none'
-            >
-                <path
-                    d='M12 2 4 5.5v6.2c0 5 3.4 9.3 8 10.8 4.6-1.5 8-5.8 8-10.8V5.5L12 2Z'
-                    stroke='#00A699'
-                    strokeWidth='2'
-                    fill='#00A699'
-                    fillOpacity='0.16'
-                />
-                <path
-                    d='m9 12 2 2 4-4.5'
-                    stroke='#00A699'
-                    strokeWidth='2'
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                />
-            </svg>
-        );
     default:
         return (
             <svg
