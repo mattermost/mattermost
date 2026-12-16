@@ -41,6 +41,11 @@ recipe they follow for a run.
 - **Adding or removing a language** is a deliberate change across several
   files: `TestSupportedLocalesAreInSync` fails if the catalogs, the Go
   `supportedLocales` list and the webapp `languages` map disagree.
+- **Renaming a language**, such as `pt` to `pt-PT`, is a pull request of its
+  own on a `translations/*` branch: move each catalog and glossary file to the
+  new name as it is, and its entries in `baseline.json` and, if it has one, in
+  `style.json` with it.
+  `check_changes.mjs` recognizes the move and keeps the language's history.
 
 ## Contributing translations
 

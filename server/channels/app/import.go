@@ -396,8 +396,8 @@ func (a *App) bulkImport(rctx request.CTX, jsonlReader io.Reader, attachmentsRea
 
 			if attachmentsReader != nil {
 				newUsersInactive := deactivateMissingUsers && importedUsers == model.ImportedUsersInactive
-				if appErr := a.checkTeamMemberLimits(rctx, attachmentsReader, sourceTeamName, destinationTeam, deactivateMissingUsers, newUsersInactive, skipPreflight); appErr != nil {
-					return lineNumber, appErr
+				if err := a.checkTeamMemberLimits(rctx, attachmentsReader, sourceTeamName, destinationTeam, deactivateMissingUsers, newUsersInactive, skipPreflight); err != nil {
+					return lineNumber, model.AsAppError(err)
 				}
 			} else if maxUsersPerTeam := *a.Config().TeamSettings.MaxUsersPerTeam; !dryRun && maxUsersPerTeam > 0 {
 				rctx.Logger().Warn("PREFLIGHT: TeamSettings.MaxUsersPerTeam is not checked before importing a JSONL file without its zip archive, so teams can end up past the limit",
@@ -405,8 +405,8 @@ func (a *App) bulkImport(rctx request.CTX, jsonlReader io.Reader, attachmentsRea
 			}
 
 			if deactivateMissingUsers && attachmentsReader != nil {
-				if appErr := a.checkSSOProviderConfig(rctx, attachmentsReader, skipPreflight); appErr != nil {
-					return lineNumber, appErr
+				if err := a.checkSSOProviderConfig(rctx, attachmentsReader, skipPreflight); err != nil {
+					return lineNumber, model.AsAppError(err)
 				}
 				totalLines := a.preCreateSSOUsers(rctx, attachmentsReader, dryRun, deactivateMissingUsers, importedUsers)
 				if onCheckpoint != nil && totalLines > 0 {
@@ -668,7 +668,7 @@ func (a *App) importLine(rctx request.CTX, line imports.LineImportData, dryRun b
 //
 // Returns a non-nil AppError if any hard mismatch is detected. Callers that set
 // skipPreflight=true skip all checks and log a warning instead.
-func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, skipPreflight bool) *model.AppError {
+func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, skipPreflight bool) error {
 	var jsonlEntry *zip.File
 	for _, f := range zipReader.File {
 		if imports.IsRootJsonlFile(f.Name) {
@@ -718,7 +718,7 @@ func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, sk
 			continue
 		}
 		if !skipPreflight {
-			return model.AsAppError(err)
+			return err
 		}
 		rctx.Logger().Warn("PREFLIGHT (skipped): proceeding anyway as --skip-preflight was set",
 			mlog.String("auth_service", svc), mlog.Err(err))
@@ -785,7 +785,7 @@ func ssoProviderPreflight(rctx request.CTX, cfg *model.Config, svc string) error
 // newUsersInactive reports whether accounts created by the import start
 // deactivated, in which case they don't count towards the limit.
 // skipPreflight=true logs a warning instead of failing.
-func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sourceTeam, destinationTeam string, scoped, newUsersInactive, skipPreflight bool) *model.AppError {
+func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sourceTeam, destinationTeam string, scoped, newUsersInactive, skipPreflight bool) error {
 	maxUsersPerTeam := *a.Config().TeamSettings.MaxUsersPerTeam
 	if maxUsersPerTeam <= 0 {
 		return nil
@@ -816,7 +816,7 @@ func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sou
 			continue
 		}
 		var line imports.LineImportData
-		if err := json.Unmarshal(scanner.Bytes(), &line); err != nil {
+		if err = json.Unmarshal(scanner.Bytes(), &line); err != nil {
 			continue
 		}
 		if destinationTeam != "" {
@@ -855,15 +855,15 @@ func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sou
 		}
 	}
 
-	accounts, appErr := a.resolveImportedUsers(slices.Collect(maps.Keys(allUsers)), scoped)
-	if appErr != nil {
-		return model.AsAppError(appErr)
+	accounts, err := a.resolveImportedUsers(slices.Collect(maps.Keys(allUsers)), scoped)
+	if err != nil {
+		return err
 	}
 
 	for _, teamName := range slices.Sorted(maps.Keys(usersByTeam)) {
-		existing, gained, appErr := a.countTeamMembersAfterImport(teamName, usersByTeam[teamName], accounts, newUsersInactive)
-		if appErr != nil {
-			return appErr
+		existing, gained, err := a.countTeamMembersAfterImport(teamName, usersByTeam[teamName], accounts, newUsersInactive)
+		if err != nil {
+			return err
 		}
 		total := existing + gained
 		if gained == 0 || total <= maxUsersPerTeam {
@@ -950,7 +950,7 @@ func (a *App) resolveImportedUsers(users []importedTeamUser, scoped bool) (map[i
 // countTeamMembersAfterImport returns the team's current active member count and
 // how many active members importing the given users would add to it. Users that
 // are already active members, or whose accounts exist but stay deactivated, add none.
-func (a *App) countTeamMembersAfterImport(teamName string, users map[importedTeamUser]bool, accounts map[importedTeamUser]importedAccount, newUsersInactive bool) (existing, gained int, appErr *model.AppError) {
+func (a *App) countTeamMembersAfterImport(teamName string, users map[importedTeamUser]bool, accounts map[importedTeamUser]importedAccount, newUsersInactive bool) (existing, gained int, err error) {
 	team, err := a.Srv().Store().Team().GetByName(teamName)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {

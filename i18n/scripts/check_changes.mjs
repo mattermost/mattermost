@@ -58,7 +58,7 @@ import './lib/select_project.mjs';
 
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, readSync, same, SOURCE, SURFACES, SYNC} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, NOT_CATALOGS, parseCatalog, PROJECT, readBaseline, readSource, readSync, same, serializeBaseline, SOURCE, SURFACES, SYNC} from './lib/catalogs.mjs';
 import {departures, describeDeparture, readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -102,12 +102,21 @@ const catalogOf = (tree, surface, locale) => {
     return text === null ? new Map() : parseCatalog(text, surface).map;
 };
 
-// What the branch did to each catalog: keys it added, changed and removed.
+// The locales the branch renamed, such as pt to pt-PT, each to its old name:
+// on every surface, its catalog is the old name's as it was.
+const renamedFrom = findLocaleRenames();
+
+// What the branch did to each catalog: keys it added, changed and removed. A
+// renamed locale's catalog is compared with its old name's.
 const changes = {};
 for (const surface of Object.keys(SURFACES)) {
     changes[surface] = {};
+    const renamed = new Set(renamedFrom.values());
     for (const locale of new Set([...localesOf(then, surface), ...localesOf(head, surface)])) {
-        const before = catalogOf(then, surface, locale);
+        if (renamed.has(locale)) {
+            continue;
+        }
+        const before = catalogOf(then, surface, renamedFrom.get(locale) ?? locale);
         const after = catalogOf(head, surface, locale);
         const c = {added: [], changed: [], removed: []};
         for (const [k, v] of after) {
@@ -127,7 +136,7 @@ for (const surface of Object.keys(SURFACES)) {
 // Outside a translation run, moving it is an error of its own, below.
 const firstRun = translationRun && then.read(BASELINE) === null;
 const syncMoved = translationRun && head.read(SYNC) !== then.read(SYNC);
-const baselineMoved = translationRun && !firstRun && (head.read(BASELINE) !== then.read(BASELINE) || syncMoved);
+const baselineMoved = translationRun && !firstRun && (serializeBaseline(readBaseline(head)) !== serializeBaseline(renameBaseline(readBaseline(then))) || syncMoved);
 
 // What a run was given to do: the plan from the base, as the run made it.
 let plan = null;
@@ -230,6 +239,40 @@ if (baselineMoved) {
 }
 if (firstRun) {
     checkFirstBaseline();
+}
+
+/**
+ * The locales the branch renamed, each to its old name: a locale the base did
+ * not have whose catalog on every surface is, as it was, the catalog of one the
+ * branch no longer has.
+ */
+function findLocaleRenames() {
+    const all = (tree) => new Set(Object.keys(SURFACES).flatMap((surface) => localesOf(tree, surface)));
+    const was = all(then);
+    const now = all(head);
+    const gone = [...was].filter((locale) => !now.has(locale));
+    const renamed = new Map();
+    for (const locale of [...now].filter((l) => !was.has(l))) {
+        const from = gone.find((old) => ![...renamed.values()].includes(old) &&
+            Object.keys(SURFACES).every((surface) => then.read(catalogPath(surface, old)) === head.read(catalogPath(surface, locale))));
+        if (from) {
+            renamed.set(locale, from);
+        }
+    }
+    return renamed;
+}
+
+/** baseline, with each renamed locale's entries under its new name. */
+function renameBaseline(baseline) {
+    for (const [locale, from] of renamedFrom) {
+        for (const entries of Object.values(baseline)) {
+            if (from in entries) {
+                entries[locale] = entries[from];
+                delete entries[from];
+            }
+        }
+    }
+    return baseline;
 }
 
 /**
