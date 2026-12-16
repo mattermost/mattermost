@@ -228,6 +228,7 @@ describe('ValueRulesFields', () => {
 
             expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Set outside System Console');
             expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Set outside System Console');
+            expect(screen.getByText('This rule was set outside System Console. Saving keeps it unless you pick another option.')).toBeInTheDocument();
         });
     });
 

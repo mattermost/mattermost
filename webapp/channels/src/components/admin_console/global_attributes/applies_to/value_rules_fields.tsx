@@ -360,7 +360,7 @@ const messages = defineMessages({
     },
     hintSetOutside: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.set_outside',
-        defaultMessage: 'This was set outside System Console. Saving keeps it unless you pick another option.',
+        defaultMessage: 'This rule was set outside System Console. Saving keeps it unless you pick another option.',
     },
     hintChannelLimit: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.channel_limit',

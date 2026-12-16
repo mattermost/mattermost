@@ -6036,7 +6036,7 @@
     "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_outside": {
-    "defaultMessage": "This was set outside System Console. Saving keeps it unless you pick another option.",
+    "defaultMessage": "This rule was set outside System Console. Saving keeps it unless you pick another option.",
     "description": "Hint under a \"Limit\" or \"Changing the value\" menu in System Console > Attributes, when the stored rule was set through the API and can't be shown by the menu."
   },
   "admin.global_attributes.applies_to.value_rules.hint.write_once_channel": {
