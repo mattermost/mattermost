@@ -97,8 +97,8 @@
         `POST /api/v4/users/login/passkey/finish` within 5 minutes.
 
 
-        Available only when the `Passkeys` feature flag is on, the server has a
-        Professional or higher license, the Site URL is HTTPS (or
+        Available only when the `Passkeys` feature flag is on, the server has an
+        Enterprise or higher license, the Site URL is HTTPS (or
         `http://localhost`) with a domain name as its host, and "Enable passkey
         login" is on. Otherwise the endpoint responds with 501.
 
@@ -109,7 +109,7 @@
         count against it; a client over the limit gets 429 with a plain-text body.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -181,7 +181,7 @@
         per client address (429).
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2239,15 +2239,15 @@
         Signs out every session of every user that was started by a passkey
         sign-in. Sessions started any other way, and the passkeys themselves, are
         kept; users can sign in again with a passkey unless passkey sign-in is
-        turned off. Use it after turning passkey sign-in off or after a suspected
-        compromise.
+        turned off. Turning "Enable passkey login" off does this automatically;
+        use this endpoint after a suspected compromise.
 
 
         It works whether or not the `Passkeys` feature flag, an Enterprise or
         higher license and "Enable passkey login" are currently on.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2596,11 +2596,6 @@
         Additionally, specify `mfa_code` when trying to switch an account on LDAP/AD or email that has MFA activated.
 
 
-        A request made with a session that was started by a passkey sign-in is refused
-        with 403, whatever the direction of the switch. Other sessions of the same
-        user are not affected.
-
-
         ##### Permissions
 
         No current authentication required except when switching from OAuth2/SAML to email.
@@ -2814,13 +2809,13 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license; otherwise the endpoint
+        server has an Enterprise or higher license; otherwise the endpoint
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are, so users can still see passkeys they
         already have.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2868,12 +2863,12 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license; otherwise the endpoint
+        server has an Enterprise or higher license; otherwise the endpoint
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -3004,7 +2999,7 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license. The "Enable passkey enrollment"
+        server has an Enterprise or higher license. The "Enable passkey enrollment"
         setting must also be on, and the Site URL must be HTTPS (or
         `http://localhost`) with a domain name as its host. Otherwise the
         endpoint responds with 501.
@@ -3016,7 +3011,7 @@
         plain-text body.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -3091,7 +3086,7 @@
         separate bucket per client address (429).
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -3176,8 +3171,8 @@
         minutes by a sign-in that did not use a passkey.
 
 
-        Available only when the `Passkeys` feature flag is on, the server has a
-        Professional or higher license, the Site URL is HTTPS (or
+        Available only when the `Passkeys` feature flag is on, the server has an
+        Enterprise or higher license, the Site URL is HTTPS (or
         `http://localhost`) with a domain name as its host, and "Enable passkey
         enrollment" is on. Otherwise the endpoint responds with 501.
 
@@ -3258,7 +3253,7 @@
 
 
         Available only under the same conditions as the ticket request: the
-        `Passkeys` feature flag on, a Professional or higher license, a usable
+        `Passkeys` feature flag on, an Enterprise or higher license, a usable
         Site URL and "Enable passkey enrollment" on. Whether "Enable passkey login"
         is on does not matter. Otherwise the endpoint responds with 501.
 
@@ -3456,8 +3451,8 @@
         `app.passkey.none_registered.app_error`.
 
 
-        Available only when the `Passkeys` feature flag is on, the server has a
-        Professional or higher license, the Site URL is usable and "Enable passkey
+        Available only when the `Passkeys` feature flag is on, the server has an
+        Enterprise or higher license, the Site URL is usable and "Enable passkey
         enrollment" is on. "Enable passkey login" does not matter, because this
         creates no session. Otherwise the endpoint responds with 501.
 
@@ -4013,10 +4008,6 @@
         For `auth_service` set to `email`, omit `auth_data`; this clears external
         authentication and switches the user to email authentication. For other
         authentication services, `auth_data` must be present and non-empty.
-
-
-        A session that was started by a passkey sign-in cannot change its own user's
-        authentication method (403). Changing another user's is not affected.
 
 
         __Minimum server version__: 4.6

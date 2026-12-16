@@ -3810,8 +3810,8 @@
   },
   {
     "id": "api.passkey.license.app_error",
-    "translation": "Passkeys require a Professional license or higher.",
-    "description": "API error when a passkey endpoint is called on a server without at least a Professional license."
+    "translation": "Passkeys require an Enterprise license or higher.",
+    "description": "API error when a passkey endpoint is called on a server without at least an Enterprise license."
   },
   {
     "id": "api.passkey.login_disabled.app_error",
@@ -6066,11 +6066,6 @@
     "id": "api.user.auth_switch.not_available.login_disabled.app_error",
     "translation": "Authentication Transfer is not available as neither email login nor username login is enabled.",
     "description": "API error shown when switching a user's sign-in method to email/password fails because both email and username login are disabled."
-  },
-  {
-    "id": "api.user.auth_switch.passkey_session.app_error",
-    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then change it.",
-    "description": "API error when a session that was started by signing in with a passkey tries to switch the account's sign-in method (for example SSO to email, or email to LDAP). 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
     "id": "api.user.authorize_oauth_user.bad_response.app_error",
@@ -10791,6 +10786,11 @@
     "id": "app.passkey.ceremony_invalid.app_error",
     "translation": "This passkey request has expired or is no longer valid. Start again.",
     "description": "API error when finishing passkey registration or sign-in with a ceremony that is unknown, already used, expired, or (for registration) begun by a different session or user."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "This passkey request is no longer valid. Start again.",
+    "description": "API error when finishing passkey registration after another registration, begun earlier for the same user, already finished and set the user's passkey identity."
   },
   {
     "id": "app.passkey.counter_regressed.app_error",

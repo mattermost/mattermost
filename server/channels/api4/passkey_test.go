@@ -31,7 +31,7 @@ func setupPasskeys(t *testing.T, flagEnabled bool) *TestHelper {
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.Passkeys = flagEnabled
 	})
-	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 	th.LoginBasic(t)
 
 	return th
@@ -130,14 +130,6 @@ func TestGetPasskeys(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 	})
 
-	t.Run("license below Professional", func(t *testing.T) {
-		th := setupPasskeys(t, true)
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
-		_, resp, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-	})
-
 	t.Run("works with enrollment, login and Site URL all unset", func(t *testing.T) {
 		th := SetupConfig(t, func(cfg *model.Config) {
 			cfg.FeatureFlags.Passkeys = true
@@ -145,7 +137,7 @@ func TestGetPasskeys(t *testing.T) {
 			cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(false)
 			cfg.ServiceSettings.SiteURL = model.NewPointer("")
 		})
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 		th.LoginBasic(t)
 		savePasskey(t, th, th.BasicUser.Id, "laptop")
 
@@ -229,14 +221,6 @@ func TestDeletePasskey(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 	})
 
-	t.Run("license below Professional", func(t *testing.T) {
-		th := setupPasskeys(t, true)
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
-		resp, err := th.Client.DeletePasskey(context.Background(), model.Me, model.NewId())
-		require.Error(t, err)
-		CheckNotImplementedStatus(t, resp)
-	})
-
 	t.Run("works with enrollment, login and Site URL all unset", func(t *testing.T) {
 		th := SetupConfig(t, func(cfg *model.Config) {
 			cfg.FeatureFlags.Passkeys = true
@@ -244,7 +228,7 @@ func TestDeletePasskey(t *testing.T) {
 			cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(false)
 			cfg.ServiceSettings.SiteURL = model.NewPointer("")
 		})
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 		th.LoginBasic(t)
 		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
 
@@ -414,7 +398,7 @@ func setupPasskeyRegistration(t *testing.T, mutate ...func(cfg *model.Config)) *
 			m(cfg)
 		}
 	})
-	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 	th.LoginBasic(t)
 
 	return th
@@ -1051,6 +1035,31 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 	})
 }
 
+func TestPasskeyEndpointsRequireEnterpriseLicense(t *testing.T) {
+	th := setupPasskeyRegistration(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+	requireLicenseError := func(t *testing.T, resp *model.Response, err error) {
+		t.Helper()
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+		CheckErrorID(t, err, "api.passkey.license.app_error")
+	}
+
+	_, resp, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
+	requireLicenseError(t, resp, err)
+
+	resp, err = th.Client.DeletePasskey(context.Background(), model.Me, model.NewId())
+	requireLicenseError(t, resp, err)
+
+	_, resp, err = th.Client.BeginPasskeyRegistration(context.Background(), model.Me)
+	requireLicenseError(t, resp, err)
+
+	_, resp, err = th.Client.FinishPasskeyRegistration(context.Background(), model.Me, &model.PasskeyRegistrationFinish{
+		CeremonyId: model.NewId(), Credential: json.RawMessage(`{}`),
+	})
+	requireLicenseError(t, resp, err)
+}
+
 func TestPasskeyRegistration(t *testing.T) {
 	t.Run("registers a passkey through me and the explicit id", func(t *testing.T) {
 		th := setupPasskeyRegistration(t)
@@ -1387,7 +1396,7 @@ func TestPasskeyLogin(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		auth, _ := registerAndAuthenticator(t, th)
 		// Enforced after registration: the password session that registered the passkey would be refused otherwise.
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional, "mfa"))
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise, "mfa"))
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableMultifactorAuthentication = true
 			*cfg.ServiceSettings.EnforceMultifactorAuthentication = true

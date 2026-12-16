@@ -17,8 +17,8 @@ import type {AdminDefinitionSubSectionSchema, ConsoleAccess} from './types';
 const passkeysSchema = AdminDefinition.authentication.subsections.passkeys.schema as AdminDefinitionSubSectionSchema;
 
 const consoleAccess = {
-    read: {[RESOURCE_KEYS.AUTHENTICATION.MFA]: true},
-    write: {[RESOURCE_KEYS.AUTHENTICATION.MFA]: true},
+    read: {[RESOURCE_KEYS.AUTHENTICATION.PASSKEYS]: true},
+    write: {[RESOURCE_KEYS.AUTHENTICATION.PASSKEYS]: true},
 } as unknown as ConsoleAccess;
 
 const confirmTitle = 'Save and turn on passkey login?';

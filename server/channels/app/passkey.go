@@ -637,6 +637,9 @@ func (a *App) completePasskeyRegistration(rctx request.CTX, where string, sessio
 		if _, ok := errors.AsType[*store.ErrConflict](err); ok {
 			return nil, model.NewAppError(where, "app.passkey.already_registered.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 		}
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
+			return nil, model.NewAppError(where, "app.passkey.ceremony_stale.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
 		if validationErr, ok := errors.AsType[*model.AppError](err); ok {
 			return nil, validationErr
 		}
@@ -881,9 +884,10 @@ func (a *App) FinishPasskeyVerificationWithTicket(rctx request.CTX, ceremonyID s
 	if err != nil {
 		return "", err
 	}
-	// Passkeys registered while the user had none each carry their own user handle, and the library
-	// refuses an assertion whose handle is not the one it is told, so validate against the presented
-	// passkey alone. Looking it up among the user's own passkeys is what refuses any other credential.
+	// A user's passkeys share one user handle, but passkeys saved before that was enforced may each
+	// carry their own, and the library refuses an assertion whose handle is not the one it is told, so
+	// validate against the presented passkey alone. Looking it up among the user's own passkeys is what
+	// refuses any other credential.
 	var passkey *model.Passkey
 	for _, p := range passkeys {
 		if bytes.Equal(p.CredentialId, parsed.RawID) {

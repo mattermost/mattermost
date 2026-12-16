@@ -303,6 +303,25 @@ function siteURLHostChanged(saved?: string, edited?: string) {
     }
 }
 
+// Must match model.PasskeyRPID on the server, which turns passkeys off for a Site URL that fails these checks.
+// The URL parser already lowercases the host, converts it to punycode and normalizes IPv4 addresses to dotted form.
+function siteURLSupportsPasskeys(siteURL?: string) {
+    let url;
+    try {
+        url = new URL(siteURL ?? '');
+    } catch {
+        return false;
+    }
+    const host = url.hostname;
+    if (!host || host.startsWith('[') || (/^\d+\.\d+\.\d+\.\d+$/).test(host) || host.endsWith('.')) {
+        return false;
+    }
+    if (host !== 'localhost' && !host.includes('.')) {
+        return false;
+    }
+    return url.protocol === 'https:' || host === 'localhost';
+}
+
 const siteHealthHidden = it.any(
     it.not(it.configIsTrue('FeatureFlags', 'HealthDashboard')),
     it.not(it.minLicenseTier(LicenseSkus.Professional)),
@@ -1056,7 +1075,7 @@ const AdminDefinition: AdminDefinitionType = {
                             banner_type: 'warning',
                             isHidden: it.any(
                                 it.configIsFalse('FeatureFlags', 'Passkeys'),
-                                it.not(it.minLicenseTier(LicenseSkus.Professional)),
+                                it.not(it.minLicenseTier(LicenseSkus.Enterprise)),
                                 (config, state) => !siteURLHostChanged(config.ServiceSettings?.SiteURL, state['ServiceSettings.SiteURL']),
                             ),
                         },
@@ -4693,32 +4712,34 @@ const AdminDefinition: AdminDefinitionType = {
                 title: defineMessage({id: 'admin.sidebar.passkeys', defaultMessage: 'Passkeys'}),
                 isHidden: it.any(
                     it.configIsFalse('FeatureFlags', 'Passkeys'),
-                    it.not(it.minLicenseTier(LicenseSkus.Professional)),
-                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
+                    it.not(it.minLicenseTier(LicenseSkus.Enterprise)),
+                    it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                 ),
                 schema: {
                     id: 'ServiceSettings',
                     name: defineMessage({id: 'admin.authentication.passkeys', defaultMessage: 'Passkeys'}),
+                    isBeta: true,
                     settings: [
                         {
                             type: 'banner',
-                            label: defineMessage({id: 'admin.passkeys.siteUrlBanner', defaultMessage: 'Passkeys work only when the Site URL uses HTTPS and a domain name, not an IP address. localhost is allowed for development.'}),
-                            banner_type: 'info',
+                            label: defineMessage({id: 'admin.passkeys.siteUrlBanner', defaultMessage: 'Passkeys are unavailable: the Site URL must use HTTPS and a domain name, not an IP address or a single-word host name. localhost is allowed for development.'}),
+                            banner_type: 'warning',
+                            isHidden: (config) => siteURLSupportsPasskeys(config.ServiceSettings?.SiteURL),
                         },
                         {
                             type: 'bool',
                             key: 'ServiceSettings.EnablePasskeyEnrollment',
                             label: defineMessage({id: 'admin.passkeys.enrollmentTitle', defaultMessage: 'Enable passkey enrollment:'}),
                             help_text: defineMessage({id: 'admin.passkeys.enrollmentDesc', defaultMessage: 'When true, users can add passkeys to their account and are invited to add one after logging in. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
+                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                         },
                         {
                             type: 'custom',
                             component: CustomEnablePasskeyLoginSetting,
                             key: 'ServiceSettings.EnablePasskeyLogin',
                             label: defineMessage({id: 'admin.passkeys.loginTitle', defaultMessage: 'Enable passkey login:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not log out users who already logged in with a passkey.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
+                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off logs out everyone who logged in with a passkey.'}),
+                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                         },
                         {
                             type: 'custom',
