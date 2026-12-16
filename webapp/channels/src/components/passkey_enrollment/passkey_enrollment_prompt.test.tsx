@@ -404,6 +404,7 @@ describe('PasskeyEnrollmentPrompt', () => {
         };
         const NONE_REGISTERED_TEXT = 'You don\'t have a passkey for this account yet. Add one instead.';
         const INVALID_CREDENTIAL_TEXT = 'That passkey doesn\'t belong to your account on this server. Choose another, or add a new one.';
+        const COUNTER_REGRESSED_TEXT = 'This passkey couldn\'t be confirmed. Its security key or device may have been copied. Remove it from your account and add a new one.';
 
         let beginVerification: jest.SpyInstance;
         let finishVerification: jest.SpyInstance;
@@ -472,6 +473,18 @@ describe('PasskeyEnrollmentPrompt', () => {
             await clickExisting();
 
             expect(await screen.findByText(INVALID_CREDENTIAL_TEXT)).toBeInTheDocument();
+            expect(screen.queryByText('server text')).not.toBeInTheDocument();
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            expect(LocalStorageStore.isPasskeyPromptDue('tok1')).toBe(true);
+        });
+
+        test('says the passkey may have been copied when finish refuses it for a counter that went backwards', async () => {
+            finishVerification.mockRejectedValue({server_error_id: 'app.passkey.counter_regressed.app_error', status_code: 401, message: 'server text'});
+            await openPrompt();
+
+            await clickExisting();
+
+            expect(await screen.findByText(COUNTER_REGRESSED_TEXT)).toBeInTheDocument();
             expect(screen.queryByText('server text')).not.toBeInTheDocument();
             expect(screen.getByRole('dialog')).toBeInTheDocument();
             expect(LocalStorageStore.isPasskeyPromptDue('tok1')).toBe(true);
