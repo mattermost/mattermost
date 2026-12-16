@@ -7679,6 +7679,22 @@
     "defaultMessage": "When true, the \"guest\" tag will not be shown next to the name of all guest users in the Mattermost chat interface.",
     "description": "Help text for the Guest Access setting that hides the 'guest' tag next to guest users' names; 'guest' in quotes is the literal tag text shown in the UI."
   },
+  "admin.guest_access.magicLinkInvitationExpiryDescription": {
+    "defaultMessage": "How long the magic link in a guest invitation email stays valid, from 1 minute to 2880 minutes (48 hours). Shortening it also applies to invitations that were already sent. Magic links that returning guests request to log in always expire after 5 minutes.",
+    "description": "Help text for the Guest Access setting that controls how many minutes the sign-in link in a guest invitation email (a magic link, which logs the guest in without a password) stays valid."
+  },
+  "admin.guest_access.magicLinkInvitationExpiryExample": {
+    "defaultMessage": "E.g.: \"2880\"",
+    "description": "Placeholder in the Guest Access setting for magic link invitation expiry, showing an example number of minutes; keep the number unchanged."
+  },
+  "admin.guest_access.magicLinkInvitationExpiryRange": {
+    "defaultMessage": "Must be a number between 1 and 2880 minutes (48 hours).",
+    "description": "Validation error shown under the Guest Access setting for magic link invitation expiry when the entered number of minutes is outside the allowed range."
+  },
+  "admin.guest_access.magicLinkInvitationExpiryTitle": {
+    "defaultMessage": "Magic link invitation expiry (minutes):",
+    "description": "Label for the Guest Access setting that controls how many minutes the magic link (passwordless sign-in link) in a guest invitation email stays valid."
+  },
   "admin.guest_access.mfaDescription": {
     "defaultMessage": "When true, <link>multi-factor authentication</link> for guests is required for login. New guest users will be required to configure MFA on signup. Logged in guest users without MFA configured are redirected to the MFA setup page until configuration is complete.\n \nIf your system has guest users with login methods other than AD/LDAP and email, MFA must be enforced with the authentication provider outside of Mattermost.",
     "description": "Admin console help text under the Enforce Multi-factor Authentication toggle on the Guest Access page; <link> wraps the words multi-factor authentication and points to documentation."

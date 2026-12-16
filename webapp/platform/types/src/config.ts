@@ -1020,6 +1020,7 @@ export type GuestAccountsSettings = {
     EnforceMultifactorAuthentication: boolean;
     RestrictCreationToDomains: string;
     EnableGuestMagicLink: boolean;
+    MagicLinkInvitationExpiryMinutes: number;
 };
 
 export type ImageProxySettings = {
