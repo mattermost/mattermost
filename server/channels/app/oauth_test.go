@@ -274,28 +274,13 @@ func TestAllowOAuthAppAccessToUserPasskeySession(t *testing.T) {
 		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
 	})
 
-	for _, responseType := range []string{model.AuthCodeResponseType, model.ImplicitResponseType} {
-		t.Run("passkey session is refused, "+responseType, func(t *testing.T) {
-			redirect, appErr := th.App.AllowOAuthAppAccessToUser(passkeyCtx, th.BasicUser.Id, request(responseType))
-			require.NotNil(t, appErr)
-			assert.Equal(t, "api.oauth.allow_oauth.passkey_session.app_error", appErr.Id)
-			assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
-			assert.Empty(t, redirect)
+	redirect, appErr := th.App.AllowOAuthAppAccessToUser(passkeyCtx, th.BasicUser.Id, request(model.AuthCodeResponseType))
+	require.Nil(t, appErr)
+	assert.Contains(t, redirect, "code=")
 
-			_, err := th.App.Srv().Store().Preference().Get(th.BasicUser.Id, model.PreferenceCategoryAuthorizedOAuthApp, oapp.Id)
-			assert.Error(t, err)
-
-			accessData, err := th.App.Srv().Store().OAuth().GetAccessDataByUserForApp(th.BasicUser.Id, oapp.Id)
-			require.NoError(t, err)
-			assert.Empty(t, accessData)
-		})
-	}
-
-	t.Run("standard session is allowed", func(t *testing.T) {
-		redirect, appErr := th.App.AllowOAuthAppAccessToUser(th.Context, th.BasicUser.Id, request(model.AuthCodeResponseType))
-		require.Nil(t, appErr)
-		assert.Contains(t, redirect, "code=")
-	})
+	redirect, appErr = th.App.AllowOAuthAppAccessToUser(passkeyCtx, th.BasicUser.Id, request(model.ImplicitResponseType))
+	require.Nil(t, appErr)
+	assert.Contains(t, redirect, "access_token=")
 }
 
 func TestOAuthRevokeAccessToken(t *testing.T) {

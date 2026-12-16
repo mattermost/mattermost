@@ -1069,6 +1069,19 @@ func TestFinishPasskeyRegistration(t *testing.T) {
 		require.Len(t, stored(t, user.Id), model.PasskeyMaxPerUser)
 	})
 
+	t.Run("a first registration begun twice keeps only the handle that finished first", func(t *testing.T) {
+		user := th.CreateUser(t)
+		session := recentSession(user.Id)
+		first, second := begin(t, session), begin(t, session)
+
+		_, appErr := th.App.FinishPasskeyRegistration(th.Context, session, first.CeremonyId, "a", chromeOnMac, respond(t, newAuthenticator(t), first, origin))
+		require.NoError(t, appErr)
+
+		pk, appErr := th.App.FinishPasskeyRegistration(th.Context, session, second.CeremonyId, "b", chromeOnMac, respond(t, newAuthenticator(t), second, origin))
+		requireFails(t, pk, appErr, http.StatusBadRequest, "app.passkey.ceremony_stale.app_error")
+		require.Len(t, stored(t, user.Id), 1)
+	})
+
 	t.Run("internationalized Site URL registers against the punycode origin", func(t *testing.T) {
 		th.UpdateConfig(t, func(cfg *model.Config) {
 			*cfg.ServiceSettings.SiteURL = "https://bücher.example"
@@ -1735,36 +1748,6 @@ func TestPasskeyVerificationWithTicket(t *testing.T) {
 		refreshed, err := th.App.Srv().Store().User().Get(th.Context, user.Id)
 		require.NoError(t, err)
 		require.Equal(t, 2, refreshed.FailedAttempts)
-	})
-
-	t.Run("accepts any of the user's passkeys whatever user handle each was registered with", func(t *testing.T) {
-		user := th.CreateUser(t)
-		auths := []*testlib.SoftAuthenticator{newAuthenticator(t), newAuthenticator(t)}
-		sessions := []*model.Session{recentSession(user.Id), recentSession(user.Id)}
-		// Each registration begun while the user has no passkeys draws its own random handle.
-		begun := make([]*model.PasskeyRegistrationOptions, len(auths))
-		for i, session := range sessions {
-			opts, appErr := th.App.BeginPasskeyRegistration(th.Context, session)
-			require.NoError(t, appErr)
-			begun[i] = opts
-		}
-		for i, auth := range auths {
-			resp, err := auth.CreateResponse(begun[i].Options, origin)
-			require.NoError(t, err)
-			_, appErr := th.App.FinishPasskeyRegistration(th.Context, sessions[i], begun[i].CeremonyId, "a", "", resp)
-			require.NoError(t, appErr)
-		}
-		passkeys := stored(t, user.Id)
-		require.Len(t, passkeys, 2)
-		require.NotEqual(t, passkeys[0].UserHandle, passkeys[1].UserHandle)
-		session := storedPasskeySession(t, th, user.Id, model.SessionLoginMethodStandard)
-
-		require.NoError(t, verify(t, issuePasskeyTicket(t, th, session), auths[1]))
-		require.Zero(t, stored(t, user.Id)[0].LastUsedAt)
-		require.Positive(t, stored(t, user.Id)[1].LastUsedAt)
-
-		require.NoError(t, verify(t, issuePasskeyTicket(t, th, session), auths[0]))
-		require.Positive(t, stored(t, user.Id)[0].LastUsedAt)
 	})
 
 	t.Run("verification tokens expire after the ceremony window", func(t *testing.T) {

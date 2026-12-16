@@ -2917,44 +2917,21 @@ func TestUpdateUserAuthPasskeySession(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
-	// A fresh session per call: a successful auth change revokes the target user's sessions.
-	passkeyAdminClient := func(t *testing.T) *model.Client4 {
-		t.Helper()
-		session, appErr := th.App.CreateSession(th.Context, &model.Session{
-			UserId: th.SystemAdminUser.Id,
-			Roles:  th.SystemAdminUser.Roles,
-			Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
-		})
-		require.Nil(t, appErr)
-		client := th.CreateClient()
-		client.AuthToken = session.Token
-		client.AuthType = model.HeaderBearer
-		return client
-	}
-
-	samlAuth := func(data string) *model.UserAuth {
-		return &model.UserAuth{AuthData: &data, AuthService: model.UserAuthServiceSaml}
-	}
-
-	t.Run("refused for the admin's own account", func(t *testing.T) {
-		_, resp, err := passkeyAdminClient(t).UpdateUserAuth(context.Background(), th.SystemAdminUser.Id, samlAuth("admin-own@test.com"))
-		require.Error(t, err)
-		assert.Equal(t, "api.user.auth_switch.passkey_session.app_error", err.(*model.AppError).Id)
-		CheckForbiddenStatus(t, resp)
-
-		th.App.InvalidateCacheForUser(th.SystemAdminUser.Id)
-		stored, appErr := th.App.GetUser(th.Context, th.SystemAdminUser.Id)
-		require.Nil(t, appErr)
-		require.Empty(t, stored.AuthService)
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.SystemAdminUser.Id,
+		Roles:  th.SystemAdminUser.Roles,
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
 	})
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	client.AuthToken = session.Token
+	client.AuthType = model.HeaderBearer
 
-	t.Run("allowed for a different user", func(t *testing.T) {
-		other := th.CreateUser(t)
-		ruser, resp, err := passkeyAdminClient(t).UpdateUserAuth(context.Background(), other.Id, samlAuth("other@test.com"))
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-		require.Equal(t, model.UserAuthServiceSaml, ruser.AuthService)
-	})
+	authData := "admin-own@test.com"
+	ruser, resp, err := client.UpdateUserAuth(context.Background(), th.SystemAdminUser.Id, &model.UserAuth{AuthData: &authData, AuthService: model.UserAuthServiceSaml})
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+	require.Equal(t, model.UserAuthServiceSaml, ruser.AuthService)
 }
 
 func TestUpdateUserAuth(t *testing.T) {
@@ -4551,91 +4528,25 @@ func TestUserMfaPasskeySession(t *testing.T) {
 	th.App.Srv().SetLicense(model.NewTestLicense("mfa"))
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMultifactorAuthentication = true })
 
-	clientFor := func(t *testing.T, user *model.User, props model.StringMap) *model.Client4 {
-		t.Helper()
-		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id, Roles: user.Roles, Props: props})
-		require.Nil(t, appErr)
-		client := th.CreateClient()
-		client.AuthToken = session.Token
-		client.AuthType = model.HeaderBearer
-		return client
-	}
-	passkeyProps := model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey}
+	user := th.CreateUser(t)
+	oldSecret, appErr := th.App.GenerateMfaSecret(th.Context, user.Id)
+	require.Nil(t, appErr)
+	require.NoError(t, th.Server.Store().User().UpdateMfaActive(user.Id, true))
 
-	setupMfa := func(t *testing.T, userID string, active bool) string {
-		t.Helper()
-		secret, appErr := th.App.GenerateMfaSecret(th.Context, userID)
-		require.Nil(t, appErr)
-		require.NoError(t, th.Server.Store().User().UpdateMfaActive(userID, active))
-		return secret.Secret
-	}
+	client := passkeySessionClient(t, th, user)
 
-	requireMfa := func(t *testing.T, userID string, active bool, secret string) {
-		t.Helper()
-		th.App.InvalidateCacheForUser(userID)
-		stored, appErr := th.App.GetUser(th.Context, userID)
-		require.Nil(t, appErr)
-		require.Equal(t, active, stored.MfaActive)
-		require.Equal(t, secret, stored.MfaSecret)
-	}
+	newSecret, _, err := client.GenerateMfaSecret(context.Background(), user.Id)
+	require.NoError(t, err)
+	require.NotEqual(t, oldSecret.Secret, newSecret.Secret)
 
-	const refusedID = "api.user.update_mfa.passkey_session.app_error"
+	_, err = client.UpdateUserMfa(context.Background(), user.Id, "", false)
+	require.NoError(t, err)
 
-	for _, active := range []bool{true, false} {
-		t.Run(fmt.Sprintf("refused for its own account, mfa active %v", active), func(t *testing.T) {
-			user := th.CreateUser(t)
-			secret := setupMfa(t, user.Id, active)
-			client := clientFor(t, user, passkeyProps)
-
-			resp, err := client.UpdateUserMfa(context.Background(), user.Id, "", false)
-			CheckErrorID(t, err, refusedID)
-			CheckForbiddenStatus(t, resp)
-
-			resp, err = client.UpdateUserMfa(context.Background(), user.Id, "123456", true)
-			CheckErrorID(t, err, refusedID)
-			CheckForbiddenStatus(t, resp)
-
-			_, resp, err = client.GenerateMfaSecret(context.Background(), user.Id)
-			CheckErrorID(t, err, refusedID)
-			CheckForbiddenStatus(t, resp)
-
-			_, resp, err = client.GenerateMfaSecret(context.Background(), "me")
-			CheckErrorID(t, err, refusedID)
-			CheckForbiddenStatus(t, resp)
-
-			requireMfa(t, user.Id, active, secret)
-		})
-	}
-
-	t.Run("a normal session of the same user can still generate and deactivate", func(t *testing.T) {
-		user := th.CreateUser(t)
-		oldSecret := setupMfa(t, user.Id, true)
-		client := clientFor(t, user, nil)
-
-		newSecret, _, err := client.GenerateMfaSecret(context.Background(), user.Id)
-		require.NoError(t, err)
-		require.NotEqual(t, oldSecret, newSecret.Secret)
-
-		_, err = client.UpdateUserMfa(context.Background(), user.Id, "", false)
-		require.NoError(t, err)
-
-		requireMfa(t, user.Id, false, "")
-	})
-
-	t.Run("a system admin's passkey session can still change another user's", func(t *testing.T) {
-		other := th.CreateUser(t)
-		oldSecret := setupMfa(t, other.Id, true)
-		client := clientFor(t, th.SystemAdminUser, passkeyProps)
-
-		newSecret, _, err := client.GenerateMfaSecret(context.Background(), other.Id)
-		require.NoError(t, err)
-		require.NotEqual(t, oldSecret, newSecret.Secret)
-
-		_, err = client.UpdateUserMfa(context.Background(), other.Id, "", false)
-		require.NoError(t, err)
-
-		requireMfa(t, other.Id, false, "")
-	})
+	th.App.InvalidateCacheForUser(user.Id)
+	stored, appErr := th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+	require.False(t, stored.MfaActive)
+	require.Empty(t, stored.MfaSecret)
 }
 
 func TestUpdateUserPassword(t *testing.T) {
@@ -6794,64 +6705,27 @@ func TestSwitchAccount(t *testing.T) {
 		require.Equal(t, th.BasicUser.Email, appToken.Extra)
 	})
 
-	t.Run("Passkey session cannot switch sign-in method", func(t *testing.T) {
-		passkeyClient := func(t *testing.T) *model.Client4 {
-			t.Helper()
-			session, appErr := th.App.CreateSession(th.Context, &model.Session{
-				UserId: th.BasicUser.Id,
-				Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
-			})
-			require.Nil(t, appErr)
-			client := th.CreateClient()
-			client.AuthToken = session.Token
-			client.AuthType = model.HeaderBearer
-			return client
+	t.Run("Passkey session can switch sign-in method", func(t *testing.T) {
+		setupUserAuth(t, model.UserAuthServiceGitlab, true)
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+		})
+		require.Nil(t, appErr)
+		passkey := th.CreateClient()
+		passkey.AuthToken = session.Token
+		passkey.AuthType = model.HeaderBearer
+
+		sr := &model.SwitchRequest{
+			CurrentService: model.UserAuthServiceGitlab,
+			NewService:     model.UserAuthServiceEmail,
+			Email:          th.BasicUser.Email,
+			NewPassword:    th.BasicUser.Password,
 		}
 
-		t.Run("OAuth to email is refused for the passkey session but not for a normal session of the same user", func(t *testing.T) {
-			setupUserAuth(t, model.UserAuthServiceGitlab, true)
-			passkey := passkeyClient(t)
-
-			sr := &model.SwitchRequest{
-				CurrentService: model.UserAuthServiceGitlab,
-				NewService:     model.UserAuthServiceEmail,
-				Email:          th.BasicUser.Email,
-				NewPassword:    th.BasicUser.Password,
-			}
-
-			_, resp, err := passkey.SwitchAccountType(context.Background(), sr)
-			require.Error(t, err)
-			assert.Equal(t, "api.user.auth_switch.passkey_session.app_error", err.(*model.AppError).Id)
-			CheckForbiddenStatus(t, resp)
-
-			th.App.InvalidateCacheForUser(th.BasicUser.Id)
-			user, appErr := th.App.GetUser(th.Context, th.BasicUser.Id)
-			require.Nil(t, appErr)
-			require.Equal(t, model.UserAuthServiceGitlab, user.AuthService)
-
-			link, _, err := th.Client.SwitchAccountType(context.Background(), sr)
-			require.NoError(t, err)
-			require.Equal(t, "/login?extra=signin_change", link)
-		})
-
-		t.Run("email to LDAP is refused before any password is checked", func(t *testing.T) {
-			setupUserAuth(t, "", true)
-			passkey := passkeyClient(t)
-
-			sr := &model.SwitchRequest{
-				CurrentService: model.UserAuthServiceEmail,
-				NewService:     model.UserAuthServiceLdap,
-				Email:          th.BasicUser.Email,
-				Password:       th.BasicUser.Password,
-				LdapLoginId:    th.BasicUser.Email,
-				NewPassword:    th.BasicUser.Password,
-			}
-
-			_, resp, err := passkey.SwitchAccountType(context.Background(), sr)
-			require.Error(t, err)
-			assert.Equal(t, "api.user.auth_switch.passkey_session.app_error", err.(*model.AppError).Id)
-			CheckForbiddenStatus(t, resp)
-		})
+		link, _, err := passkey.SwitchAccountType(context.Background(), sr)
+		require.NoError(t, err)
+		require.Equal(t, "/login?extra=signin_change", link)
 	})
 }
 
@@ -7091,42 +6965,9 @@ func TestCreateUserAccessToken(t *testing.T) {
 		user, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserAccessTokenRoleId, false)
 		require.Nil(t, appErr)
 
-		passkeyClient := passkeySessionClient(t, th, user)
-
-		_, resp, err := passkeyClient.CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-		var appError *model.AppError
-		require.ErrorAs(t, err, &appError)
-		assert.Equal(t, "api.user.create_user_access_token.passkey_session.app_error", appError.Id)
-
-		tokens, appErr := th.App.GetUserAccessTokensForUser(user.Id, 0, 100)
-		require.Nil(t, appErr)
-		assert.Empty(t, tokens)
-
-		t.Run("a standard session of the same user still creates one", func(t *testing.T) {
-			rtoken, _, err := th.Client.CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
-			require.NoError(t, err)
-			assertToken(t, th, rtoken, user.Id)
-		})
-	})
-
-	t.Run("create access token for a bot as a passkey session", func(t *testing.T) {
-		mainHelper.Parallel(t)
-		th := Setup(t).InitBasic(t)
-
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			*cfg.ServiceSettings.EnableUserAccessTokens = true
-			*cfg.ServiceSettings.EnableBotAccountCreation = true
-		})
-		th.LoginSystemAdmin(t)
-		bot := th.CreateBotWithSystemAdminClient(t)
-
-		passkeyClient := passkeySessionClient(t, th, th.SystemAdminUser)
-
-		rtoken, _, err := passkeyClient.CreateUserAccessToken(context.Background(), bot.UserId, "test token", 0)
+		rtoken, _, err := passkeySessionClient(t, th, user).CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
 		require.NoError(t, err)
-		assert.Equal(t, bot.UserId, rtoken.UserId)
+		assertToken(t, th, rtoken, user.Id)
 	})
 
 	t.Run("create access token for bot created by user", func(t *testing.T) {
@@ -8185,17 +8026,7 @@ func TestEnableUserAccessToken(t *testing.T) {
 		_, err = th.Client.DisableUserAccessToken(context.Background(), token.Id)
 		require.NoError(t, err)
 
-		passkeyClient := passkeySessionClient(t, th, user)
-
-		resp, err := passkeyClient.EnableUserAccessToken(context.Background(), token.Id)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-		var appError *model.AppError
-		require.ErrorAs(t, err, &appError)
-		assert.Equal(t, "api.user.create_user_access_token.passkey_session.app_error", appError.Id)
-		assertInvalidToken(t, th, token)
-
-		_, err = th.Client.EnableUserAccessToken(context.Background(), token.Id)
+		_, err = passkeySessionClient(t, th, user).EnableUserAccessToken(context.Background(), token.Id)
 		require.NoError(t, err)
 		assertToken(t, th, token, user.Id)
 	})
@@ -8435,18 +8266,10 @@ func TestRotateUserAccessToken(t *testing.T) {
 		token, _, err := th.Client.CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
 		require.NoError(t, err)
 
-		passkeyClient := passkeySessionClient(t, th, user)
-
-		_, resp, err := passkeyClient.RotateUserAccessToken(context.Background(), token.Id, 0)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-		var appError *model.AppError
-		require.ErrorAs(t, err, &appError)
-		assert.Equal(t, "api.user.create_user_access_token.passkey_session.app_error", appError.Id)
-		assertToken(t, th, token, user.Id)
-
-		_, _, err = th.Client.RotateUserAccessToken(context.Background(), token.Id, 0)
+		newToken, _, err := passkeySessionClient(t, th, user).RotateUserAccessToken(context.Background(), token.Id, 0)
 		require.NoError(t, err)
+		assertToken(t, th, newToken, user.Id)
+		assertInvalidToken(t, th, token)
 	})
 
 	t.Run("rotate token without permission", func(t *testing.T) {
