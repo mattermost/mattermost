@@ -687,7 +687,7 @@ func TestGetUsersNotInAbacTeam(t *testing.T) {
 
 		want := []*model.User{{Id: model.NewId(), Username: model.NewUsername()}}
 		mockACS.On("QueryUsersForResource", th.Context, teamID, model.AccessControlPolicyActionMembership, mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
-			return opts.Limit == 25 && opts.Cursor.TargetID == "cursor-id" && opts.Term == ""
+			return opts.Limit == 25 && opts.Cursor.TargetID == "cursor-id" && opts.Term == "" && opts.IgnoreCount
 		})).Return(want, int64(1), (*model.AppError)(nil))
 
 		users, appErr := th.App.GetUsersNotInAbacTeam(th.Context, teamID, "", "cursor-id", 25, true)

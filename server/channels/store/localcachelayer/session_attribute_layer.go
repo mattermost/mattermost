@@ -32,11 +32,13 @@ func (s *LocalCacheSessionAttributeStore) handleClusterInvalidateSessionAttribut
 		if err != nil {
 			s.rootStore.logger.Warn("Error while purging session attribute cache", mlog.Err(err))
 		}
+		s.rootStore.searchIndex.allSessionsRemoved()
 	} else {
 		err := s.rootStore.sessionAttributeCache.Remove(string(msg.Data))
 		if err != nil {
 			s.rootStore.logger.Warn("Error while removing session attribute cache", mlog.Err(err))
 		}
+		s.rootStore.searchIndex.sessionRemoved(string(msg.Data))
 	}
 }
 
@@ -71,17 +73,20 @@ func (s *LocalCacheSessionAttributeStore) Refresh(sessionID string, attrs map[st
 	}
 
 	s.rootStore.doStandardAddToCache(s.rootStore.sessionAttributeCache, sessionID, entry)
+	s.rootStore.searchIndex.sessionAttributes(sessionID, attrs, updatedAt)
 
 	return nil
 }
 
 func (s *LocalCacheSessionAttributeStore) Invalidate(sessionID string) error {
 	s.rootStore.doInvalidateCacheCluster(s.rootStore.sessionAttributeCache, sessionID, nil)
+	s.rootStore.searchIndex.sessionRemoved(sessionID)
 	return nil
 }
 
 func (s *LocalCacheSessionAttributeStore) Clear() error {
 	s.rootStore.doClearCacheCluster(s.rootStore.sessionAttributeCache)
+	s.rootStore.searchIndex.allSessionsRemoved()
 	return nil
 }
 

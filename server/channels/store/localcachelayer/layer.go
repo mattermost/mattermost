@@ -192,6 +192,9 @@ type LocalCacheStore struct {
 	attributes                   LocalCacheAttributesStore
 	userPropertyValuesEpochCache cache.Cache
 	userAttributesCache          cache.Cache
+
+	// searchIndex is shared by every copy of the layer, so the observer set later is seen by all.
+	searchIndex *searchIndexHook
 }
 
 func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterface, cluster einterfaces.ClusterInterface, cacheProvider cache.Provider, logger mlog.LoggerIFace) (localCacheStore LocalCacheStore, err error) {
@@ -201,6 +204,8 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 		metrics:   metrics,
 		cacheType: cacheProvider.Type(),
 		logger:    logger,
+
+		searchIndex: &searchIndexHook{},
 	}
 	// Reactions
 	if localCacheStore.reactionCache, err = cacheProvider.NewCache(&cache.CacheOptions{
@@ -841,6 +846,8 @@ func (s *LocalCacheStore) Invalidate() {
 	s.doClearCacheCluster(s.accessControlPolicyEtagCache)
 	s.doClearCacheCluster(s.userPropertyValuesEpochCache)
 	s.doClearCacheCluster(s.userAttributesCache)
+	s.searchIndex.allSessionsRemoved()
+	s.searchIndex.schemaChanged()
 }
 
 // allocateCacheTargets is used to fill target value types

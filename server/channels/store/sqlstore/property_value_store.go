@@ -421,10 +421,14 @@ func (s *SqlPropertyValueStore) upsert(values []*model.PropertyValue, read map[s
 	return updatedValues, nil
 }
 
+// Delete soft-deletes a value. UpdateAt moves with DeleteAt, so readers of changes by UpdateAt,
+// such as the access control search index, see the deletion.
 func (s *SqlPropertyValueStore) Delete(groupID string, id string) error {
+	now := model.GetMillis()
 	builder := s.getQueryBuilder().
 		Update("PropertyValues").
-		Set("DeleteAt", model.GetMillis()).
+		Set("DeleteAt", now).
+		Set("UpdateAt", now).
 		Where(sq.Eq{"id": id})
 
 	if groupID != "" {
@@ -448,9 +452,11 @@ func (s *SqlPropertyValueStore) Delete(groupID string, id string) error {
 }
 
 func (s *SqlPropertyValueStore) DeleteForField(groupID, fieldID string) error {
+	now := model.GetMillis()
 	builder := s.getQueryBuilder().
 		Update("PropertyValues").
-		Set("DeleteAt", model.GetMillis()).
+		Set("DeleteAt", now).
+		Set("UpdateAt", now).
 		Where(sq.Eq{"FieldID": fieldID})
 
 	if groupID != "" {
