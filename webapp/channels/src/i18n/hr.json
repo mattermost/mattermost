@@ -6343,7 +6343,6 @@
   "help.formatting.lists.title": "Popisi",
   "help.formatting.style.description": "Oko riječi možeš koristiti <code>_</code> ili <code>*</code> da bi je prikazao/la kurzivom. Koristi dva znaka da bi riječ bila podebljana.",
   "help.formatting.style.title": "Stil teksta",
-  "help.formatting.syntax.description": "Za isticanje sintakse upiši jezik koji želiš istaknuti nakon <code>```</code> na početku bloka koda. Mattermost nudi i četiri različite teme koda (GitHub, Solarized Dark, Solarized Light, Monokai) koje se mogu promijeniti u <b>Postavke > Prikaz > Tema > Prilagođena tema > Stilovi središnjeg kanala > Kȏd teme</b>.",
   "help.formatting.syntax.example_label": "Primjer:",
   "help.formatting.syntax.title": "Isticanje sintakse",
   "help.formatting.table.how_it_appears": "Kako se prikazuje",

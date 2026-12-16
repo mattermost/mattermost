@@ -16529,10 +16529,6 @@
     "translation": "Od poskytovatele identity jsme obdrželi odpověď, která nebyla vydána pro tuto instanci Mattermost. Obraťte se na správce systému."
   },
   {
-    "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Nastavte Adresář zpráv o shodě v Systémové konzoli > Shody > Monitoring souladu s pravidly (`ComplianceSettings.Directory`) na trvalou cestu s možností zápisu."
-  },
-  {
     "id": "health.rule.db_mysql_unsupported.message",
     "translation": "Tento server běží na MySQL. Mattermost v11 a novější běží pouze na PostgreSQL, takže tento server nelze aktualizovat na v11 nebo novější, dokud jeho data nebudou migrována do PostgreSQL."
   },

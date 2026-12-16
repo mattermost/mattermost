@@ -6177,7 +6177,6 @@
   "help.formatting.lists.title": "Listas",
   "help.formatting.style.description": "Você pode usar <code>_</code> ou <code>*</code> ao redor de uma palavra para deixá-la em itálico. Use dois para deixar uma palavra em negrito.",
   "help.formatting.style.title": "Estilo de Texto",
-  "help.formatting.syntax.description": "Para adicionar destaque de sintaxe, digite a linguagem a ser destacada após o <code>```</code> no início do bloco de código. O Mattermost também oferece quatro temas de código diferentes (GitHub, Solarized Dark, Solarized Light, Monokai), que podem ser alterados em <b>Configurações > Exibição > Tema > Tema Personalizado > Estilos do Canal Central > Código do Tema</b>.",
   "help.formatting.syntax.example_label": "Exemplo:",
   "help.formatting.syntax.title": "Destaque de Sintaxe",
   "help.formatting.table.how_it_appears": "Como aparece",

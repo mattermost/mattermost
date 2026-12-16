@@ -3324,7 +3324,6 @@
   "admin.regenerate": "Tạo lại",
   "admin.reload.button": "Tải lại cấu hình từ đĩa",
   "admin.reload.reloadDescription.featureName": "Tải lại cấu hình từ đĩa",
-  "admin.reload.reloadDescription.recycleDatabaseConnections": "Môi trường > Cơ sở dữ liệu > Recycle Database Connections",
   "admin.reporting.workspace_optimization.access.description": "Cấu hình máy chủ web có thể ảnh hưởng đến quyền truy cập vào không gian làm việc Mattermost của bạn.",
   "admin.reporting.workspace_optimization.access.site_url.cta": "Định cấu hình máy chủ web",
   "admin.reporting.workspace_optimization.access.site_url.description": "Cài đặt máy chủ web của bạn không vượt qua kiểm tra URL trực tiếp, điều đó có nghĩa là người dùng có thể không truy cập được vào không gian làm việc của bạn. Chúng tôi khuyên bạn nên cập nhật cài đặt máy chủ web của mình.",

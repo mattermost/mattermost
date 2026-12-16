@@ -3013,10 +3013,6 @@
     "translation": "Kan ikke åpne filen i multipart/form-forespørselen."
   },
   {
-    "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Den opplastede pluginen er for stor. Opplasting av plugins er begrenset til 1 GB, eller til «Maksimum filstørrelse» når den er satt høyere."
-  },
-  {
     "id": "api.plugin.upload.no_file.app_error",
     "translation": "Fil mangler i multipart/form-forespørselen."
   },
@@ -16389,10 +16385,6 @@
   {
     "id": "api.data_spillage.report.hash.app_error",
     "translation": "Kunne ikke beregne kontrollsummen for rapportfilen for flaggede innlegg."
-  },
-  {
-    "id": "api.plugin.install.file_too_large.app_error",
-    "translation": "Plugin-pakken er for stor. Plugins som installeres fra en URL, er begrenset til 1 GB, eller til «Maksimum filstørrelse» når den er satt høyere."
   },
   {
     "id": "api.property.bounds_breaches.contained_values_hidden.app_error",

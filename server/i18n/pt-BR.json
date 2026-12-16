@@ -16311,10 +16311,6 @@
     "translation": "O Intune MAM faz login por meio do SAML, e a sincronização do AD/LDAP substitui os dados de ligação do SAML pelo atributo ID do LDAP, que é `{{.attribute}}` em vez de `msDS-aadObjectId`. Assim, cada sincronização substitui o ID SAML de um usuário por um valor do LDAP diferente do ID de objeto do Microsoft Entra ID com o qual o Intune faz o login dos usuários, e o login do Intune no celular não encontra nenhuma conta correspondente."
   },
   {
-    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "Defina o atributo ID do AD/LDAP como `msDS-aadObjectId`, o atributo do Microsoft Entra ID Domain Services que armazena o ID de objeto do Entra ID. Não use `objectGUID`: ele contém um valor diferente e não corresponderá. Como alternativa, desative Substituir dados de ligação de SAML com informações do AD/LDAP para que a sincronização mantenha o ID SAML."
-  },
-  {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
     "translation": "O atributo ID do AD/LDAP não corresponde ao ID de objeto do Entra ID que o Intune MAM usa"
   },

@@ -16359,10 +16359,6 @@
     "translation": "Vienti sisältää käyttäjiä, jotka kirjautuvat palvelulla {{.Provider}}, mutta kirjautuminen palvelulla {{.Provider}} ei ole käytössä tällä palvelimella."
   },
   {
-    "id": "app.import.preflight.ldap_id_attribute_empty.error",
-    "translation": "Vienti sisältää AD/LDAP-käyttäjiä, mutta AD/LDAP-asetusta ID attribuutti ei ole määritetty tällä palvelimella, joten käyttäjiä ei voida yhdistää heidän hakemistotileihinsä."
-  },
-  {
     "id": "app.import.validate_user_import_data.invalid_theme.error",
     "translation": "Käyttäjän kenttä {{.Field}} on virheellinen: arvon on oltava JSON-muotoinen teemaobjekti."
   },

@@ -2361,7 +2361,6 @@
   "admin.license.userSeatAlert.successTitle": "Jūsų darbo sritis pasiekė 90 % licencijuotų vietų",
   "admin.licenseSettings.teamEdition.teamEditionRightPanel.learnMore": "Sužinoti daugiau",
   "admin.lockTeammateNameDisplay": "Užrakinti komandos draugo vardo rodymą visiems naudotojams: ",
-  "admin.lockTeammateNameDisplayHelpText": "Kai tiesa, naudotojai negali keisti nustatymų skiltyje <strong>Nustatymai > Ekranas > Komandos draugo vardo ekranas</strong>.",
   "admin.log.AdvancedAuditLoggingJSONDescription": "Išplėstinio audito registravimo JSON konfigūracija. Daugiau apie išplėstinį registravimą ir jo naudojamą JSON formatą skaitykite <link>dokumentacijoje</link>.",
   "admin.log.AdvancedLoggingJSONDescription": "Išplėstinio registravimo JSON konfigūracija. Daugiau apie išplėstinį registravimą ir jo naudojamą JSON formatą skaitykite <link>dokumentacijoje</link>.",
   "admin.log.AdvancedLoggingJSONPlaceholder": "Įveskite savo JSON konfigūraciją",
