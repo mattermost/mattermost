@@ -23,9 +23,9 @@ type Props = {
     showConfirm: boolean;
 };
 
-// onChange's third argument tells SchemaAdminSettings to open this modal at Save instead of saving,
-// so turning it on, or off once saved on (which logs out every passkey session), asks first and
-// Cancel leaves the page unsaved.
+// onChange's third argument tells SchemaAdminSettings to open a confirm modal at Save instead of
+// saving, so turning it on, or off once saved on (which logs out every passkey session), asks first
+// and Cancel leaves the page unsaved.
 const CustomEnablePasskeyLoginSetting = ({
     id,
     label,
