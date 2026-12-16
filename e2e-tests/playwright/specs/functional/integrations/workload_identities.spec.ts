@@ -1,7 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {generateKeyPairSync, sign} from 'crypto';
+import path from 'path';
+
+import {assetPath, expect, test} from '@mattermost/playwright-lib';
+import {devices} from '@playwright/test';
 
 /**
  * @objective Verify the end-to-end Workload Identities admin flow:
@@ -28,7 +32,6 @@ test('manages trusted issuers, inline bot identities, federated methods, and ado
     );
     for (const iss of existingIssuers || []) {
         if (iss.issuer_url === 'https://token.actions.githubusercontent.com') {
-            // eslint-disable-next-line no-await-in-loop
             await adminClient.doFetch(`${adminClient.getBaseRoute()}/workload_identities/issuers/${iss.id}`, {method: 'delete'}).catch(() => {});
         }
     }
@@ -169,6 +172,7 @@ test('wizard OIDC custom audiences, inline testing, bot memberships, and system-
         const botUsername = `wi-wiz-${suffix}`;
         await page.getByTestId('wi-identity-name').fill(`Wizard OIDC ${suffix}`);
         await page.getByTestId('wi-bot-username').fill(botUsername);
+        await page.getByTestId('wi-bot-avatar-input').setInputFiles(path.join(assetPath, 'mattermost-icon_128x128.png'));
 
         // Enable webhook in the Capabilities section
         await page.getByRole('radio', {name: 'Enable webhook'}).click();
@@ -217,8 +221,10 @@ test('wizard OIDC custom audiences, inline testing, bot memberships, and system-
         await expect(page.getByTestId('wi-test-results')).toContainText('Token did not match.');
         expect(pageErrors).toEqual([]);
 
-        // Save the identity
+        // Save the identity; the avatar uploads right after creation
+        const avatarUpload = page.waitForResponse((res) => res.request().method() === 'POST' && /\/api\/v4\/users\/[^/]+\/image$/.test(res.url()));
         await page.getByTestId('wi-identity-save').click();
+        expect((await avatarUpload).status()).toBe(200);
         await expect(page.getByTestId('wi-page')).toContainText(`Wizard OIDC ${suffix}`);
         await expect(page.getByTestId('wi-methods-table')).toContainText('GitHub Actions');
         await expect(page.getByTestId('wi-bindings-table')).toBeVisible();
@@ -229,11 +235,14 @@ test('wizard OIDC custom audiences, inline testing, bot memberships, and system-
             createdIdentityIds.push(urlMatch[1]);
         }
 
-        // 4. Bot Memberships panel: add bot to channel and remove it
+        // 4. Bot Memberships panel: add bot to channel, then remove it
         await expect(page.getByText('Teams & channels')).toBeVisible();
         await page.getByTestId('wi-membership-add-channel').click();
-        await expect(page.getByRole('button', {name: /^Remove /}).first()).toBeVisible();
-        await page.getByRole('button', {name: /^Remove /}).first().click();
+        const removeButton = page.getByRole('button', {name: /^Remove /}).first();
+        await expect(removeButton).toBeVisible();
+        const removeLabel = await removeButton.getAttribute('aria-label');
+        await removeButton.click();
+        await expect(page.getByRole('button', {name: removeLabel || ''})).toHaveCount(0);
 
         // 5. Add Method page: add a second OIDC method with Custom exact audience
         await page.getByTestId('wi-add-method').click();
@@ -257,11 +266,9 @@ test('wizard OIDC custom audiences, inline testing, bot memberships, and system-
         expect(pageErrors).toEqual([]);
     } finally {
         for (const id of createdIdentityIds) {
-            // eslint-disable-next-line no-await-in-loop
             await adminClient.doFetch(`${adminClient.getBaseRoute()}/workload_identities/identities/${id}`, {method: 'delete'}).catch(() => {});
         }
         for (const chId of createdChannelIds) {
-            // eslint-disable-next-line no-await-in-loop
             await adminClient.deleteChannel(chId).catch(() => {});
         }
         if (createdIssuerId) {
@@ -331,7 +338,6 @@ test('warns remaining owner on one owner deactivation and suspends when all owne
     expect(ownerBChannels.length).toBeGreaterThan(0);
     let foundWarningDM = false;
     for (const dm of dmChannels) {
-        // eslint-disable-next-line no-await-in-loop
         const posts = await ownerBClient.getPosts(dm.id);
         if (Object.values(posts.posts || {}).some((p) => p.message.includes(identityName) && p.message.includes('warning (degraded)'))) {
             foundWarningDM = true;
@@ -361,4 +367,121 @@ test('warns remaining owner on one owner deactivation and suspends when all owne
     } finally {
         await adminClient.doFetch(`${adminClient.getBaseRoute()}/workload_identities/identities/${created.id}`, {method: 'delete'}).catch(() => {});
     }
+});
+
+const base64url = (value: object | string) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
+
+/**
+ * @objective Verify the inline tester accepts a JWT signed by a trusted issuer's uploaded key and rejects a tampered one.
+ */
+test('inline tester accepts a validly signed JWT and rejects a tampered one', {tag: '@integrations'}, async ({pw}) => {
+    await pw.ensureFeatureFlag('WorkloadIdentities', true);
+
+    const {adminUser, adminClient, team} = await pw.initSetup();
+    const suffix = pw.random.id();
+    const subject = `repo:acme/signed-${suffix}:environment:production`;
+    const issuerUrl = `https://wi-e2e-${suffix}.example.com`;
+    const kid = `kid-${suffix}`;
+
+    const {publicKey, privateKey} = generateKeyPairSync('rsa', {modulusLength: 2048});
+    const jwk = {...publicKey.export({format: 'jwk'}), kid, alg: 'RS256', use: 'sig'};
+    const issuer = await adminClient.doFetch<{id: string}>(
+        `${adminClient.getBaseRoute()}/workload_identities/issuers`,
+        {
+            method: 'post',
+            body: JSON.stringify({
+                name: `E2E Signed ${suffix}`,
+                template: 'generic_oidc',
+                issuer_url: issuerUrl,
+                key_source_type: 'uploaded',
+                uploaded_jwks: JSON.stringify({keys: [jwk]}),
+                allowed_algs: ['RS256'],
+                enabled: true,
+            }),
+        },
+    );
+
+    const {page} = await pw.testBrowser.login(adminUser);
+    try {
+        await page.goto(`/${team.name}/integrations/workload_identities`);
+        await page.getByTestId('wi-add-identity').click();
+        await page.getByTestId('wi-identity-name').fill(`Signed JWT ${suffix}`);
+        await page.getByTestId('wi-bot-username').fill(`wi-jwt-${suffix}`);
+        await page.getByRole('radio', {name: 'Federated (OIDC)'}).click();
+        await page.getByTestId(`wi-oidc-issuer-card-${issuer.id}`).click();
+        await page.getByRole('textbox', {name: 'Subject', exact: true}).fill(subject);
+
+        // Default audience is the site URL (the browser origin in this environment)
+        const audience = new URL(page.url()).origin;
+        const now = Math.floor(Date.now() / 1000);
+        const payload = {iss: issuerUrl, aud: audience, sub: subject, iat: now, exp: now + 600};
+        const signingInput = `${base64url({alg: 'RS256', typ: 'JWT', kid})}.${base64url(payload)}`;
+        const signature = sign('sha256', Buffer.from(signingInput), privateKey).toString('base64url');
+        const token = `${signingInput}.${signature}`;
+        const corrupted = `${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`;
+        const tampered = `${signingInput}.${corrupted}`;
+
+        await page.getByTestId('wi-oidc-tester').click();
+        await page.getByRole('radio', {name: 'Paste token'}).click();
+
+        await page.getByRole('textbox', {name: 'Sample JWT'}).fill(token);
+        await page.getByTestId('wi-test-run-token').click();
+        await expect(page.getByTestId('wi-test-results')).toContainText('Token matched all rules.');
+
+        await page.getByRole('textbox', {name: 'Sample JWT'}).fill(tampered);
+        await page.getByTestId('wi-test-run-token').click();
+        await expect(page.getByTestId('wi-test-results')).toContainText('Token did not match.');
+    } finally {
+        await adminClient.doFetch(`${adminClient.getBaseRoute()}/workload_identities/issuers/${issuer.id}`, {method: 'delete'}).catch(() => {});
+    }
+});
+
+test.describe('phone viewport', () => {
+    test.use({
+        viewport: devices['Pixel 5'].viewport,
+        userAgent: devices['Pixel 5'].userAgent,
+        deviceScaleFactor: devices['Pixel 5'].deviceScaleFactor,
+        isMobile: true,
+        hasTouch: true,
+    });
+
+    /**
+     * @objective Verify custom audiences work on a phone with touch input, and a wildcard-only pattern
+     *  is rejected inline and clears once removed.
+     */
+    test('custom audience on a phone: add, reject wildcard-only pattern, recover', {tag: '@integrations'}, async ({pw}) => {
+        await pw.ensureFeatureFlag('WorkloadIdentities', true);
+
+        const {adminUser, team} = await pw.initSetup();
+        const {page} = await pw.testBrowser.login(adminUser);
+        const pageErrors: string[] = [];
+        page.on('pageerror', (err) => pageErrors.push(err.message));
+
+        await page.goto(`/${team.name}/integrations/workload_identities`);
+        await page.getByTestId('wi-add-identity').tap();
+        await page.getByTestId('wi-identity-name').fill(`Phone Custom ${pw.random.id()}`);
+        await page.getByTestId('wi-bot-username').fill(`wi-phone-${pw.random.id()}`);
+        await page.getByRole('radio', {name: 'Federated (OIDC)'}).tap();
+        await page.getByRole('textbox', {name: 'Organization'}).fill('acme');
+        await page.getByRole('textbox', {name: 'Repository'}).fill('deploy');
+        await page.getByRole('textbox', {name: 'Environment, branch, or tag'}).fill('production');
+
+        await page.getByTestId('wi-oidc-advanced').tap();
+        await page.getByRole('radio', {name: 'Custom'}).tap();
+        expect(pageErrors).toEqual([]);
+
+        await page.getByRole('combobox', {name: 'Audience match'}).tap();
+        await page.getByRole('option', {name: 'Glob pattern'}).tap();
+        await page.getByRole('textbox', {name: 'Allowed audiences'}).fill('*');
+        await page.getByTestId('wi-audience-add').tap();
+        await expect(page.getByText('cannot consist only of wildcards')).toBeVisible();
+
+        await page.getByRole('button', {name: 'Remove *'}).tap();
+        await expect(page.getByText('cannot consist only of wildcards')).toHaveCount(0);
+
+        await page.getByRole('textbox', {name: 'Allowed audiences'}).fill('api://mattermost-*');
+        await page.getByTestId('wi-audience-add').tap();
+        await expect(page.getByTestId('wi-trust-rules')).toContainText('api://mattermost-*');
+        expect(pageErrors).toEqual([]);
+    });
 });
