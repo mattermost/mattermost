@@ -136,10 +136,6 @@
     "translation": "无法将用户添加到频道，因为用户已从团队中移除。"
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "不能添加用户到该频道类型。"
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "此频道已转换到公共频道并允许任何团队成员加入。"
   },
@@ -176,10 +172,6 @@
     "translation": "有不存在的用户。"
   },
   {
-    "id": "api.channel.delete_channel.archived",
-    "translation": "%v 已归档该频道。"
-  },
-  {
     "id": "api.channel.delete_channel.cannot.app_error",
     "translation": "不能删除默认频道{{.Channel}}。"
   },
@@ -196,20 +188,12 @@
     "translation": "您没有对应的权限。"
   },
   {
-    "id": "api.channel.join_channel.post_and_forget",
-    "translation": "%v 已加入到该频道。"
-  },
-  {
     "id": "api.channel.leave.default.app_error",
     "translation": "不能退出默认频道 {{.Channel}}。"
   },
   {
     "id": "api.channel.leave.direct.app_error",
     "translation": "无法退出私信频道。"
-  },
-  {
-    "id": "api.channel.leave.left",
-    "translation": "%v 已退出该频道。"
   },
   {
     "id": "api.channel.patch_update_channel.forbidden.app_error",
@@ -262,10 +246,6 @@
   {
     "id": "api.channel.remove_channel_member.type.app_error",
     "translation": "无法从频道移除用户。"
-  },
-  {
-    "id": "api.channel.remove_member.removed",
-    "translation": "%v 已从频道移出。"
   },
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
@@ -412,24 +392,12 @@
     "translation": "标题"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "您没有权限更改频道标题。"
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "更新频道标题错误。"
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "获取当前频道错误。"
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "更改频道用途"
-  },
-  {
-    "id": "api.command_channel_purpose.direct_group.app_error",
-    "translation": "无法更改私信频道用途。可使用 /header 修改标题。"
   },
   {
     "id": "api.command_channel_purpose.hint",
@@ -444,10 +412,6 @@
     "translation": "用途"
   },
   {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "您没有权限更改频道用途。"
-  },
-  {
     "id": "api.command_channel_purpose.update_channel.app_error",
     "translation": "更新频道用途错误。"
   },
@@ -456,16 +420,8 @@
     "translation": "获取当前频道错误。"
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "获取当前频道错误。"
-  },
-  {
     "id": "api.command_channel_rename.desc",
     "translation": "重命名频道"
-  },
-  {
-    "id": "api.command_channel_rename.direct_group.app_error",
-    "translation": "不能重命名私信频道。"
   },
   {
     "id": "api.command_channel_rename.hint",
@@ -480,20 +436,12 @@
     "translation": "重命名"
   },
   {
-    "id": "api.command_channel_rename.permission.app_error",
-    "translation": "您没有权限重命名频道。"
-  },
-  {
     "id": "api.command_channel_rename.too_long.app_error",
     "translation": "频道名称必须小于或等于 {{.Length}} 个字符。"
   },
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "频道名称必须大于或等于 {{.Length}} 个字符。"
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "更新当前频道错误。"
   },
   {
     "id": "api.command_code.desc",
@@ -620,10 +568,6 @@
   {
     "id": "api.command_help.name",
     "translation": "帮助"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "获取当前频道错误。"
   },
   {
     "id": "api.command_invite.channel.error",
@@ -856,10 +800,6 @@
     "translation": "删除"
   },
   {
-    "id": "api.command_remove.permission.app_error",
-    "translation": "您没有权限移除成员。"
-  },
-  {
     "id": "api.command_remove.user_not_in_channel",
     "translation": "{{.Username}} 不是此频道的成员。"
   },
@@ -1024,10 +964,6 @@
   {
     "id": "api.emoji.upload.large_image.too_large.app_error",
     "translation": "无法创建表情符。图片必须小于 {{.MaxWidth}}x{{.MaxHeight}}。"
-  },
-  {
-    "id": "api.emoji.upload.open.app_error",
-    "translation": "无法创建表情符。尝试打开图片时遇到错误。"
   },
   {
     "id": "api.file.attachments.disabled.app_error",
@@ -1266,18 +1202,6 @@
     "translation": "multipart/form 请求缺少文件。"
   },
   {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "@{{.Usernames}} 与 @{{.LastUsername}} 被提到了，但是他们因不在这个频道而不会收到通知。"
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "@{{.Username}} 被提到了，但是他因不在此频道而不会收到通知。"
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "无法发信息到已删除的频道。"
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "RootId 参数的 ChannelId 无效。"
   },
@@ -1296,10 +1220,6 @@
   {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "由于另一个客户端发送同样的请求而拒绝消息。"
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "无法在已删除的频道中删除消息。"
   },
   {
     "id": "api.post.disabled_all",
@@ -1334,10 +1254,6 @@
     }
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "无法在已删除的频道更新消息。"
-  },
-  {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
     "translation": " 通知了频道。"
   },
@@ -1364,10 +1280,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "给您发送了消息。"
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "无法在已删除的频道更新消息。"
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1426,10 +1338,6 @@
     "translation": "您的许可证不支持创建权限方案。"
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "您的许可证不支持删除权限方案"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "无法获取该方案的频道，因为提供的方案不是频道方案。"
   },
@@ -1438,16 +1346,8 @@
     "translation": "无法获取该方案的团队，因为提供的方案不是团队方案。"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "您的许可证不支持更新权限方案"
-  },
-  {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
     "translation": "使用 LetsEncrypt 时必须开启 Forward80To443"
-  },
-  {
-    "id": "api.server.start_server.forward80to443.enabled_but_listening_on_wrong_port",
-    "translation": "无法在监听端口 %s 时转发端口 80 到端口 443：使用代理服务器时停用 Forward80To443"
   },
   {
     "id": "api.server.start_server.rate_limiting_memory_store",
@@ -1476,10 +1376,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "不能邀请进入非开放团队。"
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "文件设置中驱动名无效。必须为“local”或“amazons3”。"
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1894,10 +1790,6 @@
     "translation": "用户创建已停用。"
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "此服务器不允许注册。请联系管理员获取邀请。"
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "邮箱注册已停用。"
   },
@@ -1936,10 +1828,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "禁止机器人登录。"
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "您的账号因被停用而登录失败。请联系系统管理员。"
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2162,10 +2050,6 @@
     "translation": "必须指定团队 ID 才能创建频道。"
   },
   {
-    "id": "app.channel.move_channel.members_do_not_match.error",
-    "translation": "无法移动频道除非所有成员已是目标团队的成员。"
-  },
-  {
     "id": "app.channel.post_update_channel_purpose_message.post.error",
     "translation": "发送频道作用消息失败"
   },
@@ -2300,10 +2184,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "批量导入器无法更改现有方案的范围。"
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "无法指定团队使用已删除的方案。"
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2562,10 +2442,6 @@
     "translation": "缺少团队必需属性：name。"
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "团队名含有预留词。"
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "团队方案名无效。"
   },
@@ -2674,10 +2550,6 @@
     "translation": "用户名无效。"
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "缺少用户必需属性：username。"
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "用户团队成员身份的角色无效。"
   },
@@ -2732,10 +2604,6 @@
   {
     "id": "app.plugin.get_plugins.app_error",
     "translation": "无法获取启动的插件。"
-  },
-  {
-    "id": "app.plugin.get_statuses.app_error",
-    "translation": "无法获取插件状态。"
   },
   {
     "id": "app.plugin.install.app_error",
@@ -2866,10 +2734,6 @@
     "translation": "{{.Backend}} 聚合器工作进程因索引任务失败而失败"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "设置 {{.Backend}} 客户端失败"
-  },
-  {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
     "translation": "删除 {{.Backend}} 索引失败"
   },
@@ -2898,10 +2762,6 @@
     "translation": "{{.Backend}} 索引工作进程解析开始时间失败"
   },
   {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} 没有启动"
-  },
-  {
     "id": "ent.elasticsearch.search_posts.disabled",
     "translation": "{{.Backend}} 搜索已在本服务器禁用"
   },
@@ -2918,10 +2778,6 @@
     "translation": "{{.Backend}} 已禁用。"
   },
   {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "您的许可证不支持 Elasticsearch。"
-  },
-  {
     "id": "ent.elasticsearch.test_config.reenter_password",
     "translation": "Elasticsearch 服务器 URL 或用户名已更改。请重新输入 Elasticsearch 密码以测试连接。"
   },
@@ -2932,10 +2788,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "无法创建 LDAP 用户。"
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP 已禁用或许可证不支持 AD/LDAP。"
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3086,10 +2938,6 @@
     "translation": "无法为交互式对话框解码触发 ID 的 base64 签名。"
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "无法验证交互式对话框解码触发 ID 的签名。"
-  },
-  {
     "id": "interactive_message.generate_trigger_id.signing_failed",
     "translation": "无法为生成的交互式对话框触发 ID 签名。"
   },
@@ -3132,10 +2980,6 @@
   {
     "id": "migrations.worker.run_advanced_permissions_phase_2_migration.invalid_progress",
     "translation": "迁移因无效进度数据失败。"
-  },
-  {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "由于未知转移键，无法运行转移任务。"
   },
   {
     "id": "model.access.is_valid.access_token.app_error",
@@ -3466,16 +3310,8 @@
     "translation": "文件设置中的驱动名称无效。必须为 'local'、'amazons3' 或 'azureblob'。"
   },
   {
-    "id": "model.config.is_valid.file_salt.app_error",
-    "translation": "文件设置中的公共链接盐无效。必须至少32位字符。"
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "服务设置中的分组未读频道无效。必须为“disabled”、“default_on”或“default_off”。"
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "图片代理类型无效。必须为“local”或“atmos/camo”。"
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3512,10 +3348,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP 字段“用户名属性”为必需。"
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "服务设置时监听地址无效，必须设置此项。"
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3568,10 +3400,6 @@
   {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "消息导出任务 ExportFormat 为 ‘globalrelay’，但缺少 GlobalRelaySettings。"
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "消息导出 GlobalRelaySettings.CustomerType 必须设为“A9”、“A10”或“CUSTOM”。"
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
@@ -3664,10 +3492,6 @@
   {
     "id": "model.config.is_valid.sql_idle.app_error",
     "translation": "SQL 设置中的最大空闲连接数无效。必须是正整数。"
-  },
-  {
-    "id": "model.config.is_valid.sql_max_conn.app_error",
-    "translation": "SQL 设置中最大开启连接数无效。必须是正整数。"
   },
   {
     "id": "model.config.is_valid.sql_query_timeout.app_error",
@@ -3988,14 +3812,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "执行此指令时发生了错误。"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "键无效，必须为 {{.Min}} 至 {{.Max}} 个字符。"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "插件 ID 无效，必须为 {{.Min}} 至 {{.Max}} 个字符。"
   },
   {
     "id": "model.post.is_valid.channel_id.app_error",
@@ -4558,10 +4374,6 @@
     "translation": "等待集群响应超时"
   },
   {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "创建消息的 {{.Backend}} 模板失败"
-  },
-  {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
     "translation": "创建用户的 {{.Backend}} 模板失败"
   },
@@ -4774,10 +4586,6 @@
     "translation": "会话已超时：请登录以继续接收通知。系统管理员将 {{.siteName}} 的会话过期时间配置为 {{.hoursCount}} 小时。"
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "此团队由组管理。此用户并不属于同步到此团队的组。"
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "您的许可证不支持访客账号"
   },
@@ -4978,10 +4786,6 @@
     "translation": "您的许可证不支持频道管理"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "不能从此频道类型移除该用户。"
-  },
-  {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "无法取消归档频道。此频道并未归档。"
   },
@@ -5028,10 +4832,6 @@
   {
     "id": "api.emoji.create.internal_error",
     "translation": "server_error：创建表情符时遇到内部错误。"
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "无法获取试用证书，请重试或联系 support@mattermost.com。"
   },
   {
     "id": "api.image.get.app_error",
@@ -5142,10 +4942,6 @@
     "translation": "无法创建用户，邀请无效。"
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "无法将该用户转换为访客，因为该用户已经是访客。"
-  },
-  {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "访客账号已停用"
   },
@@ -5160,10 +4956,6 @@
   {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "输入有效的用户名和密码。"
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "无法将该访客转换为普通用户，因为该用户不是访客。"
   },
   {
     "id": "api.user.update_user.accepted_domain.app_error",
@@ -5316,14 +5108,6 @@
   {
     "id": "web.error.unsupported_browser.min_os_version.windows",
     "translation": "Windows 11 及以上"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 14 及以上"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "版本 26.2 及以上"
   },
   {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
@@ -6186,10 +5970,6 @@
     "translation": "无法创建默认的团队成员身份，因为该团队中不允许再有其他成员"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "无法创建默认团队成员身份，因为它们已经存在"
-  },
-  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "无法创建默认团队成员身份"
   },
@@ -6498,10 +6278,6 @@
     "translation": "加载 LDAP TLS 密钥文件时发生错误。"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "无法从数据库中获取最早的实体（用户、频道或消息）"
-  },
-  {
     "id": "app.upload.upload_data.read_file.app_error",
     "translation": "读取文件失败。"
   },
@@ -6560,10 +6336,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "查找新用户时遇到错误。"
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "无法从数据库中获取已知用户。"
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -6658,10 +6430,6 @@
     "translation": "目录值无效。"
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads设置必须为disabled，default_on或default_off"
-  },
-  {
     "id": "import_process.worker.do_job.open_file",
     "translation": "无法处理导入：无法打开文件。"
   },
@@ -6672,10 +6440,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "无法处理导入：缺少 import_file 参数。"
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "无法处理导入：文件不存在。"
   },
   {
     "id": "app.user.verify_email.app_error",
@@ -7486,10 +7250,6 @@
     "translation": "您尝试创建的作业类型无效"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "您尝试检索的作业类型不包含权限"
-  },
-  {
     "id": "api.email_batching.send_batched_email_notification.title",
     "translation": "您有新消息"
   },
@@ -7560,10 +7320,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "此频道不再共享。"
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[只读] - ‘Y’ 或 ‘N’。默认为 ‘N’"
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -7870,16 +7626,8 @@
     "translation": "无法完整的解码该导引请求。"
   },
   {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "无法解析该插件包。"
-  },
-  {
     "id": "app.member_count",
     "translation": "获取成员统计数量时出错"
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "无法按类型和状态获取所有工作内容。"
   },
   {
     "id": "app.group.crud_permission",
@@ -7910,10 +7658,6 @@
     "translation": "{{ .SenderName }} 邀请您加入 {{ .TeamDisplayName }} 团队的 {{ .ChannelName }} 频道"
   },
   {
-    "id": "api.templates.invite_team_and_channel_subject",
-    "translation": "[{{ .SiteName }}] {{ .SenderName }} 邀请您加入 {{ .TeamDisplayName }} 团队的 {{ .ChannelName }} 频道"
-  },
-  {
     "id": "api.team.invite_members_to_team_and_channels.invalid_body.app_error",
     "translation": "请求主体无效。"
   },
@@ -7936,10 +7680,6 @@
   {
     "id": "api.getThreadsForUser.bad_only_params",
     "translation": "参数 getThreadsForUser 的 OnlyThreads 和 OnlyTotals 互斥"
-  },
-  {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "邮件设置尚未配置。"
   },
   {
     "id": "api.error_set_first_admin_complete_setup",
@@ -8018,10 +7758,6 @@
     "translation": "超时值 {{.Value}}.应该是一个正数无效。"
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "无法将值：{{.Value}} 解析为 int64"
-  },
-  {
     "id": "app.post_reminder_dm",
     "translation": "您好，这是您关于此消息的提醒 @{{.Username}}: {{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
   },
@@ -8032,10 +7768,6 @@
   {
     "id": "app.team.clear_cache.app_error",
     "translation": "清除团队成员缓存时出错"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "无法获取消息，因为它超过了云的计划限制。"
   },
   {
     "id": "app.last_accessible_post.app_error",
@@ -8064,10 +7796,6 @@
   {
     "id": "api.drafts.disabled.app_error",
     "translation": "草稿功能已被禁用。"
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "无法将草稿保存至已删除的频道"
   },
   {
     "id": "api.config.update_config.translations.app_error",
@@ -8298,10 +8026,6 @@
     "translation": "持久通知的最大收件人数无效。必须是正数。"
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "生成一个下载导出文件的链接。"
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "文件存储驱动程序不支持链接生成。"
   },
@@ -8394,10 +8118,6 @@
     "translation": "忽略的索引清除不应以破折号开头。"
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "每个持久通知消息的总数无效。必须是正数。"
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "持久通知的频率无效。必须至少为两分钟。"
   },
@@ -8436,10 +8156,6 @@
   {
     "id": "api.user.invalidate_password_recovery_tokens_parse.error",
     "translation": "在使密码恢复令牌失效时无法解析令牌"
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "登录失败，因为远程用户不被允许登录。"
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -8858,10 +8574,6 @@
     "translation": "缺少发送报告至的用户 id"
   },
   {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "团队成员更新无效：访客不能成为团队成员或团队管理员，请先将其提升为用户。"
-  },
-  {
     "id": "app.channel.add_member.deleted_user.app_error",
     "translation": "无法添加此用户为频道成员。"
   },
@@ -9088,10 +8800,6 @@
   {
     "id": "app.channel.bookmark.update_sort.app_error",
     "translation": "无法排序书签。"
-  },
-  {
-    "id": "ent.elasticsearch.purge_index.delete_failed",
-    "translation": "删除一条 Elasticsearch 索引失败"
   },
   {
     "id": "ent.elasticsearch.purge_indexes.unknown_index",
@@ -9622,10 +9330,6 @@
     "translation": "处理传入 Webhook {{.hook_id}} 的媒体类型 {{.media_type}} 的负载失败。"
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "解析传入 Webhook {{.hook_id}} 的媒体类型失败。"
-  },
-  {
     "id": "model.post.is_valid.message_length.app_error",
     "translation": "发送消息属性比最大允许长度更长。"
   },
@@ -9700,10 +9404,6 @@
   {
     "id": "ent.message_export.job_data_conversion.app_error",
     "translation": "无法转换任务数据字段中的值。"
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "不能在已删除的频道中执行命令。"
   },
   {
     "id": "api.file.zip_file_reader.app_error",
@@ -9970,10 +9670,6 @@
     "translation": "无法删除访问控制策略。"
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "无法从表达式生成可视 AST。"
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "无法获取访问控制自动补全。"
   },
@@ -10024,10 +9720,6 @@
   {
     "id": "app.pap.unassign_access_control_policy_from_channels.app_error",
     "translation": "无法从频道取消分配访问控制策略。"
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "评估访问控制策略失败。"
   },
   {
     "id": "ent.access_control.sync_job.app_error",
@@ -10106,10 +9798,6 @@
     "translation": "频道 ID 无效。"
   },
   {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "由于此频道有基于用户属性的访问限制，因此无法邀请访客用户加入。"
-  },
-  {
     "id": "app.acknowledgement.delete.missing_post.app_error",
     "translation": "无法删除缺失消息的确认标记"
   },
@@ -10172,10 +9860,6 @@
   {
     "id": "model.config.is_valid.content_flagging.team_reviewers_not_set.app_error",
     "translation": "为团队设置“启用时”，必须设置团队审核员或额外审核员。"
-  },
-  {
-    "id": "model.config.is_valid.notification_settings.invalid_target",
-    "translation": "指定的标记目标无效。"
   },
   {
     "id": "model.config.is_valid.notification_settings.invalid_event",
@@ -10348,10 +10032,6 @@
   {
     "id": "app.agents.get_services.bridge_call_failed",
     "translation": "桥接调用失败。"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "获取频道的常用团队时出错。"
   },
   {
     "id": "app.post_priority.delete_for_post.app_error",
@@ -11634,18 +11314,6 @@
     "translation": "搜索被标记消息的属性值失败。"
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "在系统管理员审核员中搜索该词条失败。"
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "在团队管理员审核员中搜索该词条失败。"
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "在团队审核员中搜索该词条失败。"
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "为被标记消息的话题回复设置属性值失败。"
   },
@@ -11930,10 +11598,6 @@
     "translation": "未设置范围时不能设置范围 ID。"
   },
   {
-    "id": "model.config.is_valid.dcr_redirect_uri_allowlist.app_error",
-    "translation": "DCR 重定向 URI 允许列表包含无效模式。模式必须以 http:// 或 https:// 开头，且不能为空或仅包含空白字符。"
-  },
-  {
     "id": "model.config.is_valid.minimum_desktop_app_version.app_error",
     "translation": "版本号无效。必须是有效的语义化版本（例如 5.0.0）。"
   },
@@ -12076,10 +11740,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "索引任务已完成，但是 {{.NumFailed}} 个文档被搜索后端拒绝且未索引"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "索引工作进程初始化批量处理器失败"
   },
   {
     "id": "model.file_info.is_valid.name.app_error",
@@ -12880,14 +12540,6 @@
   {
     "id": "app.pap.save_policy.masked_token_in_expression",
     "translation": "策略表达式包含无法解析的占位符值。请重新加载策略后重试。"
-  },
-  {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "无法初始化用于保存策略的属性解析器。"
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "无法初始化用于策略模拟的属性解析器。"
   },
   {
     "id": "app.pap.unassign_access_control_policy_from_teams.app_error",

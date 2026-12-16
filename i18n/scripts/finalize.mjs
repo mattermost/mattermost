@@ -12,14 +12,17 @@
 //   2. validate every locale's payloads together; any error, or a worklist
 //      item a locale with payloads leaves unanswered, applies nothing
 //   3. for every catalog, whatever the payloads hold: prune the keys en.json no
-//      longer has, carry renamed keys, and write the payload's answers
+//      longer has, carry renamed keys, take the translations a plan made with
+//      --sync-from syncs, and write the payload's answers
 //   4. run the project's checkers over the result, the checks in
 //      i18n/config.json, and restore every file if any fails. --no-verify skips
 //      this, for the pipeline's own tests.
-//   5. advance i18n/baseline.json to the plan's base for each surface and locale
-//      with nothing left to do: one with a payload, or a worklist of repairs at
-//      most, since a repair is never owed. A locale left out keeps its
-//      baseline, so the next plan finds the same work again.
+//   5. record in i18n/sync.json the commit a plan made with --sync-from took
+//      its translations from, and advance i18n/baseline.json to the plan's base
+//      for each surface and locale with nothing left to do: one with a
+//      payload, or a worklist of repairs at most, since a repair is never
+//      owed. A locale left out keeps its baseline, so the next plan finds the
+//      same work again, though its catalog still takes the synced translations.
 //
 // An error after step 3 has begun restores every file it wrote. An interrupt
 // to the process group, such as Ctrl-C, also stops a checker that is running,
@@ -39,7 +42,7 @@ import fs from 'fs';
 import path from 'path';
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, parseCatalog, PROJECT, readBaseline, same, serializeBaseline, serializeCatalog} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, parseCatalog, PROJECT, readBaseline, same, serializeBaseline, serializeCatalog, serializeSync, SYNC} from './lib/catalogs.mjs';
 import {formatChoices, formatFollowUps} from './lib/notes.mjs';
 import {commitTree, workingTree} from './lib/repo.mjs';
 import {mergePayloads, unanswered, validatePayload} from './lib/validate.mjs';
@@ -172,12 +175,16 @@ try {
         for (const [locale, l] of Object.entries(locales)) {
             const rel = catalogPath(surface, locale);
             const {map, order} = parseCatalog(tree.read(rel), surface);
-            tally[locale] ||= {new: 0, rewritten: 0, kept: 0, repaired: 0, untouched: 0, carried: 0, pruned: 0};
+            tally[locale] ||= {new: 0, rewritten: 0, kept: 0, repaired: 0, untouched: 0, synced: 0, carried: 0, pruned: 0};
             const t = tally[locale];
 
             for (const [newKey, oldKey] of Object.entries(l.carry)) {
                 map.set(newKey, map.get(oldKey));
                 t.carried++;
+            }
+            for (const [k, value] of Object.entries(l.sync || {})) {
+                map.set(k, value);
+                t.synced++;
             }
             const answers = payloads[locale]?.[surface] || {};
 
@@ -235,7 +242,10 @@ try {
         }
     }
 
-    // 5. The baseline.
+    // 5. The sync and the baseline.
+    if (plan.sync) {
+        write(SYNC, serializeSync(plan.sync));
+    }
     const baseline = readBaseline(tree);
     for (const [surface, {locales}] of Object.entries(plan.surfaces)) {
         for (const [locale, l] of Object.entries(locales)) {
@@ -277,12 +287,14 @@ function writeOutputs() {
 // left for the next run, and how many follow-ups of each kind notes.md holds.
 function formatReport(noteCounts) {
     const acknowledgedBy = Object.fromEntries(Object.entries(results).map(([locale, r]) => [locale, r.acknowledged.length]));
-    const lines = [`Translation run against ${plan.base}.`, ''];
-    lines.push('| Locale | New | Changed: rewritten | Changed: kept | Repaired | Repair: no action | Acknowledged | Carried | Pruned |', '|---|---|---|---|---|---|---|---|---|');
+    const synced = plan.sync ? ` Translations ${plan.sync.from} ships for the same English are taken from it as of ${plan.sync.commit}, under Synced.` : '';
+    const lines = [`Translation run against ${plan.base}.${synced}`, ''];
+    const syncColumn = plan.sync ? ' Synced |' : '';
+    lines.push(`| Locale | New | Changed: rewritten | Changed: kept | Repaired | Repair: no action | Acknowledged |${syncColumn} Carried | Pruned |`, `|---|---|---|---|---|---|---|${plan.sync ? '---|' : ''}---|---|`);
     for (const locale of Object.keys(tally).sort()) {
         const t = tally[locale];
         if (Object.values(t).some(Boolean)) {
-            lines.push(`| ${locale} | ${t.new} | ${t.rewritten} | ${t.kept} | ${t.repaired} | ${t.untouched} | ${acknowledgedBy[locale] || 0} | ${t.carried} | ${t.pruned} |`);
+            lines.push(`| ${locale} | ${t.new} | ${t.rewritten} | ${t.kept} | ${t.repaired} | ${t.untouched} | ${acknowledgedBy[locale] || 0} |${plan.sync ? ` ${t.synced} |` : ''} ${t.carried} | ${t.pruned} |`);
         }
     }
     if (Object.keys(behind).length) {

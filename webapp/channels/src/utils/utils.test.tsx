@@ -6,7 +6,7 @@ import type React from 'react';
 import {Preferences} from 'mattermost-redux/constants';
 
 import Constants, {FileTypes} from './constants';
-import {applyTheme, copyToClipboard, getAdminConsoleBg, getAdminSidebarColors, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
+import {applyTheme, copyToClipboard, getAdminConsoleBg, getAdminSidebarColors, getDatePickerLocalesForDateFns, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
@@ -601,5 +601,22 @@ describe('Utils.copyToClipboard', () => {
 
         await expect(copyToClipboard('text')).rejects.toThrow('not allowed');
         expect(document.querySelector('textarea')).toBeNull();
+    });
+});
+
+describe('Utils.getDatePickerLocalesForDateFns', () => {
+    test.each([
+        ['zh-CN', 'zh-CN'],
+        ['pt-BR', 'pt-BR'],
+        ['pt-PT', 'pt'],
+        ['nb-NO', 'nb'],
+        ['de', 'de'],
+    ])('loads date-fns locale data for %s from %s', (locale, code) => {
+        expect(getDatePickerLocalesForDateFns(locale, {})[locale]?.code).toBe(code);
+    });
+
+    test('loads nothing for English or a locale date-fns lacks', () => {
+        expect(getDatePickerLocalesForDateFns('en', {})).toEqual({});
+        expect(getDatePickerLocalesForDateFns('xx', {})).toEqual({});
     });
 });

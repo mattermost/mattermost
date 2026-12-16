@@ -56,10 +56,6 @@
     "translation": "Praėjus 5 min. patvirtinimo ištrinti nebegalima."
   },
   {
-    "id": "api.acknowledgement.save.archived_channel.app_error",
-    "translation": "Negalima patvirtinti archyvuotame kanale."
-  },
-  {
     "id": "api.admin.add_certificate.array.app_error",
     "translation": "Užklausoje nėra failo 'certificate' dalyje."
   },
@@ -252,10 +248,6 @@
     "translation": "Nepavyko įtraukti naudotojo į kanalą, nes jis buvo pašalintas iš komandos."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Negalima pridėti naudotojo prie šio tipo kanalo."
-  },
-  {
     "id": "api.channel.change_channel_privacy.public_to_private",
     "translation": "Šis kanalas buvo pakeistas į privatų kanalą."
   },
@@ -432,10 +424,6 @@
     "translation": "Kanalo narystės pašalinimas uždraustas šiems naudotojams dėl grupės apribojimų: {{ .UserIDs }}"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Negalima pašalinti naudotojo iš šio tipo kanalo."
-  },
-  {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "Tiesioginių pranešimų kanalo pavadinimo pakeisti negalima."
   },
@@ -576,10 +564,6 @@
     "translation": "Įvestas tekstas viršija simbolių limitą. Kanalo antraštėje galima įrašyti ne daugiau kaip {{.MaxLength}} simbolių."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Klaida gaunant dabartinį kanalą."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanalo pavadinimą turi sudaryti ne daugiau kaip {{.Length}} simbolių."
   },
@@ -660,10 +644,6 @@
     "translation": "Klaida gaunant kanalą."
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Klaida gaunant kanalą."
-  },
-  {
     "id": "api.command_channel_rename.desc",
     "translation": "Kanalo pervadinimas"
   },
@@ -686,10 +666,6 @@
   {
     "id": "api.command_channel_rename.too_long.app_error",
     "translation": "Kanalo pavadinimą turi sudaryti ne daugiau kaip {{.Length}} simbolių."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Klaida atnaujinant kanalą."
   },
   {
     "id": "api.command_code.desc",
@@ -824,10 +800,6 @@
     "translation": "išplėsti"
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Sugeneruoti eksporto atsisiuntimo nuorodą."
-  },
-  {
     "id": "api.command_groupmsg.desc",
     "translation": "Išsiunčia bendrą žinutę nurodytiems naudotojams"
   },
@@ -874,10 +846,6 @@
   {
     "id": "api.command_exportlink.invalid.app_error",
     "translation": "Nepavyko rasti norimo failo."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Negalima paleisti komandos ištrintame kanale."
   },
   {
     "id": "api.access_control.assign.team_group_constrained",
@@ -1245,16 +1213,8 @@
     "translation": "Mattermost – tai atvirojo kodo platforma saugiam bendravimui, bendradarbiavimui ir darbo organizavimui tarp įrankių ir komandų.\r\nMattermost sudaro du pagrindiniai įrankiai:\r\n\r\n**Channels** – palaikykite ryšį su savo komanda per asmeninius ir grupės pranešimus.\r\n**[Playbooks](/playbooks)** – kurkite ir konfigūruokite pakartojamus procesus, kad pasiektumėte konkrečių ir nuspėjamų rezultatų.\r\n\r\n[Peržiūrėti dokumentaciją ir vadovus]({{.HelpLink}})"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Klaida gaunant dabartinį kanalą."
-  },
-  {
     "id": "api.command_invite.channel.error",
     "translation": "Nepavyko rasti kanalo {{.Channel}}. Kanalams nurodyti naudokite [kanalo identifikatorių](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel)."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Šį kanalą valdo grupės. Šis naudotojas nepriklauso grupei, sinchronizuojamai su šiuo kanalu."
   },
   {
     "id": "api.command_invite.directchannel.app_error",
@@ -1870,10 +1830,6 @@
     "translation": "Kanalas bus bendrinamas tik skaitymo režimu"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] – 'Y' arba 'N'. Numatytoji reikšmė – 'N'"
-  },
-  {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Šis kanalas nebebendrinamas."
   },
@@ -2216,10 +2172,6 @@
   {
     "id": "api.delivery_tracking.error.license",
     "translation": "Jūsų licencija nepalaiko pranešimų pristatymo audito žurnalo."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Negalima išsaugoti juodraščio ištrintame kanale"
   },
   {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
@@ -2623,10 +2575,6 @@
     "translation": "įvesties / išvesties klaida"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Užduoties, kurią bandote gauti, tipas neturi apibrėžtų leidimų"
-  },
-  {
     "id": "api.job.status.invalid",
     "translation": "Nustatyta netinkama būsena"
   },
@@ -2753,10 +2701,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Nepavyko pritaikyti naujos bandomosios licencijos, nes jūsų darbo sritis bandomąją licenciją jau naudojo. Jei norite pratęsti bandomąjį laikotarpį, [susisiekite su mūsų pardavimo komanda](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Nepavyko gauti bandomosios licencijos, bandykite dar kartą arba susisiekite adresu support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -3015,10 +2959,6 @@
     "translation": "Negalima skelbti apribotame tiesioginių pranešimų kanale."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Negalima skelbti ištrintame kanale."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Netinkamas ChannelId parametrui RootId."
   },
@@ -3053,10 +2993,6 @@
   {
     "id": "api.post.delete_post.can_not_delete_from_restricted_dm.error",
     "translation": "Negalima ištrinti pranešimo apribotame tiesioginių pranešimų kanale."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Negalima ištrinti pranešimo ištrintame kanale."
   },
   {
     "id": "api.post.delete_post.not_enabled.app_error",
@@ -3153,10 +3089,6 @@
     "translation": "Perskaičius išnykstančių pranešimų atnaujinti negalima."
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Negalima atnaujinti pranešimo ištrintame kanale."
-  },
-  {
     "id": "api.post.patch_post.can_not_update_post_in_restricted_dm.error",
     "translation": "Negalima atnaujinti pranešimo apribotame tiesioginių pranešimų kanale."
   },
@@ -3251,10 +3183,6 @@
   {
     "id": "api.post.update_post.burn_on_read.app_error",
     "translation": "Perskaičius išnykstančių pranešimų redaguoti negalima."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Negalima atnaujinti pranešimo ištrintame kanale."
   },
   {
     "id": "api.post.update_post.can_not_update_post_in_restricted_dm.error",
@@ -3621,20 +3549,12 @@
     "translation": "Jūsų licencija nepalaiko leidimų schemų kūrimo."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Jūsų licencija nepalaiko leidimų schemų trynimo"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Nepavyko gauti schemos kanalų, nes pateikta schema nėra kanalo schema."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Nepavyko gauti schemos komandų, nes pateikta schema nėra komandos schema."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Jūsų licencija nepalaiko leidimų schemų atnaujinimo"
   },
   {
     "id": "api.server.cws.disabled",
@@ -3693,10 +3613,6 @@
     "translation": "Nepavyko nustatyti, ar kanalas bendrinamas su nuotoliniu serveriu"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Nepavyko pakviesti nuotolinio serverio į kanalą"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Nepavyko atšaukti nuotolinio serverio kvietimo į kanalą."
   },
@@ -3749,10 +3665,6 @@
     "translation": "Klaida pridedant komandos narį (-ius)."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Šią komandą valdo grupės. Šis naudotojas nepriklauso jokiai su šia komanda sinchronizuojamai grupei."
-  },
-  {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Nepavyksta išanalizuoti užklausos turinio."
   },
@@ -3797,10 +3709,6 @@
     "translation": "Komandos ID nesutampa su pažymėto pranešimo komandos ID."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Netinkamas failų nustatymų tvarkyklės pavadinimas. Turi būti 'local' arba 'amazons3'."
-  },
-  {
     "id": "api.team.get_team_icon.read_file.app_error",
     "translation": "Nepavyksta perskaityti komandos piktogramos failo."
   },
@@ -3811,10 +3719,6 @@
   {
     "id": "api.team.invite_guests.channel_in_invalid_team.app_error",
     "translation": "Kvietimo kanalai turi priklausyti kvietimo komandai."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Negalima pakviesti svečių į šį kanalą, nes jam taikomi naudotojų atributais pagrįsti prieigos apribojimai."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -3987,10 +3891,6 @@
   {
     "id": "api.team.update_restricted_domains.mismatch.app_error",
     "translation": "Sistemos konfigūracija neleidžia apriboti komandos domenu {{ .Domain }}. Kreipkitės į sistemos administratorių."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Netinkamas komandos nario atnaujinimas: svečio negalima padaryti komandos nariu ar komandos administratoriumi, pirmiausia paaukštinkite jį į naudotoją."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -4709,10 +4609,6 @@
     "translation": "Nepavyksta sukurti naudotojo. Serveris viršija didžiausią licencijuotų naudotojų skaičių. Kreipkitės į administratorių nurodydami: ERROR_LICENSED_USERS_LIMIT_EXCEEDED."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Šis serveris neleidžia laisvos registracijos. Kreipkitės į administratorių, kad gautumėte kvietimą."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Naudotojų registracija el. paštu išjungta."
   },
@@ -4751,10 +4647,6 @@
   {
     "id": "api.user.delete_user.not_enabled.for_admin.app_error",
     "translation": "Negrįžtamo naudotojų ištrynimo funkcija neįjungta. Norint naudoti šią komandą, ServiceSettings.EnableAPIUserDeletion turi būti nustatyta į true. Daugiau informacijos rasite https://mattermost.com/pl/environment-configuration-settings."
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Nepavyksta paversti naudotojo svečiu, nes jis jau yra svečias."
   },
   {
     "id": "api.user.demote_user_to_guest.bot_not_allowed.app_error",
@@ -4865,10 +4757,6 @@
     "translation": "Prisijungimas magiška nuoroda išjungtas."
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Prisijungti nepavyko, nes Jūsų paskyra išaktyvinta. Kreipkitės į administratorių."
-  },
-  {
     "id": "api.user.login.invalid_credentials_email",
     "translation": "Įveskite galiojantį el. pašto adresą ir (arba) slaptažodį"
   },
@@ -4975,10 +4863,6 @@
   {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Nepavyksta paversti svečio įprastu naudotoju, nes svečias naudoja autentifikavimą magiška nuoroda."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Nepavyksta paversti svečio įprastu naudotoju, nes tai nėra svečias."
   },
   {
     "id": "api.user.reset_password.broken_token.app_error",
@@ -5657,10 +5541,6 @@
     "translation": "Nepavyksta patikrinti neskaitytų pranešimų ir paminėjimų"
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Klaida gaunant bendras kanalo komandas"
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Kanalas nėra grupės pranešimas."
   },
@@ -6059,10 +5939,6 @@
   {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Nepavyksta sukurti numatytųjų komandos narysčių"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Nepavyksta sukurti numatytosios komandos narystės, nes ji jau egzistuoja"
   },
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
@@ -6533,18 +6409,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Nepavyko ieškoti pažymėto pranešimo savybių reikšmių."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Nepavyko ieškoti paieškos termino sistemos administratorių peržiūrėtojų sąraše."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Nepavyko ieškoti paieškos termino komandos administratorių peržiūrėtojų sąraše."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Nepavyko ieškoti paieškos termino komandos peržiūrėtojų sąraše."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -7591,10 +7455,6 @@
     "translation": "Nepavyksta gauti užduočių."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Nepavyksta gauti visų užduočių pagal tipą ir būseną."
-  },
-  {
     "id": "app.job.get_count_by_status_and_type.app_error",
     "translation": "Nepavyksta gauti užduočių skaičiaus pagal būseną ir tipą."
   },
@@ -7883,10 +7743,6 @@
     "translation": "Negalite ištrinti šios politikos, nes joje yra atributų reikšmių, kurių neturite leidimo peržiūrėti."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Nepavyko iš išraiškos sugeneruoti vizualaus AST."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Nepavyko gauti prieigos kontrolės automatinio užbaigimo pasiūlymų."
   },
@@ -8003,10 +7859,6 @@
     "translation": "Šioje prieigos taisyklėje naudojami kanalo atributai, kurių komandos neturi. Prieš išsaugodami pašalinkite šiai politikai priskirtas komandas."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Nepavyko inicijuoti atributų sprendiklio politikai išsaugoti."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Šiame serveryje prieigos taisyklėse negalima naudoti kanalo atributų. Ši galimybė neįjungta."
   },
@@ -8063,10 +7915,6 @@
     "translation": "Simuliacijai reikia bent vieno naudotojo."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Nepavyko inicijuoti atributų sprendiklio politikos simuliacijai."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Užklausta per daug naudotojų. Didžiausias leidžiamas skaičius – {{.Max}}."
   },
@@ -8089,10 +7937,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Nepavyko atnaujinti prieigos kontrolės politikų aktyvumo būsenos."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Nepavyko įvertinti prieigos kontrolės politikos."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -8319,10 +8163,6 @@
     "translation": "Nepavyksta gauti pranešimus rašiusių naudotojų skaičiaus."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Nepavyksta gauti pranešimo, nes jis viršija debesijos plano limitą."
-  },
-  {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
     "translation": "Negalima sukurti pranešimo tiesioginiame ar grupės pranešime su nuotoliniais naudotojais"
   },
@@ -8521,10 +8361,6 @@
   {
     "id": "app.preference.save.updating.app_error",
     "translation": "Atnaujinant nuostatas įvyko klaida."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Nepavyko išanalizuoti iš anksto supakuoto papildinio versijos."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -9501,10 +9337,6 @@
     "translation": "Nepavyksta rasti esamos komandos."
   },
   {
-    "id": "app.team.get_by_scheme.app_error",
-    "translation": "Nepavyksta gauti nurodytos schemos komandų."
-  },
-  {
     "id": "app.team.get_common_team_ids_for_users.app_error",
     "translation": "Nepavyksta gauti bendrų komandų ID."
   },
@@ -10177,10 +10009,6 @@
     "translation": "Nepavyksta įrašyti vaizdo failo į jūsų failų saugyklą. Patikrinkite ryšį ir bandykite dar kartą."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Nepavyko išanalizuoti reikšmės {{.Value}} kaip int64"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Nepavyko išgauti duomenų iš ankstesnės užduoties."
   },
@@ -10377,10 +10205,6 @@
     "translation": "Nepavyko atidaryti {{.Backend}} kliento rakto failo"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Nepavyko sukonfigūruoti {{.Backend}} kliento"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Nepavyko sukurti Elasticsearch paketinio procesoriaus"
   },
@@ -10493,14 +10317,6 @@
     "translation": "Indeksavimo užduotis baigta, bet paieškos sistema atmetė ir neindeksavo dokumentų. Atmestų dokumentų skaičius: {{.NumFailed}}"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indeksavimo procesui nepavyko inicijuoti paketinio procesoriaus"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Nepavyko iš duomenų bazės gauti seniausio objekto (naudotojo, kanalo ar pranešimo)"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "{{.Backend}} indeksavimo procesui nepavyko išanalizuoti pabaigos laiko"
   },
@@ -10511,10 +10327,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Bandoma indeksuoti naują paketą, nors visi objektai jau baigti"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} nepaleistas"
   },
   {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
@@ -10655,10 +10467,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Nepavyksta sukurti LDAP naudotojo."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP išjungtas arba licencija nepalaiko AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -11033,10 +10841,6 @@
     "translation": "{{.OtherItems}} ir {{.LastItem}}"
   },
   {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Nepavyksta apdoroti importo: failas neegzistuoja."
-  },
-  {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Nepavyksta apdoroti importo: trūksta parametro import_file."
   },
@@ -11067,10 +10871,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Nepavyko dekoduoti interaktyviojo dialogo aktyviklio ID base64 parašo."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Interaktyviojo dialogo aktyviklio ID parašo patikra nepavyko."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -11881,10 +11681,6 @@
     "translation": "ClusterSettings.GossipPort turi būti tinkamas prievado numeris."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads nustatymas turi būti disabled, default_on arba default_off"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "Norint įjungti CollapsedThreads, ThreadAutoFollow turi būti true"
   },
@@ -12197,10 +11993,6 @@
     "translation": "Netinkama nuorodos metaduomenų skirtojo laiko reikšmė. Turi būti teigiamas skaičius."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Netinkamas paslaugos nustatymų klausymo adresas. Turi būti nustatytas."
-  },
-  {
     "id": "model.config.is_valid.local_mode_socket.app_error",
     "translation": "Nepavyko rasti vietinio lizdo failo katalogo."
   },
@@ -12379,10 +12171,6 @@
   {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Mažiausias slaptažodžio ilgis turi būti sveikasis skaičius, didesnis arba lygus {{.MinLength}} ir mažesnis arba lygus {{.MaxLength}}."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Netinkamas bendras nuolatinių pranešimų skaičius vienam pranešimui. Turi būti teigiamas skaičius."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -13135,14 +12923,6 @@
   {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Komandos /{{.Command}} papildinys neveikia. Kreipkitės į sistemos administratorių"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Netinkamas raktas: jį turi sudaryti daugiau nei {{.Min}} ir ne daugiau kaip {{.Max}} simbolių."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Netinkamas papildinio ID: jį turi sudaryti daugiau nei {{.Min}} ir ne daugiau kaip {{.Max}} simbolių."
   },
   {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
@@ -14091,10 +13871,6 @@
   {
     "id": "web.incoming_webhook.invalid.app_error",
     "translation": "Netinkamas žiniatinklio kablys."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Nepavyko išanalizuoti gaunamojo žiniatinklio kablio {{.hook_id}} medijos tipo."
   },
   {
     "id": "web.incoming_webhook.parse.app_error",
