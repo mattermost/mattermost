@@ -1212,7 +1212,7 @@ func (a *App) UpdatePasswordAsUser(rctx request.CTX, userID, currentPassword, ne
 }
 
 func (a *App) userDeactivated(rctx request.CTX, userID string) *model.AppError {
-	a.SetStatusOffline(userID, false, true)
+	a.SetStatusOfflineForDeactivation(userID)
 
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {

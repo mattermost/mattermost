@@ -5,6 +5,7 @@ package platform
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"hash/maphash"
 	"iter"
@@ -618,6 +619,22 @@ func (h *Hub) SendMessage(conn *WebConn, msg model.WebSocketMessage) {
 	}
 }
 
+// isDeactivatedUser reports whether userID belongs to a deactivated or
+// deleted user. Their disconnect must not set their status: deactivation
+// already set it offline, and a disconnect would advance LastActivityAt.
+// On any other lookup error it reports false, so the status is set as usual.
+func (h *Hub) isDeactivatedUser(userID string) bool {
+	user, err := h.platform.Store.User().Get(request.EmptyContext(h.platform.logger), userID)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return true
+		}
+		h.platform.logger.Warn("Failed to get user before setting their status offline", mlog.String("user_id", userID), mlog.Err(err))
+		return false
+	}
+	return user.DeleteAt != 0
+}
+
 // ProcessAsync executes a function with hub-specific concurrency control
 func (h *Hub) ProcessAsync(f func()) {
 	h.hubSemaphore <- struct{}{}
@@ -794,7 +811,7 @@ func (h *Hub) Start() {
 						}
 						// Only set to offline if there are no
 						// active connections in other nodes as well.
-						if clusterCnt == 0 {
+						if clusterCnt == 0 && !h.isDeactivatedUser(userID) {
 							h.platform.QueueSetStatusOffline(userID, false)
 						}
 					})
@@ -933,6 +950,9 @@ func (h *Hub) Start() {
 			case <-h.stop:
 				for webConn := range connIndex.All() {
 					webConn.Close()
+					if webConn.UserId != "" && h.isDeactivatedUser(webConn.UserId) {
+						continue
+					}
 					h.platform.SetStatusOffline(webConn.UserId, false, false)
 				}
 
