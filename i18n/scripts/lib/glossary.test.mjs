@@ -2,7 +2,10 @@
 // See LICENSE.txt for license information.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {describe, test} from 'node:test';
+import {fileURLToPath} from 'node:url';
 
 import {readGlossary, termsIn} from './glossary.mjs';
 
@@ -57,3 +60,36 @@ describe('termsIn', () => {
     });
 });
 
+describe('the glossary', () => {
+    const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+    const real = readGlossary({read: (rel) => (fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel), 'utf8') : null)}, 'de');
+    const realTerms = (english) => termsIn(real, english).map((t) => t.term);
+
+    test('offers no product term for an ordinary use of its word', () => {
+        for (const [english, term] of [
+            ['Could not save your theme settings. Try again.', 'saved messages'],
+            ['When enabled, mobile clients will follow the server-configured ephemeral data policies.', 'follow'],
+            ['Add channels that will follow this retention policy.', 'follow'],
+            ['Would you like to switch your status to "Online" and disable automatic replies?', 'reply'],
+            ['See the table below for status of each synchronization.', 'status'],
+            ['We received an unexpected status code from the server.', 'status'],
+            ['Link at least one group to the channel before enabling group_constrained.', 'user group'],
+            ['Unable to remove a user from a group-constrained channel.', 'user group'],
+        ]) {
+            assert.ok(!realTerms(english).includes(term), `${term} in ${english}`);
+        }
+    });
+
+    test('offers a product term for the sense it names', () => {
+        for (const [english, term] of [
+            ['Save Message', 'saved messages'],
+            ['Follow thread', 'follow'],
+            ['Would you like to switch your status to "Online"?', 'status'],
+            ['Reply to this thread', 'reply'],
+            ['View full group info', 'user group'],
+            ['This request is outside the scope of the session.', 'session scope'],
+        ]) {
+            assert.ok(realTerms(english).includes(term), `${term} in ${english}`);
+        }
+    });
+});
