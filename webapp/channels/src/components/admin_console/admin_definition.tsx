@@ -4716,6 +4716,7 @@ const AdminDefinition: AdminDefinitionType = {
                 schema: {
                     id: 'ServiceSettings',
                     name: defineMessage({id: 'admin.authentication.passkeys', defaultMessage: 'Passkeys'}),
+                    isBeta: true,
                     settings: [
                         {
                             type: 'banner',

@@ -38,6 +38,10 @@ describe('AdminDefinition - Passkeys', () => {
         }
     });
 
+    test('is marked beta', () => {
+        expect(passkeys.schema).toHaveProperty('isBeta', true);
+    });
+
     test('is hidden when the feature flag is off', () => {
         expect(isHidden(LicenseSkus.Enterprise, false)).toBe(true);
     });
