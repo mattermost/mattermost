@@ -1849,7 +1849,7 @@ func TestPasskeyAudit(t *testing.T) {
 		entry := only(t, entries(t, th, model.AuditEventVerifyPasskey))
 		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
 		assert.Equal(t, th.BasicUser.Id, entry.UserID)
-		assert.Equal(t, model.Me, eventData(entry, "parameters")["user_id"])
+		assert.Equal(t, th.BasicUser.Id, eventData(entry, "parameters")["user_id"])
 		assert.Equal(t, pk.Id, meta(entry)["passkey_id"])
 	})
 

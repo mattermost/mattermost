@@ -313,6 +313,8 @@ func beginPasskeyVerification(c *Context, w http.ResponseWriter, r *http.Request
 func finishPasskeyVerification(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventVerifyPasskey, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
+	// Resolved before the gate, so the record names the account rather than "me".
+	c.RequireUserId()
 	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
 
 	if !requirePasskeyEnrollment(c) {
