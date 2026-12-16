@@ -168,7 +168,7 @@
     }
 
     &[data-active='true'] {
-        background: var(--button-bg-08, rgba(var(--button-bg-rgb), 0.08));
+        background: rgba(var(--button-bg-rgb), 0.08);
 
         svg {
             color: var(--button-bg);

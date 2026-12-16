@@ -5,7 +5,7 @@ import {DragDropContext, Droppable} from '@hello-pangea/dnd';
 import type {DropResult, DragStart, BeforeCapture} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import debounce from 'lodash/debounce';
-import React, {lazy} from 'react';
+import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {SpringSystem} from 'rebound';
 import type {Spring} from 'rebound';
@@ -36,11 +36,11 @@ import type {ModalData} from 'types/actions';
 import type {DraggingState} from 'types/store';
 import type {StaticPage} from 'types/store/lhs';
 
-const DraftsLink = makeAsyncComponent('DraftsLink', lazy(() => import('components/drafts/drafts_link/drafts_link')));
-const GlobalThreadsLink = makeAsyncComponent('GlobalThreadsLink', lazy(() => import('components/threading/global_threads_link')));
-const RecapsLink = makeAsyncComponent('RecapsLink', lazy(() => import('components/recaps_link')));
-const UnreadChannelIndicator = makeAsyncComponent('UnreadChannelIndicator', lazy(() => import('../unread_channel_indicator')));
-const UnreadChannels = makeAsyncComponent('UnreadChannels', lazy(() => import('../unread_channels')));
+const DraftsLink = makeAsyncComponent('DraftsLink', () => import('components/drafts/drafts_link/drafts_link'));
+const GlobalThreadsLink = makeAsyncComponent('GlobalThreadsLink', () => import('components/threading/global_threads_link'));
+const RecapsLink = makeAsyncComponent('RecapsLink', () => import('components/recaps_link'));
+const UnreadChannelIndicator = makeAsyncComponent('UnreadChannelIndicator', () => import('../unread_channel_indicator'));
+const UnreadChannels = makeAsyncComponent('UnreadChannels', () => import('../unread_channels'));
 
 type Props = WrappedComponentProps & {
     currentTeam?: Team;

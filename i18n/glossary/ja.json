@@ -91,9 +91,6 @@
     "target": "投稿",
     "note": "Verb: 投稿する."
   },
-  "message": {
-    "target": "メッセージ"
-  },
   "thread": {
     "target": "スレッド"
   },
@@ -168,12 +165,6 @@
   "guest": {
     "target": "ゲスト"
   },
-  "member": {
-    "target": "メンバー"
-  },
-  "user": {
-    "target": "ユーザー"
-  },
   "system admin": {
     "target": "システム管理者"
   },
@@ -192,13 +183,6 @@
   },
   "sign out": {
     "target": "ログアウトする"
-  },
-  "join": {
-    "target": "参加する"
-  },
-  "leave": {
-    "target": "脱退する",
-    "note": "Existing: チームを脱退する, チャンネルから脱退する. One string uses 離脱する for groups; prefer 脱退する."
   },
   "archive": {
     "target": "アーカイブする",
@@ -222,10 +206,6 @@
   "favorite": {
     "target": "お気に入り",
     "note": "Verb: お気に入りに追加する; remove: お気に入りから削除する."
-  },
-  "search": {
-    "target": "検索",
-    "note": "Verb: 検索する."
   },
   "integration": {
     "target": "統合機能"
@@ -275,29 +255,15 @@
   "workspace": {
     "target": "ワークスペース"
   },
-  "subscription": {
-    "target": "サブスクリプション"
-  },
   "deactivate": {
     "target": "無効化する",
     "note": "Deactivated: 無効化済み. Existing also uses 無効にする; prefer 無効化する for accounts."
-  },
-  "invite": {
-    "target": "招待する",
-    "note": "Noun: 招待."
-  },
-  "invitation": {
-    "target": "招待"
   },
   "sidebar": {
     "target": "サイドバー"
   },
   "unread": {
     "target": "未読"
-  },
-  "attachment": {
-    "target": "添付ファイル",
-    "note": "Short label sometimes just 添付."
   },
   "public channel": {
     "target": "公開チャンネル"
@@ -353,9 +319,6 @@
   "channel banner": {
     "target": "チャンネルバナー"
   },
-  "keyword": {
-    "target": "キーワード"
-  },
   "user group": {
     "target": "ユーザーグループ"
   },
@@ -406,12 +369,6 @@
   "Off-Topic": {
     "target": "オフトピック",
     "note": "One webapp string contains the typo オフトピッック; correct form is オフトピック."
-  },
-  "read-only": {
-    "target": "読み取り専用"
-  },
-  "server": {
-    "target": "サーバー"
   },
   "health dashboard": {
     "target": "サイトヘルス",

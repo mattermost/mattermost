@@ -7,6 +7,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import {getGroupsByNames} from 'mattermost-redux/actions/groups';
 import {getNeededAtMentionedUsernamesAndGroups} from 'mattermost-redux/actions/posts';
 import {
+    getMissingProfilesByIds,
     getProfilesByIds,
     getProfilesByUsernames,
     getStatusesByIds,
@@ -176,8 +177,11 @@ export function extractUserIdsAndMentionsFromPosts(posts: Post[]): ActionFunc<Us
 /**
  * Gets in batch the user profiles, user statuses and user groups for the users in the posts list
  * This action however doesn't refetch the profiles and statuses except for groups if they are already fetched once
+ *
+ * Pass `immediate` for posts that are about to be displayed so that their authors' profiles are fetched right away
+ * instead of waiting for the next profile poll.
  */
-export function batchFetchStatusesProfilesGroupsFromPosts(postsArrayOrMap: Post[] | PostList['posts'] | Post): ActionFunc<boolean> {
+export function batchFetchStatusesProfilesGroupsFromPosts(postsArrayOrMap: Post[] | PostList['posts'] | Post, {immediate = false} = {}): ActionFunc<boolean> {
     return (dispatch, getState) => {
         if (!postsArrayOrMap) {
             return {data: false};
@@ -203,12 +207,21 @@ export function batchFetchStatusesProfilesGroupsFromPosts(postsArrayOrMap: Post[
             return {data: false};
         }
 
+        let userIdsForStatusPoll = result.userIdsForStatusPoll;
         if (result.userIdsForProfilePoll.length > 0) {
-            dispatch(addUserIdsForProfileFetchingPoll(result.userIdsForProfilePoll));
+            if (immediate) {
+                // getMissingProfilesByIds also fetches the statuses of the users it loads
+                dispatch(getMissingProfilesByIds(result.userIdsForProfilePoll));
+
+                const userIdsWithProfileFetch = new Set(result.userIdsForProfilePoll);
+                userIdsForStatusPoll = userIdsForStatusPoll.filter((userId) => !userIdsWithProfileFetch.has(userId));
+            } else {
+                dispatch(addUserIdsForProfileFetchingPoll(result.userIdsForProfilePoll));
+            }
         }
 
-        if (result.userIdsForStatusPoll.length > 0) {
-            dispatch(addUserIdsForStatusFetchingPoll(result.userIdsForStatusPoll));
+        if (userIdsForStatusPoll.length > 0) {
+            dispatch(addUserIdsForStatusFetchingPoll(userIdsForStatusPoll));
         }
 
         if (result.mentionedUsernamesAndGroups.length > 0) {

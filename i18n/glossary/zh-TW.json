@@ -93,9 +93,6 @@
     "target": "訊息",
     "note": "Existing zh-TW renders both 'post' and 'message' as 訊息; do not introduce a separate word such as 貼文."
   },
-  "message": {
-    "target": "訊息"
-  },
   "thread": {
     "target": "討論串"
   },
@@ -171,12 +168,6 @@
   "guest": {
     "target": "訪客"
   },
-  "member": {
-    "target": "成員"
-  },
-  "user": {
-    "target": "使用者"
-  },
   "system admin": {
     "target": "系統管理員"
   },
@@ -196,12 +187,6 @@
   },
   "sign out": {
     "target": "登出"
-  },
-  "join": {
-    "target": "加入"
-  },
-  "leave": {
-    "target": "離開"
   },
   "archive": {
     "target": "封存",
@@ -223,9 +208,6 @@
   "favorite": {
     "target": "我的最愛",
     "note": "Verb/menu action: 加入我的最愛 (Add to Favorites) / 從我的最愛中移除; standalone label sometimes shortened to 最愛."
-  },
-  "search": {
-    "target": "搜尋"
   },
   "integration": {
     "target": "整合"
@@ -280,27 +262,15 @@
   "workspace": {
     "target": "工作區"
   },
-  "subscription": {
-    "target": "訂閱"
-  },
   "deactivate": {
     "target": "停用",
     "note": "Also used for 'disable'; deactivated users occasionally rendered 停權 — prefer 停用."
-  },
-  "invite": {
-    "target": "邀請"
-  },
-  "invitation": {
-    "target": "邀請"
   },
   "sidebar": {
     "target": "側邊欄"
   },
   "unread": {
     "target": "未讀"
-  },
-  "attachment": {
-    "target": "附件"
   },
   "public channel": {
     "target": "公開頻道"
@@ -357,9 +327,6 @@
     "target": "頻道橫幅",
     "note": "Not yet translated; follows 公告橫幅 (announcement banner) pattern."
   },
-  "keyword": {
-    "target": "關鍵字"
-  },
   "user group": {
     "target": "使用者群組"
   },
@@ -411,12 +378,6 @@
   "Off-Topic": {
     "target": "閒聊",
     "note": "Established default-channel name in server zh-TW.json. '話家常' appears only in admin prose describing the channel."
-  },
-  "read-only": {
-    "target": "唯讀"
-  },
-  "server": {
-    "target": "伺服器"
   },
   "health dashboard": {
     "target": "網站健康狀態",

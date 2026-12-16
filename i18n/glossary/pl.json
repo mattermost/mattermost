@@ -101,10 +101,6 @@
     "target": "post",
     "note": "Majority rendering is the loanword 'post' (masculine; plural 'posty'). 'wpis' appears sporadically — avoid it for consistency."
   },
-  "message": {
-    "target": "wiadomość",
-    "note": "Feminine. Plural 'wiadomości'."
-  },
   "thread": {
     "target": "wątek",
     "note": "Masculine. Plural 'wątki'; locative 'w wątku'."
@@ -191,14 +187,6 @@
     "target": "gość",
     "note": "Masculine. Plural 'goście'; genitive plural 'gości'. 'Guest access' → 'dostęp dla gości'."
   },
-  "member": {
-    "target": "członek",
-    "note": "Masculine personal. Plural 'członkowie'; genitive 'członka'. 'channel member' → 'członek kanału'."
-  },
-  "user": {
-    "target": "użytkownik",
-    "note": "Plural 'użytkownicy'."
-  },
   "system admin": {
     "target": "administrator systemu",
     "note": "Plural 'administratorzy systemu'. Use consistently for 'System Administrator' too."
@@ -220,14 +208,6 @@
   "sign out": {
     "target": "wylogować się",
     "note": "Button 'Wyloguj się'. Translate 'log out' and 'sign out' identically."
-  },
-  "join": {
-    "target": "dołączyć",
-    "note": "Button 'Dołącz'. 'joined the channel' → 'dołączył(a) do kanału'."
-  },
-  "leave": {
-    "target": "opuścić",
-    "note": "Button 'Opuść'. 'left the channel' → 'opuścił(a) kanał'."
   },
   "archive": {
     "target": "zarchiwizować",
@@ -252,10 +232,6 @@
   "favorite": {
     "target": "ulubiony",
     "note": "Adjective/noun 'ulubiony'; sidebar category 'Ulubione'; verb → 'dodaj do ulubionych', 'unfavorite' → 'usuń z ulubionych'."
-  },
-  "search": {
-    "target": "wyszukiwanie",
-    "note": "Noun 'wyszukiwanie'; verb/button 'Szukaj' or 'wyszukaj'."
   },
   "integration": {
     "target": "integracja",
@@ -315,21 +291,9 @@
     "target": "obszar roboczy",
     "note": "Majority rendering; 'przestrzeń robocza' also occurs — prefer 'obszar roboczy'. Locative 'w obszarze roboczym'."
   },
-  "subscription": {
-    "target": "subskrypcja",
-    "note": "Majority rendering; 'abonament' appears once in billing — prefer 'subskrypcja'."
-  },
   "deactivate": {
     "target": "dezaktywować",
     "note": "Button 'Dezaktywuj'; 'deactivated' → 'dezaktywowany'."
-  },
-  "invite": {
-    "target": "zaprosić",
-    "note": "Verb 'zaprosić' (button 'Zaproś'); noun uses 'zaproszenie'."
-  },
-  "invitation": {
-    "target": "zaproszenie",
-    "note": "Neuter. Plural 'zaproszenia'."
   },
   "sidebar": {
     "target": "pasek boczny",
@@ -338,10 +302,6 @@
   "unread": {
     "target": "nieprzeczytane",
     "note": "Adjective; agrees in gender/number ('nieprzeczytana wiadomość', 'nieprzeczytane kanały'). Category label 'Unreads' → 'Nieprzeczytane'."
-  },
-  "attachment": {
-    "target": "załącznik",
-    "note": "Masculine. Plural 'załączniki'."
   },
   "public channel": {
     "target": "kanał publiczny"
@@ -402,10 +362,6 @@
   "channel banner": {
     "target": "baner kanału"
   },
-  "keyword": {
-    "target": "słowo kluczowe",
-    "note": "Plural 'słowa kluczowe'."
-  },
   "user group": {
     "target": "grupa użytkowników",
     "note": "Plain 'group' in this sense is also 'grupa'."
@@ -459,14 +415,6 @@
   },
   "Off-Topic": {
     "target": "Pogawędki"
-  },
-  "read-only": {
-    "target": "tylko do odczytu",
-    "note": "Avoid hyphenated 'tylko-do-odczytu' seen in a few legacy strings; standard Polish is unhyphenated."
-  },
-  "server": {
-    "target": "serwer",
-    "note": "Masculine. Locative 'na serwerze'; genitive 'serwera'."
   },
   "health dashboard": {
     "target": "panel kondycji witryny",

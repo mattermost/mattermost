@@ -93,9 +93,6 @@
     "target": "消息",
     "note": "Existing zh-CN does not distinguish post from message; both are 消息 (e.g. 创建消息, 固定消息). Do not use 帖子."
   },
-  "message": {
-    "target": "消息"
-  },
   "thread": {
     "target": "话题",
     "note": "Established rendering is 话题, not 会话串 or 主题; Threads view = 话题."
@@ -175,12 +172,6 @@
   "guest": {
     "target": "访客"
   },
-  "member": {
-    "target": "成员"
-  },
-  "user": {
-    "target": "用户"
-  },
   "system admin": {
     "target": "系统管理员"
   },
@@ -200,12 +191,6 @@
   "sign out": {
     "target": "退出登录",
     "note": "log out and sign out are both 退出登录."
-  },
-  "join": {
-    "target": "加入"
-  },
-  "leave": {
-    "target": "离开"
   },
   "archive": {
     "target": "归档",
@@ -227,9 +212,6 @@
   "favorite": {
     "target": "收藏",
     "note": "Verb/adjective 收藏; the Favorites sidebar category is 收藏夹."
-  },
-  "search": {
-    "target": "搜索"
   },
   "integration": {
     "target": "集成"
@@ -279,17 +261,8 @@
   "workspace": {
     "target": "工作区"
   },
-  "subscription": {
-    "target": "订阅"
-  },
   "deactivate": {
     "target": "停用"
-  },
-  "invite": {
-    "target": "邀请"
-  },
-  "invitation": {
-    "target": "邀请"
   },
   "sidebar": {
     "target": "侧栏",
@@ -297,9 +270,6 @@
   },
   "unread": {
     "target": "未读"
-  },
-  "attachment": {
-    "target": "附件"
   },
   "public channel": {
     "target": "公共频道",
@@ -351,10 +321,6 @@
   },
   "channel banner": {
     "target": "频道横幅"
-  },
-  "keyword": {
-    "target": "关键词",
-    "note": "Majority is 关键词 (21 vs 6); 关键字 appears in a minority of strings."
   },
   "user group": {
     "target": "用户组",
@@ -409,12 +375,6 @@
   "Off-Topic": {
     "target": "闲聊",
     "note": "Established default-channel name in server zh-CN.json. '杂谈' appears only in admin prose describing the channel."
-  },
-  "read-only": {
-    "target": "只读"
-  },
-  "server": {
-    "target": "服务器"
   },
   "health dashboard": {
     "target": "站点健康",

@@ -8,6 +8,7 @@ import ReactSelect from 'react-select';
 import FormError from 'components/form_error';
 
 import Setting from './setting';
+import {getThemedSelectStyles} from './themed_select_styles';
 
 interface Option {
     value: string;
@@ -27,6 +28,8 @@ interface Props {
 }
 
 const getOptionLabel = ({text}: {text: string}) => text;
+
+const styles = getThemedSelectStyles<Option, true>();
 
 const MultiSelectSetting: React.FC<Props> = ({
     id,
@@ -85,6 +88,7 @@ const MultiSelectSetting: React.FC<Props> = ({
                 noOptionsMessage={() => noOptionsMessage}
                 onChange={handleChange}
                 value={calculatedValue}
+                styles={styles}
             />
             <FormError error={error}/>
         </Setting>
