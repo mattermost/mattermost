@@ -66,6 +66,7 @@ type wiIssuerRow struct {
 	UploadedJWKS    string `db:"uploaded_jwks"`
 	AllowedAlgs     []byte `db:"allowed_algs"`
 	DefaultAudience string `db:"default_audience"`
+	Constraints     []byte `db:"constraints"`
 	Enabled         bool   `db:"enabled"`
 	LastTestedAt    int64  `db:"last_tested_at"`
 	LastTestError   string `db:"last_test_error"`
@@ -74,12 +75,18 @@ type wiIssuerRow struct {
 	UpdatedAt       int64  `db:"updated_at"`
 }
 
-const wiIssuerColumns = "id, name, template, issuer_url, key_source_type, jwks_url, uploaded_jwks, allowed_algs, default_audience, enabled, last_tested_at, last_test_error, created_by, created_at, updated_at"
+const wiIssuerColumns = "id, name, template, issuer_url, key_source_type, jwks_url, uploaded_jwks, allowed_algs, default_audience, constraints, enabled, last_tested_at, last_test_error, created_by, created_at, updated_at"
 
 func (r *wiIssuerRow) toModel() (*model.WorkloadIssuer, error) {
 	var algs []string
 	if len(r.AllowedAlgs) > 0 {
 		if err := json.Unmarshal(r.AllowedAlgs, &algs); err != nil {
+			return nil, err
+		}
+	}
+	var constraints []model.WorkloadClaimCondition
+	if len(r.Constraints) > 0 {
+		if err := json.Unmarshal(r.Constraints, &constraints); err != nil {
 			return nil, err
 		}
 	}
@@ -93,6 +100,7 @@ func (r *wiIssuerRow) toModel() (*model.WorkloadIssuer, error) {
 		UploadedJWKS:    r.UploadedJWKS,
 		AllowedAlgs:     algs,
 		DefaultAudience: r.DefaultAudience,
+		Constraints:     constraints,
 		Enabled:         r.Enabled,
 		LastTestedAt:    r.LastTestedAt,
 		LastTestError:   r.LastTestError,
@@ -107,12 +115,16 @@ func (s *SqlWorkloadIdentityStore) CreateIssuer(_ request.CTX, issuer *model.Wor
 	if err != nil {
 		return err
 	}
+	constraints, err := json.Marshal(wiNonNilSlice(issuer.Constraints))
+	if err != nil {
+		return err
+	}
 	q := s.getQueryBuilder().Insert("wi_issuers").
 		Columns(wiSplitColumns(wiIssuerColumns)...).
 		Values(
 			issuer.ID, issuer.Name, string(issuer.Template), issuer.IssuerURL,
 			string(issuer.KeySourceType), issuer.JWKSURL, issuer.UploadedJWKS,
-			string(algs), issuer.DefaultAudience, issuer.Enabled,
+			string(algs), issuer.DefaultAudience, string(constraints), issuer.Enabled,
 			issuer.LastTestedAt, issuer.LastTestError, issuer.CreatedBy,
 			issuer.CreatedAt, issuer.UpdatedAt,
 		)
@@ -167,6 +179,10 @@ func (s *SqlWorkloadIdentityStore) UpdateIssuer(_ request.CTX, issuer *model.Wor
 	if err != nil {
 		return err
 	}
+	constraints, err := json.Marshal(wiNonNilSlice(issuer.Constraints))
+	if err != nil {
+		return err
+	}
 	q := s.getQueryBuilder().Update("wi_issuers").
 		Set("name", issuer.Name).
 		Set("template", string(issuer.Template)).
@@ -176,6 +192,7 @@ func (s *SqlWorkloadIdentityStore) UpdateIssuer(_ request.CTX, issuer *model.Wor
 		Set("uploaded_jwks", issuer.UploadedJWKS).
 		Set("allowed_algs", string(algs)).
 		Set("default_audience", issuer.DefaultAudience).
+		Set("constraints", string(constraints)).
 		Set("enabled", issuer.Enabled).
 		Set("last_tested_at", issuer.LastTestedAt).
 		Set("last_test_error", issuer.LastTestError).

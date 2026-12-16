@@ -46,6 +46,7 @@ func (api *API) InitWorkloadIdentities() {
 	// Trusted issuers (System Console > Workload Identities).
 	r.Handle("/issuers", api.APISessionRequired(listWorkloadIssuers)).Methods(http.MethodGet)
 	r.Handle("/issuers", api.APISessionRequired(createWorkloadIssuer)).Methods(http.MethodPost)
+	r.Handle("/issuers/test", api.APISessionRequired(testWorkloadIssuerConfig)).Methods(http.MethodPost)
 	r.Handle("/issuers/{issuer_id:[A-Za-z0-9]+}", api.APISessionRequired(getWorkloadIssuer)).Methods(http.MethodGet)
 	r.Handle("/issuers/{issuer_id:[A-Za-z0-9]+}", api.APISessionRequired(updateWorkloadIssuer)).Methods(http.MethodPut)
 	r.Handle("/issuers/{issuer_id:[A-Za-z0-9]+}", api.APISessionRequired(deleteWorkloadIssuer)).Methods(http.MethodDelete)

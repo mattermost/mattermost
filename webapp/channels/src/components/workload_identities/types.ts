@@ -3,7 +3,13 @@
 
 export type IdentityStatus = 'active' | 'degraded' | 'suspended' | 'disabled';
 
-export type IssuerTemplate = 'generic_oidc' | 'github_actions' | 'entra_id' | 'gitlab_ci' | 'kubernetes' | 'spiffe';
+export type IssuerTemplate = 'generic_oidc' | 'github_actions' | 'entra_id' | 'gitlab_ci' | 'kubernetes';
+
+export interface ClaimCondition {
+    claim: string;
+    operator: 'equals' | 'in' | 'matches';
+    values: string[];
+}
 
 export interface Issuer {
     id: string;
@@ -15,6 +21,7 @@ export interface Issuer {
     uploaded_jwks?: string;
     allowed_algs: string[];
     default_audience: string;
+    constraints?: ClaimCondition[];
     enabled: boolean;
     last_tested_at: number;
     last_test_error?: string;

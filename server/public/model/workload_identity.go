@@ -30,9 +30,10 @@ type WorkloadIssuer struct {
 	KeySourceType   WorkloadKeySourceType  `json:"key_source_type" db:"key_source_type"`
 	JWKSURL         string                 `json:"jwks_url,omitempty" db:"jwks_url"`
 	UploadedJWKS    string                 `json:"uploaded_jwks,omitempty" db:"uploaded_jwks"`
-	AllowedAlgs     []string               `json:"allowed_algs" db:"-"`
-	DefaultAudience string                 `json:"default_audience" db:"default_audience"`
-	Enabled         bool                   `json:"enabled" db:"enabled"`
+	AllowedAlgs     []string                 `json:"allowed_algs" db:"-"`
+	DefaultAudience string                   `json:"default_audience" db:"default_audience"`
+	Constraints     []WorkloadClaimCondition `json:"constraints,omitempty" db:"-"`
+	Enabled         bool                     `json:"enabled" db:"enabled"`
 	LastTestedAt    int64                  `json:"last_tested_at" db:"last_tested_at"`
 	LastTestError   string                 `json:"last_test_error,omitempty" db:"last_test_error"`
 	CreatedBy       string                 `json:"created_by" db:"created_by"`
@@ -100,8 +101,9 @@ const (
 type WorkloadClaimOperator string
 
 const (
-	WorkloadClaimOpEquals WorkloadClaimOperator = "equals"
-	WorkloadClaimOpIn     WorkloadClaimOperator = "in"
+	WorkloadClaimOpEquals  WorkloadClaimOperator = "equals"
+	WorkloadClaimOpIn      WorkloadClaimOperator = "in"
+	WorkloadClaimOpMatches WorkloadClaimOperator = "matches"
 )
 
 type WorkloadClaimCondition struct {

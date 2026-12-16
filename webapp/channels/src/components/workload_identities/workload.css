@@ -824,6 +824,14 @@
     gap: var(--spacing-s);
 }
 
+.wi-constraint-row {
+    display: grid;
+    width: 100%;
+    align-items: end;
+    gap: var(--spacing-s);
+    grid-template-columns: 1fr 120px 1.4fr auto;
+}
+
 .wi-file-button {
     display: inline-flex;
     height: 32px;

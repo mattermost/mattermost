@@ -108,6 +108,13 @@ func (v *Verifier) DiagnoseWithAudienceRule(ctx context.Context, rawToken string
 	}
 
 	sub, _ := claims.GetSubject()
+	if len(issuer.Constraints) > 0 {
+		if ok, reason := trust.MatchClaimConditions(issuer.Constraints, claims); ok {
+			checks = append(checks, Check{Key: "issuer_constraints", Name: "Issuer constraints", Result: CheckPass, Detail: "Satisfies all issuer constraints"})
+		} else {
+			checks = append(checks, Check{Key: "issuer_constraints", Name: "Issuer constraints", Result: CheckFail, Detail: reason})
+		}
+	}
 	checks = append(checks, checkSubjectAndClaims(cfg, sub, claims))
 
 	// Authoritative check: if every individual check passed, confirm VerifyWithAudienceRule agrees.

@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS wi_issuers (
     uploaded_jwks TEXT NOT NULL DEFAULT '',
     allowed_algs JSONB NOT NULL DEFAULT '["RS256","ES256","PS256"]'::jsonb,
     default_audience VARCHAR(512) NOT NULL DEFAULT '',
+    constraints JSONB NOT NULL DEFAULT '[]'::jsonb,
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     last_tested_at BIGINT NOT NULL DEFAULT 0,
     last_test_error TEXT NOT NULL DEFAULT '',

@@ -14,6 +14,7 @@ import (
 	"github.com/gorilla/mux"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/trust"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -58,6 +59,9 @@ func validateWorkloadIssuer(i *model.WorkloadIssuer) error {
 	}
 	if len(i.AllowedAlgs) == 0 {
 		return fmt.Errorf("at least one signing algorithm is required")
+	}
+	if err := trust.ValidateClaimConditions(i.Constraints); err != nil {
+		return err
 	}
 	return nil
 }
@@ -161,6 +165,7 @@ func updateWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 	existing.UploadedJWKS = in.UploadedJWKS
 	existing.AllowedAlgs = in.AllowedAlgs
 	existing.DefaultAudience = in.DefaultAudience
+	existing.Constraints = in.Constraints
 	existing.Enabled = in.Enabled
 	if err := validateWorkloadIssuer(existing); err != nil {
 		writeWIErr(w, http.StatusBadRequest, err.Error())
@@ -175,6 +180,35 @@ func updateWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 		"issuer_id": existing.ID,
 	})
 	writeWIJSON(w, http.StatusOK, existing)
+}
+
+func testWorkloadIssuerConfig(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !wiRequireAdmin(c) {
+		return
+	}
+	var issuer model.WorkloadIssuer
+	if !decodeWIJSON(w, r, &issuer) {
+		return
+	}
+	if issuer.KeySourceType == "" {
+		issuer.KeySourceType = model.WorkloadKeySourceDiscovery
+	}
+	if len(issuer.AllowedAlgs) == 0 {
+		issuer.AllowedAlgs = []string{"RS256", "ES256", "PS256"}
+	}
+	if strings.TrimSpace(issuer.Name) == "" {
+		issuer.Name = "Draft issuer"
+	}
+	if err := validateWorkloadIssuer(&issuer); err != nil {
+		writeWIJSON(w, http.StatusOK, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	keyCount, testErr := c.App.WorkloadIdentityKeySource().TestConnection(r.Context(), &issuer)
+	if testErr != nil {
+		writeWIJSON(w, http.StatusOK, map[string]any{"ok": false, "error": testErr.Error()})
+		return
+	}
+	writeWIJSON(w, http.StatusOK, map[string]any{"ok": true, "key_count": keyCount})
 }
 
 func testWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {

@@ -1814,6 +1814,101 @@ export const WI_MESSAGES = defineMessages({
         defaultMessage: 'Projected impact',
         description: 'Column header in Policy Editor impact preview table.',
     },
+    'wi.issuers.template_hint_github_actions': {
+        id: 'wi.issuers.template_hint_github_actions',
+        defaultMessage: 'Guides identity setup with Organization, Repository, and Environment/Branch fields, and pins repository_id and repository_owner_id on first use.',
+        description: 'Helper text explaining what the GitHub Actions issuer template configures.',
+    },
+    'wi.issuers.template_hint_gitlab_ci': {
+        id: 'wi.issuers.template_hint_gitlab_ci',
+        defaultMessage: 'Guides identity setup with Project path and Branch/Tag fields, and pins project_id on first use.',
+        description: 'Helper text explaining what the GitLab CI issuer template configures.',
+    },
+    'wi.issuers.template_hint_entra_id': {
+        id: 'wi.issuers.template_hint_entra_id',
+        defaultMessage: 'Guides identity setup with Application ID and pins the Entra object ID (oid) on first use.',
+        description: 'Helper text explaining what the Microsoft Entra ID issuer template configures.',
+    },
+    'wi.issuers.template_hint_kubernetes': {
+        id: 'wi.issuers.template_hint_kubernetes',
+        defaultMessage: 'Guides identity setup with Namespace and Service account fields. Use Uploaded JWKS if the cluster issuer is not reachable from Mattermost.',
+        description: 'Helper text explaining what the Kubernetes issuer template configures.',
+    },
+    'wi.issuers.template_hint_generic_oidc': {
+        id: 'wi.issuers.template_hint_generic_oidc',
+        defaultMessage: 'Works with any standard OpenID Connect provider. Workload methods match on the subject (sub) claim.',
+        description: 'Helper text explaining what the Generic OIDC issuer template configures.',
+    },
+    'wi.issuers.constraints_title': {
+        id: 'wi.issuers.constraints_title',
+        defaultMessage: 'Issuer constraints',
+        description: 'Section heading for issuer-level tenant/claim guardrails.',
+    },
+    'wi.issuers.constraint_github_orgs': {
+        id: 'wi.issuers.constraint_github_orgs',
+        defaultMessage: 'Allowed GitHub organizations (recommended)',
+        description: 'Input label for restricting a GitHub Actions issuer to specific organizations.',
+    },
+    'wi.issuers.constraint_github_orgs_hint': {
+        id: 'wi.issuers.constraint_github_orgs_hint',
+        defaultMessage: 'Comma-separated organization names (e.g. mattermost, acme). Restricts tokens to repository_owner in this list.',
+        description: 'Helper text for Allowed GitHub organizations.',
+    },
+    'wi.issuers.constraint_gitlab_groups': {
+        id: 'wi.issuers.constraint_gitlab_groups',
+        defaultMessage: 'Allowed GitLab groups or namespaces (recommended)',
+        description: 'Input label for restricting a GitLab CI issuer to specific namespaces.',
+    },
+    'wi.issuers.constraint_gitlab_groups_hint': {
+        id: 'wi.issuers.constraint_gitlab_groups_hint',
+        defaultMessage: 'Comma-separated namespace patterns (e.g. acme, acme/*). Matches the namespace_path claim.',
+        description: 'Helper text for Allowed GitLab groups.',
+    },
+    'wi.issuers.constraint_entra_tenant': {
+        id: 'wi.issuers.constraint_entra_tenant',
+        defaultMessage: 'Tenant ID',
+        description: 'Input label for Microsoft Entra ID tenant identifier.',
+    },
+    'wi.issuers.constraint_entra_tenant_hint': {
+        id: 'wi.issuers.constraint_entra_tenant_hint',
+        defaultMessage: 'Populates the Entra issuer URL and requires the token tid claim to match this tenant.',
+        description: 'Helper text for Microsoft Entra Tenant ID.',
+    },
+    'wi.issuers.constraint_k8s_namespaces': {
+        id: 'wi.issuers.constraint_k8s_namespaces',
+        defaultMessage: 'Allowed namespaces (optional)',
+        description: 'Input label for restricting a Kubernetes issuer to specific namespaces.',
+    },
+    'wi.issuers.constraint_k8s_namespaces_hint': {
+        id: 'wi.issuers.constraint_k8s_namespaces_hint',
+        defaultMessage: 'Comma-separated namespaces or globs (e.g. prod, ci-*). Matches system:serviceaccount:<namespace>:* subjects.',
+        description: 'Helper text for Allowed Kubernetes namespaces.',
+    },
+    'wi.issuers.constraint_generic_claim': {
+        id: 'wi.issuers.constraint_generic_claim',
+        defaultMessage: 'Claim name',
+        description: 'Input label for a generic OIDC claim constraint key.',
+    },
+    'wi.issuers.constraint_generic_value': {
+        id: 'wi.issuers.constraint_generic_value',
+        defaultMessage: 'Allowed values (comma-separated)',
+        description: 'Input label for a generic OIDC claim constraint value list.',
+    },
+    'wi.issuers.constraint_add': {
+        id: 'wi.issuers.constraint_add',
+        defaultMessage: 'Add claim constraint',
+        description: 'Button label to add a required claim constraint row.',
+    },
+    'wi.issuers.advanced_title': {
+        id: 'wi.issuers.advanced_title',
+        defaultMessage: 'Advanced (keys, algorithms, audience)',
+        description: 'Collapsible section title for advanced issuer key/algorithm settings.',
+    },
+    'wi.issuers.test_connection': {
+        id: 'wi.issuers.test_connection',
+        defaultMessage: 'Test connection',
+        description: 'Button label to test issuer discovery and JWKS before saving.',
+    },
 });
 
 export type WIMessageKey = keyof typeof WI_MESSAGES;

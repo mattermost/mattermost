@@ -98,12 +98,57 @@ func matchSubject(mode model.WorkloadSubjectMatchType, expected, actual string) 
 	return expected == actual
 }
 
+// ValidateClaimConditions checks issuer- or method-level claim constraints.
+func ValidateClaimConditions(conds []model.WorkloadClaimCondition) error {
+	for _, c := range conds {
+		if strings.TrimSpace(c.Claim) == "" {
+			return fmt.Errorf("constraint claim name is required")
+		}
+		if len(c.Values) == 0 {
+			return fmt.Errorf("constraint on %q requires at least one value", c.Claim)
+		}
+		switch c.Operator {
+		case model.WorkloadClaimOpEquals, model.WorkloadClaimOpIn:
+		case model.WorkloadClaimOpMatches:
+			for _, pat := range c.Values {
+				if _, err := path.Match(pat, ""); err != nil {
+					return fmt.Errorf("invalid pattern %q for claim %q: %v", pat, c.Claim, err)
+				}
+			}
+		default:
+			return fmt.Errorf("unsupported constraint operator %q for claim %q", c.Operator, c.Claim)
+		}
+	}
+	return nil
+}
+
+// MatchClaimConditions evaluates a set of claim conditions against token claims.
+func MatchClaimConditions(conds []model.WorkloadClaimCondition, claims map[string]any) (bool, string) {
+	for _, cond := range conds {
+		val, ok := claimAsString(claims, cond.Claim)
+		if !ok {
+			return false, fmt.Sprintf("Claim %q is missing", cond.Claim)
+		}
+		if !matchClaimCondition(cond, val) {
+			return false, fmt.Sprintf("Claim %q does not match issuer constraint", cond.Claim)
+		}
+	}
+	return true, ""
+}
+
 func matchClaimCondition(cond model.WorkloadClaimCondition, actual string) bool {
 	switch cond.Operator {
 	case model.WorkloadClaimOpEquals:
 		return len(cond.Values) == 1 && cond.Values[0] == actual
 	case model.WorkloadClaimOpIn:
 		return slices.Contains(cond.Values, actual)
+	case model.WorkloadClaimOpMatches:
+		for _, pat := range cond.Values {
+			if ok, err := path.Match(pat, actual); err == nil && ok {
+				return true
+			}
+		}
+		return false
 	default:
 		return false
 	}

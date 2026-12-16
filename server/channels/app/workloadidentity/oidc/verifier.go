@@ -304,6 +304,12 @@ func (v *Verifier) VerifyWithAudienceRule(ctx context.Context, rawToken string, 
 		return nil, &VerifyError{Reason: "Audience does not match", Err: jwt.ErrTokenInvalidAudience}
 	}
 
+	if len(issuer.Constraints) > 0 {
+		if ok, reason := trust.MatchClaimConditions(issuer.Constraints, claims); !ok {
+			return nil, &VerifyError{Reason: reason}
+		}
+	}
+
 	sub, err := claims.GetSubject()
 	if err != nil || strings.TrimSpace(sub) == "" {
 		return nil, &VerifyError{Reason: "Token missing subject"}
