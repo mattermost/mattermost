@@ -54,6 +54,12 @@
     color: var(--center-channel-color);
 }
 
+// On the body so that the console's modals and menus, which render outside .admin-console, get it too
+:where(.console__body) {
+    accent-color: var(--button-bg);
+    color-scheme: var(--admin-color-scheme, light);
+}
+
 .admin-console {
     overflow: auto;
     height: 100%;
