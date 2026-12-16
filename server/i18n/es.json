@@ -2816,10 +2816,6 @@
     "translation": "Hemos recibido una respuesta vacía desde el Proveedor de Identidad."
   },
   {
-    "id": "ent.saml.do_login.parse.app_error",
-    "translation": "Se ha producido un error al analizar la respuesta del Proveedor de Identidad. Por favor, póngase en contacto con su Administrador del Sistema."
-  },
-  {
     "id": "ent.saml.license_disable.app_error",
     "translation": "La licencia no admite la autenticación con SAML."
   },
@@ -5812,10 +5808,6 @@
     "translation": "No se pudo obtener la cantidad de canales de este tipo."
   },
   {
-    "id": "ent.saml.do_login.invalid_time.app_error",
-    "translation": "Recibimos una hora no válida en la respuesta del proveedor de identidad. Por favor, póngase en contacto con el administrador del sistema."
-  },
-  {
     "id": "ent.elasticsearch.index_channels_batch.error",
     "translation": "No se puede obtener los canales en lote para la indexación."
   },
@@ -5866,10 +5858,6 @@
   {
     "id": "app.channel.clear_all_custom_role_assignments.select.app_error",
     "translation": "Error al obtener los miembros del canal."
-  },
-  {
-    "id": "ent.saml.do_login.invalid_signature.app_error",
-    "translation": "Hemos recibido una firma no válida en la respuesta del proveedor de identidad. Póngase en contacto con el administrador del sistema."
   },
   {
     "id": "model.plugin_command_error.error.app_error",

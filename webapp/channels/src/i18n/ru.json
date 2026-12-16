@@ -7391,7 +7391,6 @@
   "restricted_indicator.tooltip.message": "Во время пробного периода вы можете использовать эту функцию.",
   "restricted_indicator.tooltip.message.blocked": "Это платная функция, доступная в бесплатной {trialLength}-дневной пробной версии",
   "restricted_indicator.tooltip.title": "{minimumPlanRequiredForFeature} функция",
-  "revoke_user_sessions_modal.desc": "Это действие сбрасывает все сеансы для {username}. Он будет отключен со всех устройств. Вы уверены, что хотите сбросить все сеансы для {username}?",
   "revoke_user_sessions_modal.revoke": "Отозвать",
   "revoke_user_sessions_modal.title": "Отозвать сеансы пользователя {username}",
   "rhs_card.jump": "Перейти",

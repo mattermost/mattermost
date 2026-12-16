@@ -2902,10 +2902,6 @@
     "translation": "SAML 登录失败，因为身份提供者响应未加密。请联系您的系统管理员。"
   },
   {
-    "id": "ent.saml.do_login.empty_response.app_error",
-    "translation": "我们收到留一份来自身份提供者的空白请求。"
-  },
-  {
     "id": "ent.saml.do_login.parse.app_error",
     "translation": "尝试解析身份提供者回复时发生错误。请联系您的系统管理员。"
   },
@@ -12014,14 +12010,6 @@
     "translation": "共享频道不接受可发现加入请求。"
   },
   {
-    "id": "api.data_spillage.report.open.app_error",
-    "translation": "无法打开生成的已标记帖子报告文件。"
-  },
-  {
-    "id": "api.data_spillage.report.stat.app_error",
-    "translation": "无法读取已标记帖子报告文件信息。"
-  },
-  {
     "id": "api.file.test_connection_auth.app_error",
     "translation": "无法向文件存储后端进行认证。请验证你的凭据和认证设置。"
   },
@@ -12104,46 +12092,6 @@
   {
     "id": "app.compile_csv_chunks.write_error",
     "translation": "无法写入 CSV 数据。"
-  },
-  {
-    "id": "app.data_spillage.report.close.app_error",
-    "translation": "无法关闭已标记帖子报告文件。"
-  },
-  {
-    "id": "app.data_spillage.report.sync.app_error",
-    "translation": "无法将已标记帖子报告文件同步到磁盘。"
-  },
-  {
-    "id": "app.data_spillage.report.tempfile.app_error",
-    "translation": "无法为已标记帖子报告创建临时文件。"
-  },
-  {
-    "id": "app.data_spillage.report.write_edit_yaml.app_error",
-    "translation": "无法将编辑历史记录条目写入已标记帖子报告。"
-  },
-  {
-    "id": "app.data_spillage.report.write_metadata_yaml.app_error",
-    "translation": "无法将元数据写入已标记帖子报告。"
-  },
-  {
-    "id": "app.data_spillage.report.write_post_yaml.app_error",
-    "translation": "无法将帖子详情写入已标记帖子报告。"
-  },
-  {
-    "id": "app.data_spillage.report.write_review_yaml.app_error",
-    "translation": "无法将内容审核详情写入已标记帖子报告。"
-  },
-  {
-    "id": "app.data_spillage.report.zip_close.app_error",
-    "translation": "无法关闭已标记帖子报告归档。"
-  },
-  {
-    "id": "app.data_spillage.report.zip_copy.app_error",
-    "translation": "无法将附件内容复制到已标记帖子报告归档中。"
-  },
-  {
-    "id": "app.data_spillage.report.zip_create.app_error",
-    "translation": "无法在已标记帖子报告归档中创建条目。"
   },
   {
     "id": "app.draft.upsert.rejected_by_plugin",
@@ -12408,10 +12356,6 @@
   {
     "id": "model.user_access_token.is_valid.expires_at.app_error",
     "translation": "expires_at 无效，必须为 0 或正的 Unix 时间戳（毫秒）。"
-  },
-  {
-    "id": "plugin.api.update_post.mm_blocks_actions.app_error",
-    "translation": "插件帖子更新中的 mm_blocks_actions 无效。"
   },
   {
     "id": "api.access_control.assign.team_group_constrained",

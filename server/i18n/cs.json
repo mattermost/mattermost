@@ -8507,10 +8507,6 @@
     "translation": "ID souboru chybí nebo je neplatné."
   },
   {
-    "id": "model.channel_bookmark.is_valid.link_file.app_error",
-    "translation": "Nelze nastavit odkaz a soubor ve stejném záložce."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
     "translation": "Neplatná URL obrázku."
   },

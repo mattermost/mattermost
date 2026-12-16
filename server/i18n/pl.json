@@ -4968,10 +4968,6 @@
     "translation": "Typ kanału nie może zostać zaktualizowany."
   },
   {
-    "id": "api.channel.restore_channel.unarchived",
-    "translation": "{{.Username}} zdearchiwizował kanał."
-  },
-  {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "Nie można zdearchiwizować kanału. Kanał nie został zarchiwizowany."
   },
