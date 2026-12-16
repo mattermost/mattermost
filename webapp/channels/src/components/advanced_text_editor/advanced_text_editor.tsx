@@ -25,7 +25,7 @@ import type {CreatePostOptions} from 'actions/post_actions';
 import type {SubmitPostReturnType} from 'actions/views/create_comment';
 import {removeDraft, updateDraft} from 'actions/views/drafts';
 import {openModal} from 'actions/views/modals';
-import {BURN_ON_READ_TOUR_TIP_PREFERENCE, hasSeenBurnOnReadTourTip, isBurnOnReadEnabled} from 'selectors/burn_on_read';
+import {BURN_ON_READ_TOUR_TIP_PREFERENCE, hasSeenBurnOnReadTourTip, isBurnOnReadAllowedInChannel, isBurnOnReadEnabled} from 'selectors/burn_on_read';
 import {makeGetDraft} from 'selectors/drafts';
 import {getSelectedPostFocussedAt} from 'selectors/rhs';
 import {connectionErrorCount} from 'selectors/views/system';
@@ -318,6 +318,7 @@ const AdvancedTextEditor = ({
     const hasSeenBurnOnReadTour = useSelector(hasSeenBurnOnReadTourTip);
     const burnOnReadFeatureEnabled = useSelector(isBurnOnReadEnabled);
     const burnOnReadAllowedByPolicy = useCreateBurnOnReadAccess(channelId);
+    const burnOnReadAllowedInChannel = useSelector((state: GlobalState) => isBurnOnReadAllowedInChannel(state, channelId));
     const dismissComposerPlusTour = useCallback(() => {
         dispatch(savePreferences(currentUserId, [{
             user_id: currentUserId,
@@ -663,8 +664,9 @@ const AdvancedTextEditor = ({
     const wysiwygTourEligible = !agentMode && showPlusButton && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
 
     // Burn tip mounts only on the formatting-bar control; keep it out of the
-    // path while the bar is closed so Next cannot land on an invisible step.
-    const burnTourEligible = !agentMode && !rootId && !isInEditMode && !showSendTutorialTip && showFormattingBar && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy;
+    // path while the bar is closed or the channel forbids BoR so Next cannot
+    // land on an invisible step (shared channels, self-DM, bot DM).
+    const burnTourEligible = !agentMode && !rootId && !isInEditMode && !showSendTutorialTip && showFormattingBar && burnOnReadFeatureEnabled && burnOnReadAllowedByPolicy && burnOnReadAllowedInChannel;
     const composerTourSequence = useMemo(() => resolveComposerTourSequence({
         plusEligible: plusTourEligible,
         wysiwygEligible: wysiwygTourEligible,
@@ -681,20 +683,31 @@ const AdvancedTextEditor = ({
         hasSeenBurnOnReadTour,
     ]);
 
-    const setComposerTourSeen = useCallback((tipId: typeof ComposerTourTipId[keyof typeof ComposerTourTipId], seen: boolean) => {
-        let category = BURN_ON_READ_TOUR_TIP_PREFERENCE;
+    const preferenceCategoryForTourTip = useCallback((tipId: typeof ComposerTourTipId[keyof typeof ComposerTourTipId]) => {
         if (tipId === ComposerTourTipId.PLUS) {
-            category = COMPOSER_PLUS_TOUR_TIP_PREFERENCE;
-        } else if (tipId === ComposerTourTipId.WYSIWYG) {
-            category = WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE;
+            return COMPOSER_PLUS_TOUR_TIP_PREFERENCE;
         }
-        dispatch(savePreferences(currentUserId, [{
+        if (tipId === ComposerTourTipId.WYSIWYG) {
+            return WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE;
+        }
+        return BURN_ON_READ_TOUR_TIP_PREFERENCE;
+    }, []);
+
+    const setComposerTourSeenPrefs = useCallback((updates: Array<{tipId: typeof ComposerTourTipId[keyof typeof ComposerTourTipId]; seen: boolean}>) => {
+        if (updates.length === 0) {
+            return;
+        }
+        dispatch(savePreferences(currentUserId, updates.map(({tipId, seen}) => ({
             user_id: currentUserId,
-            category,
+            category: preferenceCategoryForTourTip(tipId),
             name: currentUserId,
             value: seen ? '1' : '0',
-        }]));
-    }, [currentUserId, dispatch]);
+        }))));
+    }, [currentUserId, dispatch, preferenceCategoryForTourTip]);
+
+    const setComposerTourSeen = useCallback((tipId: typeof ComposerTourTipId[keyof typeof ComposerTourTipId], seen: boolean) => {
+        setComposerTourSeenPrefs([{tipId, seen}]);
+    }, [setComposerTourSeenPrefs]);
 
     // One-shot: open the tip card when series Next/Previous/Jump remounts a tip.
     const [composerTourStartOpen, setComposerTourStartOpen] = useState(false);
@@ -754,10 +767,21 @@ const AdvancedTextEditor = ({
         }
         setComposerTourSeriesActive(true);
         requestComposerTourStartOpen(path[jumpStep]);
-        path.forEach((tipId, index) => {
-            setComposerTourSeen(tipId, index < jumpStep);
-        });
-    }, [composerTourSequence, requestComposerTourStartOpen, setComposerTourSeen]);
+        setComposerTourSeenPrefs(path.map((tipId, index) => ({
+            tipId,
+            seen: index < jumpStep,
+        })));
+    }, [composerTourSequence, requestComposerTourStartOpen, setComposerTourSeenPrefs]);
+
+    // X mid-series ends the whole tour (same as onboarding tours), one PUT.
+    const handleComposerTourDismissSeries = useCallback(() => {
+        setPlusMenuForcedOpen(false);
+        setComposerTourSeriesActive(false);
+        setComposerTourSeenPrefs(composerTourSequence.path.map((tipId) => ({
+            tipId,
+            seen: true,
+        })));
+    }, [composerTourSequence.path, setComposerTourSeenPrefs]);
 
     const composerTourSeries = useMemo((): ComposerTourSeriesProps | undefined => {
         if (!composerTourSequence.currentId) {
@@ -775,12 +799,14 @@ const AdvancedTextEditor = ({
             onAdvance: handleComposerTourAdvance,
             onPrevious: handleComposerTourPrevious,
             onJump: handleComposerTourJump,
+            onDismissSeries: handleComposerTourDismissSeries,
         };
     }, [
         composerTourSequence,
         composerTourSeriesActive,
         composerTourStartOpen,
         handleComposerTourAdvance,
+        handleComposerTourDismissSeries,
         handleComposerTourJump,
         handleComposerTourPrevious,
     ]);

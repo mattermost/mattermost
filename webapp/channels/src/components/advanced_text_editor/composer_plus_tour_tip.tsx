@@ -93,8 +93,12 @@ const ComposerPlusTourTip = ({
         e.preventDefault();
         e.stopPropagation();
         setShowTourTip(false);
+        if (!singleTip && series?.onDismissSeries) {
+            series.onDismissSeries();
+            return;
+        }
         onDismiss();
-    }, [onDismiss]);
+    }, [onDismiss, series, singleTip]);
 
     const handleNext = useCallback((e: React.MouseEvent) => {
         e.preventDefault();

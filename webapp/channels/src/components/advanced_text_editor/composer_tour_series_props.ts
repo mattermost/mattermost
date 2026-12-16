@@ -20,4 +20,7 @@ export type ComposerTourSeriesProps = {
     onAdvance?: () => void;
     onPrevious?: (e: React.MouseEvent) => void;
     onJump?: (e: React.MouseEvent, jumpStep: number) => void;
+
+    // X / opt-out mid-series: mark every tip on the path seen (same as onboarding tours).
+    onDismissSeries?: () => void;
 };

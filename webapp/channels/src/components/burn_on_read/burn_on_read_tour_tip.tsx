@@ -57,13 +57,18 @@ const BurnOnReadTourTip = ({onTryItOut, series}: Props) => {
         setShowTourTip(true);
     }, []);
 
-    // Handle "Dismiss" button / X
+    // Handle "Dismiss" button / X (series: X ends the whole tour)
     const handleDismiss = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!singleTip && series?.onDismissSeries) {
+            series.onDismissSeries();
+            setShowTourTip(false);
+            return;
+        }
         markTourTipAsSeen();
         setShowTourTip(false);
-    }, [markTourTipAsSeen]);
+    }, [markTourTipAsSeen, series, singleTip]);
 
     // Handle "Try it out" button
     const handleTryItOut = useCallback((e: React.MouseEvent) => {

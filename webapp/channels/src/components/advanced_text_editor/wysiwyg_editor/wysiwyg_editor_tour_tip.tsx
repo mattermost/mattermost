@@ -61,8 +61,13 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
     const handleDismiss = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!singleTip && series?.onDismissSeries) {
+            series.onDismissSeries();
+            setShowTourTip(false);
+            return;
+        }
         markSeen();
-    }, [markSeen]);
+    }, [markSeen, series, singleTip]);
 
     const handleTryItOut = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
@@ -81,15 +86,16 @@ const WysiwygEditorTourTip = ({anchorId, series}: Props) => {
 
     const handleNext = useCallback((e: React.MouseEvent) => {
         // Series: mid-step advances; last step Done only marks seen. Single tip keeps Try it out.
+        // Do not route through handleDismiss — X ends the whole series; Next only completes this tip.
         if (!singleTip) {
             if (!series?.isLastStep) {
                 series?.onAdvance?.();
             }
-            handleDismiss(e);
+            markSeen();
             return;
         }
         handleTryItOut(e);
-    }, [handleDismiss, handleTryItOut, series, singleTip]);
+    }, [handleTryItOut, markSeen, series, singleTip]);
 
     if (hasSeenTip) {
         return null;
