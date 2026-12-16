@@ -3185,7 +3185,7 @@
         plain-text body.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -3267,7 +3267,7 @@
         plain-text body.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -3367,7 +3367,7 @@
         bucket per client address (429).
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -3466,7 +3466,7 @@
         plain-text body.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -3561,7 +3561,7 @@
         bucket per client address (429).
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
