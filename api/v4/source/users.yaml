@@ -2243,7 +2243,7 @@
         compromise.
 
 
-        It works whether or not the `Passkeys` feature flag, a Professional or
+        It works whether or not the `Passkeys` feature flag, an Enterprise or
         higher license and "Enable passkey login" are currently on.
 
 
@@ -2278,7 +2278,7 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license; otherwise the endpoint
+        server has an Enterprise or higher license; otherwise the endpoint
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are, so coverage can be checked before
         passkey login is needed.
@@ -2322,7 +2322,7 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license; otherwise the endpoint
+        server has an Enterprise or higher license; otherwise the endpoint
         responds with 501.
 
 
@@ -2927,7 +2927,7 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license; otherwise the endpoint
+        server has an Enterprise or higher license; otherwise the endpoint
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are.
 

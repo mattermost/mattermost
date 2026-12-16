@@ -349,7 +349,7 @@ func TestRenamePasskey(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 	})
 
-	t.Run("license below Professional", func(t *testing.T) {
+	t.Run("license below Enterprise", func(t *testing.T) {
 		th := setupPasskeys(t, true)
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
 		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, model.NewId(), "name")
@@ -364,7 +364,7 @@ func TestRenamePasskey(t *testing.T) {
 			cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(false)
 			cfg.ServiceSettings.SiteURL = model.NewPointer("")
 		})
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 		th.LoginBasic(t)
 		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
 
@@ -1827,7 +1827,7 @@ func TestRevokePasskeySessions(t *testing.T) {
 		assert.False(t, works(t, passkey))
 	})
 
-	t.Run("works with a license below Professional", func(t *testing.T) {
+	t.Run("works with a license below Enterprise", func(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
@@ -1907,7 +1907,7 @@ func TestGetPasskeyCoverage(t *testing.T) {
 		CheckNotImplementedStatus(t, resp)
 	})
 
-	t.Run("refused below a Professional license", func(t *testing.T) {
+	t.Run("refused below an Enterprise license", func(t *testing.T) {
 		th := setupPasskeys(t, true)
 		th.App.Srv().SetLicense(nil)
 		_, resp, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
