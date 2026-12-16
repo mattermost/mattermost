@@ -16,6 +16,19 @@ Platform and OS scope reflects reported and tested environments and may not repr
 
 ## Release v12.2 - [Feature Release](https://docs.mattermost.com/product-overview/release-policy.html#release-types) \{#release-v12-2-feature-release}
 
+- **12.2.1, released TBD**
+  - Mattermost v12.2.1 contains TBD severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Go runtime was updated from 1.27.4 to 1.27.5.
+  - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
+  - Added the ``SamlSettings.VerifyAudience`` configuration setting. When enabled, SAML logins are accepted only when the Audience of the SAML assertion matches the Service Provider Identifier, Site URL, or Service Provider Login URL. It defaults to ``true`` for new installations and upgrades without SAML enabled, and to ``false`` for upgrades with SAML enabled, where mismatched logins are accepted and logged as warnings. See the [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html) for more details.
+  - Added additional validation of SAML login responses, controlled by the ``SamlResponseXMLLimits`` feature flag.
+  - Updated OAuth data handling in session management.
+  - Updated ``Content-Type`` request header length handling.
+  - Updated AD/LDAP synchronization to ignore the Admin Filter and Guest Filter while their features are disabled.
+  - Limited interactive dialogs opened through the REST API to 200 elements.
+  - Improved validation of configuration updates.
+  - Mattermost v12.2.1 contains no database or functional changes.
+
 **Release day: 2026-12-16**
 
 ### Upgrade Impact
