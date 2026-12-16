@@ -54,8 +54,11 @@ func init() {
 	}
 }
 
+// hasAnySysconsolePermission checks whether the caller holds at least one of
+// the given sysconsole permissions. Once Action Search supports resolving all
+// allowed permissions for a Subject in a single lookup, this loop can be
+// replaced with one Search API call.
 func hasAnySysconsolePermission(c *Context, permissions []*model.Permission) (bool, error) {
-	allowed := false
 	for _, perm := range permissions {
 		decision, err := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
 			Action: perm.Id,
@@ -64,10 +67,10 @@ func hasAnySysconsolePermission(c *Context, permissions []*model.Permission) (bo
 			return false, err
 		}
 		if decision.Decision {
-			allowed = true
+			return true, nil
 		}
 	}
-	return allowed, nil
+	return false, nil
 }
 
 func getConfig(c *Context, w http.ResponseWriter, r *http.Request) {
