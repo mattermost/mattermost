@@ -27,7 +27,12 @@ import (
 	"github.com/spf13/viper"
 )
 
-const defaultEditor = "vi"
+const (
+	defaultEditor       = "vi"
+	featureFlagsSection = "FeatureFlags"
+
+	featureFlagsIgnoredWarning = "the FeatureFlags section was ignored: feature flags are read-only through the config API. Set MM_FEATUREFLAGS_<NAME> on the server and restart it to change a feature flag"
+)
 
 var ErrConfigInvalidPath = errors.New("selected path object is not valid")
 
@@ -217,6 +222,8 @@ func getValue(path []string, obj any) (any, bool) {
 		return val.Interface(), true
 	case val.Kind() == reflect.Struct:
 		return getValue(path[1:], val.Interface())
+	case val.Kind() == reflect.Pointer && val.Elem().Kind() == reflect.Struct:
+		return getValue(path[1:], val.Elem().Interface())
 	case val.Kind() == reflect.Map:
 		remainingPath := strings.Join(path[1:], ".")
 		mapIter := val.MapRange()
@@ -382,6 +389,39 @@ func resetConfigValue(path []string, config *model.Config, newValue any) error {
 	}
 }
 
+// featureFlagsPathError returns the error for changing the setting at path if it is in the
+// FeatureFlags section, or nil if it isn't. Servers ignore feature flags in a config they're sent.
+func featureFlagsPathError(path []string) error {
+	if path[0] != featureFlagsSection {
+		return nil
+	}
+
+	defaultConfig := &model.Config{}
+	defaultConfig.SetDefaults()
+	if _, ok := getValue(path, *defaultConfig); !ok {
+		return ErrConfigInvalidPath
+	}
+
+	if len(path) == 1 {
+		return errors.New("feature flags are read-only through the config API; set MM_FEATUREFLAGS_<NAME> on the server and restart it. Use `mmctl config get FeatureFlags` to check the current values")
+	}
+	return fmt.Errorf("feature flags are read-only through the config API; set MM_FEATUREFLAGS_%s on the server and restart it. Use `mmctl config get %s` to check the current value", strings.ToUpper(path[1]), strings.Join(path, "."))
+}
+
+func hasFeatureFlagsSection(configBytes []byte) bool {
+	var sections map[string]json.RawMessage
+	if err := json.Unmarshal(configBytes, &sections); err != nil {
+		return false
+	}
+	for name := range sections {
+		// encoding/json matches field names case-insensitively
+		if strings.EqualFold(name, featureFlagsSection) {
+			return true
+		}
+	}
+	return false
+}
+
 func configGetCmdF(c client.Client, _ *cobra.Command, args []string) error {
 	printer.SetSingle(true)
 	printer.SetFormat(printer.FormatJSON)
@@ -412,12 +452,16 @@ func configGetCmdF(c client.Client, _ *cobra.Command, args []string) error {
 }
 
 func configSetCmdF(c client.Client, _ *cobra.Command, args []string) error {
+	path := parseConfigPath(args[0])
+	if ffErr := featureFlagsPathError(path); ffErr != nil {
+		return ffErr
+	}
+
 	config, _, err := c.GetConfig(context.TODO())
 	if err != nil {
 		return err
 	}
 
-	path := parseConfigPath(args[0])
 	if cErr := setConfigValue(path, config, args[1:]); cErr != nil {
 		if errors.Is(cErr, ErrConfigInvalidPath) && cloudRestricted(config, path) {
 			return fmt.Errorf("changing this config path: %s is restricted in a cloud environment", args[0])
@@ -465,6 +509,9 @@ func configPatchCmdF(c client.Client, _ *cobra.Command, args []string) error {
 		return err
 	}
 
+	if hasFeatureFlagsSection(configBytes) {
+		printer.PrintWarning(featureFlagsIgnoredWarning)
+	}
 	printer.PrintT("Config patched successfully", newConfig)
 	return nil
 }
@@ -508,6 +555,7 @@ func configEditCmdF(c client.Client, _ *cobra.Command, _ []string) error {
 		return err
 	}
 
+	originalFeatureFlags := config.Clone().FeatureFlags
 	if jErr := json.Unmarshal(newConfigBytes, config); jErr != nil {
 		return jErr
 	}
@@ -517,12 +565,22 @@ func configEditCmdF(c client.Client, _ *cobra.Command, _ []string) error {
 		return err
 	}
 
+	// The editor starts with the whole config, FeatureFlags included, so warn only if they were changed.
+	if !reflect.DeepEqual(originalFeatureFlags, config.FeatureFlags) {
+		printer.PrintWarning(featureFlagsIgnoredWarning)
+	}
 	printer.PrintT("Config updated successfully", newConfig)
 	return nil
 }
 
 func configResetCmdF(c client.Client, cmd *cobra.Command, args []string) error {
 	confirmFlag, _ := cmd.Flags().GetBool("confirm")
+
+	for _, arg := range args {
+		if ffErr := featureFlagsPathError(parseConfigPath(arg)); ffErr != nil {
+			return ffErr
+		}
+	}
 
 	if !confirmFlag && len(args) > 0 {
 		if err := getConfirmation(fmt.Sprintf(
