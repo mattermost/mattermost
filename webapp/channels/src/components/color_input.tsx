@@ -3,8 +3,8 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ChromePicker} from 'react-color';
-import {useIntl} from 'react-intl';
 import type {ColorResult} from 'react-color';
+import {useIntl} from 'react-intl';
 import tinycolor from 'tinycolor2';
 
 export interface ColorInputProps {
