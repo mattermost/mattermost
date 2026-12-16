@@ -216,14 +216,14 @@ describe('profile popover call button availability', () => {
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    test('disables Start call, with the reason, for a deactivated user', async () => {
-        const callButton = makeCallButton();
+    test('leaves Start call out of the menu for a deactivated user, and keeps the reason on the button', async () => {
+        const callButton = makeStartMenuCallButton();
         renderPopoverButton(makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
         const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toHaveAccessibleDescription(/deactivated user/);
+        expect(button).toHaveAccessibleDescription('Calls are not available with a deactivated user.');
         await userEvent.click(button);
-        expect(screen.getByRole('menuitem', {name: /^Start call/})).toHaveAccessibleDescription(/deactivated user/);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
     });
 
     test('ignores clicks for a moment after the right-hand sidebar closes', async () => {
@@ -306,7 +306,7 @@ describe('channel header call button', () => {
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting']);
         expect(screen.getByRole('menuitem', {name: 'Zoom meeting'})).toContainElement(screen.getByTestId('zoomIcon'));
         expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
-        expect(screen.queryByText('Other calls')).not.toBeInTheDocument();
+        expect(screen.queryByText('Others')).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
     });
@@ -427,51 +427,33 @@ describe('channel header call button', () => {
         expect(screen.getByRole('menuitem', {name: 'Join call'})).toBeEnabled();
     });
 
-    test('disables Start call in an archived channel', async () => {
+    test('disables Start call in an archived channel, says why in its tooltip, and leaves it out of the menu', async () => {
         const callButton = makeStartMenuCallButton();
         const archived = {...privateChannel, delete_at: 1};
         renderHeaderButton([callButton], archived, makeState({callButtons: [callButton]}));
 
-        // Start call is disabled and still carries the reason, and clicking it does nothing.
+        // Start call is disabled, and its tooltip and description give the reason. Clicking it does nothing.
         const button = screen.getByRole('button', {name: 'Start call'});
-        expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
         expect(button).toBeDisabled();
+        expect(button).toHaveAccessibleDescription('Calls are not available in archived channels.');
+        await userEvent.hover(button.parentElement!);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Calls are not available in archived channels.');
         await userEvent.click(button);
         expect(callButton.startCallAction).not.toHaveBeenCalled();
         expect(screen.getByRole('button', {name: 'Call options'})).not.toHaveAccessibleDescription();
 
+        // The menu offers only what still works here, and focuses its first row.
         await openHeaderMenu();
-        const startItem = screen.getByRole('menuitem', {name: /^Start call/});
-        expect(startItem).toHaveAttribute('aria-disabled', 'true');
-        expect(startItem).toHaveAccessibleDescription(/Calls are not available in archived channels\./);
-
-        // The disabled row takes focus so its reason is read, and the arrow keys move past it and back.
-        await waitFor(() => expect(startItem).toHaveFocus());
-        expect(screen.getByRole('separator')).not.toHaveAttribute('tabindex', '0');
-        await userEvent.keyboard('{ArrowDown}');
-        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus();
-        await userEvent.keyboard('{ArrowUp}');
-        expect(startItem).toHaveFocus();
-
-        // Selecting it does nothing and leaves the menu open.
-        await userEvent.keyboard('{Enter}');
-        expect(screen.getByRole('menu')).toBeInTheDocument();
-        expect(callButton.startCallAction).not.toHaveBeenCalled();
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus());
     });
 
-    test('focuses a disabled Start call when it is the menu\'s only row', async () => {
+    test('disables the chevron when Start call is unavailable and the menu has nothing else to offer', () => {
         const callButton = makeCallButton(false);
         renderHeaderButton([callButton], dmChannel, makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
-        screen.getByRole('button', {name: 'Call options'}).focus();
-        await userEvent.keyboard('{Enter}');
-
-        const startItem = await screen.findByRole('menuitem', {name: /^Start call/});
-        await waitFor(() => expect(startItem).toHaveFocus());
-        await userEvent.keyboard('{ArrowDown}');
-        expect(startItem).toHaveFocus();
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Call options'})).toBeDisabled();
     });
 
     test('gives the button no description while Start call is available', () => {
@@ -481,7 +463,7 @@ describe('channel header call button', () => {
         expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAccessibleDescription();
     });
 
-    test('disables Start call, with the reason, in a DM with a deactivated user', async () => {
+    test('disables Start call in a DM with a deactivated user, and leaves it out of the menu', async () => {
         const callButton = makeStartMenuCallButton();
         renderHeaderButton([callButton], dmChannel, makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
 
@@ -490,9 +472,7 @@ describe('channel header call button', () => {
         expect(button).toBeDisabled();
 
         await openHeaderMenu();
-        const startItem = screen.getByRole('menuitem', {name: /^Start call/});
-        expect(startItem).toHaveAttribute('aria-disabled', 'true');
-        expect(startItem).toHaveAccessibleDescription(/Calls are not available with a deactivated user\./);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings']);
         expect(screen.queryByText('Call DSN')).not.toBeInTheDocument();
     });
 
@@ -517,7 +497,7 @@ describe('channel header call button', () => {
         trigger.focus();
         await userEvent.keyboard('{Enter}');
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['First service', 'Second service']);
-        expect(screen.queryByText('Other calls')).not.toBeInTheDocument();
+        expect(screen.queryByText('Others')).not.toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'First service'})).toHaveFocus());
         await userEvent.keyboard('{ArrowDown}{Enter}');
@@ -534,6 +514,7 @@ describe('channel header call button', () => {
         expect(screen.getByRole('button', {name: 'Join call'})).toBeEnabled();
         await openHeaderMenu();
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Join call', 'Call settings', 'Meet elsewhere']);
+        expect(screen.getByRole('menuitem', {name: 'Meet elsewhere'})).toHaveAccessibleDescription('Others');
         expect(screen.queryByRole('menuitem', {name: 'Start call'})).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
         await waitFor(() => expect(calls.startCallAction).toHaveBeenCalledTimes(1));
@@ -856,7 +837,7 @@ describe.each([
         fireEvent.click(button);
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
         expect(button.querySelector('[class*="spinner"]')).not.toBeNull();
-        expect(button.querySelector('.StartCallMenu__chevron')).toBeNull();
+        expect(button.querySelector('.CallMenu__chevron')).toBeNull();
         unmount();
 
         const connected = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => false});

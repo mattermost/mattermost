@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useRef, useState} from 'react';
+import {useIntl} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 
@@ -10,12 +11,17 @@ import {copyToClipboard} from 'utils/utils';
 import type {CallButtonAction} from 'types/store/plugins';
 
 import {CallLinkCopyToast} from './call_link_copy_toast';
+import {CallMenuIconButtonMenu} from './call_menu_icon_button_menu';
+import type {CallMenuRows} from './call_menu_items';
+import {getCallButtonMessage} from './call_menu_messages';
+import type {CallConnecting} from './call_menu_messages';
+import {CallMenuSplitButtonMenu} from './call_menu_split_button_menu';
 import {getCallPluginItems} from './call_plugin_items';
-import StartCallMenu from './start_call_menu';
-import type {CallConnecting} from './start_call_menu';
 import useIsInCall, {useCallConnecting, useJoinableCall} from './use_is_in_call';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
+
+import './call_menu.scss';
 
 const CALL_LINK_TOAST_DURATION = 3000;
 
@@ -42,7 +48,11 @@ type Props = {
     onSelect?: () => void;
 };
 
-const CallMenuButton = ({
+/**
+ * The call menu: the button for the call's state in this channel or DM, the menu of ways to call behind it, and the
+ * toast that confirms Copy call link. It works out the state once and hands it to the button menu it shows.
+ */
+export const CallMenu = ({
     menuId,
     buttonId,
     split = false,
@@ -57,6 +67,7 @@ const CallMenuButton = ({
     onStartCall,
     onSelect,
 }: Props) => {
+    const {formatMessage} = useIntl();
     const getCallLink = callButton?.getCallLink;
     const openCallSettings = callButton?.callSettingsAction;
     const connected = useIsInCall(callButton, channel?.id, Boolean(callButton));
@@ -152,30 +163,40 @@ const CallMenuButton = ({
         return null;
     }
 
+    const rows: CallMenuRows = {
+        phones,
+        pluginItems,
+        inCall: connected && !connecting,
+        canJoin,
+        showCopyCallLink: Boolean(getCallLink),
+        showCallSettings: Boolean(openCallSettings),
+        onStartCall: callButton && canStartCall && !canJoin && !inCall ? () => handleStartCall(callButton) : undefined,
+        onJoinCall: callButton && canJoin ? () => handleStartCall(callButton) : undefined,
+        onPhoneCall: handlePhoneCall,
+        onCopyCallLink: handleCopyCallLink,
+        onOpenCallSettings: handleOpenCallSettings,
+    };
+    const label = formatMessage(getCallButtonMessage(connecting ? connectingAs : undefined, rows.inCall, canJoin));
+
+    // The reason a call can't be started applies only where Start call would otherwise be offered.
+    const unavailableReason = callButton && !inCall && !canJoin ? startUnavailableReason : undefined;
+
+    // Without Mattermost Calls there is no call for the left half to start, so the header falls back to the icon button.
+    const ButtonMenu = split && callButton ? CallMenuSplitButtonMenu : CallMenuIconButtonMenu;
+
     return (
         <span
             ref={setToastAnchor}
-            className='CallMenuButton'
+            className='CallMenu'
         >
-            <StartCallMenu
+            <ButtonMenu
                 menuId={menuId}
                 buttonId={buttonId}
-                split={split && Boolean(callButton)}
+                label={label}
                 disabled={disabled}
-                phones={phones}
-                pluginItems={pluginItems}
-                inCall={connected && !connecting}
-                canJoin={canJoin}
-                connecting={connecting ? connectingAs : undefined}
-                showStartCall={Boolean(callButton)}
-                showCopyCallLink={Boolean(getCallLink)}
-                showCallSettings={Boolean(openCallSettings)}
-                onStartCall={callButton && canStartCall && !canJoin && !inCall ? () => handleStartCall(callButton) : undefined}
-                onJoinCall={callButton && canJoin ? () => handleStartCall(callButton) : undefined}
-                startUnavailableReason={startUnavailableReason}
-                onPhoneCall={handlePhoneCall}
-                onCopyCallLink={handleCopyCallLink}
-                onOpenCallSettings={handleOpenCallSettings}
+                connecting={connecting}
+                startUnavailableReason={unavailableReason}
+                rows={rows}
             />
             {callLinkCopied !== undefined && (
                 <CallLinkCopyToast
@@ -189,5 +210,3 @@ const CallMenuButton = ({
         </span>
     );
 };
-
-export default CallMenuButton;

@@ -391,7 +391,7 @@ export default class PluginRegistry {
      * - dropdownText - Optional label for a standard menu row. Takes precedence over dropdownButton.
      *
      * The fields below are read only from Mattermost Calls (com.mattermost.calls), which fills the menu's
-     * "Mattermost call" group. Any other plugin gets one row, under "Other calls", that runs startCallAction, and
+     * "Mattermost call" group. Any other plugin gets one row, under "Others", that runs startCallAction, and
      * these fields are ignored for it:
      * - startPhoneCallAction - Optional. A function that places an outbound phone call. It is passed one object with
      *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).

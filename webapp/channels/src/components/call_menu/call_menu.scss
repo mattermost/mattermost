@@ -6,21 +6,88 @@
 }
 
 // The Copy call link toast is anchored to this wrapper, so it hugs the button.
-.CallMenuButton {
+.CallMenu {
     display: inline-flex;
 }
 
-.StartCallMenu__button {
+.CallMenu__button {
     // Compass IconButton is square; this one holds a phone and a chevron.
-    .CallMenuButton & {
+    .CallMenu & {
         width: auto;
     }
 }
 
-.StartCallMenu__chevron {
+.CallMenu__chevron {
     // IconButton sizes the icon slot; the chevron is a smaller glyph beside the phone.
     width: 12px;
     height: 12px;
     margin-left: 2px;
     font-size: 12px;
+}
+
+// A plugin that registers a dropdownButton draws its whole row, so it brings its own icon size, spacing and alignment.
+// Line its icon and label up with the menu's other rows: an 18px icon at 64% opacity, 10px before a start-aligned
+// label. Its box (padding, border, background, display) stays the plugin's own.
+.CallMenu__customPluginItem > .label-elements > * {
+    // Applies only when the plugin lays its control out as flex or grid.
+    gap: 10px;
+
+    // A button centers its text by default, which would indent a second label line.
+    text-align: start;
+
+    // The leading icon is the control's first element, or the only icon in it, as in the old Calls dropdown markup.
+    > svg:first-child,
+    > :first-child > svg:only-child {
+        width: 18px;
+        height: 18px;
+        flex: none;
+
+        // Centers the icon on the first 20px label line.
+        margin: 1px 0;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        fill: currentColor;
+    }
+
+    > i:first-child,
+    > :first-child > i:only-child {
+        width: 18px;
+        flex: none;
+        margin: 1px 0;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 18px;
+        line-height: 18px;
+
+        &::before {
+            margin: 0;
+        }
+    }
+}
+
+.CallMenu__customPluginItem:hover > .label-elements > * {
+    > svg:first-child,
+    > :first-child > svg:only-child,
+    > i:first-child,
+    > :first-child > i:only-child {
+        color: rgba(var(--center-channel-color-rgb), 0.8);
+    }
+}
+
+// The old Calls dropdown markup, which plugins copied and which the webapp used to lay out: an icon, then a div holding
+// .call-button-label and .call-button-dropdown-sublabel. Put the icon beside the labels, on the first 20px line, and
+// stack the two labels like the menu's primary and secondary labels.
+.CallMenu__customPluginItem .call-button-dropdown {
+    display: flex;
+    align-items: flex-start;
+    line-height: 20px;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .call-button-dropdown-sublabel {
+        color: rgba(var(--center-channel-color-rgb), 0.75);
+        font-size: 12px;
+        line-height: 16px;
+    }
 }

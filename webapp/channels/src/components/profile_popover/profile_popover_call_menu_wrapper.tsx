@@ -9,7 +9,7 @@ import {getChannelByName} from 'mattermost-redux/selectors/entities/channels';
 import {getUser} from 'mattermost-redux/selectors/entities/users';
 
 import {
-    CallMenuButton,
+    CallMenu,
     callUnavailableReasons,
     getCallMenuProviders,
     useCanStartCall,
@@ -51,7 +51,7 @@ const ProfilePopoverCallMenuWrapper = ({
     const startUnavailableReason = userDeactivated ? <FormattedMessage {...callUnavailableReasons.deactivatedUser}/> : undefined;
 
     return (
-        <CallMenuButton
+        <CallMenu
             menuId='profilePopoverStartCallMenu'
             buttonId='startCallButton'
             callButton={callButtonAction}

@@ -12,12 +12,10 @@ import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/
 
 import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} from 'selectors/calls';
 
-import {CallMenuButton, callUnavailableReasons, getCallMenuProviders, useSidebarClickGuard} from 'components/call_menu';
+import {CallMenu, callUnavailableReasons, getCallMenuProviders, useSidebarClickGuard} from 'components/call_menu';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
-
-import './channel_header_call_menu_wrapper.scss';
 
 const style: CSSProperties = {
     marginTop: 16,
@@ -65,7 +63,7 @@ export default function ChannelHeaderCallMenuWrapper() {
             style={style}
             className='flex-child'
         >
-            <CallMenuButton
+            <CallMenu
                 key={currentChannel?.id}
                 menuId='startCallMenu'
                 buttonId='startCallMenuButton'

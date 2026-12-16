@@ -45,7 +45,7 @@ export const CallLinkCopyToast = (props: Props) => {
                 type='general'
                 message={
                     <FormattedMessage
-                        id='start_call_menu.call_link_copied'
+                        id='call_menu.call_link_copied'
                         defaultMessage='Call link copied'
                         description='Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard.'
                     />
@@ -60,7 +60,7 @@ export const CallLinkCopyToast = (props: Props) => {
                 type='danger'
                 message={
                     <FormattedMessage
-                        id='start_call_menu.call_link_copy_failed'
+                        id='call_menu.call_link_copy_failed'
                         defaultMessage="Couldn't copy call link"
                         description='Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it.'
                     />

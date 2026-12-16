@@ -12,7 +12,7 @@ import {suitePluginIds} from 'utils/constants';
 import type {CallButtonAction} from 'types/store/plugins';
 
 // getCallMenuProviders splits the registrations into Mattermost Calls, which fills the "Mattermost call" group, and
-// every other calling plugin, which gets its own row under "Other calls", even when it is the only one installed.
+// every other calling plugin, which gets its own row under "Others", even when it is the only one installed.
 export function getCallMenuProviders(buttons: CallButtonAction[] = []) {
     const primary = buttons.find((button) => button.pluginId === suitePluginIds.calls);
     return {primary, others: buttons.filter((button) => button !== primary)};
@@ -32,7 +32,7 @@ export function getCallPluginItems(menuId: string, buttons: CallButtonAction[], 
             <Menu.Item
                 key={button.id}
                 id={`${menuId}-plugin-${button.id}`}
-                className={text ? undefined : 'StartCallMenu__customPluginItem'}
+                className={text ? undefined : 'CallMenu__customPluginItem'}
                 leadingElement={text ? (button.icon || (
                     <PhoneIcon
                         size={18}

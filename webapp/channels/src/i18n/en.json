@@ -19903,6 +19903,70 @@
     "defaultMessage": "Try it out",
     "description": "Button in the burn-on-read onboarding tour tip that enables burn-on-read for the current draft."
   },
+  "call_menu.button": {
+    "defaultMessage": "Start call",
+    "description": "Label of the channel header button that starts a Mattermost call, and the accessible name and tooltip of the profile popover button that opens the call menu."
+  },
+  "call_menu.call_link_copied": {
+    "defaultMessage": "Call link copied",
+    "description": "Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard."
+  },
+  "call_menu.call_link_copy_failed": {
+    "defaultMessage": "Couldn't copy call link",
+    "description": "Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it."
+  },
+  "call_menu.call_options": {
+    "defaultMessage": "Call options",
+    "description": "Accessible name and tooltip of the chevron button, beside Start call in the channel header, that opens the menu of ways to call."
+  },
+  "call_menu.call_settings": {
+    "defaultMessage": "Call settings",
+    "description": "Menu item that opens the Calls tab of the user settings."
+  },
+  "call_menu.copy_call_link": {
+    "defaultMessage": "Copy call link",
+    "description": "Call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call."
+  },
+  "call_menu.in_call": {
+    "defaultMessage": "In call",
+    "description": "Label for the call button or menu item once the user has started or joined a Mattermost call, including while it still rings the other person."
+  },
+  "call_menu.join_call": {
+    "defaultMessage": "Join call",
+    "description": "Call button and menu item when a call is already going in the channel and this user has not joined it."
+  },
+  "call_menu.joining_call": {
+    "defaultMessage": "Joining call…",
+    "description": "Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet."
+  },
+  "call_menu.mattermost_call": {
+    "defaultMessage": "Mattermost call",
+    "description": "Heading of the call menu group with ways to call someone within Mattermost."
+  },
+  "call_menu.others": {
+    "defaultMessage": "Others",
+    "description": "Heading of the call menu group listing other plugins' rows, such as a Zoom or Google Meet meeting. Not all of them are calls."
+  },
+  "call_menu.phone_call": {
+    "defaultMessage": "Phone call",
+    "description": "Heading of the call menu group listing the phone numbers the other person can be called on."
+  },
+  "call_menu.start_call": {
+    "defaultMessage": "Start call",
+    "description": "Call menu item that starts a Mattermost call in the channel or direct message."
+  },
+  "call_menu.starting_call": {
+    "defaultMessage": "Starting call…",
+    "description": "Call button label and tooltip, shown with a spinner, while a Mattermost call is being started and has not connected yet."
+  },
+  "call_menu.unavailable.archived_channel": {
+    "defaultMessage": "Calls are not available in archived channels.",
+    "description": "Shown under the disabled Start call menu item in an archived channel."
+  },
+  "call_menu.unavailable.deactivated_user": {
+    "defaultMessage": "Calls are not available with a deactivated user.",
+    "description": "Shown under the disabled Start call menu item in a direct message, or in the profile popover, of a deactivated user."
+  },
   "call_options.phone": {
     "defaultMessage": "Call {label}",
     "description": "Call options menu item that phones the user on one of their numbers; {label} is the name of the profile attribute holding the number, such as \"Mobile\" or \"Work phone\"."
@@ -32786,70 +32850,6 @@
   "slash_commands.header": {
     "defaultMessage": "Slash Commands",
     "description": "Breadcrumb link on the slash command setup confirmation page; navigates back to the Slash Commands list."
-  },
-  "start_call_menu.button": {
-    "defaultMessage": "Start call",
-    "description": "Label of the channel header button that starts a Mattermost call, and the accessible name and tooltip of the profile popover button that opens the call menu."
-  },
-  "start_call_menu.call_link_copied": {
-    "defaultMessage": "Call link copied",
-    "description": "Toast under the call button after Copy call link put the link to join a call in the channel on the clipboard."
-  },
-  "start_call_menu.call_link_copy_failed": {
-    "defaultMessage": "Couldn't copy call link",
-    "description": "Toast under the call button when Copy call link could not put the link on the clipboard, for example because the browser blocked it."
-  },
-  "start_call_menu.call_options": {
-    "defaultMessage": "Call options",
-    "description": "Accessible name and tooltip of the chevron button, beside Start call in the channel header, that opens the menu of ways to call."
-  },
-  "start_call_menu.call_settings": {
-    "defaultMessage": "Call settings",
-    "description": "Menu item that opens the Calls tab of the user settings."
-  },
-  "start_call_menu.copy_call_link": {
-    "defaultMessage": "Copy call link",
-    "description": "Start call menu item, in a channel, direct message, group message, or profile popover, that copies a link to join a call there without starting the call."
-  },
-  "start_call_menu.in_call": {
-    "defaultMessage": "In call",
-    "description": "Label for the call button or menu item once the user has started or joined a Mattermost call, including while it still rings the other person."
-  },
-  "start_call_menu.join_call": {
-    "defaultMessage": "Join call",
-    "description": "Call button and menu item when a call is already going in the channel and this user has not joined it."
-  },
-  "start_call_menu.joining_call": {
-    "defaultMessage": "Joining call…",
-    "description": "Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet."
-  },
-  "start_call_menu.mattermost_call": {
-    "defaultMessage": "Mattermost call",
-    "description": "Heading of the Start call menu group with ways to call someone within Mattermost."
-  },
-  "start_call_menu.other_calls": {
-    "defaultMessage": "Other calls",
-    "description": "Heading of the Start call menu group listing calls from other plugins, such as Zoom or Google Meet."
-  },
-  "start_call_menu.phone_call": {
-    "defaultMessage": "Phone call",
-    "description": "Heading of the Start call menu group listing the phone numbers the other person can be called on."
-  },
-  "start_call_menu.start_call": {
-    "defaultMessage": "Start call",
-    "description": "Start call menu item that starts a Mattermost call in the channel or direct message."
-  },
-  "start_call_menu.starting_call": {
-    "defaultMessage": "Starting call…",
-    "description": "Call button label and tooltip, shown with a spinner, while a Mattermost call is being started and has not connected yet."
-  },
-  "start_call_menu.unavailable.archived_channel": {
-    "defaultMessage": "Calls are not available in archived channels.",
-    "description": "Shown under the disabled Start call menu item in an archived channel."
-  },
-  "start_call_menu.unavailable.deactivated_user": {
-    "defaultMessage": "Calls are not available with a deactivated user.",
-    "description": "Shown under the disabled Start call menu item in a direct message, or in the profile popover, of a deactivated user."
   },
   "start_trial_form_modal.failureModal.subtitle": {
     "defaultMessage": "There was an issue processing your trial request.",
