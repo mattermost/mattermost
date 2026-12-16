@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -120,6 +121,10 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 			mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).
 				Return(false, nil).Maybe()
 		}
+		mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).
+			Return([]string(nil), nil).Maybe()
+		mockACS.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).
+			Return(false, nil).Maybe()
 
 		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
 			cfg.FeatureFlags.AttributeValueMasking = false
@@ -547,6 +552,31 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 						return false, nil
 					}
 					return len(storedPolicies(rctx)) > 0 && (role == model.SystemUserRoleId || role == model.SystemAdminRoleId), nil
+				}).Maybe()
+
+			mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).
+				Return(func(rctx request.CTX, fieldIDs []string) ([]string, *model.AppError) {
+					if fieldIDs != nil && len(fieldIDs) == 0 {
+						return nil, nil
+					}
+					if len(storedPolicies(rctx)) == 0 {
+						return nil, nil
+					}
+					return []string{model.SystemUserRoleId}, nil
+				}).Maybe()
+
+			mockACS.On("HasSystemSettingPolicyForSessionAttributes", mock.Anything, mock.Anything).
+				Return(func(rctx request.CTX, attrNames []string) (bool, *model.AppError) {
+					for _, p := range storedPolicies(rctx) {
+						for _, r := range p.Rules {
+							for _, attr := range attrNames {
+								if strings.Contains(r.Expression, "user.session."+attr) {
+									return true, nil
+								}
+							}
+						}
+					}
+					return false, nil
 				}).Maybe()
 
 			mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.Anything).

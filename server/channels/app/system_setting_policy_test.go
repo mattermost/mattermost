@@ -4,10 +4,8 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"net/http"
-	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -17,7 +15,6 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
-	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
@@ -54,6 +51,14 @@ func (s *swappableACS) HasMaskedValuesForCaller(rctx request.CTX, expression str
 	return s.current.Load().HasMaskedValuesForCaller(rctx, expression, resolver)
 }
 
+func (s *swappableACS) HasSystemSettingPolicyForSessionAttributes(rctx request.CTX, attrNames []string) (bool, *model.AppError) {
+	m := s.current.Load()
+	if m == nil {
+		return false, nil
+	}
+	return m.HasSystemSettingPolicyForSessionAttributes(rctx, attrNames)
+}
+
 func (s *swappableACS) InvalidateAllPolicyCaches(rctx request.CTX) {
 	if m := s.current.Load(); m != nil {
 		m.InvalidateAllPolicyCaches(rctx)
@@ -71,11 +76,23 @@ func (s *swappableACS) OnPropertyFieldOptionsChanged(rctx request.CTX, fieldID s
 }
 
 func (s *swappableACS) RoleHasSystemSettingPolicies(rctx request.CTX, role string, isBot bool) (bool, *model.AppError) {
-	return s.current.Load().RoleHasSystemSettingPolicies(rctx, role, isBot)
+	m := s.current.Load()
+	if m == nil {
+		return false, nil
+	}
+	return m.RoleHasSystemSettingPolicies(rctx, role, isBot)
 }
 
 func (s *swappableACS) SavePolicy(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
 	return s.current.Load().SavePolicy(rctx, policy)
+}
+
+func (s *swappableACS) SystemSettingPolicyRolesForFields(rctx request.CTX, fieldIDs []string) ([]string, *model.AppError) {
+	m := s.current.Load()
+	if m == nil {
+		return nil, nil
+	}
+	return m.SystemSettingPolicyRolesForFields(rctx, fieldIDs)
 }
 
 func (s *swappableACS) ValidateExpressionValuesForCaller(rctx request.CTX, expression string, resolver model.MaskingFieldResolver) *model.AppError {
@@ -92,7 +109,9 @@ func TestEvaluateClientConfigOverrides(t *testing.T) {
 
 	enableSystemSettingABAC := func(t *testing.T, target *TestHelper, slot *swappableACS) *mocks.AccessControlServiceInterface {
 		t.Helper()
-		mockACS := slot.swap(&mocks.AccessControlServiceInterface{})
+		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string(nil), nil).Maybe()
+		slot.swap(mockACS)
 		ok := target.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok)
 
@@ -299,258 +318,6 @@ func TestSystemSettingRoleChain(t *testing.T) {
 	assert.Equal(t, []string{model.SystemGuestRoleId}, systemSettingRoleChain(model.SystemGuestRoleId, false))
 }
 
-func TestCachedSystemSettingPolicyReferences(t *testing.T) {
-	registerTestSystemSettingDefs(t)
-
-	groupID := model.NewId()
-	deptID := model.NewId()
-	levelID := model.NewId()
-	otherID := model.NewId()
-
-	policyFor := func(exprs ...string) *cachedSystemSettingPolicy {
-		p := &cachedSystemSettingPolicy{FieldIDs: map[string]struct{}{}, SessionAttributes: map[string]struct{}{}}
-		for _, expr := range exprs {
-			p.addExpressionReferences(expr)
-		}
-		return p
-	}
-
-	t.Run("fields named by ID across rules", func(t *testing.T) {
-		p := policyFor(
-			"user.id_"+groupID+".id_"+deptID+` == "finance"`,
-			"_rank_gte(user.id_"+groupID+".id_"+levelID+`, 2)`,
-		)
-		assert.True(t, p.referencesField([]string{otherID, deptID}))
-		assert.True(t, p.referencesField([]string{levelID}))
-		assert.False(t, p.referencesField([]string{otherID}))
-		assert.False(t, p.referencesField(nil))
-		assert.False(t, p.referencesSessionAttribute([]string{model.SessionAttributesPropertyFieldIPAddress}))
-	})
-
-	t.Run("fields named by name count as every field", func(t *testing.T) {
-		p := policyFor(`user.attributes.dept == "finance"`)
-		assert.True(t, p.referencesField([]string{otherID}))
-		assert.False(t, p.referencesField(nil))
-	})
-
-	t.Run("session attribute selectors", func(t *testing.T) {
-		p := policyFor(`user.session.vpn_active == true || user . session . ip_address == "192.0.2.10"`)
-		assert.True(t, p.referencesSessionAttribute([]string{"os_platform", "ip_address"}))
-		assert.True(t, p.referencesSessionAttribute([]string{"vpn_active"}))
-		assert.False(t, p.referencesSessionAttribute([]string{"os_platform"}))
-		assert.False(t, p.referencesField([]string{otherID}))
-	})
-
-	t.Run("session root without a selector counts as every session attribute", func(t *testing.T) {
-		p := policyFor(`user.session.vpn_active == true && "ip_address" in user.session`)
-		assert.True(t, p.referencesSessionAttribute([]string{"os_platform"}))
-		assert.False(t, p.referencesSessionAttribute(nil))
-	})
-
-	t.Run("newCachedSystemSettingPolicy indexes only contributing rules", func(t *testing.T) {
-		ignoredFieldID := model.NewId()
-		cached, ok := newCachedSystemSettingPolicy(&model.AccessControlPolicy{
-			ID:    model.NewId(),
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule(
-					"user.id_"+groupID+".id_"+deptID+` == "finance"`,
-					map[string]any{testSettingKeyBiometrics: true, "UnregisteredKey": true},
-					testSettingKeyBiometrics,
-					"UnregisteredKey",
-				),
-				newSystemSettingRule("", map[string]any{testSettingKeyScreenCapture: true}, testSettingKeyScreenCapture),
-				newSystemSettingRule(
-					"user.id_"+groupID+".id_"+ignoredFieldID+` == "ignored"`,
-					map[string]any{testSettingKeyBiometrics: false, "UnregisteredKey": true, testSettingKeyScreenCapture: "not-a-bool"},
-					testSettingKeyBiometrics,
-					"UnregisteredKey",
-					testSettingKeyScreenCapture,
-				),
-			},
-		})
-		require.True(t, ok)
-		assert.True(t, cached.referencesField([]string{deptID}))
-		assert.False(t, cached.referencesField([]string{ignoredFieldID}))
-
-		_, ok = newCachedSystemSettingPolicy(&model.AccessControlPolicy{
-			ID:    model.NewId(),
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{model.SystemUserRoleId},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule("true", map[string]any{"UnregisteredKey": true}, "UnregisteredKey"),
-			},
-		})
-		assert.False(t, ok)
-	})
-}
-
-func policiesOfType(policies []*model.AccessControlPolicy, policyType string) []*model.AccessControlPolicy {
-	var result []*model.AccessControlPolicy
-	for _, p := range policies {
-		if p.Type == policyType {
-			result = append(result, p)
-		}
-	}
-	return result
-}
-
-type staticPolicyStore struct {
-	store.AccessControlPolicyStore
-
-	mu       sync.Mutex
-	onSearch func()
-	policies []*model.AccessControlPolicy
-}
-
-func (s *staticPolicyStore) set(policies ...*model.AccessControlPolicy) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.policies = policies
-}
-
-func (s *staticPolicyStore) SearchPolicies(_ request.CTX, opts model.AccessControlPolicySearch) ([]*model.AccessControlPolicy, int64, error) {
-	s.mu.Lock()
-	onSearch := s.onSearch
-	matched := policiesOfType(s.policies, opts.Type)
-	s.mu.Unlock()
-
-	if onSearch != nil {
-		onSearch()
-	}
-
-	start := 0
-	if !opts.Cursor.IsEmpty() {
-		start = len(matched)
-		for i, p := range matched {
-			if p.ID > opts.Cursor.ID {
-				start = i
-				break
-			}
-		}
-	}
-	page := matched[start:]
-	if opts.Limit > 0 && len(page) > opts.Limit {
-		page = page[:opts.Limit]
-	}
-	return page, int64(len(matched)), nil
-}
-
-// Non-master SearchPolicies reads of system_setting policies come from replica.
-type replicaLagPolicyStore struct {
-	store.AccessControlPolicyStore
-	replica []*model.AccessControlPolicy
-}
-
-func (s *replicaLagPolicyStore) SearchPolicies(rctx request.CTX, opts model.AccessControlPolicySearch) ([]*model.AccessControlPolicy, int64, error) {
-	if store.HasMaster(rctx.Context()) || opts.Type != model.AccessControlPolicyTypeSystemSetting {
-		return s.AccessControlPolicyStore.SearchPolicies(rctx, opts)
-	}
-	policies := policiesOfType(s.replica, opts.Type)
-	return policies, int64(len(policies)), nil
-}
-
-func TestSystemSettingPolicyCache(t *testing.T) {
-	registerTestSystemSettingDefs(t)
-
-	rctx := request.TestContext(t)
-	policy := func(id, role string) *model.AccessControlPolicy {
-		return &model.AccessControlPolicy{
-			ID:    id,
-			Type:  model.AccessControlPolicyTypeSystemSetting,
-			Roles: []string{role},
-			Rules: []model.AccessControlPolicyRule{
-				newSystemSettingRule("true", map[string]any{testSettingKeyBiometrics: true}, testSettingKeyBiometrics),
-			},
-		}
-	}
-	summary := func(policies []cachedSystemSettingPolicy) []string {
-		result := make([]string, 0, len(policies))
-		for _, p := range policies {
-			result = append(result, p.ID+":"+p.Roles[0])
-		}
-		return result
-	}
-
-	t.Run("reloads from the master after an invalidation and detaches caller cancellation", func(t *testing.T) {
-		id := model.NewId()
-		saved := policy(id, model.SystemUserRoleId)
-		primary := &staticPolicyStore{policies: []*model.AccessControlPolicy{saved}}
-		policyStore := &replicaLagPolicyStore{AccessControlPolicyStore: primary, replica: []*model.AccessControlPolicy{saved}}
-		c := newSystemSettingPolicyCache()
-
-		canceledStdCtx, cancel := context.WithCancel(rctx.Context())
-		cancel()
-		policies, err := c.Get(rctx.WithContext(canceledStdCtx), policyStore)
-		require.NoError(t, err)
-		require.Equal(t, []string{id + ":" + model.SystemUserRoleId}, summary(policies))
-
-		primary.set(policy(id, model.SystemAdminRoleId))
-		c.Invalidate()
-
-		policies, err = c.Get(rctx, policyStore)
-		require.NoError(t, err)
-		assert.Equal(t, []string{id + ":" + model.SystemAdminRoleId}, summary(policies))
-	})
-
-	t.Run("paginates past systemSettingPolicySearchPageSize", func(t *testing.T) {
-		const totalPolicies = systemSettingPolicySearchPageSize + 5
-		seeded := make([]*model.AccessControlPolicy, 0, totalPolicies)
-		for i := range totalPolicies {
-			id := model.NewId()
-			// Lexicographic ordering by ID matches SearchPolicies.
-			id = "p" + string(rune('a'+i/100)) + string(rune('a'+(i/10)%10)) + string(rune('a'+i%10)) + id[4:]
-			seeded = append(seeded, policy(id, model.SystemUserRoleId))
-		}
-		primary := &staticPolicyStore{policies: seeded}
-		c := newSystemSettingPolicyCache()
-
-		policies, err := c.Get(rctx, primary)
-		require.NoError(t, err)
-		assert.Len(t, policies, totalPolicies)
-	})
-
-	t.Run("skips stale singleflight publication when invalidated mid-fetch and serializes concurrent invalidations", func(t *testing.T) {
-		id := model.NewId()
-		inFetch := make(chan struct{})
-		releaseFetch := make(chan struct{})
-		var firstFetch atomic.Bool
-		firstFetch.Store(true)
-
-		primary := &staticPolicyStore{
-			policies: []*model.AccessControlPolicy{policy(id, model.SystemUserRoleId)},
-			onSearch: func() {
-				if firstFetch.CompareAndSwap(true, false) {
-					close(inFetch)
-					<-releaseFetch
-				}
-			},
-		}
-		c := newSystemSettingPolicyCache()
-
-		done := make(chan []cachedSystemSettingPolicy, 1)
-		go func() {
-			got, fetchErr := c.Get(rctx, primary)
-			assert.NoError(t, fetchErr)
-			done <- got
-		}()
-
-		<-inFetch
-		primary.set(policy(id, model.SystemAdminRoleId))
-		c.Invalidate()
-		close(releaseFetch)
-
-		first := <-done
-		assert.Equal(t, []string{id + ":" + model.SystemUserRoleId}, summary(first))
-		assert.Nil(t, c.entries.Load(), "in-flight fetch from older generation must not populate cache")
-
-		second, err := c.Get(rctx, primary)
-		require.NoError(t, err)
-		assert.Equal(t, []string{id + ":" + model.SystemAdminRoleId}, summary(second))
-	})
-}
-
 func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 	registerTestSystemSettingDefs(t)
 
@@ -562,6 +329,8 @@ func TestValidateSystemSettingPolicyOnSave(t *testing.T) {
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
 	}).InitBasic(t)
 	mockACS := &mocks.AccessControlServiceInterface{}
+	mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, mock.Anything, mock.Anything).Return(false, nil).Maybe()
+	mockACS.On("SystemSettingPolicyRolesForFields", mock.Anything, mock.Anything).Return([]string(nil), nil).Maybe()
 	th.App.Srv().Channels().AccessControl = mockACS
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 

@@ -13,17 +13,17 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 )
 
-func (a *App) systemSettingPoliciesForPush(rctx request.CTX) []cachedSystemSettingPolicy {
+func (a *App) systemSettingPolicyRolesForFields(rctx request.CTX, fieldIDs []string) []string {
 	if !a.systemSettingPoliciesEvaluated() {
 		return nil
 	}
 
-	policies, err := a.Srv().Channels().systemSettingPoliciesCache.Get(rctx, a.Srv().Store().AccessControlPolicy())
-	if err != nil {
-		rctx.Logger().Warn("Failed to load system setting policies for override push", mlog.Err(err))
+	roles, appErr := a.Srv().Channels().AccessControl.SystemSettingPolicyRolesForFields(rctx, fieldIDs)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to load system setting policy roles for override push", mlog.Err(appErr))
 		return nil
 	}
-	return policies
+	return roles
 }
 
 // attachSystemSettingPolicyHook runs before every Publish. It applies each
@@ -36,7 +36,7 @@ func (a *App) attachSystemSettingPolicyHook(message *model.WebSocketEvent) {
 	if slices.Contains(hooks, broadcastSystemSetting) || slices.Contains(hooks, broadcastSystemSettingByID) {
 		return
 	}
-	if len(a.systemSettingPoliciesForPush(request.EmptyContext(a.Log()))) == 0 {
+	if len(a.systemSettingPolicyRolesForFields(request.EmptyContext(a.Log()), nil)) == 0 {
 		return
 	}
 	useSystemSettingPolicyHook(message, nil)
@@ -45,7 +45,7 @@ func (a *App) attachSystemSettingPolicyHook(message *model.WebSocketEvent) {
 // force also pushes to sessions whose role chain no policy targets, so a role
 // change that moves a user out of a targeted role clears its overrides.
 func (a *App) pushClientConfigOverrides(rctx request.CTX, userID, sessionID string, force bool) {
-	if userID == "" || len(a.systemSettingPoliciesForPush(rctx)) == 0 {
+	if userID == "" || len(a.systemSettingPolicyRolesForFields(rctx, nil)) == 0 {
 		return
 	}
 	a.goPushClientConfigOverrides(rctx, userID, sessionID, force)
@@ -53,26 +53,22 @@ func (a *App) pushClientConfigOverrides(rctx request.CTX, userID, sessionID stri
 
 // A nil fieldIDs means the changed fields are unknown.
 func (a *App) pushClientConfigOverridesForUserAttributes(rctx request.CTX, userID string, fieldIDs []string) {
-	if userID == "" {
-		return
-	}
-	policies := a.systemSettingPoliciesForPush(rctx)
-	if !slices.ContainsFunc(policies, func(p cachedSystemSettingPolicy) bool {
-		return fieldIDs == nil || p.referencesField(fieldIDs)
-	}) {
+	if userID == "" || len(a.systemSettingPolicyRolesForFields(rctx, fieldIDs)) == 0 {
 		return
 	}
 	a.goPushClientConfigOverrides(rctx, userID, "", false)
 }
 
 func (a *App) pushClientConfigOverridesForSessionAttributes(rctx request.CTX, userID, sessionID string, changed []string) {
-	if userID == "" {
+	if userID == "" || len(changed) == 0 || !a.systemSettingPoliciesEvaluated() {
 		return
 	}
-	policies := a.systemSettingPoliciesForPush(rctx)
-	if !slices.ContainsFunc(policies, func(p cachedSystemSettingPolicy) bool {
-		return p.referencesSessionAttribute(changed)
-	}) {
+	hasPolicy, appErr := a.Srv().Channels().AccessControl.HasSystemSettingPolicyForSessionAttributes(rctx, changed)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to check session attribute system setting policies for override push", mlog.Err(appErr))
+		return
+	}
+	if !hasPolicy {
 		return
 	}
 	a.goPushClientConfigOverrides(rctx, userID, sessionID, false)
@@ -80,19 +76,11 @@ func (a *App) pushClientConfigOverridesForSessionAttributes(rctx request.CTX, us
 
 // A nil fieldIDs means the changed fields are unknown.
 func (a *App) pushClientConfigOverridesForFields(rctx request.CTX, fieldIDs []string) {
-	var targetRoles []string
-	for _, p := range a.systemSettingPoliciesForPush(rctx) {
-		if len(p.Roles) == 0 || (fieldIDs != nil && !p.referencesField(fieldIDs)) {
-			continue
-		}
-		targetRoles = append(targetRoles, p.Roles[0])
-	}
+	targetRoles := a.systemSettingPolicyRolesForFields(rctx, fieldIDs)
 	if len(targetRoles) == 0 {
 		return
 	}
-
-	slices.Sort(targetRoles)
-	a.publishSystemSettingPolicyUpdate(slices.Compact(targetRoles))
+	a.publishSystemSettingPolicyUpdate(targetRoles)
 }
 
 func (a *App) goPushClientConfigOverrides(rctx request.CTX, userID, sessionID string, force bool) {

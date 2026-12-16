@@ -220,7 +220,6 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	case model.AccessControlPolicyTypePermission:
 		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(previous, policy))
 	case model.AccessControlPolicyTypeSystemSetting:
-		a.invalidateSystemSettingPolicyCache()
 		if publishSystemSetting {
 			a.publishSystemSettingPolicyChange(newSystemSettingPolicyChange(storedSystemSetting, storedSystemSettingKnown, policy))
 		}
@@ -795,7 +794,6 @@ func (a *App) DeleteAccessControlPolicy(rctx request.CTX, id string) *model.AppE
 	case policy.Type == model.AccessControlPolicyTypePermission:
 		a.publishPermissionPolicyUpdate(rctx, policyRuleActions(policy))
 	case policy.Type == model.AccessControlPolicyTypeSystemSetting:
-		a.invalidateSystemSettingPolicyCache()
 		a.publishSystemSettingPolicyChange(systemSettingChange)
 	}
 
