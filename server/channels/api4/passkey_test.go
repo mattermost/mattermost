@@ -624,7 +624,7 @@ func TestPasskeyLogin(t *testing.T) {
 		th := setupPasskeyLogin(t)
 		auth, _ := registerAndAuthenticator(t, th)
 		// Enforced after registration: the password session that registered the passkey would be refused otherwise.
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional, "mfa"))
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise, "mfa"))
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.ServiceSettings.EnableMultifactorAuthentication = true
 			*cfg.ServiceSettings.EnforceMultifactorAuthentication = true

@@ -44,7 +44,7 @@ func requirePasskeys(c *Context) bool {
 }
 
 // requirePasskeyFlagAndLicense is the part of the gate that needs no caller: the Passkeys feature
-// flag and a Professional license.
+// flag and an Enterprise license.
 func requirePasskeyFlagAndLicense(c *Context) bool {
 	if !c.App.Config().FeatureFlags.Passkeys {
 		c.Err = model.NewAppError("requirePasskeys", "api.passkey.feature_disabled.app_error", nil, "", http.StatusNotImplemented)

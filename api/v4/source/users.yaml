@@ -98,7 +98,7 @@
 
 
         Available only when the `Passkeys` feature flag is on, the server has a
-        Professional or higher license, the Site URL is HTTPS (or
+        Enterprise or higher license, the Site URL is HTTPS (or
         `http://localhost`) with a domain name as its host, and "Enable passkey
         login" is on. Otherwise the endpoint responds with 501.
 
@@ -2233,7 +2233,7 @@
         use this endpoint after a suspected compromise.
 
 
-        Requires the `Passkeys` feature flag and a Professional or higher license;
+        Requires the `Passkeys` feature flag and an Enterprise or higher license;
         otherwise the endpoint responds with 501. It works whether or not "Enable
         passkey login" is currently on.
 
