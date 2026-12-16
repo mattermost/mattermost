@@ -203,7 +203,7 @@ func TestDMGMEventsCarryTheReadAccessHook(t *testing.T) {
 					Message:   "draft",
 				}, "")
 				require.Nil(t, appErr)
-				require.Nil(t, f.th.App.DeleteDraft(f.rctx, draft, ""))
+				require.NoError(t, f.th.App.DeleteDraft(f.rctx, draft, ""))
 				return nil
 			},
 		},
