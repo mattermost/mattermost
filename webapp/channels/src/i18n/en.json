@@ -10712,7 +10712,7 @@
     "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
   },
   "admin.passkeys.loginDesc": {
-    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not sign out users who already signed in with a passkey.",
+    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off signs out everyone who signed in with a passkey.",
     "description": "Admin console help text for the 'Enable passkey login' toggle. 'Sign in with passkey' is the name of a button on the login page and must be translated the same way as that button."
   },
   "admin.passkeys.loginTitle": {

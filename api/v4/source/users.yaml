@@ -2229,8 +2229,8 @@
         Signs out every session of every user that was started by a passkey
         sign-in. Sessions started any other way, and the passkeys themselves, are
         kept; users can sign in again with a passkey unless passkey sign-in is
-        turned off. Use it after turning passkey sign-in off or after a suspected
-        compromise.
+        turned off. Turning "Enable passkey login" off does this automatically;
+        use this endpoint after a suspected compromise.
 
 
         Requires the `Passkeys` feature flag and a Professional or higher license;
