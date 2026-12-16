@@ -117,7 +117,7 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 		{156, 109, 43, 255}, // caramel (#9c6d2b)
 		{95, 92, 32, 255},   // ochre (#5f5c20)
 		{93, 44, 12, 255},   // bark (#5d2c0c)
-		{90, 96, 114, 255},  // neutral (#5a6072)
+		{96, 102, 120, 255}, // neutral (#606678)
 	}
 
 	h := fnv.New32a()
