@@ -666,12 +666,15 @@ func NewServer(options ...Option) (*Server, error) {
 		if !model.SafeDereference(oldCfg.ServiceSettings.EnablePasskeyLogin) || model.SafeDereference(newCfg.ServiceSettings.EnablePasskeyLogin) || !s.IsLeader() {
 			return
 		}
-		appInstance := New(ServerConnector(s.Channels()))
-		if revokeErr := appInstance.RevokePasskeySessions(request.EmptyContext(s.Log())); revokeErr != nil {
-			mlog.Error("Failed to log out passkey sessions after passkey login was turned off", mlog.Err(revokeErr))
-			return
-		}
-		mlog.Info("Logged out every session started with a passkey because passkey login was turned off")
+		// Listeners run inside the config save, so the scan and per-session revokes must not hold it up.
+		s.Go(func() {
+			appInstance := New(ServerConnector(s.Channels()))
+			if revokeErr := appInstance.RevokePasskeySessions(request.EmptyContext(s.Log())); revokeErr != nil {
+				mlog.Error("Failed to log out passkey sessions after passkey login was turned off", mlog.Err(revokeErr))
+				return
+			}
+			mlog.Info("Logged out every session started with a passkey because passkey login was turned off")
+		})
 	})
 
 	pwd, _ := os.Getwd()

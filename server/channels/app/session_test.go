@@ -825,9 +825,15 @@ func TestTurningPasskeyLoginOffRevokesPasskeySessions(t *testing.T) {
 		require.Nil(t, appErr)
 		return session
 	}
-	alive := func(session *model.Session) bool {
-		_, appErr := th.App.GetSession(session.Token)
-		return appErr == nil
+	// Read the store, not GetSession: GetSession itself revokes passkey sessions while login is off.
+	stored := func(session *model.Session) func() bool {
+		return func() bool {
+			_, err := th.App.Srv().Store().Session().Get(th.Context, session.Id)
+			return err == nil
+		}
+	}
+	gone := func(session *model.Session) func() bool {
+		return func() bool { return !stored(session)() }
 	}
 	setLogin := func(on bool) {
 		th.App.UpdateConfig(func(cfg *model.Config) { cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(on) })
@@ -840,8 +846,8 @@ func TestTurningPasskeyLoginOffRevokesPasskeySessions(t *testing.T) {
 
 		setLogin(false)
 
-		assert.False(t, alive(passkey))
-		assert.True(t, alive(standard))
+		require.Eventually(t, gone(passkey), 5*time.Second, 50*time.Millisecond)
+		assert.True(t, stored(standard)())
 	})
 
 	t.Run("other config changes log out nobody", func(t *testing.T) {
@@ -852,7 +858,7 @@ func TestTurningPasskeyLoginOffRevokesPasskeySessions(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyEnrollment = false })
 		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.Passkeys = false })
 
-		assert.True(t, alive(passkey))
+		assert.Never(t, gone(passkey), 500*time.Millisecond, 50*time.Millisecond)
 	})
 }
 
