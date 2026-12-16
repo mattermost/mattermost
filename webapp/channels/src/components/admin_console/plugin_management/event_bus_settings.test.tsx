@@ -35,7 +35,7 @@ describe('components/admin_console/plugin_management/EventBusSettings', () => {
         renderSettings();
 
         const queueSize = screen.getByRole('spinbutton', {name: 'Max queue size'});
-        expect(queueSize).toHaveAccessibleDescription(expect.stringContaining('The maximum number of action calls'));
+        expect(queueSize).toHaveAccessibleDescription(expect.stringContaining('waiting to be delivered'));
         expect(screen.getByRole('combobox', {name: 'Act on behalf of users'})).toHaveAccessibleDescription(expect.stringContaining('on behalf of a user'));
     });
 
@@ -45,7 +45,7 @@ describe('components/admin_console/plugin_management/EventBusSettings', () => {
         const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
         expect(workers).toBeInvalid();
         expect(workers).toHaveAccessibleDescription(expect.stringContaining('Enter a whole number from 1 to 8.'));
-        expect(workers).toHaveAccessibleDescription(expect.stringContaining('The maximum number of workers'));
+        expect(workers).toHaveAccessibleDescription(expect.stringContaining('handle at the same time'));
     });
 
     test('shows a chip for an allowed plugin that is not installed', () => {

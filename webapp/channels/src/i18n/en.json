@@ -13264,7 +13264,7 @@
     "description": ""
   },
   "admin.plugins.eventBus.maxQueueSizeDesc": {
-    "defaultMessage": "The maximum number of action calls being processed at any given time.",
+    "defaultMessage": "The maximum number of events a plugin subscription can have waiting to be delivered.",
     "description": ""
   },
   "admin.plugins.eventBus.maxWorkers": {
@@ -13272,7 +13272,7 @@
     "description": ""
   },
   "admin.plugins.eventBus.maxWorkersDesc": {
-    "defaultMessage": "The maximum number of workers processing each action in parallel.",
+    "defaultMessage": "The maximum number of events a plugin subscription can handle at the same time.",
     "description": ""
   },
   "admin.plugins.eventBus.minError": {
