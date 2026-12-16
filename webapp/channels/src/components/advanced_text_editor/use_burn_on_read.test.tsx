@@ -5,16 +5,14 @@ import {act, renderHook} from '@testing-library/react';
 import React from 'react';
 import {Provider} from 'react-redux';
 
-import type {Channel} from '@mattermost/types/channels';
 import type {PostType} from '@mattermost/types/posts';
 
 import {PostTypes} from 'mattermost-redux/constants/posts';
-import {getChannel} from 'mattermost-redux/selectors/entities/channels';
-import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
 import {
     isBurnOnReadEnabled,
     getBurnOnReadDurationMinutes,
+    isBurnOnReadAllowedInChannel,
 } from 'selectors/burn_on_read';
 
 import {useCreateBurnOnReadAccess} from 'components/common/hooks/useCreateBurnOnReadAccess';
@@ -28,21 +26,13 @@ import useBurnOnRead from './use_burn_on_read';
 jest.mock('selectors/burn_on_read', () => ({
     isBurnOnReadEnabled: jest.fn(),
     getBurnOnReadDurationMinutes: jest.fn(),
-}));
-
-jest.mock('mattermost-redux/selectors/entities/channels', () => ({
-    getChannel: jest.fn(),
+    isBurnOnReadAllowedInChannel: jest.fn(),
 }));
 
 // Mocked rather than driven through redux state: the hook's own test file covers the
 // fetch/cache plumbing, and what matters here is how this hook composes the decision.
 jest.mock('components/common/hooks/useCreateBurnOnReadAccess', () => ({
     useCreateBurnOnReadAccess: jest.fn(),
-}));
-
-jest.mock('mattermost-redux/selectors/entities/users', () => ({
-    getCurrentUser: jest.fn(),
-    getUser: jest.fn(),
 }));
 
 // Import mocked selectors
@@ -59,23 +49,6 @@ describe('useBurnOnRead', () => {
         [Symbol.observable]: jest.fn(),
     });
 
-    const createMockChannel = (type: 'O' | 'P' | 'D' | 'G', name?: string): Channel => ({
-        id: 'channel-id',
-        create_at: 0,
-        update_at: 0,
-        delete_at: 0,
-        team_id: 'team-id',
-        type,
-        display_name: 'Test Channel',
-        name: name || 'test-channel',
-        header: '',
-        purpose: '',
-        last_post_at: 0,
-        last_root_post_at: 0,
-        creator_id: 'user-id',
-        scheme_id: '',
-        group_constrained: false,
-    });
 
     const createMockDraft = (type?: PostType): PostDraft => ({
         message: 'test message',
@@ -100,78 +73,12 @@ describe('useBurnOnRead', () => {
         jest.clearAllMocks();
         (isBurnOnReadEnabled as jest.Mock).mockReturnValue(true);
         (getBurnOnReadDurationMinutes as jest.Mock).mockReturnValue(10);
-        (getCurrentUser as jest.Mock).mockReturnValue({id: 'user-id', is_bot: false});
+        (isBurnOnReadAllowedInChannel as jest.Mock).mockReturnValue(true);
         (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(true);
     });
 
-    describe('button visibility in different channel types', () => {
-        it('should show burn-on-read button in direct messages (DM) with another user', () => {
-            // DM with another user - channel name is user-id__other-user-id
-            const dmChannel = createMockChannel('D', 'other-user-id__user-id');
-            (getChannel as jest.Mock).mockReturnValue(dmChannel);
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            // DMs with another user should show the button
-            expect(result.current.additionalControl).toBeDefined();
-        });
-
-        it('should hide burn-on-read button in self-DMs', () => {
-            // Self-DM - channel name is user-id__user-id
-            const selfDMChannel = createMockChannel('D', 'user-id__user-id');
-            (getChannel as jest.Mock).mockReturnValue(selfDMChannel);
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            // Self-DMs should hide the button
-            expect(result.current.additionalControl).toBeUndefined();
-        });
-
-        it('should hide burn-on-read button in DMs with bots/AI agents', () => {
-            const {getUser} = require('mattermost-redux/selectors/entities/users');
-
-            // DM with a bot - channel name is user-id__bot-id
-            const dmWithBotChannel = createMockChannel('D', 'bot-id__user-id');
-            (getChannel as jest.Mock).mockReturnValue(dmWithBotChannel);
-            (getUser as jest.Mock).mockReturnValue({id: 'bot-id', is_bot: true});
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            // DMs with bots should hide the button
-            expect(result.current.additionalControl).toBeUndefined();
-        });
-
-        it('should show burn-on-read button in group messages (GM)', () => {
-            const gmChannel = createMockChannel('G');
-            (getChannel as jest.Mock).mockReturnValue(gmChannel);
-
+    describe('button visibility from channel allowance', () => {
+        it('should show burn-on-read button when the channel allows it', () => {
             const {result} = renderHook(
                 () => useBurnOnRead(
                     createMockDraft(),
@@ -186,45 +93,8 @@ describe('useBurnOnRead', () => {
             expect(result.current.additionalControl).toBeDefined();
         });
 
-        it('should show burn-on-read button in public channels', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            expect(result.current.additionalControl).toBeDefined();
-        });
-
-        it('should show burn-on-read button in private channels', () => {
-            const privateChannel = createMockChannel('P');
-            (getChannel as jest.Mock).mockReturnValue(privateChannel);
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            expect(result.current.additionalControl).toBeDefined();
-        });
-
-        it('should hide burn-on-read button in shared channels', () => {
-            const sharedChannel = {...createMockChannel('O'), shared: true};
-            (getChannel as jest.Mock).mockReturnValue(sharedChannel);
+        it('should hide burn-on-read button when the channel forbids it', () => {
+            (isBurnOnReadAllowedInChannel as jest.Mock).mockReturnValue(false);
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -238,32 +108,12 @@ describe('useBurnOnRead', () => {
             );
 
             expect(result.current.additionalControl).toBeUndefined();
-        });
-
-        it('should show burn-on-read button in non-shared channels', () => {
-            const nonSharedChannel = {...createMockChannel('O'), shared: false};
-            (getChannel as jest.Mock).mockReturnValue(nonSharedChannel);
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            expect(result.current.additionalControl).toBeDefined();
         });
     });
 
     describe('button visibility with feature flags', () => {
         it('should hide button when burn-on-read is disabled', () => {
             (isBurnOnReadEnabled as jest.Mock).mockReturnValue(false);
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -280,8 +130,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('should hide button when the ABAC policy denies the action', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(false);
 
             const {result} = renderHook(
@@ -299,8 +147,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('should show button when the ABAC policy allows the action', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(true);
 
             const {result} = renderHook(
@@ -317,30 +163,10 @@ describe('useBurnOnRead', () => {
             expect(result.current.additionalControl).toBeDefined();
         });
 
-        it('should show button when user is a bot (bots can send BoR for OTP, integrations)', () => {
-            (getCurrentUser as jest.Mock).mockReturnValue({id: 'bot-user-id', is_bot: true});
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            expect(result.current.additionalControl).toBeDefined();
-        });
     });
 
     describe('button visibility in threads', () => {
         it('should hide burn-on-read button in thread replies', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
             const draftWithRootId: PostDraft = {
                 ...createMockDraft(),
@@ -363,8 +189,8 @@ describe('useBurnOnRead', () => {
     });
 
     describe('edge cases', () => {
-        it('should hide button when channel is missing (fail-closed)', () => {
-            (getChannel as jest.Mock).mockReturnValue(null);
+        it('should hide button when the shared channel selector denies it (fail-closed)', () => {
+            (isBurnOnReadAllowedInChannel as jest.Mock).mockReturnValue(false);
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -377,35 +203,12 @@ describe('useBurnOnRead', () => {
                 {wrapper},
             );
 
-            // Should hide button when channel is missing (fail-closed: if we can't validate, don't show)
-            expect(result.current.additionalControl).toBeUndefined();
-        });
-
-        it('should hide button when currentUser is missing (fail-closed principle)', () => {
-            (getCurrentUser as jest.Mock).mockReturnValue(null);
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
-
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
-
-            // Should hide button when currentUser is missing (fail-closed: if we can't validate, don't show)
             expect(result.current.additionalControl).toBeUndefined();
         });
     });
 
     describe('label visibility', () => {
         it('should show label when burn-on-read is active', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
             const draftWithBoR = createMockDraft(PostTypes.BURN_ON_READ);
 
@@ -427,8 +230,6 @@ describe('useBurnOnRead', () => {
         // marked burn-on-read keeps showing it, and UnifiedLabelsWrapper's remove-all
         // clears it, so a denied user is never stuck with an invisible marking.
         it('should still show the label when the policy denies the action', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(false);
 
             const {result} = renderHook(
@@ -447,8 +248,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('should hide label in thread replies even if burn-on-read is active', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
             const draftWithBoRAndRootId: PostDraft = {
                 ...createMockDraft(PostTypes.BURN_ON_READ),
@@ -474,7 +273,6 @@ describe('useBurnOnRead', () => {
     // flag and the fail-closed default are that hook's business — see its own tests.
     describe('render permission request', () => {
         it('asks about the draft channel', () => {
-            (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
             renderHook(
                 () => useBurnOnRead(
@@ -496,7 +294,6 @@ describe('useBurnOnRead', () => {
     // ordinary messages too, which is the plausible way to get this wrong.
     describe('send gating', () => {
         const renderSendable = (draftType?: PostType) => {
-            (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -544,8 +341,6 @@ describe('useBurnOnRead', () => {
 
     describe('handlers', () => {
         it('should provide handleBurnOnReadApply handler', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -563,8 +358,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('should provide handleRemoveBurnOnRead handler', () => {
-            const publicChannel = createMockChannel('O');
-            (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -582,7 +375,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('does not turn burn-on-read on while it is blocked, from any caller', () => {
-            (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -602,7 +394,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('still turns burn-on-read off while it is blocked', () => {
-            (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
             const {result} = renderHook(
                 () => useBurnOnRead(
@@ -622,7 +413,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('turns burn-on-read on when nothing blocks it', () => {
-            (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
             const {result} = renderHook(
                 () => useBurnOnRead(

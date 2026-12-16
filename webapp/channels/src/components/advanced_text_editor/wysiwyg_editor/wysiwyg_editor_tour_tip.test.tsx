@@ -120,4 +120,29 @@ describe('WysiwygEditorTourTip', () => {
             {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},
         ]);
     });
+
+    it('ends the whole series on Close without enabling rich text', async () => {
+        const onDismissSeries = jest.fn();
+        const onAdvance = jest.fn();
+        renderWithContext(
+            <WysiwygEditorTourTip
+                anchorId='post_textbox'
+                series={{
+                    tourSteps: {plus: 0, wysiwyg: 1, burn: 2, FINISHED: 999},
+                    step: 1,
+                    singleTip: false,
+                    isLastStep: false,
+                    startOpen: true,
+                    onAdvance,
+                    onDismissSeries,
+                }}
+            />,
+            makeState(),
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Close'}));
+        expect(onDismissSeries).toHaveBeenCalledTimes(1);
+        expect(onAdvance).not.toHaveBeenCalled();
+        expect(savePreferences).not.toHaveBeenCalled();
+    });
 });
