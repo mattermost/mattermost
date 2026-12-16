@@ -499,8 +499,8 @@
     "target": "LaTeX"
   },
   "scoped session": {
-    "target": "kapsamlı oturum",
-    "note": "The catalogs translate no scoped-session string yet; built from its parts. Session is oturum, as in activity_log.sessionsDescription and api.context.session_expired.app_error. Scoped is kapsamlı, as in app.import.bulk_import.imported_users_choice_required.error (kapsamlı bir dışa aktarma), app.pap.simulate.missing_channel_id (kanal kapsamlı bir ilke) and app.import.import_channel.scheme_wrong_scope.error. Plural 'kapsamlı oturumlar'; accusative 'kapsamlı oturumu'. Distinct from an ordinary oturum."
+    "target": "sınırlı kapsamlı oturum",
+    "note": "Session is oturum, as in activity_log.sessionsDescription and api.context.session_expired.app_error. Kapsamlı means scoped only after the noun naming the scope, as in app.pap.simulate.missing_channel_id (kanal kapsamlı bir ilke) and app.import.import_channel.scheme_wrong_scope.error (kanal kapsamlı bir şema); on its own it means comprehensive, so never write 'kapsamlı oturum', which reads as a comprehensive session, the opposite of this restricted one. Departs from the 2026-12 run's app.session.create.scope_prop.app_error, app.session.create_scoped.* and app.session.revoke_scoped.app_error, which wrote that. Plural 'sınırlı kapsamlı oturumlar'; accusative 'sınırlı kapsamlı oturumu'; genitive 'sınırlı kapsamlı oturumun'. Distinct from an ordinary oturum."
   },
   "session scope": {
     "target": "oturum kapsamı",
