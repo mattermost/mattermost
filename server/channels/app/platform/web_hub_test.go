@@ -229,14 +229,29 @@ func TestHubUnregisterKeepsDeactivatedUsersLastActivity(t *testing.T) {
 	deactivatedConn := connect(deactivated, model.StatusOffline)
 	activeConn := connect(active, model.StatusOnline)
 
-	// Disconnect the deactivated user first, so that the active user's
-	// disconnect being processed shows the hub has handled both.
+	// Disconnect the deactivated user and wait for their disconnect callback
+	// to finish. Close returns once the hub has received the unregister; the
+	// hub answers IsRegistered only after handling it, which includes starting
+	// the callback through ProcessAsync; and every semaphore slot is free only
+	// once that callback has returned.
 	deactivatedConn.Close()
-	activeConn.Close()
+	hub := th.Service.GetHubForUserId(deactivated.Id)
+	hub.IsRegistered(deactivated.Id, deactivatedConn.GetSessionToken())
+	for range hubSemaphoreCount {
+		hub.hubSemaphore <- struct{}{}
+	}
+	for range hubSemaphoreCount {
+		<-hub.hubSemaphore
+	}
 
+	// Without the guard, the deactivated user's update would be queued before
+	// the active user's, and the status processor caches a batch before it
+	// saves it: once the active user's update is in the database, the
+	// deactivated user's would be in the cache.
+	activeConn.Close()
 	require.Eventually(t, func() bool {
-		status, appErr := th.Service.GetStatus(active.Id)
-		return appErr == nil && status.Status == model.StatusOffline && status.LastActivityAt > lastActivityAt
+		status, err := th.Service.Store.Status().Get(active.Id)
+		return err == nil && status.Status == model.StatusOffline && status.LastActivityAt > lastActivityAt
 	}, 5*time.Second, 100*time.Millisecond, "an active user's disconnect should still advance their last activity")
 
 	status, appErr := th.Service.GetStatus(deactivated.Id)
