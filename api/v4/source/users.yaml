@@ -109,7 +109,7 @@
         count against it; a client over the limit gets 429 with a plain-text body.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -171,7 +171,7 @@
         per client address (429).
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2238,7 +2238,7 @@
         passkey login" is currently on.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
