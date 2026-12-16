@@ -1366,6 +1366,21 @@ func (a *App) getAddAIRecapsPermissionsMigration() (permissionsMap, error) {
 	}, nil
 }
 
+// The Passkeys System Console page used to be gated by the MFA permissions, so every role keeps the
+// access it had to the page.
+func (a *App) getAddSysconsolePasskeysPermissionsMigration() (permissionsMap, error) {
+	return permissionsMap{
+		permissionTransformation{
+			On:  permissionExists(model.PermissionSysconsoleReadAuthenticationMfa.Id),
+			Add: []string{model.PermissionSysconsoleReadAuthenticationPasskeys.Id},
+		},
+		permissionTransformation{
+			On:  permissionExists(model.PermissionSysconsoleWriteAuthenticationMfa.Id),
+			Add: []string{model.PermissionSysconsoleWriteAuthenticationPasskeys.Id},
+		},
+	}, nil
+}
+
 // DoPermissionsMigrations execute all the permissions migrations need by the current version.
 func (a *App) DoPermissionsMigrations() error {
 	return a.Srv().doPermissionsMigrations()
@@ -1431,6 +1446,7 @@ func (s *Server) doPermissionsMigrations() error {
 		{Key: model.MigrationKeyAddDiscoverableChannelPermissions, Migration: a.getAddDiscoverableChannelPermissionsMigration},
 		{Key: model.MigrationRemoveImportTeamPermission, Migration: a.removeImportTeamPermissionMigration},
 		{Key: model.MigrationKeyAddAIRecapsPermissions, Migration: a.getAddAIRecapsPermissionsMigration},
+		{Key: model.MigrationKeyAddSysconsolePasskeysPermissions, Migration: a.getAddSysconsolePasskeysPermissionsMigration},
 	}
 
 	roles, err := s.Store().Role().GetAll()

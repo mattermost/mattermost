@@ -12271,6 +12271,10 @@
     "defaultMessage": "OpenID Connect",
     "description": "Name of the OpenID Connect authentication subsection in the admin role privileges list; OpenID Connect is a protocol name, usually left untranslated."
   },
+  "admin.permissions.sysconsole_section_authentication_passkeys.name": {
+    "defaultMessage": "Passkeys",
+    "description": "Name of the passkey settings subsection in the admin role privileges list; a passkey is a sign-in credential stored on the user's device."
+  },
   "admin.permissions.sysconsole_section_authentication_password.name": {
     "defaultMessage": "Password",
     "description": "Name of the password settings subsection in the admin role privileges list."

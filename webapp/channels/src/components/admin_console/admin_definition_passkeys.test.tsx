@@ -14,8 +14,8 @@ const passkeys = AdminDefinition.authentication.subsections.passkeys;
 
 const license = (sku?: string) => (sku ? {IsLicensed: 'true', SkuShortName: sku} : {IsLicensed: 'false'}) as ClientLicense;
 const access = (read: boolean, write: boolean) => ({
-    read: {[RESOURCE_KEYS.AUTHENTICATION.MFA]: read},
-    write: {[RESOURCE_KEYS.AUTHENTICATION.MFA]: write},
+    read: {[RESOURCE_KEYS.AUTHENTICATION.PASSKEYS]: read},
+    write: {[RESOURCE_KEYS.AUTHENTICATION.PASSKEYS]: write},
 } as ConsoleAccess);
 
 function isHidden(sku: string | undefined, flag = true, consoleAccess = access(true, true)) {
@@ -55,6 +55,17 @@ describe('AdminDefinition - Passkeys', () => {
         const s = setting(key);
         expect(isDisabled(s, access(true, false))).toBe(true);
         expect(isDisabled(s, access(true, true))).toBe(false);
+    });
+
+    test('MFA permissions alone grant neither reading nor editing the page', () => {
+        const mfaOnly = {
+            read: {[RESOURCE_KEYS.AUTHENTICATION.MFA]: true},
+            write: {[RESOURCE_KEYS.AUTHENTICATION.MFA]: true},
+        } as ConsoleAccess;
+        expect(isHidden(LicenseSkus.Enterprise, true, mfaOnly)).toBe(true);
+        for (const key of ['ServiceSettings.EnablePasskeyEnrollment', 'ServiceSettings.EnablePasskeyLogin']) {
+            expect(isDisabled(setting(key), mfaOnly)).toBe(true);
+        }
     });
 
     describe('Site URL banner', () => {
