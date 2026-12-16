@@ -661,7 +661,7 @@ func NewServer(options ...Option) (*Server, error) {
 		}
 	})
 
-	// Every node hears the change; only the leader revokes, so the sessions are deleted once.
+	// Every cluster node runs its config listeners; only the leader revokes, so each session is deleted once.
 	s.platform.AddConfigListener(func(oldCfg, newCfg *model.Config) {
 		if !model.SafeDereference(oldCfg.ServiceSettings.EnablePasskeyLogin) || model.SafeDereference(newCfg.ServiceSettings.EnablePasskeyLogin) || !s.IsLeader() {
 			return
