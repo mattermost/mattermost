@@ -10770,7 +10770,7 @@
   {
     "id": "app.pdp.role_has_system_setting_policies.app_error",
     "translation": "Failed to determine if role has system setting policies.",
-    "description": "Internal server error when the server cannot look up whether any system setting policy targets a user's role; the server then runs policy evaluation anyway. Logged for admins, not shown to end users."
+    "description": "Internal server error when the server cannot look up whether any system setting policy targets a user's role. Logged for admins, not shown to end users."
   },
   {
     "id": "app.plugin.add_public_key.file_exists.app_error",

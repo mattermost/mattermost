@@ -5,7 +5,6 @@ package app
 
 import (
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 )
 
@@ -34,11 +33,7 @@ func (a *App) EvaluateClientConfigOverrides(rctx request.CTX) (map[string]string
 	systemRole := ResolveSystemRole(session.Roles)
 	hasPolicies, appErr := acs.RoleHasSystemSettingPolicies(rctx, systemRole, session.IsBotUser())
 	if appErr != nil {
-		rctx.Logger().Error("Failed to check whether system setting policies apply to the role; evaluating anyway",
-			mlog.String("role", systemRole),
-			mlog.Err(appErr),
-		)
-		hasPolicies = true
+		return nil, appErr
 	}
 	if !hasPolicies {
 		return map[string]string{}, nil

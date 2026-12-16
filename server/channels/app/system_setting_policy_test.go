@@ -145,24 +145,21 @@ func TestEvaluateClientConfigOverrides(t *testing.T) {
 		mockACS.AssertExpectations(t)
 	})
 
-	t.Run("evaluates anyway when RoleHasSystemSettingPolicies fails and fails closed when evaluation fails", func(t *testing.T) {
+	t.Run("fails closed on RoleHasSystemSettingPolicies or EvaluateSystemSettingPolicies error", func(t *testing.T) {
 		mockACS := enableSystemSettingABAC(t, th)
 
 		lookupFailure := model.NewAppError("RoleHasSystemSettingPolicies", "app.pdp.role_has_system_setting_policies.app_error", nil, "cache failure", http.StatusInternalServerError)
-		expected := map[string]string{"MobileEnableBiometrics": "true"}
 		mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, model.SystemUserRoleId, false).
-			Return(true, lookupFailure).Once()
-		mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.MatchedBy(func(sub model.Subject) bool {
-			return sub.ID == th.BasicUser.Id
-		})).Return(expected, nil).Once()
+			Return(false, lookupFailure).Once()
 
 		overrides, err := th.App.EvaluateClientConfigOverrides(sessionCtx(th, th.BasicUser))
-		require.NoError(t, err)
-		assert.Equal(t, expected, overrides)
+		require.Error(t, err)
+		assert.Equal(t, lookupFailure, model.AsAppError(err))
+		assert.Nil(t, overrides)
 
 		evalFailure := model.NewAppError("EvaluateSystemSettingPolicies", "app.pdp.access_evaluation.system_setting_policy.app_error", nil, "engine failure", http.StatusInternalServerError)
 		mockACS.On("RoleHasSystemSettingPolicies", mock.Anything, model.SystemUserRoleId, false).
-			Return(true, lookupFailure).Once()
+			Return(true, nil).Once()
 		mockACS.On("EvaluateSystemSettingPolicies", mock.Anything, mock.MatchedBy(func(sub model.Subject) bool {
 			return sub.ID == th.BasicUser.Id
 		})).Return(nil, evalFailure).Once()
