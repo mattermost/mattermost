@@ -2541,7 +2541,7 @@
         already have.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2589,7 +2589,7 @@
         "Enable passkey login" settings are.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2651,7 +2651,7 @@
         endpoint responds with 501.
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
@@ -2712,7 +2712,7 @@
         The same availability conditions as the begin request apply (501 otherwise).
 
 
-        __Minimum server version__: 12.2
+        __Minimum server version__: 12.3
 
 
         ##### Permissions
