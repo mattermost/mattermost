@@ -304,6 +304,9 @@ func parseCoreTimeRange(value string, createAt int64) (time.Time, time.Time, err
 			if e.Before(s) {
 				e = e.AddDate(0, 0, 1)
 			}
+			if e.Equal(s) {
+				return time.Time{}, time.Time{}, fmt.Errorf("unsupported entity")
+			}
 			return s, e, nil
 		}
 		startHour, err := applyMeridiem(startEp.rawHour, "")
@@ -345,6 +348,9 @@ func parseCoreTimeRange(value string, createAt int64) (time.Time, time.Time, err
 			s, e = buildPair(startHour, altHour)
 			if e.Before(s) {
 				e = e.AddDate(0, 0, 1)
+			}
+			if e.Equal(s) {
+				return time.Time{}, time.Time{}, fmt.Errorf("unsupported entity")
 			}
 			return s, e, nil
 		}

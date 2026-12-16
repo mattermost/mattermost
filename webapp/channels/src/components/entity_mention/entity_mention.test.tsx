@@ -88,6 +88,51 @@ describe('EntityMention time formatting', () => {
         expect(text.match(/Jan 15/g)).toHaveLength(1);
     });
 
+    it('labels the start zone when a same-day range crosses a DST change', async () => {
+        const card: EntityCard = {
+            type_id: 'mm:time',
+            value: '05:45-06:15 UTC',
+            title: 'Timestamp',
+            instant: Date.parse('2025-11-02T05:45:00Z'),
+            instant_end: Date.parse('2025-11-02T06:15:00Z'),
+        };
+        jest.spyOn(Client4, 'getEntityCard').mockResolvedValue(card);
+
+        const nyState = {
+            ...utcState,
+            entities: {
+                ...utcState.entities,
+                users: {
+                    currentUserId: 'user1',
+                    profiles: {
+                        user1: {
+                            id: 'user1',
+                            timezone: {useAutomaticTimezone: false, manualTimezone: 'America/New_York', automaticTimezone: ''},
+                        },
+                    },
+                },
+            },
+        };
+        const {getByTestId} = renderWithContext(
+            <EntityMention
+                typeId='mm:time'
+                value='05:45-06:15 UTC'
+                hasCard={true}
+            >
+                {'05:45-06:15 UTC'}
+            </EntityMention>,
+            nyState as any,
+        );
+
+        fireEvent.focus(getByTestId('entity-mention'));
+        await waitFor(() => {
+            expect(getByTestId('entity-mention-card-primary').textContent).toContain('EST');
+        });
+        const text = getByTestId('entity-mention-card-primary').textContent || '';
+        expect(text).toContain('EDT');
+        expect(text.indexOf('EDT')).toBeLessThan(text.indexOf('EST'));
+    });
+
     it('renders both dates for a cross-day time range', async () => {
         const card: EntityCard = {
             type_id: 'mm:time',

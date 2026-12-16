@@ -351,6 +351,9 @@ func TestCoreTimeRejectsAmbiguousAndZoneFreeInputs(t *testing.T) {
 		})
 	}
 
-	_, err := CoreLookup(context.Background(), CoreTimeTypeID, "8:00-8:00 pm IST", 0)
-	require.Error(t, err)
+	posted := time.Date(2025, time.January, 15, 12, 0, 0, 0, time.UTC).UnixMilli()
+	for _, value := range []string{"8:00-8:00 pm IST", "11 am CT - 12 ET", "11 CT - 12 am ET"} {
+		_, err := CoreLookup(context.Background(), CoreTimeTypeID, value, posted)
+		require.Error(t, err, value)
+	}
 }

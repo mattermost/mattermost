@@ -217,6 +217,12 @@ export type EntityOpenTarget = {
     label?: string;
 };
 
+function zoneAbbreviation(date: Date, timeZone: string | undefined, locale: string) {
+    return new Intl.DateTimeFormat(locale, {timeZone, timeZoneName: 'short'}).
+        formatToParts(date).
+        find((part) => part.type === 'timeZoneName')?.value;
+}
+
 function formatCardInstant(
     instant: number,
     instantEnd: number | undefined,
@@ -259,6 +265,7 @@ function formatCardInstant(
             hour: 'numeric',
             minute: '2-digit',
             hourCycle,
+            timeZoneName: zoneAbbreviation(start, zone, intl.locale) === zoneAbbreviation(end, zone, intl.locale) ? undefined : 'short',
         });
         const endTime = intl.formatTime(end, {
             timeZone: zone,
