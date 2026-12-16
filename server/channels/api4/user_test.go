@@ -6757,8 +6757,10 @@ func assertInvalidToken(t *testing.T, th *TestHelper, token *model.UserAccessTok
 }
 
 // passkeySessionClient returns a client whose session records a passkey sign-in for user.
+// It turns passkey login on, since the server refuses passkey sessions while it is off.
 func passkeySessionClient(t *testing.T, th *TestHelper, user *model.User) *model.Client4 {
 	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 	session, appErr := th.App.CreateSession(th.Context, &model.Session{
 		UserId: user.Id,
 		Roles:  user.GetRawRoles(),
