@@ -108,6 +108,70 @@ type Store interface {
 	TemporaryPost() TemporaryPostStore
 	ChannelJoinRequest() ChannelJoinRequestStore
 	HealthFinding() HealthFindingStore
+	WorkloadIdentity() WorkloadIdentityStore
+}
+
+type WorkloadIdentityStore interface {
+	CreateIssuer(rctx request.CTX, issuer *model.WorkloadIssuer) error
+	GetIssuer(rctx request.CTX, id string) (*model.WorkloadIssuer, error)
+	GetIssuerByURL(rctx request.CTX, issuerURL string) (*model.WorkloadIssuer, error)
+	ListIssuers(rctx request.CTX) ([]*model.WorkloadIssuer, error)
+	UpdateIssuer(rctx request.CTX, issuer *model.WorkloadIssuer) error
+	DeleteIssuer(rctx request.CTX, id string) error
+
+	CreateIdentity(rctx request.CTX, identity *model.WorkloadIdentity) error
+	GetIdentity(rctx request.CTX, id string) (*model.WorkloadIdentity, error)
+	GetIdentityByBotUserID(rctx request.CTX, botUserID string) (*model.WorkloadIdentity, error)
+	ListIdentities(rctx request.CTX) ([]*model.WorkloadIdentity, error)
+	UpdateIdentity(rctx request.CTX, identity *model.WorkloadIdentity) error
+	DeleteIdentity(rctx request.CTX, id string) error
+
+	AddOwner(rctx request.CTX, owner *model.WorkloadOwner) error
+	RemoveOwner(rctx request.CTX, identityID, userID string) error
+	ListOwners(rctx request.CTX, identityID string) ([]*model.WorkloadOwner, error)
+	ListIdentitiesByOwner(rctx request.CTX, userID string) ([]string, error)
+
+	CreateMethod(rctx request.CTX, method *model.WorkloadAuthMethod) error
+	GetMethod(rctx request.CTX, id string) (*model.WorkloadAuthMethod, error)
+	GetMethodByClientID(rctx request.CTX, clientID string) (*model.WorkloadAuthMethod, error)
+	ListMethodsByIdentity(rctx request.CTX, identityID string) ([]*model.WorkloadAuthMethod, error)
+	ListMethodsByIssuer(rctx request.CTX, issuerID string) ([]*model.WorkloadAuthMethod, error)
+	UpdateMethod(rctx request.CTX, method *model.WorkloadAuthMethod) error
+	RecordMethodUse(rctx request.CTX, id string, usedAt int64, address string) error
+	RecordMethodError(rctx request.CTX, id string, errMsg string) error
+	DeleteMethod(rctx request.CTX, id string) error
+
+	CreateBinding(rctx request.CTX, binding *model.WorkloadTargetBinding) error
+	GetBinding(rctx request.CTX, id string) (*model.WorkloadTargetBinding, error)
+	GetBindingByTargetRef(rctx request.CTX, kind model.TargetKind, targetRef string) (*model.WorkloadTargetBinding, error)
+	ListBindingsByIdentity(rctx request.CTX, identityID string) ([]*model.WorkloadTargetBinding, error)
+	ListBindingsByKind(rctx request.CTX, kind model.TargetKind) ([]*model.WorkloadTargetBinding, error)
+	UpdateBinding(rctx request.CTX, binding *model.WorkloadTargetBinding) error
+	RecordBindingUse(rctx request.CTX, id string, legacy bool, usedAt int64) error
+	DeleteBinding(rctx request.CTX, id string) error
+
+	EnsureDefaultPolicy(rctx request.CTX) error
+	CreatePolicy(rctx request.CTX, policy *model.WorkloadPolicy) error
+	GetPolicy(rctx request.CTX, id string) (*model.WorkloadPolicy, error)
+	ListPolicies(rctx request.CTX) ([]*model.WorkloadPolicy, error)
+	UpdatePolicy(rctx request.CTX, policy *model.WorkloadPolicy) error
+	DeletePolicy(rctx request.CTX, id string) error
+
+	CreateIssuedToken(rctx request.CTX, tok *model.WorkloadIssuedToken) error
+	ListActiveTokensByIdentity(rctx request.CTX, identityID string, nowMillis int64) ([]*model.WorkloadIssuedToken, error)
+	MarkTokenRevoked(rctx request.CTX, id string, revokedAt int64) error
+	MarkAllIdentityTokensRevoked(rctx request.CTX, identityID string, revokedAt int64) error
+	DeleteExpiredTokens(rctx request.CTX, beforeMillis int64) (int64, error)
+
+	RecordActivity(rctx request.CTX, event *model.WorkloadActivityEvent) error
+	RecordActivityGrouped(rctx request.CTX, event *model.WorkloadActivityEvent, windowMillis int64) error
+	ListActivity(rctx request.CTX, filter model.WorkloadActivityFilter) ([]*model.WorkloadActivityEvent, error)
+	CountReportOnlyRefusalsByPolicy(rctx request.CTX, sinceMillis int64) (map[string]int64, error)
+
+	ClaimReplayJTI(rctx request.CTX, issuerID, tokenID string, nowMillis, expiresAtMillis int64) (bool, error)
+	DeleteExpiredReplayJTIs(rctx request.CTX, beforeMillis int64) (int64, error)
+
+	LastUsedByToken(rctx request.CTX, tokenIDs []string) (map[string]int64, error)
 }
 
 type HealthFindingStore interface {

@@ -182,6 +182,8 @@ type Routes struct {
 	GlobalAttributesSearch *mux.Router // 'api/v4/properties/groups/access_control/attributes/search'
 	PropertyValues         *mux.Router // 'api/v4/properties/groups/{group_name:[a-z][a-z0-9_]*}/{object_type:[a-z]+}/values/{target_id:[A-Za-z0-9]+}'
 	PropertySystemValues   *mux.Router // 'api/v4/properties/groups/{group_name:[a-z][a-z0-9_]*}/system/values'
+
+	WorkloadIdentities *mux.Router // 'api/v4/workload_identities'
 }
 
 type API struct {
@@ -348,6 +350,8 @@ func Init(srv *app.Server) (*API, error) {
 	api.BaseRoutes.PropertyValues = api.BaseRoutes.Properties.PathPrefix("/groups/{group_name:[a-z][a-z0-9_]*}/{object_type:[a-z]+}/values/{target_id:[A-Za-z0-9]+}").Subrouter()
 	api.BaseRoutes.PropertySystemValues = api.BaseRoutes.Properties.PathPrefix("/groups/{group_name:[a-z][a-z0-9_]*}/system/values").Subrouter()
 
+	api.BaseRoutes.WorkloadIdentities = api.BaseRoutes.APIRoot.PathPrefix("/workload_identities").Subrouter()
+
 	api.InitUser()
 	api.InitBot()
 	api.InitTeam()
@@ -408,6 +412,7 @@ func Init(srv *app.Server) (*API, error) {
 	api.InitHealthDashboard()
 	api.InitAgents()
 	api.InitProperties()
+	api.InitWorkloadIdentities()
 
 	// If we allow testing then listen for manual testing URL hits
 	if *srv.Config().ServiceSettings.EnableTesting {

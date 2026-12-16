@@ -535,6 +535,15 @@ func (a *App) disableUserBots(rctx request.CTX, userID string) *model.AppError {
 			if bot.UserId == userID {
 				continue
 			}
+			// A bot governed by a Workload Identity with remaining active co-owners stays enabled;
+			// owner deactivation lifecycle is handled by ReconcileWorkloadIdentitiesForOwner.
+			if bot.UseWorkloadIdentity && a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
+				if ident, iErr := a.Srv().Store().WorkloadIdentity().GetIdentityByBotUserID(rctx, bot.UserId); iErr == nil && ident != nil {
+					if activeCount, _, oErr := (&wiOwnerDirectory{app: a, rctx: rctx}).ActiveOwners(rctx.Context(), ident.ID); oErr == nil && activeCount > 0 {
+						continue
+					}
+				}
+			}
 
 			_, err := a.UpdateBotActive(rctx, bot.UserId, false)
 			if err != nil {

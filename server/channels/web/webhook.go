@@ -28,11 +28,16 @@ func incomingWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 	errCtx := map[string]any{"hook_id": id}
 	contentType := r.Header.Get("Content-Type")
 	var incomingWebhookPayload *model.IncomingWebhookRequest
+	var managedByWorkloadIdentity bool
 
 	defer func() {
 		if *c.App.Config().LogSettings.EnableWebhookDebugging && c.Err != nil {
+			loggedID := id
+			if managedByWorkloadIdentity {
+				loggedID = model.MaskTargetRef(model.TargetKindIncomingWebhook, id)
+			}
 			fields := []mlog.Field{
-				mlog.String("webhook_id", id),
+				mlog.String("webhook_id", loggedID),
 				mlog.String("content_type", contentType),
 				mlog.Int("payload_size", r.ContentLength),
 				mlog.Err(c.Err),
@@ -49,6 +54,17 @@ func incomingWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Logger.Debug("Incoming webhook received", fields...)
 		}
 	}()
+
+	managed, authErr := c.App.CheckIncomingWebhookWorkloadAuth(c.AppContext, id, r)
+	managedByWorkloadIdentity = managed
+	if managed {
+		errCtx = map[string]any{}
+		if authErr != nil {
+			c.Err = authErr
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	}
 
 	err := r.ParseForm()
 	if err != nil {

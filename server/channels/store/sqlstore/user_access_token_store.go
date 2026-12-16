@@ -40,6 +40,8 @@ func newSqlUserAccessTokenStore(sqlStore *SqlStore) store.UserAccessTokenStore {
 			"UserAccessTokens.IsActive",
 			"UserAccessTokens.ExpiresAt",
 			"UserAccessTokens.LastNotifiedAt",
+			"UserAccessTokens.CreateAt",
+			"UserAccessTokens.WorkloadIdentityId",
 		).
 		From("UserAccessTokens")
 
@@ -54,8 +56,8 @@ func (s SqlUserAccessTokenStore) Save(token *model.UserAccessToken) (*model.User
 	}
 
 	query, args, err := s.getQueryBuilder().Insert("UserAccessTokens").
-		Columns("Id", "Token", "UserId", "Description", "IsActive", "ExpiresAt").
-		Values(token.Id, token.Token, token.UserId, token.Description, token.IsActive, token.ExpiresAt).
+		Columns("Id", "Token", "UserId", "Description", "IsActive", "ExpiresAt", "CreateAt", "WorkloadIdentityId").
+		Values(token.Id, token.Token, token.UserId, token.Description, token.IsActive, token.ExpiresAt, token.CreateAt, token.WorkloadIdentityId).
 		ToSql()
 	if err != nil {
 		return nil, errors.Wrap(err, "UserAccessToken_tosql")
@@ -334,6 +336,7 @@ func (s SqlUserAccessTokenStore) GetExpiringTokens(now int64, thresholds []int, 
 		LeftJoin("Bots ON Bots.UserId = UserAccessTokens.UserId").
 		LeftJoin("Users BotOwners ON BotOwners.Id = Bots.OwnerId").
 		Where(sq.Eq{"UserAccessTokens.IsActive": true}).
+		Where(sq.Eq{"UserAccessTokens.WorkloadIdentityId": ""}).
 		Where(sq.Gt{"UserAccessTokens.ExpiresAt": now}).
 		Where(actionable).
 		OrderBy("UserAccessTokens.ExpiresAt ASC").

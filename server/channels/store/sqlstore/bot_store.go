@@ -18,24 +18,26 @@ import (
 
 // bot is a subset of the model.Bot type, omitting the model.User fields.
 type bot struct {
-	UserId         string `json:"user_id"`
-	Description    string `json:"description"`
-	OwnerId        string `json:"owner_id"`
-	LastIconUpdate int64  `json:"last_icon_update"`
-	CreateAt       int64  `json:"create_at"`
-	UpdateAt       int64  `json:"update_at"`
-	DeleteAt       int64  `json:"delete_at"`
+	UserId              string `json:"user_id"`
+	Description         string `json:"description"`
+	OwnerId             string `json:"owner_id"`
+	LastIconUpdate      int64  `json:"last_icon_update"`
+	CreateAt            int64  `json:"create_at"`
+	UpdateAt            int64  `json:"update_at"`
+	DeleteAt            int64  `json:"delete_at"`
+	UseWorkloadIdentity bool   `json:"use_workload_identity"`
 }
 
 func botFromModel(b *model.Bot) *bot {
 	return &bot{
-		UserId:         b.UserId,
-		Description:    b.Description,
-		OwnerId:        b.OwnerId,
-		LastIconUpdate: b.LastIconUpdate,
-		CreateAt:       b.CreateAt,
-		UpdateAt:       b.UpdateAt,
-		DeleteAt:       b.DeleteAt,
+		UserId:              b.UserId,
+		Description:         b.Description,
+		OwnerId:             b.OwnerId,
+		LastIconUpdate:      b.LastIconUpdate,
+		CreateAt:            b.CreateAt,
+		UpdateAt:            b.UpdateAt,
+		DeleteAt:            b.DeleteAt,
+		UseWorkloadIdentity: b.UseWorkloadIdentity,
 	}
 }
 
@@ -59,7 +61,7 @@ func newSqlBotStore(sqlStore *SqlStore, metrics einterfaces.MetricsInterface) st
 
 	// note: we are providing field names explicitly here to maintain order of columns (needed when using raw queries)
 	bs.botsQuery = bs.getQueryBuilder().
-		Select("b.UserId", "u.Username", "u.FirstName AS DisplayName", "b.Description", "b.OwnerId", "COALESCE(b.LastIconUpdate, 0) AS LastIconUpdate", "b.CreateAt", "b.UpdateAt", "b.DeleteAt").
+		Select("b.UserId", "u.Username", "u.FirstName AS DisplayName", "b.Description", "b.OwnerId", "COALESCE(b.LastIconUpdate, 0) AS LastIconUpdate", "b.CreateAt", "b.UpdateAt", "b.DeleteAt", "b.UseWorkloadIdentity").
 		From("Bots b").
 		Join("Users u ON ( u.Id = b.UserId )")
 
@@ -83,7 +85,8 @@ func (us SqlBotStore) Get(botUserId string, includeDeleted bool) (*model.Bot, er
 			COALESCE(b.LastIconUpdate, 0) AS LastIconUpdate,
 			b.CreateAt,
 			b.UpdateAt,
-			b.DeleteAt
+			b.DeleteAt,
+			b.UseWorkloadIdentity
 		FROM
 			Bots b
 		JOIN
@@ -136,7 +139,8 @@ func (us SqlBotStore) GetAll(options *model.BotGetOptions) ([]*model.Bot, error)
 			    COALESCE(b.LastIconUpdate, 0) AS LastIconUpdate,
 			    b.CreateAt,
 			    b.UpdateAt,
-			    b.DeleteAt
+			    b.DeleteAt,
+			    b.UseWorkloadIdentity
 			FROM
 			    Bots b
 			JOIN
@@ -173,9 +177,9 @@ func (us SqlBotStore) Save(bot *model.Bot) (*model.Bot, error) {
 	}
 
 	if _, err := us.GetMaster().NamedExec(`INSERT INTO Bots
-		(UserId, Description, OwnerId, LastIconUpdate, CreateAt, UpdateAt, DeleteAt)
+		(UserId, Description, OwnerId, LastIconUpdate, CreateAt, UpdateAt, DeleteAt, UseWorkloadIdentity)
 		VALUES
-		(:UserId, :Description, :OwnerId, :LastIconUpdate, :CreateAt, :UpdateAt, :DeleteAt)`, botFromModel(bot)); err != nil {
+		(:UserId, :Description, :OwnerId, :LastIconUpdate, :CreateAt, :UpdateAt, :DeleteAt, :UseWorkloadIdentity)`, botFromModel(bot)); err != nil {
 		return nil, errors.Wrapf(err, "insert: user_id=%s", bot.UserId)
 	}
 
@@ -202,11 +206,12 @@ func (us SqlBotStore) Update(bot *model.Bot) (*model.Bot, error) {
 	oldBot.LastIconUpdate = bot.LastIconUpdate
 	oldBot.UpdateAt = bot.UpdateAt
 	oldBot.DeleteAt = bot.DeleteAt
+	oldBot.UseWorkloadIdentity = bot.UseWorkloadIdentity
 	bot = oldBot
 
 	res, err := us.GetMaster().NamedExec(`UPDATE Bots
 		SET Description=:Description, OwnerId=:OwnerId, LastIconUpdate=:LastIconUpdate,
-			UpdateAt=:UpdateAt, DeleteAt=:DeleteAt
+			UpdateAt=:UpdateAt, DeleteAt=:DeleteAt, UseWorkloadIdentity=:UseWorkloadIdentity
 		WHERE UserId=:UserId`, botFromModel(bot))
 	if err != nil {
 		return nil, errors.Wrapf(err, "update: user_id=%s", bot.UserId)

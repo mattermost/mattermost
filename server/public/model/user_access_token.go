@@ -34,6 +34,10 @@ type UserAccessToken struct {
 	// and correct if the buckets are later changed. It is internal server
 	// bookkeeping that is never exposed over the API.
 	LastNotifiedAt *int64 `json:"-"`
+	// CreateAt is the Unix timestamp in milliseconds when the token was created.
+	CreateAt int64 `json:"create_at"`
+	// WorkloadIdentityId links exchange-issued tokens to their issuing workload identity.
+	WorkloadIdentityId string `json:"workload_identity_id,omitempty"`
 }
 
 func (t *UserAccessToken) IsValid() *AppError {
@@ -63,6 +67,9 @@ func (t *UserAccessToken) IsValid() *AppError {
 func (t *UserAccessToken) PreSave() {
 	t.Id = NewId()
 	t.IsActive = true
+	if t.CreateAt == 0 {
+		t.CreateAt = GetMillis()
+	}
 }
 
 // IsExpired reports whether the token has a non-zero ExpiresAt in the past.

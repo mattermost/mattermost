@@ -18,6 +18,15 @@ export type IncomingWebhook = {
     username: string;
     icon_url: string;
     channel_locked: boolean;
+    use_workload_identity?: boolean;
+    workload_identity?: {
+        identity_id: string;
+        identity_name: string;
+        status: string;
+        auth_methods?: string[];
+        binding_id?: string;
+        enforced: boolean;
+    };
 };
 
 export type IncomingWebhooksWithCount = {

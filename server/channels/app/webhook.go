@@ -647,6 +647,7 @@ func (a *App) UpdateIncomingWebhook(oldHook, updatedHook *model.IncomingWebhook)
 	updatedHook.TeamId = oldHook.TeamId
 	updatedHook.DeleteAt = oldHook.DeleteAt
 	updatedHook.LastUsed = oldHook.LastUsed
+	updatedHook.UseWorkloadIdentity = oldHook.UseWorkloadIdentity
 
 	newWebhook, err := a.Srv().Store().Webhook().UpdateIncoming(updatedHook)
 	if err != nil {

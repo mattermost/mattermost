@@ -111,6 +111,7 @@ var jobPermissions = map[string]jobTypePermissions{
 	model.JobTypeAutoTranslationRecovery:       internalJobPermissions,
 	model.JobTypeCleanupExpiredAccessTokens:    internalJobPermissions,
 	model.JobTypeNotifyExpiringAccessTokens:    internalJobPermissions,
+	model.JobTypeWorkloadIdentityGovernance:    internalJobPermissions,
 }
 
 // jobReadPermission returns the permission required to read jobs of the type, or nil for unknown job types.

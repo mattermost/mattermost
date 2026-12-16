@@ -32,6 +32,7 @@ func genStore() *mocks.Store {
 	mock.On("UploadSession").Return(&mocks.UploadSessionStore{})
 	mock.On("Group").Return(&mocks.GroupStore{})
 	mock.On("HealthFinding").Return(&mocks.HealthFindingStore{})
+	mock.On("WorkloadIdentity").Return(&mocks.WorkloadIdentityStore{})
 	mock.On("Job").Return(&mocks.JobStore{})
 	mock.On("License").Return(&mocks.LicenseStore{})
 	mock.On("LinkMetadata").Return(&mocks.LinkMetadataStore{})

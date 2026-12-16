@@ -668,6 +668,17 @@ func (a *App) CreateUserAccessToken(rctx request.CTX, token *model.UserAccessTok
 		return nil, model.NewAppError("CreateUserAccessToken", "app.user_access_token.disabled", nil, "", http.StatusNotImplemented)
 	}
 
+	if token.WorkloadIdentityId == "" && user.IsBot {
+		bot, bErr := a.Srv().Store().Bot().Get(user.Id, true)
+		if bErr != nil {
+			if _, ok := errors.AsType[*store.ErrNotFound](bErr); !ok {
+				return nil, model.NewAppError("CreateUserAccessToken", "app.bot.get.app_error", nil, "", http.StatusInternalServerError).Wrap(bErr)
+			}
+		} else if bot != nil && bot.UseWorkloadIdentity {
+			return nil, model.NewAppError("CreateUserAccessToken", "app.user_access_token.workload_identity_managed", nil, "", http.StatusForbidden)
+		}
+	}
+
 	if appErr := a.enforceUserAccessTokenExpiryPolicy(rctx, user, token); appErr != nil {
 		return nil, appErr
 	}
@@ -727,6 +738,43 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 		return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "inactive_user_id="+user.Id, http.StatusUnauthorized)
 	}
 
+	if user.IsBot || token.WorkloadIdentityId != "" {
+		bot, bErr := a.Srv().Store().Bot().Get(user.Id, true)
+		if bErr != nil {
+			if _, ok := errors.AsType[*store.ErrNotFound](bErr); !ok {
+				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "bot_lookup_failed", http.StatusUnauthorized)
+			}
+		}
+		if bot != nil && bot.UseWorkloadIdentity {
+			if !a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
+				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identities_disabled", http.StatusUnauthorized)
+			}
+			ident, iErr := a.Srv().Store().WorkloadIdentity().GetIdentityByBotUserID(rctx, user.Id)
+			if iErr != nil || ident == nil ||
+				ident.Status == model.WorkloadIdentityStatusSuspended ||
+				ident.Status == model.WorkloadIdentityStatusDisabled {
+				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_not_active", http.StatusUnauthorized)
+			}
+			if token.WorkloadIdentityId != "" {
+				if ident.ID != token.WorkloadIdentityId {
+					return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_mismatch", http.StatusUnauthorized)
+				}
+			} else if !a.isActiveGovernedStaticBotToken(rctx, ident, token) {
+				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "static_token_refused_for_workload_bot", http.StatusUnauthorized)
+			}
+		} else if token.WorkloadIdentityId != "" {
+			if !a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
+				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identities_disabled", http.StatusUnauthorized)
+			}
+			ident, iErr := a.Srv().Store().WorkloadIdentity().GetIdentity(rctx, token.WorkloadIdentityId)
+			if iErr != nil || ident == nil ||
+				ident.Status == model.WorkloadIdentityStatusSuspended ||
+				ident.Status == model.WorkloadIdentityStatusDisabled {
+				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_not_active", http.StatusUnauthorized)
+			}
+		}
+	}
+
 	if appErr := a.limitNumberOfSessions(rctx, user.Id); appErr != nil {
 		return nil, appErr
 	}
@@ -740,6 +788,9 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 
 	session.AddProp(model.SessionPropUserAccessTokenId, token.Id)
 	session.AddProp(model.SessionPropType, model.SessionTypeUserAccessToken)
+	if token.WorkloadIdentityId != "" {
+		session.AddProp("workload_identity_id", token.WorkloadIdentityId)
+	}
 	if user.IsBot {
 		session.AddProp(model.SessionPropIsBot, model.SessionPropIsBotValue)
 	}

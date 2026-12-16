@@ -5,6 +5,7 @@ import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {Illustration} from '@mattermost/compass-ui/components/illustration';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import BotAccountsSvg from '@mattermost/compass-ui/illustrations/bot-accounts';
 import IncomingWebhookSvg from '@mattermost/compass-ui/illustrations/incoming-webhook';
 import OutgoingWebhookSvg from '@mattermost/compass-ui/illustrations/outgoing-webhook';
@@ -15,6 +16,7 @@ import {Permissions} from 'mattermost-redux/constants';
 
 import OauthApplicationsSvg from 'components/common/svg_images_components/oauth_applications_svg';
 import OutgoingOauthConnectionsSvg from 'components/common/svg_images_components/outgoing_oauth_connections_svg';
+import WorkloadIdentitiesSvg from 'components/common/svg_images_components/workload_identities_svg';
 import ExternalLink from 'components/external_link';
 import SystemPermissionGate from 'components/permissions_gates/system_permission_gate';
 import TeamPermissionGate from 'components/permissions_gates/team_permission_gate';
@@ -30,6 +32,7 @@ type Props = {
     enableCommands: boolean;
     enableOAuthServiceProvider: boolean;
     enableOutgoingOAuthConnections: boolean;
+    enableWorkloadIdentities?: boolean;
     team: Team;
 };
 
@@ -250,6 +253,56 @@ export default class Integrations extends React.PureComponent <Props> {
                 />
             </SystemPermissionGate>,
         );
+
+        if (this.props.enableWorkloadIdentities) {
+            options.push(
+                <TeamPermissionGate
+                    teamId={this.props.team.id}
+                    permissions={[
+                        Permissions.MANAGE_WORKLOAD_IDENTITIES,
+                        Permissions.MANAGE_BOTS,
+                        Permissions.MANAGE_OTHERS_BOTS,
+                        Permissions.MANAGE_INCOMING_WEBHOOKS,
+                        Permissions.MANAGE_OWN_INCOMING_WEBHOOKS,
+                    ]}
+                    key='workloadIdentitiesPermissions'
+                >
+                    <IntegrationOption
+                        key='workloadIdentities'
+                        image={(
+                            <Illustration
+                                height='80px'
+                                width='106px'
+                            >
+                                <WorkloadIdentitiesSvg/>
+                            </Illustration>
+                        )}
+                        title={(
+                            <span style={{display: 'inline-flex', alignItems: 'center', gap: '6px'}}>
+                                <FormattedMessage
+                                    id='integrations.workloadIdentities.title'
+                                    defaultMessage='Workload Identities'
+                                    description='Card title for Workload Identities on the Integrations landing page.'
+                                />
+                                <Tag
+                                    label='Experimental'
+                                    type='info-dim'
+                                    size='small'
+                                />
+                            </span>
+                        )}
+                        description={
+                            <FormattedMessage
+                                id='integrations.workloadIdentities.description'
+                                defaultMessage='Authenticate automations with short-lived federated tokens instead of static secrets'
+                                description='Card description for Workload Identities on the Integrations landing page.'
+                            />
+                        }
+                        link={'/' + this.props.team.name + '/integrations/workload_identities'}
+                    />
+                </TeamPermissionGate>,
+            );
+        }
 
         return (
             <div className='backstage-content row'>

@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS wi_replay_jti;
+DROP TABLE IF EXISTS wi_activity_events;
+DROP TABLE IF EXISTS wi_issued_tokens;
+DROP TABLE IF EXISTS wi_policies;
+DROP TABLE IF EXISTS wi_target_bindings;
+DROP TABLE IF EXISTS wi_auth_methods;
+DROP TABLE IF EXISTS wi_owners;
+DROP TABLE IF EXISTS wi_identities;
+DROP TABLE IF EXISTS wi_issuers;

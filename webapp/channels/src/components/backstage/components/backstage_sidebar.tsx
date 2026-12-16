@@ -22,6 +22,7 @@ type Props = {
     enableCommands: boolean;
     enableOAuthServiceProvider: boolean;
     enableOutgoingOAuthConnections: boolean;
+    enableWorkloadIdentities?: boolean;
     canCreateOrDeleteCustomEmoji: boolean;
     canManageIntegrations: boolean;
 };
@@ -177,6 +178,35 @@ export default class BackstageSidebar extends React.PureComponent<Props> {
             );
         }
 
+        let workloadIdentities: JSX.Element | null = null;
+        if (this.props.enableWorkloadIdentities) {
+            workloadIdentities = (
+                <TeamPermissionGate
+                    permissions={[
+                        Permissions.MANAGE_WORKLOAD_IDENTITIES,
+                        Permissions.MANAGE_BOTS,
+                        Permissions.MANAGE_OTHERS_BOTS,
+                        Permissions.MANAGE_INCOMING_WEBHOOKS,
+                        Permissions.MANAGE_OWN_INCOMING_WEBHOOKS,
+                    ]}
+                    teamId={this.props.team.id}
+                >
+                    <BackstageSection
+                        name='workload_identities'
+                        parentLink={'/' + this.props.team.name + '/integrations'}
+                        title={
+                            <FormattedMessage
+                                id='backstage_sidebar.workloadIdentities'
+                                defaultMessage='Workload Identities'
+                                description='Sidebar navigation link for Workload Identities under Integrations.'
+                            />
+                        }
+                        id='workloadIdentities'
+                    />
+                </TeamPermissionGate>
+            );
+        }
+
         return (
             <BackstageCategory
                 name='integrations'
@@ -194,6 +224,7 @@ export default class BackstageSidebar extends React.PureComponent<Props> {
                 {commands}
                 {oauthApps}
                 {botAccounts}
+                {workloadIdentities}
                 {outgoingOAuthConnections}
             </BackstageCategory>
         );

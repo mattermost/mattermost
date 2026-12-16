@@ -29,6 +29,7 @@ import InstalledOutgoingWebhooks from 'components/integrations/installed_outgoin
 import AddOutgoingOAuthConnection from 'components/integrations/outgoing_oauth_connections/add_outgoing_oauth_connection';
 import EditOutgoingOAuthConnection from 'components/integrations/outgoing_oauth_connections/edit_outgoing_oauth_connection';
 import InstalledOutgoingOAuthConnections from 'components/integrations/outgoing_oauth_connections/installed_outgoing_oauth_connections';
+import {IdentitiesBackstagePage} from 'components/workload_identities';
 
 import Pluggable from 'plugins/pluggable';
 
@@ -80,6 +81,7 @@ type Props = {
     enableCommands: boolean;
     enableOAuthServiceProvider: boolean;
     enableOutgoingOAuthConnections: boolean;
+    enableWorkloadIdentities?: boolean;
     canCreateOrDeleteCustomEmoji: boolean;
     canManageIntegrations: boolean;
 };
@@ -120,6 +122,7 @@ const BackstageController = (props: Props) => {
                     enableCommands={props.enableCommands}
                     enableOAuthServiceProvider={props.enableOAuthServiceProvider}
                     enableOutgoingOAuthConnections={props.enableOutgoingOAuthConnections}
+                    enableWorkloadIdentities={props.enableWorkloadIdentities}
                     canCreateOrDeleteCustomEmoji={props.canCreateOrDeleteCustomEmoji}
                     canManageIntegrations={props.canManageIntegrations}
                 />
@@ -232,6 +235,13 @@ const BackstageController = (props: Props) => {
                         path={`${props.match.url}/bots`}
                         component={Bots}
                     />
+                    {props.enableWorkloadIdentities && (
+                        <BackstageRoute
+                            extraProps={extraProps}
+                            path={`${props.match.url}/workload_identities`}
+                            component={IdentitiesBackstagePage}
+                        />
+                    )}
                 </Switch>
             </div>
             <BackstageGlobalStyle/>

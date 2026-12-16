@@ -489,3 +489,9 @@ channels/db/migrations/postgres/000246_omit_attributes_naming_deleted_options.do
 channels/db/migrations/postgres/000246_omit_attributes_naming_deleted_options.up.sql
 channels/db/migrations/postgres/000247_add_channel_hidden_from_list.down.sql
 channels/db/migrations/postgres/000247_add_channel_hidden_from_list.up.sql
+channels/db/migrations/postgres/000248_create_workload_identities_tables.down.sql
+channels/db/migrations/postgres/000248_create_workload_identities_tables.up.sql
+channels/db/migrations/postgres/000249_add_workload_identity_columns.down.sql
+channels/db/migrations/postgres/000249_add_workload_identity_columns.up.sql
+channels/db/migrations/postgres/000250_workload_identity_constraints_and_telemetry.down.sql
+channels/db/migrations/postgres/000250_workload_identity_constraints_and_telemetry.up.sql

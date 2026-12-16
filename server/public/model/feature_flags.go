@@ -220,6 +220,9 @@ type FeatureFlags struct {
 	// untouched.
 	OpenIdAttributeSync bool
 
+	// WorkloadIdentities gates native OIDC workload identity federation,
+	// trusted issuers, workload policies, and per-object use_workload_identity enforcement.
+	WorkloadIdentities bool
 	// FEATURE_FLAG_REMOVAL: SamlResponseXMLLimits - Remove this kill switch once
 	// the bound on SAML login responses is proven in production (MM-72158). When
 	// on, a SAML response whose XML, including its decrypted assertions, has too
@@ -324,6 +327,7 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.OpenIdAttributeSync = true
 
+	f.WorkloadIdentities = false
 	f.SamlResponseXMLLimits = true
 
 	f.WebSocketFrameLimits = true
@@ -370,6 +374,10 @@ func (f *FeatureFlags) IsPolicySimulationEnabled() bool {
 // and the ChannelAttributesRequired sub-flag must be true.
 func (f *FeatureFlags) IsChannelAttributesRequiredEnabled() bool {
 	return f.ChannelAttributes && f.ChannelAttributesRequired
+}
+
+func (f *FeatureFlags) IsWorkloadIdentitiesEnabled() bool {
+	return f.WorkloadIdentities
 }
 
 // ToMap returns the feature flags as a map[string]string

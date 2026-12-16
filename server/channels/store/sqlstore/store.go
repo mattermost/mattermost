@@ -122,6 +122,7 @@ type SqlStoreStores struct {
 	temporaryPost              store.TemporaryPostStore
 	channelJoinRequest         store.ChannelJoinRequestStore
 	healthFinding              store.HealthFindingStore
+	workloadIdentity           store.WorkloadIdentityStore
 }
 
 type SqlStore struct {
@@ -317,6 +318,7 @@ func New(settings model.SqlSettings, logger mlog.LoggerIFace, metrics einterface
 	store.stores.temporaryPost = newSqlTemporaryPostStore(store, metrics)
 	store.stores.channelJoinRequest = newSqlChannelJoinRequestStore(store)
 	store.stores.healthFinding = newSqlHealthFindingStore(store)
+	store.stores.workloadIdentity = newSqlWorkloadIdentityStore(store)
 
 	return store, nil
 }
@@ -978,6 +980,10 @@ func (ss *SqlStore) ChannelJoinRequest() store.ChannelJoinRequestStore {
 
 func (ss *SqlStore) HealthFinding() store.HealthFindingStore {
 	return ss.stores.healthFinding
+}
+
+func (ss *SqlStore) WorkloadIdentity() store.WorkloadIdentityStore {
+	return ss.stores.workloadIdentity
 }
 
 func (ss *SqlStore) DropAllTables() {

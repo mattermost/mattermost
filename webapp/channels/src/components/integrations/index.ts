@@ -17,6 +17,7 @@ function mapStateToProps(state: GlobalState) {
     const enableCommands = config.EnableCommands === 'true';
     const enableOAuthServiceProvider = config.EnableOAuthServiceProvider === 'true';
     const enableOutgoingOAuthConnections = config.EnableOutgoingOAuthConnections === 'true';
+    const enableWorkloadIdentities = config.FeatureFlagWorkloadIdentities === 'true';
 
     return {
         siteName,
@@ -25,6 +26,7 @@ function mapStateToProps(state: GlobalState) {
         enableCommands,
         enableOAuthServiceProvider,
         enableOutgoingOAuthConnections,
+        enableWorkloadIdentities,
     };
 }
 

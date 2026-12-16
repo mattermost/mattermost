@@ -51,6 +51,7 @@ const (
 	JobTypeCleanupExpiredAccessTokens    = "cleanup_expired_access_tokens"
 	JobTypeNotifyExpiringAccessTokens    = "notify_expiring_access_tokens"
 	JobTypeHealthCheck                   = "health_check"
+	JobTypeWorkloadIdentityGovernance    = "workload_identity_governance"
 
 	JobStatusPending         = "pending"
 	JobStatusInProgress      = "in_progress"
@@ -110,6 +111,7 @@ var AllJobTypes = [...]string{
 	JobTypeCleanupExpiredAccessTokens,
 	JobTypeNotifyExpiringAccessTokens,
 	JobTypeHealthCheck,
+	JobTypeWorkloadIdentityGovernance,
 }
 
 // CreatableJobTypes contains the job types that can be created through the jobs API. Jobs of

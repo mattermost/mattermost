@@ -27,6 +27,7 @@ export function mapStateToProps(state: GlobalState) {
     const enableCommands = config.EnableCommands === 'true';
     const enableOAuthServiceProvider = config.EnableOAuthServiceProvider === 'true';
     const enableOutgoingOAuthConnections = config.EnableOutgoingOAuthConnections === 'true';
+    const enableWorkloadIdentities = config.FeatureFlagWorkloadIdentities === 'true';
 
     let canCreateOrDeleteCustomEmoji = (haveISystemPermission(state, {permission: Permissions.CREATE_EMOJIS}) || haveISystemPermission(state, {permission: Permissions.DELETE_EMOJIS}));
     if (!canCreateOrDeleteCustomEmoji) {
@@ -49,7 +50,8 @@ export function mapStateToProps(state: GlobalState) {
         (enableOutgoingOAuthConnections && haveISystemPermission(state, {permission: Permissions.MANAGE_OUTGOING_OAUTH_CONNECTIONS}))
     );
     const canManageSystemBots = (haveISystemPermission(state, {permission: Permissions.MANAGE_BOTS}) || haveISystemPermission(state, {permission: Permissions.MANAGE_OTHERS_BOTS}));
-    const canManageIntegrations = canManageTeamIntegrations || canManageSystemBots;
+    const canManageWorkloadIdentities = enableWorkloadIdentities && haveISystemPermission(state, {permission: Permissions.MANAGE_WORKLOAD_IDENTITIES});
+    const canManageIntegrations = canManageTeamIntegrations || canManageSystemBots || canManageWorkloadIdentities;
 
     return {
         user,
@@ -61,6 +63,7 @@ export function mapStateToProps(state: GlobalState) {
         enableCommands,
         enableOAuthServiceProvider,
         enableOutgoingOAuthConnections,
+        enableWorkloadIdentities,
         canCreateOrDeleteCustomEmoji,
         canManageIntegrations,
     };

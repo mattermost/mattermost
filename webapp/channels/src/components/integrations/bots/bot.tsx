@@ -584,24 +584,27 @@ export default class Bot extends React.PureComponent<Props, State> {
         });
 
         const isProtectedBot = Boolean(this.props.bot.system_owned);
+        const isWorkloadManaged = Boolean(this.props.bot.use_workload_identity);
 
         let options;
         if (ownerUsername !== 'plugin') {
             options = (
                 <div className='item-actions'>
-                    <button
-                        id='createToken'
-                        className='style--none color--link'
-                        onClick={this.openCreateToken}
-                    >
-                        <FormattedMessage
-                            id='bot.manage.create_token'
-                            defaultMessage='Create New Token'
-                        />
-                    </button>
+                    {!isWorkloadManaged && (
+                        <button
+                            id='createToken'
+                            className='style--none color--link'
+                            onClick={this.openCreateToken}
+                        >
+                            <FormattedMessage
+                                id='bot.manage.create_token'
+                                defaultMessage='Create New Token'
+                            />
+                        </button>
+                    )}
                     {!isProtectedBot && (
                         <>
-                            {' - '}
+                            {!isWorkloadManaged && ' - '}
                             <Link to={`/${this.props.team.name}/integrations/bots/edit?id=${this.props.bot.user_id}`}>
                                 <FormattedMessage
                                     id='bots.manage.edit'
@@ -854,6 +857,24 @@ export default class Bot extends React.PureComponent<Props, State> {
                     </div>
                     <div className='light small'>
                         {managedBy}
+                        {(isWorkloadManaged || this.props.bot.workload_identity) && (
+                            <>
+                                {' · '}
+                                <Link
+                                    to={this.props.bot.workload_identity ?
+                                        `/${this.props.team.name}/integrations/workload_identities/${this.props.bot.workload_identity.identity_id}` :
+                                        `/${this.props.team.name}/integrations/workload_identities`}
+                                    data-testid='bot-managed-by-workload-identity'
+                                >
+                                    <FormattedMessage
+                                        id='bots.managed_by_workload_identity'
+                                        defaultMessage='Managed by Workload Identity'
+                                        description='Badge shown on a bot account that is governed by a workload identity.'
+                                    />
+                                    {this.props.bot.workload_identity ? ` (${this.props.bot.workload_identity.identity_name})` : ''}
+                                </Link>
+                            </>
+                        )}
                     </div>
                     {this.state.serverError && (
                         <div className='has-error mt-2'>

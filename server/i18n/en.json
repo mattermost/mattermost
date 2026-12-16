@@ -6893,6 +6893,41 @@
     "description": "Error sent over the WebSocket connection while the server is in high-load ('server busy') mode and rejecting non-critical requests."
   },
   {
+    "id": "api.workload_identity.conflict.app_error",
+    "translation": "A conflicting workload identity resource already exists.",
+    "description": "API error returned when creating or updating a workload identity resource conflicts with an existing record."
+  },
+  {
+    "id": "api.workload_identity.internal.app_error",
+    "translation": "An internal error occurred while processing the workload identity request.",
+    "description": "API error returned when an unexpected server or database error occurs while handling a workload identity operation."
+  },
+  {
+    "id": "api.workload_identity.invalid_binding.app_error",
+    "translation": "The specified workload identity target binding is invalid.",
+    "description": "API error returned when a workload identity target binding does not match the identity or target kind for the requested operation."
+  },
+  {
+    "id": "api.workload_identity.no_bot.app_error",
+    "translation": "This workload identity is not linked to a bot account.",
+    "description": "API error returned when an action requires a bot account on a workload identity that has no bot linked."
+  },
+  {
+    "id": "api.workload_identity.not_found.app_error",
+    "translation": "The requested workload identity resource was not found.",
+    "description": "API error returned when a requested workload identity, issuer, policy, method, or binding does not exist."
+  },
+  {
+    "id": "api.workload_identity.revoke_tokens.app_error",
+    "translation": "Unable to revoke tokens for this workload identity.",
+    "description": "API error returned when revoking active tokens for a workload identity fails."
+  },
+  {
+    "id": "api.workload_identity.unauthorized.app_error",
+    "translation": "The provided credential could not be verified.",
+    "description": "Opaque 401 API error returned to external callers when a workload identity credential fails verification on a managed webhook."
+  },
+  {
     "id": "api4.plugin.reattachPlugin.invalid_request",
     "translation": "Failed to parse request",
     "description": "Error returned by a local-mode (mmctl) plugin reattach endpoint when the request body cannot be parsed; developer-facing."
@@ -13671,6 +13706,11 @@
     "id": "app.user_access_token.update_token_enable.app_error",
     "translation": "Unable to enable the access token.",
     "description": "API error returned when re-enabling a disabled personal access token fails."
+  },
+  {
+    "id": "app.user_access_token.workload_identity_managed",
+    "translation": "This bot account uses a workload identity and cannot issue static access tokens.",
+    "description": "API error returned when someone attempts to create a static personal access token for a bot account with use_workload_identity enabled."
   },
   {
     "id": "app.user_terms_of_service.delete.app_error",

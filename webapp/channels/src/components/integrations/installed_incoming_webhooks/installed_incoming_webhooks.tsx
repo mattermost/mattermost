@@ -31,6 +31,7 @@ type Props = {
     users: IDMappedObjects<UserProfile>;
     canManageOthersWebhooks: boolean;
     enableIncomingWebhooks: boolean;
+    workloadIdentitiesEnabled?: boolean;
     actions: {
         removeIncomingHook: (hookId: string) => Promise<ActionResult>;
         loadIncomingHooksAndProfilesForTeam: (teamId: string, startPageNumber: number,
@@ -143,7 +144,7 @@ export default class InstalledIncomingWebhooks extends React.PureComponent<Props
                         defaultMessage='Add Incoming Webhook'
                     />
                 }
-                addLink={'/' + this.props.team.name + '/integrations/incoming_webhooks/add'}
+                addLink={this.props.workloadIdentitiesEnabled ? '/' + this.props.team.name + '/integrations/workload_identities/new?capability=webhook' : '/' + this.props.team.name + '/integrations/incoming_webhooks/add'}
                 addButtonId='addIncomingWebhook'
                 emptyIllustration={<IncomingWebhookSvg/>}
                 emptyText={

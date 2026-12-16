@@ -27,6 +27,7 @@ function mapStateToProps(state: GlobalState) {
     const config = getConfig(state);
     const canManageOthersWebhooks = haveITeamPermission(state, teamId, Permissions.MANAGE_OTHERS_INCOMING_WEBHOOKS);
     const enableIncomingWebhooks = config.EnableIncomingWebhooks === 'true';
+    const workloadIdentitiesEnabled = config.FeatureFlagWorkloadIdentities === 'true';
 
     return {
         incomingHooks,
@@ -35,6 +36,7 @@ function mapStateToProps(state: GlobalState) {
         users: getUsers(state),
         canManageOthersWebhooks,
         enableIncomingWebhooks,
+        workloadIdentitiesEnabled,
     };
 }
 

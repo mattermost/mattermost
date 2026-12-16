@@ -423,6 +423,7 @@ var SysconsoleWritePermissions []*Permission
 var PermissionManageOutgoingOAuthConnections *Permission
 var PermissionManageOwnAgent *Permission
 var PermissionManageOthersAgent *Permission
+var PermissionManageWorkloadIdentities *Permission
 var ModeratedBookmarkPermissions []*Permission
 
 func initializePermissions() {
@@ -2379,6 +2380,12 @@ func initializePermissions() {
 		"authentication.permissions.manage_others_agent.description",
 		PermissionScopeSystem,
 	}
+	PermissionManageWorkloadIdentities = &Permission{
+		"manage_workload_identities",
+		"authentication.permissions.manage_workload_identities.name",
+		"authentication.permissions.manage_workload_identities.description",
+		PermissionScopeSystem,
+	}
 
 	SysconsoleReadPermissions = []*Permission{
 		PermissionSysconsoleReadAboutEditionAndLicense,
@@ -2580,6 +2587,7 @@ func initializePermissions() {
 		PermissionManageOutgoingOAuthConnections,
 		PermissionManageOwnAgent,
 		PermissionManageOthersAgent,
+		PermissionManageWorkloadIdentities,
 	}
 
 	TeamScopedPermissions := []*Permission{

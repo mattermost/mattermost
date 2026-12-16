@@ -1,0 +1,252 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package app
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/exchange"
+	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/testissuer"
+)
+
+func TestWorkloadIdentityAppEnforcement(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.WorkloadIdentities = true
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "127.0.0.1 localhost"
+		*cfg.ServiceSettings.EnableIncomingWebhooks = true
+		*cfg.ServiceSettings.EnableUserAccessTokens = true
+	}).InitBasic(t)
+
+	issSrv, err := testissuer.New()
+	require.NoError(t, err)
+	defer issSrv.Close()
+
+	rctx := th.Context
+	ws := th.App.Srv().Store().WorkloadIdentity()
+	require.NoError(t, th.App.EnsureWorkloadIdentityDefaultPolicy(rctx))
+
+	now := model.GetMillis()
+	issuer := &model.WorkloadIssuer{
+		ID:              model.NewId(),
+		Name:            "Local Test Issuer",
+		Template:        model.WorkloadIssuerTemplateGitHubActions,
+		IssuerURL:       issSrv.IssuerURL(),
+		KeySourceType:   model.WorkloadKeySourceDiscovery,
+		AllowedAlgs:     []string{"RS256", "ES256"},
+		DefaultAudience: "https://mm.example.com",
+		Enabled:         true,
+		CreatedBy:       th.SystemAdminUser.Id,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+	require.NoError(t, ws.CreateIssuer(rctx, issuer))
+
+	// Create a bot inline with UseWorkloadIdentity = true (no static PAT created).
+	require.True(t, th.App.Config().FeatureFlags.IsWorkloadIdentitiesEnabled(), "feature flag must be enabled")
+	bot, appErr := th.App.WorkloadIdentityInlineCreateBot(rctx, th.SystemAdminUser.Id, "wi-app-bot", "WI App Bot", "test")
+	require.Nil(t, appErr)
+	assert.True(t, bot.UseWorkloadIdentity)
+	reloadedBot, bErr := th.App.Srv().Store().Bot().Get(bot.UserId, true)
+	require.NoError(t, bErr)
+	require.True(t, reloadedBot.UseWorkloadIdentity, "reloaded bot must have UseWorkloadIdentity=true")
+
+	// Static PAT creation on a UseWorkloadIdentity bot must be refused with 403.
+	_, appErr = th.App.CreateUserAccessToken(rctx, &model.UserAccessToken{
+		UserId:      bot.UserId,
+		Description: "forbidden static token",
+	})
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+
+	// Even a pre-existing static PAT saved directly to DB must be rejected with 401 when authenticating.
+	roguePAT, err := th.App.Srv().Store().UserAccessToken().Save(&model.UserAccessToken{
+		Token:       model.NewId(),
+		UserId:      bot.UserId,
+		Description: "pre-existing static",
+	})
+	require.NoError(t, err)
+	_, appErr = th.App.createSessionForUserAccessToken(rctx, roguePAT.Token)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+
+	// Bind bot to a workload identity with 2 active owners.
+	ident := &model.WorkloadIdentity{
+		ID:        model.NewId(),
+		Name:      "Deployer",
+		Status:    model.WorkloadIdentityStatusActive,
+		BotUserID: bot.UserId,
+		CreatedBy: th.SystemAdminUser.Id,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	require.NoError(t, ws.CreateIdentity(rctx, ident))
+	require.NoError(t, ws.AddOwner(rctx, &model.WorkloadOwner{IdentityID: ident.ID, UserID: th.SystemAdminUser.Id, AddedAt: now}))
+	require.NoError(t, ws.AddOwner(rctx, &model.WorkloadOwner{IdentityID: ident.ID, UserID: th.BasicUser.Id, AddedAt: now}))
+	require.NoError(t, ws.CreateBinding(rctx, &model.WorkloadTargetBinding{
+		ID:         model.NewId(),
+		IdentityID: ident.ID,
+		Kind:       model.TargetKindBotLogin,
+		TargetRef:  bot.UserId,
+		Enabled:    true,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	}))
+	require.NoError(t, ws.CreateMethod(rctx, &model.WorkloadAuthMethod{
+		ID:         model.NewId(),
+		IdentityID: ident.ID,
+		Type:       model.WorkloadAuthMethodOIDCFederation,
+		Name:       "GitHub Main",
+		Enabled:    true,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+		OIDCConfig: &model.WorkloadOIDCMethodConfig{
+			IssuerID:     issuer.ID,
+			SubjectMatch: model.WorkloadSubjectMatchExact,
+			SubjectValue: "repo:org/app:ref:refs/heads/main",
+			Audience:     "https://mm.example.com",
+		},
+	}))
+
+	// Exchange federated JWT for a bot token and verify session creation succeeds.
+	jwt1, err := issSrv.MintToken(jwt.MapClaims{
+		"sub": "repo:org/app:ref:refs/heads/main",
+		"aud": "https://mm.example.com",
+		"iat": time.Now().Unix(),
+		"exp": time.Now().Add(5 * time.Minute).Unix(),
+		"jti": "app-test-1",
+	})
+	require.NoError(t, err)
+
+	exchResp, err := th.App.WorkloadIdentityExchange(rctx, exchange.Request{
+		ClientID:         ident.ID,
+		SubjectToken:     jwt1,
+		SubjectTokenType: exchange.TokenTypeJWT,
+		GrantType:        exchange.GrantTypeTokenExchange,
+		RemoteAddress:    "127.0.0.1",
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, exchResp.AccessToken)
+
+	sess, appErr := th.App.createSessionForUserAccessToken(rctx, exchResp.AccessToken)
+	require.Nil(t, appErr)
+	assert.Equal(t, bot.UserId, sess.UserId)
+
+	// Inline webhook creation sets UseWorkloadIdentity = true and enforces Bearer JWT on /hooks/{id}.
+	hook, appErr := th.App.WorkloadIdentityInlineCreateWebhook(rctx, th.SystemAdminUser.Id, WorkloadIdentityWebhookOptions{
+		ChannelID:   th.BasicChannel.Id,
+		DisplayName: "WI Hook",
+	})
+	require.Nil(t, appErr)
+	assert.True(t, hook.UseWorkloadIdentity)
+
+	hookBinding := &model.WorkloadTargetBinding{
+		ID:          model.NewId(),
+		IdentityID:  ident.ID,
+		Kind:        model.TargetKindIncomingWebhook,
+		TargetRef:   hook.Id,
+		DisplayName: hook.DisplayName,
+		Enabled:     true,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	require.NoError(t, ws.CreateBinding(rctx, hookBinding))
+
+	// Unauthenticated request to managed webhook is refused with opaque 401.
+	reqNoAuth := httptest.NewRequest(http.MethodPost, "/hooks/"+hook.Id, nil)
+	managed, authErr := th.App.CheckIncomingWebhookWorkloadAuth(rctx, hook.Id, reqNoAuth)
+	assert.True(t, managed)
+	require.NotNil(t, authErr)
+	assert.Equal(t, http.StatusUnauthorized, authErr.StatusCode)
+
+	// Authenticated request with valid federated JWT succeeds.
+	hookJWT, err := issSrv.MintToken(jwt.MapClaims{
+		"sub": "repo:org/app:ref:refs/heads/main",
+		"aud": "https://mm.example.com",
+		"iat": time.Now().Unix(),
+		"exp": time.Now().Add(5 * time.Minute).Unix(),
+		"jti": "hook-test-1",
+	})
+	require.NoError(t, err)
+	reqAuth := httptest.NewRequest(http.MethodPost, "/hooks/"+hook.Id, nil)
+	reqAuth.Header.Set("Authorization", "Bearer "+hookJWT)
+	managed, authErr = th.App.CheckIncomingWebhookWorkloadAuth(rctx, hook.Id, reqAuth)
+	assert.True(t, managed)
+	assert.Nil(t, authErr)
+
+	// Adopt static PAT and verify Suspend revokes exchange token, adopted static PAT, and direct webhook JWT.
+	adoptedPAT, err := th.App.Srv().Store().UserAccessToken().Save(&model.UserAccessToken{
+		Token:       model.NewId(),
+		UserId:      bot.UserId,
+		Description: "adopted static",
+		CreateAt:    now - 45*model.DayInMilliseconds,
+	})
+	require.NoError(t, err)
+	staticMethod := &model.WorkloadAuthMethod{
+		ID:         model.NewId(),
+		IdentityID: ident.ID,
+		Type:       model.WorkloadAuthMethodStaticToken,
+		Name:       "Legacy PAT",
+		Enabled:    true,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+		StaticConfig: &model.WorkloadStaticTokenConfig{
+			SourceKind: "bot_token",
+			Reference:  bot.UserId,
+			TokenID:    adoptedPAT.Id,
+		},
+	}
+	require.NoError(t, ws.CreateMethod(rctx, staticMethod))
+
+	// Verify static token age uses UserAccessTokens.CreateAt (45 days old).
+	createdAt, _, err := th.App.EvaluateStaticTokenCompliance(rctx, ident, staticMethod)
+	require.NoError(t, err)
+	assert.Equal(t, adoptedPAT.CreateAt, createdAt)
+
+	_, appErr = th.App.WorkloadIdentitySuspend(rctx, ident.ID)
+	require.Nil(t, appErr)
+
+	// Exchange-issued token now rejected.
+	_, appErr = th.App.createSessionForUserAccessToken(rctx, exchResp.AccessToken)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+
+	// Adopted static PAT is revoked.
+	_, patErr := th.App.GetUserAccessToken(adoptedPAT.Id, false)
+	require.NotNil(t, patErr)
+	assert.Equal(t, http.StatusNotFound, patErr.StatusCode)
+
+	// Resume and verify previously minted hookJWT is still refused due to TokensRevokedBefore.
+	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID)
+	require.Nil(t, appErr)
+	managed, authErr = th.App.CheckIncomingWebhookWorkloadAuth(rctx, hook.Id, reqAuth)
+	assert.True(t, managed)
+	require.NotNil(t, authErr)
+	assert.Equal(t, http.StatusUnauthorized, authErr.StatusCode)
+
+	// Under a min_owners=2 policy, deactivating one of two owners immediately degrades the identity.
+	require.NoError(t, ws.CreatePolicy(rctx, &model.WorkloadPolicy{
+		ID:                 model.NewId(),
+		Name:               "Two Owners Required",
+		Position:           1,
+		Mode:               model.WorkloadPolicyModeEnforce,
+		AppliesTo:          model.WorkloadPolicySelector{All: true},
+		AllowedMethodTypes: []model.WorkloadAuthMethodType{model.WorkloadAuthMethodOIDCFederation, model.WorkloadAuthMethodStaticToken},
+		AllowedTargetKinds: []model.TargetKind{model.TargetKindBotLogin, model.TargetKindIncomingWebhook},
+		TokenRules:         model.WorkloadTokenRules{DefaultLifetimeSecs: 900, MaxLifetimeSecs: 3600},
+		OwnerRules:         model.WorkloadOwnerRules{MinOwners: 2, GracePeriodDays: 14},
+	}))
+	_, appErr = th.App.UpdateActive(rctx, th.BasicUser, false)
+	require.Nil(t, appErr)
+	afterDeact, err := ws.GetIdentity(rctx, ident.ID)
+	require.NoError(t, err)
+	assert.Equal(t, model.WorkloadIdentityStatusDegraded, afterDeact.Status)
+}

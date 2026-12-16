@@ -576,3 +576,27 @@ const (
 	AuditEventUpdateDeliveryTrackingConfig = "updateDeliveryTrackingConfig" // update post delivery tracking configuration
 	AuditEventPostDelivered                = "postDelivered"                // a post's content was delivered to a user or integration
 )
+
+// Workload Identities
+const (
+	AuditEventWorkloadIdentityCreate      = "workloadIdentityCreate"
+	AuditEventWorkloadIdentityUpdate      = "workloadIdentityUpdate"
+	AuditEventWorkloadIdentityDelete      = "workloadIdentityDelete"
+	AuditEventWorkloadIdentitySuspend     = "workloadIdentitySuspend"
+	AuditEventWorkloadIdentityResume      = "workloadIdentityResume"
+	AuditEventWorkloadIdentityRevokeAll   = "workloadIdentityRevokeAll"
+	AuditEventWorkloadIssuerCreate        = "workloadIssuerCreate"
+	AuditEventWorkloadIssuerUpdate        = "workloadIssuerUpdate"
+	AuditEventWorkloadIssuerDelete        = "workloadIssuerDelete"
+	AuditEventWorkloadPolicyCreate        = "workloadPolicyCreate"
+	AuditEventWorkloadPolicyUpdate        = "workloadPolicyUpdate"
+	AuditEventWorkloadPolicyDelete        = "workloadPolicyDelete"
+	AuditEventWorkloadMethodCreate        = "workloadMethodCreate"
+	AuditEventWorkloadMethodUpdate        = "workloadMethodUpdate"
+	AuditEventWorkloadMethodDelete        = "workloadMethodDelete"
+	AuditEventWorkloadTargetCreate        = "workloadTargetCreate"
+	AuditEventWorkloadTargetRotate        = "workloadTargetRotate"
+	AuditEventWorkloadTargetDelete        = "workloadTargetDelete"
+	AuditEventWorkloadTokenExchange       = "workloadTokenExchange"
+	AuditEventWorkloadWebhookPresentation = "workloadWebhookPresentation"
+)

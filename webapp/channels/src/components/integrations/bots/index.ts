@@ -26,6 +26,7 @@ import Bots from './bots';
 function mapStateToProps(state: GlobalState) {
     const config = getConfig(state);
     const createBots = config.EnableBotAccountCreation === 'true';
+    const workloadIdentitiesEnabled = config.FeatureFlagWorkloadIdentities === 'true';
     const maxLifetimeDays = parseInt(config.MaximumPersonalAccessTokenLifetimeDays || '0', 10);
     const bots = getExternalBotAccounts(state);
     const botValues = Object.values(bots);
@@ -47,6 +48,7 @@ function mapStateToProps(state: GlobalState) {
 
     return {
         createBots,
+        workloadIdentitiesEnabled,
         bots,
         accessTokens: state.entities.admin.userAccessTokensByUser,
         owners,

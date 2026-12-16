@@ -69,6 +69,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/resend_invitation_email"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/s3_path_migration"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/scheduled_recap"
+	"github.com/mattermost/mattermost/server/v8/channels/jobs/workload_identity_governance"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/config"
@@ -177,6 +178,9 @@ type Server struct {
 
 	// latestVersionURLOverride overrides releases.LatestURL.
 	latestVersionURLOverride string
+
+	wiRuntimeMu sync.Mutex
+	wiRuntime   *workloadIdentityRuntime
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -2022,6 +2026,12 @@ func (s *Server) initJobs() {
 		model.JobTypeNotifyExpiringAccessTokens,
 		notify_expiring_access_tokens.MakeWorker(s.Jobs, New(ServerConnector(s.Channels())).NotifyExpiringAccessTokens),
 		notify_expiring_access_tokens.MakeScheduler(s.Jobs),
+	)
+
+	s.Jobs.RegisterJobType(
+		model.JobTypeWorkloadIdentityGovernance,
+		workload_identity_governance.MakeWorker(s.Jobs, New(ServerConnector(s.Channels())).RunWorkloadIdentityGovernance),
+		workload_identity_governance.MakeScheduler(s.Jobs),
 	)
 
 	s.Jobs.RegisterJobType(

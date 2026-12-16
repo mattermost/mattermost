@@ -147,6 +147,7 @@ export type ClientConfig = {
     FeatureFlagDiscoverableChannels: string;
     FeatureFlagRecurringScheduledPosts: string;
     FeatureFlagProductRail: string;
+    FeatureFlagWorkloadIdentities?: string;
 
     ForgotPasswordLink: string;
     GiphySdkKey: string;

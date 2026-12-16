@@ -81,6 +81,7 @@ type TimerLayer struct {
 	UserAccessTokenStore            store.UserAccessTokenStore
 	UserTermsOfServiceStore         store.UserTermsOfServiceStore
 	WebhookStore                    store.WebhookStore
+	WorkloadIdentityStore           store.WorkloadIdentityStore
 }
 
 func (s *TimerLayer) AccessControlPolicy() store.AccessControlPolicyStore {
@@ -329,6 +330,10 @@ func (s *TimerLayer) UserTermsOfService() store.UserTermsOfServiceStore {
 
 func (s *TimerLayer) Webhook() store.WebhookStore {
 	return s.WebhookStore
+}
+
+func (s *TimerLayer) WorkloadIdentity() store.WorkloadIdentityStore {
+	return s.WorkloadIdentityStore
 }
 
 type TimerLayerAccessControlPolicyStore struct {
@@ -638,6 +643,11 @@ type TimerLayerUserTermsOfServiceStore struct {
 
 type TimerLayerWebhookStore struct {
 	store.WebhookStore
+	Root *TimerLayer
+}
+
+type TimerLayerWorkloadIdentityStore struct {
+	store.WorkloadIdentityStore
 	Root *TimerLayer
 }
 
@@ -16924,6 +16934,790 @@ func (s *TimerLayerWebhookStore) UpdateOutgoing(hook *model.OutgoingWebhook) (*m
 	return result, err
 }
 
+func (s *TimerLayerWorkloadIdentityStore) AddOwner(rctx request.CTX, owner *model.WorkloadOwner) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.AddOwner(rctx, owner)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.AddOwner", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ClaimReplayJTI(rctx request.CTX, issuerID string, tokenID string, nowMillis int64, expiresAtMillis int64) (bool, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ClaimReplayJTI(rctx, issuerID, tokenID, nowMillis, expiresAtMillis)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ClaimReplayJTI", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) CountReportOnlyRefusalsByPolicy(rctx request.CTX, sinceMillis int64) (map[string]int64, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.CountReportOnlyRefusalsByPolicy(rctx, sinceMillis)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.CountReportOnlyRefusalsByPolicy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) CreateBinding(rctx request.CTX, binding *model.WorkloadTargetBinding) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.CreateBinding(rctx, binding)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.CreateBinding", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) CreateIdentity(rctx request.CTX, identity *model.WorkloadIdentity) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.CreateIdentity(rctx, identity)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.CreateIdentity", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) CreateIssuedToken(rctx request.CTX, tok *model.WorkloadIssuedToken) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.CreateIssuedToken(rctx, tok)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.CreateIssuedToken", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) CreateIssuer(rctx request.CTX, issuer *model.WorkloadIssuer) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.CreateIssuer(rctx, issuer)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.CreateIssuer", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) CreateMethod(rctx request.CTX, method *model.WorkloadAuthMethod) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.CreateMethod(rctx, method)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.CreateMethod", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) CreatePolicy(rctx request.CTX, policy *model.WorkloadPolicy) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.CreatePolicy(rctx, policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.CreatePolicy", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeleteBinding(rctx request.CTX, id string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.DeleteBinding(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeleteBinding", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeleteExpiredReplayJTIs(rctx request.CTX, beforeMillis int64) (int64, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.DeleteExpiredReplayJTIs(rctx, beforeMillis)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeleteExpiredReplayJTIs", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeleteExpiredTokens(rctx request.CTX, beforeMillis int64) (int64, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.DeleteExpiredTokens(rctx, beforeMillis)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeleteExpiredTokens", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeleteIdentity(rctx request.CTX, id string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.DeleteIdentity(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeleteIdentity", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeleteIssuer(rctx request.CTX, id string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.DeleteIssuer(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeleteIssuer", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeleteMethod(rctx request.CTX, id string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.DeleteMethod(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeleteMethod", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeletePolicy(rctx request.CTX, id string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.DeletePolicy(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeletePolicy", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) EnsureDefaultPolicy(rctx request.CTX) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.EnsureDefaultPolicy(rctx)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.EnsureDefaultPolicy", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetBinding(rctx request.CTX, id string) (*model.WorkloadTargetBinding, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetBinding(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetBinding", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetBindingByTargetRef(rctx request.CTX, kind model.TargetKind, targetRef string) (*model.WorkloadTargetBinding, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetBindingByTargetRef(rctx, kind, targetRef)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetBindingByTargetRef", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetIdentity(rctx request.CTX, id string) (*model.WorkloadIdentity, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetIdentity(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetIdentity", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetIdentityByBotUserID(rctx request.CTX, botUserID string) (*model.WorkloadIdentity, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetIdentityByBotUserID(rctx, botUserID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetIdentityByBotUserID", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetIssuer(rctx request.CTX, id string) (*model.WorkloadIssuer, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetIssuer(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetIssuer", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetIssuerByURL(rctx request.CTX, issuerURL string) (*model.WorkloadIssuer, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetIssuerByURL(rctx, issuerURL)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetIssuerByURL", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetMethod(rctx request.CTX, id string) (*model.WorkloadAuthMethod, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetMethod(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetMethod", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) GetPolicy(rctx request.CTX, id string) (*model.WorkloadPolicy, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.GetPolicy(rctx, id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.GetPolicy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) LastUsedByToken(rctx request.CTX, tokenIDs []string) (map[string]int64, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.LastUsedByToken(rctx, tokenIDs)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.LastUsedByToken", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListActiveTokensByIdentity(rctx request.CTX, identityID string, nowMillis int64) ([]*model.WorkloadIssuedToken, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListActiveTokensByIdentity(rctx, identityID, nowMillis)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListActiveTokensByIdentity", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListActivity(rctx request.CTX, filter model.WorkloadActivityFilter) ([]*model.WorkloadActivityEvent, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListActivity(rctx, filter)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListActivity", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListBindingsByIdentity(rctx request.CTX, identityID string) ([]*model.WorkloadTargetBinding, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListBindingsByIdentity(rctx, identityID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListBindingsByIdentity", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListBindingsByKind(rctx request.CTX, kind model.TargetKind) ([]*model.WorkloadTargetBinding, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListBindingsByKind(rctx, kind)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListBindingsByKind", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListIdentities(rctx request.CTX) ([]*model.WorkloadIdentity, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListIdentities(rctx)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListIdentities", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListIdentitiesByOwner(rctx request.CTX, userID string) ([]string, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListIdentitiesByOwner(rctx, userID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListIdentitiesByOwner", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListIssuers(rctx request.CTX) ([]*model.WorkloadIssuer, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListIssuers(rctx)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListIssuers", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListMethodsByIdentity(rctx request.CTX, identityID string) ([]*model.WorkloadAuthMethod, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListMethodsByIdentity(rctx, identityID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListMethodsByIdentity", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListMethodsByIssuer(rctx request.CTX, issuerID string) ([]*model.WorkloadAuthMethod, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListMethodsByIssuer(rctx, issuerID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListMethodsByIssuer", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListOwners(rctx request.CTX, identityID string) ([]*model.WorkloadOwner, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListOwners(rctx, identityID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListOwners", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) ListPolicies(rctx request.CTX) ([]*model.WorkloadPolicy, error) {
+	start := time.Now()
+
+	result, err := s.WorkloadIdentityStore.ListPolicies(rctx)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.ListPolicies", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) MarkAllIdentityTokensRevoked(rctx request.CTX, identityID string, revokedAt int64) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.MarkAllIdentityTokensRevoked(rctx, identityID, revokedAt)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.MarkAllIdentityTokensRevoked", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) MarkTokenRevoked(rctx request.CTX, id string, revokedAt int64) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.MarkTokenRevoked(rctx, id, revokedAt)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.MarkTokenRevoked", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) RecordActivity(rctx request.CTX, event *model.WorkloadActivityEvent) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.RecordActivity(rctx, event)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.RecordActivity", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) RecordActivityGrouped(rctx request.CTX, event *model.WorkloadActivityEvent, windowMillis int64) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.RecordActivityGrouped(rctx, event, windowMillis)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.RecordActivityGrouped", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) RecordMethodError(rctx request.CTX, id string, errMsg string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.RecordMethodError(rctx, id, errMsg)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.RecordMethodError", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) RecordMethodUse(rctx request.CTX, id string, usedAt int64, address string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.RecordMethodUse(rctx, id, usedAt, address)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.RecordMethodUse", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) RemoveOwner(rctx request.CTX, identityID string, userID string) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.RemoveOwner(rctx, identityID, userID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.RemoveOwner", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) UpdateBinding(rctx request.CTX, binding *model.WorkloadTargetBinding) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.UpdateBinding(rctx, binding)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.UpdateBinding", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) UpdateIdentity(rctx request.CTX, identity *model.WorkloadIdentity) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.UpdateIdentity(rctx, identity)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.UpdateIdentity", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) UpdateIssuer(rctx request.CTX, issuer *model.WorkloadIssuer) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.UpdateIssuer(rctx, issuer)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.UpdateIssuer", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) UpdateMethod(rctx request.CTX, method *model.WorkloadAuthMethod) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.UpdateMethod(rctx, method)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.UpdateMethod", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) UpdatePolicy(rctx request.CTX, policy *model.WorkloadPolicy) error {
+	start := time.Now()
+
+	err := s.WorkloadIdentityStore.UpdatePolicy(rctx, policy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.UpdatePolicy", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayer) Close() {
 	s.Store.Close()
 }
@@ -17024,5 +17818,6 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.UserAccessTokenStore = &TimerLayerUserAccessTokenStore{UserAccessTokenStore: childStore.UserAccessToken(), Root: &newStore}
 	newStore.UserTermsOfServiceStore = &TimerLayerUserTermsOfServiceStore{UserTermsOfServiceStore: childStore.UserTermsOfService(), Root: &newStore}
 	newStore.WebhookStore = &TimerLayerWebhookStore{WebhookStore: childStore.Webhook(), Root: &newStore}
+	newStore.WorkloadIdentityStore = &TimerLayerWorkloadIdentityStore{WorkloadIdentityStore: childStore.WorkloadIdentity(), Root: &newStore}
 	return &newStore
 }

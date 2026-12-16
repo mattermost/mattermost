@@ -1,0 +1,14 @@
+CREATE UNIQUE INDEX IF NOT EXISTS idx_wi_target_bindings_unique_webhook
+    ON wi_target_bindings (kind, target_ref)
+    WHERE kind = 'incoming_webhook' AND target_ref <> '';
+
+ALTER TABLE wi_identities ADD COLUMN IF NOT EXISTS tokens_revoked_before BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE wi_target_bindings ADD COLUMN IF NOT EXISTS legacy_last_used_at BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE wi_target_bindings ADD COLUMN IF NOT EXISTS federated_last_used_at BIGINT NOT NULL DEFAULT 0;
+
+UPDATE wi_policies
+SET
+    owner_rules = '{"min_owners": 1, "grace_period_days": 14}'::jsonb,
+    allowed_method_types = '["oidc_federation", "client_credentials", "static_token", "webhook_secret"]'::jsonb
+WHERE id = 'default-workload-policy' AND updated_at = 0;

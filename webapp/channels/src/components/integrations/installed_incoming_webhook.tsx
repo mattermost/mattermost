@@ -113,6 +113,12 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
             );
         }
 
+        const wi = incomingWebhook.workload_identity;
+        const isWorkloadManaged = Boolean(incomingWebhook.use_workload_identity);
+        const identityLink = wi ?
+            `/${this.props.team.name}/integrations/workload_identities/${wi.identity_id}` :
+            `/${this.props.team.name}/integrations/workload_identities`;
+
         let actions = null;
         if (this.props.canChange) {
             actions = (
@@ -123,6 +129,18 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
                             defaultMessage='Edit'
                         />
                     </Link>
+                    {(isWorkloadManaged || wi) && (
+                        <>
+                            {' - '}
+                            <Link to={identityLink}>
+                                <FormattedMessage
+                                    id='installed_incoming_webhooks.manage_workload_identity'
+                                    defaultMessage='Manage Identity'
+                                    description='Action link on an incoming webhook linked to a workload identity.'
+                                />
+                            </Link>
+                        </>
+                    )}
                     {' - '}
                     <DeleteIntegrationLink
                         modalMessage={
@@ -138,6 +156,7 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
         }
 
         const incomingWebhookId = getSiteURL() + '/hooks/' + incomingWebhook.id;
+        const callerUrl = wi?.binding_id ? `${getSiteURL()}/api/v4/workload_identities/hooks/${wi.binding_id}` : '';
 
         return (
             <div className='backstage-list__item'>
@@ -150,27 +169,74 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
                     </div>
                     {description}
                     <div className='item-details__row'>
-                        <span className='item-details__url word-break--all'>
-                            <FormattedMessage
-                                id='installed_integrations.url'
-                                defaultMessage='URL: {url}'
-                                values={{
-                                    url: <code>{incomingWebhookId}</code>,
-                                }}
-                            />
-                            <span>
-                                <CopyButton
-                                    label={defineMessage({
-                                        id: 'integrations.copy_url',
-                                        defaultMessage: 'Copy URL',
-                                    })}
-                                    content={incomingWebhookId}
-                                    className='ml-2'
-                                    iconButtonProps={{size: 'x-small'}}
-                                    testId='copyText'
-                                />
+                        {isWorkloadManaged ? (
+                            <span
+                                className='item-details__url word-break--all'
+                                data-testid='webhook-managed-by-workload-identity'
+                            >
+                                <Link to={identityLink}>
+                                    <FormattedMessage
+                                        id='installed_incoming_webhooks.managed_by_workload_identity'
+                                        defaultMessage='Managed by Workload Identity'
+                                        description='Badge shown in place of the legacy URL when an incoming webhook is managed by a workload identity.'
+                                    />
+                                    {wi ? ` (${wi.identity_name})` : ''}
+                                </Link>
+                                {callerUrl && (
+                                    <>
+                                        {' · '}
+                                        <code>{callerUrl}</code>
+                                        <span>
+                                            <CopyButton
+                                                label={defineMessage({
+                                                    id: 'integrations.copy_url',
+                                                    defaultMessage: 'Copy URL',
+                                                })}
+                                                content={callerUrl}
+                                                className='ml-2'
+                                                iconButtonProps={{size: 'x-small'}}
+                                                testId='copyText'
+                                            />
+                                        </span>
+                                    </>
+                                )}
                             </span>
-                        </span>
+                        ) : (
+                            <span className='item-details__url word-break--all'>
+                                <FormattedMessage
+                                    id='installed_integrations.url'
+                                    defaultMessage='URL: {url}'
+                                    values={{
+                                        url: <code>{incomingWebhookId}</code>,
+                                    }}
+                                />
+                                <span>
+                                    <CopyButton
+                                        label={defineMessage({
+                                            id: 'integrations.copy_url',
+                                            defaultMessage: 'Copy URL',
+                                        })}
+                                        content={incomingWebhookId}
+                                        className='ml-2'
+                                        iconButtonProps={{size: 'x-small'}}
+                                        testId='copyText'
+                                    />
+                                </span>
+                                {wi && (
+                                    <>
+                                        {' · '}
+                                        <Link to={identityLink}>
+                                            <FormattedMessage
+                                                id='installed_incoming_webhooks.linked_to_workload_identity'
+                                                defaultMessage='Linked to {name} (dual-mode)'
+                                                description='Badge shown on an incoming webhook linked to a workload identity while its legacy URL is still active.'
+                                                values={{name: wi.identity_name}}
+                                            />
+                                        </Link>
+                                    </>
+                                )}
+                            </span>
+                        )}
                     </div>
                     <div className='item-details__row'>
                         <span className='item-details__creation'>

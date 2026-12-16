@@ -63,6 +63,7 @@ type Props = {
     users: Record<string, UserProfile>;
     pluginDisplayNames?: Record<string, string>;
     createBots?: boolean;
+    workloadIdentitiesEnabled?: boolean;
     maxLifetimeDays: number;
 
     actions: {
@@ -370,7 +371,7 @@ export default class Bots extends React.PureComponent<Props, State> {
                         defaultMessage='Add Bot Account'
                     />
                 }
-                addLink={'/' + this.props.team.name + '/integrations/bots/add'}
+                addLink={this.props.workloadIdentitiesEnabled ? '/' + this.props.team.name + '/integrations/workload_identities/new?capability=bot' : '/' + this.props.team.name + '/integrations/bots/add'}
                 addButtonId='addBotAccount'
                 emptyIllustration={<BotAccountsSvg/>}
                 emptyText={

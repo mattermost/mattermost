@@ -116,9 +116,16 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             );
 
             // user profile component checks and add bot tag in case webhook is from bot account, but if webhook is from user account we need this.
-
+            const workloadIdentityName = ensureString(post.props.workload_identity_name);
             if (!isBot) {
-                botIndicator = (<BotTag/>);
+                botIndicator = workloadIdentityName ? (
+                    <>
+                        <BotTag/>
+                        <Tag text={workloadIdentityName}/>
+                    </>
+                ) : (<BotTag/>);
+            } else if (workloadIdentityName) {
+                botIndicator = (<Tag text={workloadIdentityName}/>);
             }
         } else if (isFromAutoResponder) {
             userProfile = (
