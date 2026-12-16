@@ -75,12 +75,12 @@ describe('ThemeProvider', () => {
         const {onyx, denim} = Preferences.THEMES;
         expect(desktop.mock.calls).toEqual([[{...onyx, isUsingSystemTheme: true}]]);
         expect(cssVars).toHaveBeenCalledTimes(1);
-        expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': onyx.centerChannelBg})});
+        expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': onyx.centerChannelBg, 'admin-color-scheme': 'dark'})});
 
         act(() => changeAppearance(false));
         expect(getTheme(store.getState())).toBe(denim);
         expect(desktop).toHaveBeenLastCalledWith({...denim, isUsingSystemTheme: true});
-        expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': denim.centerChannelBg})});
+        expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': denim.centerChannelBg, 'admin-color-scheme': 'light'})});
 
         // The visual theme stays Denim. Electron still needs the changed native-theme mode.
         jest.mocked(cssVars).mockClear();
