@@ -83,12 +83,16 @@ func (t *Token) IsExpired() bool {
 	return GetMillis() > (t.CreateAt + expiryTime)
 }
 
-// IsExpiredAfter reports whether the token is older than expiryTime milliseconds,
-// or past its type's built-in expiry, whichever comes first.
-func (t *Token) IsExpiredAfter(expiryTime int64) bool {
+// IsExpiredWithConfig is IsExpired, with guest magic-link invitations also limited
+// by GuestAccountsSettings.MagicLinkInvitationExpiryMinutes.
+func (t *Token) IsExpiredWithConfig(cfg *Config) bool {
 	if t.IsExpired() {
 		return true
 	}
+	if t.Type != TokenTypeGuestMagicLinkInvitation {
+		return false
+	}
+	expiryTime := int64(*cfg.GuestAccountsSettings.MagicLinkInvitationExpiryMinutes) * 60 * 1000
 	return GetMillis() > (t.CreateAt + expiryTime)
 }
 

@@ -9,32 +9,41 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestTokenIsExpiredAfter(t *testing.T) {
+func TestTokenIsExpiredWithConfig(t *testing.T) {
 	const minute = int64(60 * 1000)
 
 	testCases := []struct {
-		name       string
-		tokenType  string
-		ageMillis  int64
-		expiryTime int64
-		expected   bool
+		name          string
+		tokenType     string
+		ageMillis     int64
+		expiryMinutes int
+		expected      bool
 	}{
-		{"younger than expiry", TokenTypeGuestMagicLinkInvitation, 30 * minute, 60 * minute, false},
-		{"older than expiry", TokenTypeGuestMagicLinkInvitation, 61 * minute, 60 * minute, true},
-		{"expiry longer than the type's built-in expiry", TokenTypeGuestMagicLinkInvitation, InvitationExpiryTime + minute, 2 * InvitationExpiryTime, true},
-		{"built-in expiry of a shorter-lived type still applies", TokenTypeGuestMagicLink, MagicLinkExpiryTime + minute, 60 * minute, true},
+		{"guest magic link invitation within shortened expiry", TokenTypeGuestMagicLinkInvitation, 30 * minute, 60, false},
+		{"guest magic link invitation past shortened expiry", TokenTypeGuestMagicLinkInvitation, 61 * minute, 60, true},
+		{"default expiry keeps 48 hours", TokenTypeGuestMagicLinkInvitation, 61 * minute, MagicLinkInvitationExpiryMinutesMax, false},
+		{"guest magic link invitation past built-in expiry", TokenTypeGuestMagicLinkInvitation, InvitationExpiryTime + minute, MagicLinkInvitationExpiryMinutesMax, true},
+		{"guest invitation ignores the setting", TokenTypeGuestInvitation, 61 * minute, 60, false},
+		{"team invitation ignores the setting", TokenTypeTeamInvitation, 61 * minute, 60, false},
+		{"guest magic link keeps its built-in expiry", TokenTypeGuestMagicLink, MagicLinkExpiryTime + minute, 60, true},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			cfg := &Config{}
+			cfg.SetDefaults()
+			*cfg.GuestAccountsSettings.MagicLinkInvitationExpiryMinutes = tc.expiryMinutes
+
 			token := NewToken(tc.tokenType, "")
 			token.CreateAt = GetMillis() - tc.ageMillis
-			assert.Equal(t, tc.expected, token.IsExpiredAfter(tc.expiryTime))
+			assert.Equal(t, tc.expected, token.IsExpiredWithConfig(cfg))
 		})
 	}
 
 	t.Run("nil token is expired", func(t *testing.T) {
+		cfg := &Config{}
+		cfg.SetDefaults()
 		var token *Token
-		assert.True(t, token.IsExpiredAfter(60*minute))
+		assert.True(t, token.IsExpiredWithConfig(cfg))
 	})
 }
