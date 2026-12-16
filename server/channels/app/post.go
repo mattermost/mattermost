@@ -413,6 +413,8 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		return nil, false, err
 	}
 
+	post.GenerateActionIds()
+
 	// Temporary fix so old plugins don't clobber new fields in MessageAttachment struct, see MM-13088
 	if attachments, ok := post.GetProp(model.PostPropsAttachments).([]*model.MessageAttachment); ok {
 		jsonAttachments, err := json.Marshal(attachments)
@@ -429,7 +431,6 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 	pluginContext := pluginContext(rctx)
 
 	var willBePostedPluginIDs []string
-	post.GenerateActionIds()
 	beforeHook := postActionIDs(post)
 	if post.Type != model.PostTypeBurnOnRead {
 		newPost, deliveredIDs, guardErr := a.runGuardedMessageWillBePosted(rctx, post)

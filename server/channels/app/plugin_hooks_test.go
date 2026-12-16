@@ -120,6 +120,54 @@ func TestHookMessageWillBePosted(t *testing.T) {
 		}
 	})
 
+	t.Run("attachments reach the plugin as maps with action ids", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t, StartMetrics).InitBasic(t)
+
+		tearDown, _, _ := SetAppEnvironmentWithPlugins(t, []string{
+			`
+			package main
+
+			import (
+				"github.com/mattermost/mattermost/server/public/plugin"
+				"github.com/mattermost/mattermost/server/public/model"
+			)
+
+			type MyPlugin struct {
+				plugin.MattermostPlugin
+			}
+
+			func (p *MyPlugin) MessageWillBePosted(c *plugin.Context, post *model.Post) (*model.Post, string) {
+				attachments, ok := post.GetProp(model.PostPropsAttachments).([]any)
+				if !ok || len(attachments) != 1 {
+					return nil, "attachments are not maps"
+				}
+				if action := post.Attachments()[0].Actions[0]; action.Id == "" {
+					return nil, "action has no id"
+				}
+				return nil, ""
+			}
+
+			func main() {
+				plugin.ClientMain(&MyPlugin{})
+			}
+			`,
+		}, th.App, th.NewPluginAPI)
+		defer tearDown()
+
+		post := &model.Post{
+			UserId:    th.BasicUser.Id,
+			ChannelId: th.BasicChannel.Id,
+			Message:   "message",
+		}
+		post.AddProp(model.PostPropsAttachments, []*model.MessageAttachment{{
+			Text:    "hello",
+			Actions: []*model.PostAction{{Type: model.PostActionTypeButton, Name: "action"}},
+		}})
+		_, _, err := th.App.CreatePost(th.Context, post, th.BasicChannel, model.CreatePostFlags{SetOnline: true})
+		require.Nil(t, err)
+	})
+
 	t.Run("rejected, returned post ignored", func(t *testing.T) {
 		mainHelper.Parallel(t)
 		th := Setup(t, StartMetrics).InitBasic(t)
