@@ -60,20 +60,4 @@ describe('CallLinkCopyToast', () => {
 
         expect(onHide).toHaveBeenCalledTimes(1);
     });
-
-    test('holds while the pointer is over it, then hides after the time it had left', () => {
-        const onHide = renderToast();
-        const toast = screen.getByRole('status').closest('.CallLinkCopyToast')!;
-
-        advance(1000);
-        fireEvent.mouseEnter(toast);
-        advance(10000);
-        expect(onHide).not.toHaveBeenCalled();
-
-        fireEvent.mouseLeave(toast);
-        advance(1999);
-        expect(onHide).not.toHaveBeenCalled();
-        advance(1);
-        expect(onHide).toHaveBeenCalledTimes(1);
-    });
 });

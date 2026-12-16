@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {autoUpdate, flip, FloatingPortal, offset, shift, useFloating} from '@floating-ui/react';
-import React, {useCallback, useEffect, useRef} from 'react';
+import React, {useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {Toast} from '@mattermost/compass-ui/components/toast';
@@ -32,33 +32,11 @@ export const CallLinkCopyToast = (props: Props) => {
     const {onHide} = props;
     const {formatMessage} = useIntl();
 
-    const timer = useRef<number | undefined>(undefined);
-
-    // When the toast is due to hide, and how long it had left when the pointer paused it.
-    const hidesAt = useRef(0);
-    const remaining = useRef(DURATION);
-
-    const hideIn = useCallback((duration: number) => {
-        window.clearTimeout(timer.current);
-        hidesAt.current = Date.now() + duration;
-        timer.current = window.setTimeout(onHide, duration);
-    }, [onHide]);
-
     // Runs once per mount as long as onHide is stable; the parent gives each copy a new key to start over.
     useEffect(() => {
-        hideIn(DURATION);
-        return () => window.clearTimeout(timer.current);
-    }, [hideIn]);
-
-    // The toast waits while the pointer is over it, so it isn't hidden mid-read, and then takes up where it left off.
-    function pause() {
-        window.clearTimeout(timer.current);
-        remaining.current = Math.max(hidesAt.current - Date.now(), 0);
-    }
-
-    function resume() {
-        hideIn(remaining.current);
-    }
+        const timer = window.setTimeout(onHide, DURATION);
+        return () => window.clearTimeout(timer);
+    }, [onHide]);
 
     const {refs, floatingStyles} = useFloating({
         elements: {reference: props.anchor},
@@ -74,8 +52,6 @@ export const CallLinkCopyToast = (props: Props) => {
                 ref={refs.setFloating}
                 className='CallLinkCopyToast'
                 style={floatingStyles}
-                onMouseEnter={pause}
-                onMouseLeave={resume}
             >
                 <Toast
                     type={props.copied ? 'general' : 'danger'}

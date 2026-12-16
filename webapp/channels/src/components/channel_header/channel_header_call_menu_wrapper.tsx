@@ -20,7 +20,7 @@ import './channel_header_call_menu_wrapper.scss';
 export default function ChannelHeaderCallMenuWrapper() {
     const store = useStore<GlobalState>();
     const currentChannel = useSelector(getCurrentChannel);
-    const hasCallButtons = useSelector((state: GlobalState) => getCallButtonPluginComponents(state).length > 0);
+    const hasCallPluggableComponents = useSelector((state: GlobalState) => getCallButtonPluginComponents(state).length > 0);
     const currentUserId = useSelector(getCurrentUserId);
     const isDM = Boolean(currentChannel && isDirectChannel(currentChannel));
     const otherUserId = isDM && currentChannel ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
@@ -34,7 +34,7 @@ export default function ChannelHeaderCallMenuWrapper() {
 
     // The header calls into the channel it shows, so it has nothing to offer before one is loaded. CallMenu takes a
     // missing channel for a DM that doesn't exist yet, which only the profile popover can mean.
-    if (!currentChannel || !hasCallButtons) {
+    if (!currentChannel || !hasCallPluggableComponents) {
         return null;
     }
 
