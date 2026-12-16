@@ -81,9 +81,7 @@ jest.mock('./profile_popover_other_user_row', () => {
                         />
                         <RealProfilePopoverCallMenuWrapper
                             currentUserId={props.currentUserId}
-                            fullname={props.fullname}
                             userId={props.user.id}
-                            username={props.user.username}
                         />
                     </div>
                 </div>
@@ -114,9 +112,7 @@ jest.mock('./profile_popover_other_user_row', () => {
                     />
                     <RealProfilePopoverCallMenuWrapper
                         currentUserId={props.currentUserId}
-                        fullname={props.fullname}
                         userId={props.user.id}
-                        username={props.user.username}
                     />
                 </div>
             </div>

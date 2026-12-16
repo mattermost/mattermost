@@ -20,7 +20,6 @@ import ProfilePopoverCallMenuWrapper from 'components/profile_popover/profile_po
 
 type Props = {
     user: UserProfile;
-    fullname: string;
     currentUserId: string;
     haveOverrideProp: boolean;
     handleShowDirectChannel: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -37,7 +36,6 @@ const ProfilePopoverOtherUserRow = ({
     handleCloseModals,
     returnFocus,
     hide,
-    fullname,
 }: Props) => {
     const intl = useIntl();
     const dispatch = useDispatch();
@@ -167,9 +165,7 @@ const ProfilePopoverOtherUserRow = ({
                 />
                 <ProfilePopoverCallMenuWrapper
                     currentUserId={currentUserId}
-                    fullname={fullname}
                     userId={user.id}
-                    username={user.username}
                     hide={hide}
                 />
             </div>

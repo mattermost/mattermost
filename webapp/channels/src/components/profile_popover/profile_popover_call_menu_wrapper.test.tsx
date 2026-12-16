@@ -32,8 +32,6 @@ describe('ProfilePopoverCallMenuWrapper', () => {
     const baseProps = {
         userId,
         currentUserId,
-        fullname: 'Test User',
-        username: 'testuser',
     };
     const PluginComponent = () => {
         return <button>{'Start Call'}</button>;

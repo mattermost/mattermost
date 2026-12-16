@@ -139,8 +139,6 @@ const renderPopoverButton = (state: ReturnType<typeof makeState>, hide = jest.fn
     <ProfilePopoverCallMenuWrapper
         userId={userId}
         currentUserId={currentUserId}
-        fullname='Leonard Riley'
-        username='leonard'
         hide={hide}
     />,
     state,
@@ -687,8 +685,6 @@ describe.each([
             <ProfilePopoverCallMenuWrapper
                 userId={userId}
                 currentUserId={currentUserId}
-                fullname='Leonard Riley'
-                username='leonard'
                 hide={hide}
             />,
             state,

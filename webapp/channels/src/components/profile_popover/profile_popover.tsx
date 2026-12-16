@@ -237,7 +237,6 @@ const ProfilePopover = ({
                 />
                 <ProfilePopoverOtherUserRow
                     currentUserId={currentUserId}
-                    fullname={fullname}
                     handleCloseModals={handleCloseModals}
                     handleShowDirectChannel={handleShowDirectChannel}
                     haveOverrideProp={haveOverrideProp}
