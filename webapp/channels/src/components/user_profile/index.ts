@@ -14,6 +14,8 @@ import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 import {getRemoteDisplayName} from 'mattermost-redux/selectors/entities/shared_channels';
 import {getUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
 
+import type {TagSize} from 'components/widgets/tag/tag';
+
 import type {GlobalState} from 'types/store';
 
 import UserProfile from './user_profile';
@@ -29,6 +31,7 @@ export type OwnProps = {
     hideGuestTag?: boolean;
     fromWebhook?: boolean;
     channelId?: Channel['id'];
+    botTagSize?: TagSize;
 };
 
 function makeMapStateToProps() {

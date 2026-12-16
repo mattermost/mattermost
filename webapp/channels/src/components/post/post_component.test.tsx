@@ -694,6 +694,25 @@ describe('PostComponent', () => {
     });
 
     describe('priority labels', () => {
+        test('the priority label in the post header is 18px tall', () => {
+            const post = TestHelper.getPostMock({
+                metadata: {
+                    priority: {
+                        priority: PostPriority.IMPORTANT,
+                    },
+                },
+            });
+            renderWithContext(
+                <PostComponent
+                    {...baseProps}
+                    post={post}
+                    isPostPriorityEnabled={true}
+                />,
+            );
+
+            expect(screen.getByTestId('post-priority-label')).toHaveClass('Tag--xs-plus');
+        });
+
         test('should show priority label for non-deleted post with priority metadata', () => {
             const post = TestHelper.getPostMock({
                 metadata: {

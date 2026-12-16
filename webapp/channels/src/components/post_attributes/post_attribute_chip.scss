@@ -27,7 +27,7 @@
 // first by 4px and ringed in the background colour so the overlap reads.
 // `Chip` draws a `leadingIcon` in a 10px glyph area and centres the child in it,
 // so for this chip the icon slot is widened to the stack's 28px (16 + 16 - 4)
-// and kept 12px tall, the label's line height, so the chip stays 22px. The
+// and kept 12px tall, the label's line height, so the chip stays 18px. The
 // avatars overflow the slot vertically, which `Chip` leaves visible. Matched on
 // the readable part of Compass's hashed class names; the gap before the name is
 // the chip's own.

@@ -327,6 +327,14 @@ describe('PostAttributesComposer', () => {
         expect(chip).toHaveClass('PostAttributeChip');
     });
 
+    test('a staged chip is a compact small Compass chip', () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        const chip = within(screen.getByTestId('post-attribute-trigger-classification')).getByTestId('select-property');
+        expect(chip.className).toMatch(/chip--size-small/);
+        expect(chip.className).toMatch(/chip--compact/);
+    });
+
     test('a staged option with a hex colour renders the same coloured chip a sent post would show', () => {
         const colored = makeField({attrs: {options: [{id: 'opt_red', name: 'RED', color: '#C8102E'}], display_name: 'Classification'}});
         renderComposer([colored], [{field_id: 'field_1', value: 'opt_red'}]);

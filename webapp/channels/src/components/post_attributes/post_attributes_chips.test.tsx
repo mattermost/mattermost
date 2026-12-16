@@ -533,6 +533,34 @@ describe('PostAttributesChips', () => {
             expect(screen.getByTestId('post-attributes-overflow')).toHaveAccessibleName('1 more attribute');
         });
 
+        test('the value chips and the +N chip are compact small Compass chips', () => {
+            const fields = [
+                makeField({id: 'f_a', name: 'a', attrs: {options: OPTIONS, sort_order: 10}}),
+                makeField({id: 'f_b', name: 'b', attrs: {options: OPTIONS, sort_order: 20}}),
+                makeField({id: 'f_c', name: 'c', attrs: {options: OPTIONS, sort_order: 30}}),
+            ];
+            const values = [
+                makeValue({id: 'v_a', field_id: 'f_a', value: 'opt_secret'}),
+                makeValue({id: 'v_b', field_id: 'f_b', value: 'opt_secret'}),
+                makeValue({id: 'v_c', field_id: 'f_c', value: 'opt_secret'}),
+            ];
+
+            renderWithContext(
+                <PostAttributesChips
+                    post={post}
+                    channel={channel}
+                />,
+                makeState(fields, values),
+            );
+
+            const chips = [...screen.getAllByTestId('select-property'), screen.getByTestId('post-attributes-overflow')];
+            expect(chips).toHaveLength(3);
+            for (const chip of chips) {
+                expect(chip.className).toMatch(/chip--size-small/);
+                expect(chip.className).toMatch(/chip--compact/);
+            }
+        });
+
         test('renders a multiselect that follows a select as one chip', () => {
             const fields = [
                 makeField({id: 'f_class', name: 'classification', attrs: {options: OPTIONS, sort_order: 10}}),

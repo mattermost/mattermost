@@ -14,8 +14,13 @@ import PostHeaderCustomStatus from 'components/post_view/post_header_custom_stat
 import UserProfile from 'components/user_profile';
 import BotTag from 'components/widgets/tag/bot_tag';
 import Tag from 'components/widgets/tag/tag';
+import type {TagSize} from 'components/widgets/tag/tag';
 
 import {fromAutoResponder, hasAiGeneratedMetadata, isFromWebhook} from 'utils/post_utils';
+
+// The BOT tag next to a name in the post header is 18px, like the attribute
+// chips under the name; everywhere else it keeps its default size.
+const TAG_SIZE: TagSize = 'xs-plus';
 
 type Props = {
     post: Post;
@@ -71,6 +76,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
         userProfile = (
             <UserProfile
                 userId={post.user_id}
+                botTagSize={TAG_SIZE}
                 channelId={post.channel_id}
                 colorize={colorize}
                 hideGuestTag={hideGuestTag}
@@ -82,6 +88,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
         userProfile = (
             <UserProfile
                 userId={post.user_id}
+                botTagSize={TAG_SIZE}
                 channelId={post.channel_id}
                 colorize={colorize}
                 hideGuestTag={hideGuestTag}
@@ -91,6 +98,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
         userProfile = (
             <UserProfile
                 userId={post.user_id}
+                botTagSize={TAG_SIZE}
                 channelId={post.channel_id}
                 colorize={colorize}
                 hideGuestTag={hideGuestTag}
@@ -105,6 +113,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             userProfile = (
                 <UserProfile
                     userId={post.user_id}
+                    botTagSize={TAG_SIZE}
                     channelId={post.channel_id}
                     hideStatus={true}
                     hideGuestTag={hideGuestTag}
@@ -118,13 +127,14 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             // user profile component checks and add bot tag in case webhook is from bot account, but if webhook is from user account we need this.
 
             if (!isBot) {
-                botIndicator = (<BotTag/>);
+                botIndicator = (<BotTag size={TAG_SIZE}/>);
             }
         } else if (isFromAutoResponder) {
             userProfile = (
                 <span className='auto-responder'>
                     <UserProfile
                         userId={post.user_id}
+                        botTagSize={TAG_SIZE}
                         channelId={post.channel_id}
                         hideStatus={true}
                         colorize={colorize}
@@ -145,6 +155,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             userProfile = (
                 <UserProfile
                     userId={post.user_id}
+                    botTagSize={TAG_SIZE}
                     channelId={post.channel_id}
                     hideStatus={true}
                     hideGuestTag={hideGuestTag}

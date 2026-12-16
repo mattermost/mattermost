@@ -141,6 +141,7 @@ function OptionsChip({field, value}: {field: PropertyField; value: PropertyValue
     return (
         <Chip
             size='small'
+            compact={true}
             className={classNames('PostAttributeChip', 'PostAttributeChip--capped', {'PostAttributeChip--colored': colors})}
             style={chipColorStyle(colors)}
             data-testid='select-property'
@@ -175,6 +176,7 @@ function UserChip({userId, interactive}: {userId: string; interactive: boolean})
     return (
         <Chip
             size='small'
+            compact={true}
             className='PostAttributeChip'
             data-testid='user-property'
             leadingAvatar={user ? {src: imageURLForUser(user.id, user.last_picture_update), alt: ''} : undefined}
@@ -204,6 +206,7 @@ function TextChip({field, value}: {field: PropertyField; value: PropertyValue<un
         return (
             <Chip
                 size='small'
+                compact={true}
                 className='PostAttributeChip PostAttributeChip--capped'
                 data-testid='channel-property'
                 leadingIcon={hasIcon ? <ChannelIcon channel={channel}/> : undefined}
@@ -226,6 +229,7 @@ function TextChip({field, value}: {field: PropertyField; value: PropertyValue<un
         return (
             <Chip
                 size='small'
+                compact={true}
                 className='PostAttributeChip PostAttributeChip--capped'
                 data-testid='team-property'
                 leadingAvatar={image ? {src: image, alt: ''} : undefined}
@@ -245,6 +249,7 @@ function TextChip({field, value}: {field: PropertyField; value: PropertyValue<un
         return (
             <Chip
                 size='small'
+                compact={true}
                 className='PostAttributeChip PostAttributeChip--capped'
                 data-testid='timestamp-property'
             >
@@ -260,6 +265,7 @@ function TextChip({field, value}: {field: PropertyField; value: PropertyValue<un
         return (
             <Chip
                 size='small'
+                compact={true}
                 className='PostAttributeChip PostAttributeChip--capped'
                 data-testid='post-preview-property'
             >
@@ -285,6 +291,7 @@ function TextChip({field, value}: {field: PropertyField; value: PropertyValue<un
         return (
             <Chip
                 size='small'
+                compact={true}
                 className='PostAttributeChip PostAttributeChip--capped'
                 data-testid='text-property'
                 title={stored}
@@ -331,6 +338,7 @@ function MultiUserChip({userIds}: {userIds: string[]}) {
     return (
         <Chip
             size='small'
+            compact={true}
             className='PostAttributeChip PostAttributeChip--capped PostAttributeChip--users'
             data-testid='multiuser-property'
             leadingIcon={

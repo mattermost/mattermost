@@ -418,4 +418,36 @@ describe('PostAttributeChip option colours', () => {
         expect(chip).not.toHaveClass('PostAttributeChip--colored');
         expect(chip).not.toHaveAttribute('style');
     });
+
+    describe('every chip is a compact small Compass chip', () => {
+        const expectCompact = (chip: HTMLElement) => {
+            expect(chip.className).toMatch(/chip--size-small/);
+            expect(chip.className).toMatch(/chip--compact/);
+        };
+
+        test('an option chip', () => {
+            renderChip(makeField(), 'opt_secret');
+            expectCompact(screen.getByTestId('select-property'));
+        });
+
+        test('a multiselect chip', () => {
+            renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open']);
+            expectCompact(screen.getByTestId('select-property'));
+        });
+
+        test('a user chip', () => {
+            renderChip(makeField({type: 'user'}), alice.id);
+            expectCompact(screen.getByTestId('user-property'));
+        });
+
+        test('a several-people chip', () => {
+            renderChip(makeField({type: 'multiuser'}), [alice.id, bob.id, carol.id]);
+            expectCompact(screen.getByTestId('multiuser-property'));
+        });
+
+        test('a text chip', () => {
+            renderChip(textField(), 'some text');
+            expectCompact(screen.getByTestId('text-property'));
+        });
+    });
 });

@@ -153,6 +153,7 @@ function PostAttributesChips({post, channel}: Props) {
                      */
                     <Chip
                         size='small'
+                        compact={true}
                         className='PostAttributesChips__overflow'
                         data-testid='post-attributes-overflow'
                         role='img'

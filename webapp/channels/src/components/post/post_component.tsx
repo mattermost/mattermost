@@ -703,7 +703,14 @@ function PostComponent(props: Props) {
 
     let priority;
     if (post.metadata?.priority && props.isPostPriorityEnabled && post.state !== Posts.POST_DELETED) {
-        priority = <span className='d-flex'><PriorityLabel priority={post.metadata.priority.priority}/></span>;
+        priority = (
+            <span className='d-flex'>
+                <PriorityLabel
+                    priority={post.metadata.priority.priority}
+                    size='xs-plus'
+                />
+            </span>
+        );
     }
 
     // Burn-on-Read badge logic
