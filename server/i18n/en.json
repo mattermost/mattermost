@@ -3520,8 +3520,8 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "This license only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under Site Reports -> View Statistics.",
-    "description": "Error shown to admins when a license's seat count is below the server's user count; {{.Users}} is the licensed seat count, {{.Count}} the current unique user count, and 'Site Reports -> View Statistics' is an admin console menu path."
+    "translation": "This license only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under System Console > Reporting > System Statistics.",
+    "description": "Error shown to admins when a license's seat count is below the server's user count; {{.Users}} is the licensed seat count, {{.Count}} the current unique user count, and 'System Console > Reporting > System Statistics' is the path to the System Statistics page in the System Console sidebar."
   },
   {
     "id": "api.license.add_license.wrong_environment_production.app_error",
@@ -5804,7 +5804,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "A personal access token was added to your account on {{ .SiteURL }}. They can be used to access {{.SiteName}} with your account.",
+    "translation": "A personal access token was added to your account on {{ .SiteURL }}. It can be used to access {{.SiteName}} with your account.",
     "description": "Body text of the email alerting the user that a personal access token (API credential) was added to their account; {{ .SiteURL }} and {{.SiteName}} identify the server."
   },
   {
@@ -7124,8 +7124,11 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which have now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}{{end}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which are still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}",
-    "description": "Go-templated direct message sent to system admins when a user who owned bot accounts is deactivated; branches on whether bots were auto-disabled ({{if .disableBotsSetting}}) and whether all bots are listed ({{.printAllBots}}); {{.UserName}} is the deactivated owner, {{.BotNames}} the bot list, {{.NumBots}} a count; uses Markdown (bold paths, links); template syntax must be preserved exactly."
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot account which has now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot account which has now been disabled:\n\n{{.BotNames}}{{end}}You can take ownership of the bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot account which is still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot account which is still enabled:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of the bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which have now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}{{end}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which are still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}"
+    },
+    "description": "Go-templated direct message sent to system admins when a user who owned bot accounts is deactivated; branches on whether bots were auto-disabled ({{if .disableBotsSetting}}) and whether all bots are listed ({{.printAllBots}}); {{.UserName}} is the deactivated owner, {{.BotNames}} the bot list, {{.NumBots}} the number of bot accounts the owner had, which also selects the plural form; uses Markdown (bold paths, links); template syntax must be preserved exactly."
   },
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
@@ -11379,18 +11382,21 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; Examples lists up to five target IDs."
+    "translation": {
+      "one": "{{.Count}} stored value already breaks this rule, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; plural on {{.Count}}, the number of stored values that break the rule; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
     "translation": "change_policy disagrees with the mutability or bounds in the same request. Send only mutability and bounds.",
-    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to."
+    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to. 'change_policy', 'mutability' and 'bounds' are the literal names of the property field's API fields (change_policy is the deprecated attribute that mutability and bounds replace); keep all three in English, exactly as written."
   },
   {
     "id": "app.property_field.change_policy_unsupported.app_error",
     "translation": "This field's rules can't be expressed with change_policy. Set mutability and bounds instead.",
-    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe."
+    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe. 'change_policy', 'mutability' and 'bounds' are the literal names of the property field's API fields (change_policy is the deprecated attribute that mutability and bounds replace); keep all three in English, exactly as written."
   },
   {
     "id": "app.property_field.count_for_group.app_error",
@@ -11554,8 +11560,11 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field.",
-    "description": "API error (409) when a property field is changed to write_once or set_on_create while stored values of that field name an option that has been deleted; Examples lists up to five target IDs."
+    "translation": {
+      "one": "{{.Count}} value names a deleted option, on {{.Examples}}. Fix or clear it before locking the field.",
+      "other": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field."
+    },
+    "description": "API error (409) when a property field is changed to write_once or set_on_create while stored values of that field name an option that has been deleted; plural on {{.Count}}, the number of such values; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.not_found.app_error",
@@ -11584,8 +11593,11 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when the rank of an option of a rank field is changed and the new order would put stored values of fields linked to it outside their parent bounds rules; Examples lists up to five target IDs."
+    "translation": {
+      "one": "Changing these ranks would put {{.Count}} stored value out of bounds, on {{.Examples}}. Change that value first.",
+      "other": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when the rank of an option of a rank field is changed and the new order would put stored values of fields linked to it outside their parent bounds rules; plural on {{.Count}}, the number of stored values that would be out of bounds; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.options.create.app_error",
@@ -11973,8 +11985,11 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; Examples lists up to five IDs of those channels, users or posts."
+    "translation": {
+      "one": "{{.Count}} value inside would be out of bounds after this change, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; plural on {{.Count}}, the number of those values; Examples lists up to five IDs of those channels, users or posts."
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -12749,8 +12764,11 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Unable to revoke {{.Count}} scoped sessions.",
-    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Count is how many failed."
+    "translation": {
+      "one": "Unable to revoke {{.Count}} scoped session.",
+      "other": "Unable to revoke {{.Count}} scoped sessions."
+    },
+    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Plural on {{.Count}}, how many failed."
   },
   {
     "id": "app.session.save.app_error",
@@ -17256,8 +17274,8 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
+    "translation": "Channel access actions on a permission policy can only apply to the Members, Guest users, System administrators or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Members', 'Guest users', 'System administrators' and 'Bot accounts' are the labels the System Console permission policy editor shows in its role menu for the system_user, system_guest, system_admin and system_bot roles; translate them as those labels are translated."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -20159,7 +20177,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "Session scope channel IDs must be valid, at most {{.Max}}.",
+    "translation": "Session scope channel IDs must be valid, and there can be at most {{.Max}} of them.",
     "description": "Validation error when a plugin asks for a scoped session with an invalid channel ID or too many channels. {{.Max}} is the maximum number of channels."
   },
   {
@@ -20179,7 +20197,7 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "Session scope team IDs must be valid, at most {{.Max}}.",
+    "translation": "Session scope team IDs must be valid, and there can be at most {{.Max}} of them.",
     "description": "Validation error when a plugin asks for a scoped session with an invalid team ID or too many teams in public_channel_team_ids. {{.Max}} is the maximum number of teams."
   },
   {
