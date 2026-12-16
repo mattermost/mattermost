@@ -669,6 +669,19 @@ func TestFinishPasskeyRegistration(t *testing.T) {
 		require.Len(t, stored(t, user.Id), model.PasskeyMaxPerUser)
 	})
 
+	t.Run("a first registration begun twice keeps only the handle that finished first", func(t *testing.T) {
+		user := th.CreateUser(t)
+		session := recentSession(user.Id)
+		first, second := begin(t, session), begin(t, session)
+
+		_, appErr := th.App.FinishPasskeyRegistration(th.Context, session, first.CeremonyId, "a", chromeOnMac, respond(t, newAuthenticator(t), first, origin))
+		require.NoError(t, appErr)
+
+		pk, appErr := th.App.FinishPasskeyRegistration(th.Context, session, second.CeremonyId, "b", chromeOnMac, respond(t, newAuthenticator(t), second, origin))
+		requireFails(t, pk, appErr, http.StatusBadRequest, "app.passkey.ceremony_stale.app_error")
+		require.Len(t, stored(t, user.Id), 1)
+	})
+
 	t.Run("internationalized Site URL registers against the punycode origin", func(t *testing.T) {
 		th.UpdateConfig(t, func(cfg *model.Config) {
 			*cfg.ServiceSettings.SiteURL = "https://bücher.example"

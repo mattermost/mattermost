@@ -3810,8 +3810,8 @@
   },
   {
     "id": "api.passkey.license.app_error",
-    "translation": "Passkeys require a Professional license or higher.",
-    "description": "API error when a passkey endpoint is called on a server without at least a Professional license."
+    "translation": "Passkeys require an Enterprise license or higher.",
+    "description": "API error when a passkey endpoint is called on a server without at least an Enterprise license."
   },
   {
     "id": "api.passkey.login_disabled.app_error",
@@ -10771,6 +10771,11 @@
     "id": "app.passkey.counter_regressed.app_error",
     "translation": "This passkey could not be used to sign in. Sign in another way and check your passkeys under Profile > Security.",
     "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "This passkey request is no longer valid. Start again.",
+    "description": "API error when finishing passkey registration after another registration, begun earlier for the same user, already finished and set the user's passkey identity."
   },
   {
     "id": "app.passkey.delete.app_error",

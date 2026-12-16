@@ -27,7 +27,7 @@ const enabledState = {
     entities: {
         general: {
             config: {FeatureFlagPasskeys: 'true', PasskeyEnrollmentEnabled: 'true' as const},
-            license: {IsLicensed: 'true', SkuShortName: 'professional'},
+            license: {IsLicensed: 'true', SkuShortName: 'enterprise'},
         },
     },
 };
@@ -83,7 +83,7 @@ describe('PasskeySection', () => {
     });
 
     test('renders nothing and fetches nothing when the flag is off', () => {
-        const state = {entities: {general: {config: {FeatureFlagPasskeys: 'false'}, license: {IsLicensed: 'true', SkuShortName: 'professional'}}}};
+        const state = {entities: {general: {config: {FeatureFlagPasskeys: 'false'}, license: {IsLicensed: 'true', SkuShortName: 'enterprise'}}}};
         const {container} = renderWithContext(<PasskeySection {...baseProps}/>, state);
 
         expect(container).toBeEmptyDOMElement();
@@ -92,7 +92,7 @@ describe('PasskeySection', () => {
 
     test.each([
         ['unlicensed', {IsLicensed: 'false'}],
-        ['below Professional', {IsLicensed: 'true', SkuShortName: 'starter'}],
+        ['on a Professional license', {IsLicensed: 'true', SkuShortName: 'professional'}],
     ])('renders nothing when the server is %s', (_name, license) => {
         const state = {entities: {general: {config: {FeatureFlagPasskeys: 'true'}, license}}};
         const {container} = renderWithContext(<PasskeySection {...baseProps}/>, state);
@@ -350,7 +350,7 @@ describe('PasskeySection', () => {
         });
 
         test('is hidden when enrollment is disabled but the list still shows', async () => {
-            const state = {entities: {general: {config: {FeatureFlagPasskeys: 'true', PasskeyEnrollmentEnabled: 'false' as const}, license: {IsLicensed: 'true', SkuShortName: 'professional'}}}};
+            const state = {entities: {general: {config: {FeatureFlagPasskeys: 'true', PasskeyEnrollmentEnabled: 'false' as const}, license: {IsLicensed: 'true', SkuShortName: 'enterprise'}}}};
             renderWithContext(
                 <PasskeySection
                     {...baseProps}
