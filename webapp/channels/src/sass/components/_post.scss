@@ -1043,6 +1043,16 @@
             }
 
             &.same--user {
+                // Consecutive replies get their vertical spacing from the bordered .post__body instead of
+                // the .post wrapper, so the reply bar (border-left) runs continuously through the thread.
+                padding-top: 0;
+                padding-bottom: 0;
+
+                .post__body {
+                    padding-top: 2px;
+                    padding-bottom: calc(0.2em + 2px);
+                }
+
                 .post__img {
                     .status-wrapper {
                         display: none;
