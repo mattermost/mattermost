@@ -4,6 +4,7 @@
 package app
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/tls"
@@ -2133,8 +2134,7 @@ func (s *Server) SetSharedChannelSyncService(sharedChannelService SharedChannelS
 }
 
 func (s *Server) GetProfileImage(user *model.User) ([]byte, bool, *model.AppError) {
-	// Generated defaults skip stored copies and send no ETag, so clients revalidate and pick up palette changes.
-	if *s.platform.Config().FileSettings.DriverName == "" || user.LastPictureUpdate == 0 {
+	if *s.platform.Config().FileSettings.DriverName == "" {
 		img, appErr := s.GetDefaultProfileImage(user)
 		if appErr != nil {
 			return nil, false, appErr
@@ -2144,16 +2144,22 @@ func (s *Server) GetProfileImage(user *model.User) ([]byte, bool, *model.AppErro
 
 	path := getProfileImagePath(user.Id)
 
-	data, err := s.ReadFile(path)
-	if err != nil {
-		img, appErr := s.GetDefaultProfileImage(user)
-		if appErr != nil {
-			return nil, false, appErr
-		}
-		return img, true, nil
+	stored, readErr := s.ReadFile(path)
+	if user.LastPictureUpdate != 0 && readErr == nil {
+		return stored, false, nil
 	}
 
-	return data, false, nil
+	img, appErr := s.GetDefaultProfileImage(user)
+	if appErr != nil {
+		return nil, false, appErr
+	}
+
+	if user.LastPictureUpdate == 0 && readErr != nil {
+		if _, err := s.writeFile(bytes.NewReader(img), path); err != nil {
+			return nil, false, err
+		}
+	}
+	return img, true, nil
 }
 
 func (s *Server) GetDefaultProfileImage(user *model.User) ([]byte, *model.AppError) {

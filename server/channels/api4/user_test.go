@@ -2311,9 +2311,9 @@ func TestGetProfileImage(t *testing.T) {
 	_, _, err = th.SystemAdminClient.GetProfileImage(context.Background(), user.Id, "")
 	require.NoError(t, err)
 
-	exists, appErr := th.App.FileExists("users/" + user.Id + "/profile.png")
-	require.Nil(t, appErr)
-	require.False(t, exists, "generated default must not be stored")
+	info := &model.FileInfo{Path: "/users/" + user.Id + "/profile.png"}
+	err = th.cleanupTestFile(info)
+	require.NoError(t, err)
 }
 
 func TestGetUsersByIds(t *testing.T) {

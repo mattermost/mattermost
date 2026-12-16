@@ -57,7 +57,7 @@ func TestGetProfileImageGeneratedDefault(t *testing.T) {
 		require.Equal(t, expectedColor, img.At(1, 1))
 	})
 
-	t.Run("configured file driver skips stored copy and does not write when LastPictureUpdate is 0", func(t *testing.T) {
+	t.Run("configured file driver writes a missing default once and never serves a stored default", func(t *testing.T) {
 		dir := t.TempDir()
 		cfg := &model.Config{}
 		cfg.SetDefaults()
@@ -76,21 +76,19 @@ func TestGetProfileImageGeneratedDefault(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, readFailed)
 		_, statErr := os.Stat(storedPath)
-		require.True(t, os.IsNotExist(statErr), "default avatar must not be written to file storage")
+		require.NoError(t, statErr, "missing default should be written once")
 
 		img, _, err := image.Decode(bytes.NewReader(data))
 		require.NoError(t, err)
 		require.Equal(t, expectedColor, img.At(1, 1))
 
-		// Even if an older stored default exists on disk, LastPictureUpdate == 0 must ignore it.
-		require.NoError(t, os.MkdirAll(filepath.Dir(storedPath), 0o755))
 		require.NoError(t, os.WriteFile(storedPath, []byte("stale-legacy-image"), 0o644))
 
 		data, readFailed, err = us.GetProfileImage(user)
 		require.NoError(t, err)
 		require.True(t, readFailed)
 		img, _, err = image.Decode(bytes.NewReader(data))
-		require.NoError(t, err)
+		require.NoError(t, err, "stored default must not be served")
 		require.Equal(t, expectedColor, img.At(1, 1))
 	})
 }
