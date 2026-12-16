@@ -2535,7 +2535,7 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license; otherwise the endpoint
+        server has an Enterprise or higher license; otherwise the endpoint
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are, so users can still see passkeys they
         already have.
@@ -2584,7 +2584,7 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license; otherwise the endpoint
+        server has an Enterprise or higher license; otherwise the endpoint
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are.
 
@@ -2645,7 +2645,7 @@
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
-        server has a Professional or higher license. The "Enable passkey enrollment"
+        server has an Enterprise or higher license. The "Enable passkey enrollment"
         setting must also be on, and the Site URL must be HTTPS (or
         `http://localhost`) with a domain name as its host. Otherwise the
         endpoint responds with 501.

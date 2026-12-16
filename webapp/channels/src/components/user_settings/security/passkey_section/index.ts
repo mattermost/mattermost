@@ -8,13 +8,13 @@ import type {GlobalState} from '@mattermost/types/store';
 
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
 
-import {isMinimumProfessionalLicense} from 'utils/license_utils';
+import {isMinimumEnterpriseLicense} from 'utils/license_utils';
 
 import PasskeySection from './passkey_section';
 
 function mapStateToProps(state: GlobalState) {
     const license = getLicense(state);
-    const licensed = license.IsLicensed === 'true' && isMinimumProfessionalLicense(license);
+    const licensed = license.IsLicensed === 'true' && isMinimumEnterpriseLicense(license);
 
     return {
         visible: getConfig(state).FeatureFlagPasskeys === 'true' && licensed,

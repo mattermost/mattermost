@@ -41,7 +41,7 @@ func requirePasskeys(c *Context) bool {
 		return false
 	}
 
-	if !model.MinimumProfessionalLicense(c.App.Channels().License()) {
+	if !model.MinimumEnterpriseLicense(c.App.Channels().License()) {
 		c.Err = model.NewAppError("requirePasskeys", "api.passkey.license.app_error", nil, "", http.StatusNotImplemented)
 		return false
 	}

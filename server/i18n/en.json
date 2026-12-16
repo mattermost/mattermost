@@ -3810,8 +3810,8 @@
   },
   {
     "id": "api.passkey.license.app_error",
-    "translation": "Passkeys require a Professional license or higher.",
-    "description": "API error when a passkey endpoint is called on a server without at least a Professional license."
+    "translation": "Passkeys require an Enterprise license or higher.",
+    "description": "API error when a passkey endpoint is called on a server without at least an Enterprise license."
   },
   {
     "id": "api.passkey.unavailable.app_error",
