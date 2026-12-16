@@ -3,6 +3,7 @@
 
 .color-input {
     position: relative;
+    display: flex;
 
     input {
         height: 36px;
@@ -26,10 +27,14 @@
 }
 
 .color-pad {
+    display: flex;
+    width: auto;
+    align-items: center;
     padding: 5px;
     border: var(--border-default);
     border-radius: 0 4px 4px 0;
     background: functions.v(center-channel-bg) !important;
+    cursor: pointer;
     line-height: 0;
 
     &--disabled {

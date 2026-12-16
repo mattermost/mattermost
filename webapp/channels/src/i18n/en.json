@@ -22799,6 +22799,14 @@
     "defaultMessage": "Got it",
     "description": "Acknowledgement button label ('Got it') used to dismiss informational dialogs, including the onboarding completion screen."
   },
+  "color_input.toggle": {
+    "defaultMessage": "Choose color, current {color}",
+    "description": "Accessible name of the swatch button that opens a color picker when the setting has no name. {color} is the current hex value."
+  },
+  "color_input.toggle.labelled": {
+    "defaultMessage": "Choose {label} color, current {color}",
+    "description": "Accessible name of the swatch button that opens a color picker. {label} is the setting name, such as Sidebar BG; {color} is the current hex value."
+  },
   "combined_system_message.added_to_channel.many_expanded": {
     "defaultMessage": "{users} and {lastUser} were **added to the channel** by {actor}.",
     "description": "System message in the channel when several users were added; {users} is a comma-separated list of usernames, {lastUser} the final username, {actor} the username of who added them; ** renders bold markdown."
@@ -34702,6 +34710,10 @@
   "user.settings.custom_theme.codeTheme": {
     "defaultMessage": "Code Theme",
     "description": "Dropdown label in the custom theme editor for the syntax highlighting theme used in code blocks."
+  },
+  "user.settings.custom_theme.codeThemePreview": {
+    "defaultMessage": "{theme} code theme preview",
+    "description": "Alt text for the sample image of a syntax highlighting theme in the custom theme editor. {theme} is the code theme name, such as GitHub."
   },
   "user.settings.custom_theme.copied": {
     "defaultMessage": "✔ Copied",

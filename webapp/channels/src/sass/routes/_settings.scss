@@ -351,11 +351,23 @@
 
                     .premade-themes {
                         .theme-label {
-                            overflow: hidden;
+                            display: flex;
+                            align-items: center;
                             margin-top: 5px;
                             font-weight: 400;
+                            gap: var(--spacing-xxs);
+                        }
+
+                        .theme-label__name {
+                            overflow: hidden;
                             text-overflow: ellipsis;
                             white-space: nowrap;
+                        }
+
+                        .theme-label__check {
+                            flex: none;
+                            color: var(--button-bg);
+                            font-size: 16px;
                         }
 
                         .premadeThemeButton {

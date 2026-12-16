@@ -3,6 +3,7 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ChromePicker} from 'react-color';
+import {useIntl} from 'react-intl';
 import type {ColorResult} from 'react-color';
 import tinycolor from 'tinycolor2';
 
@@ -11,6 +12,7 @@ export interface ColorInputProps {
     onChange: (color: string) => void;
     value: string;
     isDisabled?: boolean;
+    label?: string;
 }
 
 const ColorInput = ({
@@ -18,9 +20,13 @@ const ColorInput = ({
     onChange: onChangeFromProps,
     value: valueFromProps,
     isDisabled,
+    label,
 }: ColorInputProps) => {
+    const {formatMessage} = useIntl();
     const container = useRef<HTMLDivElement>(null);
     const colorInput = useRef<HTMLInputElement>(null);
+    const toggleButton = useRef<HTMLButtonElement>(null);
+    const popover = useRef<HTMLDivElement>(null);
 
     const [isFocused, setIsFocused] = useState(false);
     const [isOpened, setIsOpened] = useState(false);
@@ -48,9 +54,26 @@ const ColorInput = ({
         };
     }, [isOpened]);
 
-    const togglePicker = () => {
+    const openPicker = () => {
         colorInput.current?.focus();
         setIsOpened(true);
+    };
+
+    const togglePicker = () => {
+        setIsOpened((opened) => !opened);
+    };
+
+    const onContainerKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (!isOpened || event.key !== 'Escape') {
+            return;
+        }
+
+        // Keep the Escape from also closing a surrounding modal
+        event.stopPropagation();
+        setIsOpened(false);
+        if (popover.current?.contains(document.activeElement)) {
+            toggleButton.current?.focus();
+        }
     };
 
     const handleColorChange = useCallback((newColorData: ColorResult) => {
@@ -99,14 +122,25 @@ const ColorInput = ({
     const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         // open picker on enter or space
         if (event.key === 'Enter' || event.key === ' ') {
-            togglePicker();
+            openPicker();
         }
     };
+
+    const toggleLabel = label ? formatMessage({
+        id: 'color_input.toggle.labelled',
+        defaultMessage: 'Choose {label} color, current {color}',
+        description: 'Accessible name of the swatch button that opens a color picker. {label} is the setting name, such as Sidebar BG; {color} is the current hex value.',
+    }, {label, color: valueFromState}) : formatMessage({
+        id: 'color_input.toggle',
+        defaultMessage: 'Choose color, current {color}',
+        description: 'Accessible name of the swatch button that opens a color picker when the setting has no name. {color} is the current hex value.',
+    }, {color: valueFromState});
 
     return (
         <div
             className='color-input input-group'
             ref={container}
+            onKeyDown={onContainerKeyDown}
         >
             <input
                 id={`${id}-inputColorValue`}
@@ -122,10 +156,15 @@ const ColorInput = ({
                 disabled={isDisabled}
                 data-testid='color-inputColorValue'
             />
-            <span
+            <button
+                ref={toggleButton}
+                type='button'
                 id={`${id}-squareColorIcon`}
                 className={`input-group-addon color-pad${isDisabled ? ' color-pad--disabled' : ''}`}
-                onClick={isDisabled ? undefined : togglePicker}
+                onClick={togglePicker}
+                disabled={isDisabled}
+                aria-label={toggleLabel}
+                aria-expanded={isOpened}
                 data-testid='color-togglerButton'
             >
                 <i
@@ -136,9 +175,10 @@ const ColorInput = ({
                         backgroundColor: valueFromState,
                     }}
                 />
-            </span>
+            </button>
             {isOpened && (
                 <div
+                    ref={popover}
                     className='color-popover'
                     id={`${id}-ChromePickerModal`}
                     data-testid='color-popover'
