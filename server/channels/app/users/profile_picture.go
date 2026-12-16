@@ -173,8 +173,18 @@ func createProfileImage(firstName, lastName, username, userID, initialFont strin
 		Face: face,
 	}
 
-	for _, r := range initials {
-		if _, _, ok := face.GlyphBounds(r); !ok {
+	hasAllGlyphs := func(s string) bool {
+		for _, r := range s {
+			if _, _, ok := face.GlyphBounds(r); !ok {
+				return false
+			}
+		}
+		return true
+	}
+
+	if !hasAllGlyphs(initials) {
+		initials = profileInitials("", "", username)
+		if !hasAllGlyphs(initials) {
 			return nil, GlyphError
 		}
 	}

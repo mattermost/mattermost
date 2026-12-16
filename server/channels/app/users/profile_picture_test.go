@@ -51,6 +51,16 @@ func TestCreateProfileImage(t *testing.T) {
 
 	require.Equal(t, image.Rect(0, 0, imageProfilePixelDimension, imageProfilePixelDimension), img.Bounds(), "Failed to create image with expected dimensions")
 	require.Equal(t, colorful, img.At(1, 1), "Failed to create correct color")
+
+	t.Run("falls back to username initials when name glyphs are missing from font", func(t *testing.T) {
+		cjkImgBytes, cjkErr := createProfileImage("李", "雷", "lilei", "eo1zkdr96pdj98pjmq8zy35wba", "metropolis-semibold.otf")
+		require.NoError(t, cjkErr)
+
+		cjkImg, _, decodeErr := image.Decode(bytes.NewReader(cjkImgBytes))
+		require.NoError(t, decodeErr)
+		require.Equal(t, image.Rect(0, 0, imageProfilePixelDimension, imageProfilePixelDimension), cjkImg.Bounds())
+		require.Equal(t, colorful, cjkImg.At(1, 1))
+	})
 }
 
 func TestGetProfileImageGeneratedDefault(t *testing.T) {
