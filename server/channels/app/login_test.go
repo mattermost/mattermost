@@ -365,6 +365,7 @@ func TestDoLoginMethodProp(t *testing.T) {
 	}
 
 	t.Run("passkey sign-in is marked passkey", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true})
 		require.Nil(t, err)
 

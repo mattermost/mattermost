@@ -1353,6 +1353,28 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 	})
 }
 
+func TestPluginAPIHasPermissionToChannelActionRefusesPasskeySessionsWhilePasskeyLoginIsOff(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	api := th.SetupPluginAPI()
+	// Off before the session exists, so the config listener never revokes it.
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+		Roles:  th.BasicUser.Roles,
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+	require.Nil(t, appErr)
+	allowed := func() bool {
+		return api.HasPermissionToChannelAction(session.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment)
+	}
+
+	assert.False(t, allowed())
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+	assert.True(t, allowed())
+}
+
 func TestPluginAPIGetFileInfos(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

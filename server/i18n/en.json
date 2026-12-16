@@ -12853,6 +12853,11 @@
     "description": "API validation error when a mobile request omits the VoIP device ID; 'VoIP' is the iOS voice-call push token type."
   },
   {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Unable to log out {{.Count}} sessions started with a passkey.",
+    "description": "Error returned when logging out every passkey sign-in session leaves some sessions that could not be revoked. Count is how many failed."
+  },
+  {
     "id": "app.session.revoke_scoped.app_error",
     "translation": "Unable to revoke {{.Count}} scoped sessions.",
     "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Count is how many failed."
