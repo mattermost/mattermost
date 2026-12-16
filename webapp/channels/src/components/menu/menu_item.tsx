@@ -26,7 +26,7 @@ import {MenuItem as CompassMenuItem} from '@mattermost/compass-ui/components/men
 
 import {getIsMobileView} from 'selectors/views/browser';
 
-import Constants, {EventTypes} from 'utils/constants';
+import Constants from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
 import {InsideMenuListContext, MenuContext, SubMenuContext} from './menu_context';
@@ -85,7 +85,7 @@ export interface Props extends MuiMenuItemProps {
      */
     isDestructive?: boolean;
 
-    onClick?: (event: MouseEvent<HTMLLIElement> | KeyboardEvent<HTMLLIElement>) => void;
+    onClick?: (event: MouseEvent<HTMLLIElement>) => void;
 
     role?: AriaRole;
 
@@ -155,6 +155,8 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
         isLabelsRowLayout,
         children,
         onClick,
+        onKeyDown,
+        onKeyUp,
         role = 'menuitem',
         forceCloseOnSelect = false,
         disableCloseOnSelect = false,
@@ -167,58 +169,80 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
 
     const isMobileView = useSelector(getIsMobileView);
 
-    // MUI ButtonBase calls both onKeyDown and onClick with the same
-    // keydown event for Enter, so handleClick runs twice per activation.
-    // Dedupe by native event identity — no timing hacks needed, and the
-    // ref is naturally cleared when a new event comes through.
-    const lastHandledEventRef = useRef<Event | null>(null);
+    // MUI turns Enter and Space on a menu item into a click, so keyboard and pointer activation both arrive here.
+    function handleClick(event: MouseEvent<HTMLElement>) {
+        if (event.button !== 0) {
+            return;
+        }
 
-    function handleClick(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) {
-        if (isCorrectKeyPressedOnMenuItem(event)) {
-            // Closing on keydown unmounts an <a> before the browser can follow href.
-            // Activate the link first; the resulting click event closes the menu.
-            if (event.type === EventTypes.KEY_DOWN && event.currentTarget instanceof HTMLAnchorElement && event.currentTarget.hasAttribute('href')) {
-                event.preventDefault();
-                event.currentTarget.click();
-                return;
+        activate(event);
+    }
+
+    function activate(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) {
+        // If the menu item is a checkbox or radio button, we don't want to close the menu when it is clicked.
+        // unless forceCloseOnSelect is set to true.
+        // see https://www.w3.org/WAI/ARIA/apg/patterns/menubar/
+        if (disableCloseOnSelect || (isRoleCheckboxOrRadio(role) && !forceCloseOnSelect)) {
+            event.stopPropagation();
+        } else {
+            // close submenu first if it is open
+            if (subMenuContext.close) {
+                subMenuContext.close();
             }
 
-            // If the menu item is a checkbox or radio button, we don't want to close the menu when it is clicked.
-            // unless forceCloseOnSelect is set to true.
-            // see https://www.w3.org/WAI/ARIA/apg/patterns/menubar/
-            if (disableCloseOnSelect || (isRoleCheckboxOrRadio(role) && !forceCloseOnSelect)) {
-                event.stopPropagation();
-            } else {
-                // close submenu first if it is open
-                if (subMenuContext.close) {
-                    subMenuContext.close();
-                }
-
-                // And then close the menu
-                if (menuContext.close) {
-                    menuContext.close();
-                }
-            }
-
-            if (onClick && event.nativeEvent !== lastHandledEventRef.current) {
-                lastHandledEventRef.current = event.nativeEvent;
-
-                // Execute immediately when the menu isn't closing on select
-                // (mobile modal, checkbox/radio, or disableCloseOnSelect). Compass menus
-                // are popovers on a phone as well, so they close like on desktop.
-                // Otherwise defer to after the close animation.
-                if ((isMobileView && !menuContext.compass) || isRoleCheckboxOrRadio(role) || disableCloseOnSelect) {
-                    onClick(event as MouseEvent<HTMLLIElement>);
-                } else {
-                    // Clone the event since we delay the click handler until after the menu has closed.
-                    const clonedEvent = cloneDeep(event);
-
-                    menuContext.addOnClosedListener(() => {
-                        onClick(clonedEvent as MouseEvent<HTMLLIElement>);
-                    });
-                }
+            // And then close the menu
+            if (menuContext.close) {
+                menuContext.close();
             }
         }
+
+        if (onClick) {
+            // Execute immediately when the menu isn't closing on select
+            // (mobile modal, checkbox/radio, or disableCloseOnSelect). Compass menus
+            // are popovers on a phone as well, so they close like on desktop.
+            // Otherwise defer to after the close animation.
+            if ((isMobileView && !menuContext.compass) || isRoleCheckboxOrRadio(role) || disableCloseOnSelect) {
+                onClick(event as MouseEvent<HTMLLIElement>);
+            } else {
+                // Clone the event since we delay the click handler until after the menu has closed.
+                const clonedEvent = cloneDeep(event);
+
+                menuContext.addOnClosedListener(() => {
+                    onClick(clonedEvent as MouseEvent<HTMLLIElement>);
+                });
+            }
+        }
+    }
+
+    const spaceKeyDownOnItem = useRef(false);
+
+    // MUI leaves keyboard activation of a link to the browser, which follows it on Enter but not on Space.
+    function handleKeyDown(event: KeyboardEvent<HTMLLIElement>) {
+        onKeyDown?.(event);
+
+        // A caller that handles Space itself prevents its default, so MUI's Space keyup click must not follow.
+        if (event.key === ' ') {
+            spaceKeyDownOnItem.current = !event.defaultPrevented;
+        }
+
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        if ((event.key === 'Enter' || event.key === ' ') && event.currentTarget instanceof HTMLAnchorElement && event.currentTarget.hasAttribute('href')) {
+            event.preventDefault();
+            event.currentTarget.click();
+        }
+    }
+
+    // MUI clicks the item on Space keyup. When Space went down on the menu's trigger, opening the menu and focusing
+    // this item, the keyup must not also activate it.
+    function handleKeyUp(event: KeyboardEvent<HTMLLIElement>) {
+        if (event.key === ' ' && !spaceKeyDownOnItem.current) {
+            event.preventDefault();
+        }
+        spaceKeyDownOnItem.current = false;
+        onKeyUp?.(event);
     }
 
     // When both primary and secondary labels are passed, we need to apply minor changes to the styling. Check below in styled component for more details.
@@ -239,8 +263,8 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
             otherProps,
             children,
             onKeyDown: (event) => {
-                if (otherProps.onKeyDown) {
-                    otherProps.onKeyDown(event as unknown as KeyboardEvent<HTMLLIElement>);
+                if (onKeyDown) {
+                    onKeyDown(event as unknown as KeyboardEvent<HTMLLIElement>);
                     return;
                 }
 
@@ -249,8 +273,8 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
                 if (isKeyPressed(event, Constants.KeyCodes.ENTER) || isKeyPressed(event, Constants.KeyCodes.SPACE)) {
                     event.preventDefault();
                     event.stopPropagation();
+                    activate(event);
                 }
-                handleClick(event);
             },
             onClick: handleClick,
             ref,
@@ -266,7 +290,8 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
             hasSecondaryLabel={hasSecondaryLabel}
             isLabelsRowLayout={isLabelsRowLayout}
             onClick={handleClick}
-            onKeyDown={handleClick}
+            onKeyDown={handleKeyDown}
+            onKeyUp={handleKeyUp}
             role={role}
             {...otherProps}
         >
@@ -411,17 +436,6 @@ export const MenuItemStyled = styled(MuiMenuItem, {
  * Checks if the menu item was activated per WAI-ARIA guidelines.
  * Returns true for primary mouse click or Enter/Space keydown.
  */
-function isCorrectKeyPressedOnMenuItem(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) {
-    if (event.type === EventTypes.KEY_DOWN) {
-        const keyboardEvent = event as KeyboardEvent<HTMLElement>;
-        return isKeyPressed(keyboardEvent, Constants.KeyCodes.ENTER) || isKeyPressed(keyboardEvent, Constants.KeyCodes.SPACE);
-    }
-    if (event.type === EventTypes.CLICK) {
-        return (event as MouseEvent<HTMLElement>).button === 0;
-    }
-    return false;
-}
-
 const COMPASS_PASSTHROUGH = new Set([
     'id',
     'className',

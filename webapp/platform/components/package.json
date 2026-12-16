@@ -25,7 +25,6 @@
     "@types/react": "19.3.3",
     "@types/react-bootstrap": "^0.32.37",
     "@types/react-dom": "19.3.0",
-    "@types/styled-components": "^5.1.36",
     "@typescript/native": "npm:typescript@7.0.2",
     "babel-plugin-styled-components": "2.4.0",
     "jest-environment-jsdom": "30.5.2",
@@ -48,6 +47,6 @@
   "dependencies": {
     "@floating-ui/react": "0.27.20",
     "react-bootstrap": "github:mattermost/react-bootstrap#d693ec8082954f0e6d3e826ca6161979b29001cd",
-    "styled-components": "5.3.11"
+    "styled-components": "6.7.0"
   }
 }
