@@ -11,11 +11,11 @@ import {copyToClipboard} from 'utils/utils';
 import type {CallButtonAction} from 'types/store/plugins';
 
 import {CallLinkCopyToast} from './call_link_copy_toast';
-import {CallMenuIconButtonMenu} from './call_menu_icon_button_menu';
 import type {CallMenuRows} from './call_menu_items';
 import {getCallButtonMessage} from './call_menu_messages';
 import type {CallConnecting} from './call_menu_messages';
-import {CallMenuSplitButtonMenu} from './call_menu_split_button_menu';
+import {CallMenuWithIconButton} from './call_menu_with_icon_button';
+import {CallMenuWithSplitButton} from './call_menu_with_split_button';
 import {getCallPluginItems} from './call_plugin_items';
 import useIsInCall, {useCallConnecting, useJoinableCall} from './use_is_in_call';
 import usePhoneCallOptions from './use_phone_call_options';
@@ -157,7 +157,7 @@ export const CallMenu = ({
                 ref={setToastAnchor}
                 className='CallMenu'
             >
-                <CallMenuSplitButtonMenu
+                <CallMenuWithSplitButton
                     menuId={menuId}
                     buttonId={buttonId}
                     label={label}
@@ -183,7 +183,7 @@ export const CallMenu = ({
             ref={setToastAnchor}
             className='CallMenu'
         >
-            <CallMenuIconButtonMenu
+            <CallMenuWithIconButton
                 menuId={menuId}
                 buttonId={buttonId}
                 label={label}

@@ -32,7 +32,7 @@ type Props = {
  * The call menu behind one icon button, a phone beside a chevron, as in the profile popover. The header uses it too
  * when Mattermost Calls isn't offered there, so there is no call for a split button to start.
  */
-export const CallMenuIconButtonMenu = (props: Props) => {
+export const CallMenuWithIconButton = (props: Props) => {
     const startReason = props.startUnavailableReason;
     const items = getCallMenuItems(props.menuId, props.rows);
 

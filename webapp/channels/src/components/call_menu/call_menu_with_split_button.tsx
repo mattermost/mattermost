@@ -37,7 +37,7 @@ type Props = {
  * The call menu behind a split button, as in the channel header: the left half starts or joins the call, and the
  * chevron beside it opens the menu.
  */
-export const CallMenuSplitButtonMenu = (props: Props) => {
+export const CallMenuWithSplitButton = (props: Props) => {
     const {formatMessage} = useIntl();
     const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
     const {inCall, canJoin, onJoinCall, onStartCall} = props.rows;
