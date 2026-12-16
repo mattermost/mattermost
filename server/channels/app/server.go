@@ -4,7 +4,6 @@
 package app
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"crypto/tls"
@@ -2134,12 +2133,13 @@ func (s *Server) SetSharedChannelSyncService(sharedChannelService SharedChannelS
 }
 
 func (s *Server) GetProfileImage(user *model.User) ([]byte, bool, *model.AppError) {
-	if *s.platform.Config().FileSettings.DriverName == "" {
+	// Generated defaults skip stored copies and send no ETag, so clients revalidate and pick up palette changes.
+	if *s.platform.Config().FileSettings.DriverName == "" || user.LastPictureUpdate == 0 {
 		img, appErr := s.GetDefaultProfileImage(user)
 		if appErr != nil {
 			return nil, false, appErr
 		}
-		return img, false, nil
+		return img, true, nil
 	}
 
 	path := getProfileImagePath(user.Id)
@@ -2149,12 +2149,6 @@ func (s *Server) GetProfileImage(user *model.User) ([]byte, bool, *model.AppErro
 		img, appErr := s.GetDefaultProfileImage(user)
 		if appErr != nil {
 			return nil, false, appErr
-		}
-
-		if user.LastPictureUpdate == 0 {
-			if _, err := s.writeFile(bytes.NewReader(img), path); err != nil {
-				return nil, false, err
-			}
 		}
 		return img, true, nil
 	}

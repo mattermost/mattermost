@@ -10,7 +10,6 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -31,12 +30,13 @@ const (
 )
 
 func (us *UserService) GetProfileImage(user *model.User) ([]byte, bool, error) {
-	if *us.config().FileSettings.DriverName == "" {
+	// Generated defaults skip stored copies and send no ETag, so clients revalidate and pick up palette changes.
+	if *us.config().FileSettings.DriverName == "" || user.LastPictureUpdate == 0 {
 		img, err := us.GetDefaultProfileImage(user)
 		if err != nil {
 			return nil, false, err
 		}
-		return img, false, nil
+		return img, true, nil
 	}
 
 	path := path.Join("users", user.Id, "profile.png")
@@ -45,12 +45,6 @@ func (us *UserService) GetProfileImage(user *model.User) ([]byte, bool, error) {
 		img, appErr := us.GetDefaultProfileImage(user)
 		if appErr != nil {
 			return nil, false, appErr
-		}
-
-		if user.LastPictureUpdate == 0 {
-			if _, err := us.writeFile(bytes.NewReader(img), path); err != nil {
-				return nil, false, err
-			}
 		}
 		return img, true, nil
 	}
@@ -77,19 +71,6 @@ func (us *UserService) ReadFile(path string) ([]byte, error) {
 	result, nErr := backend.ReadFile(path)
 	if nErr != nil {
 		return nil, nErr
-	}
-	return result, nil
-}
-
-func (us *UserService) writeFile(fr io.Reader, path string) (int64, error) {
-	backend, err := us.FileBackend()
-	if err != nil {
-		return 0, err
-	}
-
-	result, nErr := backend.WriteFile(fr, path)
-	if nErr != nil {
-		return result, nErr
 	}
 	return result, nil
 }
