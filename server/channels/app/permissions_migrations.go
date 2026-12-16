@@ -1366,17 +1366,25 @@ func (a *App) getAddAIRecapsPermissionsMigration() (permissionsMap, error) {
 	}, nil
 }
 
-// Releases before the Passkeys permissions existed gated the Passkeys System Console page by the MFA
-// permissions, so on upgrade every role keeps the access to the page it had.
+// No role held the Passkeys permissions before this migration, so there is no earlier access to
+// carry over: only the built-in admin roles get them. Passkey login bypasses the identity provider,
+// so custom roles get them only when an admin grants them.
 func (a *App) getAddSysconsolePasskeysPermissionsMigration() (permissionsMap, error) {
 	return permissionsMap{
 		permissionTransformation{
-			On:  permissionExists(model.PermissionSysconsoleReadAuthenticationMfa.Id),
-			Add: []string{model.PermissionSysconsoleReadAuthenticationPasskeys.Id},
+			On: isExactRole(model.SystemAdminRoleId),
+			Add: []string{
+				model.PermissionSysconsoleReadAuthenticationPasskeys.Id,
+				model.PermissionSysconsoleWriteAuthenticationPasskeys.Id,
+			},
 		},
 		permissionTransformation{
-			On:  permissionExists(model.PermissionSysconsoleWriteAuthenticationMfa.Id),
-			Add: []string{model.PermissionSysconsoleWriteAuthenticationPasskeys.Id},
+			On: permissionOr(
+				isExactRole(model.SystemReadOnlyAdminRoleId),
+				isExactRole(model.SystemManagerRoleId),
+				isExactRole(model.SystemUserManagerRoleId),
+			),
+			Add: []string{model.PermissionSysconsoleReadAuthenticationPasskeys.Id},
 		},
 	}, nil
 }

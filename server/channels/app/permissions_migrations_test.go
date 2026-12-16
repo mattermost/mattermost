@@ -244,9 +244,12 @@ func TestAddSysconsolePasskeysPermissionsMigration(t *testing.T) {
 
 	systemAdminRole := &model.Role{Name: model.SystemAdminRoleId, Permissions: []string{mfaRead, mfaWrite}}
 	readOnlyRole := &model.Role{Name: model.SystemReadOnlyAdminRoleId, Permissions: []string{mfaRead}}
+	systemManagerRole := &model.Role{Name: model.SystemManagerRoleId, Permissions: []string{mfaRead, mfaWrite}}
+	userManagerRole := &model.Role{Name: model.SystemUserManagerRoleId, Permissions: []string{mfaRead}}
 	customWriteRole := &model.Role{Name: "custom_mfa_writer", Permissions: []string{mfaWrite}}
+	customReadRole := &model.Role{Name: "custom_mfa_reader", Permissions: []string{mfaRead}}
 	systemUserRole := &model.Role{Name: model.SystemUserRoleId, Permissions: []string{model.PermissionCreateDirectChannel.Id}}
-	roles := []*model.Role{systemAdminRole, readOnlyRole, customWriteRole, systemUserRole}
+	roles := []*model.Role{systemAdminRole, readOnlyRole, systemManagerRole, userManagerRole, customWriteRole, customReadRole, systemUserRole}
 
 	mockStore := th.App.Srv().Store().(*mocks.Store)
 	roleStore := mocks.RoleStore{}
@@ -270,7 +273,10 @@ func TestAddSysconsolePasskeysPermissionsMigration(t *testing.T) {
 	require.Nil(t, appErr)
 	assert.ElementsMatch(t, []string{mfaRead, mfaWrite, passkeysRead, passkeysWrite}, systemAdminRole.Permissions)
 	assert.ElementsMatch(t, []string{mfaRead, passkeysRead}, readOnlyRole.Permissions)
-	assert.ElementsMatch(t, []string{mfaWrite, passkeysWrite}, customWriteRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaRead, mfaWrite, passkeysRead}, systemManagerRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaRead, passkeysRead}, userManagerRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaWrite}, customWriteRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaRead}, customReadRole.Permissions)
 	assert.Equal(t, []string{model.PermissionCreateDirectChannel.Id}, systemUserRole.Permissions)
 
 	appErr = th.App.Srv().doPermissionsMigration(model.MigrationKeyAddSysconsolePasskeysPermissions, migrationMap, roles)
