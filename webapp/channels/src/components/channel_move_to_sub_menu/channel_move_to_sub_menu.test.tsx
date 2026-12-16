@@ -3,6 +3,8 @@
 
 import React from 'react';
 
+import type {DeepPartial} from '@mattermost/types/utilities';
+
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 
 import * as channelSidebarActions from 'actions/views/channel_sidebar';
@@ -11,6 +13,8 @@ import * as Menu from 'components/menu';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
+
+import type {GlobalState} from 'types/store';
 
 import ChannelMoveToSubMenu from './index';
 
@@ -35,7 +39,7 @@ describe('ChannelMoveToSubMenu', () => {
         },
     };
 
-    async function openMoveToSubMenu() {
+    async function openMoveToSubMenu(initialState: DeepPartial<GlobalState> = state) {
         renderWithContext(
             <Menu.Container
                 menuButton={{id: 'menuButton', children: 'Channel options'}}
@@ -43,12 +47,12 @@ describe('ChannelMoveToSubMenu', () => {
             >
                 <ChannelMoveToSubMenu channel={channel}/>
             </Menu.Container>,
-            state,
+            initialState,
         );
 
         await userEvent.click(screen.getByRole('button', {name: 'Channel options'}));
         await userEvent.hover(screen.getByRole('menuitem', {name: 'Move to...'}));
-        await screen.findByRole('menuitemradio', {name: 'Projects'});
+        await screen.findAllByRole('menuitemradio', {name: 'Projects'});
     }
 
     test('should expose the categories as radio items with only the current category checked', async () => {
@@ -59,6 +63,26 @@ describe('ChannelMoveToSubMenu', () => {
             screen.getByRole('menuitemradio', {name: 'Channels'}),
         ]);
         expect(screen.getByRole('menuitem', {name: 'New Category'})).toBeInTheDocument();
+    });
+
+    test('should check only the current category when two categories share a name', async () => {
+        const projectsWithChannel = TestHelper.getCategoryMock({id: 'custom2', team_id: team.id, type: CategoryTypes.CUSTOM, display_name: 'Projects', channel_ids: [channel.id]});
+        const channelsWithoutChannel = {...channels, channel_ids: []};
+
+        await openMoveToSubMenu({
+            ...state,
+            entities: {
+                ...state.entities,
+                channelCategories: {
+                    byId: {favorites, channels: channelsWithoutChannel, custom, custom2: projectsWithChannel},
+                    orderByTeam: {[team.id]: [favorites.id, channels.id, custom.id, projectsWithChannel.id]},
+                },
+            },
+        });
+
+        const checked = screen.getAllByRole('menuitemradio', {checked: true});
+        expect(checked).toHaveLength(1);
+        expect(checked[0]).toHaveAttribute('id', `moveToCategory-${channel.id}-${projectsWithChannel.id}`);
     });
 
     test('should move the channel and close the menu when another category is selected', async () => {

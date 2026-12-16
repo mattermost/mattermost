@@ -101,7 +101,7 @@ const ChannelMoveToSubMenu = (props: Props) => {
                 );
             }
 
-            const isSelected = currentCategory?.display_name === category.display_name;
+            const isSelected = currentCategory?.id === category.id;
             let selectedCategory = null;
             if (isSelected) {
                 selectedCategory = (
