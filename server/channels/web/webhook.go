@@ -55,7 +55,6 @@ func incomingWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	// Checked before the body is read, so a disabled or unknown hook costs no parsing.
 	// HandleIncomingWebhook looks the hook up again, which the store's cache answers.
 	if _, appErr := c.App.GetIncomingWebhook(id); appErr != nil {
 		if appErr.StatusCode != http.StatusNotImplemented {
@@ -190,10 +189,8 @@ func decodePayload(payload io.Reader) (*model.IncomingWebhookRequest, *model.App
 	return incomingWebhookPayload, nil
 }
 
-// Bounds on a multipart webhook form, checked before it is decoded. The form decoder sizes each
-// list by the largest index a key names, so these bound what a form can make it allocate: at
-// these limits a decoded form stays under 1 MiB (the worst case measured holds about 0.65 MiB
-// and allocates about 1 MiB). Legitimate multipart webhooks send a handful of fields.
+// Bounds on a multipart webhook form, checked before it is decoded. Legitimate multipart webhooks
+// send a handful of fields.
 const (
 	maxWebhookFormKeys      = 500
 	maxWebhookFormListIndex = 100
