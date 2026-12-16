@@ -2144,9 +2144,9 @@ func (s *Server) GetProfileImage(user *model.User) ([]byte, bool, *model.AppErro
 
 	path := getProfileImagePath(user.Id)
 
-	stored, readErr := s.ReadFile(path)
-	if user.LastPictureUpdate != 0 && readErr == nil {
-		return stored, false, nil
+	data, readErr := s.ReadFile(path)
+	if readErr == nil {
+		return data, false, nil
 	}
 
 	img, appErr := s.GetDefaultProfileImage(user)
@@ -2154,7 +2154,7 @@ func (s *Server) GetProfileImage(user *model.User) ([]byte, bool, *model.AppErro
 		return nil, false, appErr
 	}
 
-	if user.LastPictureUpdate == 0 && readErr != nil {
+	if user.LastPictureUpdate == 0 {
 		if _, err := s.writeFile(bytes.NewReader(img), path); err != nil {
 			return nil, false, err
 		}

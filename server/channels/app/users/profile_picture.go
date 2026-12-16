@@ -40,9 +40,9 @@ func (us *UserService) GetProfileImage(user *model.User) ([]byte, bool, error) {
 	}
 
 	path := path.Join("users", user.Id, "profile.png")
-	stored, readErr := us.ReadFile(path)
-	if user.LastPictureUpdate != 0 && readErr == nil {
-		return stored, false, nil
+	data, err := us.ReadFile(path)
+	if err == nil {
+		return data, false, nil
 	}
 
 	img, appErr := us.GetDefaultProfileImage(user)
@@ -50,7 +50,7 @@ func (us *UserService) GetProfileImage(user *model.User) ([]byte, bool, error) {
 		return nil, false, appErr
 	}
 
-	if user.LastPictureUpdate == 0 && readErr != nil {
+	if user.LastPictureUpdate == 0 {
 		if _, err := us.writeFile(bytes.NewReader(img), path); err != nil {
 			return nil, false, err
 		}

@@ -57,7 +57,7 @@ func TestGetProfileImageGeneratedDefault(t *testing.T) {
 		require.Equal(t, expectedColor, img.At(1, 1))
 	})
 
-	t.Run("configured file driver writes a missing default once and never serves a stored default", func(t *testing.T) {
+	t.Run("configured file driver writes a missing default once and serves a stored copy", func(t *testing.T) {
 		dir := t.TempDir()
 		cfg := &model.Config{}
 		cfg.SetDefaults()
@@ -82,13 +82,12 @@ func TestGetProfileImageGeneratedDefault(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, expectedColor, img.At(1, 1))
 
-		require.NoError(t, os.WriteFile(storedPath, []byte("stale-legacy-image"), 0o644))
+		stored := []byte("stored-picture")
+		require.NoError(t, os.WriteFile(storedPath, stored, 0o644))
 
 		data, readFailed, err = us.GetProfileImage(user)
 		require.NoError(t, err)
-		require.True(t, readFailed)
-		img, _, err = image.Decode(bytes.NewReader(data))
-		require.NoError(t, err, "stored default must not be served")
-		require.Equal(t, expectedColor, img.At(1, 1))
+		require.False(t, readFailed)
+		require.Equal(t, stored, data)
 	})
 }
