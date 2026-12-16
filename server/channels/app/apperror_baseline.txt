@@ -63,7 +63,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckMembershipEx
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckPasswordAndAllCriteria
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckPluginAccessControlExpression
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckRolesExist
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).CheckUserAllAuthenticationCriteria
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CleanUpAfterPostDeletion
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).CleanupReportChunks
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ClearChannelManagedCategory
@@ -154,7 +153,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteChannelBookmark
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteChannelScheme
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteCommand
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteDraft
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteEmoji
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteExport
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).DeleteGroup
@@ -288,7 +286,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetChannelsForTea
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetChannelsForUser
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetChannelsMemberCount
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetChannelsUserNotIn
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetCloudSession
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetClusterPluginStatuses
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetCommand
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetCommonTeamIDsForTwoUsers
@@ -303,8 +300,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetDeletedChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetDeliveryTrackingConfig
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetDirectOrGroupMessageMembersCommonTeams
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetDirectOrGroupMessageMembersCommonTeamsAsUser
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetDraft
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetDraftsForUser
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetEditHistoryForPost
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetEffectiveLimits
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).GetEmoji
@@ -578,7 +573,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsBotExemptFromDM
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsDeactivatedUserEmail
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsDiscoverableJoinAllowed
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsPhase2MigrationCompleted
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsUserSignUpAllowed
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).IsUserTeamContentReviewer
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).JoinChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).JoinDefaultChannels
@@ -640,7 +634,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).PermanentDeleteUs
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ProcessRecapChannel
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).ProcessRecapChannelWithOptions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).PromoteGuestToUser
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).PublishUserTyping
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).PurgeElasticsearchIndexes
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).QueryLogs
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).QueryUsersForPluginAccessControlExpression
@@ -755,7 +748,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendReportToUser
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendTeamAccessControlAdditionNotification
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendTeamAccessControlRemovalNotification
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendTestMessage
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).SendToastMessage
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SessionHasPermissionToManageBot
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetAIBridgeTestHelperConfig
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).SetActiveChannel
@@ -980,7 +972,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).getDirectOrGroupM
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).getEditHistoryForPost
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).getEditHistoryForPostUnrestricted
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).getEmojisAndReactionsForPost
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).getFileInfosForDraft
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).getFileMetadataForPost
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).getFilteredAccessiblePosts
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).getMobileAppSessions
@@ -1134,7 +1125,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).validateForConver
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).validateOAuthClient
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).validatePKCE
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).validatePolicyExpressionValues
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).validateUserAccessTokenExpiry
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).writeAttachments
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).writeBasePostSection
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).writeContentReviewEntry
@@ -1210,7 +1200,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*Server).writeFileConte
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).zipReader
 github.com/mattermost/mattermost/server/v8/channels/app.(*UploadFileTask).preprocessImage
 github.com/mattermost/mattermost/server/v8/channels/app.PostBurnOnReadCheckWithApp
-github.com/mattermost/mattermost/server/v8/channels/app.PostHardenedModeCheckWithApp
 github.com/mattermost/mattermost/server/v8/channels/app.PostPriorityCheckWithApp
 github.com/mattermost/mattermost/server/v8/channels/app.UploadFileTask.newAppError
 github.com/mattermost/mattermost/server/v8/channels/app.appErrHookFailed
@@ -1228,8 +1217,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.newLicenseError
 github.com/mattermost/mattermost/server/v8/channels/app.newMaskingResolver
 github.com/mattermost/mattermost/server/v8/channels/app.newPluginInstallConflictAppError
 github.com/mattermost/mattermost/server/v8/channels/app.pluginPolicyNotFoundError
-github.com/mattermost/mattermost/server/v8/channels/app.postHardenedModeCheck
-github.com/mattermost/mattermost/server/v8/channels/app.postPriorityCheck
 github.com/mattermost/mattermost/server/v8/channels/app.processImportDataFileVersionLine
 github.com/mattermost/mattermost/server/v8/channels/app.recapMaxChannelsExceededError
 github.com/mattermost/mattermost/server/v8/channels/app.recapMaxRecapsReachedError

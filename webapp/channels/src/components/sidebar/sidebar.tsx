@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {lazy} from 'react';
+import React from 'react';
 
 import {makeAsyncComponent} from 'components/async_load';
 import DataPrefetch from 'components/data_prefetch';
@@ -22,15 +22,15 @@ import ChannelNavigator from './channel_navigator';
 import SidebarJoinRequestCountsSync from './sidebar_join_request_counts_sync';
 import SidebarList from './sidebar_list';
 
-const MobileSidebarHeader = makeAsyncComponent('MobileSidebarHeader', lazy(() => import('./mobile_sidebar_header')));
-const MoreDirectChannels = makeAsyncComponent('MoreDirectChannels', lazy(() => import('components/more_direct_channels')));
-const BrowseChannels = makeAsyncComponent('BrowseChannels', lazy(() => import('components/browse_channels')));
-const EditCategoryModal = makeAsyncComponent('EditCategoryModal', lazy(() => import('components/edit_category_modal')));
-const CreateUserGroupsModal = makeAsyncComponent('CreateUserGroupsModal', lazy(() => import('components/create_user_groups_modal')));
-const InvitationModal = makeAsyncComponent('InvitationModal', lazy(() => import('components/invitation_modal')));
-const KeyboardShortcutsModal = makeAsyncComponent('KeyboardShortcutsModal', lazy(() => import('components/keyboard_shortcuts/keyboard_shortcuts_modal/keyboard_shortcuts_modal')));
-const NewChannelModal = makeAsyncComponent('NewChannelModal', lazy(() => import('components/new_channel_modal/new_channel_modal')));
-const UserSettingsModal = makeAsyncComponent('UserSettingsModal', lazy(() => import('components/user_settings/modal')));
+const MobileSidebarHeader = makeAsyncComponent('MobileSidebarHeader', () => import('./mobile_sidebar_header'));
+const MoreDirectChannels = makeAsyncComponent('MoreDirectChannels', () => import('components/more_direct_channels'));
+const BrowseChannels = makeAsyncComponent('BrowseChannels', () => import('components/browse_channels'));
+const EditCategoryModal = makeAsyncComponent('EditCategoryModal', () => import('components/edit_category_modal'));
+const CreateUserGroupsModal = makeAsyncComponent('CreateUserGroupsModal', () => import('components/create_user_groups_modal'));
+const InvitationModal = makeAsyncComponent('InvitationModal', () => import('components/invitation_modal'));
+const KeyboardShortcutsModal = makeAsyncComponent('KeyboardShortcutsModal', () => import('components/keyboard_shortcuts/keyboard_shortcuts_modal/keyboard_shortcuts_modal'));
+const NewChannelModal = makeAsyncComponent('NewChannelModal', () => import('components/new_channel_modal/new_channel_modal'));
+const UserSettingsModal = makeAsyncComponent('UserSettingsModal', () => import('components/user_settings/modal'));
 
 type Props = {
     teamId: string;
