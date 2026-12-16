@@ -416,6 +416,38 @@ func TestSendCloudWelcomeEmail(t *testing.T) {
 	})
 }
 
+func TestSendMobileQRLoginEmail(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.ConfigureInbucketMail(t)
+
+	emailTo := "mobileqr" + model.NewId() + "@example.com"
+	loginTime := time.Date(2026, time.December, 1, 16, 30, 0, 0, time.UTC)
+
+	require.NoError(t, mail.DeleteMailBox(emailTo))
+
+	err := th.service.SendMobileQRLoginEmail(emailTo, th.BasicUser.Locale, "https://example.com", "Android, Android 14", loginTime)
+	require.NoError(t, err)
+
+	var resultsMailbox mail.JSONMessageHeaderInbucket
+	err = mail.RetryInbucket(5, func() error {
+		var mailboxErr error
+		resultsMailbox, mailboxErr = mail.GetMailBox(emailTo)
+		return mailboxErr
+	})
+	if err != nil {
+		t.Skipf("No email was received, maybe due load on the server: %v", err)
+	}
+
+	require.Len(t, resultsMailbox, 1)
+	require.Contains(t, resultsMailbox[0].To[0], emailTo)
+	resultsEmail, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+	require.NoError(t, err)
+	require.Contains(t, resultsEmail.Subject, "A mobile device signed in to your account")
+	require.Contains(t, resultsEmail.Body.Text, "Android, Android 14")
+	require.Contains(t, resultsEmail.Body.Text, "Tue, 01 Dec 2026 16:30:00 UTC")
+}
+
 func TestMailServiceConfig(t *testing.T) {
 	mainHelper.Parallel(t)
 	configuredReplyTo := "feedbackexample@test.com"

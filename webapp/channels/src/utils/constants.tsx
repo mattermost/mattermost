@@ -284,6 +284,8 @@ export const ActionTypes = keyMirror({
     MODAL_OPEN: null,
     MODAL_CLOSE: null,
 
+    MOBILE_QR_LOGIN_REDEEMED: null,
+
     SELECT_CHANNEL_WITH_MEMBER: null,
     SET_LAST_UNREAD_CHANNEL: null,
     UPDATE_CHANNEL_LAST_VIEWED_AT: null,
@@ -403,6 +405,7 @@ export const ModalIdentifiers = {
     LEAVE_TEAM: 'leave_team',
     RENAME_CHANNEL: 'rename_channel',
     USER_SETTINGS: 'user_settings',
+    MOBILE_QR_LOGIN: 'mobile_qr_login',
     QUICK_SWITCH: 'quick_switch',
     REMOVED_FROM_CHANNEL: 'removed_from_channel',
     CHANNEL_ACCESS_DENIED: 'channel_access_denied',
