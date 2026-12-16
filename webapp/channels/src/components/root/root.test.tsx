@@ -307,7 +307,6 @@ describe('components/Root', () => {
                 ...{
                     location: {
                         pathname: '/login/passkey/enroll',
-                        hash: '#ticket=t1',
                     },
                 } as RouteComponentProps,
             };

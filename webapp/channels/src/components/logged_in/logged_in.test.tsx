@@ -11,6 +11,7 @@ import * as WebSocketActions from 'actions/websocket_actions';
 import BrowserStore from 'stores/browser_store';
 import LocalStorageStore from 'stores/local_storage_store';
 
+import ConnectedLoggedIn from 'components/logged_in';
 import LoggedIn from 'components/logged_in/logged_in';
 import type {Props} from 'components/logged_in/logged_in';
 
@@ -57,7 +58,7 @@ describe('components/logged_in/LoggedIn', () => {
         },
         isCurrentChannelManuallyUnread: false,
         showTermsOfService: false,
-        passkeyEnrollmentEnabled: false,
+        passkeyEnrollmentPromptEnabled: false,
         location: {
             pathname: '/',
             search: '',
@@ -245,7 +246,7 @@ describe('components/logged_in/LoggedIn', () => {
         const due = {
             ...baseProps,
             currentUser: {id: 'user1'} as UserProfile,
-            passkeyEnrollmentEnabled: true,
+            passkeyEnrollmentPromptEnabled: true,
             location: {pathname: '/team/pl/abc', search: '?action=open_security_settings'},
         };
 
@@ -288,10 +289,33 @@ describe('components/logged_in/LoggedIn', () => {
             expect(screen.getByText('Test')).toBeInTheDocument();
         });
 
-        it('does not redirect when enrollment is off', () => {
-            renderWithContext(<LoggedIn {...{...due, passkeyEnrollmentEnabled: false}}>{children}</LoggedIn>);
+        it('does not redirect when the enrollment prompt is off', () => {
+            renderWithContext(<LoggedIn {...{...due, passkeyEnrollmentPromptEnabled: false}}>{children}</LoggedIn>);
 
             expect(Redirect).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['sends', 'true', 1],
+            ['does not send', 'false', 0],
+        ] as const)('%s a password login to the page when enrollment is on and the prompt setting is %s', (_name, prompt, redirects) => {
+            renderWithContext(
+                <ConnectedLoggedIn
+                    match={{url: '/team/pl/abc'}}
+                    location={due.location}
+                >
+                    {children}
+                </ConnectedLoggedIn>,
+                {
+                    entities: {
+                        general: {config: {PasskeyEnrollmentEnabled: 'true', PasskeyEnrollmentPromptEnabled: prompt}},
+                        users: {currentUserId: 'user1', profiles: {user1: {id: 'user1', roles: 'system_user'}}},
+                    },
+                },
+                {useMockedStore: true},
+            );
+
+            expect(Redirect).toHaveBeenCalledTimes(redirects);
         });
 
         it('does not redirect once this login was skipped', () => {
@@ -303,7 +327,7 @@ describe('components/logged_in/LoggedIn', () => {
         });
 
         it('does not redirect a login already under way when enrollment is turned on', () => {
-            const {rerender} = renderWithContext(<LoggedIn {...{...due, passkeyEnrollmentEnabled: false}}>{children}</LoggedIn>);
+            const {rerender} = renderWithContext(<LoggedIn {...{...due, passkeyEnrollmentPromptEnabled: false}}>{children}</LoggedIn>);
             rerender(<LoggedIn {...due}>{children}</LoggedIn>);
 
             expect(Redirect).not.toHaveBeenCalled();

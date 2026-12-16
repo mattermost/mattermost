@@ -522,7 +522,7 @@ const (
 	AuditEventMigrateAuthToSaml                  = "migrateAuthToSaml"                  // migrate user authentication method to SAML
 	AuditEventPatchUser                          = "patchUser"                          // update user properties
 	AuditEventPromoteGuestToUser                 = "promoteGuestToUser"                 // promote guest account to regular user
-	AuditEventRegisterPasskey                    = "registerPasskey"                    // add a passkey to the user's account, from a session or an enrollment ticket
+	AuditEventRegisterPasskey                    = "registerPasskey"                    // add a passkey to the user's own account
 	AuditEventRenamePasskey                      = "renamePasskey"                      // rename one of the user's own passkeys
 	AuditEventResetPassword                      = "resetPassword"                      // reset user password
 	AuditEventResetPasswordFailedAttempts        = "resetPasswordFailedAttempts"        // reset failed password attempt counter
@@ -545,6 +545,7 @@ const (
 	AuditEventUpdateUserAuth                     = "updateUserAuth"                     // update user authentication method
 	AuditEventUpdateUserMfa                      = "updateUserMfa"                      // update user multi-factor authentication settings
 	AuditEventUpdateUserRoles                    = "updateUserRoles"                    // update user roles
+	AuditEventVerifyPasskey                      = "verifyPasskey"                      // confirm that this device holds one of the user's own passkeys; starts no session
 	AuditEventVerifyUserEmail                    = "verifyUserEmail"                    // verify user email address using verification token
 	AuditEventVerifyUserEmailWithoutToken        = "verifyUserEmailWithoutToken"        // verify user email address without verification token
 )

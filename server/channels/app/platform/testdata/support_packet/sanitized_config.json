@@ -44,6 +44,7 @@
         "EnableMultifactorAuthentication": null,
         "EnforceMultifactorAuthentication": null,
         "EnablePasskeyEnrollment": null,
+        "EnablePasskeyEnrollmentPrompt": null,
         "EnablePasskeyLogin": null,
         "EnableUserAccessTokens": null,
         "MaximumPersonalAccessTokenLifetimeDays": null,

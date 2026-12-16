@@ -162,7 +162,7 @@ export default class Root extends React.PureComponent<Props, State> {
             return;
         }
 
-        // The mobile app opens this page in its own auth browser, which has never seen the landing page
+        // LoggedIn sends a user here straight after login; the landing page must not take them away from it
         if (this.props.location.pathname === '/login/passkey/enroll') {
             return;
         }

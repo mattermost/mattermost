@@ -5580,6 +5580,8 @@ func TestPasskeySettingsDefaults(t *testing.T) {
 
 	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollment)
 	require.False(t, *c.ServiceSettings.EnablePasskeyEnrollment)
+	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollmentPrompt)
+	require.True(t, *c.ServiceSettings.EnablePasskeyEnrollmentPrompt)
 	require.NotNil(t, c.ServiceSettings.EnablePasskeyLogin)
 	require.False(t, *c.ServiceSettings.EnablePasskeyLogin)
 }

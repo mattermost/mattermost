@@ -39,7 +39,6 @@ describe('UserRow passkey entries', () => {
         ['/api/v4/users/login/passkey/finish', 'failure', 'Failed passkey login attempt'],
         ['/api/v4/users/me/passkeys/registration/finish', 'success session_user=u1', 'Added a passkey'],
         ['/api/v4/users/u1abcdefghijklmnopqrstuvw/passkeys/registration/finish', 'success session_user=u1', 'Added a passkey'],
-        ['/api/v4/users/passkeys/enrollment/registration/finish', 'success', 'Added a passkey'],
         ['/api/v4/users/me/passkeys/pk1abcdefghijklmnopqrstuvw', 'success session_user=u1', 'Removed a passkey'],
         ['/api/v4/users/u1abcdefghijklmnopqrstuvw/passkeys/pk1abcdefghijklmnopqrstuvw', 'success session_user=admin', 'Removed a passkey'],
     ])('%s with %s reads "%s"', (action, extraInfo, label) => {

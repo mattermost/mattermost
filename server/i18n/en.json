@@ -10825,17 +10825,12 @@
   {
     "id": "app.passkey.finish_verification.app_error",
     "translation": "Unable to finish passkey verification.",
-    "description": "API error when consuming the stored verification ceremony or the enrollment ticket fails for a reason other than it not existing."
+    "description": "API error when consuming the stored verification ceremony fails for a reason other than it not existing."
   },
   {
     "id": "app.passkey.get.app_error",
     "translation": "Unable to load your passkeys.",
     "description": "API error when listing a user's passkeys from the database fails."
-  },
-  {
-    "id": "app.passkey.get_ticket.app_error",
-    "translation": "Unable to read the passkey enrollment ticket.",
-    "description": "API error when reading the short-lived ticket that lets the system browser enroll a passkey, or the session that issued it, fails for a reason other than the ticket being invalid."
   },
   {
     "id": "app.passkey.invalid_credential.app_error",
@@ -10886,16 +10881,6 @@
     "id": "app.passkey.save_ceremony.app_error",
     "translation": "Unable to start passkey registration.",
     "description": "API error when saving the short-lived registration ceremony (the challenge the authenticator must sign) fails."
-  },
-  {
-    "id": "app.passkey.save_ticket.app_error",
-    "translation": "Unable to save the passkey enrollment ticket.",
-    "description": "API error when storing the short-lived ticket that lets the system browser enroll a passkey fails."
-  },
-  {
-    "id": "app.passkey.ticket_invalid.app_error",
-    "translation": "This enrollment link has expired or was already used. Log in again and retry.",
-    "description": "API error when the system browser tries to add a passkey with an enrollment link (ticket) that is unknown, expired, already used, or whose sign-in session has since ended."
   },
   {
     "id": "app.passkey.unavailable.app_error",

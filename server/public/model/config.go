@@ -446,6 +446,7 @@ type ServiceSettings struct {
 	EnableMultifactorAuthentication        *bool    `access:"authentication_mfa"`
 	EnforceMultifactorAuthentication       *bool    `access:"authentication_mfa"`
 	EnablePasskeyEnrollment                *bool    `access:"authentication_passkeys"`
+	EnablePasskeyEnrollmentPrompt          *bool    `access:"authentication_passkeys"`
 	EnablePasskeyLogin                     *bool    `access:"authentication_passkeys"`
 	EnableUserAccessTokens                 *bool    `access:"integrations_integration_management"`
 	MaximumPersonalAccessTokenLifetimeDays *int     `access:"integrations_integration_management"`
@@ -639,6 +640,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.EnablePasskeyEnrollment == nil {
 		s.EnablePasskeyEnrollment = new(false)
+	}
+
+	if s.EnablePasskeyEnrollmentPrompt == nil {
+		s.EnablePasskeyEnrollmentPrompt = new(true)
 	}
 
 	if s.EnablePasskeyLogin == nil {

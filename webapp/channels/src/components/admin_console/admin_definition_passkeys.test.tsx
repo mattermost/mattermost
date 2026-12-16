@@ -74,9 +74,33 @@ describe('AdminDefinition - Passkeys', () => {
             write: {[RESOURCE_KEYS.AUTHENTICATION.MFA]: true},
         } as ConsoleAccess;
         expect(isHidden(LicenseSkus.Enterprise, true, mfaOnly)).toBe(true);
-        for (const key of ['ServiceSettings.EnablePasskeyEnrollment', 'ServiceSettings.EnablePasskeyLogin']) {
+        for (const key of ['ServiceSettings.EnablePasskeyEnrollment', 'ServiceSettings.EnablePasskeyEnrollmentPrompt', 'ServiceSettings.EnablePasskeyLogin']) {
             expect(isDisabled(setting(key), mfaOnly)).toBe(true);
         }
+    });
+
+    describe('post-login enrollment prompt', () => {
+        const prompt = () => setting('ServiceSettings.EnablePasskeyEnrollmentPrompt');
+
+        function promptDisabled(consoleAccess: ConsoleAccess, enrollment: boolean) {
+            const check = prompt().isDisabled as Exclude<Check, boolean>;
+            return check({}, {'ServiceSettings.EnablePasskeyEnrollment': enrollment}, license(LicenseSkus.Enterprise), true, consoleAccess);
+        }
+
+        test('is a toggle right after the enrollment setting', () => {
+            const keys = settings().map((s) => s.key);
+            expect(prompt().type).toBe('bool');
+            expect(keys.indexOf('ServiceSettings.EnablePasskeyEnrollmentPrompt')).toBe(keys.indexOf('ServiceSettings.EnablePasskeyEnrollment') + 1);
+        });
+
+        test('is disabled while enrollment is off', () => {
+            expect(promptDisabled(access(true, true), false)).toBe(true);
+            expect(promptDisabled(access(true, true), true)).toBe(false);
+        });
+
+        test('is disabled without write permission', () => {
+            expect(promptDisabled(access(true, false), true)).toBe(true);
+        });
     });
 
     describe('Site URL banner', () => {

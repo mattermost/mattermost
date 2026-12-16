@@ -10736,8 +10736,16 @@
     "description": "System Console > Passkeys: label of the panel showing how many users have added a passkey; ends with a colon like the other setting labels."
   },
   "admin.passkeys.enrollmentDesc": {
-    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after logging in. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.",
+    "defaultMessage": "When true, users can add passkeys to their account. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.",
     "description": "Admin console help text for the 'Enable passkey enrollment' toggle."
+  },
+  "admin.passkeys.enrollmentPromptDesc": {
+    "defaultMessage": "When true, users who log in without a passkey are shown a page inviting them to add one. When false, users can still add a passkey in Profile > Security.",
+    "description": "Admin console help text for the 'Ask users to add a passkey after logging in' toggle; Profile > Security is the user's account settings tab where passkeys are managed."
+  },
+  "admin.passkeys.enrollmentPromptTitle": {
+    "defaultMessage": "Ask users to add a passkey after logging in:",
+    "description": "Admin console label for a true/false setting that shows users a page inviting them to add a passkey after they log in; ends with a colon before the radio buttons."
   },
   "admin.passkeys.enrollmentTitle": {
     "defaultMessage": "Enable passkey enrollment:",
@@ -28859,41 +28867,13 @@
     "defaultMessage": "1-50",
     "description": "Company size option '1-50' employees in the Start Trial form dropdown; keep the numeric range."
   },
-  "passkey_enrollment_page.account": {
-    "defaultMessage": "This adds a passkey to the account <b>{username}</b>. If that isn't your account, close this page.",
-    "description": "Shown on the passkey enrollment page, opened from the Mattermost app, naming the account the passkey will be added to so the user can notice a link meant for someone else. {username} is that account's username."
-  },
-  "passkey_enrollment_page.addedTitle": {
-    "defaultMessage": "Passkey added",
-    "description": "Title shown after a passkey was added on the page opened from the Mattermost app."
-  },
-  "passkey_enrollment_page.alreadyOnDevice": {
-    "defaultMessage": "This device already has a passkey for your account. Choose \"I already have a passkey\".",
-    "description": "Error shown when the device refuses to create a passkey because it already holds one for the account."
-  },
-  "passkey_enrollment_page.appLogInAgainToAdd": {
-    "defaultMessage": "To add a passkey, return to the app and log in again. You can still use a passkey you already have.",
-    "description": "Shown under the page text when the page, opened from the Mattermost app, belongs to a session that logged in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have."
-  },
   "passkey_enrollment_page.cantAdd": {
     "defaultMessage": "Can't add a passkey here",
-    "description": "Title of the page, opened from the Mattermost app, when a passkey cannot be added: in the desktop app, in a browser without passkey support, from an incomplete link, or after an error that cannot be retried."
-  },
-  "passkey_enrollment_page.confirmedTitle": {
-    "defaultMessage": "Passkey confirmed",
-    "description": "Title shown after the user's existing passkey was checked on the page opened from the Mattermost app."
+    "description": "Title of the page offered after login when a passkey cannot be added: in the desktop app, in a browser without passkey support, or after an error that cannot be retried."
   },
   "passkey_enrollment_page.desktop": {
     "defaultMessage": "Open this page in your web browser.",
     "description": "Shown when the passkey enrollment page is opened inside the Mattermost desktop app, which cannot create passkeys."
-  },
-  "passkey_enrollment_page.expired": {
-    "defaultMessage": "This link has expired or was already used. Return to the app, log in again and retry.",
-    "description": "Error shown when the enrollment ticket in the page's link was already used or has expired."
-  },
-  "passkey_enrollment_page.incomplete": {
-    "defaultMessage": "This link is incomplete. Return to the app and try again.",
-    "description": "Shown when the page opened from the Mattermost app has no enrollment ticket in its link."
   },
   "passkey_enrollment_page.logInAgain": {
     "defaultMessage": "Log in again",
@@ -28902,10 +28882,6 @@
   "passkey_enrollment_page.logInAgainToAdd": {
     "defaultMessage": "For your security, you can add a passkey only soon after logging in. Log in again and you'll come back here.",
     "description": "Shown under the page text on the page offered after login, when adding a passkey was refused because the user logged in too long ago. The \"Log in again\" button logs them out and brings them back to this page after they log in."
-  },
-  "passkey_enrollment_page.returnToApp": {
-    "defaultMessage": "You can close this page and return to the app.",
-    "description": "Shown after a passkey was added or confirmed on the page opened from the Mattermost app."
   },
   "passkey_enrollment_page.skip": {
     "defaultMessage": "Skip",
@@ -28925,11 +28901,11 @@
   },
   "passkey_enrollment.add": {
     "defaultMessage": "Add passkey",
-    "description": "Button, on the page shown after login and when opened from the Mattermost app, that starts adding a passkey."
+    "description": "Button, on the page shown after login, that starts adding a passkey."
   },
   "passkey_enrollment.body": {
     "defaultMessage": "Log in with your fingerprint, face or screen lock. A passkey also lets you log in if your usual sign-in method is unavailable.",
-    "description": "Explanation on the page that offers to add a passkey, shown after login and when opened from the Mattermost app."
+    "description": "Explanation on the page that offers to add a passkey, shown after login."
   },
   "passkey_enrollment.invalidCredential": {
     "defaultMessage": "That passkey doesn't belong to your account on this server. Choose another, or add a new one.",
@@ -28941,11 +28917,11 @@
   },
   "passkey_enrollment.title": {
     "defaultMessage": "Add a passkey",
-    "description": "Title of the page that offers to add a passkey, shown after login and when opened from the Mattermost app."
+    "description": "Title of the page that offers to add a passkey, shown after login."
   },
   "passkey_enrollment.useExisting": {
     "defaultMessage": "I already have a passkey",
-    "description": "Button, on the page shown after login and when opened from the Mattermost app, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
+    "description": "Button, on the page shown after login, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
   },
   "password_form.change": {
     "defaultMessage": "Change my password",

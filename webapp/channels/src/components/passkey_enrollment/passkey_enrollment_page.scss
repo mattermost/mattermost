@@ -31,7 +31,7 @@
     margin-right: auto;
 }
 
-// Same breakpoint as ColumnLayout; the mobile app opens this page in a phone browser.
+// Same breakpoint as ColumnLayout, for phone browsers.
 @media screen and (max-width: 699px) {
     .PasskeyEnrollmentPage {
         padding-top: 40px;

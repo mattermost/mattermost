@@ -7,22 +7,22 @@ export const sharedMessages = defineMessages({
     title: {
         id: 'passkey_enrollment.title',
         defaultMessage: 'Add a passkey',
-        description: 'Title of the page that offers to add a passkey, shown after login and when opened from the Mattermost app.',
+        description: 'Title of the page that offers to add a passkey, shown after login.',
     },
     body: {
         id: 'passkey_enrollment.body',
         defaultMessage: 'Log in with your fingerprint, face or screen lock. A passkey also lets you log in if your usual sign-in method is unavailable.',
-        description: 'Explanation on the page that offers to add a passkey, shown after login and when opened from the Mattermost app.',
+        description: 'Explanation on the page that offers to add a passkey, shown after login.',
     },
     add: {
         id: 'passkey_enrollment.add',
         defaultMessage: 'Add passkey',
-        description: 'Button, on the page shown after login and when opened from the Mattermost app, that starts adding a passkey.',
+        description: 'Button, on the page shown after login, that starts adding a passkey.',
     },
     useExisting: {
         id: 'passkey_enrollment.useExisting',
         defaultMessage: 'I already have a passkey',
-        description: 'Button, on the page shown after login and when opened from the Mattermost app, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate.',
+        description: 'Button, on the page shown after login, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate.',
     },
     noneRegistered: {
         id: 'passkey_enrollment.noneRegistered',

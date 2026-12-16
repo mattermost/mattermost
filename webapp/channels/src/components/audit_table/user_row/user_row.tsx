@@ -38,7 +38,7 @@ export default function UserRow({
     let desc = '';
 
     // These paths carry user and passkey ids, so they cannot be switch cases.
-    if ((/^\/users\/(?:[^/]+\/passkeys\/registration|passkeys\/enrollment\/registration)\/finish$/).test(actionURL)) {
+    if ((/^\/users\/[^/]+\/passkeys\/registration\/finish$/).test(actionURL)) {
         desc = intl.formatMessage(holders.passkeyAdded);
     } else if ((/^\/users\/[^/]+\/passkeys\/[^/]+$/).test(actionURL)) {
         desc = intl.formatMessage(holders.passkeyRemoved);
