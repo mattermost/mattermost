@@ -2533,7 +2533,7 @@ export function handleThreadFollowChanged(msg: WebSocketMessages.ThreadFollowedC
         if (!thread && msg.data.state && msg.data.reply_count) {
             await doDispatch(fetchThread(getCurrentUserId(state), teamId, msg.data.thread_id, true));
         }
-        handleFollowChanged(doDispatch, msg.data.thread_id, teamId, msg.data.state);
+        handleFollowChanged(doDispatch, msg.data.thread_id, teamId, msg.data.state, msg.data.reply_count);
     };
 }
 

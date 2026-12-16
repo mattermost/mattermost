@@ -179,10 +179,20 @@ export function countsIncludingDirectReducer(state: ThreadsState['counts'] = {},
         return handleReadChangedThread(state, action, teamId, isUrgent);
     }
     case ThreadTypes.FOLLOW_CHANGED_THREAD: {
-        const {team_id: teamId, following} = action.data;
+        const {id, team_id: teamId, following, reply_count: replyCount} = action.data;
         const counts = state[teamId];
 
         if (counts?.total == null) {
+            return state;
+        }
+
+        // The server counts a followed message as a thread only once it has a reply.
+        if (replyCount === 0) {
+            return state;
+        }
+
+        // A repeated event, or the server echoing a change made here, is already counted.
+        if (extra.threads[id]?.is_following === following) {
             return state;
         }
 

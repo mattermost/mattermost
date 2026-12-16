@@ -2582,7 +2582,7 @@ describe('handleThreadFollowChanged', () => {
 
         expect(testStore.getActions()).toEqual([{
             type: ThreadTypes.FOLLOW_CHANGED_THREAD,
-            data: {id: 'thread1', team_id: 'thread-team', following: true},
+            data: {id: 'thread1', team_id: 'thread-team', following: true, reply_count: 0},
         }]);
     });
 
@@ -2597,7 +2597,7 @@ describe('handleThreadFollowChanged', () => {
 
         expect(testStore.getActions()).toEqual([{
             type: ThreadTypes.FOLLOW_CHANGED_THREAD,
-            data: {id: 'thread1', team_id: 'current-team', following: true},
+            data: {id: 'thread1', team_id: 'current-team', following: true, reply_count: 0},
         }]);
     });
 });
