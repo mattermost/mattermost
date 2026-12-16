@@ -136,8 +136,9 @@ export function signalUnknownPasskey(rpId: string, credentialId: string): void {
 }
 
 // Best effort, like signalUnknownPasskey. Every call lists all credential ids: the browser only compares them
-// with the credential it holds under that handle, and a manager that compares against everything it holds for
-// the site would otherwise hide the passkeys registered under another handle.
+// with the credential it holds under that handle. A user's passkeys share one handle, but passkeys saved before
+// that was enforced may carry several, and a manager that compares against everything it holds for the site
+// would otherwise hide the passkeys registered under another handle.
 export function signalAcceptedPasskeys(rpId: string, passkeys: Passkey[]): void {
     const allAcceptedCredentialIds = passkeys.map((p) => p.credential_id);
     for (const userId of new Set(passkeys.map((p) => p.user_handle))) {
