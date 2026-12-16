@@ -68,7 +68,9 @@ func GenerateClientConfig(c *model.Config, telemetryID string, license *model.Li
 	props["EnableJoinLeaveMessageByDefault"] = strconv.FormatBool(*c.TeamSettings.EnableJoinLeaveMessageByDefault)
 	props["EnableChannelCategorySorting"] = strconv.FormatBool(*c.TeamSettings.EnableChannelCategorySorting)
 
-	props["PasskeyEnrollmentEnabled"] = strconv.FormatBool(model.PasskeysAvailable(c, license) && *c.ServiceSettings.EnablePasskeyEnrollment)
+	passkeyEnrollment := model.PasskeysAvailable(c, license) && *c.ServiceSettings.EnablePasskeyEnrollment
+	props["PasskeyEnrollmentEnabled"] = strconv.FormatBool(passkeyEnrollment)
+	props["PasskeyEnrollmentPromptEnabled"] = strconv.FormatBool(passkeyEnrollment && *c.ServiceSettings.EnablePasskeyEnrollmentPrompt)
 	props["EnableBotAccountCreation"] = strconv.FormatBool(*c.ServiceSettings.EnableBotAccountCreation)
 	props["EnableDesktopLandingPage"] = strconv.FormatBool(*c.ServiceSettings.EnableDesktopLandingPage)
 	props["EnableOAuthServiceProvider"] = strconv.FormatBool(*c.ServiceSettings.EnableOAuthServiceProvider)

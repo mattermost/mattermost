@@ -46,7 +46,7 @@ export type Props = {
         getCustomProfileAttributeFields: () => void;
     };
     showTermsOfService: boolean;
-    passkeyEnrollmentEnabled: boolean;
+    passkeyEnrollmentPromptEnabled: boolean;
     location: {
         pathname: string;
         search: string;
@@ -161,7 +161,7 @@ export default class LoggedIn extends React.PureComponent<Props> {
             const loginKey = Client4.getCSRFFromCookie();
             if (!isPasskeyEnrollmentHandled(loginKey)) {
                 setPasskeyEnrollmentHandled(loginKey);
-                if (this.props.passkeyEnrollmentEnabled && isPasskeyEnrollmentDue(this.props.currentUser!.id)) {
+                if (this.props.passkeyEnrollmentPromptEnabled && isPasskeyEnrollmentDue(this.props.currentUser!.id)) {
                     // A page, after MFA and the terms, so it finishes before the channel view opens its own dialogs.
                     // The query string goes along: deep links and URL actions (?action=…) must still work once the
                     // user continues.

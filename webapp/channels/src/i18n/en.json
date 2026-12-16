@@ -10736,8 +10736,16 @@
     "description": "System Console > Passkeys: label of the panel showing how many users have added a passkey; ends with a colon like the other setting labels."
   },
   "admin.passkeys.enrollmentDesc": {
-    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after logging in. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.",
+    "defaultMessage": "When true, users can add passkeys to their account. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.",
     "description": "Admin console help text for the 'Enable passkey enrollment' toggle."
+  },
+  "admin.passkeys.enrollmentPromptDesc": {
+    "defaultMessage": "When true, users who log in without a passkey are shown a page inviting them to add one. When false, users can still add a passkey in Profile > Security.",
+    "description": "Admin console help text for the 'Ask users to add a passkey after logging in' toggle; Profile > Security is the user's account settings tab where passkeys are managed."
+  },
+  "admin.passkeys.enrollmentPromptTitle": {
+    "defaultMessage": "Ask users to add a passkey after logging in:",
+    "description": "Admin console label for a true/false setting that shows users a page inviting them to add a passkey after they log in; ends with a colon before the radio buttons."
   },
   "admin.passkeys.enrollmentTitle": {
     "defaultMessage": "Enable passkey enrollment:",
