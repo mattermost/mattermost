@@ -177,7 +177,7 @@ const GroupMemberList = (props: Props) => {
                 >
                     <ProfilePopover
                         userId={user.id}
-                        src={Utils.imageURLForUser(user?.id ?? '')}
+                        src={Utils.imageURLForUser(user?.id ?? '', user?.last_picture_update)}
                         hideStatus={user.is_bot}
                     >
                         <UserButton>
@@ -185,7 +185,7 @@ const GroupMemberList = (props: Props) => {
                                 <Avatar
                                     username={user.username}
                                     size={'sm'}
-                                    url={Utils.imageURLForUser(user?.id ?? '')}
+                                    url={Utils.imageURLForUser(user?.id ?? '', user?.last_picture_update)}
                                     className={'avatar-post-preview'}
                                     tabIndex={-1}
                                 />
