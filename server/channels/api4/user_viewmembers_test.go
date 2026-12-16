@@ -17,23 +17,23 @@ func TestAPIRestrictedViewMembers(t *testing.T) {
 	th := Setup(t)
 
 	// Create first account for system admin
-	_, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user0", Password: "test-password-0", Username: "test-user-0", Roles: model.SystemUserRoleId})
+	_, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user0", Password: "test-password-0", Username: "test-user-0", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
 
-	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
+	user1, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user1", Password: "test-password-1", Username: "test-user-1", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
-	user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user2", Password: "test-password-2", Username: "test-user-2", Roles: model.SystemUserRoleId})
+	user2, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user2", Password: "test-password-2", Username: "test-user-2", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
-	user3, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user3", Password: "test-password-3", Username: "test-user-3", Roles: model.SystemUserRoleId})
+	user3, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user3", Password: "test-password-3", Username: "test-user-3", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
-	user4, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user4", Password: "test-password-4", Username: "test-user-4", Roles: model.SystemUserRoleId})
+	user4, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user4", Password: "test-password-4", Username: "test-user-4", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
-	user5, appErr := th.App.CreateUser(th.Context, &model.User{Email: th.GenerateTestEmail(), Nickname: "test user5", Password: "test-password-5", Username: "test-user-5", Roles: model.SystemUserRoleId})
+	user5, appErr := th.App.CreateUser(th.Context, &model.User{Email: model.NewTestEmail(), Nickname: "test user5", Password: "test-password-5", Username: "test-user-5", Roles: model.SystemUserRoleId})
 	require.Nil(t, appErr)
 
-	team1, appErr := th.App.CreateTeam(th.Context, &model.Team{DisplayName: "dn_" + model.NewId(), Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen})
+	team1, appErr := th.App.CreateTeam(th.Context, &model.Team{DisplayName: "dn_" + model.NewId(), Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen})
 	require.Nil(t, appErr)
-	team2, appErr := th.App.CreateTeam(th.Context, &model.Team{DisplayName: "dn_" + model.NewId(), Name: GenerateTestTeamName(), Email: th.GenerateTestEmail(), Type: model.TeamOpen})
+	team2, appErr := th.App.CreateTeam(th.Context, &model.Team{DisplayName: "dn_" + model.NewId(), Name: GenerateTestTeamName(), Email: model.NewTestEmail(), Type: model.TeamOpen})
 	require.Nil(t, appErr)
 
 	channel1, appErr := th.App.CreateChannel(th.Context, &model.Channel{DisplayName: "dn_" + model.NewId(), Name: "name_" + model.NewId(), Type: model.ChannelTypeOpen, TeamId: team1.Id, CreatorId: model.NewId()}, false)
@@ -244,13 +244,13 @@ func TestAPIRestrictedViewMembers(t *testing.T) {
 			{
 				"Get not existing user without restrictions",
 				"",
-				th.GenerateTestEmail(),
+				model.NewTestEmail(),
 				"app.user.missing_account.const",
 			},
 			{
 				"Get not existing user with restrictions to teams",
 				"teams",
-				th.GenerateTestEmail(),
+				model.NewTestEmail(),
 				"api.context.permissions.app_error",
 			},
 			{
@@ -268,7 +268,7 @@ func TestAPIRestrictedViewMembers(t *testing.T) {
 			{
 				"Get not existing user with restrictions to channels",
 				"channels",
-				th.GenerateTestEmail(),
+				model.NewTestEmail(),
 				"api.context.permissions.app_error",
 			},
 			{

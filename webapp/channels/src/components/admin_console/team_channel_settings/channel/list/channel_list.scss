@@ -12,7 +12,7 @@
             }
 
             .TeamList_channelDisplayName {
-                color: #333;
+                color: var(--center-channel-color);
                 font-weight: 600;
                 opacity: 0.8;
             }
@@ -27,7 +27,7 @@
             }
 
             .shared-channel-icon {
-                color: black;
+                color: var(--center-channel-color);
             }
 
             .row-content {

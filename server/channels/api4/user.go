@@ -2259,7 +2259,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 
 		if authErr := c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, ""); authErr != nil {
 			c.LogAuditWithUserId(user.Id, "failure - guest_magic_link")
-			c.Err = authErr
+			c.SetError(authErr)
 			return
 		}
 	} else {
@@ -3658,7 +3658,7 @@ func publishUserTyping(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := c.App.PublishUserTyping(c.Params.UserId, typingRequest.ChannelId, typingRequest.ParentId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 

@@ -152,14 +152,14 @@ func (a *App) hasDMGMAccess(rctx request.CTX, key channelAccessKey, otherUserIDs
 
 	memo := getChannelAccessMemo(rctx)
 	if memo != nil {
-		if allowed, ok := memo.get(key); ok {
-			return allowed
+		if res, ok := memo.get(key); ok {
+			return res.allowed
 		}
 	}
 
 	decision, _ := a.evaluateDMGMDecision(rctx, key.userID, key.action, otherUserIDs)
 	if memo != nil {
-		memo.set(key, decision.Decision)
+		memo.set(key, channelAccessResult{allowed: decision.Decision})
 		if !decision.Decision && decision.Reason() == model.AccessDecisionReasonOtherUserDenied {
 			memo.setOtherUserDenial(key)
 		}

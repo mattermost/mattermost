@@ -15,7 +15,7 @@
 .config-section {
     border-radius: 4px;
     margin-top: 20px;
-    background: white;
+    background: var(--center-channel-bg);
     box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
 
     .admin-console__wrapper {
@@ -24,7 +24,7 @@
 
     .section-header {
         padding: 24px 32px;
-        border-bottom: 1px solid rgba(61, 60, 64, 0.08);
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
 
         .section-title {
             font-size: 16px;

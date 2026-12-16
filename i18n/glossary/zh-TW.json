@@ -93,9 +93,6 @@
     "target": "訊息",
     "note": "Existing zh-TW renders both 'post' and 'message' as 訊息; do not introduce a separate word such as 貼文."
   },
-  "message": {
-    "target": "訊息"
-  },
   "thread": {
     "target": "討論串"
   },
@@ -171,12 +168,6 @@
   "guest": {
     "target": "訪客"
   },
-  "member": {
-    "target": "成員"
-  },
-  "user": {
-    "target": "使用者"
-  },
   "system admin": {
     "target": "系統管理員"
   },
@@ -196,12 +187,6 @@
   },
   "sign out": {
     "target": "登出"
-  },
-  "join": {
-    "target": "加入"
-  },
-  "leave": {
-    "target": "離開"
   },
   "archive": {
     "target": "封存",
@@ -223,9 +208,6 @@
   "favorite": {
     "target": "我的最愛",
     "note": "Verb/menu action: 加入我的最愛 (Add to Favorites) / 從我的最愛中移除; standalone label sometimes shortened to 最愛."
-  },
-  "search": {
-    "target": "搜尋"
   },
   "integration": {
     "target": "整合"
@@ -259,7 +241,8 @@
     "note": "Existing permission strings use 地位 (授予的地位), which means social standing rather than a permission set."
   },
   "permission": {
-    "target": "權限"
+    "target": "權限",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "策略",
@@ -279,27 +262,15 @@
   "workspace": {
     "target": "工作區"
   },
-  "subscription": {
-    "target": "訂閱"
-  },
   "deactivate": {
     "target": "停用",
     "note": "Also used for 'disable'; deactivated users occasionally rendered 停權 — prefer 停用."
-  },
-  "invite": {
-    "target": "邀請"
-  },
-  "invitation": {
-    "target": "邀請"
   },
   "sidebar": {
     "target": "側邊欄"
   },
   "unread": {
     "target": "未讀"
-  },
-  "attachment": {
-    "target": "附件"
   },
   "public channel": {
     "target": "公開頻道"
@@ -356,9 +327,6 @@
     "target": "頻道橫幅",
     "note": "Not yet translated; follows 公告橫幅 (announcement banner) pattern."
   },
-  "keyword": {
-    "target": "關鍵字"
-  },
   "user group": {
     "target": "使用者群組"
   },
@@ -410,12 +378,6 @@
   "Off-Topic": {
     "target": "閒聊",
     "note": "Established default-channel name in server zh-TW.json. '話家常' appears only in admin prose describing the channel."
-  },
-  "read-only": {
-    "target": "唯讀"
-  },
-  "server": {
-    "target": "伺服器"
   },
   "health dashboard": {
     "target": "網站健康狀態",
@@ -502,5 +464,36 @@
   "revoke": {
     "target": "廢除",
     "note": "Button 廢除; tokens also use 撤銷. Not 取消 (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "有範圍限制的工作階段",
+    "note": "The scoped-session strings have no translations yet. 有範圍限制的 follows app.import.bulk_import.imported_users_choice_required, which renders 'scoped export' as 有範圍限制的匯出檔; 工作階段 follows api.context.session_expired.app_error, app.session.save.app_error and admin.access_control.simulate_access.subtitle. Keep it distinct from a plain login 工作階段."
+  },
+  "session scope": {
+    "target": "工作階段範圍",
+    "note": "The session-scope strings have no translations yet. 範圍 follows model.authorize.is_valid.scope.app_error, model.access_policy.is_valid.scope.app_error and admin.openid.additionalScopesTitle; the noun compound follows 團隊範圍 in app.team.access_policies.reconcile_scope.app_error and 頻道範圍 in app.import.bulk_import.destination_channel_requires_channel_scope.error. 工作階段 follows api.context.session_expired.app_error."
+  },
+  "server classification level": {
+    "target": "伺服器機密等級",
+    "note": "機密等級 follows admin.classification_markings.levels.title, admin.classification_markings.levels.table.text.input and admin.classification_markings.error.duplicate_name; 伺服器 is this glossary's server. Departs from the five keys whose English now says server classification level (admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title, admin.classification_markings.global_banner.section_description): their translations (全域機密等級, 系統層級機密等級, 全域機密標示橫幅) predate the rename from 'Global classification level', and this run retranslates them. Their 機密等級 is kept."
+  },
+  "server level": {
+    "target": "伺服器等級",
+    "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so 等級 follows 機密等級 in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (等級 alone); 伺服器 is this glossary's server. Not 層級, which admin.classification_markings.global_banner.enable.description uses for 'system-wide' (系統層級), not for a classification level."
   }
 }

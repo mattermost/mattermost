@@ -9035,7 +9035,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Kích thước plugin tải lên vượt quá giới hạn. Giới hạn này có thể được thay đổi trong Bảng điều khiển Hệ thống qua Lưu trữ tệp > Kích thước tệp tối đa"
+    "translation": "Plugin tải lên quá lớn. Plugin tải lên bị giới hạn ở 1 GB, hoặc ở Kích thước tệp tối đa nếu giá trị đó được đặt cao hơn."
   },
   {
     "id": "api.post.burn_post.user_not_in_channel.app_error",
@@ -9120,14 +9120,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "Không tìm thấy kênh"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Di chuyển chủ đề đã bị tắt"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Bạn không có quyền di chuyển chủ đề này."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -11158,30 +11150,6 @@
     "translation": "Giấy phép của bạn không hỗ trợ báo cáo về bài đăng."
   },
   {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Chủ đề này đã được di chuyển từ một kênh khác"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Một chủ đề với {{.NumMessages}} tin nhắn đã được di chuyển: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Một tin nhắn đã được di chuyển: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Một chủ đề với {{.NumMessages}} tin nhắn đã được di chuyển đến một Tin nhắn trực tiếp/nhóm\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Một tin nhắn đã được di chuyển đến một Tin nhắn trực tiếp/nhóm\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Không thể gỡ bỏ chủ đề"
-  },
-  {
     "id": "app.post.permanent_delete_post.error",
     "translation": "Không thể xóa vĩnh viễn bài đăng."
   },
@@ -12986,10 +12954,6 @@
     "translation": "Cờ tính năng AppsEnabled không còn được hỗ trợ và phải được tắt."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Cờ tính năng MoveThreadsEnabled không còn được hỗ trợ và phải được tắt."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "Bạn không thể bắt buộc xác thực đa yếu tố cho tài khoản khách khi xác thực bằng liên kết đăng nhập nhanh được bật."
   },
@@ -13092,10 +13056,6 @@
   {
     "id": "model.config.is_valid.mobile_ephemeral_mode.offline_persistence.app_error",
     "translation": "Giá trị Bộ hẹn giờ lưu ngoại tuyến không hợp lệ. Phải nằm trong khoảng từ {{.Min}} đến {{.Max}} giờ."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Tên miền không hợp lệ cho cài đặt di chuyển chủ đề"
   },
   {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
@@ -13843,11 +13803,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Dữ liệu nhập người dùng SSO thiếu các trường bắt buộc (tên người dùng hoặc email)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Nhà cung cấp xác thực {{.Service}} chưa được cấu hình trên máy chủ này: {{.Detail}}"
+    "translation": "Dữ liệu nhập người dùng SSO thiếu các trường bắt buộc (username, email, auth_service hoặc auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13928,18 +13884,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Thuộc tính này có hơn {{.Max}} tùy chọn, nên danh sách tùy chọn của nó không được tải và không thể thay thế. Thay vào đó, hãy chỉnh sửa từng tùy chọn riêng lẻ."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Thuộc tính này chỉ có thể hạ xuống, không bao giờ nâng lên."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Thuộc tính này không thể thay đổi sau khi đã đặt."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Thuộc tính này chỉ có thể nâng lên, không bao giờ hạ xuống."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14734,10 +14678,6 @@
     "translation": "Trường này là nguồn giá trị nắm giữ cho mẫu có che giá trị của nó, vì vậy mức ghi giá trị của trường không thể là '{{.ValueWrite}}'. Nếu không, những người được mẫu lọc có thể tự chỉnh sửa giá trị nắm giữ của mình và mở rộng phạm vi những gì họ có thể xem."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Khả năng thay đổi chỉ khi tạo chưa được hỗ trợ."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Thuộc tính được đồng bộ từ OpenID Connect không thể đồng thời được đồng bộ từ AD/LDAP hoặc SAML."
   },
@@ -14779,7 +14719,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Giá trị này chỉ có thể được đặt khi tạo đối tượng."
+    "translation": "{{.FieldName}} chỉ có thể được đặt khi tạo bài đăng."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15151,7 +15091,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Nếu thấy yêu cầu bị xếp hàng ở phía ứng dụng, hãy tăng `SqlSettings.MaxOpenConns` dựa trên nhu cầu được giám sát (mặc định 100/50 là mức cơ sở). Mức trần thực tế của cơ sở dữ liệu là `MaxOpenConns` x số nút x số nguồn dữ liệu, vì vậy hãy xác nhận `max_connections` của cơ sở dữ liệu đáp ứng tổng đó trước khi tăng."
+    "translation": "Nếu thấy yêu cầu bị xếp hàng ở phía ứng dụng, hãy tăng `SqlSettings.MaxOpenConns` dựa trên nhu cầu được giám sát (mặc định 100/50 là mức cơ sở). Mức trần thực tế của cơ sở dữ liệu là `MaxOpenConns` × số nút × số nguồn dữ liệu, vì vậy hãy xác nhận `max_connections` của cơ sở dữ liệu đáp ứng tổng đó trước khi tăng."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15730,10 +15670,6 @@
     "translation": "Mattermost không ghi lại các số liệu hiệu suất, chẳng hạn như kết nối cơ sở dữ liệu, độ trễ yêu cầu và tải máy chủ. Thiếu chúng, sẽ không có lịch sử để xem lại khi người dùng báo cáo tình trạng chậm, và không có gì để chia sẻ với Bộ phận Hỗ trợ của Mattermost."
   },
   {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Bật Giám sát Hiệu suất trong Bảng điều khiển Hệ thống, và kiểm tra rằng plugin Metrics đã được bật trong Plugins > Quản lý Plugin. Plugin này lưu giữ số liệu của 15 ngày trên máy chủ mà không cần Prometheus. Nếu bạn dùng Prometheus, hãy trỏ nó tới cổng lắng nghe số liệu (mặc định là cổng `8067`)."
-  },
-  {
     "id": "health.rule.metrics_off.title",
     "translation": "Giám sát hiệu suất đang tắt"
   },
@@ -15894,10 +15830,6 @@
     "translation": "Các plugin sau đã được bật nhưng không chạy: {{.plugins}}."
   },
   {
-    "id": "health.rule.plugin_not_running.remediation",
-    "translation": "Trong Bảng điều khiển Hệ thống > Plugins > Quản lý Plugin, hãy kiểm tra trạng thái của từng plugin được liệt kê, và thử tắt rồi bật lại plugin đó. Nhật ký máy chủ ghi lại lý do một plugin không khởi động được hoặc bị kiểm tra tình trạng plugin dừng lại."
-  },
-  {
     "id": "health.rule.plugin_not_running.title",
     "translation": "Các plugin đã bật nhưng không chạy"
   },
@@ -16011,7 +15943,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Nên dùng một mã định danh không bao giờ được gán lại, chẳng hạn như `objectGUID` (AD) hoặc một ID bất biến (Microsoft Entra ID), và xem lại chính sách của IdP về việc tái sử dụng mã định danh."
+    "translation": "Nên dùng một mã định danh không bao giờ được gán lại, chẳng hạn như `objectGUID` (AD) hoặc một ID bất biến (Microsoft Entra ID), và xem lại chính sách của IdP về việc tái sử dụng mã định danh. Việc thay đổi `IdAttribute` sẽ khóa người dùng SAML hiện có: tài khoản của họ vẫn được định danh theo ID cũ, và đăng nhập không chuyển sang dùng email. Trước khi chuyển đổi, hãy cập nhật dữ liệu xác thực của từng người dùng bằng `mmctl user edit authdata`, thành ID mới của họ hoặc thành địa chỉ email viết thường của họ; lần đăng nhập tiếp theo sẽ thay địa chỉ email đó bằng ID mới."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16279,7 +16211,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Các hành động truy cập kênh trong chính sách quyền chỉ có thể áp dụng cho vai trò Người dùng Hệ thống, Khách Hệ thống hoặc Quản trị hệ thống."
+    "translation": "Các hành động truy cập kênh trong chính sách quyền chỉ có thể áp dụng cho vai trò Người dùng Hệ thống, Khách Hệ thống, Quản trị hệ thống hoặc Tài khoản bot."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16387,7 +16319,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Con trỏ phải xác định tùy chọn mà trang tiếp tục sau đó bằng cả mã định danh lẫn thời gian tạo của tùy chọn đó."
+    "translation": "Con trỏ trang phải cung cấp cả ID của tùy chọn lẫn thời gian tạo của tùy chọn đó."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16493,7 +16425,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Phải yêu cầu một trang tùy chọn với kích thước trang là số dương."
+    "translation": "Kích thước trang phải lớn hơn 0."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16597,7 +16529,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Chạy dịch vụ Mattermost dưới một người dùng riêng không phải root và sở hữu thư mục Mattermost, ví dụ bằng `User=mattermost` trong systemd unit. Nếu chỉ cần root để gắn với cổng `80` hoặc `443`, hãy thêm `AmbientCapabilities=CAP_NET_BIND_SERVICE` vào systemd unit hoặc chạy `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, hoặc đặt một reverse proxy phía trước Mattermost và gắn Mattermost với một cổng cao như `8065`. Image Docker chính thức chạy với ID người dùng 2000, nên nếu tiến trình chạy dưới quyền root trong container thì người dùng đã bị ghi đè. Với rootless Docker hoặc user namespace, root trong container là một người dùng không có đặc quyền trên máy host, và bạn có thể ẩn phát hiện này."
+    "translation": "Chạy dịch vụ Mattermost dưới một người dùng riêng không phải root và sở hữu thư mục Mattermost, ví dụ bằng `User=mattermost` trong systemd unit. Nếu chỉ cần root để gắn với cổng `80` hoặc `443`, hãy thêm `AmbientCapabilities=CAP_NET_BIND_SERVICE` vào systemd unit hoặc chạy `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, hoặc đặt một reverse proxy phía trước Mattermost và giữ Mattermost ở một cổng cao như `8065`. Image Docker chính thức chạy với ID người dùng 2000, nên nếu tiến trình chạy dưới quyền root trong container thì người dùng đã bị ghi đè. Với rootless Docker hoặc user namespace, root trong container là một người dùng không có đặc quyền trên máy host, và bạn có thể ẩn phát hiện này."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16605,10 +16537,296 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Tên hiển thị phải có tối đa {{.MaxLength}} ký tự."
+    "translation": {
+      "other": "Tên hiển thị phải có tối đa {{.MaxLength}} ký tự."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Cài đặt DefaultMessageEditor phải là markdown hoặc rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Không thể đặt lược đồ cho kênh vì lược đồ được cung cấp không phải là lược đồ kênh."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Hãy liên kết ít nhất một nhóm với kênh trước khi bật group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Yêu cầu này nằm ngoài phạm vi phiên."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Không thể tính tổng kiểm tra (checksum) của tệp báo cáo bài đăng bị gắn cờ."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Gói plugin quá lớn. Plugin cài đặt từ URL bị giới hạn ở 1 GB, hoặc ở Kích thước tệp tối đa nếu giá trị đó được đặt cao hơn."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Bạn không thể liệt kê các bài đăng mà thay đổi này sẽ ảnh hưởng, vì bạn không thể xem tất cả giá trị của chúng."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Tính năng liệt kê các giá trị vượt ngoài giới hạn giá trị không khả dụng trên máy chủ này."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Yêu cầu phải nêu đúng một thay đổi đề xuất: quy tắc mới của một trường, hoặc một giá trị mới."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "Không thể xóa change_policy và editable bằng null. Để mở khóa trường, hãy gửi change_policy \"any\" hoặc đặt mutability thành \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} đã tải xuống báo cáo mức độ lộ lọt cho tin nhắn bị cách ly.\n\nTệp: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} đã tạo báo cáo cho tin nhắn bị cách ly.\n\nTệp: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} đã được @{{.AssignedByUsername}} chỉ định làm người xét duyệt"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Tin nhắn bị cách ly đã bị @{{.Username}} xóa"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Tin nhắn bị cách ly đã được @{{.Username}} giữ lại"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Kèm bình luận:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Bản xuất có chứa người dùng {{.Provider}}, nhưng đăng nhập bằng {{.Provider}} chưa được bật trên máy chủ này."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Bản xuất có chứa người dùng AD/LDAP, nhưng Thuộc tính ID của AD/LDAP chưa được đặt trên máy chủ này, nên không thể khớp họ với tài khoản thư mục của họ."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "{{.Field}} không hợp lệ cho Người dùng: giá trị phải là một đối tượng chủ đề dạng JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Cài đặt sync_theme_with_os không hợp lệ cho Người dùng: giá trị phải là \"true\" hoặc \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Không thể kiểm tra quy tắc với các giá trị đã được lưu."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Chỉ có thể thêm giới hạn giá trị và chế độ khóa khả năng thay đổi cho trường khi có giấy phép Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} giá trị đã lưu đang vi phạm quy tắc này, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy mâu thuẫn với khả năng thay đổi hoặc giới hạn giá trị trong cùng yêu cầu. Chỉ gửi khả năng thay đổi (mutability) và giới hạn giá trị (bounds)."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Không thể biểu diễn quy tắc của trường này bằng change_policy. Hãy đặt khả năng thay đổi (mutability) và giới hạn giá trị (bounds) thay thế."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} giá trị đang dùng một tùy chọn đã bị xóa, ví dụ trên {{.Examples}}. Hãy sửa hoặc xóa các giá trị đó trước khi khóa trường."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Các giá trị của {{.FieldNames}} được dùng để so sánh với những giá trị khác đang chứa các tùy chọn sắp bị xóa. Hãy thay đổi các giá trị đó, hoặc gỡ bỏ quy tắc cha so sánh với chúng, trước khi xóa các tùy chọn này."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Các giá trị của {{.FieldNames}} không thể thay đổi và đang chứa các tùy chọn sắp bị xóa. Hãy cho phép thay đổi {{.FieldNames}} trước khi xóa các tùy chọn này."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Các giá trị của {{.FieldNames}} chỉ có thể được nâng lên hoặc hạ xuống và đang chứa các tùy chọn sắp bị xóa. Hãy gỡ bỏ quy tắc chỉ nâng lên hoặc chỉ hạ xuống khỏi {{.FieldNames}} trước khi xóa các tùy chọn này."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Việc thay đổi các thứ hạng này sẽ khiến {{.Count}} giá trị đã lưu vượt ngoài giới hạn giá trị, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Không thể liệt kê các giá trị mà thay đổi này sẽ khiến vượt ngoài giới hạn giá trị."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "{{.Count}} giá trị bên trong sẽ vượt ngoài giới hạn giá trị sau thay đổi này, ví dụ trên {{.Examples}}. Hãy thay đổi các giá trị đó trước."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Các bài đăng trong kênh này sẽ vượt ngoài giới hạn giá trị sau thay đổi này. Hãy thay đổi các giá trị đó trước."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Không thể đếm các giá trị đã lưu của thuộc tính này."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Không thể thay đổi {{.FieldName}}."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} chỉ có thể được đặt khi tạo kênh."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Chủ đề được phép phải bao gồm ít nhất một trong các chủ đề denim, sapphire, quartz, indigo hoặc onyx. Để trống để cho phép tất cả các chủ đề."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Chỉ có thể tạo phiên có phạm vi giới hạn bằng CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Các kênh của phiên có phạm vi giới hạn phải tồn tại và không được là tin nhắn trực tiếp hoặc tin nhắn nhóm."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Phiên có phạm vi giới hạn phải hết hạn trong tương lai và trong vòng 24 giờ kể từ khi được tạo."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Cần có phạm vi để tạo phiên có phạm vi giới hạn."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Các nhóm của phiên có phạm vi giới hạn phải tồn tại."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Chỉ có thể tạo phiên có phạm vi giới hạn cho người dùng cục bộ đang hoạt động."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Không thể thu hồi {{.Count}} phiên có phạm vi giới hạn."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Chúng tôi đã nhận được phản hồi từ Nhà cung cấp danh tính không được cấp cho phiên bản Mattermost này. Vui lòng liên hệ Quản trị viên hệ thống của bạn."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Máy chủ này chạy trên MySQL. Mattermost v11 trở lên chỉ chạy trên PostgreSQL, nên không thể nâng cấp máy chủ này lên v11 hoặc mới hơn cho đến khi dữ liệu được di chuyển sang PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Hãy di chuyển cơ sở dữ liệu sang PostgreSQL trước khi nâng cấp. Việc di chuyển cần thời gian ngừng hoạt động có kế hoạch, vì vậy hãy lên lịch sớm: phiên bản của máy chủ này không còn nhận được bản sửa lỗi bảo mật."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Cơ sở dữ liệu chạy trên MySQL, nền tảng mà Mattermost không còn hỗ trợ"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM đăng nhập qua SAML, và đồng bộ AD/LDAP ghi đè dữ liệu liên kết SAML bằng thuộc tính ID của LDAP, hiện là `{{.attribute}}` thay vì `msDS-aadObjectId`. Mỗi lần đồng bộ sẽ thay ID SAML của người dùng bằng một giá trị LDAP khác với ID đối tượng Microsoft Entra ID mà Intune dùng để đăng nhập cho người dùng, nên đăng nhập Intune trên di động không tìm thấy tài khoản khớp."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Hãy đặt thuộc tính ID của AD/LDAP thành `msDS-aadObjectId`, thuộc tính của Microsoft Entra ID Domain Services lưu ID đối tượng Entra ID. Không dùng `objectGUID`: thuộc tính này chứa giá trị khác và sẽ không khớp. Hoặc tắt Ghi đè dữ liệu liên kết SAML bằng thông tin AD / LDAP để đồng bộ giữ nguyên ID SAML."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "Thuộc tính ID của AD/LDAP không khớp với ID đối tượng Entra ID mà Intune MAM sử dụng"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` là `{{.attribute}}`, có vẻ không phải claim định danh đối tượng của Microsoft Entra ID. Intune MAM đăng nhập cho người dùng bằng ID đối tượng trong token Microsoft của họ, nên khi tài khoản SAML được định danh bằng một giá trị khác, đăng nhập Intune trên di động không tìm thấy tài khoản khớp."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Hãy đặt `IdAttribute` thành claim SAML mang ID đối tượng Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Không dùng `objectGUID`: thuộc tính này chứa giá trị khác và sẽ không khớp. Nếu claim đã cấu hình đã mang ID đối tượng dưới một tên khác, hãy bỏ qua phát hiện này. Việc thay đổi `IdAttribute` sẽ khóa người dùng SAML hiện có: tài khoản của họ vẫn được định danh theo ID cũ, và đăng nhập không chuyển sang dùng email. Trước khi chuyển đổi, hãy cập nhật dữ liệu xác thực của từng người dùng bằng `mmctl user edit authdata`, thành ID đối tượng của họ hoặc thành địa chỉ email viết thường của họ; lần đăng nhập tiếp theo sẽ thay địa chỉ email đó bằng ID đối tượng."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute có thể không khớp với ID đối tượng Entra ID mà Intune MAM sử dụng"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM được đặt để đăng nhập qua SAML, nhưng `IdAttribute` đang trống, nên máy chủ giữ Intune MAM ở trạng thái tắt. Ứng dụng di động vẫn hiển thị tùy chọn đăng nhập Intune, và mọi lần thử đều bị từ chối."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Hãy đặt `IdAttribute` thành claim SAML mang ID đối tượng Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Không dùng `objectGUID`: thuộc tính này chứa giá trị khác và sẽ không khớp."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM đang tắt vì SAML IdAttribute trống"
+  },
+  {
+    "id": "health.rule.log_file_off.message",
+    "translation": "`LogSettings.EnableFile` là `false`, nên máy chủ không ghi tệp nhật ký nào. Khi đó Gói hỗ trợ sẽ không chứa nhật ký máy chủ, ngay cả khi một bộ thu thập bên ngoài ghi lại `stdout` hoặc `journald`, và việc khắc phục sự cố với Bộ phận hỗ trợ của Mattermost sẽ mất nhiều thời gian hơn."
+  },
+  {
+    "id": "health.rule.metrics_off.remediation",
+    "translation": "Hãy bật Giám sát Hiệu suất trong Bảng điều khiển Hệ thống, và kiểm tra rằng plugin Metrics đã được bật tại Các plugin > Quản lý Plugin. Plugin này lưu giữ 15 ngày số liệu trên máy chủ, không cần Prometheus. Nếu bạn chạy Prometheus, hãy trỏ nó tới trình lắng nghe số liệu (mặc định là cổng `8067`)."
+  },
+  {
+    "id": "health.rule.plugin_not_running.remediation",
+    "translation": "Tại Bảng điều khiển Hệ thống > Các plugin > Quản lý Plugin, hãy kiểm tra trạng thái của từng plugin được liệt kê, và thử tắt rồi bật lại plugin đó. Nhật ký máy chủ ghi lại lý do một plugin không khởi động được hoặc bị dừng bởi cơ chế kiểm tra tình trạng plugin."
+  },
+  {
+    "id": "health.rule.version.unknown.line",
+    "translation": "Phiên bản này không có trong bảng phát hành của bản dựng này. Để đánh giá Gói hỗ trợ từ một máy chủ mới hơn, hãy dùng `mmctl` mới hơn."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "Số ngày lưu giữ tin nhắn không được nhỏ hơn 0."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
+    "translation": "ExportFormat của tác vụ xuất tin nhắn được đặt thành 'globalrelay', nhưng thiếu GlobalRelaySettings."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "GlobalRelaySettings.CustomerType của tính năng xuất tin nhắn phải được đặt thành một trong các giá trị 'A9', 'A10' hoặc 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "Phải đặt GlobalRelaySettings.SmtpPassword cho tác vụ xuất tin nhắn."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "Phải đặt GlobalRelaySettings.SmtpUsername cho tác vụ xuất tin nhắn."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "ID kênh trong phạm vi phiên phải hợp lệ, tối đa {{.Max}} kênh."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Phạm vi phiên phải nêu plugin đã tạo ra nó."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "ID người dùng được thay mặt trong phạm vi phiên không hợp lệ."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Quyền trong phạm vi phiên phải là một danh sách quyền đọc không được để trống."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "ID nhóm trong phạm vi phiên phải hợp lệ, tối đa {{.Max}} nhóm."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Không thể cập nhật bài đăng vì không có bài đăng nào được cung cấp."
   }
 ]
