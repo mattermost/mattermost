@@ -104,18 +104,6 @@
     "translation": "S3-Bucket wird benötigt"
   },
   {
-    "id": "api.admin.upload_brand_image.array.app_error",
-    "translation": "Leeres Array unterhalb von 'image' in der Anfrage."
-  },
-  {
-    "id": "api.admin.upload_brand_image.no_file.app_error",
-    "translation": "Keine Datei unter 'image' in der Anfrage."
-  },
-  {
-    "id": "api.admin.upload_brand_image.parse.app_error",
-    "translation": "Kann Multipart-Formular nicht verarbeiten."
-  },
-  {
     "id": "api.admin.upload_brand_image.storage.app_error",
     "translation": "Foto konnte nicht hochgeladen werden. Fotospeicherort ist nicht eingerichtet."
   },
@@ -126,10 +114,6 @@
   {
     "id": "api.channel.add_member.added",
     "translation": "%v wurde durch %v zum Kanal hinzugefügt."
-  },
-  {
-    "id": "api.channel.add_user.to.channel.failed.app_error",
-    "translation": "Benutzer konnte dem Kanal nicht hinzugefügt werden."
   },
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
@@ -144,14 +128,6 @@
     "translation": "Dieser Kanal wurde in einen privaten Kanal umgewandelt."
   },
   {
-    "id": "api.channel.create_channel.direct_channel.app_error",
-    "translation": "Für die Erstellung eines Direktnachrichtenkanals muss der createDirectChannel-API-Service verwendet werden."
-  },
-  {
-    "id": "api.channel.create_channel.max_channel_limit.app_error",
-    "translation": "Es können nicht mehr als {{.MaxChannelsPerTeam}} Kanäle für das aktuelle Team erstellt werden."
-  },
-  {
     "id": "api.channel.create_default_channels.off_topic",
     "translation": "Sonstiges"
   },
@@ -160,28 +136,8 @@
     "translation": "Marktplatz"
   },
   {
-    "id": "api.channel.create_direct_channel.invalid_user.app_error",
-    "translation": "Ungültige Benutzer-ID für eine Direktnachrichtenkanal Erstellung."
-  },
-  {
-    "id": "api.channel.create_group.bad_size.app_error",
-    "translation": "Gruppennachrichtenkanäle müssen aus mindestens 3 und nicht mehr als 8 Benutzern bestehen."
-  },
-  {
-    "id": "api.channel.create_group.bad_user.app_error",
-    "translation": "Einer der angegebenen Benutzer existiert nicht."
-  },
-  {
     "id": "api.channel.delete_channel.archived",
     "translation": "Der Kanal wurde durch %v archiviert."
-  },
-  {
-    "id": "api.channel.delete_channel.cannot.app_error",
-    "translation": "Der Standardkanal {{.Channel}} kann nicht gelöscht werden."
-  },
-  {
-    "id": "api.channel.delete_channel.deleted.app_error",
-    "translation": "Der Kanal wurde archiviert oder gelöscht."
   },
   {
     "id": "api.channel.delete_channel.type.invalid",
@@ -190,26 +146,6 @@
   {
     "id": "api.channel.join_channel.permissions.app_error",
     "translation": "Du hast nicht die erforderlichen Berechtigungen."
-  },
-  {
-    "id": "api.channel.join_channel.post_and_forget",
-    "translation": "%v hat den Kanal betreten."
-  },
-  {
-    "id": "api.channel.leave.default.app_error",
-    "translation": "Der Standardkanal {{.Channel}} kann nicht verlassen werden."
-  },
-  {
-    "id": "api.channel.leave.direct.app_error",
-    "translation": "Ein Direktnachrichtenkanal kann nicht verlassen werden."
-  },
-  {
-    "id": "api.channel.leave.left",
-    "translation": "%v hat den Kanal verlassen."
-  },
-  {
-    "id": "api.channel.patch_update_channel.forbidden.app_error",
-    "translation": "Konnte den Kanal nicht aktualisieren."
   },
   {
     "id": "api.channel.post_channel_privacy_message.error",
@@ -252,16 +188,8 @@
     "translation": "Die Begrüßungs-/Abschiedsnachricht konnte nicht gesendet werden"
   },
   {
-    "id": "api.channel.remove.default.app_error",
-    "translation": "Der Benutzer kann nicht aus dem Standardkanal {{.Channel}} entfernt werden."
-  },
-  {
     "id": "api.channel.remove_channel_member.type.app_error",
     "translation": "Der Benutzer kann nicht aus dem Kanal entfernt werden."
-  },
-  {
-    "id": "api.channel.remove_member.removed",
-    "translation": "%v wurde aus dem Kanal entfernt."
   },
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
@@ -272,28 +200,12 @@
     "translation": "Du kannst einen Gruppennachrichtenkanal nicht umbenennen."
   },
   {
-    "id": "api.channel.update_channel.deleted.app_error",
-    "translation": "Der Kanal wurde archiviert oder gelöscht."
-  },
-  {
-    "id": "api.channel.update_channel.tried.app_error",
-    "translation": "Versuch einer ungültigen Änderung am Standardkanal {{.Channel}} durchzuführen."
-  },
-  {
-    "id": "api.channel.update_channel_member_roles.scheme_role.app_error",
-    "translation": "Die angegebene Rolle wird durch ein Schema verwaltet und kann deshalb nicht direkt auf ein Kanalmitglied angewendet werden."
-  },
-  {
     "id": "api.channel.update_channel_scheme.license.error",
     "translation": "Deine Lizenz unterstützt die Aktualisierung des Kanal-Schemas nicht"
   },
   {
     "id": "api.channel.update_channel_scheme.scheme_scope.error",
     "translation": "Konnte das Schema nicht für den Kanal setzen, da es kein Kanal-Schema ist."
-  },
-  {
-    "id": "api.channel.update_team_member_roles.scheme_role.app_error",
-    "translation": "Die angegebene Rolle wird durch ein Schema verwaltet und kann deshalb nicht direkt auf ein Teammitglied angewendet werden."
   },
   {
     "id": "api.command.admin_only.app_error",
@@ -316,24 +228,8 @@
     "translation": "Kommando '{{.Trigger}}' konnte keine Antwort senden. Bitte kontaktiere deinen Systemadministrator."
   },
   {
-    "id": "api.command.execute_command.failed.app_error",
-    "translation": "Befehl mit dem Trigger '{{.Trigger}}' ist fehlgeschlagen."
-  },
-  {
-    "id": "api.command.execute_command.failed_empty.app_error",
-    "translation": "Befehl mit dem Auslöser '{{.Trigger}}' gibt einen leeren Wert zurück."
-  },
-  {
-    "id": "api.command.execute_command.failed_resp.app_error",
-    "translation": "Befehl mit dem Auslöser '{{.Trigger}}' gibt den Wert {{.Status}} zurück."
-  },
-  {
     "id": "api.command.execute_command.not_found.app_error",
     "translation": "Befehl mit dem Auslösewort '{{.Trigger}}' nicht gefunden. Um eine Nachricht mit \"/\" beginnend zu senden, versuche ein Leerzeichen an den Beginn der Nachricht zu setzen."
-  },
-  {
-    "id": "api.command.execute_command.start.app_error",
-    "translation": "Der Befehlsauslöser konnte nicht gefunden werden."
   },
   {
     "id": "api.command.invite_people.desc",
@@ -370,10 +266,6 @@
   {
     "id": "api.command.invite_people.sent",
     "translation": "E-Mail-Einladung(en) versendet"
-  },
-  {
-    "id": "api.command.team_mismatch.app_error",
-    "translation": "Befehle können nicht über Teams hinweg aktualisiert werden."
   },
   {
     "id": "api.command_away.desc",
@@ -452,10 +344,6 @@
     "translation": "Kanal umbenennen"
   },
   {
-    "id": "api.command_channel_rename.direct_group.app_error",
-    "translation": "Direktnachrichtenkanäle können nicht umbenannt werden."
-  },
-  {
     "id": "api.command_channel_rename.hint",
     "translation": "[text]"
   },
@@ -470,14 +358,6 @@
   {
     "id": "api.command_channel_rename.permission.app_error",
     "translation": "Du hast nicht die nötigen Berechtigungen, um den Kanal umzubenennen."
-  },
-  {
-    "id": "api.command_channel_rename.too_long.app_error",
-    "translation": "Kanalname muss {{.Length}} oder weniger Zeichen enthalten."
-  },
-  {
-    "id": "api.command_channel_rename.too_short.app_error",
-    "translation": "Kanalname muss {{.Length}} oder mehr Zeichen enthalten."
   },
   {
     "id": "api.command_code.desc",
@@ -520,16 +400,8 @@
     "translation": "\"Nicht stören\" ist aktiviert. Du wirst keine Desktop-Benachrichtigungen oder mobile Push-Benachrichtigungen erhalten, bis \"Nicht stören\" deaktiviert ist."
   },
   {
-    "id": "api.command_echo.delay.app_error",
-    "translation": "Verzögerungen müssen kürzer als 10000 Sekunden sein."
-  },
-  {
     "id": "api.command_echo.desc",
     "translation": "Text, der durch Verwendung des Befehls /echo von deinem Benutzerkonto gesendet wird"
-  },
-  {
-    "id": "api.command_echo.high_volume.app_error",
-    "translation": "Hohe Anzahl an Echo-Anfragen, Anfrage kann nicht verarbeitet werden."
   },
   {
     "id": "api.command_echo.hint",
@@ -554,10 +426,6 @@
   {
     "id": "api.command_expand.success",
     "translation": "Links zu Bildern werden per Standard komplett angezeigt"
-  },
-  {
-    "id": "api.command_expand_collapse.fail.app_error",
-    "translation": "Es trat ein Fehler beim Erweitern der Vorschauen auf."
   },
   {
     "id": "api.command_groupmsg.desc",
@@ -678,10 +546,6 @@
     "translation": "Es trat ein Fehler beim Auflisten der Kanäle auf."
   },
   {
-    "id": "api.command_join.missing.app_error",
-    "translation": "Kanal konnte nicht gefunden werden."
-  },
-  {
     "id": "api.command_join.name",
     "translation": "beitreten"
   },
@@ -736,10 +600,6 @@
   {
     "id": "api.command_msg.hint",
     "translation": "@[Benutzername] 'Nachricht'"
-  },
-  {
-    "id": "api.command_msg.missing.app_error",
-    "translation": "Benutzer konnte nicht gefunden werden."
   },
   {
     "id": "api.command_msg.name",
@@ -902,18 +762,6 @@
     "translation": "Entschuldigung, wir konnten die Seite nicht finden."
   },
   {
-    "id": "api.context.invalid_body_param.app_error",
-    "translation": "Ungültiger oder fehlender {{.Name}} in Anfrage."
-  },
-  {
-    "id": "api.context.invalid_param.app_error",
-    "translation": "Ungültiger {{.Name}} Parameter."
-  },
-  {
-    "id": "api.context.invalid_url_param.app_error",
-    "translation": "Ungültiger oder fehlender {{.Name}} Parameter in Anfrage-URL."
-  },
-  {
     "id": "api.context.mfa_required.app_error",
     "translation": "Multi-Faktor-Authentifizierung ist auf diesem Server erforderlich."
   },
@@ -926,24 +774,12 @@
     "translation": "Ungültige oder abgelaufene Sitzung. Melde dich erneut an."
   },
   {
-    "id": "api.context.token_provided.app_error",
-    "translation": "Sitzung ist nicht für OAuth eingerichtet, aber der Token wurde mit der Anfrage bereits mitgeschickt."
-  },
-  {
-    "id": "api.create_terms_of_service.custom_terms_of_service_disabled.app_error",
-    "translation": "Benutzerdefinierte Nutzungsbedingungen sind deaktiviert."
-  },
-  {
     "id": "api.create_terms_of_service.empty_text.app_error",
     "translation": "Bitte gib den Text für deine benutzerdefinierten Nutzungsbedingungen ein."
   },
   {
     "id": "api.email_batching.add_notification_email_to_batch.channel_full.app_error",
     "translation": "Eingehender Kanal für E-Mail-Stapelverarbeitungs-Job war voll. Bitte erhöhe EmailBatchingBufferSize."
-  },
-  {
-    "id": "api.email_batching.add_notification_email_to_batch.disabled.app_error",
-    "translation": "E-Mail-Stapelverarbeitung wurde vom Systemadministrator deaktiviert."
   },
   {
     "id": "api.email_batching.send_batched_email_notification.subject",
@@ -955,10 +791,6 @@
   {
     "id": "api.emoji.create.duplicate.app_error",
     "translation": "Das Emoji kann nicht erstellt werden. Ein anderes Emoji mit dem selben Namen existiert bereits."
-  },
-  {
-    "id": "api.emoji.create.other_user.app_error",
-    "translation": "Ungültige Benutzer-ID."
   },
   {
     "id": "api.emoji.create.parse.app_error",
@@ -1017,22 +849,6 @@
     "translation": "Dateianhänge wurden auf diesem Server deaktiviert."
   },
   {
-    "id": "api.file.get_file.public_invalid.app_error",
-    "translation": "Der öffentliche Link scheint nicht gültig zu sein."
-  },
-  {
-    "id": "api.file.get_file_preview.no_preview.app_error",
-    "translation": "Datei hat kein Vorschaubild."
-  },
-  {
-    "id": "api.file.get_file_thumbnail.no_thumbnail.app_error",
-    "translation": "Datei hat kein Miniaturbild."
-  },
-  {
-    "id": "api.file.get_public_link.disabled.app_error",
-    "translation": "Öffentliche Links wurden deaktiviert."
-  },
-  {
     "id": "api.file.get_public_link.no_post.app_error",
     "translation": "Öffentlicher Link für Datei konnte nicht abgerufen werden. Datei muss an einen Beitrag angehängt sein, der vom aktuellen Benutzer gelesen werden kann."
   },
@@ -1041,20 +857,12 @@
     "translation": "Kein Datei-Treiber ausgewählt."
   },
   {
-    "id": "api.file.read_file.reading_local.app_error",
-    "translation": "Ein Fehler ist während des Lesens vom lokalen Server-Speicher ist aufgetreten."
-  },
-  {
     "id": "api.file.upload_file.incorrect_number_of_client_ids.app_error",
     "translation": "Konnte Datei(en) nicht hochladen. Haben {{.NumClientIds}} client_ids für {{.NumFiles}} Dateien."
   },
   {
     "id": "api.file.upload_file.large_image.app_error",
     "translation": "Datei über den maximalen Dimensionen konnte nicht hochgeladen werden: {{.Filename}}"
-  },
-  {
-    "id": "api.file.upload_file.large_image_detailed.app_error",
-    "translation": "{{.Filename}} Dimensionen ({{.Width}} mal {{.Height}} Pixel) überschreiten die Limits."
   },
   {
     "id": "api.file.upload_file.multiple_channel_ids.app_error",
@@ -1097,10 +905,6 @@
     "translation": "Deine Lizenz unterstützt keine LDAP-Gruppen"
   },
   {
-    "id": "api.license.add_license.array.app_error",
-    "translation": "Leeres Array unterhalb von 'Lizenz' in der Anfrage."
-  },
-  {
     "id": "api.license.add_license.expired.app_error",
     "translation": "Die Lizenz ist entweder abgelaufen oder wurde noch nicht aktiviert."
   },
@@ -1111,14 +915,6 @@
   {
     "id": "api.license.add_license.invalid_count.app_error",
     "translation": "Konnte die Anzahl der eindeutigen Benutzer nicht ermitteln."
-  },
-  {
-    "id": "api.license.add_license.no_file.app_error",
-    "translation": "Keine Datei unter 'license' in der Anfrage."
-  },
-  {
-    "id": "api.license.add_license.open.app_error",
-    "translation": "Die Lizenzdatei konnte nicht geöffnet werden."
   },
   {
     "id": "api.license.add_license.save.app_error",
@@ -1135,10 +931,6 @@
   {
     "id": "api.marshal_error",
     "translation": "Fehler beim Marshalling."
-  },
-  {
-    "id": "api.oauth.allow_oauth.redirect_callback.app_error",
-    "translation": "Ungültige Anfrage: Angegebene redirect_uri stimmt nicht mit der callback_url überein."
   },
   {
     "id": "api.oauth.allow_oauth.turn_off.app_error",
@@ -1167,22 +959,6 @@
   {
     "id": "api.oauth.get_access_token.expired_code.app_error",
     "translation": "invalid_grant: Ungültiger oder abgelaufener Autorisationscode."
-  },
-  {
-    "id": "api.oauth.get_access_token.internal.app_error",
-    "translation": "server_error: Ein interner Serverfehler ist beim Zugriff auf die Datenbank aufgetreten."
-  },
-  {
-    "id": "api.oauth.get_access_token.internal_saving.app_error",
-    "translation": "server_error: Ein interner Serverfehler ist während des Speicherns des Zugriffstokens in die Datenbank aufgetreten."
-  },
-  {
-    "id": "api.oauth.get_access_token.internal_session.app_error",
-    "translation": "server_error: Ein interner Serverfehler ist während des Speicherns der Sitzung in die Datenbank aufgetreten."
-  },
-  {
-    "id": "api.oauth.get_access_token.internal_user.app_error",
-    "translation": "server_error: Ein interner Serverfehler ist während des Ladens des Benutzers von der Datenbank aufgetreten."
   },
   {
     "id": "api.oauth.get_access_token.missing_code.app_error",
@@ -1251,10 +1027,6 @@
   {
     "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
     "translation": "@{{.Usernames}} und @{{.LastUsername}} wurden erwähnt, haben aber keine Benachrichtigung erhalten, da diese keine Mitglieder des Kanals sind."
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "@{{.Username}} wurde erwähnt, hat aber keine Benachrichtigung erhalten, da kein Kanalmitglied."
   },
   {
     "id": "api.post.create_post.channel_root_id.app_error",
@@ -1349,10 +1121,6 @@
   {
     "id": "api.post.update_post.system_message.app_error",
     "translation": "Konnte die Systemnachricht nicht aktualisieren."
-  },
-  {
-    "id": "api.post_get_post_by_id.get.app_error",
-    "translation": "Konnte die Nachricht nicht abrufen."
   },
   {
     "id": "api.preference.delete_preferences.delete.app_error",
@@ -1491,20 +1259,12 @@
     "translation": "Der Benutzer scheint nicht Teil dieses Teams zu sein."
   },
   {
-    "id": "api.team.remove_user_from_team.removed",
-    "translation": "%v wurde aus dem Team entfernt."
-  },
-  {
     "id": "api.team.set_team_icon.array.app_error",
     "translation": "Leeres Array unterhalb von 'image' in der Anfrage."
   },
   {
     "id": "api.team.set_team_icon.decode.app_error",
     "translation": "Konnte das Teamsymbol nicht dekodieren."
-  },
-  {
-    "id": "api.team.set_team_icon.encode.app_error",
-    "translation": "Konnte Teamsymbol nicht kodieren."
   },
   {
     "id": "api.team.set_team_icon.get_team.app_error",
@@ -1777,10 +1537,6 @@
   {
     "id": "api.user.authorize_oauth_user.missing.app_error",
     "translation": "Fehlendes Zugangs-Token."
-  },
-  {
-    "id": "api.user.authorize_oauth_user.response.app_error",
-    "translation": "Ungültige Antwort vom OAuth-Service-Anbieter erhalten."
   },
   {
     "id": "api.user.authorize_oauth_user.service.app_error",
@@ -2087,14 +1843,6 @@
     "translation": "Ungültige Berechtigungen, um ausgehenden Webhook zu erstellen."
   },
   {
-    "id": "api.webhook.create_outgoing.triggers.app_error",
-    "translation": "Entweder trigger_words oder channel_id müssen gesetzt sein."
-  },
-  {
-    "id": "api.webhook.team_mismatch.app_error",
-    "translation": "Kann Webhooks nicht über Teams hinweg aktualisieren."
-  },
-  {
     "id": "api.webhook.update_outgoing.intersect.app_error",
     "translation": "Ausgehende Webhooks desselben Kanals können nicht dieselben Auslösewörter/Callback-URLs haben."
   },
@@ -2161,10 +1909,6 @@
   {
     "id": "app.import.emoji.bad_file.error",
     "translation": "Fehler beim Lesen der importierten Emoji-Bilddatei. Name des Emojis: \"{{.EmojiName}}\""
-  },
-  {
-    "id": "app.import.import_channel.scheme_deleted.error",
-    "translation": "Kann einem Kanal keine gelöschtes Schema zuweisen."
   },
   {
     "id": "app.import.import_channel.scheme_wrong_scope.error",
@@ -2245,10 +1989,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "Der Massenimporter kann den Bereich eines bereits existierenden Schemas nicht ändern."
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "Kann einem Team kein gelöschtes Schema zuweisen."
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2659,24 +2399,8 @@
     "translation": "Plugins wurden deaktiviert. Bitte prüfe deine Logs für Details."
   },
   {
-    "id": "app.plugin.extract.app_error",
-    "translation": "Ein Fehler ist beim Extrahieren des Plugins aufgetreten."
-  },
-  {
-    "id": "app.plugin.filesystem.app_error",
-    "translation": "Ein Dateisystemfehler ist aufgetreten."
-  },
-  {
     "id": "app.plugin.get_cluster_plugin_statuses.app_error",
     "translation": "Konnte Plugin-Status vom Cluster nicht abrufen."
-  },
-  {
-    "id": "app.plugin.get_plugins.app_error",
-    "translation": "Konnte aktive Plugins nicht abrufen."
-  },
-  {
-    "id": "app.plugin.get_statuses.app_error",
-    "translation": "Konnte Plugin-Status-Zustände nicht setzen."
   },
   {
     "id": "app.plugin.install.app_error",
@@ -2729,10 +2453,6 @@
   {
     "id": "app.submit_interactive_dialog.json_error",
     "translation": "Ein Fehler ist beim Kodieren von JSON für den interaktiven Dialog aufgetreten."
-  },
-  {
-    "id": "app.system_install_date.parse_int.app_error",
-    "translation": "Fehler beim Verarbeiten des Installationsdatums."
   },
   {
     "id": "app.team.join_user_to_team.max_accounts.app_error",
@@ -2899,10 +2619,6 @@
     "translation": "Benutzer nicht auf AD/LDAP-Server registriert."
   },
   {
-    "id": "ent.ldap.syncronize.get_all.app_error",
-    "translation": "Konnte nicht alle Benutzer via AD/LDAP abrufen."
-  },
-  {
     "id": "ent.ldap.syncronize.get_all_groups.app_error",
     "translation": "Fehler beim Abrufen der Gruppen."
   },
@@ -3039,28 +2755,12 @@
     "translation": "Mattermost Security Mitteilung"
   },
   {
-    "id": "mfa.activate.bad_token.app_error",
-    "translation": "Ungültiges MFA-Token."
-  },
-  {
-    "id": "mfa.generate_qr_code.create_code.app_error",
-    "translation": "Fehler beim Generieren des QR-Codes."
-  },
-  {
     "id": "mfa.mfa_disabled.app_error",
     "translation": "Multi-Faktor-Authentifizierung ist auf diesem Server erforderlich."
   },
   {
-    "id": "mfa.validate_token.authenticate.app_error",
-    "translation": "Fehler beim Authentifizieren des MFA-Tokens."
-  },
-  {
     "id": "migrations.worker.run_advanced_permissions_phase_2_migration.invalid_progress",
     "translation": "Migration aufgrund ungültiger Fortschrittsdaten fehlgeschlagen ."
-  },
-  {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "Kann Migrations-Job aufgrund eines unbekannten Migrationsschlüssels nicht starten."
   },
   {
     "id": "model.access.is_valid.access_token.app_error",
@@ -3135,10 +2835,6 @@
     "translation": "Ungültige Aktualisierung am."
   },
   {
-    "id": "model.bot.is_valid.user_id.app_error",
-    "translation": "Ungültige Benutzer-ID."
-  },
-  {
     "id": "model.bot.is_valid.username.app_error",
     "translation": "Ungültiger Benutzername."
   },
@@ -3183,10 +2879,6 @@
     "translation": "Ungültiger E-Mail-Benachrichtigungswert."
   },
   {
-    "id": "model.channel_member.is_valid.ignore_channel_mentions_value.app_error",
-    "translation": "Ungültiger Status für ignorierte Kanalerwähnungen."
-  },
-  {
     "id": "model.channel_member.is_valid.notify_level.app_error",
     "translation": "Ungültige Benachrichtigungsstufe."
   },
@@ -3203,28 +2895,8 @@
     "translation": "Ungültige Benutzer-ID."
   },
   {
-    "id": "model.cluster.is_valid.create_at.app_error",
-    "translation": "CreateAt muss gesetzt sein."
-  },
-  {
-    "id": "model.cluster.is_valid.hostname.app_error",
-    "translation": "Hostname muss gesetzt sein."
-  },
-  {
     "id": "model.cluster.is_valid.id.app_error",
     "translation": "Ungültige Id."
-  },
-  {
-    "id": "model.cluster.is_valid.last_ping_at.app_error",
-    "translation": "LastPingAt muss gesetzt sein."
-  },
-  {
-    "id": "model.cluster.is_valid.name.app_error",
-    "translation": "ClusterName muss gesetzt sein."
-  },
-  {
-    "id": "model.cluster.is_valid.type.app_error",
-    "translation": "Type muss gesetzt sein."
   },
   {
     "id": "model.command.is_valid.create_at.app_error",
@@ -3343,10 +3015,6 @@
     "translation": "Nachrichtenaufbewahrung in Tagen darf nicht kleiner 0 sein."
   },
   {
-    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
-    "translation": "Das eigenen URL-Schema {{.Scheme}} ist ungültig. Eigene URL-Schemas müssen mit einem Buchstaben beginnen und nur Buchstaben, Zahlen und Bindestrich (-) enthalten."
-  },
-  {
     "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
     "translation": "Search AggregatePostsAfterDays-Einstellung muss eine Zahl sein, die größer als oder gleich 1 ist."
   },
@@ -3383,10 +3051,6 @@
     "translation": "Ungültiger Inhaltstyp für E-Mail-Benachrichtigungen in E-Mail-Einstellungen. Muss entweder 'full' oder 'generic' sein."
   },
   {
-    "id": "model.config.is_valid.email_security.app_error",
-    "translation": "Ungültige Verbindungssicherheit in E-Mail-Einstellungen. Muss '', 'TLS' oder 'STARTTLS' sein."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Ungültiger öffentlicher Link Salt in Dateieinstellungen. Muss 32 Zeichen oder mehr sein."
   },
@@ -3413,10 +3077,6 @@
   {
     "id": "model.config.is_valid.ldap_max_page_size.app_error",
     "translation": "Ungültiger Wert für die MaxPageSize."
-  },
-  {
-    "id": "model.config.is_valid.ldap_security.app_error",
-    "translation": "Ungültige Verbindungssicherheit in AD/LDAP-Einstellungen. Muss '', 'TLS' oder 'STARTTLS' sein."
   },
   {
     "id": "model.config.is_valid.ldap_server",
@@ -3475,10 +3135,6 @@
     "translation": "Nachrichten-Export-Aufgabe \"ExportFromTimestamp\" muss ein Zeitstempel (angegeben in Sekunden seit der Unix-Epoche) sein. Nur Nachrichten nach diesem Zeitpunkt werden exportiert."
   },
   {
-    "id": "model.config.is_valid.message_export.export_type.app_error",
-    "translation": "'ExportFormat' des Nachrichten-Export-Jobs muss 'actiance', 'csv' oder 'globalrelay' sein."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "ExportFormat des Nachrichtenexport-Jobs ist auf 'globalrelay' gesetzt, aber GlobalRelay-Einstellungen fehlen."
   },
@@ -3503,16 +3159,8 @@
     "translation": "Ungültige Speichergröße für Anfragenbegrenzer-Einstellungen. Muss eine positive Zahl sein."
   },
   {
-    "id": "model.config.is_valid.rate_sec.app_error",
-    "translation": "Ungültige pro Sekunde Angabe für Anfragenbegrenzer-Einstellungen. Muss eine positive Zahl sein."
-  },
-  {
     "id": "model.config.is_valid.read_timeout.app_error",
     "translation": "Ungültiger Wert für read timeout."
-  },
-  {
-    "id": "model.config.is_valid.restrict_direct_message.app_error",
-    "translation": "Ungültige Direktnachrichten Begrenzung. Muss 'any' oder 'team' sein."
   },
   {
     "id": "model.config.is_valid.saml_assertion_consumer_service_url.app_error",
@@ -3583,10 +3231,6 @@
     "translation": "Ungültige Abfrage-Zeitüberschreitung für SQL-Einstellungen. Muss eine positive Zahl sein."
   },
   {
-    "id": "model.config.is_valid.teammate_name_display.app_error",
-    "translation": "Ungültige Teammitgliedsanzeige. Muss entweder 'full_name', 'nickname_full_name' oder 'username' sein."
-  },
-  {
     "id": "model.config.is_valid.time_between_user_typing.app_error",
     "translation": "Zeit zwischen Benutzereingabenaktualisierung sollte nicht weniger als 1000 Millisekunden betragen."
   },
@@ -3607,10 +3251,6 @@
     "translation": "Ungültiger Wert für Webserver-Verbindungssicherheit."
   },
   {
-    "id": "model.config.is_valid.websocket_url.app_error",
-    "translation": "Websocket-URL muss eine gültige URL sein sowie mit ws:// oder wss:// beginnen."
-  },
-  {
     "id": "model.config.is_valid.write_timeout.app_error",
     "translation": "Ungültiger Wert für write timeout."
   },
@@ -3629,10 +3269,6 @@
   {
     "id": "model.emoji.update_at.app_error",
     "translation": "Aktualisiere am muss eine gültige Zeit sein."
-  },
-  {
-    "id": "model.emoji.user_id.app_error",
-    "translation": "Ungültige Ersteller-ID."
   },
   {
     "id": "model.file_info.is_valid.create_at.app_error",
@@ -3695,14 +3331,6 @@
     "translation": "Ungültige Eigenschaft \"user id\" für Gruppenmitglied."
   },
   {
-    "id": "model.group_syncable.group_id.app_error",
-    "translation": "Ungültige Eigenschaft \"group id\" für Gruppe der synchronisierbaren Objekte."
-  },
-  {
-    "id": "model.group_syncable.syncable_id.app_error",
-    "translation": "Ungültige \"syncable id\" für Gruppe der synchronisierbaren Objekte."
-  },
-  {
     "id": "model.incoming_hook.channel_id.app_error",
     "translation": "Ungültige Kanal-ID."
   },
@@ -3725,10 +3353,6 @@
   {
     "id": "model.incoming_hook.id.app_error",
     "translation": "Ungültige ID: {{.Id}}."
-  },
-  {
-    "id": "model.incoming_hook.parse_data.app_error",
-    "translation": "Konnte eingehende Daten nicht verarbeiten."
   },
   {
     "id": "model.incoming_hook.team_id.app_error",
@@ -3771,26 +3395,6 @@
     "translation": "Ungültiger Wert für ID beim Hochladen einer Lizenz."
   },
   {
-    "id": "model.link_metadata.is_valid.data.app_error",
-    "translation": "Link-Metadaten können nicht leer sein."
-  },
-  {
-    "id": "model.link_metadata.is_valid.data_type.app_error",
-    "translation": "Link-Metadaten entsprechen nicht dem angegebenen Typen."
-  },
-  {
-    "id": "model.link_metadata.is_valid.timestamp.app_error",
-    "translation": "Link-Metadaten-Zeitstempel muss ungleich Null und auf die nächste Stunde gerundet sein."
-  },
-  {
-    "id": "model.link_metadata.is_valid.type.app_error",
-    "translation": "Ungültiger Link-Metadaten-Typ."
-  },
-  {
-    "id": "model.link_metadata.is_valid.url.app_error",
-    "translation": "Link-Metadaten-URL muss gesetzt sein."
-  },
-  {
     "id": "model.oauth.is_valid.app_id.app_error",
     "translation": "Ungültige App-ID."
   },
@@ -3831,20 +3435,12 @@
     "translation": "Aktualisiert am muss eine gültige Zeit sein."
   },
   {
-    "id": "model.outgoing_hook.icon_url.app_error",
-    "translation": "Ungültiges Symbol."
-  },
-  {
     "id": "model.outgoing_hook.is_valid.callback.app_error",
     "translation": "Ungültige Callback-URLs."
   },
   {
     "id": "model.outgoing_hook.is_valid.channel_id.app_error",
     "translation": "Ungültige Kanal-ID."
-  },
-  {
-    "id": "model.outgoing_hook.is_valid.content_type.app_error",
-    "translation": "Ungültiger Wert für content_type."
   },
   {
     "id": "model.outgoing_hook.is_valid.create_at.app_error",
@@ -3889,10 +3485,6 @@
   {
     "id": "model.outgoing_hook.is_valid.words.app_error",
     "translation": "Ungültige Auslösewörter."
-  },
-  {
-    "id": "model.outgoing_hook.username.app_error",
-    "translation": "Ungültiger Benutzername."
   },
   {
     "id": "model.plugin_command.error.app_error",
@@ -4111,16 +3703,8 @@
     "translation": "Dein Passwort muss mindestens {{.Min}} Zeichen lang sein und mindestens einen Großbuchstaben und ein Symbol (wie \"~!@#$%^&*()\") enthalten."
   },
   {
-    "id": "model.user.is_valid.username.app_error",
-    "translation": "Der Benutzername muss mit einem Buchstaben anfangen, zwischen 3 und 22 Zeichen lang sein und darf nur aus Buchstaben, Nummern und den Zeichen \".\", \"-\" und \"_\" bestehen."
-  },
-  {
     "id": "model.user_access_token.is_valid.description.app_error",
     "translation": "Ungültige Beschreibung, muss aus 255 Zeichen oder weniger bestehen."
-  },
-  {
-    "id": "model.user_access_token.is_valid.id.app_error",
-    "translation": "Ungültiger Wert für ID."
   },
   {
     "id": "model.user_access_token.is_valid.token.app_error",
@@ -4147,10 +3731,6 @@
     "translation": "Konnte Benutzerstatus nicht setzen. Unbekannter Benutzerstatus."
   },
   {
-    "id": "plugin_api.get_file_link.disabled.app_error",
-    "translation": "Öffentliche Links wurden deaktiviert."
-  },
-  {
     "id": "plugin_api.get_file_link.no_post.app_error",
     "translation": "Öffentlicher Link für Datei konnte nicht abgerufen werden. Datei muss an einen Beitrag angehängt sein, der gelesen werden kann."
   },
@@ -4169,10 +3749,6 @@
   {
     "id": "store.sql_bot.get.missing.app_error",
     "translation": "Bot existiert nicht."
-  },
-  {
-    "id": "store.sql_channel.get.existing.app_error",
-    "translation": "Der bestehende Kanal konnte nicht gefunden werden."
   },
   {
     "id": "store.sql_channel.save.archived_channel.app_error",
@@ -4197,10 +3773,6 @@
   {
     "id": "store.sql_channel.save_direct_channel.not_direct.app_error",
     "translation": "Bei SaveDirectChannel wurde kein direkter Kanal versucht anzulegen."
-  },
-  {
-    "id": "store.sql_command.save.get.app_error",
-    "translation": "Konnte den Befehl nicht abrufen."
   },
   {
     "id": "store.sql_post.search.disabled",
@@ -7014,10 +6586,6 @@
     "translation": "Holen der Uploads fehlgeschlagen."
   },
   {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Fehler beim Holen der Endpunkte aus dem Discovery Dokument."
-  },
-  {
     "id": "api.user.delete_user.not_enabled.app_error",
     "translation": "Die Funktion \"Benutzer endgültig löschen\" ist nicht aktiviert. Bitte kontaktiere deinen System Administrator."
   },
@@ -7792,14 +7360,6 @@
   {
     "id": "api.templates.invite_team_and_channels_body.title",
     "translation": "{{ .SenderName }} ihat dich eingeladen, {{ .ChannelsLen }} Kanälen im Team {{ .TeamDisplayName }} beizutreten"
-  },
-  {
-    "id": "api.templates.invite_team_and_channel_subject",
-    "translation": "[{{ .SiteName }}] {{ .SenderName }} hat dich eingeladen, dem Kanal {{ .ChannelName }} im Team {{ .TeamDisplayName }} beizutreten"
-  },
-  {
-    "id": "api.templates.invite_team_and_channel_body.title",
-    "translation": "{{ .SenderName }} hat dich eingeladen, dem Kanal {{ .ChannelName }} im Team {{ .TeamDisplayName }} beizutreten"
   },
   {
     "id": "api.team.invite_members_to_team_and_channels.invalid_body.app_error",

@@ -164,10 +164,6 @@
     "translation": "Niewłaściwe ID użytkownika dla bezpośredniego stworzenia kanału."
   },
   {
-    "id": "api.channel.create_group.bad_size.app_error",
-    "translation": "Kanały wiadomości grupowych muszą zawierać co najmniej 3, ale nie więcej niż 8 użytkowników."
-  },
-  {
     "id": "api.channel.create_group.bad_user.app_error",
     "translation": "Jeden z podanych użytkowników nie istnieje."
   },
@@ -190,10 +186,6 @@
   {
     "id": "api.channel.join_channel.permissions.app_error",
     "translation": "Nie masz odpowiednich uprawnień."
-  },
-  {
-    "id": "api.channel.join_channel.post_and_forget",
-    "translation": "%v dołączył do tego kanału."
   },
   {
     "id": "api.channel.leave.default.app_error",
@@ -258,10 +250,6 @@
   {
     "id": "api.channel.remove_channel_member.type.app_error",
     "translation": "Nie można usunąć użytkownika z kanału."
-  },
-  {
-    "id": "api.channel.remove_member.removed",
-    "translation": "%v został usunięty z kanału."
   },
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
@@ -408,10 +396,6 @@
     "translation": "nagłówek"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "Nie posiadasz odpowiednich uprawnień do edycji nagłówka kanału."
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "Błąd aktualizacji nagłówka kanału."
   },
@@ -434,10 +418,6 @@
   {
     "id": "api.command_channel_purpose.name",
     "translation": "cel"
-  },
-  {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "Nie posiadasz odpowiednich uprawnień do edycji celu kanału."
   },
   {
     "id": "api.command_channel_purpose.update_channel.app_error",
@@ -466,10 +446,6 @@
   {
     "id": "api.command_channel_rename.name",
     "translation": "zmiana nazwy"
-  },
-  {
-    "id": "api.command_channel_rename.permission.app_error",
-    "translation": "Nie posiadasz odpowiednich uprawnień do zmiany nazwy kanału."
   },
   {
     "id": "api.command_channel_rename.too_long.app_error",
@@ -824,10 +800,6 @@
     "translation": "usuń"
   },
   {
-    "id": "api.command_remove.permission.app_error",
-    "translation": "Nie posiadasz odpowiednich uprawnień do usunięcia członka."
-  },
-  {
     "id": "api.command_remove.user_not_in_channel",
     "translation": "{{.Username}} nie jest członkiem tego kanału."
   },
@@ -928,10 +900,6 @@
     "translation": "Kanał odbierania automatycznych maili jest zapełniony. Proszę zwiększyć EmailBatchingBufferSize."
   },
   {
-    "id": "api.email_batching.add_notification_email_to_batch.disabled.app_error",
-    "translation": "Masowa wysyłka maili została wyłączona przez administratora systemu."
-  },
-  {
     "id": "api.emoji.create.duplicate.app_error",
     "translation": "Nie można utworzyć emoji. Inne emoji o tej samej nazwie już istnieje."
   },
@@ -994,10 +962,6 @@
   {
     "id": "api.file.attachments.disabled.app_error",
     "translation": "Dodawanie załączników na tym serwerze jest zablokowane."
-  },
-  {
-    "id": "api.file.get_file.public_invalid.app_error",
-    "translation": "Link wydaje się być niepoprawny."
   },
   {
     "id": "api.file.get_file_preview.no_preview.app_error",
@@ -1220,20 +1184,8 @@
     "translation": "Tablica pliku jest pusta w żądaniu multipart/form."
   },
   {
-    "id": "api.plugin.upload.file.app_error",
-    "translation": "Nie można otworzyć pliku w żądaniu multipart/form."
-  },
-  {
     "id": "api.plugin.upload.no_file.app_error",
     "translation": "Brakujący plik w żądaniu multipart/form."
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "Wspomniano użytkowników @{{.Usernames}} oraz @{{.LastUsername}}, ale nie otrzymają oni powiadomień, ponieważ nie należą do tego kanału."
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "Wspomniano o użytkowniku @{{.Username}}, ale nie otrzyma powiadomień, ponieważ nie należy do tego kanału."
   },
   {
     "id": "api.post.create_post.channel_root_id.app_error",
@@ -1424,16 +1376,8 @@
     "translation": "Tworzenie zespołów zostało wyłączone. Proszę, skontaktuj się z administratorem systemu, aby poznać szczegóły."
   },
   {
-    "id": "api.team.is_team_creation_allowed.domain.app_error",
-    "translation": "E-mail musi być z określonej domeny (np. @example.com). Proszę, skontaktuj się z administratorem systemu, aby poznać szczegóły."
-  },
-  {
     "id": "api.team.join_team.post_and_forget",
     "translation": "%v dołączył do kanału."
-  },
-  {
-    "id": "api.team.join_user_to_team.allowed_domains.app_error",
-    "translation": "E-mail musi być z określonej domeny (np. @example.com). Proszę, skontaktuj się z administratorem systemu, aby poznać szczegóły."
   },
   {
     "id": "api.team.leave.left",
@@ -2476,10 +2420,6 @@
     "translation": "Brak wymaganej właściwości drużyny: name."
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "Nazwa zespołu zawiera zastrzeżone słowa."
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "Nieprawidłowa nazwa schematu dla zespołu."
   },
@@ -2594,10 +2534,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.team_name_missing.error",
     "translation": "Brakuje nazwy zespołu w Członkostwie Zespołu Użytkownika."
-  },
-  {
-    "id": "app.notification.subject.direct.full",
-    "translation": "[{{.SiteName}}] Nowa Wiadomość Bezpośrednia od @{{.SenderDisplayName}} z {{.Month}} {{.Day}}, {{.Year}}"
   },
   {
     "id": "app.notification.subject.group_message.full",
@@ -2864,10 +2800,6 @@
     "translation": "Twoje konto AD/LDAP nie ma uprawnień do korzystania z tego serwera Mattermost. Poproś administratora systemu, żeby sprawdził filtr użytkowników AD/LDAP."
   },
   {
-    "id": "ent.ldap.do_login.user_not_registered.app_error",
-    "translation": "Użytkownik nie zarejestrowany na serwerze AD/LDAP."
-  },
-  {
     "id": "ent.ldap.syncronize.get_all.app_error",
     "translation": "Nie udało się uzyskać wszystkich użytkowników za pomocą protokołu AD/LDAP."
   },
@@ -2906,10 +2838,6 @@
   {
     "id": "ent.ldap_groups.reachable_groups_error",
     "translation": "błąd podczas pobierania grup dla użytkownika"
-  },
-  {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "Nie można przenieść użytkowników AD/LDAP z określonym polem. Wykryto duplikat. Usuń wszystkie duplikaty i spróbuj ponownie."
   },
   {
     "id": "ent.migration.migratetoldap.user_not_found",
@@ -3312,10 +3240,6 @@
     "translation": "Liczba dni przechowywania wiadomości nie może być mniejsza niż 0."
   },
   {
-    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
-    "translation": "Niestandardowy schemat URL {{.Scheme}} jest nieprawidłowy. Niestandardowe schematy adresów URL muszą zaczynać się od litery i zawierać tylko litery, cyfry i łączniki (-)."
-  },
-  {
     "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
     "translation": "Ustawienie Szukaj AggregatePostsAfterDays musi być liczbą większą lub równą 1."
   },
@@ -3340,10 +3264,6 @@
     "translation": "Limit czasu żądania wyszukiwania musi wynosić co najmniej 1 sekundę."
   },
   {
-    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
-    "translation": "Nieprawidłowy rozmiar bufora dla ustawień masowych emaili. Musi być liczbą 0 lub większą."
-  },
-  {
     "id": "model.config.is_valid.email_batching_interval.app_error",
     "translation": "Nieprawidłowy odstęp czasu dla ustawień masowych emaili. Musi składać się z 30 sekund lub więcej."
   },
@@ -3354,10 +3274,6 @@
   {
     "id": "model.config.is_valid.email_security.app_error",
     "translation": "Nieprawidłowe zabezpieczenie połączenia dla ustawień email. Musi być 'TLS', albo 'STARTTLS'."
-  },
-  {
-    "id": "model.config.is_valid.file_salt.app_error",
-    "translation": "Nieprawidłowa sól linków publicznych dla ustawień plików. Musi składać się z 32 lub więcej znaków."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
@@ -3516,10 +3432,6 @@
     "translation": "Nieprawidłowy atrybut Nazwa użytkownika. Musi być ustawiony."
   },
   {
-    "id": "model.config.is_valid.site_url.app_error",
-    "translation": "URL Strony musi być prawidłowym URL i zaczynać się od http:// lub https://."
-  },
-  {
     "id": "model.config.is_valid.site_url_email_batching.app_error",
     "translation": "Nie da się odblokować masowych emaili gdy SiteURL nie jest ustawione."
   },
@@ -3530,10 +3442,6 @@
   {
     "id": "model.config.is_valid.sql_conn_max_lifetime_milliseconds.app_error",
     "translation": "Nieprawidłowy okres ważności połączenia dla ustawień SQL. Musi być liczbą nieujemną."
-  },
-  {
-    "id": "model.config.is_valid.sql_data_src.app_error",
-    "translation": "Nieprawidłowe źródło danych dla ustawień SQL. Musi być ustawione."
   },
   {
     "id": "model.config.is_valid.sql_driver.app_error",
@@ -3944,10 +3852,6 @@
     "translation": "Nieprawidłowa nazwa emoji."
   },
   {
-    "id": "model.reaction.is_valid.post_id.app_error",
-    "translation": "Nieprawidłowy identyfikator wiadomości."
-  },
-  {
     "id": "model.reaction.is_valid.user_id.app_error",
     "translation": "Nieprawidłowy identyfikator użytkownika."
   },
@@ -4004,20 +3908,12 @@
     "translation": "Nieprawidłowy identyfikator zespołu."
   },
   {
-    "id": "model.team_member.is_valid.user_id.app_error",
-    "translation": "Nieprawidłowy identyfikator użytkownika."
-  },
-  {
     "id": "model.token.is_valid.expiry",
     "translation": "Nieprawidłowy termin ważności tokena"
   },
   {
     "id": "model.token.is_valid.size",
     "translation": "Nieprawidłowy token."
-  },
-  {
-    "id": "model.user.is_valid.email.app_error",
-    "translation": "Proszę podać poprawny adres email."
   },
   {
     "id": "model.user.is_valid.pwd_lowercase.app_error",
@@ -4078,10 +3974,6 @@
   {
     "id": "model.user.is_valid.pwd_uppercase_symbol.app_error",
     "translation": "Twoje hasło musi zawierać przynajmniej {{.Min}} znaków złożonych z co najmniej jednej wielkiej litery i co najmniej jednego symbolu (np. \"~!@#$%^&*()\")."
-  },
-  {
-    "id": "model.user.is_valid.username.app_error",
-    "translation": "Nazwa użytkownika musi rozpoczynać się od litery i zawierać od 3 do 22 znaków, w tym cyfry, małe litery i symbole \".\", \"-\" oraz \"_\"."
   },
   {
     "id": "model.user_access_token.is_valid.description.app_error",
@@ -6818,10 +6710,6 @@
   {
     "id": "api.user.invalidate_verify_email_tokens_parse.error",
     "translation": "Nie można przetworzyć tokena podczas unieważniania tokenów weryfikacji e-mail"
-  },
-  {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Błąd pobierania punktu końcowego z dokumentu Discovery."
   },
   {
     "id": "api.user.delete_channel.not_enabled.app_error",

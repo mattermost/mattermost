@@ -172,10 +172,6 @@
     "translation": "Belirtilen kullanıcılardan biri bulunamadı."
   },
   {
-    "id": "api.channel.delete_channel.archived",
-    "translation": "%v kanalı arşivledi."
-  },
-  {
     "id": "api.channel.delete_channel.cannot.app_error",
     "translation": "{{.Channel}} varsayılan kanalı silinemez."
   },
@@ -184,16 +180,8 @@
     "translation": "Kanal arşivlenmiş ya da silinmiş."
   },
   {
-    "id": "api.channel.delete_channel.type.invalid",
-    "translation": "Doğrudan ya da grup ileti kanalları silinemez"
-  },
-  {
     "id": "api.channel.join_channel.permissions.app_error",
     "translation": "İzinleriniz yeterli değil."
-  },
-  {
-    "id": "api.channel.join_channel.post_and_forget",
-    "translation": "%v kanala katıldı."
   },
   {
     "id": "api.channel.leave.default.app_error",
@@ -202,10 +190,6 @@
   {
     "id": "api.channel.leave.direct.app_error",
     "translation": "Kanala doğrudan ileti bırakılamaz."
-  },
-  {
-    "id": "api.channel.leave.left",
-    "translation": "%v kanaldan ayrıldı."
   },
   {
     "id": "api.channel.patch_update_channel.forbidden.app_error",
@@ -254,14 +238,6 @@
   {
     "id": "api.channel.remove.default.app_error",
     "translation": "Kullanıcı {{.Channel}} varsayılan kanalından çıkarılamadı."
-  },
-  {
-    "id": "api.channel.remove_channel_member.type.app_error",
-    "translation": "Kullanıcı kanaldan çıkarılamadı."
-  },
-  {
-    "id": "api.channel.remove_member.removed",
-    "translation": "%v kanaldan çıkarıldı."
   },
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
@@ -408,20 +384,12 @@
     "translation": "header"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "Kanal başlığını düzenleme izniniz yok."
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "Kanal başlığı güncellenirken sorun çıktı."
   },
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Kanal amacını düzenler"
-  },
-  {
-    "id": "api.command_channel_purpose.direct_group.app_error",
-    "translation": "Doğrudan ileti kanalları için bir amaç ayarlanamaz. Amaç yerine başlığı ayarlamak için /header komutunu kullanın."
   },
   {
     "id": "api.command_channel_purpose.hint",
@@ -436,10 +404,6 @@
     "translation": "purpose"
   },
   {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "Kanal amacını düzenleme izniniz yok."
-  },
-  {
     "id": "api.command_channel_purpose.update_channel.app_error",
     "translation": "Kanal amacı güncellenirken sorun çıktı."
   },
@@ -452,10 +416,6 @@
     "translation": "Kanalı yeniden adlandırır"
   },
   {
-    "id": "api.command_channel_rename.direct_group.app_error",
-    "translation": "Doğrudan ileti kanalları yeniden adlandırılamaz."
-  },
-  {
     "id": "api.command_channel_rename.hint",
     "translation": "[yazı]"
   },
@@ -466,10 +426,6 @@
   {
     "id": "api.command_channel_rename.name",
     "translation": "rename"
-  },
-  {
-    "id": "api.command_channel_rename.permission.app_error",
-    "translation": "Kanalı yeniden adlandırma izniniz yok."
   },
   {
     "id": "api.command_channel_rename.too_long.app_error",
@@ -836,10 +792,6 @@
   {
     "id": "api.command_remove.name",
     "translation": "çıkar"
-  },
-  {
-    "id": "api.command_remove.permission.app_error",
-    "translation": "Üyeyi çıkarma izniniz yok."
   },
   {
     "id": "api.command_remove.user_not_in_channel",
@@ -1249,14 +1201,6 @@
     "translation": "Multipart/form isteğindeki dosya eksik."
   },
   {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "@{{.Usernames}} ve @{{.LastUsername}} anıldı, ancak bu kanalın üyesi olmadıklarından bildirimleri almayacaklar."
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "@{{.Username}} anıldı, ancak bu kanalın üyesi olmadıklarından bildirimleri almayacaklar."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "RootID parametresi için ChannelID değeri geçersiz."
   },
@@ -1459,16 +1403,8 @@
     "translation": "Takım ekleme özelliği kapalı. Lütfen ayrıntılı bilgi almak için sistem yöneticiniz ile görüşün."
   },
   {
-    "id": "api.team.is_team_creation_allowed.domain.app_error",
-    "translation": "E-posta belirli bir etki alanından (@ornek.com gibi) gelmelidir. Lütfen ayrıntılı bilgi almak için sistem yöneticiniz ile görüşün."
-  },
-  {
     "id": "api.team.join_team.post_and_forget",
     "translation": "%v takıma katıldı."
-  },
-  {
-    "id": "api.team.join_user_to_team.allowed_domains.app_error",
-    "translation": "E-posta belirli bir etki alanından (@ornek.com gibi) gelmelidir. Lütfen ayrıntılı bilgi almak için sistem yöneticiniz ile görüşün."
   },
   {
     "id": "api.team.leave.left",
@@ -1489,10 +1425,6 @@
   {
     "id": "api.team.remove_user_from_team.missing.app_error",
     "translation": "Kullanıcı bu takımın bir üyesi gibi görünmüyor."
-  },
-  {
-    "id": "api.team.remove_user_from_team.removed",
-    "translation": "%v takımdan çıkarıldı."
   },
   {
     "id": "api.team.set_team_icon.array.app_error",
@@ -1589,10 +1521,6 @@
   {
     "id": "api.templates.email_change_verify_body.info",
     "translation": "{{.TeamDisplayName}} takımındaki e-posta adresinizi güncellemeyi tamamlamak için aşağıdaki bağlantıya tıklayın."
-  },
-  {
-    "id": "api.templates.email_change_verify_body.title",
-    "translation": "E-posta adresinizi güncellediniz"
   },
   {
     "id": "api.templates.email_change_verify_subject",
@@ -2167,10 +2095,6 @@
     "translation": "\"{{.EmojiName}}\" görsel ifadesinin görsel dosyası okunurken sorun çıktı"
   },
   {
-    "id": "app.import.import_channel.scheme_deleted.error",
-    "translation": "Bir kanal, silinmiş bir şemayı kullanacak şekilde ayarlanamaz."
-  },
-  {
     "id": "app.import.import_channel.scheme_wrong_scope.error",
     "translation": "Kanal, kanal kapsamlı bir şemaya atanmış olmalıdır."
   },
@@ -2249,10 +2173,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "Toplu içe aktarıcı zaten var olan bir şemanın ölçeğini değiştiremez."
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "Bir takım, silinmiş bir şemayı kullanacak şekilde ayarlanamaz."
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2943,10 +2863,6 @@
     "translation": "kullanıcının grupları alınırken sorun çıktı"
   },
   {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "Belirtilen alana göre AD/LDAP kullanıcıları aktarılamadı. Çift kayıtlar bulundu. Lütfen tüm çift kayıtları silip yeniden deneyin."
-  },
-  {
     "id": "ent.migration.migratetoldap.user_not_found",
     "translation": "Kullanıcı AD/LDAP sunucusu üzerinde bulunamadı: "
   },
@@ -3061,10 +2977,6 @@
   {
     "id": "migrations.worker.run_advanced_permissions_phase_2_migration.invalid_progress",
     "translation": "İşlenen verilerin geçersiz olması nedeniyle aktarım tamamlanamadı."
-  },
-  {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "Aktarım anahtarı bilinmediğinden aktarım görevi çalıştırılamadı."
   },
   {
     "id": "model.access.is_valid.access_token.app_error",
@@ -3431,10 +3343,6 @@
     "translation": "Varsayılan istemci dili kullanılabilecek diller arasında bulunmalıdır."
   },
   {
-    "id": "model.config.is_valid.login_attempts.app_error",
-    "translation": "En fazla oturum açma girişimi hizmet ayarı geçersiz. Pozitif bir sayı olmalıdır."
-  },
-  {
     "id": "model.config.is_valid.max_burst.app_error",
     "translation": "En büyük küme boyutu sıfırdan büyük olmalıdır."
   },
@@ -3445,10 +3353,6 @@
   {
     "id": "model.config.is_valid.max_file_size.app_error",
     "translation": "En büyük dosya boyutu dosya ayarı geçersiz. Sıfırdan büyük bir tamsayı olmalıdır."
-  },
-  {
-    "id": "model.config.is_valid.max_notify_per_channel.app_error",
-    "translation": "En fazla kanal bildirimi takım ayarı geçersiz. Pozitif bir sayı olmalıdır."
   },
   {
     "id": "model.config.is_valid.max_users.app_error",
@@ -3545,10 +3449,6 @@
   {
     "id": "model.config.is_valid.saml_username_attribute.app_error",
     "translation": "Username özniteliği geçersiz. Ayarlanmalı."
-  },
-  {
-    "id": "model.config.is_valid.site_url.app_error",
-    "translation": "Site adresi http:// yada https:// ile başlayan geçerli bir adres olmalıdır."
   },
   {
     "id": "model.config.is_valid.site_url_email_batching.app_error",
@@ -4225,10 +4125,6 @@
   {
     "id": "web.command_webhook.parse.app_error",
     "translation": "{{.hook_id}} internet kancasından gelen veriler işlenemedi."
-  },
-  {
-    "id": "web.get_access_token.internal_saving.app_error",
-    "translation": "Kullanıcının erişim verileri güncellenemedi."
   },
   {
     "id": "web.incoming_webhook.channel.app_error",
@@ -6607,10 +6503,6 @@
     "translation": "Yüklenen dosya taşınamadı."
   },
   {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Uç nokta keşif belgesinden alınırken sorun çıktı."
-  },
-  {
     "id": "api.file.write_file.app_error",
     "translation": "Dosyaya yazılamadı."
   },
@@ -6777,10 +6669,6 @@
   {
     "id": "app.export.export_attachment.mkdirall.error",
     "translation": "Dışa aktarma sırasında klasör oluşturulamadı."
-  },
-  {
-    "id": "app.export.export_attachment.create_file.error",
-    "translation": "Dışa aktarma sırasında dosya oluşturulamadı."
   },
   {
     "id": "app.export.export_attachment.copy_file.error",
@@ -6991,10 +6879,6 @@
     "translation": "uygulama mağazası."
   },
   {
-    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
-    "translation": "Çalışmalarınızı GitHub, Jira ve Zoom gibi uygulamalar ile paylaşın. Tüm bütünleştirmeleri şurada görebilirsiniz"
-  },
-  {
     "id": "api.templates.cloud_welcome_email.add_apps_info",
     "translation": "Çalışma alanınıza uygulamalar ekleyin"
   },
@@ -7089,10 +6973,6 @@
   {
     "id": "api.command_share.fetch_remote_status.error",
     "translation": "Güvenli bağlantıların durumları alınamadı: {{.Error}}."
-  },
-  {
-    "id": "api.command_share.fetch_remote.error",
-    "translation": "Güvenli bağlantılar alınırken sorun çıktı: {{.Error}}"
   },
   {
     "id": "api.command_share.desc",

@@ -956,10 +956,6 @@
     "translation": "Невалидна цел."
   },
   {
-    "id": "model.channel.is_valid.name.app_error",
-    "translation": "Невалидно име на канала. Id-та на потребител не са разрешени в името на канали за не-директни съобщения."
-  },
-  {
     "id": "model.channel.is_valid.id.app_error",
     "translation": "Невалиден id."
   },
@@ -1164,10 +1160,6 @@
     "translation": "Не може да се намери потребител на AD/LDAP сървъра: "
   },
   {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "Не може да се мигрират AD/LDAP потребители с посочено поле. Открит е дублиран запис. Моля, премахнете всички дубликати и опитайте отново."
-  },
-  {
     "id": "ent.message_export.run_export.app_error",
     "translation": "Неуспешно избиране на данни за износ на съобщения."
   },
@@ -1354,10 +1346,6 @@
   {
     "id": "model.post.is_valid.filenames.app_error",
     "translation": "Невалидни имена на файлове."
-  },
-  {
-    "id": "model.post.is_valid.file_ids.app_error",
-    "translation": "Невалидни id на файлове. Обърнете внимание, че качванията са ограничени до 5 файла максимум. Моля, използвайте допълнителни публикации за повече файлове."
   },
   {
     "id": "model.post.is_valid.create_at.app_error",
@@ -3220,10 +3208,6 @@
     "translation": "Нулиране на парола"
   },
   {
-    "id": "api.templates.post_body.button",
-    "translation": "Преглед на съобщението"
-  },
-  {
     "id": "api.templates.password_change_subject",
     "translation": "[{{.SiteName}}] Вашата парола е актуализирана"
   },
@@ -3298,10 +3282,6 @@
   {
     "id": "api.templates.email_change_verify_subject",
     "translation": "[{{.SiteName}}] Потвърдете новия адрес ел.поща"
-  },
-  {
-    "id": "api.templates.email_change_verify_body.title",
-    "translation": "Актуализирахте Вашата ел.поща"
   },
   {
     "id": "api.templates.email_change_verify_body.info",
@@ -4402,10 +4382,6 @@
     "translation": "Невъзможно мигриране в SAML."
   },
   {
-    "id": "api.marshal_error",
-    "translation": "marshal грешка"
-  },
-  {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
     "translation": "Трябва да приемете Mattermost споразумение за оценка на софтуера и политиката за поверителност, за да поискате лиценз."
   },
@@ -4654,10 +4630,6 @@
     "translation": "Персонализираните емотикон са деактивирани от системния администратор."
   },
   {
-    "id": "api.emoji.create.too_large.app_error",
-    "translation": "Невъзможно създаването на емотикон. Изображението трябва да е по-малко от 1 MB."
-  },
-  {
     "id": "api.emoji.create.parse.app_error",
     "translation": "Невъзможно създаването на емотикон. Не се разбира заявката."
   },
@@ -4791,10 +4763,6 @@
   {
     "id": "api.command_settings.name",
     "translation": "настройки"
-  },
-  {
-    "id": "api.command_settings.desc",
-    "translation": "Отвори диалог с настройки на профила"
   },
   {
     "id": "api.command_search.unsupported.app_error",
@@ -5009,24 +4977,12 @@
     "translation": "{{.User}} е добавен в канала {{.Channel}}."
   },
   {
-    "id": "api.command_invite.private_channel.app_error",
-    "translation": "Не намерихме канала {{.Channel}}. Моля, ползвайте адреса на канала за да определяте канали."
-  },
-  {
     "id": "api.command_invite.permission.app_error",
     "translation": "Нямате достатъчно права за да добавите {{.User}} в {{.Channel}}."
   },
   {
     "id": "api.command_invite.name",
     "translation": "покани"
-  },
-  {
-    "id": "api.command_invite.missing_message.app_error",
-    "translation": "Липсва потр. име и канал."
-  },
-  {
-    "id": "api.command_invite.hint",
-    "translation": "@[потр.име] ~[канал]"
   },
   {
     "id": "api.command_invite.fail.app_error",
@@ -5047,10 +5003,6 @@
   {
     "id": "api.command_help.name",
     "translation": "помощ"
-  },
-  {
-    "id": "api.command_help.desc",
-    "translation": "Отвори помощната страница на Mattermost"
   },
   {
     "id": "api.command_groupmsg.permission.app_error",
@@ -6440,10 +6392,6 @@
     "translation": "Април"
   },
   {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Грешка при получаването на крайна точка от Discovery Document."
-  },
-  {
     "id": "ent.elasticsearch.search_files.unmarshall_file_failed",
     "translation": "Неуспешно декодиране на резултатите от търсенето"
   },
@@ -6560,10 +6508,6 @@
     "translation": "Неуспешно създаване на директория при износа."
   },
   {
-    "id": "app.export.export_attachment.create_file.error",
-    "translation": "Неуспешно създаване на файла при износа."
-  },
-  {
     "id": "app.export.export_attachment.copy_file.error",
     "translation": "Неуспешно копиране на файла при износа."
   },
@@ -6622,10 +6566,6 @@
   {
     "id": "api.templates.questions_footer.title",
     "translation": "Въпроси?"
-  },
-  {
-    "id": "api.templates.questions_footer.info",
-    "translation": "Пишете ни по всяко време на "
   },
   {
     "id": "api.post.search_files.invalid_body.app_error",
@@ -6728,10 +6668,6 @@
     "translation": "Имате въпроси относно стартирането? Изпратете ни ел.поща на"
   },
   {
-    "id": "api.templates.cloud_welcome_email.signin_sub_info2",
-    "translation": "за най-доброто изживяване на PC, Mac, iOS и Android."
-  },
-  {
     "id": "api.templates.cloud_welcome_email.signin_sub_info",
     "translation": "Влезте в работното си пространство на нашия"
   },
@@ -6766,10 +6702,6 @@
   {
     "id": "api.templates.cloud_welcome_email.app_market_place",
     "translation": "пазар на приложения."
-  },
-  {
-    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
-    "translation": "Рационализирайте работата си с инструменти като Github, Google Calendar и Chrome. Разгледайте всички интеграции, които имаме в нашия"
   },
   {
     "id": "api.templates.cloud_welcome_email.add_apps_info",

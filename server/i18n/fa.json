@@ -1304,10 +1304,6 @@
     "translation": "هدف نامعتبر است."
   },
   {
-    "id": "model.channel.is_valid.name.app_error",
-    "translation": "نام کانال نامعتبر است. شناسه های کاربر به نام کانال برای کانال های غیر مستقیم پیام مجاز نیستند."
-  },
-  {
     "id": "model.channel.is_valid.id.app_error",
     "translation": "شناسه نامعتبر است."
   },
@@ -3988,14 +3984,6 @@
     "translation": "سوالات؟"
   },
   {
-    "id": "api.templates.questions_footer.info",
-    "translation": "در هر زمان به ما ایمیل بزنید "
-  },
-  {
-    "id": "api.templates.post_body.button",
-    "translation": "مشاهده پیام"
-  },
-  {
     "id": "api.templates.password_change_subject",
     "translation": "[{{ .SiteName }}] رمز ورود شما به روز شده است"
   },
@@ -4098,10 +4086,6 @@
   {
     "id": "api.templates.email_change_verify_subject",
     "translation": "[{{ .SiteName }}] آدرس ایمیل جدید را تأیید کنید"
-  },
-  {
-    "id": "api.templates.email_change_verify_body.title",
-    "translation": "ایمیل خود را به روز کردید"
   },
   {
     "id": "api.templates.email_change_verify_body.info",

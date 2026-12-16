@@ -184,10 +184,6 @@
     "translation": "El canal ha sido archivado o eliminado."
   },
   {
-    "id": "api.channel.delete_channel.type.invalid",
-    "translation": "No se pueden eliminar canales de grupo o mensajes directos"
-  },
-  {
     "id": "api.channel.join_channel.permissions.app_error",
     "translation": "No tienes los permisos apropiados."
   },
@@ -282,10 +278,6 @@
   {
     "id": "api.channel.update_channel_member_roles.scheme_role.app_error",
     "translation": "El rol suministrado es administrado por un Esquema y por lo tanto no puede ser aplicado directamente a un Miembro de Canal."
-  },
-  {
-    "id": "api.channel.update_channel_scheme.license.error",
-    "translation": "La licencia no admite la actualización del esquema de un canal"
   },
   {
     "id": "api.channel.update_channel_scheme.scheme_scope.error",
@@ -408,20 +400,12 @@
     "translation": "encabezado"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "No tienes los permisos adecuados para modificar el encabezado del canal."
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "Error al actualizar la cabecera del canal."
   },
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Editar el propósito del canal"
-  },
-  {
-    "id": "api.command_channel_purpose.direct_group.app_error",
-    "translation": "No se puede establecer el propósito en los canales de mensaje directo. Utiliza /header para establecer el encabezado en su lugar."
   },
   {
     "id": "api.command_channel_purpose.hint",
@@ -434,10 +418,6 @@
   {
     "id": "api.command_channel_purpose.name",
     "translation": "propósito"
-  },
-  {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "No tienes los permisos adecuados para modificar el propósito del canal."
   },
   {
     "id": "api.command_channel_purpose.update_channel.app_error",
@@ -620,10 +600,6 @@
     "translation": "@[username] ~[channel]..."
   },
   {
-    "id": "api.command_invite.missing_message.app_error",
-    "translation": "Falta Nombre de Usuario y Canal."
-  },
-  {
     "id": "api.command_invite.missing_user.app_error",
     "translation": "No se pudo encontrar al usuario {{.User}}. Puede que haya sido desactivado por el Administrador del Sistema."
   },
@@ -634,10 +610,6 @@
   {
     "id": "api.command_invite.permission.app_error",
     "translation": "No tienes suficientes permisos para agregar a {{.User}} en {{.Channel}}."
-  },
-  {
-    "id": "api.command_invite.private_channel.app_error",
-    "translation": "No se pudo encontrar el canal {{.Channel}}. Por favor utiliza el identificador del canal."
   },
   {
     "id": "api.command_invite.success",
@@ -652,16 +624,8 @@
     "translation": "Unirte a un canal público"
   },
   {
-    "id": "api.command_join.fail.app_error",
-    "translation": "Ocurrió un error al unirse al canal."
-  },
-  {
     "id": "api.command_join.hint",
     "translation": "~[canal]"
-  },
-  {
-    "id": "api.command_join.list.app_error",
-    "translation": "Ocurrió un error al listar los canales."
   },
   {
     "id": "api.command_join.missing.app_error",
@@ -710,14 +674,6 @@
   {
     "id": "api.command_msg.desc",
     "translation": "Envia un mensaje directo a un usuario"
-  },
-  {
-    "id": "api.command_msg.dm_fail.app_error",
-    "translation": "Ha ocurrido un error mientras se creaba el mensaje directo."
-  },
-  {
-    "id": "api.command_msg.fail.app_error",
-    "translation": "Ha ocurrido un error mientras se enviaba el mensaje al usuario."
   },
   {
     "id": "api.command_msg.hint",
@@ -944,10 +900,6 @@
     "translation": "No se puede crear el emoticon. No se comprendió la solicitud."
   },
   {
-    "id": "api.emoji.create.too_large.app_error",
-    "translation": "No se puede crear el emoticon. La imagen debe tener un tamaño inferior a 1 MB."
-  },
-  {
     "id": "api.emoji.disabled.app_error",
     "translation": "Los emoticones personalizados han sido inhabilitados por el administrador del sistema."
   },
@@ -986,10 +938,6 @@
   {
     "id": "api.emoji.upload.large_image.too_large.app_error",
     "translation": "No se pudo crear el emoticon. La imagen debe mas pequeña que {{.MaxWidth}} por {{.MaxHeight}}."
-  },
-  {
-    "id": "api.emoji.upload.open.app_error",
-    "translation": "No se puede crear el emoticon. Se ha producido un error al intentar abrir la imagen adjunta."
   },
   {
     "id": "api.file.attachments.disabled.app_error",
@@ -1228,14 +1176,6 @@
     "translation": "Falta el archivo en la solicitud multipart/form."
   },
   {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "@{{.Usernames}} y {{.LastUsername}} fueron mencionados, pero no recibieron notificaciones porque no pertenecen a este canal."
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "@{{.Username}} fue mencionado, pero no recibió una notificación porque no pertenece a este canal."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Canal inválido para el parámetro RootId."
   },
@@ -1412,16 +1352,8 @@
     "translation": "La creación de Equipos ha sido inhabilitada. Por favor pregunta a tu Administrador del Sistema para obtener más detalles."
   },
   {
-    "id": "api.team.is_team_creation_allowed.domain.app_error",
-    "translation": "El correo electrónico debe ser de un dominio específico (e.j. @ejemplo.com). Por favor solicita más detalles tu Administrador del Sistema."
-  },
-  {
     "id": "api.team.join_team.post_and_forget",
     "translation": "%v se unió al equipo."
-  },
-  {
-    "id": "api.team.join_user_to_team.allowed_domains.app_error",
-    "translation": "El correo electrónico debe ser de un dominio específico (e.j. @ejemplo.com). Por favor solicita más detalles a tu administrador de sistemas."
   },
   {
     "id": "api.team.leave.left",
@@ -1706,10 +1638,6 @@
   {
     "id": "api.templates.welcome_subject",
     "translation": "[{{ .SiteName }}] Te has unido a {{ .ServerURL }}"
-  },
-  {
-    "id": "api.user.activate_mfa.email_and_ldap_only.app_error",
-    "translation": "MFA no está disponible para este tipo de cuenta."
   },
   {
     "id": "api.user.add_direct_channels_and_forget.failed.error",
@@ -2036,10 +1964,6 @@
     "translation": "Los webhooks de Salida solo pueden ser creados para canales públicos."
   },
   {
-    "id": "api.webhook.create_outgoing.permissions.app_error",
-    "translation": "Permisos inapropiados para crear un webhook de salida."
-  },
-  {
     "id": "api.webhook.create_outgoing.triggers.app_error",
     "translation": "Debe establecerse palabras que desencadenen una acción o un channel_id."
   },
@@ -2058,10 +1982,6 @@
   {
     "id": "app.channel.create_channel.no_team_id.app_error",
     "translation": "Debe especificar el ID del equipo crear un canal."
-  },
-  {
-    "id": "app.channel.move_channel.members_do_not_match.error",
-    "translation": "No se puede mover un canal a menos que todos sus miembros ya sean miembros del equipo del destino."
   },
   {
     "id": "app.channel.post_update_channel_purpose_message.post.error",
@@ -2088,10 +2008,6 @@
     "translation": "Se ha producido un error de escritura de los datos de exportación."
   },
   {
-    "id": "app.export.export_write_line.json_marshall.error",
-    "translation": "Ha ocurrido un error de cálculo de referencias de los datos JSON para la exportación."
-  },
-  {
     "id": "app.import.attachment.bad_file.error",
     "translation": "Error leyendo el archivo: \"{{.FilePath}}\""
   },
@@ -2114,10 +2030,6 @@
   {
     "id": "app.import.emoji.bad_file.error",
     "translation": "Error al leer el archivo importado con la imagen del emoticon. Nombre del Emoticon: \"{{.EmojiName}}\""
-  },
-  {
-    "id": "app.import.import_channel.scheme_deleted.error",
-    "translation": "No se puede asignar un esquema borrado a un canal."
   },
   {
     "id": "app.import.import_channel.scheme_wrong_scope.error",
@@ -2198,10 +2110,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "El importador en bloque no puede cambiar el alcance de un esquema ya existente."
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "No se puede asignar un esquema borrado a un equipo."
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2444,10 +2352,6 @@
     "translation": "La propiedad del equipo display_name no se encuentra dentro de las restricciones de longitud permitida."
   },
   {
-    "id": "app.import.validate_team_import_data.display_name_missing.error",
-    "translation": "Falta la propiedad obligatoria del equipo: display_name."
-  },
-  {
     "id": "app.import.validate_team_import_data.name_characters.error",
     "translation": "Nombre de equipo contiene caracteres no válidos."
   },
@@ -2460,20 +2364,12 @@
     "translation": "Falta la propiedad obligatoria del equipo: name."
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "Nombre de equipo contiene palabra(s) reservada(s)."
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "Nombre del esquema no es válido para un equipo."
   },
   {
     "id": "app.import.validate_team_import_data.type_invalid.error",
     "translation": "Tipo de equipo no es válido."
-  },
-  {
-    "id": "app.import.validate_team_import_data.type_missing.error",
-    "translation": "Falta la propiedad obligatoria del equipo: type."
   },
   {
     "id": "app.import.validate_user_channels_import_data.channel_name_missing.error",
@@ -2578,10 +2474,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.team_name_missing.error",
     "translation": "Falta el nombre del equipo en la Membresía del equipo del usuario."
-  },
-  {
-    "id": "app.notification.subject.direct.full",
-    "translation": "[{{.SiteName}}] Nuevo Mensaje Directo de @{{.SenderDisplayName}} el {{.Day}} {{.Month}}, {{.Year}}"
   },
   {
     "id": "app.notification.subject.group_message.full",
@@ -2738,10 +2630,6 @@
   {
     "id": "ent.compliance.run_failed.error",
     "translation": "Fallo el trabajo '{{.JobName}}' al exportar la conformidad en '{{.FilePath}}'"
-  },
-  {
-    "id": "ent.data_retention.generic.license.error",
-    "translation": "La licencia no admite la Retención de Datos."
   },
   {
     "id": "ent.elasticsearch.aggregator_worker.create_index_job.error",
@@ -3002,10 +2890,6 @@
   {
     "id": "migrations.worker.run_advanced_permissions_phase_2_migration.invalid_progress",
     "translation": "La migración ha fallado porque hay datos erróneos de progreso."
-  },
-  {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "No se puede ejecutar la tarea de migración debido a que la clave de migración es desconocida."
   },
   {
     "id": "model.access.is_valid.access_token.app_error",
@@ -3280,16 +3164,8 @@
     "translation": "La hora de inicio del trabajo de retención de datos debe ser en formato 24 horas en la forma HH:MM."
   },
   {
-    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
-    "translation": "El esquema de URL personalizado {{.Scheme}} no es válido. Los esquemas de URL personalizados deben empezar con una letra, sólo tener letras, números y guion (-)."
-  },
-  {
     "id": "model.config.is_valid.elastic_search.enable_searching.app_error",
     "translation": "La configuración {{.EnableIndexing}} debe estar establecida en verdadero cuando {{.Searching}} está configurado como verdadero"
-  },
-  {
-    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
-    "translation": "Tamaño del búfer inválido para los correos electrónicos por lotes en la configuración de correo electrónico. Debe ser cero o un número positivo."
   },
   {
     "id": "model.config.is_valid.email_batching_interval.app_error",
@@ -3416,14 +3292,6 @@
     "translation": "Longitud mínima de la contraseña debe ser un número entero mayor que o igual a {{.MinLength}} y menor o igual que {{.MaxLength}}."
   },
   {
-    "id": "model.config.is_valid.rate_mem.app_error",
-    "translation": "Tamaño del almacén de memoria inválido en la configuración de límites de velocidad. Debe ser un número positivo."
-  },
-  {
-    "id": "model.config.is_valid.rate_sec.app_error",
-    "translation": "Por segundo es inválido en la configuración de límites de velocidad. Debe ser un número positivo."
-  },
-  {
     "id": "model.config.is_valid.read_timeout.app_error",
     "translation": "Valor no válido para el tiempo de espera de lectura."
   },
@@ -3514,10 +3382,6 @@
   {
     "id": "model.config.is_valid.webserver_security.app_error",
     "translation": "Valor no válido para la seguridad de conexión del servidor."
-  },
-  {
-    "id": "model.config.is_valid.websocket_url.app_error",
-    "translation": "La dirección URL del Websocket debe ser una dirección válida y comenzar con ws:// o wss://."
   },
   {
     "id": "model.config.is_valid.write_timeout.app_error",
@@ -3658,10 +3522,6 @@
   {
     "id": "model.job.is_valid.create_at.app_error",
     "translation": "Create debe ser un tiempo válido."
-  },
-  {
-    "id": "model.job.is_valid.id.app_error",
-    "translation": "ID de trabajo no válido."
   },
   {
     "id": "model.job.is_valid.status.app_error",
@@ -3956,10 +3816,6 @@
     "translation": "Token no válido."
   },
   {
-    "id": "model.user.is_valid.email.app_error",
-    "translation": "Por favor, ingresa una dirección válida de correo electrónico."
-  },
-  {
     "id": "model.user.is_valid.pwd_lowercase.app_error",
     "translation": "La contraseña debe contener al menos {{.Min}} caracteres compuesta de al menos una letra minúscula."
   },
@@ -4018,10 +3874,6 @@
   {
     "id": "model.user.is_valid.pwd_uppercase_symbol.app_error",
     "translation": "La contraseña debe contener al menos {{.Min}} caracteres compuesta de al menos una letra mayúscula y al menos un símbolo (por ejemplo,\"~!@#$%^&*()\")."
-  },
-  {
-    "id": "model.user.is_valid.username.app_error",
-    "translation": "Nombre de usuario debe comenzar con una letra y contener entre 3 y 22 caracteres, incluyendo números, letras minúsculas, y los símbolos \".\", \"- \" y \"_\"."
   },
   {
     "id": "model.user_access_token.is_valid.description.app_error",
@@ -4386,10 +4238,6 @@
   {
     "id": "model.command.is_valid.autocomplete_data.app_error",
     "translation": "AutocompleteData inválido"
-  },
-  {
-    "id": "model.channel.is_valid.name.app_error",
-    "translation": "Nombre de canal inválido. Los ids de los usuarios no están permitidos en los nombres de canales que no sean canales de mensajes directos."
   },
   {
     "id": "interactive_message.decode_trigger_id.base64_decode_failed_signature",

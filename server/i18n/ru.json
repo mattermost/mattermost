@@ -204,10 +204,6 @@
     "translation": "Невозможно покинуть канал личных сообщений."
   },
   {
-    "id": "api.channel.leave.left",
-    "translation": "%v покинул канал."
-  },
-  {
     "id": "api.channel.patch_update_channel.forbidden.app_error",
     "translation": "Не удалось обновить канал."
   },
@@ -258,10 +254,6 @@
   {
     "id": "api.channel.remove_channel_member.type.app_error",
     "translation": "Не получилось удалить пользователя из канала."
-  },
-  {
-    "id": "api.channel.remove_member.removed",
-    "translation": "%v удален из канала."
   },
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
@@ -408,10 +400,6 @@
     "translation": "заголовок"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "У вас нет прав для редактирования заголовка канала."
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "Ошибка обновления заголовка канала."
   },
@@ -450,10 +438,6 @@
   {
     "id": "api.command_channel_rename.desc",
     "translation": "Переименовать канал"
-  },
-  {
-    "id": "api.command_channel_rename.direct_group.app_error",
-    "translation": "Невозможно переименовать канал личных сообщений."
   },
   {
     "id": "api.command_channel_rename.hint",
@@ -658,10 +642,6 @@
   {
     "id": "api.command_join.hint",
     "translation": "~[канал]"
-  },
-  {
-    "id": "api.command_join.list.app_error",
-    "translation": "При перечислении каналов произошла ошибка."
   },
   {
     "id": "api.command_join.missing.app_error",
@@ -934,10 +914,6 @@
   {
     "id": "api.emoji.create.duplicate.app_error",
     "translation": "Не удалось создать смайлик. Уже существует другой смайлик с таким же именем."
-  },
-  {
-    "id": "api.emoji.create.other_user.app_error",
-    "translation": "Неверный идентификатор пользователя."
   },
   {
     "id": "api.emoji.create.parse.app_error",
@@ -1296,10 +1272,6 @@
     "translation": "Уже удален id={{.PostId}}."
   },
   {
-    "id": "api.post.update_post.permissions_time_limit.app_error",
-    "translation": "Редактирование сообщений разрешено только {{.timeLimit}} секунд после публикации. За подробностями обратитесь к Вашему системному администратору."
-  },
-  {
     "id": "api.post.update_post.system_message.app_error",
     "translation": "Не удалось обновить системное сообщение."
   },
@@ -1408,20 +1380,8 @@
     "translation": "Никого нет для приглашения."
   },
   {
-    "id": "api.team.is_team_creation_allowed.disabled.app_error",
-    "translation": "Возможность создания команд была отключена. Пожалуйста, обратитесь к вашему системному администратору за подробностями."
-  },
-  {
-    "id": "api.team.is_team_creation_allowed.domain.app_error",
-    "translation": "E-mail должен принадлежать реальному домену (например @example.com). Пожалуйста, обратитесь к системному администратору за дополнительной информацией."
-  },
-  {
     "id": "api.team.join_team.post_and_forget",
     "translation": "%v присоединился(-лась) к команде."
-  },
-  {
-    "id": "api.team.join_user_to_team.allowed_domains.app_error",
-    "translation": "E-mail должен принадлежать реальному домену (например @example.com). Пожалуйста, обратитесь к системному администратору за дополнительной информацией."
   },
   {
     "id": "api.team.leave.left",
@@ -1812,10 +1772,6 @@
     "translation": "Ссылка для регистрации устарела."
   },
   {
-    "id": "api.user.create_user.signup_link_invalid.app_error",
-    "translation": "Ссылка для регистрации, похоже, неверна."
-  },
-  {
     "id": "api.user.email_to_ldap.not_available.app_error",
     "translation": "AD/LDAP недоступен на этом сервере."
   },
@@ -2040,10 +1996,6 @@
     "translation": "Исходящие вебхуки могут быть созданы только для общественных каналов."
   },
   {
-    "id": "api.webhook.create_outgoing.permissions.app_error",
-    "translation": "Несоответствующие права для создания исходящего вебхука."
-  },
-  {
     "id": "api.webhook.create_outgoing.triggers.app_error",
     "translation": "Должны быть заданы trigger_words или channel_id."
   },
@@ -2202,10 +2154,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "Массовый импортер не может изменить область действия уже существующей схемы."
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "Невозможно установить использование удаленной схемы для команды."
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2464,10 +2412,6 @@
     "translation": "Пропущено необходимое свойство team: name."
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "Имя команды содержит зарезервированные слова."
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "Недопустимое имя схемы для команды."
   },
@@ -2582,10 +2526,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.team_name_missing.error",
     "translation": "Пропущено имя команды в «Участие пользователей в команде»."
-  },
-  {
-    "id": "app.notification.subject.direct.full",
-    "translation": "[{{.SiteName}}] Новое личное сообщение от @{{.SenderDisplayName}} в {{.Month}} {{.Day}}, {{.Year}}"
   },
   {
     "id": "app.notification.subject.group_message.full",
@@ -2896,10 +2836,6 @@
     "translation": "ошибка при получении групп для пользователя"
   },
   {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "Невозможно перенести пользователей AD/LDAP с указанным полем. Обнаружено дублирование записей. Пожалуйста, удалите все дубликаты и повторите попытку."
-  },
-  {
     "id": "ent.migration.migratetoldap.user_not_found",
     "translation": "Не удалось найти пользователя на сервере AD/LDAP: "
   },
@@ -3092,10 +3028,6 @@
     "translation": "Недопустимое \"Обновлено в\"."
   },
   {
-    "id": "model.bot.is_valid.user_id.app_error",
-    "translation": "Неверный идентификатор пользователя."
-  },
-  {
     "id": "model.bot.is_valid.username.app_error",
     "translation": "Неверное имя пользователя."
   },
@@ -3150,10 +3082,6 @@
   {
     "id": "model.channel_member.is_valid.push_level.app_error",
     "translation": "Неверный уровень push-уведомлений."
-  },
-  {
-    "id": "model.channel_member.is_valid.unread_level.app_error",
-    "translation": "Невозможно пометить как непрочитанное: неверный уровень разрешения."
   },
   {
     "id": "model.channel_member.is_valid.user_id.app_error",
@@ -3300,10 +3228,6 @@
     "translation": "Срок хранения сообщения не может быть меньше 0 дней."
   },
   {
-    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
-    "translation": "The custom URL scheme {{.Scheme}} is invalid. Custom URL schemes must start with a letter and contain only letters, numbers and hyphen (-)."
-  },
-  {
     "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
     "translation": "Настройка поиска AggregatePostsAfterDays должна быть числом больше или равным 1."
   },
@@ -3342,10 +3266,6 @@
   {
     "id": "model.config.is_valid.email_security.app_error",
     "translation": "Неверный тип безопасности соединения в настройках почты. Должно быть '', 'TLS', или 'STARTTLS'."
-  },
-  {
-    "id": "model.config.is_valid.file_salt.app_error",
-    "translation": "Неверная соль публичной ссылки в настройках файлов. Должна состоять из 32 и более символов."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
@@ -3392,10 +3312,6 @@
     "translation": "Доступные языки должны содержать язык клиента по умолчанию."
   },
   {
-    "id": "model.config.is_valid.login_attempts.app_error",
-    "translation": "Неверное максимальное количество попыток входа в настройках службы. Должно быть положительным числом."
-  },
-  {
     "id": "model.config.is_valid.max_burst.app_error",
     "translation": "Максимальное превышение полосы пропускания должно быть больше нуля."
   },
@@ -3406,10 +3322,6 @@
   {
     "id": "model.config.is_valid.max_file_size.app_error",
     "translation": "Неверный максимальный размер файла для настроек файла. Должно быть целым числом больше нуля."
-  },
-  {
-    "id": "model.config.is_valid.max_notify_per_channel.app_error",
-    "translation": "Неверное максимальное количество пользователей на команду. Число должно быть положительным."
   },
   {
     "id": "model.config.is_valid.max_users.app_error",
@@ -3456,10 +3368,6 @@
     "translation": "Минимальная длина пароля должна быть целым числом большим или равным {{.MinLength}}, а также меньшим или равным {{.MaxLength}}."
   },
   {
-    "id": "model.config.is_valid.rate_mem.app_error",
-    "translation": "Неверный размер хранилища памяти в настройках ограничения скорости. Должен быть положительным числом."
-  },
-  {
     "id": "model.config.is_valid.rate_sec.app_error",
     "translation": "Неверное значение \"В секунду\" в настройках ограничения скорости. Должно быть положительным числом."
   },
@@ -3504,10 +3412,6 @@
     "translation": "Неверное значение атрибута Username. Атрибут должен быть задан."
   },
   {
-    "id": "model.config.is_valid.site_url.app_error",
-    "translation": "Адрес иконки должен быть корректным URL-адресом и начинаться с http:// или https://."
-  },
-  {
     "id": "model.config.is_valid.site_url_email_batching.app_error",
     "translation": "Невозможно включить почтовые объединения, если не задан SiteURL."
   },
@@ -3518,18 +3422,6 @@
   {
     "id": "model.config.is_valid.sql_conn_max_lifetime_milliseconds.app_error",
     "translation": "Неверное максимальное время жизни соединения для настроек SQL. Должно быть неотрицательным числом."
-  },
-  {
-    "id": "model.config.is_valid.sql_data_src.app_error",
-    "translation": "Неверный источник данных в настройках SQL. Значение должно быть установлено."
-  },
-  {
-    "id": "model.config.is_valid.sql_idle.app_error",
-    "translation": "Неверное значение максимального количества подключений в режиме ожидания в настройках SQL. Должно быть положительным числом."
-  },
-  {
-    "id": "model.config.is_valid.sql_max_conn.app_error",
-    "translation": "Неверное значение максимального количества открытых соединений в настройках SQL. Число должно быть положительным."
   },
   {
     "id": "model.config.is_valid.sql_query_timeout.app_error",
@@ -3558,10 +3450,6 @@
   {
     "id": "model.config.is_valid.webserver_security.app_error",
     "translation": "Недопустимое значение настроек безопасности соединения веб-сервера."
-  },
-  {
-    "id": "model.config.is_valid.websocket_url.app_error",
-    "translation": "Ссылка на шлюз WebRTC должна быть действующей и начинаться с ws:// или wss://."
   },
   {
     "id": "model.config.is_valid.write_timeout.app_error",
@@ -4064,10 +3952,6 @@
     "translation": "Ваш пароль должен содержать как минимум {{.Min}} символов, включая по крайней мере одну заглавную букву и один спецсимвол (напр., \"~!@#$%^&*()\")."
   },
   {
-    "id": "model.user.is_valid.username.app_error",
-    "translation": "Username must begin with a letter and contain between 3 and 22 characters including numbers, lowercase letters, and the symbols \".\", \"-\", and \"_\"."
-  },
-  {
     "id": "model.user_access_token.is_valid.description.app_error",
     "translation": "Неверное описание, должно быть не более 255 символов."
   },
@@ -4128,10 +4012,6 @@
     "translation": "Не удалось найти существующий канал."
   },
   {
-    "id": "store.sql_channel.save.archived_channel.app_error",
-    "translation": "Вы не можете редактировать архивный канал."
-  },
-  {
     "id": "store.sql_channel.save.direct_channel.app_error",
     "translation": "Используйте SaveDirectChannel для создания канала личных сообщений."
   },
@@ -4162,10 +4042,6 @@
   {
     "id": "store.sql_team.save_member.exists.app_error",
     "translation": "Участник команды с таким идентификатором уже существует."
-  },
-  {
-    "id": "store.sql_user.get_for_login.app_error",
-    "translation": "Не удалось найти действительную учетную запись с соответствующими учетными данными. Эта команда может требовать приглашения от владельца команды для присоединения."
   },
   {
     "id": "system.message.name",
@@ -6700,10 +6576,6 @@
     "translation": "Не удалось отправить приветственное письмо по электронной почте"
   },
   {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Ошибка получения endpoint из Discovery Document."
-  },
-  {
     "id": "api.unable_to_create_zip_file",
     "translation": "Ошибка создания zip-файла."
   },
@@ -6848,10 +6720,6 @@
     "translation": "магазине приложений."
   },
   {
-    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
-    "translation": "Оптимизируйте свою работу с такими инструментами, как Github, Jira and Zoom. Просмотрите все интеграции, которые есть у нас в нашем"
-  },
-  {
     "id": "api.templates.cloud_welcome_email.add_apps_info",
     "translation": "Добавить приложения в ваше рабочее пространство"
   },
@@ -6976,10 +6844,6 @@
     "translation": "Ошибка при попытке получить из магазина статус первого посещения рынка администратором."
   },
   {
-    "id": "api.command_share.desc",
-    "translation": "Разделяет текущий канал с удалённым экземпляром Mattermost."
-  },
-  {
     "id": "api.command_share.could_not_uninvite.error",
     "translation": "Не удалось отменить приглашение `{{.RemoteId}}`: {{.Error}}"
   },
@@ -7084,20 +6948,12 @@
     "translation": "Отсутствует команда. Доступные действия: {{.Actions}}"
   },
   {
-    "id": "api.command_remote.invite_summary",
-    "translation": "Отправьте следующий зашифрованный (AES256 + Base64) блог администратору удаленного сайта вместе с паролем. Для принятия приглашения они будут использовать команду `{{.Command}}`слэш команда.\n\n```\n{{.Invitation}}\n```\n\n**Предоставьте удаленному сайту доступ к вашему кластеру через** {{.SiteURL}}"
-  },
-  {
     "id": "api.command_remote.invite_password.hint",
     "translation": "Пароль, используемый для шифрования приглашения"
   },
   {
     "id": "api.command_remote.invite_password.help",
     "translation": "Пароль приглашения"
-  },
-  {
-    "id": "api.command_remote.invite.help",
-    "translation": "Создать защищенное соединение"
   },
   {
     "id": "api.command_remote.invitation_created",
@@ -7146,10 +7002,6 @@
   {
     "id": "api.command_remote.accept.help",
     "translation": "Принять приглашение от внешнего кластера Mattermost"
-  },
-  {
-    "id": "api.command_share.service_disabled",
-    "translation": "Служба общих каналов отключена."
   },
   {
     "id": "api.command_share.remote_table_header",
@@ -7298,10 +7150,6 @@
   {
     "id": "api.command_share.missing_action",
     "translation": "Пропущено действие. Доступные действия: : {{.Actions}}"
-  },
-  {
-    "id": "api.command_share.invite_remote.help",
-    "translation": "Приглашает удалённую инсталляцию в текущий общий канал"
   },
   {
     "id": "api.command_share.invitation_sent",

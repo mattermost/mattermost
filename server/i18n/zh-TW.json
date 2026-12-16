@@ -172,20 +172,12 @@
     "translation": "有不存在的使用者。"
   },
   {
-    "id": "api.channel.delete_channel.archived",
-    "translation": "%v 已封存頻道。"
-  },
-  {
     "id": "api.channel.delete_channel.cannot.app_error",
     "translation": "無法刪除預設的頻道 {{.Channel}}。"
   },
   {
     "id": "api.channel.delete_channel.deleted.app_error",
     "translation": "頻道已被封存或刪除。"
-  },
-  {
-    "id": "api.channel.delete_channel.type.invalid",
-    "translation": "無法刪除直接或群組訊息頻道"
   },
   {
     "id": "api.channel.join_channel.permissions.app_error",
@@ -266,10 +258,6 @@
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "無法更改私人訊息頻道名稱。"
-  },
-  {
-    "id": "api.channel.rename_channel.cant_rename_group_messages.app_error",
-    "translation": "無法更改群組訊息頻道名稱。"
   },
   {
     "id": "api.channel.update_channel.deleted.app_error",
@@ -408,10 +396,6 @@
     "translation": "標題"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "權限不足以編輯頻道標題。"
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "更新目前頻道名稱時發生錯誤。"
   },
@@ -434,10 +418,6 @@
   {
     "id": "api.command_channel_purpose.name",
     "translation": "用途"
-  },
-  {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "權限不足以編輯頻道用途。"
   },
   {
     "id": "api.command_channel_purpose.update_channel.app_error",
@@ -466,10 +446,6 @@
   {
     "id": "api.command_channel_rename.name",
     "translation": "改名"
-  },
-  {
-    "id": "api.command_channel_rename.permission.app_error",
-    "translation": "權限不足以更改頻道名稱。"
   },
   {
     "id": "api.command_channel_rename.too_long.app_error",
@@ -626,10 +602,6 @@
     "translation": "@[使用者名稱]… ~[頻道]…"
   },
   {
-    "id": "api.command_invite.missing_message.app_error",
-    "translation": "缺少使用者名稱跟頻道。"
-  },
-  {
     "id": "api.command_invite.missing_user.app_error",
     "translation": "找不到使用者 {{.User}}。系統管理員可能已將其停權。"
   },
@@ -674,10 +646,6 @@
   {
     "id": "api.command_join.list.app_error",
     "translation": "列出頻道清單時發生錯誤。"
-  },
-  {
-    "id": "api.command_join.missing.app_error",
-    "translation": "找不到頻道。"
   },
   {
     "id": "api.command_join.name",
@@ -734,10 +702,6 @@
   {
     "id": "api.command_msg.hint",
     "translation": "@[使用者名稱] '訊息'"
-  },
-  {
-    "id": "api.command_msg.missing.app_error",
-    "translation": "找不到使用者。"
   },
   {
     "id": "api.command_msg.name",
@@ -858,10 +822,6 @@
   {
     "id": "api.command_search.unsupported.app_error",
     "translation": "您的裝置不支援 search 命令。"
-  },
-  {
-    "id": "api.command_settings.desc",
-    "translation": "開啟帳號設定對話框"
   },
   {
     "id": "api.command_settings.name",
@@ -1246,14 +1206,6 @@
     "translation": "multipart/form 要求缺少檔案。"
   },
   {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "無法傳送通知給 @{{.Usernames}} 與 @{{.LastUsername}}，因為他們並未加入此頻道。"
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "無法傳送通知給未加入此頻道的 @{{.Username}}。"
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "RootId 參數的 ChannelId 無效。"
   },
@@ -1370,10 +1322,6 @@
     "translation": "受限的系統管理員無法執行此動作。"
   },
   {
-    "id": "api.roles.patch_roles.license.error",
-    "translation": "目前授權不支援進階權限。"
-  },
-  {
     "id": "api.scheme.create_scheme.license.error",
     "translation": "授權不支援建立權限的策略。"
   },
@@ -1436,10 +1384,6 @@
   {
     "id": "api.team.invite_members.no_one.app_error",
     "translation": "無人可邀請。"
-  },
-  {
-    "id": "api.team.is_team_creation_allowed.disabled.app_error",
-    "translation": "建立團隊已被停用。請洽詢系統管理員了解詳情。"
   },
   {
     "id": "api.team.is_team_creation_allowed.domain.app_error",
@@ -1574,10 +1518,6 @@
     "translation": "請按下方的連結確認地址正確來完成變更 {{.TeamDisplayName}} 上的電子郵件地址。"
   },
   {
-    "id": "api.templates.email_change_verify_body.title",
-    "translation": "已經變更電子郵件地址"
-  },
-  {
     "id": "api.templates.email_change_verify_subject",
     "translation": "[{{ .SiteName }}] 驗證新的電子郵件地址"
   },
@@ -1604,10 +1544,6 @@
   {
     "id": "api.templates.email_warning",
     "translation": "如果您沒有做此更動，請聯絡系統管理員。"
-  },
-  {
-    "id": "api.templates.invite_body.button",
-    "translation": "加入團隊"
   },
   {
     "id": "api.templates.invite_body.title",
@@ -2094,10 +2030,6 @@
     "translation": "建立頻道時必須指定團隊 ID。"
   },
   {
-    "id": "app.channel.move_channel.members_do_not_match.error",
-    "translation": "頻道只能在全部成員皆已為目的團隊成員時被移動。"
-  },
-  {
     "id": "app.channel.post_update_channel_purpose_message.post.error",
     "translation": "發送頻道用途訊息失敗"
   },
@@ -2494,10 +2426,6 @@
     "translation": "缺少必要的團隊屬性：name。"
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "團隊名稱帶有保留字。"
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "團隊策略名稱無效。"
   },
@@ -2762,20 +2690,12 @@
     "translation": "id={{ .id }} 的叢集設定已改變。此叢集可能不穩定，需要重新啟動。為了確保正確設定了叢集，您應該馬上進行漸進式重新啟動。"
   },
   {
-    "id": "ent.cluster.save_config.error",
-    "translation": "啟用高可用性時系統控制台將被設定成唯讀模式，在設定檔當中停用 ReadOnlyConfig 以停止此行為。"
-  },
-  {
     "id": "ent.compliance.licence_disable.app_error",
     "translation": "目前授權不提供法遵功能，請聯絡系統管理員將系統升級為企業版授權。"
   },
   {
     "id": "ent.compliance.run_failed.error",
     "translation": "法遵匯出作業「{{.JobName}}」失敗。路徑為「{{.FilePath}}」"
-  },
-  {
-    "id": "ent.data_retention.generic.license.error",
-    "translation": "現有授權不支援資料保留。"
   },
   {
     "id": "ent.elasticsearch.delete_post.error",
@@ -2992,10 +2912,6 @@
   {
     "id": "migrations.worker.run_advanced_permissions_phase_2_migration.invalid_progress",
     "translation": "由於進度資料無效，移轉失敗。"
-  },
-  {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "由於未知的移轉索引碼，無法執行移轉工作。"
   },
   {
     "id": "model.access.is_valid.access_token.app_error",
@@ -3282,14 +3198,6 @@
     "translation": "自訂網址策略 {{.Scheme}} 無效。自訂網址策略必須以字母起始且只帶有字母、數字與「-」。"
   },
   {
-    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
-    "translation": "電子郵件設定的批次郵件緩衝大小值無效。必須大於等於零。"
-  },
-  {
-    "id": "model.config.is_valid.email_batching_interval.app_error",
-    "translation": "電子郵件設定的批次郵件間隔值無效。必須大於等於30秒。"
-  },
-  {
     "id": "model.config.is_valid.email_notification_contents_type.app_error",
     "translation": "郵件通知內容類型無效。必須是「full」或是「generic」。"
   },
@@ -3362,10 +3270,6 @@
     "translation": "檔案設定的最大檔案大小無效。必須為大於零的整數。"
   },
   {
-    "id": "model.config.is_valid.max_notify_per_channel.app_error",
-    "translation": "團隊設定中的單一團隊最高通知數無效。必須為正數。"
-  },
-  {
     "id": "model.config.is_valid.max_users.app_error",
     "translation": "團隊設定中的單一團隊最高使用者數無效。必須為 0（無限制）或正數。"
   },
@@ -3414,14 +3318,6 @@
     "translation": "密碼最小長度必須是一個整數且大於或等於 {{.MinLength}} 同時小於或等於 {{.MaxLength}}。"
   },
   {
-    "id": "model.config.is_valid.rate_mem.app_error",
-    "translation": "張貼速率限制設定中的記憶體儲存大小無效。必須為正數。"
-  },
-  {
-    "id": "model.config.is_valid.rate_sec.app_error",
-    "translation": "張貼速率限制設定中的每秒設定無效。必須為正數。"
-  },
-  {
     "id": "model.config.is_valid.read_timeout.app_error",
     "translation": "讀取逾時的值不正確。"
   },
@@ -3458,10 +3354,6 @@
     "translation": "使用者名稱屬性無效，必須設定此屬性。"
   },
   {
-    "id": "model.config.is_valid.site_url.app_error",
-    "translation": "站台網址必須使用以 http:// 或 https:// 開頭的有效網址。"
-  },
-  {
     "id": "model.config.is_valid.site_url_email_batching.app_error",
     "translation": "SiteURL 設定完畢之前無法啟用批次郵件。"
   },
@@ -3476,18 +3368,6 @@
   {
     "id": "model.config.is_valid.sql_data_src.app_error",
     "translation": "SQL 設定中的資料來源無效。此項目必須設定。"
-  },
-  {
-    "id": "model.config.is_valid.sql_idle.app_error",
-    "translation": "SQL 設定中的最高閒置連線數無效。必須為正數。"
-  },
-  {
-    "id": "model.config.is_valid.sql_max_conn.app_error",
-    "translation": "SQL 設定中的最高開啟連線數無效。必須為正數。"
-  },
-  {
-    "id": "model.config.is_valid.sql_query_timeout.app_error",
-    "translation": "SQL 設定中的查詢時限無效。必須為正數。"
   },
   {
     "id": "model.config.is_valid.teammate_name_display.app_error",
@@ -3512,10 +3392,6 @@
   {
     "id": "model.config.is_valid.webserver_security.app_error",
     "translation": "網頁伺服器連線安全的值不正確。"
-  },
-  {
-    "id": "model.config.is_valid.websocket_url.app_error",
-    "translation": "Websocket 網址必須是以 ws:// 或 wss:// 起始的有效網址。"
   },
   {
     "id": "model.config.is_valid.write_timeout.app_error",
@@ -4112,10 +3988,6 @@
   {
     "id": "store.sql_team.save_member.exists.app_error",
     "translation": "該 ID 的團隊成員已存在。"
-  },
-  {
-    "id": "store.sql_user.get_for_login.app_error",
-    "translation": "找不到符合您的認證之帳號，此團隊需要從團隊擁有者取得邀請才可加入。"
   },
   {
     "id": "system.message.name",

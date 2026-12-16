@@ -272,10 +272,6 @@
     "translation": "Érvénytelen cél."
   },
   {
-    "id": "model.channel.is_valid.name.app_error",
-    "translation": "Érvénytelen csatorna név. A felhasználói azonosítók nem engedélyezettek a csatorna nevében a nem közvetlen üzenet csatornáknál."
-  },
-  {
     "id": "model.channel.is_valid.id.app_error",
     "translation": "Érvénytelen azonosító."
   },
@@ -554,10 +550,6 @@
   {
     "id": "ent.migration.migratetoldap.user_not_found",
     "translation": "Nem sikerült megtalálni a felhasználót az AD/LDAP szerveren: "
-  },
-  {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "Nem sikerült migrálni AD/LDAP felhasználókat a megadott mezővel. Duplikált elem észlelve. Kérjük távolítsa el az összes duplikátumot és próbálja újra."
   },
   {
     "id": "ent.message_export.run_export.app_error",
@@ -4652,10 +4644,6 @@
     "translation": "[{{ .SiteName }}] Új e-mail cím megerősítése"
   },
   {
-    "id": "api.templates.email_change_verify_body.title",
-    "translation": "Frissítette az e-mail címét"
-  },
-  {
     "id": "api.templates.email_change_verify_body.info",
     "translation": "A {{.TeamDisplayName}} e-mail cím frissítés megerősítéséhez kérjük kattintson a lenti linkre ha ez a megfelelő e-mail cím."
   },
@@ -5250,10 +5238,6 @@
   {
     "id": "api.emoji.disabled.app_error",
     "translation": "Egyéni emojik le vannak tiltva a rendszergazda által."
-  },
-  {
-    "id": "api.emoji.create.too_large.app_error",
-    "translation": "Nem lehet emoji-t létrehozni. A képnek 1MB-nál kisebbnek kell lennie."
   },
   {
     "id": "api.emoji.create.parse.app_error",
@@ -6864,10 +6848,6 @@
     "translation": "{{.User}} hozzáadva a {{.Channel}} csatornához."
   },
   {
-    "id": "api.command_invite.private_channel.app_error",
-    "translation": "Nem található a {{.Channel}} csatorna. Kérjük, használja a csatorna azonosítót a csatornák beazonosításához."
-  },
-  {
     "id": "api.command_invite.permission.app_error",
     "translation": "Nincs elegendő jogosultsága, hogy hozzáadja a {{.User}} felhasználót a {{.Channel}} beszélgetéshez."
   },
@@ -6878,10 +6858,6 @@
   {
     "id": "api.command_invite.missing_user.app_error",
     "translation": "Nem található meg a {{.User}} felhasználó. Lehet, hogy a rendszer adminisztrátor deaktiválta."
-  },
-  {
-    "id": "api.command_invite.missing_message.app_error",
-    "translation": "Hiányzó felhasználónév és csatorna."
   },
   {
     "id": "api.command_invite.hint",
@@ -7557,14 +7533,6 @@
   {
     "id": "model.oauth.is_valid.mattermost_app_id.app_error",
     "translation": "A MattermostAppID maximális hossza 32 karakter."
-  },
-  {
-    "id": "api.templates.invite_team_and_channel_subject",
-    "translation": "[{{ .SiteName }}] {{ .SenderName }} meghívta Önt, hogy csatlakozzon a {{ .ChannelName }} csatornához a {{ .TeamDisplayName }} csapatban"
-  },
-  {
-    "id": "api.templates.invite_team_and_channel_body.title",
-    "translation": "{{ .SenderName }} meghívta Önt, hogy csatlakozzon a {{ .ChannelName }} csatornához a {{ .TeamDisplayName }} csapatban"
   },
   {
     "id": "api.team.invite_members_to_team_and_channels.invalid_body.app_error",

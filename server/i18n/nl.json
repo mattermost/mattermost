@@ -160,20 +160,12 @@
     "translation": "Dorpsplein"
   },
   {
-    "id": "api.channel.create_direct_channel.invalid_user.app_error",
-    "translation": "Onjuiste gebruikers ID voor het aanmaken van een direct kanaal."
-  },
-  {
     "id": "api.channel.create_group.bad_size.app_error",
     "translation": "Groep bericht kanalen moeten tenminste 3 en niet meer dan 8 gebruikers bevatten."
   },
   {
     "id": "api.channel.create_group.bad_user.app_error",
     "translation": "Een van de opgegeven gebruikers bestaat niet."
-  },
-  {
-    "id": "api.channel.delete_channel.archived",
-    "translation": "%v heeft het kanaal gearchiveerd."
   },
   {
     "id": "api.channel.delete_channel.cannot.app_error",
@@ -202,10 +194,6 @@
   {
     "id": "api.channel.leave.direct.app_error",
     "translation": "Een direct kanaal kan niet verlaten worden."
-  },
-  {
-    "id": "api.channel.leave.left",
-    "translation": "%v heeft het kanaal verlaten."
   },
   {
     "id": "api.channel.patch_update_channel.forbidden.app_error",
@@ -258,10 +246,6 @@
   {
     "id": "api.channel.remove_channel_member.type.app_error",
     "translation": "Kan de gebruiker niet verwijderen van een kanaal."
-  },
-  {
-    "id": "api.channel.remove_member.removed",
-    "translation": "%v was verwijdert van het kanaal."
   },
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
@@ -666,16 +650,8 @@
     "translation": "Neem deel aan het open kanaal"
   },
   {
-    "id": "api.command_join.fail.app_error",
-    "translation": "Er is een fout opgetreden tijdens het deelnemen aan het kanaal."
-  },
-  {
     "id": "api.command_join.hint",
     "translation": "~[kanaal]"
-  },
-  {
-    "id": "api.command_join.list.app_error",
-    "translation": "Er is een fout opgetreden tijdens het ophalen van de kanalen."
   },
   {
     "id": "api.command_join.missing.app_error",
@@ -724,10 +700,6 @@
   {
     "id": "api.command_msg.desc",
     "translation": "Verstuur privébericht naar een gebruiker"
-  },
-  {
-    "id": "api.command_msg.dm_fail.app_error",
-    "translation": "Fout opgetreden bij het opstellen van privébericht."
   },
   {
     "id": "api.command_msg.fail.app_error",
@@ -1249,14 +1221,6 @@
     "translation": "Ontbrekende file in multipart/form request."
   },
   {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "{{.Usernames}} en {{.LastUsername}} zijn genoemd, maar ze hebben geen notificatie gekregen, omdat ze niet deelnemen aan dit kanaal."
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "{{.Username}} zijn genoemd, maar ze hebben geen notificatie gekregen, omdat ze niet deelnemen aan dit kanaal."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ongeldig ChannelId voor RootId parameter."
   },
@@ -1451,20 +1415,8 @@
     "translation": "Niemand om uit te nodigen."
   },
   {
-    "id": "api.team.is_team_creation_allowed.disabled.app_error",
-    "translation": "Teams aanmaken is uitgeschakeld. Neem contact op met systeem beheerder voor details."
-  },
-  {
-    "id": "api.team.is_team_creation_allowed.domain.app_error",
-    "translation": "Email moet uit bepaalde domeinen komen (bijv. @voorbeeld.nl). Neem contact op met de systeem beheerder voor meer details."
-  },
-  {
     "id": "api.team.join_team.post_and_forget",
     "translation": "%v werd lid van het team."
-  },
-  {
-    "id": "api.team.join_user_to_team.allowed_domains.app_error",
-    "translation": "Email moet uit bepaalde domeinen komen (bijv. @voorbeeld.nl). Neem contact op met de systeem beheerder voor meer details."
   },
   {
     "id": "api.team.leave.left",
@@ -1485,10 +1437,6 @@
   {
     "id": "api.team.remove_user_from_team.missing.app_error",
     "translation": "De gebruiker is geen lid van dit team."
-  },
-  {
-    "id": "api.team.remove_user_from_team.removed",
-    "translation": "%v was verwijdert van het kanaal."
   },
   {
     "id": "api.team.set_team_icon.array.app_error",
@@ -1935,10 +1883,6 @@
     "translation": "Kan het wachtwoord niet resetten voor SSO accounts."
   },
   {
-    "id": "api.user.saml.not_available.app_error",
-    "translation": "SAML wordt niet ondersteund, of is niet geconfigureerd op deze server."
-  },
-  {
     "id": "api.user.send_deactivate_email_and_forget.failed.error",
     "translation": "De e-mail met het deactiveren van de account kon niet met succes worden verzonden"
   },
@@ -2077,10 +2021,6 @@
   {
     "id": "api.webhook.create_outgoing.not_open.app_error",
     "translation": "Uitgaande webhooks kunnen alleen aan publieke kanalen gekoppeld worden."
-  },
-  {
-    "id": "api.webhook.create_outgoing.permissions.app_error",
-    "translation": "Onjuiste rechten voor het aanmaken van een uitgaande webhook."
   },
   {
     "id": "api.webhook.create_outgoing.triggers.app_error",
@@ -2731,10 +2671,6 @@
     "translation": "Ontleden van installatiedatum is mislukt."
   },
   {
-    "id": "app.team.join_user_to_team.max_accounts.app_error",
-    "translation": "Het maximaal aantal leden voor dit team is bereikt. Neem contact op met de beheerder voor een hoger limiet."
-  },
-  {
     "id": "app.user_access_token.disabled",
     "translation": "Persoonlijke toegangstokens zijn uitgeschakeld op deze server. Neem voor meer informatie contact op met de systeembeheerder."
   },
@@ -2935,10 +2871,6 @@
     "translation": "fout bij ophalen van groepen voor gebruiker"
   },
   {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "Niet mogelijk om AD/LDAP gebruikers te migreren met het opgegeven veld. Dubbele vermelding ontdekt. Verwijder alle dubbele vermeldingen en probeer opnieuw."
-  },
-  {
     "id": "ent.migration.migratetoldap.user_not_found",
     "translation": "Kon gebruiker niet vinden op de AD/LDAP server: "
   },
@@ -2973,10 +2905,6 @@
   {
     "id": "ent.saml.configure.not_encrypted_response.app_error",
     "translation": "SAML aanmelding is mislukt omdat de communicatie met de Identity Provider niet versleuteld is . Neem contact op met de beheerder."
-  },
-  {
-    "id": "ent.saml.do_login.empty_response.app_error",
-    "translation": "We hebben leeg anwtoord ontvangen van de Identity Provider."
   },
   {
     "id": "ent.saml.do_login.parse.app_error",
@@ -3323,10 +3251,6 @@
     "translation": "Voor het toestaan van cookies voor subdomeinen moet de SiteURL ingesteld zijn."
   },
   {
-    "id": "model.config.is_valid.cluster_email_batching.app_error",
-    "translation": "Niet mogelijk om bulk email aan te zetten als clustering aan staat."
-  },
-  {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
     "translation": "De begintijd van de gegevensbewaartermijn moet een tijdsaanduiding van 24 uur zijn in de notatie UU:MM."
   },
@@ -3367,24 +3291,12 @@
     "translation": "Search Timeout Aanvraag moet ten minste 1 seconde zijn."
   },
   {
-    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
-    "translation": "Verkeerde buffer grootte bij bulk email instellingen. Moet 0 zijn of een positief nummer."
-  },
-  {
-    "id": "model.config.is_valid.email_batching_interval.app_error",
-    "translation": "Verkeerde interval bij bulk email instellingen. Moet 30 secondes of meer zijn."
-  },
-  {
     "id": "model.config.is_valid.email_notification_contents_type.app_error",
     "translation": "Ongeldig e-mailmeldingeninhoudstype voor e-mailinstellingen. Moet of 'full' of 'generic' zijn."
   },
   {
     "id": "model.config.is_valid.email_security.app_error",
     "translation": "Ongeldige beveiligingsinstelling bij e-mail. Moet '', 'TLS' of 'STARTTLS' zijn."
-  },
-  {
-    "id": "model.config.is_valid.file_salt.app_error",
-    "translation": "Ongeldige publieke 'salt' bij bestands instellingen. De salt moet 32 of meer karakters hebben."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
@@ -3431,10 +3343,6 @@
     "translation": "Beschikbare talen moet de standaard clienttaal bevatten."
   },
   {
-    "id": "model.config.is_valid.login_attempts.app_error",
-    "translation": "Maximaal aantal inlog poging bij service instellingen. Moet een getal grote dan 0 zijn."
-  },
-  {
     "id": "model.config.is_valid.max_burst.app_error",
     "translation": "De maximale burstgrootte moet groter zijn dan nul."
   },
@@ -3445,10 +3353,6 @@
   {
     "id": "model.config.is_valid.max_file_size.app_error",
     "translation": "Ongeldige maximale bestandsgrootte bij bestandsinstellingen. Moet een geheel getal groter dan nul zijn."
-  },
-  {
-    "id": "model.config.is_valid.max_notify_per_channel.app_error",
-    "translation": "Ongeldig maximaal aantal gebruikers per team bij team instellingen. Moet een getal groter dan 0 zijn."
   },
   {
     "id": "model.config.is_valid.max_users.app_error",
@@ -3555,24 +3459,8 @@
     "translation": "Ongeldige maximale levensduur voor verbinding voor SQL-instellingen. Moet een niet-negatief getal zijn."
   },
   {
-    "id": "model.config.is_valid.sql_data_src.app_error",
-    "translation": "Ongeldige brond bij SQL instellingen. Moet ingesteld zijn."
-  },
-  {
     "id": "model.config.is_valid.sql_driver.app_error",
     "translation": "Ongeldige stuurprogrammanaam voor SQL-instellingen. Moet 'postgres' zijn."
-  },
-  {
-    "id": "model.config.is_valid.sql_idle.app_error",
-    "translation": "Ongeldig maximum activiteitslooze verbidingen bij SQL instellingen. Moet een getal groter dan 0 zijn."
-  },
-  {
-    "id": "model.config.is_valid.sql_max_conn.app_error",
-    "translation": "Ongeldig maximaal aantal open verbindingen bij SQL instellingen. Moet een getal groter dan 0 zijn."
-  },
-  {
-    "id": "model.config.is_valid.sql_query_timeout.app_error",
-    "translation": "Ongeldige profiel hoogte bij bestands instellingen. Moet groter dan 0 zijn."
   },
   {
     "id": "model.config.is_valid.teammate_name_display.app_error",
@@ -3597,10 +3485,6 @@
   {
     "id": "model.config.is_valid.webserver_security.app_error",
     "translation": "Ongeldige waarde voor beveiliging van de webserververbinding."
-  },
-  {
-    "id": "model.config.is_valid.websocket_url.app_error",
-    "translation": "WebRTC Gateway Websocket Url moet een geldige URL zijn en starten met ws:// of wss://."
   },
   {
     "id": "model.config.is_valid.write_timeout.app_error",
@@ -4039,10 +3923,6 @@
     "translation": "Ongeldig token."
   },
   {
-    "id": "model.user.is_valid.email.app_error",
-    "translation": "Please enter a valid email address."
-  },
-  {
     "id": "model.user.is_valid.pwd_lowercase.app_error",
     "translation": "Het wachtwoord moet minimaal uit {{.Min}} karakters en minimaal 1 kleine letter bestaan."
   },
@@ -4101,10 +3981,6 @@
   {
     "id": "model.user.is_valid.pwd_uppercase_symbol.app_error",
     "translation": "Het wachtwoord moet minimaal uit {{.Min}} karakters bestaan en minimaal 1 hoofdletter en 1 symbol bevatten (bijv. \"~!@#$%^&*()\")."
-  },
-  {
-    "id": "model.user.is_valid.username.app_error",
-    "translation": "Username must begin with a letter and contain between 3 and 22 characters including numbers, lowercase letters, and the symbols \".\", \"-\", and \"_\"."
   },
   {
     "id": "model.user_access_token.is_valid.description.app_error",
@@ -4201,10 +4077,6 @@
   {
     "id": "store.sql_team.save_member.exists.app_error",
     "translation": "Een teamlid met het opgegeven id bestaat reeds."
-  },
-  {
-    "id": "store.sql_user.get_for_login.app_error",
-    "translation": "We kunnen geen bestaand account vinden met de gebruikersnaam voor dit team. Het kan zijn dat een uitnodiging voor het team nodig is om lid te worden."
   },
   {
     "id": "system.message.name",
@@ -6643,10 +6515,6 @@
     "translation": "Kan geen gegevens aan het bestand toevoegen."
   },
   {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Fout bij het ophalen van het endpoint van het Discovery Document."
-  },
-  {
     "id": "ent.elasticsearch.delete_post_files.error",
     "translation": "Fout bij het verwijderen van de bestanden van het bericht"
   },
@@ -6777,10 +6645,6 @@
   {
     "id": "app.export.export_attachment.mkdirall.error",
     "translation": "Kan geen map aanmaken tijdens export."
-  },
-  {
-    "id": "app.export.export_attachment.create_file.error",
-    "translation": "Kan geen bestand aanmaken tijdens export."
   },
   {
     "id": "mfa.deactivate.app_error",
@@ -7179,24 +7043,12 @@
     "translation": "Kon de status voor beveiligde verbindingen niet ophalen: {{.Error}}."
   },
   {
-    "id": "api.command_share.fetch_remote.error",
-    "translation": "Fout bij ophalen beveiligde verbindingen: {{.Error}}"
-  },
-  {
-    "id": "api.command_share.desc",
-    "translation": "Deelt het huidige kanaal met een externe Mattermost instantie."
-  },
-  {
     "id": "api.command_share.could_not_uninvite.error",
     "translation": "Kon `{{.RemoteId}}` uitnodiging niet intrekken: {{.Error}}"
   },
   {
     "id": "api.command_share.check_channel_exist.error",
     "translation": "Fout bij het controleren of gedeeld kanaal {{.ChannelID}} bestaat: {{.Error}}"
-  },
-  {
-    "id": "api.command_share.channel_status_id",
-    "translation": "Status voor kanaalId `{{.ChannelId}}`"
   },
   {
     "id": "api.command_share.channel_status.help",

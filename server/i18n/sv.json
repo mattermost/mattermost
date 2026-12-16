@@ -2548,10 +2548,6 @@
     "translation": "Kunde inte hitta användaren på AD/LDAP-servern: "
   },
   {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "Kunde inte migrera AD/LDAP-användare med angivet fält. Dubletter upptäcktes. Ta bort alla dubletter och försök igen."
-  },
-  {
     "id": "ent.message_export.run_export.app_error",
     "translation": "Misslyckades att hitta meddelande att exportera."
   },
@@ -4220,10 +4216,6 @@
     "translation": "Misslyckades hämta uppladdningar."
   },
   {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Fel när endpoint hämtades från Discovery Document."
-  },
-  {
     "id": "api.user.email_to_oauth.not_available.app_error",
     "translation": "Authentication Transfer är inte konfigurerat eller finns inte på denna server."
   },
@@ -4386,10 +4378,6 @@
   {
     "id": "api.templates.email_change_verify_subject",
     "translation": "[{{ .SiteName }}] Verifiera din nya e-postadress"
-  },
-  {
-    "id": "api.templates.email_change_verify_body.title",
-    "translation": "Din e-postadress är uppdaterad"
   },
   {
     "id": "api.templates.email_change_verify_body.info",
@@ -6763,10 +6751,6 @@
     "translation": "Misslyckades skapa katalogen vid export."
   },
   {
-    "id": "app.export.export_attachment.create_file.error",
-    "translation": "Misslyckades skapa filen vid export."
-  },
-  {
     "id": "api.export.export_not_found.app_error",
     "translation": "Det gick inte hitta export-filen."
   },
@@ -7195,10 +7179,6 @@
     "translation": "Fel vid kontroll om den delade kanalen {{.ChannelID}} finns: {{.Error}}"
   },
   {
-    "id": "api.command_share.channel_status_id",
-    "translation": "Status för kanalid `{{.ChannelId}}`"
-  },
-  {
     "id": "api.command_share.channel_status.help",
     "translation": "Visa status för den här delade kanalen"
   },
@@ -7299,10 +7279,6 @@
     "translation": "Okänd åtgärd `{{.Action}}`. Tillgängliga åtgärder: {{.Actions}}"
   },
   {
-    "id": "api.command_share.uninvite_remote_id.help",
-    "translation": "Id på säker anslutning som inte ska vara inbjuden."
-  },
-  {
     "id": "api.command_share.uninvite_remote.help",
     "translation": "Ta bort en säker anslutning från den delade kanalen"
   },
@@ -7329,14 +7305,6 @@
   {
     "id": "api.command_share.remote_uninvited",
     "translation": "Den säkra anslutningen `{{.RemoteId}}` är inte längre inbjuden."
-  },
-  {
-    "id": "api.command_share.remote_table_header",
-    "translation": "| Säker anslutning | SiteURL | ReadOnly | Inbjudan accepterad | Online | Senast synkroniserad |"
-  },
-  {
-    "id": "api.command_share.remote_not_valid",
-    "translation": "Du måste ange en giltig id för säker anslutning för att dra tillbaka inbjudan"
   },
   {
     "id": "api.command_share.remote_id_invalid.error",

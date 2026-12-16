@@ -172,10 +172,6 @@
     "translation": "有不存在的用户。"
   },
   {
-    "id": "api.channel.delete_channel.archived",
-    "translation": "%v 已归档该频道。"
-  },
-  {
     "id": "api.channel.delete_channel.cannot.app_error",
     "translation": "不能删除默认频道{{.Channel}}。"
   },
@@ -192,20 +188,12 @@
     "translation": "您没有对应的权限。"
   },
   {
-    "id": "api.channel.join_channel.post_and_forget",
-    "translation": "%v 已加入到该频道。"
-  },
-  {
     "id": "api.channel.leave.default.app_error",
     "translation": "不能退出默认频道 {{.Channel}}。"
   },
   {
     "id": "api.channel.leave.direct.app_error",
     "translation": "无法退出私信频道。"
-  },
-  {
-    "id": "api.channel.leave.left",
-    "translation": "%v 已退出该频道。"
   },
   {
     "id": "api.channel.patch_update_channel.forbidden.app_error",
@@ -258,10 +246,6 @@
   {
     "id": "api.channel.remove_channel_member.type.app_error",
     "translation": "无法从频道移除用户。"
-  },
-  {
-    "id": "api.channel.remove_member.removed",
-    "translation": "%v 已从频道移出。"
   },
   {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
@@ -408,20 +392,12 @@
     "translation": "标题"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "您没有权限更改频道标题。"
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "更新频道标题错误。"
   },
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "更改频道用途"
-  },
-  {
-    "id": "api.command_channel_purpose.direct_group.app_error",
-    "translation": "无法更改私信频道用途。可使用 /header 修改标题。"
   },
   {
     "id": "api.command_channel_purpose.hint",
@@ -436,10 +412,6 @@
     "translation": "用途"
   },
   {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "您没有权限更改频道用途。"
-  },
-  {
     "id": "api.command_channel_purpose.update_channel.app_error",
     "translation": "更新频道用途错误。"
   },
@@ -452,10 +424,6 @@
     "translation": "重命名频道"
   },
   {
-    "id": "api.command_channel_rename.direct_group.app_error",
-    "translation": "不能重命名私信频道。"
-  },
-  {
     "id": "api.command_channel_rename.hint",
     "translation": "[文字]"
   },
@@ -466,10 +434,6 @@
   {
     "id": "api.command_channel_rename.name",
     "translation": "重命名"
-  },
-  {
-    "id": "api.command_channel_rename.permission.app_error",
-    "translation": "您没有权限重命名频道。"
   },
   {
     "id": "api.command_channel_rename.too_long.app_error",
@@ -836,10 +800,6 @@
     "translation": "删除"
   },
   {
-    "id": "api.command_remove.permission.app_error",
-    "translation": "您没有权限移除成员。"
-  },
-  {
     "id": "api.command_remove.user_not_in_channel",
     "translation": "{{.Username}} 不是此频道的成员。"
   },
@@ -1004,10 +964,6 @@
   {
     "id": "api.emoji.upload.large_image.too_large.app_error",
     "translation": "无法创建表情符。图片必须小于 {{.MaxWidth}}x{{.MaxHeight}}。"
-  },
-  {
-    "id": "api.emoji.upload.open.app_error",
-    "translation": "无法创建表情符。尝试打开图片时遇到错误。"
   },
   {
     "id": "api.file.attachments.disabled.app_error",
@@ -1246,14 +1202,6 @@
     "translation": "multipart/form 请求缺少文件。"
   },
   {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "@{{.Usernames}} 与 @{{.LastUsername}} 被提到了，但是他们因不在这个频道而不会收到通知。"
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "@{{.Username}} 被提到了，但是他因不在此频道而不会收到通知。"
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "RootId 参数的 ChannelId 无效。"
   },
@@ -1400,10 +1348,6 @@
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
     "translation": "使用 LetsEncrypt 时必须开启 Forward80To443"
-  },
-  {
-    "id": "api.server.start_server.forward80to443.enabled_but_listening_on_wrong_port",
-    "translation": "无法在监听端口 %s 时转发端口 80 到端口 443：使用代理服务器时停用 Forward80To443"
   },
   {
     "id": "api.server.start_server.rate_limiting_memory_store",
@@ -2106,10 +2050,6 @@
     "translation": "必须指定团队 ID 才能创建频道。"
   },
   {
-    "id": "app.channel.move_channel.members_do_not_match.error",
-    "translation": "无法移动频道除非所有成员已是目标团队的成员。"
-  },
-  {
     "id": "app.channel.post_update_channel_purpose_message.post.error",
     "translation": "发送频道作用消息失败"
   },
@@ -2244,10 +2184,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "批量导入器无法更改现有方案的范围。"
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "无法指定团队使用已删除的方案。"
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2506,10 +2442,6 @@
     "translation": "缺少团队必需属性：name。"
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "团队名含有预留词。"
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "团队方案名无效。"
   },
@@ -2672,10 +2604,6 @@
   {
     "id": "app.plugin.get_plugins.app_error",
     "translation": "无法获取启动的插件。"
-  },
-  {
-    "id": "app.plugin.get_statuses.app_error",
-    "translation": "无法获取插件状态。"
   },
   {
     "id": "app.plugin.install.app_error",
@@ -3054,10 +2982,6 @@
     "translation": "迁移因无效进度数据失败。"
   },
   {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "由于未知转移键，无法运行转移任务。"
-  },
-  {
     "id": "model.access.is_valid.access_token.app_error",
     "translation": "访问令牌无效。"
   },
@@ -3386,10 +3310,6 @@
     "translation": "文件设置中的驱动名称无效。必须为 'local'、'amazons3' 或 'azureblob'。"
   },
   {
-    "id": "model.config.is_valid.file_salt.app_error",
-    "translation": "文件设置中的公共链接盐无效。必须至少32位字符。"
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "服务设置中的分组未读频道无效。必须为“disabled”、“default_on”或“default_off”。"
   },
@@ -3572,10 +3492,6 @@
   {
     "id": "model.config.is_valid.sql_idle.app_error",
     "translation": "SQL 设置中的最大空闲连接数无效。必须是正整数。"
-  },
-  {
-    "id": "model.config.is_valid.sql_max_conn.app_error",
-    "translation": "SQL 设置中最大开启连接数无效。必须是正整数。"
   },
   {
     "id": "model.config.is_valid.sql_query_timeout.app_error",
@@ -7740,10 +7656,6 @@
   {
     "id": "api.templates.invite_team_and_channel_body.title",
     "translation": "{{ .SenderName }} 邀请您加入 {{ .TeamDisplayName }} 团队的 {{ .ChannelName }} 频道"
-  },
-  {
-    "id": "api.templates.invite_team_and_channel_subject",
-    "translation": "[{{ .SiteName }}] {{ .SenderName }} 邀请您加入 {{ .TeamDisplayName }} 团队的 {{ .ChannelName }} 频道"
   },
   {
     "id": "api.team.invite_members_to_team_and_channels.invalid_body.app_error",

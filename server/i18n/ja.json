@@ -184,16 +184,8 @@
     "translation": "チャンネルはアーカイブされているか削除されています。"
   },
   {
-    "id": "api.channel.delete_channel.type.invalid",
-    "translation": "ダイレクトメッセージチャンネルもしくはグループメッセージチャンネルを削除できません"
-  },
-  {
     "id": "api.channel.join_channel.permissions.app_error",
     "translation": "あなたには必要な権限が付与されていません。"
-  },
-  {
-    "id": "api.channel.join_channel.post_and_forget",
-    "translation": "%v がチャンネルに参加しました。"
   },
   {
     "id": "api.channel.leave.default.app_error",
@@ -202,10 +194,6 @@
   {
     "id": "api.channel.leave.direct.app_error",
     "translation": "ダイレクトメッセージチャンネルから脱退することはできません。"
-  },
-  {
-    "id": "api.channel.leave.left",
-    "translation": "%v がチャンネルから脱退しました。"
   },
   {
     "id": "api.channel.patch_update_channel.forbidden.app_error",
@@ -254,10 +242,6 @@
   {
     "id": "api.channel.remove.default.app_error",
     "translation": "デフォルトのチャンネル{{.Channel}}からユーザーを削除することはできません。"
-  },
-  {
-    "id": "api.channel.remove_channel_member.type.app_error",
-    "translation": "チャンネルからユーザーを削除できません。"
   },
   {
     "id": "api.channel.remove_member.removed",
@@ -408,20 +392,12 @@
     "translation": "ヘッダー"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "あなたにはチャンネルヘッダーを編集するのに必要な権限が付与されていません。"
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "チャンネルを更新する際にエラーが発生しました。"
   },
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "チャンネルの目的を編集する"
-  },
-  {
-    "id": "api.command_channel_purpose.direct_group.app_error",
-    "translation": "ダイレクトメッセージチャンネルに目的を設定できません。代わりにヘッダーを設定する /header を使用してください。"
   },
   {
     "id": "api.command_channel_purpose.hint",
@@ -436,10 +412,6 @@
     "translation": "目的"
   },
   {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "あなたにはチャンネルの目的を編集するのに必要な権限が付与されていません。"
-  },
-  {
     "id": "api.command_channel_purpose.update_channel.app_error",
     "translation": "チャンネルの目的を更新する際にエラーが発生しました。"
   },
@@ -452,10 +424,6 @@
     "translation": "チャンネル名を変更する"
   },
   {
-    "id": "api.command_channel_rename.direct_group.app_error",
-    "translation": "ダイレクトメッセージチャンネル名を変更することはできません。"
-  },
-  {
     "id": "api.command_channel_rename.hint",
     "translation": "[テキスト]"
   },
@@ -466,10 +434,6 @@
   {
     "id": "api.command_channel_rename.name",
     "translation": "名称変更"
-  },
-  {
-    "id": "api.command_channel_rename.permission.app_error",
-    "translation": "あなたにはチャンネル名を変更するのに必要な権限が付与されていません。"
   },
   {
     "id": "api.command_channel_rename.too_long.app_error",
@@ -664,16 +628,8 @@
     "translation": "公開されているチャンネルに参加する"
   },
   {
-    "id": "api.command_join.fail.app_error",
-    "translation": "チャンネルに参加する際にエラーが発生しました。"
-  },
-  {
     "id": "api.command_join.hint",
     "translation": "~[チャンネル]"
-  },
-  {
-    "id": "api.command_join.list.app_error",
-    "translation": "チャンネル一覧を作成中にエラーが発生しました。"
   },
   {
     "id": "api.command_join.missing.app_error",
@@ -722,14 +678,6 @@
   {
     "id": "api.command_msg.desc",
     "translation": "ユーザーにダイレクトメッセージを送る"
-  },
-  {
-    "id": "api.command_msg.dm_fail.app_error",
-    "translation": "ダイレクトメッセージを作成中にエラーが発生しました。"
-  },
-  {
-    "id": "api.command_msg.fail.app_error",
-    "translation": "ユーザーにメッセージを送信中にエラーが発生しました。"
   },
   {
     "id": "api.command_msg.hint",
@@ -834,10 +782,6 @@
   {
     "id": "api.command_remove.name",
     "translation": "削除"
-  },
-  {
-    "id": "api.command_remove.permission.app_error",
-    "translation": "あなたにはメンバーを削除するのに必要な権限が付与されていません。"
   },
   {
     "id": "api.command_remove.user_not_in_channel",
@@ -1006,10 +950,6 @@
     "translation": "絵文字を作成できませんでした。{{.MaxWidth}} x {{.MaxHeight}} より小さい画像にしてください。"
   },
   {
-    "id": "api.emoji.upload.open.app_error",
-    "translation": "絵文字を作成できませんでした。添付された画像を開く際にエラーが発生しました。"
-  },
-  {
     "id": "api.file.attachments.disabled.app_error",
     "translation": "このサーバーではファイル添付が無効になっています。"
   },
@@ -1048,10 +988,6 @@
   {
     "id": "api.file.upload_file.large_image.app_error",
     "translation": "最大サイズ以上のファイルはアップロードできません: {{.Filename}}"
-  },
-  {
-    "id": "api.file.upload_file.large_image_detailed.app_error",
-    "translation": "{{.Filename}}の大きさ({{.Width}} x {{.Height}} ピクセル)が制限を超えています。"
   },
   {
     "id": "api.file.upload_file.multiple_channel_ids.app_error",
@@ -1398,10 +1334,6 @@
     "translation": "LetsEncryptを使用する際は ポート80を443へ転送する を有効にしなければなりません"
   },
   {
-    "id": "api.server.start_server.forward80to443.enabled_but_listening_on_wrong_port",
-    "translation": "ポート %s で接続待ちをしているため、ポート80へのアクセスをポート443へ転送できません: プロキシサーバーを使用している場合、Forward80To443を無効にしてください"
-  },
-  {
     "id": "api.server.start_server.rate_limiting_memory_store",
     "translation": "投稿頻度制限のメモリー保存が初期化されていません。MemoryStoreSizeの設定を確認してください。"
   },
@@ -1450,16 +1382,8 @@
     "translation": "チーム作成は無効になっています。詳細はシステム管理者に問い合わせてください。"
   },
   {
-    "id": "api.team.is_team_creation_allowed.domain.app_error",
-    "translation": "電子メールアドレスが特定のドメイン(例えば、@example.com)である必要があります。詳細はシステム管理者に問い合わせてください。"
-  },
-  {
     "id": "api.team.join_team.post_and_forget",
     "translation": "%v がチームに参加しました。"
-  },
-  {
-    "id": "api.team.join_user_to_team.allowed_domains.app_error",
-    "translation": "電子メールアドレスが特定のドメイン(例えば、@example.com)である必要があります。詳細はチーム管理者かシステム管理者に問い合わせてください。"
   },
   {
     "id": "api.team.leave.left",
@@ -1894,10 +1818,6 @@
     "translation": "Botのログインは禁止されています。"
   },
   {
-    "id": "api.user.login_by_oauth.not_available.app_error",
-    "translation": "このサーバーではOAuth 2.0を利用した{{.Service}}のシングルサインオンは利用できません。"
-  },
-  {
     "id": "api.user.login_by_oauth.parse.app_error",
     "translation": "{{.Service}}ユーザーオブジェクトの認証データを読み込めません。"
   },
@@ -2130,10 +2050,6 @@
     "translation": "エクスポートデータを書き込む際にエラーが発生しました。"
   },
   {
-    "id": "app.export.export_write_line.json_marshall.error",
-    "translation": "エクスポートのためのJSONデータへの変換中にエラーが発生しました。"
-  },
-  {
     "id": "app.import.attachment.bad_file.error",
     "translation": "ファイル読み込みエラー: \"{{.FilePath}}\""
   },
@@ -2156,10 +2072,6 @@
   {
     "id": "app.import.emoji.bad_file.error",
     "translation": "インポートする絵文字画像ファイルを読み込む際にエラーが発生しました。絵文字名: \"{{.EmojiName}}\""
-  },
-  {
-    "id": "app.import.import_channel.scheme_deleted.error",
-    "translation": "削除されたスキームを使用するようチャンネルに設定することはできません。"
   },
   {
     "id": "app.import.import_channel.scheme_wrong_scope.error",
@@ -2240,10 +2152,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "一括インポート処理は、既に存在するスキームのスコープを変更できません。"
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "削除されたスキームを使用するようチームに設定することはできません。"
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2378,10 +2286,6 @@
     "translation": "必須の投稿設定値 create_at が存在しません。"
   },
   {
-    "id": "app.import.validate_post_import_data.create_at_zero.error",
-    "translation": "投稿の作成日時には0を設定できません。"
-  },
-  {
     "id": "app.import.validate_post_import_data.message_length.error",
     "translation": "投稿メッセージ設定値が許可された最大長を超えています。"
   },
@@ -2486,10 +2390,6 @@
     "translation": "チームの表示名の長さが制限を超えています。"
   },
   {
-    "id": "app.import.validate_team_import_data.display_name_missing.error",
-    "translation": "必須のチーム設定値 display_name が存在しません。"
-  },
-  {
     "id": "app.import.validate_team_import_data.name_characters.error",
     "translation": "チーム名が不正な文字を含んでいます。"
   },
@@ -2502,20 +2402,12 @@
     "translation": "必須のチーム設定値 name が存在しません。"
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "チーム名が予約語を含んでいます。"
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "チーム向けのスキームの名前が不正です。"
   },
   {
     "id": "app.import.validate_team_import_data.type_invalid.error",
     "translation": "チームの種類が正しくありません。"
-  },
-  {
-    "id": "app.import.validate_team_import_data.type_missing.error",
-    "translation": "必須のチーム設定値 type が存在しません。"
   },
   {
     "id": "app.import.validate_user_channels_import_data.channel_name_missing.error",
@@ -2730,10 +2622,6 @@
     "translation": "インストール日時を解析できませんでした。"
   },
   {
-    "id": "app.team.join_user_to_team.max_accounts.app_error",
-    "translation": "このチームは登録ユーザー数の上限に達しました。システム管理者に上限値を上げるよう依頼してください。"
-  },
-  {
     "id": "app.user_access_token.disabled",
     "translation": "このサーバーではパーソナルアクセストークンが無効になっています。詳しくはシステム管理者に問い合わせてください。"
   },
@@ -2934,10 +2822,6 @@
     "translation": "ユーザーのグループを抽出できませんでした"
   },
   {
-    "id": "ent.migration.migratetoldap.duplicate_field",
-    "translation": "重複したエントリが見つかったため、AD/LDAPユーザーを移行できませんでした。全ての重複を削除した上で、再度実行してください。"
-  },
-  {
     "id": "ent.migration.migratetoldap.user_not_found",
     "translation": "AD/LDAPサーバー上でユーザを見つけることができませんでした: "
   },
@@ -3054,10 +2938,6 @@
     "translation": "不正な進捗データのため移行に失敗しました。"
   },
   {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "不明な移行キーのため移行ジョブを実行できません。"
-  },
-  {
     "id": "model.access.is_valid.access_token.app_error",
     "translation": "不正なアクセストークンです。"
   },
@@ -3132,10 +3012,6 @@
   {
     "id": "model.bot.is_valid.user_id.app_error",
     "translation": "不正なユーザーIDです。"
-  },
-  {
-    "id": "model.bot.is_valid.username.app_error",
-    "translation": "不正なユーザー名です。"
   },
   {
     "id": "model.channel.is_valid.create_at.app_error",
@@ -3338,10 +3214,6 @@
     "translation": "メッセージ保持日数は0より小さくできません。"
   },
   {
-    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
-    "translation": "カスタムURLスキーム {{.Scheme}} は無効です。カスタムURLスキームは文字で始まり、文字、数字、ハイフン(-)のみが使用できます。"
-  },
-  {
     "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
     "translation": "検索設定 AggregatePostsAfterDays は1以上でなくてはなりません。"
   },
@@ -3378,14 +3250,6 @@
     "translation": "電子メール設定の電子メール通知内容の種別が不正です。'full' か 'generic' のどちらか一つでなければなりません。"
   },
   {
-    "id": "model.config.is_valid.email_security.app_error",
-    "translation": "電子メール設定の接続セキュリティーが不正です。''、'TLS'、'STARTTLS'のいずれかにしてください。"
-  },
-  {
-    "id": "model.config.is_valid.file_salt.app_error",
-    "translation": "ファイル設定の公開リンクのソルトが不正です。32文字以上にしてください。"
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "未読チャンネルのグループ化設定が不正です。'disabled', 'default_on', 'default_off'のいずれかでなくてはなりません。"
   },
@@ -3410,10 +3274,6 @@
     "translation": "最大ページサイズの値が不正です。"
   },
   {
-    "id": "model.config.is_valid.ldap_security.app_error",
-    "translation": "AD/LDAP設定の接続セキュリティーが不正です。''、'TLS'、'STARTTLS'のいずれかにしてください。"
-  },
-  {
     "id": "model.config.is_valid.ldap_server",
     "translation": "AD/LDAP項目 \"AD/LDAPサーバー\" は必須です。"
   },
@@ -3428,10 +3288,6 @@
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
     "translation": "利用可能な言語はデフォルトのクライアント言語を含んでいなくてはなりません。"
-  },
-  {
-    "id": "model.config.is_valid.login_attempts.app_error",
-    "translation": "サービス設定の最大ログイン試行回数が不正です。正の数を指定してください。"
   },
   {
     "id": "model.config.is_valid.max_burst.app_error",
@@ -3474,10 +3330,6 @@
     "translation": "メッセージエクスポート処理の ExportFormat は 'actiance'、'csv'、'globalrelay' のいずれかでなくてはなりません。"
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
-    "translation": "メッセージエクスポート処理のExportFormatは 'globalrelay' に設定されていますが、GlobalRealySettingsが見つかりません。"
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
     "translation": "メッセージエクスポートのGlobalRelaySettings.CustomerTypeには 'A9'、'A10'、'CUSTOM'のいずれかを設定してください。"
   },
@@ -3486,32 +3338,12 @@
     "translation": "メッセージエクスポート処理の GlobalRelay.EmailAddress には有効な電子メールアドレスが設定されていなくてはなりません。"
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
-    "translation": "メッセージエクスポート処理のGlobalRelaySettings.SmtpPasswordが設定されていなければなりません。"
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
-    "translation": "メッセージエクスポート処理のGlobalRelaySettings.SmtpUsernameが設定されていなくてはなりません。"
-  },
-  {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "最小パスワード長さは、{{.MinLength}}以上、{{.MaxLength}}以下に設定してください。"
   },
   {
-    "id": "model.config.is_valid.rate_mem.app_error",
-    "translation": "投稿頻度設定のメモリー保存サイズが不正です。正の数を指定してください。"
-  },
-  {
-    "id": "model.config.is_valid.rate_sec.app_error",
-    "translation": "投稿頻度設定の1秒当たりの投稿数が不正です。正の数を指定してください。"
-  },
-  {
     "id": "model.config.is_valid.read_timeout.app_error",
     "translation": "読み込みタイムアウトが不正な値です。"
-  },
-  {
-    "id": "model.config.is_valid.restrict_direct_message.app_error",
-    "translation": "ダイレクトメッセージの制限が不正です。'any'か'team'にしてください。"
   },
   {
     "id": "model.config.is_valid.saml_assertion_consumer_service_url.app_error",
@@ -3546,10 +3378,6 @@
     "translation": "ユーザー名の属性値が不正です。設定してください。"
   },
   {
-    "id": "model.config.is_valid.site_url.app_error",
-    "translation": "サイトURLを正しく設定してください。URLは http:// または https:// で始まります。"
-  },
-  {
     "id": "model.config.is_valid.site_url_email_batching.app_error",
     "translation": "SiteURLが設定されていないため電子メールのバッチ処理は有効化できません。"
   },
@@ -3560,18 +3388,6 @@
   {
     "id": "model.config.is_valid.sql_conn_max_lifetime_milliseconds.app_error",
     "translation": "SQL設定の最大接続維持期間が不正です。0以上の数にしてください。"
-  },
-  {
-    "id": "model.config.is_valid.sql_data_src.app_error",
-    "translation": "SQL設定のデータソースが不正です。設定してください。"
-  },
-  {
-    "id": "model.config.is_valid.sql_idle.app_error",
-    "translation": "SQL設定の最大アイドル接続数が不正です。正の数を指定してください。"
-  },
-  {
-    "id": "model.config.is_valid.sql_max_conn.app_error",
-    "translation": "SQL設定の最大稼働接続数が不正です。正の数を指定してください。"
   },
   {
     "id": "model.config.is_valid.sql_query_timeout.app_error",
@@ -3600,10 +3416,6 @@
   {
     "id": "model.config.is_valid.webserver_security.app_error",
     "translation": "ウェブサーバーの接続のセキュリティーが不正な値です。"
-  },
-  {
-    "id": "model.config.is_valid.websocket_url.app_error",
-    "translation": "ウェブソケットURLは、ws://またはwss://で始まる有効なURLにしてください。"
   },
   {
     "id": "model.config.is_valid.write_timeout.app_error",
@@ -3714,10 +3526,6 @@
     "translation": "不正なタイトルです。"
   },
   {
-    "id": "model.incoming_hook.icon_url.app_error",
-    "translation": "不正な投稿アイコンです。"
-  },
-  {
     "id": "model.incoming_hook.id.app_error",
     "translation": "不正なID: {{.Id}}。"
   },
@@ -3736,10 +3544,6 @@
   {
     "id": "model.incoming_hook.user_id.app_error",
     "translation": "不正なユーザーIDです。"
-  },
-  {
-    "id": "model.incoming_hook.username.app_error",
-    "translation": "不正なユーザー名です。"
   },
   {
     "id": "model.job.is_valid.create_at.app_error",
@@ -3838,10 +3642,6 @@
     "translation": "不正なチャンネルIDです。"
   },
   {
-    "id": "model.outgoing_hook.is_valid.content_type.app_error",
-    "translation": "content_typeが不正な値です。"
-  },
-  {
     "id": "model.outgoing_hook.is_valid.create_at.app_error",
     "translation": "作成日時は有効な時刻にしてください。"
   },
@@ -3874,20 +3674,12 @@
     "translation": "更新日時は有効な時刻にしてください。"
   },
   {
-    "id": "model.outgoing_hook.is_valid.url.app_error",
-    "translation": "不正なコールバックURLです。http://またはhttps://で始まる正しいURLにしてください。"
-  },
-  {
     "id": "model.outgoing_hook.is_valid.user_id.app_error",
     "translation": "不正なユーザーID。"
   },
   {
     "id": "model.outgoing_hook.is_valid.words.app_error",
     "translation": "不正なトリガーワードです。"
-  },
-  {
-    "id": "model.outgoing_hook.username.app_error",
-    "translation": "不正なユーザー名です。"
   },
   {
     "id": "model.plugin_command.error.app_error",
@@ -4106,18 +3898,6 @@
     "translation": "パスワードは少なくとも{{.Min}}文字以上に設定してください。少なくとも1文字ずつの英大文字と記号(例: \"~!@#$%^&*()\")を含めてください。"
   },
   {
-    "id": "model.user.is_valid.username.app_error",
-    "translation": "ユーザー名は、英小文字、数字と \".\"、\"-\" と \"_\"を含む3文字から22文字で、最初は記号と数字以外である必要があります。"
-  },
-  {
-    "id": "model.user_access_token.is_valid.description.app_error",
-    "translation": "不正な説明です。255文字以内にしてください。"
-  },
-  {
-    "id": "model.user_access_token.is_valid.id.app_error",
-    "translation": "idが不正な値です。"
-  },
-  {
     "id": "model.user_access_token.is_valid.token.app_error",
     "translation": "不正なアクセストークンです。"
   },
@@ -4204,10 +3984,6 @@
   {
     "id": "store.sql_team.save_member.exists.app_error",
     "translation": "そのIDを持つチームのメンバーは既に存在します。"
-  },
-  {
-    "id": "store.sql_user.get_for_login.app_error",
-    "translation": "あなたの認証情報に合致する既存のアカウントを見付けられませんでした。このチームに参加するには、チームのオーナーから招待を受ける必要があります。"
   },
   {
     "id": "system.message.name",
@@ -6666,10 +6442,6 @@
     "translation": "ファイルに対する{{.Backend}}テンプレートを作成できませんでした"
   },
   {
-    "id": "api.user.get_authorization_code.endpoint.app_error",
-    "translation": "Discovery Documentからエンドポイントを取り出す際にエラーが発生しました。"
-  },
-  {
     "id": "model.reaction.is_valid.update_at.app_error",
     "translation": "更新日時は有効な時刻でなくてはなりません。"
   },
@@ -7006,10 +6778,6 @@
     "translation": "アプリマーケットプレース。"
   },
   {
-    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
-    "translation": "GitHub、Jira、Zoomなどのツールを使って仕事を効率化しましょう。我々のマーケットプレースですべての統合機能をご覧ください"
-  },
-  {
     "id": "api.templates.cloud_welcome_email.button",
     "translation": "Mattermostを開く"
   },
@@ -7098,10 +6866,6 @@
     "translation": "不明なアクション `{{.Action}}`。利用可能なアクション: {{.Actions}}"
   },
   {
-    "id": "api.command_share.uninvite_remote_id.help",
-    "translation": "招待を解除する安全な接続のIDです。"
-  },
-  {
     "id": "api.command_share.uninvite_remote.help",
     "translation": "この共有チャンネルから安全な接続の共有を解除する"
   },
@@ -7132,14 +6896,6 @@
   {
     "id": "api.command_share.remote_table_header",
     "translation": "| 安全な接続 | Site URL | 読取専用 | 招待承認済み | オンライン | 最終同期時刻 |"
-  },
-  {
-    "id": "api.command_share.remote_not_valid",
-    "translation": "招待を解除するには有効な安全な接続を指定する必要があります"
-  },
-  {
-    "id": "api.command_share.remote_id_invalid.error",
-    "translation": "安全な接続IDが不正です: {{.Error}}"
   },
   {
     "id": "api.command_share.remote_id.help",
@@ -7194,20 +6950,12 @@
     "translation": "安全な接続の状態を取得できませんでした: {{.Error}}。"
   },
   {
-    "id": "api.command_share.fetch_remote.error",
-    "translation": "安全な接続取得エラー: {{.Error}}"
-  },
-  {
     "id": "api.command_share.desc",
     "translation": "現在のチャンネルを外部Mattermostインスタンスへ共有します。"
   },
   {
     "id": "api.command_share.check_channel_exist.error",
     "translation": "共有チャンネル {{.ChannelID}} の存在確認中にエラーが発生しました: {{.Error}}"
-  },
-  {
-    "id": "api.command_share.channel_status_id",
-    "translation": "チャンネルID `{{.ChannelId}}` のステータス"
   },
   {
     "id": "api.command_share.channel_status.help",
