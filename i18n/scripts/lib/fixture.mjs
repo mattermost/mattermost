@@ -45,7 +45,7 @@ export function makeRepo() {
     const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
     const commit = (message) => {
         git('add', '-A');
-        git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', message);
+        git('commit', '-q', '-m', message);
         return git('rev-parse', 'HEAD');
     };
 
@@ -55,6 +55,8 @@ export function makeRepo() {
     const runWith = (env, script, ...args) => spawnSync(process.execPath, [path.join(scripts, script), ...args], {cwd: root, encoding: 'utf8', env: {...process.env, I18N_TRANSLATION_RUN: '', ...env}});
     const run = (script, ...args) => runWith({}, script, ...args);
     git('init', '-q', '-b', 'master');
+    git('config', 'user.name', 't');
+    git('config', 'user.email', 't@example.com');
     writeConfig(root);
     return {root, git, write, read, commit, run, runWith};
 }

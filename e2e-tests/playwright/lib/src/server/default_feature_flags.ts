@@ -40,7 +40,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     OpenIdAttributeSync: 'true',
     PermissionPolicies: 'true',
     PolicySimulation: 'true',
-    PostAttributes: 'false',
+    PostAttributes: 'true',
     PostDeliveryTracking: 'false',
     ProductRail: 'false',
     PropertyFieldBounds: 'false',
