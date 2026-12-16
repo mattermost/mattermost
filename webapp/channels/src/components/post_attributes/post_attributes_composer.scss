@@ -138,6 +138,17 @@
     }
 }
 
+// The colour an option's chip has, as a dot before its name in the value menu.
+.PostAttributeOptionSwatch {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin: 4px;
+    background: var(--post-attribute-chip-bg);
+    box-shadow: inset 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.16);
+}
+
 // The composer's option menu opens above its chip, so it is capped well short
 // of the window and scrolls past that.
 .PostAttributesComposerChip__menu {
