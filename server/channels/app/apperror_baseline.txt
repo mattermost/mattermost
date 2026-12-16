@@ -920,14 +920,11 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkForExistingJ
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkIncomingWebhookDirectChannelTeamScope
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkLdapUserPasswordAndAllCriteria
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkMembershipRuleEditable
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkSSOProviderConfig
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkSelfInclusion
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).checkTeamMemberLimits
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).cleanupCSVChunks
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).clearPushNotificationSync
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).compileCSVChunks
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).countMentionsFromPost
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).countTeamMembersAfterImport
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).countThreadMentions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).createCommand
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).createContentReviewPost
