@@ -4144,6 +4144,7 @@ type GuestAccountsSettings struct {
 	EnforceMultifactorAuthentication *bool   `access:"authentication_guest_access"`
 	RestrictCreationToDomains        *string `access:"authentication_guest_access"`
 	EnableGuestMagicLink             *bool   `access:"authentication_guest_access"`
+	MagicLinkInvitationExpiryMinutes *int    `access:"authentication_guest_access"`
 }
 
 func (s *GuestAccountsSettings) SetDefaults() {
@@ -4166,9 +4167,17 @@ func (s *GuestAccountsSettings) SetDefaults() {
 	if s.EnableGuestMagicLink == nil {
 		s.EnableGuestMagicLink = new(false)
 	}
+
+	if s.MagicLinkInvitationExpiryMinutes == nil {
+		s.MagicLinkInvitationExpiryMinutes = new(MagicLinkInvitationExpiryMinutesMax)
+	}
 }
 
 func (s *GuestAccountsSettings) IsValid() *AppError {
+	if s.MagicLinkInvitationExpiryMinutes != nil && (*s.MagicLinkInvitationExpiryMinutes < MagicLinkInvitationExpiryMinutesMin || *s.MagicLinkInvitationExpiryMinutes > MagicLinkInvitationExpiryMinutesMax) {
+		return NewAppError("GuestAccountsSettings.IsValid", "model.config.is_valid.guest_accounts.magic_link_invitation_expiry_minutes.app_error", map[string]any{"Min": MagicLinkInvitationExpiryMinutesMin, "Max": MagicLinkInvitationExpiryMinutesMax}, "", http.StatusBadRequest)
+	}
+
 	if s.EnableGuestMagicLink != nil && *s.EnableGuestMagicLink {
 		if s.EnforceMultifactorAuthentication != nil && *s.EnforceMultifactorAuthentication {
 			return NewAppError("GuestAccountsSettings.IsValid", "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error", nil, "", http.StatusBadRequest)

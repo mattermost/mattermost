@@ -14,6 +14,9 @@ const (
 	InvitationExpiryTime      = 1000 * 60 * 60 * 48 // 48 hours
 	MagicLinkExpiryTime       = 1000 * 60 * 5       // 5 minutes
 
+	MagicLinkInvitationExpiryMinutesMin = 1
+	MagicLinkInvitationExpiryMinutesMax = InvitationExpiryTime / (1000 * 60)
+
 	TokenTypePasswordRecovery         = "password_recovery"
 	TokenTypeVerifyEmail              = "verify_email"
 	TokenTypeTeamInvitation           = "team_invitation"
@@ -76,6 +79,15 @@ func (t *Token) IsExpired() bool {
 		expiryTime = InvitationExpiryTime
 	case TokenTypeGuestInvitation:
 		expiryTime = InvitationExpiryTime
+	}
+	return GetMillis() > (t.CreateAt + expiryTime)
+}
+
+// IsExpiredAfter reports whether the token is older than expiryTime milliseconds,
+// or past its type's built-in expiry, whichever comes first.
+func (t *Token) IsExpiredAfter(expiryTime int64) bool {
+	if t.IsExpired() {
+		return true
 	}
 	return GetMillis() > (t.CreateAt + expiryTime)
 }

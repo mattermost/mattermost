@@ -55,7 +55,7 @@ func (a *App) CreateUserWithToken(rctx request.CTX, user *model.User, token *mod
 		return nil, model.NewAppError("CreateUserWithToken", "api.user.create_user.signup_link_invalid.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	if token.IsExpired() {
+	if a.isTokenExpired(token) {
 		if appErr := a.DeleteToken(token); appErr != nil {
 			rctx.Logger().Warn("Error while deleting expired signup-invite token", mlog.Err(appErr))
 		}
@@ -167,7 +167,7 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 		}
 	}
 
-	if token.IsExpired() {
+	if a.isTokenExpired(token) {
 		return nil, model.NewAppError("AuthenticateUserForGuestMagicLink", "api.user.guest_magic_link.expired_token.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -2132,6 +2132,16 @@ func (a *App) ConsumeTokenOnce(tokenType, tokenStr string) (*model.Token, *model
 		return nil, model.NewAppError("ConsumeTokenOnce", "api.user.create_user.signup_link_invalid.app_error", nil, "", status).Wrap(err)
 	}
 	return token, nil
+}
+
+// isTokenExpired is token.IsExpired, with guest magic-link invitations also limited
+// by GuestAccountsSettings.MagicLinkInvitationExpiryMinutes.
+func (a *App) isTokenExpired(token *model.Token) bool {
+	if token != nil && token.Type == model.TokenTypeGuestMagicLinkInvitation {
+		expiryMinutes := int64(*a.Config().GuestAccountsSettings.MagicLinkInvitationExpiryMinutes)
+		return token.IsExpiredAfter(expiryMinutes * 60 * 1000)
+	}
+	return token.IsExpired()
 }
 
 func (a *App) DeleteToken(token *model.Token) *model.AppError {
