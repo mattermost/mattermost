@@ -89,9 +89,6 @@
   "post": {
     "target": "post"
   },
-  "message": {
-    "target": "message"
-  },
   "thread": {
     "target": "thread"
   },
@@ -158,12 +155,6 @@
   "guest": {
     "target": "guest"
   },
-  "member": {
-    "target": "member"
-  },
-  "user": {
-    "target": "user"
-  },
   "system admin": {
     "target": "system admin"
   },
@@ -181,12 +172,6 @@
   },
   "sign out": {
     "target": "sign out"
-  },
-  "join": {
-    "target": "join"
-  },
-  "leave": {
-    "target": "leave"
   },
   "archive": {
     "target": "archive"
@@ -206,9 +191,6 @@
   "favorite": {
     "target": "favourite",
     "note": "AU spelling; Favourites category, Unfavourite."
-  },
-  "search": {
-    "target": "search"
   },
   "integration": {
     "target": "integration"
@@ -256,26 +238,14 @@
   "workspace": {
     "target": "workspace"
   },
-  "subscription": {
-    "target": "subscription"
-  },
   "deactivate": {
     "target": "deactivate"
-  },
-  "invite": {
-    "target": "invite"
-  },
-  "invitation": {
-    "target": "invitation"
   },
   "sidebar": {
     "target": "sidebar"
   },
   "unread": {
     "target": "unread"
-  },
-  "attachment": {
-    "target": "attachment"
   },
   "public channel": {
     "target": "public channel"
@@ -325,9 +295,6 @@
   "channel banner": {
     "target": "channel banner"
   },
-  "keyword": {
-    "target": "keyword"
-  },
   "user group": {
     "target": "user group"
   },
@@ -372,12 +339,6 @@
   },
   "Off-Topic": {
     "target": "Off-Topic"
-  },
-  "read-only": {
-    "target": "read-only"
-  },
-  "server": {
-    "target": "server"
   },
   "health dashboard": {
     "target": "health dashboard",

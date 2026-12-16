@@ -292,7 +292,7 @@ func deleteScheduledPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDeleteScheduledPost, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "scheduledPostId", scheduledPostId)
+	auditRec.AddEventParameter("scheduledPostId", scheduledPostId)
 
 	userId := c.AppContext.Session().UserId
 

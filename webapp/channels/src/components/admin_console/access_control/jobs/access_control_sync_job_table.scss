@@ -16,7 +16,7 @@
             
             p {
                 margin: 0;
-                color: rgba(63, 67, 80, 0.72);
+                color: rgba(var(--center-channel-color-rgb), 0.72);
             }
         }
         
@@ -48,7 +48,7 @@
         }
 
         .table > thead > tr > th {
-            border-bottom: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
             font-size: 1em;
             font-weight: 600;
         }
@@ -65,7 +65,7 @@
 
     .DataGrid_footer {
         border-bottom: 0;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+        color: rgba(var(--center-channel-color-rgb), 0.56);
     }
     
     .actions-column {

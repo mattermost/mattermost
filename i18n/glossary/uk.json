@@ -97,10 +97,6 @@
     "target": "допис",
     "note": "Masculine. Majority rendering; existing strings occasionally use 'повідомлення' or 'публікація' — prefer 'допис' to keep the post/message distinction."
   },
-  "message": {
-    "target": "повідомлення",
-    "note": "Neuter; identical in singular and plural nominative."
-  },
   "thread": {
     "target": "обговорення",
     "note": "Neuter. Consistently used in existing translations (not 'потік' or 'гілка', though 'потік' appears in a few admin strings)."
@@ -186,14 +182,6 @@
     "target": "гість",
     "note": "Masculine. 'guest access' = 'гостьовий доступ', 'guest account' = 'гостьовий обліковий запис'."
   },
-  "member": {
-    "target": "учасник",
-    "note": "Majority rendering; 'член' appears in some strings — prefer 'учасник'."
-  },
-  "user": {
-    "target": "користувач",
-    "note": "Masculine. Genitive 'користувача'."
-  },
   "system admin": {
     "target": "системний адміністратор"
   },
@@ -214,14 +202,6 @@
   "sign out": {
     "target": "вийти",
     "note": "Consistent; noun form 'вихід'. Translate 'log out' and 'sign out' identically."
-  },
-  "join": {
-    "target": "приєднатися",
-    "note": "Followed by 'до' + genitive: 'приєднатися до каналу/команди'."
-  },
-  "leave": {
-    "target": "покинути",
-    "note": "Majority rendering ('Покинути канал'); 'залишити' also appears — prefer 'покинути'."
   },
   "archive": {
     "target": "архівувати",
@@ -245,10 +225,6 @@
   "favorite": {
     "target": "обране",
     "note": "Sidebar category = 'Обране'. Verb: 'додати в обране'; 'unfavorite' = 'вилучити з обраного'."
-  },
-  "search": {
-    "target": "пошук",
-    "note": "Verb: 'шукати'."
   },
   "integration": {
     "target": "інтеграція",
@@ -306,20 +282,9 @@
   "workspace": {
     "target": "робочий простір"
   },
-  "subscription": {
-    "target": "підписка"
-  },
   "deactivate": {
     "target": "деактивувати",
     "note": "Consistent; 'deactivated' = 'деактивовано'."
-  },
-  "invite": {
-    "target": "запросити",
-    "note": "Verb; noun uses 'запрошення'."
-  },
-  "invitation": {
-    "target": "запрошення",
-    "note": "Neuter."
   },
   "sidebar": {
     "target": "бічна панель"
@@ -327,10 +292,6 @@
   "unread": {
     "target": "непрочитане",
     "note": "Adjective; agrees in gender/number: 'непрочитані повідомлення', 'непрочитаний канал'."
-  },
-  "attachment": {
-    "target": "вкладення",
-    "note": "Neuter; identical singular/plural nominative."
   },
   "public channel": {
     "target": "публічний канал",
@@ -390,10 +351,6 @@
   "channel banner": {
     "target": "банер каналу"
   },
-  "keyword": {
-    "target": "ключове слово",
-    "note": "Plural 'ключові слова'."
-  },
   "user group": {
     "target": "група користувачів"
   },
@@ -450,14 +407,6 @@
   "Off-Topic": {
     "target": "Офтопік",
     "note": "Established default-channel name in server uk.json."
-  },
-  "read-only": {
-    "target": "лише для читання",
-    "note": "Grounded: 'Цей канал доступний лише для читання.'"
-  },
-  "server": {
-    "target": "сервер",
-    "note": "Masculine. Genitive 'сервера'."
   },
   "health dashboard": {
     "target": "Працездатність сайту",

@@ -26,6 +26,7 @@ import {makeGetThreadOrSynthetic} from 'mattermost-redux/selectors/entities/thre
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUserId, getCurrentUserMentionKeys, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {isSystemMessage} from 'mattermost-redux/utils/post_utils';
+import {allowedOptions, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
 
 import {burnPostNow} from 'actions/burn_on_read_deletion';
 import {
@@ -47,6 +48,7 @@ import {hasPostAttributeContent} from 'components/post_attributes/utils';
 
 import {isArchivedChannel} from 'utils/channel_utils';
 import {Locations, Preferences} from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import * as PostUtils from 'utils/post_utils';
 import {matchUserMentionTriggersWithMessageMentions} from 'utils/post_utils';
 import {allAtMentions} from 'utils/text_formatting';
@@ -134,10 +136,16 @@ function makeMapStateToProps() {
             const isSysAdmin = isCurrentUserSystemAdmin(state);
             const isChanAdmin = channel ? isChannelPropertyAdmin(state, channel) : false;
             const userRoles = getCurrentUserSystemRoles(state);
+            const enforced = isMinimumEnterpriseAdvancedLicense(license);
+
+            // As the modal's add list: a field its rules lock (set_on_create with no
+            // value yet) can't be added. No parents needed: a limit always admits
+            // its parent's own option, so it never locks a field.
             hasPostAttributes = hasPostAttributeContent(
                 postAttributeFields,
                 (fieldId) => postValues?.[fieldId],
-                (field) => canEditPostAttributeValue(field, post, userId, userRoles, isSysAdmin, isChanAdmin),
+                (field) => canEditPostAttributeValue(field, post, userId, userRoles, isSysAdmin, isChanAdmin) &&
+                    !allowedOptions(field, getPropertyFieldOptions(field), {stored: postValues?.[field.id]?.value, enforced}).locked,
             );
         }
 

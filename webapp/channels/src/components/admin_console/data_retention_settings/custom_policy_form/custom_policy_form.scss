@@ -14,46 +14,46 @@
     }
 
     .Input {
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
     }
 
     .Input_wrapper,
     .Input___info {
-        color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+        color: rgba(var(--center-channel-color-rgb), 0.75);
     }
 
     .Input::placeholder {
-        color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+        color: rgba(var(--center-channel-color-rgb), 0.75);
     }
 
     .Input_fieldset {
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
     }
 
     .Input_fieldset:hover {
-        border-color: rgba(var(--sys-center-channel-color-rgb), 0.48);
+        border-color: rgba(var(--center-channel-color-rgb), 0.48);
     }
 
     .Input_fieldset:focus-within {
-        border-color: var(--sys-button-bg);
-        box-shadow: inset 0 0 0 1px var(--sys-button-bg);
-        color: var(--sys-button-bg);
+        border-color: var(--button-bg);
+        box-shadow: inset 0 0 0 1px var(--button-bg);
+        color: var(--button-bg);
     }
 
     .Input_fieldset:focus-within .Input_legend {
-        color: var(--sys-button-bg);
+        color: var(--button-bg);
     }
 
     .Input_legend {
-        background-color: var(--sys-center-channel-bg);
-        color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+        background-color: var(--center-channel-bg);
+        color: rgba(var(--center-channel-color-rgb), 0.75);
     }
 }
 
 .CustomPolicy__error {
     display: flex;
     align-items: center;
-    color: var(--sys-error-text);
+    color: var(--error-text);
     font-size: 12px;
     line-height: 16px;
 

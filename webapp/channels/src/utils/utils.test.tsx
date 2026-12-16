@@ -6,7 +6,7 @@ import type React from 'react';
 import {Preferences} from 'mattermost-redux/constants';
 
 import Constants, {FileTypes} from './constants';
-import {applyTheme, copyToClipboard, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
+import {applyTheme, copyToClipboard, getAdminConsoleBg, getAdminSidebarColors, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
@@ -520,6 +520,31 @@ describe('Utils.applyTheme code theme', () => {
 
         expect(link().getAttribute('href')).toBe('/static/monokai.css');
         expect(code).toBeVisible();
+    });
+});
+
+describe('Utils.getAdminSidebarColors', () => {
+    it('darkens the text colour of light themes', () => {
+        expect(getAdminSidebarColors(Preferences.THEMES.denim)).toEqual({bg: '#1f2128', text: '#ffffff', activeBorder: '#608ae4'});
+    });
+
+    it('stays just off the background of dark themes', () => {
+        expect(getAdminSidebarColors(Preferences.THEMES.onyx)).toEqual({bg: '#1d1f23', text: '#e3e4e8', activeBorder: '#80a3ee'});
+    });
+
+    it('ignores the theme\'s own sidebar colours', () => {
+        const theme = {...Preferences.THEMES.denim, sidebarBg: '#ff8800', sidebarText: '#000000'};
+        expect(getAdminSidebarColors(theme)).toEqual(getAdminSidebarColors(Preferences.THEMES.denim));
+    });
+});
+
+describe('Utils.getAdminConsoleBg', () => {
+    it('is a shade off the background of light themes', () => {
+        expect(getAdminConsoleBg(Preferences.THEMES.denim)).toBe('#f3f3f4');
+    });
+
+    it('is darker than the panels in dark themes', () => {
+        expect(getAdminConsoleBg(Preferences.THEMES.onyx)).toBe('#15161a');
     });
 });
 
