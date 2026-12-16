@@ -283,7 +283,8 @@ func parseCoreTimeRange(value string, createAt int64) (time.Time, time.Time, err
 			return time.Time{}, time.Time{}, err
 		}
 		if startEp.rawHour >= 1 && startEp.rawHour <= 12 {
-			sameHour, err := applyMeridiem(startEp.rawHour, endEp.meridiem)
+			var sameHour int
+			sameHour, err = applyMeridiem(startEp.rawHour, endEp.meridiem)
 			if err != nil {
 				return time.Time{}, time.Time{}, err
 			}
@@ -294,7 +295,8 @@ func parseCoreTimeRange(value string, createAt int64) (time.Time, time.Time, err
 			if e.After(s) {
 				return s, e, nil
 			}
-			altHour, err := applyMeridiem(startEp.rawHour, oppositeMeridiem(endEp.meridiem))
+			var altHour int
+			altHour, err = applyMeridiem(startEp.rawHour, oppositeMeridiem(endEp.meridiem))
 			if err != nil {
 				return time.Time{}, time.Time{}, err
 			}
@@ -323,7 +325,8 @@ func parseCoreTimeRange(value string, createAt int64) (time.Time, time.Time, err
 			return time.Time{}, time.Time{}, err
 		}
 		if endEp.rawHour >= 1 && endEp.rawHour <= 12 {
-			sameHour, err := applyMeridiem(endEp.rawHour, startEp.meridiem)
+			var sameHour int
+			sameHour, err = applyMeridiem(endEp.rawHour, startEp.meridiem)
 			if err != nil {
 				return time.Time{}, time.Time{}, err
 			}
@@ -334,7 +337,8 @@ func parseCoreTimeRange(value string, createAt int64) (time.Time, time.Time, err
 			if e.After(s) {
 				return s, e, nil
 			}
-			altHour, err := applyMeridiem(endEp.rawHour, oppositeMeridiem(startEp.meridiem))
+			var altHour int
+			altHour, err = applyMeridiem(endEp.rawHour, oppositeMeridiem(startEp.meridiem))
 			if err != nil {
 				return time.Time{}, time.Time{}, err
 			}
