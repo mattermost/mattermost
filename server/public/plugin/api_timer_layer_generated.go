@@ -958,6 +958,13 @@ func (api *apiTimerLayer) HasPermissionToFileAction(sessionID, fileID, action st
 	return _returnsA
 }
 
+func (api *apiTimerLayer) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.HasPermissionToChannelAction(sessionID, channelID, action)
+	api.recordTime(startTime, "HasPermissionToChannelAction", true)
+	return _returnsA
+}
+
 func (api *apiTimerLayer) GetFileLink(fileId string) (string, *model.AppError) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := api.apiImpl.GetFileLink(fileId)
@@ -1868,10 +1875,10 @@ func (api *apiTimerLayer) EvaluateAccessControl(userID, resourceType, resourceID
 	return _returnsA, _returnsB
 }
 
-func (api *apiTimerLayer) EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
+func (api *apiTimerLayer) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
 	startTime := timePkg.Now()
-	_returnsA, _returnsB := api.apiImpl.EvaluateAccessControlBatch(userID, resourceType, action, resourceIDs)
-	api.recordTime(startTime, "EvaluateAccessControlBatch", _returnsB == nil)
+	_returnsA, _returnsB := api.apiImpl.EvaluateAccessControlEvaluations(req)
+	api.recordTime(startTime, "EvaluateAccessControlEvaluations", _returnsB == nil)
 	return _returnsA, _returnsB
 }
 
@@ -1928,6 +1935,13 @@ func (api *apiTimerLayer) GetAccessControlVisualAST(actingUserID, resourceType, 
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := api.apiImpl.GetAccessControlVisualAST(actingUserID, resourceType, expression)
 	api.recordTime(startTime, "GetAccessControlVisualAST", _returnsB == nil)
+	return _returnsA, _returnsB
+}
+
+func (api *apiTimerLayer) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.CreateScopedSession(req)
+	api.recordTime(startTime, "CreateScopedSession", _returnsB == nil)
 	return _returnsA, _returnsB
 }
 

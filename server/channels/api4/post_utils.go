@@ -33,7 +33,8 @@ func userCreatePostPermissionCheckWithContext(c *Context, channelId string) {
 }
 
 func postHardenedModeCheckWithContext(where string, c *Context, props model.StringInterface) {
-	if appErr := app.PostHardenedModeCheckWithApp(c.App, c.AppContext.Session().IsIntegration(), props); appErr != nil {
+	if err := app.PostHardenedModeCheckWithApp(c.App, c.AppContext.Session().IsIntegration(), props); err != nil {
+		appErr := model.AsAppError(err)
 		appErr.Where = where
 		c.Err = appErr
 	}
@@ -42,13 +43,6 @@ func postHardenedModeCheckWithContext(where string, c *Context, props model.Stri
 func postPriorityCheckWithContext(where string, c *Context, priority *model.PostPriority, rootId string) {
 	appErr := app.PostPriorityCheckWithApp(where, c.App, c.AppContext, c.AppContext.Session().UserId, priority, rootId)
 	if appErr != nil {
-		appErr.Where = where
-		c.Err = appErr
-	}
-}
-
-func postCardTypeCheckWithContext(where string, c *Context, postType string) {
-	if appErr := app.PostCardTypeCheckWithApp(where, c.App, postType); appErr != nil {
 		appErr.Where = where
 		c.Err = appErr
 	}

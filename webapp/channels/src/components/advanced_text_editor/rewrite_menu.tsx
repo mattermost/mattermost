@@ -4,6 +4,7 @@
 import MuiMenuList from '@mui/material/MenuList';
 import MuiPopover from '@mui/material/Popover';
 import type {PopoverActions} from '@mui/material/Popover';
+import classNames from 'classnames';
 import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
@@ -21,6 +22,7 @@ import {
 } from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
+import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
 import type {Agent} from '@mattermost/types/agents';
 
 import {getDefaultAgent} from 'mattermost-redux/selectors/entities/agents';
@@ -29,6 +31,7 @@ import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 import AgentDropdown from 'components/common/agents/agent_dropdown';
 import CompassDesignProvider from 'components/compass_design_provider';
 import * as Menu from 'components/menu';
+import {compassSurfaceOriginClass, useCompassMenuPresence} from 'components/menu/compass_menu_motion';
 import {MenuContext, useMenuContextValue} from 'components/menu/menu_context';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
@@ -212,6 +215,7 @@ export function RewriteSubMenuHeader({
                     defaultBotId={defaultAgent?.id}
                     disabled={isProcessing}
                     showLabel={true}
+                    compass={true}
                 />
             )}
             {isProcessing &&
@@ -295,6 +299,8 @@ export function RewriteSubMenuFooter({
     );
 }
 
+const REWRITE_ORIGIN = {vertical: 'bottom', horizontal: 'left'} as const;
+
 // The rewrite row closes its parent menu and this opens in that menu's place.
 export function RewriteMenuPopover({
     anchor,
@@ -323,9 +329,10 @@ export function RewriteMenuPopover({
 }) {
     const {formatMessage} = useIntl();
     const theme = useSelector(getTheme);
-    const menuContext = useMenuContextValue(onClose, isMenuOpen);
+    const {present, onExited} = useCompassMenuPresence(isMenuOpen);
+    const menuContext = useMenuContextValue(onClose, isMenuOpen, true);
 
-    if (!isMenuOpen || !anchor) {
+    if (!present || !anchor) {
         return null;
     }
 
@@ -333,47 +340,57 @@ export function RewriteMenuPopover({
         <CompassDesignProvider theme={theme}>
             <MuiPopover
                 action={popoverActionsRef}
-                open={isMenuOpen}
+                open={true}
                 anchorEl={anchor}
                 anchorOrigin={{vertical: 'top', horizontal: 'left'}}
-                transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
-                className={`${A11yClassNames.POPUP} menu_menuStyled rewrite-menu`}
+                transformOrigin={REWRITE_ORIGIN}
+                className={`${A11yClassNames.POPUP} menu_menuStyled menu_menuStyled--compass menu_menuStyled--above rewrite-menu`}
+                transitionDuration={0}
                 onClose={onClose}
             >
                 <MenuContext.Provider value={menuContext}>
-                    <RewriteSubMenuHeader
-                        isProcessing={isProcessing}
-                        draftMessage={draftMessage}
-                        originalMessage={originalMessage}
-                        prompt={prompt}
-                        setPrompt={setPrompt}
-                        selectedAgentId={selectedAgentId}
-                        setSelectedAgentId={setSelectedAgentId}
-                        agents={agents}
-                        onCustomPromptKeyDown={onCustomPromptKeyDown}
-                        onCancelProcessing={onCancelProcessing}
-                        customPromptRef={customPromptRef}
-                    />
-                    <MuiMenuList
-                        sx={{py: 0}}
-                        aria-label={formatMessage({
-                            id: 'texteditor.rewrite.menu',
-                            defaultMessage: 'Rewrite Options',
-                        })}
+                    <PopoverMenu
+                        variant='parent'
+                        open={isMenuOpen}
+                        onExited={onExited}
+                        className={classNames('menu_menuStyled__surface', compassSurfaceOriginClass(REWRITE_ORIGIN))}
                     >
-                        <RewriteSubmenu
+                        <RewriteSubMenuHeader
                             isProcessing={isProcessing}
                             draftMessage={draftMessage}
-                            onMenuAction={onMenuAction}
+                            originalMessage={originalMessage}
+                            prompt={prompt}
+                            setPrompt={setPrompt}
+                            selectedAgentId={selectedAgentId}
+                            setSelectedAgentId={setSelectedAgentId}
+                            agents={agents}
+                            onCustomPromptKeyDown={onCustomPromptKeyDown}
+                            onCancelProcessing={onCancelProcessing}
+                            customPromptRef={customPromptRef}
                         />
-                    </MuiMenuList>
-                    <RewriteSubMenuFooter
-                        isProcessing={isProcessing}
-                        originalMessage={originalMessage}
-                        lastAction={lastAction}
-                        onUndoMessage={onUndoMessage}
-                        onRegenerateMessage={onRegenerateMessage}
-                    />
+                        <MuiMenuList
+                            component='div'
+                            className='menu_menuStyled__list--compass'
+                            sx={{py: 0}}
+                            aria-label={formatMessage({
+                                id: 'texteditor.rewrite.menu',
+                                defaultMessage: 'Rewrite Options',
+                            })}
+                        >
+                            <RewriteSubmenu
+                                isProcessing={isProcessing}
+                                draftMessage={draftMessage}
+                                onMenuAction={onMenuAction}
+                            />
+                        </MuiMenuList>
+                        <RewriteSubMenuFooter
+                            isProcessing={isProcessing}
+                            originalMessage={originalMessage}
+                            lastAction={lastAction}
+                            onUndoMessage={onUndoMessage}
+                            onRegenerateMessage={onRegenerateMessage}
+                        />
+                    </PopoverMenu>
                 </MenuContext.Provider>
             </MuiPopover>
         </CompassDesignProvider>

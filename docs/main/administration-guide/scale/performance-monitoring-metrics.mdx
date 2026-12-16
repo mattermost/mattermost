@@ -107,6 +107,14 @@ From Mattermost version v9.9, this value includes any potentially unauthenticate
 - `mattermost_search_posts_searches_total`: The total number of post searches carried out.
 - `mattermost_search_user_index_total`: The total number of user indexes carried out.
 - `mattermost_search_engine_status`: Status of the configured search engine: `1` = healthy or not configured, `0` = configured but unavailable. Use this metric to set up alerts for search engine outages.
+- `mattermost_search_bulk_request_duration_seconds`: The duration in seconds of bulk indexing requests, including reading the response body. Labeled by `backend`.
+- `mattermost_search_bulk_transport_errors_total`: The total number of bulk indexer errors, such as failed requests or lost responses. Labeled by `backend` and `error_class`.
+- `mattermost_search_bulk_inflight_requests`: The number of bulk indexing requests currently in flight. Labeled by `backend`.
+- `mattermost_search_bulk_items_total`: The total number of bulk indexing items. Labeled by `backend` and `result`, which is `indexed`, `rejected`, `transport_failed`, or `gone`.
+- `mattermost_search_index_job_phase_duration_seconds`: The duration in seconds of each phase of a bulk indexing job batch. Labeled by `entity` and `phase`.
+- `mattermost_search_index_job_docs_total`: The total number of documents handled by the bulk indexing job. Labeled by `entity` and `outcome`.
+- `mattermost_search_index_job_db_retries_total`: The total number of database batch fetch retries in the bulk indexing job. Labeled by `entity`.
+- `mattermost_search_index_job_duration_seconds`: The duration in seconds of bulk indexing jobs. Labeled by `outcome`, which is `success`, `error`, `canceled`, or `pending`.
 
 ### WebSocket metrics
 

@@ -201,7 +201,7 @@ describe('UserPropertyTypeMenu', () => {
         // descriptor the field would be mislabelled "Text".
         renderComponent({...baseField, type: 'graph'});
 
-        expect(screen.getByText('Graph')).toBeInTheDocument();
+        expect(screen.getByText('Hierarchical')).toBeInTheDocument();
         expect(screen.getByTestId('fieldTypeSelectorMenuButton')).toBeDisabled();
     });
 
@@ -210,6 +210,6 @@ describe('UserPropertyTypeMenu', () => {
 
         await userEvent.click(screen.getByText('Text'));
 
-        expect(screen.queryByRole('menuitemradio', {name: 'Graph'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitemradio', {name: 'Hierarchical'})).not.toBeInTheDocument();
     });
 });

@@ -49,15 +49,12 @@
 .system-notice__footer {
     display: flex;
     margin-top: 16px;
+    gap: 8px;
 
     .btn {
         overflow: hidden;
         flex: 1;
         font-weight: 600;
         text-overflow: ellipsis;
-
-        &:last-child {
-            margin-left: 5px;
-        }
     }
 }

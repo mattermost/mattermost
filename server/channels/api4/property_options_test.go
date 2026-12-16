@@ -132,7 +132,6 @@ func collectFieldEvents(t *testing.T, client *model.WebSocketClient, n int) map[
 func TestPropertyFieldOptions(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldGraph = true
 	}).InitBasic(t)
 
@@ -512,7 +511,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					namedOption("Air Program"),
 				},
-				contains: `at index 1 names option "Air Program", which field`,
+				contains: `at index 1 is named "Air Program", which field`,
 			},
 			{
 				name: "a parent that resolves to nothing",
@@ -520,7 +519,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					namedOption("Frigate Program", "Naval Program"),
 				},
-				contains: `at index 1 puts option "Frigate Program" under "Naval Program"`,
+				contains: `"Frigate Program" at index 1 is put under "Naval Program"`,
 			},
 			{
 				name: "an identifier the caller chose",
@@ -528,7 +527,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					{ID: model.NewId(), Name: "Frigate Program"},
 				},
-				contains: "at index 1 carries the id",
+				contains: "at index 1 carries the ID",
 			},
 			{
 				name: "two options with the same name",
@@ -920,7 +919,6 @@ func TestPropertyFieldOptionsAudit(t *testing.T) {
 	th := SetupWithServerOptionsAndConfig(t, options, func(cfg *model.Config) {
 		cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
 		cfg.ExperimentalAuditSettings.FileName = model.NewPointer(logFile.Name())
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldGraph = true
 	})
 
@@ -992,7 +990,6 @@ func TestPropertyFieldOptionsAudit(t *testing.T) {
 func TestGetPropertyFieldOptionsInUse(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.ChannelAttributes = true
 		cfg.FeatureFlags.ChannelAttributesRequired = true
 	}).InitBasic(t)

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useRef, useEffect, type JSX} from 'react';
-import {FormattedMessage, defineMessages, injectIntl, type WrappedComponentProps} from 'react-intl';
+import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
@@ -24,7 +24,7 @@ export type SyncResults = {
     [channelId: string]: ChannelMembersSyncResults;
 };
 
-interface Props extends WrappedComponentProps {
+interface Props {
     channels: Channel[];
     teams: IDMappedObjects<Team>;
     channelsPerPage: number;
@@ -42,6 +42,7 @@ interface Props extends WrappedComponentProps {
 }
 
 const SearchableSyncJobChannelList = (props: Props) => {
+    const intl = useIntl();
     const [page, setPage] = useState(0);
     const [nextDisabled, setNextDisabled] = useState(false);
     const [channelSearchValue, setChannelSearchValue] = useState(props.searchTerm ?? '');
@@ -198,7 +199,7 @@ const SearchableSyncJobChannelList = (props: Props) => {
         listContent = (
             <div
                 className='sync-job-empty-state'
-                aria-label={channelSearchValue.length > 0 ? props.intl.formatMessage(messages.noMore, {text: channelSearchValue}) : props.intl.formatMessage(messages.noChanges)}
+                aria-label={channelSearchValue.length > 0 ? intl.formatMessage(messages.noMore, {text: channelSearchValue}) : intl.formatMessage(messages.noChanges)}
             >
                 <EmptyState
                     illustration={{
@@ -224,7 +225,7 @@ const SearchableSyncJobChannelList = (props: Props) => {
                     className='filter-control filter-control__next'
                     onClick={nextPage}
                     disabled={nextDisabled}
-                    aria-label={props.intl.formatMessage({id: 'more_channels.next', defaultMessage: 'Next'})}
+                    aria-label={intl.formatMessage({id: 'more_channels.next', defaultMessage: 'Next'})}
                 >
                     <FormattedMessage
                         id='more_channels.next'
@@ -241,7 +242,7 @@ const SearchableSyncJobChannelList = (props: Props) => {
                     size='small'
                     className='filter-control filter-control__prev'
                     onClick={previousPage}
-                    aria-label={props.intl.formatMessage({id: 'more_channels.prev', defaultMessage: 'Previous'})}
+                    aria-label={intl.formatMessage({id: 'more_channels.prev', defaultMessage: 'Previous'})}
                 >
                     <FormattedMessage
                         id='more_channels.prev'
@@ -263,25 +264,25 @@ const SearchableSyncJobChannelList = (props: Props) => {
             <QuickInput
                 id='searchChannelsTextbox'
                 className='form-control filter-textbox'
-                placeholder={props.intl.formatMessage({id: 'filtered_channels_list.search', defaultMessage: 'Search channels'})}
+                placeholder={intl.formatMessage({id: 'filtered_channels_list.search', defaultMessage: 'Search channels'})}
                 onInput={handleChange}
                 clearable={true}
                 onClear={handleClear}
                 value={channelSearchValue}
-                aria-label={props.intl.formatMessage({id: 'filtered_channels_list.search', defaultMessage: 'Search channels'})}
+                aria-label={intl.formatMessage({id: 'filtered_channels_list.search', defaultMessage: 'Search channels'})}
             />
         </div>
     );
 
     let channelCountLabel;
     if (channels.length === 0) {
-        channelCountLabel = props.intl.formatMessage({id: 'more_channels.count_zero', defaultMessage: '0 Results'});
+        channelCountLabel = intl.formatMessage({id: 'more_channels.count_zero', defaultMessage: '0 Results'});
     } else if (channels.length === 1) {
-        channelCountLabel = props.intl.formatMessage({id: 'more_channels.count_one', defaultMessage: '1 Result'});
+        channelCountLabel = intl.formatMessage({id: 'more_channels.count_one', defaultMessage: '1 Result'});
     } else if (channels.length > 1) {
-        channelCountLabel = props.intl.formatMessage(messages.channelCount, {count: channels.length});
+        channelCountLabel = intl.formatMessage(messages.channelCount, {count: channels.length});
     } else {
-        channelCountLabel = props.intl.formatMessage({id: 'more_channels.count_zero', defaultMessage: '0 Results'});
+        channelCountLabel = intl.formatMessage({id: 'more_channels.count_zero', defaultMessage: '0 Results'});
     }
 
     return (
@@ -328,4 +329,4 @@ const messages = defineMessages({
     },
 });
 
-export default injectIntl(SearchableSyncJobChannelList);
+export default SearchableSyncJobChannelList;

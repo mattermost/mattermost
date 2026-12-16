@@ -2262,7 +2262,8 @@ test(
         await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
-        // # Provision fields of each kind, two people for the multiuser, and switch the user to Onyx
+        // # Provision fields of each kind, two people for the multiuser, and switch the user to Onyx,
+        // # turning off the OS appearance sync new users get so the saved theme is shown
         const {adminClient, user, userClient, team} = await pw.initSetup();
         const suffix = pw.random.id();
         const created: PropertyField[] = [];
@@ -2289,6 +2290,7 @@ test(
 
             await userClient.savePreferences(user.id, [
                 {user_id: user.id, category: 'theme', name: '', value: JSON.stringify(ONYX)},
+                {user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'},
             ]);
 
             const {page, channelsPage} = await pw.testBrowser.login(user);

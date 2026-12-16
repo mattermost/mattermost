@@ -120,6 +120,7 @@
         "ManagedResourcePaths": null,
         "EnableCustomGroups": null,
         "AllowSyncedDrafts": null,
+        "DefaultMessageEditor": null,
         "UniqueEmojiReactionLimitPerPost": null,
         "RefreshPostStatsRunTime": null,
         "MaximumPayloadSizeBytes": null,
@@ -453,6 +454,7 @@
         "EnableSyncWithLdapIncludeAuth": null,
         "IgnoreGuestsLdapSync": null,
         "Verify": null,
+        "VerifyAudience": null,
         "Encrypt": null,
         "SignRequest": null,
         "IdpURL": null,
@@ -666,15 +668,6 @@
         "Directory": null,
         "RetentionDays": null
     },
-    "WranglerSettings": {
-        "PermittedWranglerRoles": null,
-        "AllowedEmailDomain": null,
-        "MoveThreadMaxCount": null,
-        "MoveThreadToAnotherTeamEnable": null,
-        "MoveThreadFromPrivateChannelEnable": null,
-        "MoveThreadFromDirectMessageChannelEnable": null,
-        "MoveThreadFromGroupMessageChannelEnable": null
-    },
     "ConnectedWorkspacesSettings": {
         "EnableSharedChannels": null,
         "EnableRemoteClusterService": null,
@@ -732,8 +725,6 @@
         "EnableSyncAllUsersForRemoteCluster": false,
         "AppsEnabled": false,
         "NormalizeLdapDNs": false,
-        "WysiwygEditor": false,
-        "MoveThreadsEnabled": false,
         "NotificationMonitoring": false,
         "AttributeValueMasking": false,
         "PermissionPolicies": false,
@@ -750,7 +741,6 @@
         "BurnOnRead": false,
         "EnableAIPluginBridge": false,
         "EnableAIRecaps": false,
-        "IntegratedBoards": false,
         "EnableDocs": false,
         "ProductRail": false,
         "CJKSearch": false,
@@ -776,6 +766,9 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
-        "OpenIdAttributeSync": false
+        "OpenIdAttributeSync": false,
+        "SamlResponseXMLLimits": false,
+        "WebSocketFrameLimits": false,
+        "ContentTypeHeaderLimit": false
     }
 }

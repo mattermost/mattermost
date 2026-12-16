@@ -6,6 +6,8 @@ import React, {Fragment, useCallback, useEffect, useId, useMemo, useRef, useStat
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
+import {SquareIcon} from '@mattermost/compass-icons/components';
+import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {ServerError} from '@mattermost/types/errors';
 import type {SchedulingInfo} from '@mattermost/types/schedule_post';
 
@@ -16,6 +18,7 @@ import {getConfig, getFeatureFlagValue, isPostAttributesEnabled} from 'mattermos
 import {get, getBool, getInt, getWysiwygEditorPreference} from 'mattermost-redux/selectors/entities/preferences';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentUserId, isCurrentUserGuestUser, getStatusForUserId, getUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
+import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
 import * as GlobalActions from 'actions/global_actions';
 import type {CreatePostOptions} from 'actions/post_actions';
@@ -32,6 +35,8 @@ import PostBoxIndicator from 'components/advanced_text_editor/post_box_indicator
 import {applyWysiwygFormatting} from 'components/advanced_text_editor/wysiwyg_editor/apply_wysiwyg_formatting';
 import WysiwygEditor from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
 import type {WysiwygEditorHandle} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
+import WysiwygEditorTourTip from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
+import {optionName} from 'components/channel_attributes/value_change';
 import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
@@ -131,6 +136,19 @@ export type Props = {
      * Used by plugins to act after the post is made
      */
     afterSubmit?: (response: SubmitPostReturnType) => void;
+
+    /**
+     * Agent chat only. Starts with the formatting bar closed, keeps formatting toggle
+     * local to this composer, hides channel-only controls (scheduled send, priority,
+     * burn-on-read, attributes, preview, tour tips), and uses the compact 32px send/stop slot.
+     */
+    agentMode?: boolean;
+
+    /**
+     * In agent mode, replaces Send with a host-owned Stop button and suppresses Enter/Ctrl+Enter
+     * submission while an agent response is generating. Ignored when agent mode is off.
+     */
+    onStop?: () => void;
 };
 
 // The + and send share the first line. Once the text is wider than the room
@@ -175,7 +193,14 @@ const AdvancedTextEditor = ({
     isInEditMode = false,
     afterSubmit,
     storageKey,
+    agentMode = false,
+    onStop,
 }: Props) => {
+    const stopActive = Boolean(agentMode && onStop);
+    const stopActiveRef = useRef(stopActive);
+    stopActiveRef.current = stopActive;
+    const isStopActive = useCallback(() => stopActiveRef.current, []);
+
     // rootId is typed as required, but plugins reach this component through the untyped
     // window.Components bridge and may omit it. Every draft carries '' rather than undefined
     // for a non-thread composer, so an undefined prop desyncs the id comparisons below.
@@ -315,10 +340,15 @@ const AdvancedTextEditor = ({
     const [draft, setDraft] = useState(draftFromStore);
     const [serverError, setServerError] = useState<(ServerError & {submittedMessage?: string}) | null>(null);
     const [postError, setPostError] = useState<React.ReactNode>(null);
-    const [showPreview, setShowPreview] = useState(false);
+    const [showPreviewState, setShowPreview] = useState(false);
+    if (agentMode && showPreviewState) {
+        setShowPreview(false);
+    }
+    const showPreview = !agentMode && showPreviewState;
     const [isMessageLong, setIsMessageLong] = useState(false);
     const [renderScrollbar, setRenderScrollbar] = useState(false);
     const [keepEditorInFocus, setKeepEditorInFocus] = useState(false);
+    const [agentFormattingBarOpen, setAgentFormattingBarOpen] = useState(false);
     const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
     const stagedAttributes = useStagedPostAttributes();
     const clearStagedAttributes = stagedAttributes.clear;
@@ -327,9 +357,19 @@ const AdvancedTextEditor = ({
     // after the chips all read the same fields and the same permission answer.
     const composerAttributes = useComposerAttributes(channelId, stagedAttributes.values, stagedAttributes.added);
 
+    // Derived rather than set through setPostError, which the textbox resets on
+    // every length check. Held as a post error, it blocks the send and keeps the
+    // draft and chips until the user picks an allowed value or drops the chip.
+    const {disallowed} = composerAttributes;
+    const attributeError = !agentMode && !isInEditMode && disallowed ? formatMessage({
+        id: 'post_attributes.composer.value_not_allowed',
+        defaultMessage: "{attribute} can't be {value} in this channel. Pick another value.",
+        description: 'Error under the message box when a value staged on an attribute of the message being written is no longer allowed in the channel, for example because the channel\'s own value was lowered meanwhile. Sending is blocked until it changes. {attribute} is the attribute\'s name, e.g. "Priority"; {value} is the staged value, e.g. "High".',
+    }, {attribute: getPropertyFieldLabel(disallowed.field), value: optionName(disallowed.field, disallowed.value)}) : null;
+
     const readOnlyChannel = !canPost || !writeAllowedByPolicy;
     const hasDraftMessage = Boolean(draft.message);
-    const showFormattingBar = !isFormattingBarHidden && !readOnlyChannel;
+    const showFormattingBar = (agentMode ? agentFormattingBarOpen : !isFormattingBarHidden) && !readOnlyChannel;
     const enableSharedChannelsDMs = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'EnableSharedChannelsDMs') === 'true');
     const postAttributesEnabled = useSelector(isPostAttributesEnabled);
     const wysiwygEnabled = useSelector(getWysiwygEditorPreference);
@@ -342,8 +382,11 @@ const AdvancedTextEditor = ({
     }
 
     const handleShowPreview = useCallback(() => {
+        if (agentMode) {
+            return;
+        }
         setShowPreview((prev) => !prev);
-    }, []);
+    }, [agentMode]);
 
     const emitTypingEvent = useCallback(() => {
         GlobalActions.emitLocalUserTypingEvent(channelId, rootId);
@@ -471,6 +514,11 @@ const AdvancedTextEditor = ({
     }, [showPreview, wysiwygEnabled, handleDraftChange]);
 
     const toggleAdvanceTextEditor = useCallback(() => {
+        if (agentMode) {
+            setAgentFormattingBarOpen((open) => !open);
+            return;
+        }
+
         dispatch(savePreferences(currentUserId, [{
             category: Preferences.ADVANCED_TEXT_EDITOR,
             user_id: currentUserId,
@@ -479,7 +527,7 @@ const AdvancedTextEditor = ({
             name: getFormattingBarPreferenceName(),
             value: String(!isFormattingBarHidden),
         }]));
-    }, [dispatch, currentUserId, getFormattingBarPreferenceName, isFormattingBarHidden]);
+    }, [agentMode, dispatch, currentUserId, getFormattingBarPreferenceName, isFormattingBarHidden]);
 
     const pluginItems = usePluginItems(draft, textboxRef, handleDraftChange);
     const focusTextbox = useTextboxFocus(textboxRef, channelId, isRHS, canPost, wysiwygRef);
@@ -566,7 +614,7 @@ const AdvancedTextEditor = ({
     // the composer doesn't let the two meet: a staged chip disables
     // burn-on-read, and burn-on-read disables adding attributes. Any chip, not
     // only one with a value, since an empty text chip can still be filled in.
-    const burnOnReadBlockedReason = postAttributesEnabled && composerAttributes.chips.length > 0 ? formatMessage({
+    const burnOnReadBlockedReason = !agentMode && postAttributesEnabled && composerAttributes.chips.length > 0 ? formatMessage({
         id: 'post_attributes.composer.cannot_burn_on_read',
         defaultMessage: 'Messages with attributes can’t be burn-on-read',
         description: 'Tooltip on the disabled burn-on-read button in the message composer while attributes are attached to the message being written.',
@@ -578,15 +626,31 @@ const AdvancedTextEditor = ({
         hasBurnOnReadSet,
         handleBurnOnReadApply,
         isBurnOnReadSendable: burnOnReadSendable,
-    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, hasSeenComposerPlusTour);
-    const addAttributesBlockedReason = hasBurnOnReadSet ? formatMessage({
+    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, !agentMode && hasSeenComposerPlusTour);
+    const visiblePriorityLabels = agentMode ? undefined : priorityLabels;
+    const visibleBurnOnReadLabels = burnOnReadLabels;
+    const addAttributesBlockedReason = !agentMode && hasBurnOnReadSet ? formatMessage({
         id: 'post_attributes.composer.cannot_add_burn_on_read',
         defaultMessage: 'Burn-on-read messages can’t have attributes',
         description: 'Tooltip on the disabled button for adding attributes in the message composer while the message being written is set to burn-on-read.',
     }) : undefined;
+    const sanitizeDraftForSubmit = useCallback((d: PostDraft): PostDraft => {
+        if (!agentMode || !d.metadata?.priority) {
+            return d;
+        }
+        const nextMetadata = {...d.metadata};
+        delete nextMetadata.priority;
+        return {
+            ...d,
+            metadata: nextMetadata,
+        };
+    }, [agentMode]);
+
+    const submitDraft = useMemo(() => sanitizeDraftForSubmit(draft), [draft, sanitizeDraftForSubmit]);
+
     const [handleSubmit, errorClass] = useSubmit(
-        draft,
-        postError,
+        submitDraft,
+        postError ?? attributeError,
         channelId,
         rootId,
         serverError,
@@ -595,13 +659,14 @@ const AdvancedTextEditor = ({
         setServerError,
         setShowPreview,
         handleDraftChange,
-        prioritySubmitCheck,
+        agentMode ? () => false : prioritySubmitCheck,
         clearStagedAttributes,
         afterSubmit,
         undefined,
         isInEditMode,
         postId,
-        composerAttributes.values,
+        agentMode ? undefined : composerAttributes.values,
+        isStopActive,
     );
 
     const handleSubmitWithErrorHandling = useCallback((submittingDraft?: PostDraft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions) => {
@@ -617,7 +682,8 @@ const AdvancedTextEditor = ({
             }
         };
 
-        const result = handleSubmit(submittingDraft, schedulingInfo, options);
+        const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
+        const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
         if (errorClass) {
             return result;
         }
@@ -633,7 +699,7 @@ const AdvancedTextEditor = ({
             }
             return response;
         });
-    }, [errorClass, handleSubmit]);
+    }, [errorClass, handleSubmit, sanitizeDraftForSubmit]);
 
     const handleCancel = useCallback(() => {
         handleDraftChange({
@@ -664,7 +730,7 @@ const AdvancedTextEditor = ({
         focusTextbox();
     }, [draft, handleDraftChange, focusTextbox]);
 
-    const isDraftSendable = isValidPersistentNotifications && burnOnReadSendable;
+    const isDraftSendable = agentMode ? (!stopActive && burnOnReadSendable) : (isValidPersistentNotifications && burnOnReadSendable);
 
     const handleSubmitWrapper = useCallback(() => {
         if (readOnlyChannel) {
@@ -720,11 +786,11 @@ const AdvancedTextEditor = ({
 
     const handleSubmitWithEvent = useCallback((e: React.FormEvent) => {
         e.preventDefault();
-        if (readOnlyChannel) {
+        if (readOnlyChannel || stopActive) {
             return;
         }
         handleSubmitWithErrorHandling();
-    }, [handleSubmitWithErrorHandling, readOnlyChannel]);
+    }, [handleSubmitWithErrorHandling, readOnlyChannel, stopActive]);
 
     const handlePostError = useCallback((err: React.ReactNode) => {
         setPostError(err);
@@ -877,6 +943,11 @@ const AdvancedTextEditor = ({
         setLinkPopoverOpen(false);
     }, [channelId, rootId]);
 
+    // The editor preference is shared, so a switch from another composer must not leave this one stuck in preview
+    useDidUpdate(() => {
+        setShowPreview(false);
+    }, [wysiwygEnabled]);
+
     // Attribute values are composer state, not part of the draft, so
     // switching channel or thread has to discard them explicitly.
     useEffect(() => {
@@ -919,15 +990,41 @@ const AdvancedTextEditor = ({
         defaultMessage: 'Messages with attributes can’t be scheduled',
         description: 'Tooltip on the disabled schedule button in the message composer while attributes are attached to the message being written.',
     }) : undefined;
+    const stopLabel = formatMessage({
+        id: 'textbox.stop_generating',
+        defaultMessage: 'Stop generating',
+        description: 'Tooltip and accessible label for the button in the agent composer that stops an in-progress AI response.',
+    });
+    const handleStopClick = useCallback(() => {
+        onStop?.();
+        focusTextbox(true);
+    }, [onStop, focusTextbox]);
     const sendButton = readOnlyChannel || isInEditMode ? null : (
         <SendButton
             disabled={disableSendButton}
             handleSubmit={handleSubmitPostAndScheduledMessage}
             channelId={channelId}
             repeatDisabledReason={getDraftRepeatDisabledReason(draft)}
+            agentMode={agentMode}
             schedulingBlockedReason={schedulingBlockedReason}
         />
     );
+    const sendControl = stopActive && !readOnlyChannel && !isInEditMode ? (
+        <WithTooltip title={stopLabel}>
+            <button
+                type='button'
+                className='AdvancedTextEditor__stop-button'
+                aria-label={stopLabel}
+                data-testid='StopGeneratingButton'
+                onClick={handleStopClick}
+            >
+                <SquareIcon
+                    size={18}
+                    color='currentColor'
+                />
+            </button>
+        </WithTooltip>
+    ) : sendButton;
 
     const showFormatJSX = (disableSendButton || wysiwygEnabled) ? null : (
         <ShowFormat
@@ -1017,10 +1114,10 @@ const AdvancedTextEditor = ({
         return [
             ...controls,
             emojiButton ? <Fragment key='composer-emoji'>{emojiButton}</Fragment> : null,
-            isInEditMode ? null : priorityAdditionalControl,
-            isInEditMode ? null : burnOnReadAdditionalControl,
+            isInEditMode || agentMode ? null : priorityAdditionalControl,
+            isInEditMode || agentMode ? null : burnOnReadAdditionalControl,
         ].filter(Boolean);
-    }, [burnOnReadAdditionalControl, controlsInToolbar, emojiButton, isInEditMode, pluginItems, priorityAdditionalControl]);
+    }, [agentMode, burnOnReadAdditionalControl, controlsInToolbar, emojiButton, isInEditMode, pluginItems, priorityAdditionalControl]);
 
     const aiActionsProps = useMemo(() => {
         if (!hasAIActionsMenu) {
@@ -1103,7 +1200,7 @@ const AdvancedTextEditor = ({
         />
     ) : (
         <Textbox
-            hasLabels={isInEditMode ? false : Boolean(priorityLabels || burnOnReadLabels)}
+            hasLabels={isInEditMode ? false : Boolean(visiblePriorityLabels || visibleBurnOnReadLabels)}
             suggestionList={location === Locations.RHS_COMMENT ? RhsSuggestionList : SuggestionList}
             onChange={handleChange}
             onKeyPress={postMsgKeyPress}
@@ -1137,26 +1234,27 @@ const AdvancedTextEditor = ({
 
     // The field picker is opened from the + menu's Add attributes row. Its trigger
     // sits over the + button, invisible, so the picker's menu opens from there.
-    const showAttributes = postAttributesEnabled && !isInEditMode && composerAttributes.addable.length > 0;
-    const showComposerPlusTour = showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
+    const showAttributes = !agentMode && postAttributesEnabled && !isInEditMode && composerAttributes.addable.length > 0;
+    const showComposerPlusTour = !agentMode && showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
+    const showWysiwygTourTip = !agentMode && showPlus && hasSeenComposerPlusTour && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip && !showPreview;
 
     // AgentComposerMenu is memoised. Keep object props stable across keystrokes.
     const handleBurnOnReadApplyRef = useRef(handleBurnOnReadApply);
     handleBurnOnReadApplyRef.current = handleBurnOnReadApply;
     const plusPriority = useMemo(() => (
-        !showFormattingBar && !isInEditMode && canSetPriority ? {
+        !agentMode && !showFormattingBar && !isInEditMode && canSetPriority ? {
             disabled: showPreview,
             onOpen: openPriorityFromMenu,
         } : null
-    ), [showFormattingBar, isInEditMode, canSetPriority, showPreview, openPriorityFromMenu]);
+    ), [agentMode, showFormattingBar, isInEditMode, canSetPriority, showPreview, openPriorityFromMenu]);
     const plusBurnOnRead = useMemo(() => (
-        !showFormattingBar && !isInEditMode && canSetBurnOnRead ? {
+        !agentMode && !showFormattingBar && !isInEditMode && canSetBurnOnRead ? {
             on: hasBurnOnReadSet,
             disabled: showPreview,
             blockedReason: burnOnReadBlockedReason,
             onToggle: () => handleBurnOnReadApplyRef.current(!hasBurnOnReadSet),
         } : null
-    ), [showFormattingBar, isInEditMode, canSetBurnOnRead, hasBurnOnReadSet, showPreview, burnOnReadBlockedReason]);
+    ), [agentMode, showFormattingBar, isInEditMode, canSetBurnOnRead, hasBurnOnReadSet, showPreview, burnOnReadBlockedReason]);
     const plusAttributes = useMemo(() => (showAttributes ? {
         blockedReason: addAttributesBlockedReason,
         onOpen: () => openMenu(attributesPickerId),
@@ -1180,6 +1278,7 @@ const AdvancedTextEditor = ({
                     onDismiss={dismissComposerPlusTour}
                 />
             )}
+            {showWysiwygTourTip && <WysiwygEditorTourTip anchorId={plusButtonId}/>}
             <AgentComposerMenu
                 buttonId={plusButtonId}
                 menuId={plusMenuId}
@@ -1215,12 +1314,12 @@ const AdvancedTextEditor = ({
             {rewritePopover}
         </div>
     );
-    const sendActions = showPlus && (
+    const sendActions = (showPlus || stopActive) && (
         <TexteditorActions
             ref={editorActionsRef}
             placement='bottom'
         >
-            {sendButton}
+            {sendControl}
         </TexteditorActions>
     );
 
@@ -1242,13 +1341,15 @@ const AdvancedTextEditor = ({
                     location={location}
                     postId={rootId}
                     hideRemoteUserHour={showOooWarning}
+                    hideScheduledPosts={agentMode}
                 />
             )}
-            {postAttributesEnabled && !isInEditMode && composerAttributes.chips.length > 0 && (
+            {!agentMode && postAttributesEnabled && !isInEditMode && composerAttributes.chips.length > 0 && (
                 <div className='AdvancedTextEditor__attributes'>
                     <PostAttributesComposer
                         chips={composerAttributes.chips}
                         addable={composerAttributes.addable}
+                        allowedOptionIds={composerAttributes.allowedOptionIds}
                         justAdded={stagedAttributes.justAdded}
                         onAdd={stagedAttributes.add}
                         onChange={stagedAttributes.change}
@@ -1259,6 +1360,8 @@ const AdvancedTextEditor = ({
             <div
                 className={classNames('AdvancedTextEditor', {
                     'AdvancedTextEditor__attachment-disabled': !canUploadFiles,
+                    'AdvancedTextEditor--agent': agentMode,
+                    'AdvancedTextEditor--reply': agentMode && Boolean(rootId),
                     'AdvancedTextEditor--plus': showPlusButton,
                     'AdvancedTextEditor--plus-overlay': showPlusButton && oneLine,
                     scroll: renderScrollbar,
@@ -1290,11 +1393,11 @@ const AdvancedTextEditor = ({
                         tabIndex={-1}
                         className='AdvancedTextEditor__cell a11y__region'
                     >
-                        {!isInEditMode && (priorityLabels || burnOnReadLabels) && (
+                        {!isInEditMode && (visiblePriorityLabels || visibleBurnOnReadLabels) && (
                             <div className='AdvancedTextEditor__labels'>
                                 <UnifiedLabelsWrapper
-                                    priorityLabels={priorityLabels}
-                                    burnOnReadLabels={burnOnReadLabels}
+                                    priorityLabels={visiblePriorityLabels}
+                                    burnOnReadLabels={visibleBurnOnReadLabels}
                                     onRemoveAll={handleRemoveAllLabels}
                                     canRemove={!showPreview}
                                 />
@@ -1307,7 +1410,7 @@ const AdvancedTextEditor = ({
                             )}
                         </div>
                         {attachmentPreview}
-                        {!isDisabled && (showFormattingBar || showPreview) && (
+                        {!agentMode && !isDisabled && (showFormattingBar || showPreview) && (
                             <TexteditorActions
                                 placement='top'
                                 isScrollbarRendered={renderScrollbar}
@@ -1325,7 +1428,7 @@ const AdvancedTextEditor = ({
                         {emojiPicker}
                         {sendActions}
                     </div>
-                    {showSendTutorialTip && (
+                    {!agentMode && showSendTutorialTip && (
                         <SendMessageTour
                             prefillMessage={prefillMessage}
                             channelId={channelId}
@@ -1338,7 +1441,7 @@ const AdvancedTextEditor = ({
                 <MessageWithMentionsFooter/>
             )}
             <Footer
-                postError={postError}
+                postError={postError ?? attributeError}
                 errorClass={errorClass}
                 serverError={serverError}
                 channelId={channelId}

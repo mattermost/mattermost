@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {lazy} from 'react';
+import React from 'react';
 import {Route, Switch, Redirect} from 'react-router-dom';
 import type {RouteComponentProps} from 'react-router-dom';
 
@@ -15,6 +15,8 @@ import {temporarilySetPageLoadContext} from 'actions/telemetry_actions';
 import BrowserStore from 'stores/browser_store';
 
 import {makeAsyncComponent, makeAsyncPluggableComponent} from 'components/async_load';
+import ChunkLoadErrorBoundary from 'components/chunk_load_error_boundary';
+import ChunkLoadErrorScreen from 'components/chunk_load_error_boundary/chunk_load_error_screen';
 import GlobalClassificationBanner from 'components/global_classification_banner';
 import GlobalHeader from 'components/global_header';
 import {HFRoute} from 'components/header_footer_route/header_footer_route';
@@ -48,36 +50,36 @@ import type {PropsFromRedux} from './index';
 
 import 'plugins/export';
 
-const MobileViewWatcher = makeAsyncComponent('MobileViewWatcher', lazy(() => import('components/mobile_view_watcher')));
-const WindowSizeObserver = makeAsyncComponent('WindowSizeObserver', lazy(() => import('components/window_size_observer/WindowSizeObserver')));
-const ErrorPage = makeAsyncComponent('ErrorPage', lazy(() => import('components/error_page')));
-const Login = makeAsyncComponent('LoginController', lazy(() => import('components/login/login')));
-const PasswordResetSendLink = makeAsyncComponent('PasswordResedSendLink', lazy(() => import('components/password_reset_send_link')));
-const PasswordResetForm = makeAsyncComponent('PasswordResetForm', lazy(() => import('components/password_reset_form')));
-const Signup = makeAsyncComponent('SignupController', lazy(() => import('components/signup/signup')));
-const ShouldVerifyEmail = makeAsyncComponent('ShouldVerifyEmail', lazy(() => import('components/should_verify_email/should_verify_email')));
-const DoVerifyEmail = makeAsyncComponent('DoVerifyEmail', lazy(() => import('components/do_verify_email/do_verify_email')));
-const ClaimController = makeAsyncComponent('ClaimController', lazy(() => import('components/claim')));
-const TermsOfService = makeAsyncComponent('TermsOfService', lazy(() => import('components/terms_of_service')));
-const LinkingLandingPage = makeAsyncComponent('LinkingLandingPage', lazy(() => import('components/linking_landing_page')));
-const AdminConsole = makeAsyncComponent('AdminConsole', lazy(() => import('components/admin_console')));
-const SelectTeam = makeAsyncComponent('SelectTeam', lazy(() => import('components/select_team')));
-const Authorize = makeAsyncComponent('Authorize', lazy(() => import('components/authorize')));
-const CreateTeam = makeAsyncComponent('CreateTeam', lazy(() => import('components/create_team')));
-const Mfa = makeAsyncComponent('Mfa', lazy(() => import('components/mfa/mfa_controller')));
-const PreparingWorkspace = makeAsyncComponent('PreparingWorkspace', lazy(() => import('components/preparing_workspace')));
-const LaunchingWorkspace = makeAsyncComponent('LaunchingWorkspace', lazy(() => import('components/preparing_workspace/launching_workspace')));
-const TeamController = makeAsyncComponent('TeamController', lazy(() => import('components/team_controller')));
-const AnnouncementBarController = makeAsyncComponent('AnnouncementBarController', lazy(() => import('components/announcement_bar')));
-const SystemNotice = makeAsyncComponent('SystemNotice', lazy(() => import('components/system_notice')));
-const TeamSidebar = makeAsyncComponent('TeamSidebar', lazy(() => import('components/team_sidebar')));
-const ProductRail = makeAsyncComponent('ProductRail', lazy(() => import('components/product_rail/product_rail')));
-const SidebarRight = makeAsyncComponent('SidebarRight', lazy(() => import('components/sidebar_right')));
-const ModalController = makeAsyncComponent('ModalController', lazy(() => import('components/modal_controller')));
-const AppBar = makeAsyncComponent('AppBar', lazy(() => import('components/app_bar/app_bar')));
-const ComponentLibrary = makeAsyncComponent('ComponentLibrary', lazy(() => import('components/component_library')));
-const PopoutController = makeAsyncComponent('PopoutController', lazy(() => import('components/popout_controller')));
-const Help = makeAsyncComponent('Help', lazy(() => import('components/help')));
+const MobileViewWatcher = makeAsyncComponent('MobileViewWatcher', () => import('components/mobile_view_watcher'));
+const WindowSizeObserver = makeAsyncComponent('WindowSizeObserver', () => import('components/window_size_observer/WindowSizeObserver'));
+const ErrorPage = makeAsyncComponent('ErrorPage', () => import('components/error_page'));
+const Login = makeAsyncComponent('LoginController', () => import('components/login/login'));
+const PasswordResetSendLink = makeAsyncComponent('PasswordResedSendLink', () => import('components/password_reset_send_link'));
+const PasswordResetForm = makeAsyncComponent('PasswordResetForm', () => import('components/password_reset_form'));
+const Signup = makeAsyncComponent('SignupController', () => import('components/signup/signup'));
+const ShouldVerifyEmail = makeAsyncComponent('ShouldVerifyEmail', () => import('components/should_verify_email/should_verify_email'));
+const DoVerifyEmail = makeAsyncComponent('DoVerifyEmail', () => import('components/do_verify_email/do_verify_email'));
+const ClaimController = makeAsyncComponent('ClaimController', () => import('components/claim'));
+const TermsOfService = makeAsyncComponent('TermsOfService', () => import('components/terms_of_service'));
+const LinkingLandingPage = makeAsyncComponent('LinkingLandingPage', () => import('components/linking_landing_page'));
+const AdminConsole = makeAsyncComponent('AdminConsole', () => import('components/admin_console'));
+const SelectTeam = makeAsyncComponent('SelectTeam', () => import('components/select_team'));
+const Authorize = makeAsyncComponent('Authorize', () => import('components/authorize'));
+const CreateTeam = makeAsyncComponent('CreateTeam', () => import('components/create_team'));
+const Mfa = makeAsyncComponent('Mfa', () => import('components/mfa/mfa_controller'));
+const PreparingWorkspace = makeAsyncComponent('PreparingWorkspace', () => import('components/preparing_workspace'));
+const LaunchingWorkspace = makeAsyncComponent('LaunchingWorkspace', () => import('components/preparing_workspace/launching_workspace'));
+const TeamController = makeAsyncComponent('TeamController', () => import('components/team_controller'));
+const AnnouncementBarController = makeAsyncComponent('AnnouncementBarController', () => import('components/announcement_bar'));
+const SystemNotice = makeAsyncComponent('SystemNotice', () => import('components/system_notice'));
+const TeamSidebar = makeAsyncComponent('TeamSidebar', () => import('components/team_sidebar'));
+const ProductRail = makeAsyncComponent('ProductRail', () => import('components/product_rail/product_rail'));
+const SidebarRight = makeAsyncComponent('SidebarRight', () => import('components/sidebar_right'));
+const ModalController = makeAsyncComponent('ModalController', () => import('components/modal_controller'));
+const AppBar = makeAsyncComponent('AppBar', () => import('components/app_bar/app_bar'));
+const ComponentLibrary = makeAsyncComponent('ComponentLibrary', () => import('components/component_library'));
+const PopoutController = makeAsyncComponent('PopoutController', () => import('components/popout_controller'));
+const Help = makeAsyncComponent('Help', () => import('components/help'));
 
 const Pluggable = makeAsyncPluggableComponent();
 
@@ -309,178 +311,180 @@ export default class Root extends React.PureComponent<Props, State> {
 
         return (
             <RootProvider>
-                <MobileViewWatcher/>
-                <LuxonController/>
-                <PerformanceReporterController/>
-                <Switch>
-                    <Route
-                        path={'/error'}
-                        component={ErrorPage}
-                    />
-                    <HFRoute
-                        path={'/login'}
-                        component={Login}
-                    />
-                    <HFTRoute
-                        path={'/reset_password'}
-                        component={PasswordResetSendLink}
-                    />
-                    <HFTRoute
-                        path={'/reset_password_complete'}
-                        component={PasswordResetForm}
-                    />
-                    <HFRoute
-                        path={'/signup_user_complete'}
-                        component={Signup}
-                    />
-                    <HFRoute
-                        path={'/should_verify_email'}
-                        component={ShouldVerifyEmail}
-                    />
-                    <HFRoute
-                        path={'/do_verify_email'}
-                        component={DoVerifyEmail}
-                    />
-                    <HFTRoute
-                        path={'/claim'}
-                        component={ClaimController}
-                    />
-                    <LoggedInRoute
-                        path={'/terms_of_service'}
-                        component={TermsOfService}
-                    />
-                    <Route
-                        path={'/help/:page?'}
-                        component={Help}
-                    />
-                    <Route
-                        path={'/landing'}
-                        component={LinkingLandingPage}
-                    />
-                    {this.props.isDevModeEnabled && (
+                <ChunkLoadErrorBoundary fallback={<ChunkLoadErrorScreen/>}>
+                    <MobileViewWatcher/>
+                    <LuxonController/>
+                    <PerformanceReporterController/>
+                    <Switch>
                         <Route
-                            path={'/component_library'}
-                            component={ComponentLibrary}
+                            path={'/error'}
+                            component={ErrorPage}
                         />
-                    )}
-                    <Route
-                        path={'/admin_console'}
-                    >
-                        <Switch>
-                            <LoggedInRoute
-                                path={'/admin_console'}
-                                component={AdminConsole}
-                            />
-                            <RootRedirect/>
-                        </Switch>
-                    </Route>
-                    <LoggedInHFTRoute
-                        path={'/select_team'}
-                        component={SelectTeam}
-                    />
-                    <LoggedInHFTRoute
-                        path={'/oauth/authorize'}
-                        component={Authorize}
-                    />
-                    <LoggedInHFTRoute
-                        path={'/create_team'}
-                        component={CreateTeam}
-                    />
-                    <LoggedInRoute
-                        path={'/mfa'}
-                        component={Mfa}
-                    />
-                    <LoggedInRoute
-                        path={'/preparing-workspace'}
-                        component={PreparingWorkspace}
-                    />
-                    <Redirect
-                        from={'/_redirect/integrations/:subpath*'}
-                        to={`/${this.props.permalinkRedirectTeamName}/integrations/:subpath*`}
-                    />
-                    <Redirect
-                        from={'/_redirect/pl/:postid'}
-                        to={`/${this.props.permalinkRedirectTeamName}/pl/:postid`}
-                    />
-                    <Route
-                        path={'/_popout'}
-                        component={PopoutController}
-                    />
-                    <WithUserTheme>
-                        {(this.props.showLaunchingWorkspace && !this.props.location.pathname.includes('/preparing-workspace') &&
-                            <LaunchingWorkspace
-                                fullscreen={true}
-                                zIndex={LAUNCHING_WORKSPACE_FULLSCREEN_Z_INDEX}
-                                show={true}
-                                transitionDirection={Animations.Reasons.EnterFromBefore}
+                        <HFRoute
+                            path={'/login'}
+                            component={Login}
+                        />
+                        <HFTRoute
+                            path={'/reset_password'}
+                            component={PasswordResetSendLink}
+                        />
+                        <HFTRoute
+                            path={'/reset_password_complete'}
+                            component={PasswordResetForm}
+                        />
+                        <HFRoute
+                            path={'/signup_user_complete'}
+                            component={Signup}
+                        />
+                        <HFRoute
+                            path={'/should_verify_email'}
+                            component={ShouldVerifyEmail}
+                        />
+                        <HFRoute
+                            path={'/do_verify_email'}
+                            component={DoVerifyEmail}
+                        />
+                        <HFTRoute
+                            path={'/claim'}
+                            component={ClaimController}
+                        />
+                        <LoggedInRoute
+                            path={'/terms_of_service'}
+                            component={TermsOfService}
+                        />
+                        <Route
+                            path={'/help/:page?'}
+                            component={Help}
+                        />
+                        <Route
+                            path={'/landing'}
+                            component={LinkingLandingPage}
+                        />
+                        {this.props.isDevModeEnabled && (
+                            <Route
+                                path={'/component_library'}
+                                component={ComponentLibrary}
                             />
                         )}
-
-                        <WindowSizeObserver/>
-                        <ModalController/>
-                        <GlobalClassificationBanner position='top'/>
-                        <AnnouncementBarController/>
-                        <SystemNotice/>
-                        <GlobalHeader/>
-                        <TeamSidebar/>
-                        <ProductRail/>
-                        <div className='main-wrapper'>
+                        <Route
+                            path={'/admin_console'}
+                        >
                             <Switch>
-                                {this.props.products?.filter((product) => Boolean(product.publicComponent)).map((product) => (
-                                    <Route
-                                        key={`${product.id}-public`}
-                                        path={`${product.baseURL}/public`}
-                                        render={(props) => {
-                                            return (
-                                                <Pluggable
-                                                    pluggableName={'Product'}
-                                                    subComponentName={'publicComponent'}
-                                                    pluggableId={product.id}
-                                                    css={{gridArea: 'center'}}
-                                                    {...props}
-                                                />
-                                            );
-                                        }}
-                                    />
-                                ))}
-                                {this.props.products?.filter((product) => !isTeamScopedProduct(product)).map((product) => (
-                                    <Route
-                                        key={product.id}
-                                        path={product.baseURL}
-                                        render={(props) => (
-                                            <LoggedIn {...props}>
-                                                <ProductPluggable product={product}/>
-                                            </LoggedIn>
-                                        )}
-                                    />
-                                ))}
-                                {this.props.plugins?.map((plugin) => (
-                                    <Route
-                                        key={plugin.id}
-                                        path={'/plug/' + plugin.route}
-                                        render={() => (
-                                            <Pluggable
-                                                pluggableName={'CustomRouteComponent'}
-                                                pluggableId={plugin.id}
-                                                css={{gridArea: 'center'}}
-                                            />
-                                        )}
-                                    />
-                                ))}
                                 <LoggedInRoute
-                                    path={`/:team(${TEAM_NAME_PATH_PATTERN})`}
-                                    component={TeamController}
+                                    path={'/admin_console'}
+                                    component={AdminConsole}
                                 />
                                 <RootRedirect/>
                             </Switch>
-                            <SidebarRight/>
-                        </div>
-                        <GlobalClassificationBanner position='bottom'/>
-                        <Pluggable pluggableName='Global'/>
-                        <AppBar/>
-                        <Readout/>
-                    </WithUserTheme>
-                </Switch>
+                        </Route>
+                        <LoggedInHFTRoute
+                            path={'/select_team'}
+                            component={SelectTeam}
+                        />
+                        <LoggedInHFTRoute
+                            path={'/oauth/authorize'}
+                            component={Authorize}
+                        />
+                        <LoggedInHFTRoute
+                            path={'/create_team'}
+                            component={CreateTeam}
+                        />
+                        <LoggedInRoute
+                            path={'/mfa'}
+                            component={Mfa}
+                        />
+                        <LoggedInRoute
+                            path={'/preparing-workspace'}
+                            component={PreparingWorkspace}
+                        />
+                        <Redirect
+                            from={'/_redirect/integrations/:subpath*'}
+                            to={`/${this.props.permalinkRedirectTeamName}/integrations/:subpath*`}
+                        />
+                        <Redirect
+                            from={'/_redirect/pl/:postid'}
+                            to={`/${this.props.permalinkRedirectTeamName}/pl/:postid`}
+                        />
+                        <Route
+                            path={'/_popout'}
+                            component={PopoutController}
+                        />
+                        <WithUserTheme>
+                            {(this.props.showLaunchingWorkspace && !this.props.location.pathname.includes('/preparing-workspace') &&
+                                <LaunchingWorkspace
+                                    fullscreen={true}
+                                    zIndex={LAUNCHING_WORKSPACE_FULLSCREEN_Z_INDEX}
+                                    show={true}
+                                    transitionDirection={Animations.Reasons.EnterFromBefore}
+                                />
+                            )}
+
+                            <WindowSizeObserver/>
+                            <ModalController/>
+                            <GlobalClassificationBanner position='top'/>
+                            <AnnouncementBarController/>
+                            <SystemNotice/>
+                            <GlobalHeader/>
+                            <TeamSidebar/>
+                            <ProductRail/>
+                            <div className='main-wrapper'>
+                                <Switch>
+                                    {this.props.products?.filter((product) => Boolean(product.publicComponent)).map((product) => (
+                                        <Route
+                                            key={`${product.id}-public`}
+                                            path={`${product.baseURL}/public`}
+                                            render={(props) => {
+                                                return (
+                                                    <Pluggable
+                                                        pluggableName={'Product'}
+                                                        subComponentName={'publicComponent'}
+                                                        pluggableId={product.id}
+                                                        css={{gridArea: 'center'}}
+                                                        {...props}
+                                                    />
+                                                );
+                                            }}
+                                        />
+                                    ))}
+                                    {this.props.products?.filter((product) => !isTeamScopedProduct(product)).map((product) => (
+                                        <Route
+                                            key={product.id}
+                                            path={product.baseURL}
+                                            render={(props) => (
+                                                <LoggedIn {...props}>
+                                                    <ProductPluggable product={product}/>
+                                                </LoggedIn>
+                                            )}
+                                        />
+                                    ))}
+                                    {this.props.plugins?.map((plugin) => (
+                                        <Route
+                                            key={plugin.id}
+                                            path={'/plug/' + plugin.route}
+                                            render={() => (
+                                                <Pluggable
+                                                    pluggableName={'CustomRouteComponent'}
+                                                    pluggableId={plugin.id}
+                                                    css={{gridArea: 'center'}}
+                                                />
+                                            )}
+                                        />
+                                    ))}
+                                    <LoggedInRoute
+                                        path={`/:team(${TEAM_NAME_PATH_PATTERN})`}
+                                        component={TeamController}
+                                    />
+                                    <RootRedirect/>
+                                </Switch>
+                                <SidebarRight/>
+                            </div>
+                            <GlobalClassificationBanner position='bottom'/>
+                            <Pluggable pluggableName='Global'/>
+                            <AppBar/>
+                            <Readout/>
+                        </WithUserTheme>
+                    </Switch>
+                </ChunkLoadErrorBoundary>
             </RootProvider>
         );
     }

@@ -24,6 +24,8 @@ import {makeGetUsersByIds} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
+import {getThemedSelectStyles} from 'components/admin_console/themed_select_styles';
+
 import {sortUsersAndGroups} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -46,6 +48,10 @@ const BASE_SELECT_COMPONENTS = {
     DropdownIndicator: () => null,
     IndicatorSeparator: () => null,
 };
+
+type SelectOption = AutocompleteOptionType<UserProfile | Group | Team>;
+const multiSelectStyles = getThemedSelectStyles<SelectOption, true>();
+const singleSelectStyles = getThemedSelectStyles<SelectOption, false>();
 
 type MultiSelectProps = {
     multiSelectOnChange?: (selectedUserIds: string[]) => void;
@@ -446,6 +452,7 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
                     onChange={multiSelectHandleOnChange}
                     value={selectInitialValue}
                     components={multiSelectComponents}
+                    styles={multiSelectStyles}
                     isDisabled={disabled}
                 />
             </div>
@@ -460,6 +467,7 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
                 onChange={singleSelectHandleOnChange}
                 value={selectInitialValue[0] ?? null}
                 components={singleSelectComponents}
+                styles={singleSelectStyles}
                 isDisabled={disabled}
             />
         </div>
