@@ -136,10 +136,6 @@
     "translation": "Error al agregar el usuario al canal porque ha sido eliminado del equipo."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "No se puede agregar al usuario a este tipo de canal."
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Este canal ha sido convertido a un Canal Público y cualquier miembro del equipo puede unirse."
   },
@@ -186,10 +182,6 @@
   {
     "id": "api.channel.delete_channel.deleted.app_error",
     "translation": "El canal ha sido archivado o eliminado."
-  },
-  {
-    "id": "api.channel.delete_channel.type.invalid",
-    "translation": "No se pueden eliminar canales de grupo o mensajes directos"
   },
   {
     "id": "api.channel.join_channel.permissions.app_error",
@@ -286,10 +278,6 @@
   {
     "id": "api.channel.update_channel_member_roles.scheme_role.app_error",
     "translation": "El rol suministrado es administrado por un Esquema y por lo tanto no puede ser aplicado directamente a un Miembro de Canal."
-  },
-  {
-    "id": "api.channel.update_channel_scheme.license.error",
-    "translation": "La licencia no admite la actualización del esquema de un canal"
   },
   {
     "id": "api.channel.update_channel_scheme.scheme_scope.error",
@@ -412,24 +400,12 @@
     "translation": "encabezado"
   },
   {
-    "id": "api.command_channel_header.permission.app_error",
-    "translation": "No tienes los permisos adecuados para modificar el encabezado del canal."
-  },
-  {
     "id": "api.command_channel_header.update_channel.app_error",
     "translation": "Error al actualizar la cabecera del canal."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Error al recuperar el canal actual."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Editar el propósito del canal"
-  },
-  {
-    "id": "api.command_channel_purpose.direct_group.app_error",
-    "translation": "No se puede establecer el propósito en los canales de mensaje directo. Utiliza /header para establecer el encabezado en su lugar."
   },
   {
     "id": "api.command_channel_purpose.hint",
@@ -444,19 +420,11 @@
     "translation": "propósito"
   },
   {
-    "id": "api.command_channel_purpose.permission.app_error",
-    "translation": "No tienes los permisos adecuados para modificar el propósito del canal."
-  },
-  {
     "id": "api.command_channel_purpose.update_channel.app_error",
     "translation": "Error al actualizar el propósito del canal."
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "Error al recuperar el canal actual."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "Error al recuperar el canal actual."
   },
   {
@@ -490,10 +458,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Nombre del canal debe ser de {{.Length}} o más caracteres."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Error al actualizar el canal actual."
   },
   {
     "id": "api.command_code.desc",
@@ -616,10 +580,6 @@
     "translation": "help"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Error al recuperar el canal actual."
-  },
-  {
     "id": "api.command_invite.channel.error",
     "translation": "No se encontró el canal {{.Channel}}. Por favor utiliza el [identificador del canal](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) para identificar canales."
   },
@@ -640,10 +600,6 @@
     "translation": "@[username] ~[channel]..."
   },
   {
-    "id": "api.command_invite.missing_message.app_error",
-    "translation": "Falta Nombre de Usuario y Canal."
-  },
-  {
     "id": "api.command_invite.missing_user.app_error",
     "translation": "No se pudo encontrar al usuario {{.User}}. Puede que haya sido desactivado por el Administrador del Sistema."
   },
@@ -654,10 +610,6 @@
   {
     "id": "api.command_invite.permission.app_error",
     "translation": "No tienes suficientes permisos para agregar a {{.User}} en {{.Channel}}."
-  },
-  {
-    "id": "api.command_invite.private_channel.app_error",
-    "translation": "No se pudo encontrar el canal {{.Channel}}. Por favor utiliza el identificador del canal."
   },
   {
     "id": "api.command_invite.success",
@@ -672,16 +624,8 @@
     "translation": "Unirte a un canal público"
   },
   {
-    "id": "api.command_join.fail.app_error",
-    "translation": "Ocurrió un error al unirse al canal."
-  },
-  {
     "id": "api.command_join.hint",
     "translation": "~[canal]"
-  },
-  {
-    "id": "api.command_join.list.app_error",
-    "translation": "Ocurrió un error al listar los canales."
   },
   {
     "id": "api.command_join.missing.app_error",
@@ -730,14 +674,6 @@
   {
     "id": "api.command_msg.desc",
     "translation": "Envia un mensaje directo a un usuario"
-  },
-  {
-    "id": "api.command_msg.dm_fail.app_error",
-    "translation": "Ha ocurrido un error mientras se creaba el mensaje directo."
-  },
-  {
-    "id": "api.command_msg.fail.app_error",
-    "translation": "Ha ocurrido un error mientras se enviaba el mensaje al usuario."
   },
   {
     "id": "api.command_msg.hint",
@@ -964,10 +900,6 @@
     "translation": "No se puede crear el emoticon. No se comprendió la solicitud."
   },
   {
-    "id": "api.emoji.create.too_large.app_error",
-    "translation": "No se puede crear el emoticon. La imagen debe tener un tamaño inferior a 1 MB."
-  },
-  {
     "id": "api.emoji.disabled.app_error",
     "translation": "Los emoticones personalizados han sido inhabilitados por el administrador del sistema."
   },
@@ -1006,10 +938,6 @@
   {
     "id": "api.emoji.upload.large_image.too_large.app_error",
     "translation": "No se pudo crear el emoticon. La imagen debe mas pequeña que {{.MaxWidth}} por {{.MaxHeight}}."
-  },
-  {
-    "id": "api.emoji.upload.open.app_error",
-    "translation": "No se puede crear el emoticon. Se ha producido un error al intentar abrir la imagen adjunta."
   },
   {
     "id": "api.file.attachments.disabled.app_error",
@@ -1248,18 +1176,6 @@
     "translation": "Falta el archivo en la solicitud multipart/form."
   },
   {
-    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
-    "translation": "@{{.Usernames}} y {{.LastUsername}} fueron mencionados, pero no recibieron notificaciones porque no pertenecen a este canal."
-  },
-  {
-    "id": "api.post.check_for_out_of_channel_mentions.message.one",
-    "translation": "@{{.Username}} fue mencionado, pero no recibió una notificación porque no pertenece a este canal."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "No se puede publicar en un canal eliminado."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Canal inválido para el parámetro RootId."
   },
@@ -1280,32 +1196,12 @@
     "translation": "Mensaje rechazado porque otro cliente está haciendo la misma petición."
   },
   {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "No se puede actualizar un mensaje en un canal que ha sido eliminado."
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "@all ha sido desactivado debido a que el canal tiene más de {{.Users}} usuarios."
-  },
-  {
-    "id": "api.post.disabled_channel",
-    "translation": "@channel ha sido desactivado debido a que el canal tiene más de {{.Users}} usuarios."
-  },
-  {
-    "id": "api.post.disabled_here",
-    "translation": "@here ha sido desactivado debido a que el canal tiene más de {{.Users}} usuarios."
-  },
-  {
     "id": "api.post.do_action.action_id.app_error",
     "translation": "Id de acción no válida."
   },
   {
     "id": "api.post.do_action.action_integration.app_error",
     "translation": "Error en la acción de la integración."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "No se puede actualizar un mensaje en un canal que ha sido eliminado."
   },
   {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
@@ -1334,10 +1230,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "te envió un mensaje."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "No se puede actualizar un mensaje en un canal que ha sido eliminado."
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1396,20 +1288,12 @@
     "translation": "La licencia actual no admite la creación de esquemas de permisos."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "La licencia actual no tiene soporte para eliminar esquemas de permisos"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "No se puede obtener los canales para el esquema porque el esquema proporcionado no es un esquema de canal."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "No se puede obtener los equipos para el esquema porque el esquema proporcionado no es un esquema de equipo."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "La licencia actual no admite la actualización de los esquemas de permisos"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1448,10 +1332,6 @@
     "translation": "La invitación es inválida debido a que este no es un equipo abierto."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Nombre de controlador para la configuración de archivos es inválido.  Debe ser 'local' o 'amazons3'."
-  },
-  {
     "id": "api.team.get_team_icon.read_file.app_error",
     "translation": "No se puede leer el archivo del icono del equipo."
   },
@@ -1472,16 +1352,8 @@
     "translation": "La creación de Equipos ha sido inhabilitada. Por favor pregunta a tu Administrador del Sistema para obtener más detalles."
   },
   {
-    "id": "api.team.is_team_creation_allowed.domain.app_error",
-    "translation": "El correo electrónico debe ser de un dominio específico (e.j. @ejemplo.com). Por favor solicita más detalles tu Administrador del Sistema."
-  },
-  {
     "id": "api.team.join_team.post_and_forget",
     "translation": "%v se unió al equipo."
-  },
-  {
-    "id": "api.team.join_user_to_team.allowed_domains.app_error",
-    "translation": "El correo electrónico debe ser de un dominio específico (e.j. @ejemplo.com). Por favor solicita más detalles a tu administrador de sistemas."
   },
   {
     "id": "api.team.leave.left",
@@ -1610,10 +1482,6 @@
   {
     "id": "api.templates.email_change_verify_subject",
     "translation": "[{{ .SiteName }}] comprobación de la nueva dirección de correo electrónico"
-  },
-  {
-    "id": "api.templates.email_footer",
-    "translation": "Para cambiar tus preferencias de notificaciones, inicia sesión en su equipo y vaya a Configurar Cuenta > Notificaciones."
   },
   {
     "id": "api.templates.email_info1",
@@ -1772,10 +1640,6 @@
     "translation": "[{{ .SiteName }}] Te has unido a {{ .ServerURL }}"
   },
   {
-    "id": "api.user.activate_mfa.email_and_ldap_only.app_error",
-    "translation": "MFA no está disponible para este tipo de cuenta."
-  },
-  {
     "id": "api.user.add_direct_channels_and_forget.failed.error",
     "translation": "Error al agregar un canal directo a las preferencias del usuario user_id={{.UserId}}, team_id={{.TeamId}}, err={{.Error}}"
   },
@@ -1864,10 +1728,6 @@
     "translation": "Creación de usuario está deshabilitada."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Este servidor no permite registros sin invitación.  Por favor comunícate con un administrador para recibir una invitación."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Registro de usuarios por correo electrónico está inhabilitado."
   },
@@ -1906,10 +1766,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "El inicio de sesión con un Bot está prohibido."
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "El inicio de sesión falló porque tu cuenta ha sido desactivada.  Por favor contacta a un administrador."
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2108,10 +1964,6 @@
     "translation": "Los webhooks de Salida solo pueden ser creados para canales públicos."
   },
   {
-    "id": "api.webhook.create_outgoing.permissions.app_error",
-    "translation": "Permisos inapropiados para crear un webhook de salida."
-  },
-  {
     "id": "api.webhook.create_outgoing.triggers.app_error",
     "translation": "Debe establecerse palabras que desencadenen una acción o un channel_id."
   },
@@ -2130,10 +1982,6 @@
   {
     "id": "app.channel.create_channel.no_team_id.app_error",
     "translation": "Debe especificar el ID del equipo crear un canal."
-  },
-  {
-    "id": "app.channel.move_channel.members_do_not_match.error",
-    "translation": "No se puede mover un canal a menos que todos sus miembros ya sean miembros del equipo del destino."
   },
   {
     "id": "app.channel.post_update_channel_purpose_message.post.error",
@@ -2160,10 +2008,6 @@
     "translation": "Se ha producido un error de escritura de los datos de exportación."
   },
   {
-    "id": "app.export.export_write_line.json_marshall.error",
-    "translation": "Ha ocurrido un error de cálculo de referencias de los datos JSON para la exportación."
-  },
-  {
     "id": "app.import.attachment.bad_file.error",
     "translation": "Error leyendo el archivo: \"{{.FilePath}}\""
   },
@@ -2186,10 +2030,6 @@
   {
     "id": "app.import.emoji.bad_file.error",
     "translation": "Error al leer el archivo importado con la imagen del emoticon. Nombre del Emoticon: \"{{.EmojiName}}\""
-  },
-  {
-    "id": "app.import.import_channel.scheme_deleted.error",
-    "translation": "No se puede asignar un esquema borrado a un canal."
   },
   {
     "id": "app.import.import_channel.scheme_wrong_scope.error",
@@ -2270,10 +2110,6 @@
   {
     "id": "app.import.import_scheme.scope_change.error",
     "translation": "El importador en bloque no puede cambiar el alcance de un esquema ya existente."
-  },
-  {
-    "id": "app.import.import_team.scheme_deleted.error",
-    "translation": "No se puede asignar un esquema borrado a un equipo."
   },
   {
     "id": "app.import.import_team.scheme_wrong_scope.error",
@@ -2516,10 +2352,6 @@
     "translation": "La propiedad del equipo display_name no se encuentra dentro de las restricciones de longitud permitida."
   },
   {
-    "id": "app.import.validate_team_import_data.display_name_missing.error",
-    "translation": "Falta la propiedad obligatoria del equipo: display_name."
-  },
-  {
     "id": "app.import.validate_team_import_data.name_characters.error",
     "translation": "Nombre de equipo contiene caracteres no válidos."
   },
@@ -2532,20 +2364,12 @@
     "translation": "Falta la propiedad obligatoria del equipo: name."
   },
   {
-    "id": "app.import.validate_team_import_data.name_reserved.error",
-    "translation": "Nombre de equipo contiene palabra(s) reservada(s)."
-  },
-  {
     "id": "app.import.validate_team_import_data.scheme_invalid.error",
     "translation": "Nombre del esquema no es válido para un equipo."
   },
   {
     "id": "app.import.validate_team_import_data.type_invalid.error",
     "translation": "Tipo de equipo no es válido."
-  },
-  {
-    "id": "app.import.validate_team_import_data.type_missing.error",
-    "translation": "Falta la propiedad obligatoria del equipo: type."
   },
   {
     "id": "app.import.validate_user_channels_import_data.channel_name_missing.error",
@@ -2644,20 +2468,12 @@
     "translation": "El nombre de usuario no es válido."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Falta la propiedad obligatoria del usuario: username."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Roles no válidos para la membresía del equipo del usuario."
   },
   {
     "id": "app.import.validate_user_teams_import_data.team_name_missing.error",
     "translation": "Falta el nombre del equipo en la Membresía del equipo del usuario."
-  },
-  {
-    "id": "app.notification.subject.direct.full",
-    "translation": "[{{.SiteName}}] Nuevo Mensaje Directo de @{{.SenderDisplayName}} el {{.Day}} {{.Month}}, {{.Year}}"
   },
   {
     "id": "app.notification.subject.group_message.full",
@@ -2816,10 +2632,6 @@
     "translation": "Fallo el trabajo '{{.JobName}}' al exportar la conformidad en '{{.FilePath}}'"
   },
   {
-    "id": "ent.data_retention.generic.license.error",
-    "translation": "La licencia no admite la Retención de Datos."
-  },
-  {
     "id": "ent.elasticsearch.aggregator_worker.create_index_job.error",
     "translation": "El agregador trabajos de {{.Backend}} no pudo crear el trabajo de indexación"
   },
@@ -2834,10 +2646,6 @@
   {
     "id": "ent.elasticsearch.aggregator_worker.index_job_failed.error",
     "translation": "El agregador trabajos de {{.Backend}} falló debido a que hay un trabajo indexación fallando"
-  },
-  {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "La configuración del cliente de {{.Backend}} falló"
   },
   {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
@@ -2868,10 +2676,6 @@
     "translation": "El trabajo de indexación en {{.Backend}} falló al analizar la hora de inicio"
   },
   {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} no se ha iniciado"
-  },
-  {
     "id": "ent.elasticsearch.search_posts.disabled",
     "translation": "La búsqueda con {{.Backend}} está deshabilitada en este servidor"
   },
@@ -2888,24 +2692,12 @@
     "translation": "{{.Backend}} está deshabilitado."
   },
   {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "La licencia no admite Elasticsearch."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "La dirección URL del Servidor Elasticsearch o el nombre de Usuario ha cambiado. Por favor, vuelva a introducir la contraseña de Elasticsearch para probar la conexión."
-  },
-  {
     "id": "ent.ldap.app_error",
     "translation": "la interface de ldap es nula."
   },
   {
     "id": "ent.ldap.create_fail",
     "translation": "No se puede crear el usuario de LDAP."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP inhabilitado o la licencia no es compatible con AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3056,10 +2848,6 @@
     "translation": "No se pudo realizar el decodificación base64 de la firma del trigger ID para el diálogo interactivo."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Falla al realizar la verificación de la firma del trigger ID para el diálogo interactivo."
-  },
-  {
     "id": "interactive_message.generate_trigger_id.signing_failed",
     "translation": "No se pudo firmar el trigger ID generado para el diálogo interactivo."
   },
@@ -3102,10 +2890,6 @@
   {
     "id": "migrations.worker.run_advanced_permissions_phase_2_migration.invalid_progress",
     "translation": "La migración ha fallado porque hay datos erróneos de progreso."
-  },
-  {
-    "id": "migrations.worker.run_migration.unknown_key",
-    "translation": "No se puede ejecutar la tarea de migración debido a que la clave de migración es desconocida."
   },
   {
     "id": "model.access.is_valid.access_token.app_error",
@@ -3380,40 +3164,8 @@
     "translation": "La hora de inicio del trabajo de retención de datos debe ser en formato 24 horas en la forma HH:MM."
   },
   {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "La retención de mensajes debe ser de un día o más."
-  },
-  {
-    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
-    "translation": "El esquema de URL personalizado {{.Scheme}} no es válido. Los esquemas de URL personalizados deben empezar con una letra, sólo tener letras, números y guion (-)."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "El valor AggregatePostsAfterDays de Elasticsearch debe ser un número mayor que o igual a 1."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "El valor de Elastic Search ConnectionUrl debe ser proporcionado cuando está habilitado la indización de Elastic Search."
-  },
-  {
     "id": "model.config.is_valid.elastic_search.enable_searching.app_error",
     "translation": "La configuración {{.EnableIndexing}} debe estar establecida en verdadero cuando {{.Searching}} está configurado como verdadero"
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "El tamaño del lote de la indexación en tiempo real de Elasticsearch debe ser de al menos 1."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "El ajuste PostsAggregatorJobStartTime de Elasticsearch debe ser un tiempo en el formato \"hh:mm\"."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "El de tiempo de espera de la solicitud de Elasticsearch debe ser de al menos 1 segundo."
-  },
-  {
-    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
-    "translation": "Tamaño del búfer inválido para los correos electrónicos por lotes en la configuración de correo electrónico. Debe ser cero o un número positivo."
   },
   {
     "id": "model.config.is_valid.email_batching_interval.app_error",
@@ -3428,20 +3180,12 @@
     "translation": "Configuración inválida de seguridad en la configuración de correos. Debe ser '', 'TLS', o 'STARTTLS'."
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Nombre de controlador para la configuración de archivos es inválido. Debe ser 'local' o 'amazons3'."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Salt para crear enlaces públicos en la configuración a archivos es inválido. Debe ser de 32 caracteres o más."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Ajuste invalido para el agrupamiento de canales no leídos en la configuración de servicio. Debe ser 'disabled', 'default_on' o 'default_off'."
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "El tipo de proxy de imagen no es válido. Debe ser 'local' o 'atmos/camo'."
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3478,10 +3222,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "El campo AD/LDAP \"Atributo Nombre de Usuario\" es obligatorio."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Dirección dónde se escuchará el servicio en la configuracón del servicio debe ser asignada."
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3552,14 +3292,6 @@
     "translation": "Longitud mínima de la contraseña debe ser un número entero mayor que o igual a {{.MinLength}} y menor o igual que {{.MaxLength}}."
   },
   {
-    "id": "model.config.is_valid.rate_mem.app_error",
-    "translation": "Tamaño del almacén de memoria inválido en la configuración de límites de velocidad. Debe ser un número positivo."
-  },
-  {
-    "id": "model.config.is_valid.rate_sec.app_error",
-    "translation": "Por segundo es inválido en la configuración de límites de velocidad. Debe ser un número positivo."
-  },
-  {
     "id": "model.config.is_valid.read_timeout.app_error",
     "translation": "Valor no válido para el tiempo de espera de lectura."
   },
@@ -3578,10 +3310,6 @@
   {
     "id": "model.config.is_valid.saml_idp_cert.app_error",
     "translation": "Falta el Certificado Público del Proveedor de Identidad. ¿Olvidaste cargarlo?"
-  },
-  {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "El URL del Emisor del Proveedor de Identidad debe ser un URL válida y empezar con http:// o https://."
   },
   {
     "id": "model.config.is_valid.saml_idp_url.app_error",
@@ -3620,10 +3348,6 @@
     "translation": "Fuente de datos no válido para la configuración de SQL. Debe ser asignado."
   },
   {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "Nombre del controlador no válido para la configuración de SQL. Debe ser 'mysql' o 'postgres'."
-  },
-  {
     "id": "model.config.is_valid.sql_idle.app_error",
     "translation": "Inválido máxima de conexión inactiva para la configuración de SQL. Debe ser un número positivo."
   },
@@ -3658,10 +3382,6 @@
   {
     "id": "model.config.is_valid.webserver_security.app_error",
     "translation": "Valor no válido para la seguridad de conexión del servidor."
-  },
-  {
-    "id": "model.config.is_valid.websocket_url.app_error",
-    "translation": "La dirección URL del Websocket debe ser una dirección válida y comenzar con ws:// o wss://."
   },
   {
     "id": "model.config.is_valid.write_timeout.app_error",
@@ -3802,10 +3522,6 @@
   {
     "id": "model.job.is_valid.create_at.app_error",
     "translation": "Create debe ser un tiempo válido."
-  },
-  {
-    "id": "model.job.is_valid.id.app_error",
-    "translation": "ID de trabajo no válido."
   },
   {
     "id": "model.job.is_valid.status.app_error",
@@ -3950,14 +3666,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "Ocurrió un error mientras se intentaba ejecutar este comando."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Clave no válida, debe ser más de {{.Min}} y un máximo de {{.Max}} caracteres."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "ID de plugin no válido, debe ser más de {{.Min}} y un máximo de {{.Max}} caracteres."
   },
   {
     "id": "model.post.is_valid.channel_id.app_error",
@@ -4108,10 +3816,6 @@
     "translation": "Token no válido."
   },
   {
-    "id": "model.user.is_valid.email.app_error",
-    "translation": "Por favor, ingresa una dirección válida de correo electrónico."
-  },
-  {
     "id": "model.user.is_valid.pwd_lowercase.app_error",
     "translation": "La contraseña debe contener al menos {{.Min}} caracteres compuesta de al menos una letra minúscula."
   },
@@ -4170,10 +3874,6 @@
   {
     "id": "model.user.is_valid.pwd_uppercase_symbol.app_error",
     "translation": "La contraseña debe contener al menos {{.Min}} caracteres compuesta de al menos una letra mayúscula y al menos un símbolo (por ejemplo,\"~!@#$%^&*()\")."
-  },
-  {
-    "id": "model.user.is_valid.username.app_error",
-    "translation": "Nombre de usuario debe comenzar con una letra y contener entre 3 y 22 caracteres, incluyendo números, letras minúsculas, y los símbolos \".\", \"- \" y \"_\"."
   },
   {
     "id": "model.user_access_token.is_valid.description.app_error",
@@ -4324,10 +4024,6 @@
     "translation": "El número de usuarios solicitados no es correcto."
   },
   {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "No se puede obtener una licencia de prueba, intente nuevamente o póngase en contacto con support@mattermost.com."
-  },
-  {
     "id": "model.group.name.invalid_length.app_error",
     "translation": "Debe tener de 1 hasta 64 caracteres alfanuméricos en minúscula."
   },
@@ -4370,18 +4066,6 @@
   {
     "id": "web.error.unsupported_browser.no_longer_support",
     "translation": "Este navegador ya no es soportado por Mattermost"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 8.1+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 11+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Versión 14.1+"
   },
   {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
@@ -4492,10 +4176,6 @@
     "translation": "Create debe ser un tiempo válido."
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "Usuario inválido, auth data debe ser asignado con un tipo de auth."
-  },
-  {
     "id": "model.user.is_valid.auth_data_pwd.app_error",
     "translation": "Usuario inválido, la contraseña y auth data no pueden ser asignados al mismo tiempo."
   },
@@ -4560,10 +4240,6 @@
     "translation": "AutocompleteData inválido"
   },
   {
-    "id": "model.channel.is_valid.name.app_error",
-    "translation": "Nombre de canal inválido. Los ids de los usuarios no están permitidos en los nombres de canales que no sean canales de mensajes directos."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.base64_decode_failed_signature",
     "translation": "No se pudo realizar el decodificación base64 de la firma del trigger ID para el diálogo interactivo."
   },
@@ -4598,10 +4274,6 @@
   {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
     "translation": "No se pudo crear la plantilla {{.Backend}} para los usuarios"
-  },
-  {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "No se pudo crear la plantilla {{.Backend}} para los mensajes"
   },
   {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
@@ -4880,10 +4552,6 @@
     "translation": "No se puede obtener el bot."
   },
   {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} fue inhabilitado. Gestionaba los siguientes bots, los cuales ahora también han sido inhabilitados.\n\n{{.BotNames}}{{else}}{{.UserName}} fue inhabilitado. Gestionaba {{.NumBots}} cuentas de bot, las cuales también han sido inhabilitadas, incluyendo las siguientes:\n\n{{.BotNames}}{{end}}Puedes apropiarte de cada uno de estos bots habilitando en **Integraciones > Cuentas de Bot** y creando nuevos tokens para el bot.\n\nPara más información, ver nuestra [documentación](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} fue inhabilitado. Gestionaba los siguientes bots, los cuales aun están habilitados.\n\n{{.BotNames}}\n{{else}}{{.UserName}} fue inhabilitado. Gestionaba {{.NumBots}} cuentas de bot que aun están habilitadas, incluyendo las siguientes:\n\n{{.BotNames}}{{end}}Te recomendamos apropiarte de cada uno de estas cuentas habilitando cada una de nuevo en **Integraciones > Cuentas de Bot** y creando nuevos tokens para el bot.\n\nPara más información, ver nuestra [documentación](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nSi deseas que las cuentas de bot se inhabiliten automáticamente tras la desactivación del dueño, establece la opción “Inhabilitar cuentas de bot cuando el dueño es desactivado” en **Consola de Sistema > Integraciones > Cuentas de Bot** a verdadero.{{end}}"
-  },
-  {
     "id": "app.bot.createbot.internal_error",
     "translation": "No se puede guardar el bot."
   },
@@ -4924,10 +4592,6 @@
     "translation": "No se puede analizar el token para restablecer la contraseña"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "No se puede convertir el huésped a un usuario regular porque no es un huésped."
-  },
-  {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "Ingresa un nombre de usuario y/o una contraseña validos."
   },
@@ -4950,10 +4614,6 @@
   {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Las cuentas de huéspedes están deshabilitadas"
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "No se puede convertir el usuario como huésped porque ya es un huésped."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -5014,10 +4674,6 @@
   {
     "id": "api.team.add_user_to_team_from_invite.guest.app_error",
     "translation": "Los huéspedes no pueden unirse a un equipo con un enlace de invitación. Por favor solicita al equipo un correo electrónico de invitación."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Este equipo está administrado por grupos.  Este usuario no es parte de un grupo que está sincronizado con este equipo."
   },
   {
     "id": "api.team.add_members.error",
@@ -5144,10 +4800,6 @@
     "translation": "No se puede restaurar el canal. El canal no ha sido archivado."
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "No se puede eliminar al usuario de este tipo de canal."
-  },
-  {
     "id": "api.channel.remove_members.denied",
     "translation": "Negada la eliminación de membresía a los siguientes usuarios, a causa de restricciones de grupo: {{ .UserIDs }}"
   },
@@ -5232,10 +4884,6 @@
     "translation": "No se puede eliminar la imagen de la marca, no se encuentra."
   },
   {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "Superado el Límite del Tamaño. Intente comprobar el [tamaño máximo de página](https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded)."
-  },
-  {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "La licencia no incluye Carga de Notificaciones Push por ID."
   },
@@ -5266,10 +4914,6 @@
   {
     "id": "ent.elasticsearch.search_channels.disabled",
     "translation": "La búsqueda con {{.Backend}} está deshabilitada en este servidor"
-  },
-  {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "No se refrescar los índices de Elasticsearch"
   },
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
@@ -5896,10 +5540,6 @@
     "translation": "No se pudo obtener la información del archivo."
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "La entidad más vieja (usuario, canal o poste), no podría ser recuperado de la base de datos"
-  },
-  {
     "id": "api.config.migrate_config.app_error",
     "translation": "Fallado para emigrar config tienda."
   },
@@ -5942,10 +5582,6 @@
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
     "translation": "Incapaz de crear default afiliación de equipo porque no más los miembros están dejados en aquel equipo"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Incapaz de crear default afiliación de equipo porque ya existe"
   },
   {
     "id": "app.create_basic_user.save_member.app_error",
@@ -6904,10 +6540,6 @@
     "translation": "¿Necesitas ayuda o tienes alguna pregunta? Envíanos un correo electrónico a "
   },
   {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Su suscripción a Mattermost está pendiente de renovación"
-  },
-  {
     "id": "api.templates.invite_body_guest.subTitle",
     "translation": "Ha sido invitado como huésped para colaborar con el equipo"
   },
@@ -7088,20 +6720,12 @@
     "translation": "Esta función requiere una actualización a la edición Enterprise."
   },
   {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "Esta licencia de prueba para Mattermost Enterprise Edition ha caducado y ya no es válida. Si desea ampliar el periodo de prueba, póngase en contacto con [nuestro equipo de ventas](https://mattermost.com/contact-us/)."
-  },
-  {
     "id": "api.license.request-trial.can-start-trial.error",
     "translation": "No se ha podido comprobar si se puede iniciar una prueba"
   },
   {
     "id": "api.job.unable_to_create_job.incorrect_job_type",
     "translation": "El tipo de trabajo que está intentando crear no es válido"
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Los tipos de trabajo que está intentando recuperar no contienen permisos"
   },
   {
     "id": "api.error_set_first_admin_visit_marketplace_status",
@@ -7182,10 +6806,6 @@
   {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Este canal ya no se comparte."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[Sólo lectura] - 'Y' o 'N'.  Predeterminado a 'N'"
   },
   {
     "id": "api.command_share.share_read_only.help",
@@ -7452,10 +7072,6 @@
     "translation": "ThreadAutoFollow debe ser verdadero para activar CollapsedThreads"
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "La configuración de CollapsedThreads debe estar desactivada, default_on o default_off"
-  },
-  {
     "id": "model.channel_member.is_valid.roles_limit.app_error",
     "translation": "Roles de miembros del canal no válidos con más de {{.Limit}} caracteres."
   },
@@ -7478,10 +7094,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "No se puede procesar la importación: falta el parámetro import_file."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "No se puede procesar la importación: el archivo no existe."
   },
   {
     "id": "error",
@@ -7672,10 +7284,6 @@
     "translation": "Encontramos un error mientras buscamos los usuario nuevos."
   },
   {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "No se pudo obtener los usuarios conocidos desde la base de datos."
-  },
-  {
     "id": "app.user.get_by_username.app_error",
     "translation": "No se puede encontrar una cuenta existente que coincida con tu nombre de usuario para este equipo. Es posible que necesites una invitación por parte del dueño del equipo para unirte."
   },
@@ -7792,20 +7400,8 @@
     "translation": "No fue posible realizar la operación para ese tipo de fuente."
   },
   {
-    "id": "model.config.is_valid.elastic_search.bulk_indexing_batch_size.app_error",
-    "translation": "El tamaño del lote de indexación masiva de Elasticsearch debe ser al menos de {{.BatchSize}}."
-  },
-  {
     "id": "app.system.get_onboarding_request.app_error",
     "translation": "No se pudo obtener el estado de finalización de inducción."
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Error al convertir el valor: {{.Value}} a int64"
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "No se puede recuperar la publicación porque ha superado el límite del plan de la nube."
   },
   {
     "id": "app.system.complete_onboarding_request.app_error",
@@ -7822,14 +7418,6 @@
   {
     "id": "api.error_set_first_admin_complete_setup",
     "translation": "Error al intentar guardar la configuración completa del primer administrador en la tienda."
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "No se pudo obtener todos los jobs por tipo y estado."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "La versión del complemento preempaquetado no pudo ser analizado."
   },
   {
     "id": "model.oauth.is_valid.mattermost_app_id.app_error",
@@ -7866,10 +7454,6 @@
   {
     "id": "api.file.cloud_upload.app_error",
     "translation": "Cargar vía mmctl a una instancia en la Nube no está soportado. Por favor revisa la documentación aquí: https://docs.mattermost.com/manage/cloud-data-export.html."
-  },
-  {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "Los ajustes de correo electrónico tienen valores sin asignar."
   },
   {
     "id": "api.templates.invite_team_and_channels_subject",
@@ -7988,10 +7572,6 @@
     "translation": "{{.ConvertedByUsername}} creó este canal desde un mensaje grupal con {{.GMMembers}}."
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Genera un enlace para descargar una exportación."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "EL controlador de almacenamiento de archivos no soporta la generación de enlaces."
   },
@@ -8030,10 +7610,6 @@
   {
     "id": "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error",
     "translation": "No tienes permitido actualizae el nombre, nombre para mostrar, yu propósito de mensajes directos o grupales."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Este canal es administrado por grupos.  Este usuario no es parte de un grupo que esté sincronizado a este canal."
   },
   {
     "id": "api.command_exportlink.invalid.app_error",
@@ -8094,10 +7670,6 @@
   {
     "id": "api.drafts.disabled.app_error",
     "translation": "La función de borradores está deshabilitada."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "No se puede guardar el borrador en el canal eliminado"
   },
   {
     "id": "api.getUsersForReporting.invalid_active_filter",
@@ -8329,11 +7901,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "El tamaño del plugin cargado excede el límite establecido. Este límite puede cambiarse en la Consola del Sistema en Almacenamiento de Archivos > Tamaño Máximo de Archivo"
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "No es posible ejecutar comandos en un canal eliminado."
+    "translation": "El plugin cargado es demasiado grande. Las cargas de plugins están limitadas a 1 GB, o al Tamaño máximo de los archivos cuando este es mayor."
   },
   {
     "id": "api.remote_cluster.create_invite_error",
@@ -8384,10 +7952,6 @@
     "translation": "No fue posible desencriptar la invitación al clúster remoto con la contraseña suministrada"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "El movimiento de hilos de conversación está deshabilitado"
-  },
-  {
     "id": "api.post.post_priority.persistent_notification_validation_error.request_error",
     "translation": "La validación de la notificación persistente ha fallado."
   },
@@ -8400,10 +7964,6 @@
     "translation": "No es posible borrar la publicación, ya que ServiceSettings.EnableAPIPostDeletion no está activado."
   },
   {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "No tienes permiso para mover este hilo de conversación."
-  },
-  {
     "id": "api.post.post_priority.max_recipients_persistent_notification_post.request_error",
     "translation": "La publicación de notificación persistente permite un máximo de {{.MaxRecipients}} destinatarios."
   },
@@ -8414,10 +7974,6 @@
   {
     "id": "api.system.logs.invalidFilter",
     "translation": "Filtro de registros inválido"
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Actualización de miembro de equipo inválida: Un usuario invitado no puede ser designado como miembro o administrador de equipo, es necesario promoverlo a usuario primero."
   },
   {
     "id": "api.templates.ip_filters_changed.subTitle",
@@ -8450,10 +8006,6 @@
   {
     "id": "api.shared_channel.has_remote_error",
     "translation": "No se pudo determinar si el canal está compartido con el remoto"
-  },
-  {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "No se pudo invitar remoto al canal"
   },
   {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
@@ -9271,10 +8823,6 @@
     "translation": "El ID del equipo no coincide con el ID del equipo del mensaje reportado."
   },
   {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "No se puede invitar usuarios huéspedes a este canal porque tiene restricciones de acceso basadas en atributos de usuario."
-  },
-  {
     "id": "api.team.invite_guests_to_channels.guest_magic_link_disabled.error",
     "translation": "El enlace mágico para huéspedes no está habilitado"
   },
@@ -9813,10 +9361,6 @@
   {
     "id": "app.channel.get_channels_with_unreads_and_with_mentions.app_error",
     "translation": "No se pudieron comprobar los mensajes no leídos y las menciones"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Error al obtener los equipos en común del canal"
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -10413,18 +9957,6 @@
     "translation": "Error al buscar los valores de propiedad del mensaje marcado."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Error al buscar el término de búsqueda en los revisores administradores del sistema."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Error al buscar el término de búsqueda en los revisores administradores del equipo."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Error al buscar el término de búsqueda en los revisores del equipo."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Error al establecer los valores de propiedad en las respuestas del hilo del mensaje marcado."
   },
@@ -10841,10 +10373,6 @@
     "translation": "No puedes eliminar esta política porque contiene valores de atributos que no tienes permiso para ver."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "No se pudo generar el AST visual a partir de la expresión."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "No se pudo obtener el autocompletado del control de acceso."
   },
@@ -10957,10 +10485,6 @@
     "translation": "Esta regla de acceso usa atributos de canal, que los equipos no tienen. Quita los equipos asignados a esta política antes de guardar."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "No se pudo inicializar el resolutor de atributos para guardar la política."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Las reglas de acceso no pueden usar atributos de canal en este servidor. Esta funcionalidad no está habilitada."
   },
@@ -11017,10 +10541,6 @@
     "translation": "Se requiere al menos un usuario para la simulación."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "No se pudo inicializar el resolutor de atributos para la simulación de la política."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Se solicitaron demasiados usuarios. El máximo permitido es {{.Max}}."
   },
@@ -11043,10 +10563,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "No se pudo actualizar el estado activo de las políticas de control de acceso."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Error al evaluar la política de control de acceso."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -11099,30 +10615,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "Tu licencia no admite la generación de informes sobre mensajes."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Este hilo fue movido desde otro canal"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Se ha movido un hilo con {{.NumMessages}} mensajes: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Se ha movido un mensaje: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Se ha movido un hilo con {{.NumMessages}} mensajes a un mensaje directo o de grupo\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Se ha movido un mensaje a un mensaje directo o de grupo\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "No se pudo eliminar el hilo"
   },
   {
     "id": "app.post.permanent_delete_post.error",
@@ -12167,10 +11659,6 @@
     "translation": "El trabajo de indexación se completó, pero el backend de búsqueda rechazó {{.NumFailed}} documento(s) que no se indexaron"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "El trabajador de indexación no pudo inicializar el procesador por lotes"
-  },
-  {
     "id": "ent.elasticsearch.purge_index.delete_failed",
     "translation": "Error al eliminar un índice de búsqueda"
   },
@@ -12588,7 +12076,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Id inválido."
+    "translation": "ID no válido."
   },
   {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
@@ -12883,10 +12371,6 @@
     "translation": "El feature flag AppsEnabled ya no es compatible y debe deshabilitarse."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "El feature flag MoveThreadsEnabled ya no es compatible y debe deshabilitarse."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "No puedes exigir la autenticación multifactor para las cuentas de huésped cuando la autenticación con enlace mágico está habilitada."
   },
@@ -13007,10 +12491,6 @@
     "translation": "Valor del Temporizador de Persistencia Sin Conexión no válido. Debe estar entre {{.Min}} y {{.Max}} horas."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Dominio no válido para la configuración de mover hilos"
-  },
-  {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
     "translation": "Uno o más enlaces de descarga de la app no son URL válidas."
   },
@@ -13029,10 +12509,6 @@
   {
     "id": "model.config.is_valid.outgoing_integrations_request_timeout.app_error",
     "translation": "Tiempo de Espera de Solicitudes de Integraciones Salientes no válido para la configuración del servicio. Debe ser un número positivo."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Número total de notificaciones persistentes por mensaje no válido. Debe ser un número positivo."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -13595,10 +13071,6 @@
     "translation": "Error al gestionar el payload de tipo de medio {{.media_type}} para el webhook de entrada {{.hook_id}}."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Error al analizar el tipo de medio del webhook de entrada {{.hook_id}}."
-  },
-  {
     "id": "web.incoming_webhook.parse_form.app_error",
     "translation": "Error al analizar el formulario para el webhook {{.hook_id}}."
   },
@@ -13840,11 +13312,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "A los datos de importación del usuario de SSO les faltan campos obligatorios (nombre de usuario o correo electrónico)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "El proveedor de autenticación {{.Service}} no está configurado en este servidor: {{.Detail}}"
+    "translation": "A los datos de importación del usuario de SSO les faltan campos obligatorios (username, email, auth_service o auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13937,18 +13405,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "Esta propiedad tiene más de {{.Max}} opciones, por lo que su lista de opciones no se cargó y no se puede reemplazar. En su lugar, edita sus opciones individualmente."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Este atributo solo se puede bajar, nunca subir."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Este atributo no se puede cambiar una vez establecido."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Este atributo solo se puede subir, nunca bajar."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14757,10 +14213,6 @@
     "translation": "Este campo es la fuente de valores propios de su plantilla enmascarada, por lo que su nivel de escritura de valores no puede ser '{{.ValueWrite}}'. De lo contrario, las personas que filtra la plantilla podrían editar sus propios valores y ampliar lo que pueden ver."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "La mutabilidad de establecimiento al crear aún no es compatible."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Un atributo sincronizado desde OpenID Connect no puede sincronizarse también desde AD/LDAP o SAML."
   },
@@ -14802,7 +14254,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Este valor solo se puede establecer al crear el objeto."
+    "translation": "{{.FieldName}} solo se puede establecer cuando se crea el mensaje."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15178,7 +14630,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Si observas colas de solicitudes en la aplicación, aumenta `SqlSettings.MaxOpenConns` según la necesidad que muestre la monitorización (los valores predeterminados 100/50 son la referencia). El límite real de la base de datos es `MaxOpenConns` x nodos x orígenes de datos, así que confirma que el `max_connections` de la base de datos cubre ese total antes de aumentarlo."
+    "translation": "Si observas colas de solicitudes en la aplicación, aumenta `SqlSettings.MaxOpenConns` según la necesidad que muestre la monitorización (los valores predeterminados 100/50 son la referencia). El límite real de la base de datos es `MaxOpenConns` × nodos × orígenes de datos, así que confirma que el `max_connections` de la base de datos cubre ese total antes de aumentarlo."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16042,7 +15494,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Usa preferiblemente un identificador que nunca se reasigne, como `objectGUID` (AD) o un ID inmutable (Microsoft Entra ID), y revisa la política del IdP sobre la reutilización de identificadores."
+    "translation": "Usa preferiblemente un identificador que nunca se reasigne, como `objectGUID` (AD) o un ID inmutable (Microsoft Entra ID), y revisa la política del IdP sobre la reutilización de identificadores. Cambiar `IdAttribute` bloquea el acceso a los usuarios de SAML existentes: sus cuentas siguen identificadas por el ID anterior y el inicio de sesión no recurre al correo electrónico. Antes de hacer el cambio, actualiza los datos de autenticación de cada usuario con `mmctl user edit authdata`, ya sea con su nuevo ID o con su dirección de correo electrónico en minúsculas, que su próximo inicio de sesión reemplazará por el nuevo ID."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16314,7 +15766,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Las acciones de acceso al canal en una política de permisos solo pueden aplicarse a los roles Usuario del sistema, Invitado del sistema o Administrador del sistema."
+    "translation": "Las acciones de acceso al canal en una política de permisos solo pueden aplicarse a los roles Usuario del sistema, Invitado del sistema, Administrador del sistema o Cuentas bot."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16424,7 +15876,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Un cursor identifica la opción tras la que continúa una página tanto por su identificador como por su hora de creación."
+    "translation": "Un cursor de página debe indicar tanto el ID de la opción como su hora de creación."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16515,7 +15967,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "El campo {{.FieldId}} ya tiene una opción local llamada \"{{.Name}}\" y también usa las opciones de este campo, por lo que allí el nombre haría referencia a dos opciones."
+    "translation": "El campo {{.FieldId}} ya tiene una opción local llamada \"{{.Name}}\" y ese campo también usa las opciones de este campo, por lo que allí el nombre haría referencia a dos opciones."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16531,7 +15983,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Una página de opciones debe solicitarse con un tamaño de página positivo."
+    "translation": "El tamaño de página debe ser mayor que cero."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16637,7 +16089,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Ejecuta el servicio de Mattermost con un usuario dedicado que no sea root y que sea propietario del directorio de Mattermost, por ejemplo con `User=mattermost` en la unidad systemd. Si root solo era necesario para enlazar el puerto `80` o `443`, añade `AmbientCapabilities=CAP_NET_BIND_SERVICE` a la unidad systemd o ejecuta `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, o coloca un proxy inverso delante de Mattermost y enlázalo a un puerto alto, como `8065`. La imagen oficial de Docker se ejecuta con el ID de usuario 2000, así que root en un contenedor significa que se ha cambiado el usuario. Con Docker sin root (rootless) o espacios de nombres de usuario, root en el contenedor es un usuario sin privilegios en el host, y puedes silenciar este hallazgo."
+    "translation": "Ejecuta el servicio de Mattermost con un usuario dedicado que no sea root y que sea propietario del directorio de Mattermost, por ejemplo con `User=mattermost` en la unidad systemd. Si root solo era necesario para enlazar el puerto `80` o `443`, añade `AmbientCapabilities=CAP_NET_BIND_SERVICE` a la unidad systemd o ejecuta `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, o coloca un proxy inverso delante de Mattermost y mantén Mattermost en un puerto alto, como `8065`. La imagen oficial de Docker se ejecuta con el ID de usuario 2000, así que root en un contenedor significa que se ha cambiado el usuario. Con Docker sin root (rootless) o espacios de nombres de usuario, root en el contenedor es un usuario sin privilegios en el host, y puedes silenciar este hallazgo."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16645,10 +16097,277 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "El nombre a mostrar debe tener {{.MaxLength}} caracteres o menos."
+    "translation": {
+      "one": "El nombre a mostrar debe tener {{.MaxLength}} carácter o menos.",
+      "other": "El nombre a mostrar debe tener {{.MaxLength}} caracteres o menos."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "El ajuste DefaultMessageEditor debe ser markdown o rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "No se puede establecer el esquema en el canal porque el esquema proporcionado no es un esquema de canal."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Vincula al menos un grupo al canal antes de habilitar group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Esta solicitud está fuera del alcance de la sesión."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Error al calcular la suma de comprobación del archivo del informe de mensajes marcados."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "El paquete del plugin es demasiado grande. Los plugins instalados desde una URL están limitados a 1 GB, o al Tamaño máximo de los archivos cuando este es mayor."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "No puedes ver la lista de mensajes a los que afectaría este cambio, porque no puedes ver todos sus valores."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "La lista de valores fuera de los límites no está disponible en este servidor."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "La solicitud debe indicar exactamente un cambio propuesto: las nuevas reglas de un campo o un nuevo valor."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy y editable no se pueden borrar con null. Para desbloquear el campo, envía change_policy \"any\" o establece mutability en \"mutable\"."
+  },
+  {
+    "id": "api.templates.email_footer",
+    "translation": "Para cambiar tus preferencias de notificación, inicia sesión en el sitio de tu equipo y ve a Configuración > Notificaciones."
+  },
+  {
+    "id": "app.bot.get_disable_bot_sysadmin_message",
+    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}Se ha desactivado a {{.UserName}}. Administraba las siguientes cuentas bot, que ahora se han deshabilitado.\n\n{{.BotNames}}{{else}}Se ha desactivado a {{.UserName}}. Administraba {{.NumBots}} cuentas bot, que ahora se han deshabilitado, entre ellas las siguientes:\n\n{{.BotNames}}{{end}}Puedes asumir la propiedad de cada bot habilitándolo en **Integraciones > Cuentas Bot** y creando nuevos tokens para el bot.\n\nPara obtener más información, consulta nuestra [documentación](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}Se ha desactivado a {{.UserName}}. Administraba las siguientes cuentas bot, que siguen habilitadas.\n\n{{.BotNames}}\n{{else}}Se ha desactivado a {{.UserName}}. Administraba {{.NumBots}} cuentas bot, que siguen habilitadas, entre ellas las siguientes:\n\n{{.BotNames}}{{end}}Te recomendamos encarecidamente que asumas la propiedad de cada bot volviendo a habilitarlo en **Integraciones > Cuentas Bot** y creando nuevos tokens para el bot.\n\nPara obtener más información, consulta nuestra [documentación](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nSi quieres que las cuentas bot se deshabiliten automáticamente cuando se desactive a su propietario, establece “Desactivar cuentas bot cuando el dueño es desactivado” en **Consola del Sistema > Integraciones > Cuentas Bot** como verdadero.{{end}}"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} descargó un informe de exposición del mensaje en cuarentena.\n\nArchivo: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} generó un informe del mensaje en cuarentena.\n\nArchivo: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} asignó a @{{.ReviewerUsername}} como revisor"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "@{{.Username}} eliminó el mensaje en cuarentena"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "@{{.Username}} conservó el mensaje en cuarentena"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Con el comentario:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "La exportación contiene usuarios de {{.Provider}}, pero el inicio de sesión con {{.Provider}} no está habilitado en este servidor."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "La exportación contiene usuarios de AD/LDAP, pero el Atributo ID de AD/LDAP no está establecido en este servidor, por lo que no se pueden asociar a sus cuentas del directorio."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "{{.Field}} no válido para el usuario: el valor debe ser un objeto de tema en JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Configuración sync_theme_with_os no válida para el usuario: el valor debe ser \"true\" o \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "La regla no se puede comprobar con los valores ya almacenados."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Los límites y una mutabilidad de bloqueo solo se pueden añadir a un campo con una licencia Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} valores almacenados ya incumplen esta regla, por ejemplo en {{.Examples}}. Cambia primero esos valores."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy no concuerda con la mutabilidad o los límites de la misma solicitud. Envía solo la mutabilidad y los límites."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Las reglas de este campo no se pueden expresar con change_policy. En su lugar, establece la mutabilidad y los límites."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} valores hacen referencia a una opción eliminada, por ejemplo en {{.Examples}}. Corrígelos o bórralos antes de bloquear el campo."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Los valores de {{.FieldNames}} con los que se comparan otros valores contienen las opciones que se van a eliminar. Cambia esos valores, o quita la regla superior que se compara con ellos, antes de eliminar estas opciones."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Los valores de {{.FieldNames}} no se pueden cambiar y contienen las opciones que se van a eliminar. Haz que los valores de {{.FieldNames}} se puedan cambiar antes de eliminar estas opciones."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Los valores de {{.FieldNames}} solo se pueden subir o bajar y contienen las opciones que se van a eliminar. Quita la regla de solo subir o solo bajar de {{.FieldNames}} antes de eliminar estas opciones."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Cambiar estos rangos dejaría {{.Count}} valores almacenados fuera de los límites, por ejemplo en {{.Examples}}. Cambia primero esos valores."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "No se pueden enumerar los valores que este cambio dejaría fuera de los límites."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "{{.Count}} valores que dependen de este quedarían fuera de los límites tras este cambio, por ejemplo en {{.Examples}}. Cambia primero esos valores."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Los mensajes de este canal quedarían fuera de los límites tras este cambio. Cambia primero esos valores."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "No se pudieron contar los valores almacenados de este atributo."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} no se puede cambiar."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} solo se puede establecer cuando se crea un canal."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Temas Permitidos debe incluir al menos uno de los siguientes: denim, sapphire, quartz, indigo u onyx. Déjalo en blanco para permitir todos los temas."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Las sesiones con alcance limitado solo se pueden crear con CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Los canales de una sesión con alcance limitado deben existir y no pueden ser mensajes directos ni mensajes grupales."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Las sesiones con alcance limitado deben caducar en el futuro y dentro de las 24 horas siguientes a su creación."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Se requiere un alcance para crear una sesión con alcance limitado."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Los equipos de una sesión con alcance limitado deben existir."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Las sesiones con alcance limitado solo se pueden crear para usuarios locales activos."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "No se pudieron revocar {{.Count}} sesiones con alcance limitado."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Recibimos una respuesta del Proveedor de Identidad que no se emitió para esta instancia de Mattermost. Ponte en contacto con tu Administrador del Sistema."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Este servidor se ejecuta sobre MySQL. Mattermost v11 y posteriores solo funcionan con PostgreSQL, por lo que este servidor no se puede actualizar a la v11 o posterior hasta que sus datos se migren a PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migra la base de datos a PostgreSQL antes de actualizar. La migración requiere un tiempo de inactividad planificado, así que prográmala pronto: la versión de este servidor ya no recibe correcciones de seguridad."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "La base de datos se ejecuta sobre MySQL, que Mattermost ya no admite"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM inicia sesión mediante SAML, y la sincronización de AD/LDAP reemplaza los datos de enlace SAML con el atributo ID de LDAP, que es `{{.attribute}}` en lugar de `msDS-aadObjectId`. Así, cada sincronización reemplaza el ID de SAML de un usuario por un valor de LDAP distinto del ID de objeto de Microsoft Entra ID con el que Intune inicia la sesión de los usuarios, por lo que el inicio de sesión de Intune en el móvil no encuentra ninguna cuenta coincidente."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Establece el atributo ID de AD/LDAP en `msDS-aadObjectId`, el atributo de Microsoft Entra ID Domain Services que almacena el ID de objeto de Entra ID. No uses `objectGUID`: contiene un valor diferente y no coincidirá. Como alternativa, desactiva Reemplazar los datos de enlace SAML con información AD/LDAP para que la sincronización conserve el ID de SAML."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "El atributo ID de AD/LDAP no coincide con el ID de objeto de Entra ID que usa Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` es `{{.attribute}}`, que no parece ser la notificación (claim) del identificador de objeto de Microsoft Entra ID. Intune MAM inicia la sesión de los usuarios mediante el ID de objeto de su token de Microsoft, por lo que, cuando las cuentas de SAML se identifican con otro valor, el inicio de sesión de Intune en el móvil no encuentra ninguna cuenta coincidente."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Establece `IdAttribute` en la notificación de SAML que contiene el ID de objeto de Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. No uses `objectGUID`: contiene un valor diferente y no coincidirá. Si la notificación configurada ya contiene el ID de objeto con otro nombre, ignora este hallazgo. Cambiar `IdAttribute` bloquea el acceso a los usuarios de SAML existentes: sus cuentas siguen identificadas por el ID anterior y el inicio de sesión no recurre al correo electrónico. Antes de hacer el cambio, actualiza los datos de autenticación de cada usuario con `mmctl user edit authdata`, ya sea con su ID de objeto o con su dirección de correo electrónico en minúsculas, que su próximo inicio de sesión reemplazará por el ID de objeto."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "Es posible que IdAttribute de SAML no coincida con el ID de objeto de Entra ID que usa Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM está configurado para iniciar sesión mediante SAML, pero `IdAttribute` está vacío, por lo que el servidor mantiene Intune MAM desactivado. La aplicación móvil sigue ofreciendo el inicio de sesión con Intune, y todos los intentos se rechazan."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Establece `IdAttribute` en la notificación de SAML que contiene el ID de objeto de Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. No uses `objectGUID`: contiene un valor diferente y no coincidirá."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM está desactivado porque IdAttribute de SAML está vacío"
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "Los días de retención de archivos no pueden ser menos de 0."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "El parámetro de exportación de mensajes GlobalRelaySettings.CustomerType debe establecerse en 'A9', 'A10' o 'CUSTOM'."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Los ID de canal del alcance de la sesión deben ser válidos, con un máximo de {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "El alcance de la sesión debe indicar el plugin que creó la sesión."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "El ID del usuario representado en el alcance de la sesión no es válido."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Los permisos del alcance de la sesión deben ser una lista no vacía de permisos de lectura."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Los ID de equipo del alcance de la sesión deben ser válidos, con un máximo de {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "No se puede actualizar el mensaje porque no se proporcionó ningún mensaje."
   }
 ]

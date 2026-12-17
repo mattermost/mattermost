@@ -332,7 +332,7 @@ func localDeleteUser(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = err
 		return
 	}
-	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	auditRec.AddEventParameter("user_id", c.Params.UserId)
 	auditRec.AddEventPriorState(user)
 	auditRec.AddEventObjectType("user")
 

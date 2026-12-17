@@ -180,6 +180,23 @@ describe('PostAttributesModalRow', () => {
         expect(screen.getByText('SECRET')).toBeInTheDocument();
     });
 
+    test("the padlock shows the lock's reason as a tooltip on hover", async () => {
+        renderRow({canEdit: false});
+
+        await userEvent.hover(screen.getByRole('img', {name: "You don't have permission to modify this attribute."}));
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent("You don't have permission to modify this attribute.");
+    });
+
+    test("the padlock shows the lock's reason as a tooltip on keyboard focus", async () => {
+        renderRow({canEdit: false});
+
+        await userEvent.tab();
+
+        expect(screen.getByRole('img', {name: "You don't have permission to modify this attribute."})).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent("You don't have permission to modify this attribute.");
+    });
+
     test('the trash button is named after the attribute', () => {
         renderRow();
 

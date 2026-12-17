@@ -6157,7 +6157,11 @@ func (c *Client4) GetDrafts(ctx context.Context, userId, teamId string) ([]*Draf
 }
 
 func (c *Client4) DeleteDraft(ctx context.Context, userId, channelId, rootId string) (*Draft, *Response, error) {
-	r, err := c.doAPIDelete(ctx, c.userRoute(userId).Join(c.channelRoute(channelId), "drafts"))
+	route := c.userRoute(userId).Join(c.channelRoute(channelId), "drafts")
+	if rootId != "" {
+		route = route.Join(rootId)
+	}
+	r, err := c.doAPIDelete(ctx, route)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -8334,6 +8338,17 @@ func (c *Client4) PatchPropertyField(ctx context.Context, groupName, objectType,
 	return DecodeJSONFromResponse[*PropertyField](r)
 }
 
+// GetPropertyFieldValueCount returns how many live, non-empty values the field
+// holds across every target.
+func (c *Client4) GetPropertyFieldValueCount(ctx context.Context, groupName, objectType, fieldID string) (*PropertyFieldValueCount, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.propertyFieldRoute(groupName, objectType, fieldID).Join("values", "count"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PropertyFieldValueCount](r)
+}
+
 func (c *Client4) DeletePropertyField(ctx context.Context, groupName, objectType, fieldID string) (*Response, error) {
 	r, err := c.doAPIDelete(ctx, c.propertyFieldRoute(groupName, objectType, fieldID))
 	if err != nil {
@@ -8524,6 +8539,24 @@ func (c *Client4) PatchSystemPropertyValues(ctx context.Context, groupName strin
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[[]*PropertyValue](r)
+}
+
+// GetPropertyBoundsBreaches lists, a page at a time, the stored values the change req proposes
+// would leave out of bounds in the given group. A non-empty targetType pages through the values of
+// that target type only. It changes nothing.
+func (c *Client4) GetPropertyBoundsBreaches(ctx context.Context, groupName string, req *PropertyBoundsBreachesRequest, targetType string, page, perPage int) (*PropertyBoundsBreaches, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(page))
+	values.Set("per_page", strconv.Itoa(perPage))
+	if targetType != "" {
+		values.Set("target_type", targetType)
+	}
+	r, err := c.doAPIPostJSONWithQuery(ctx, newClientRoute("properties").Join("groups", groupName, "bounds", "breaches"), values, req)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PropertyBoundsBreaches](r)
 }
 
 func (c *Client4) GetPostPropertyValues(ctx context.Context, postId string) ([]PropertyValue, *Response, error) {
