@@ -123,6 +123,12 @@ type Layout = {
     frame: number;
     chip: (element: Element) => number;
     badge: number;
+
+    // Where the frame starts, where the header it sits in ends and where the column
+    // that holds the header ends, for the tests that put the chips in a header.
+    frameLeft?: number;
+    headerRight?: number;
+    columnRight?: number;
 };
 
 let layout: Layout;
@@ -143,15 +149,21 @@ describe('PostAttributesChips', () => {
 
         jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
             let width = 0;
-            if (this.classList.contains('PostAttributesChipsFrame')) {
+            let left = 0;
+            if (this.getAttribute('data-testid') === 'header-column') {
+                width = layout.columnRight ?? 0;
+            } else if (this.classList.contains('post__header')) {
+                width = layout.headerRight ?? 0;
+            } else if (this.classList.contains('PostAttributesChipsFrame')) {
                 width = layout.frame;
+                left = layout.frameLeft ?? 0;
             } else if (this.classList.contains('PostAttributesChips__overflow')) {
                 width = layout.badge;
             } else if (this.classList.contains('PostAttributeChip')) {
                 width = layout.chip(this);
             }
 
-            return {width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({})} as DOMRect;
+            return {width, height: 0, top: 0, left, right: left + width, bottom: 0, x: left, y: 0, toJSON: () => ({})} as DOMRect;
         });
 
         global.ResizeObserver = class {
@@ -1199,6 +1211,85 @@ describe('PostAttributesChips', () => {
 
             expect(chipCount()).toBe(3);
             expect(badge()).toHaveTextContent('+2');
+        });
+
+        // In compact display the header is floated, so it and the frame are only as
+        // wide as the chips in them: the frame says nothing about the room.
+        describe('in a post header', () => {
+            function renderFiveInHeader(headerStyle?: React.CSSProperties) {
+                renderWithContext(
+                    <div data-testid='header-column'>
+                        <div
+                            className='post__header'
+                            style={headerStyle}
+                        >
+                            <PostAttributesChips
+                                post={post}
+                                channel={channel}
+                            />
+                        </div>
+                    </div>,
+                    makeState(FIVE_FIELDS, FIVE_VALUES),
+                );
+            }
+
+            describe('that is floated', () => {
+                test('has the room from the frame to the end of the column that holds the header', () => {
+                    // The frame is 60px wide, the room after it 900px.
+                    layout.frame = 60;
+                    layout.frameLeft = 100;
+                    layout.headerRight = 160;
+                    layout.columnRight = 1000;
+                    renderFiveInHeader({float: 'left'});
+
+                    expect(chipCount()).toBe(3);
+                    expect(badge()).toHaveTextContent('+2');
+                });
+
+                test('measures again when the column changes width', () => {
+                    layout.frame = 60;
+                    layout.frameLeft = 100;
+                    layout.headerRight = 160;
+                    layout.columnRight = 1000;
+                    renderFiveInHeader({float: 'left'});
+                    expect(chipCount()).toBe(3);
+
+                    // 180px of room: two chips and the badge.
+                    layout.columnRight = 280;
+                    resize();
+                    expect(chipCount()).toBe(2);
+                    expect(badge()).toHaveTextContent('+3');
+                });
+            });
+
+            test('has the room from the frame to the end of the header when the header is not floated', () => {
+                // The frame is 60px wide, the room after it 900px up to the header's end;
+                // the column goes on past the header and does not count.
+                layout.frame = 60;
+                layout.frameLeft = 100;
+                layout.headerRight = 1000;
+                layout.columnRight = 5000;
+                renderFiveInHeader();
+
+                expect(chipCount()).toBe(3);
+                expect(badge()).toHaveTextContent('+2');
+
+                // 180px of room: two chips and the badge.
+                layout.headerRight = 280;
+                resize();
+                expect(chipCount()).toBe(2);
+                expect(badge()).toHaveTextContent('+3');
+            });
+
+            test('has only the frame\'s width outside a header', () => {
+                layout.frame = 60;
+                layout.frameLeft = 100;
+                layout.columnRight = 1000;
+                renderFive();
+
+                expect(chipCount()).toBe(0);
+                expect(badge()).toHaveTextContent('+5');
+            });
         });
 
         test('measures again when the width of the line changes', () => {

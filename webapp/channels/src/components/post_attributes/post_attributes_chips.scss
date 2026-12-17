@@ -15,14 +15,65 @@
     text-align: start;
 }
 
-// The room a post's chip row has: as wide as the space it sits in, whatever the
-// chips hold, because the number of chips that fit is measured against this
-// element's width. The row inside it is only as wide as its chips, so the hover
-// card does not open from the empty space to their right.
+// The frame a post's chip row sits in, in the post's header. Its width is the
+// room the line has, whatever the chips hold, because the number of chips that
+// fit is measured against it. The row inside it is only as wide as its chips,
+// so the hover card does not open from the empty space to their right.
 .PostAttributesChipsFrame {
     position: relative;
     min-width: 0;
-    margin-block: var(--spacing-xxxs) var(--spacing-xs);
+}
+
+// Where the frame goes in the header is decided here and by the width of the
+// post list the post is in (the `post-list` container, declared on the channel's
+// list and on the thread panel's list), not by anything in the component. By
+// default, a narrow list: the header wraps and the frame takes a line of its
+// own under the name and time.
+.post__header:has(> .PostAttributesChipsFrame) {
+    flex-wrap: wrap;
+}
+
+.post__header > .PostAttributesChipsFrame {
+    flex: 0 0 100%;
+
+    // 6px under the name and time, 6px above the message (the header's own 2px
+    // margin makes the gap above the message 8px).
+    margin-block: var(--spacing-xxs);
+}
+
+// A consecutive post has no name in its header and its time sits outside the
+// row, so the header, which has no height there, takes the height of the line
+// the chips are on. The chips stay on a line of their own above the message at
+// any list width.
+.post.same--root.same--user .post__header:has(> .PostAttributesChipsFrame) {
+    height: auto;
+}
+
+// A list wide enough for 560px of message next to the avatar: the frame joins
+// the row after the time and takes the rest of it.
+@container post-list (width >= 652px) {
+    .post:not(.post--compact, .same--user) .post__header:has(> .PostAttributesChipsFrame) {
+        flex-wrap: nowrap;
+
+        > .PostAttributesChipsFrame {
+            flex: 1 1 0;
+            margin-block: 0;
+        }
+    }
+}
+
+// Compact display: the header is the start of the message's first line, so the
+// frame follows the name inline and the message text continues after it.
+// The floated header sits beside the message text, whose box spans the whole
+// width, so the frame is stacked above it to stay clickable.
+.post.post--compact .post__header > .PostAttributesChipsFrame {
+    z-index: 1;
+    flex: 0 1 auto;
+    margin-block: 0;
+}
+
+.post.post--compact .post__header:has(> .PostAttributesChipsFrame) {
+    flex-wrap: nowrap;
 }
 
 // A post's chip row never wraps: the chips that do not fit are counted in the

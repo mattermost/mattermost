@@ -220,6 +220,35 @@ describe('PostComponent', () => {
             expect(screen.getByText('SECRET')).toBeInTheDocument();
         });
 
+        // Whether the values sit after the time or under the name is decided by CSS
+        // on the header, so they are drawn once, in the header row, after the badges
+        // and before the post's message.
+        test('should draw the chips once, in the post header after the badges', () => {
+            const {container} = renderWithContext(
+                <PostComponent
+                    {...props}
+                    shouldDisplayBurnOnReadConcealed={false}
+                />,
+                state,
+            );
+
+            const chips = container.querySelectorAll('[data-testid="post-attributes-chips"]');
+            expect(chips).toHaveLength(1);
+
+            const header = container.querySelector('.post__header');
+            expect(header).toContainElement(chips[0] as HTMLElement);
+
+            const frame = chips[0].closest('.PostAttributesChipsFrame');
+            expect(frame?.parentElement).toBe(header);
+
+            const badges = header?.querySelector('.badges-wrapper');
+            expect(badges).toBeInTheDocument();
+            expect(frame?.previousElementSibling).toBe(badges);
+
+            const body = container.querySelector('[data-testid="post-body"]');
+            expect(body).not.toContainElement(chips[0] as HTMLElement);
+        });
+
         // A board's card shows its attributes inside the plugin's own preview.
         test('should not show chips on a board card', () => {
             renderWithContext(

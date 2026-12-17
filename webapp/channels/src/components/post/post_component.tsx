@@ -907,6 +907,12 @@ function PostComponent(props: Props) {
                                 }
                                 {visibleMessage}
                             </div>
+                            {props.isPostAttributesEnabled && !props.isBoardCard && !isSystemMessage && !props.shouldDisplayBurnOnReadConcealed && post.state !== Posts.POST_DELETED && (
+                                <PostAttributesChips
+                                    post={post}
+                                    channel={props.channel}
+                                />
+                            )}
                             {!isModal && !props.isPostBeingEdited &&
                             <PostOptions
                                 {...props}
@@ -920,12 +926,6 @@ function PostComponent(props: Props) {
                             />
                             }
                         </div>
-                        {props.isPostAttributesEnabled && !props.isBoardCard && !isSystemMessage && !props.shouldDisplayBurnOnReadConcealed && post.state !== Posts.POST_DELETED && (
-                            <PostAttributesChips
-                                post={post}
-                                channel={props.channel}
-                            />
-                        )}
                         {comment}
                         <div
                             className={postClass}

@@ -136,20 +136,22 @@ function PostAttributesChips({post, channel}: Props) {
     // them is the failure this marker exists to prevent.
     if (post.metadata?.property_values_unavailable) {
         return (
-            <div
-                className='PostAttributesChips'
-                data-testid='post-attributes-chips-unavailable'
-            >
-                <span
-                    className='PostAttributesChips__unavailable'
-                    data-testid='post-attributes-unavailable'
+            <div className='PostAttributesChipsFrame'>
+                <div
+                    className='PostAttributesChips'
+                    data-testid='post-attributes-chips-unavailable'
                 >
-                    <FormattedMessage
-                        id='post_attributes.chips.unavailable'
-                        defaultMessage='Attributes unavailable'
-                        description='Message shown in place of the attribute chips under a post when the attributes could not be loaded.'
-                    />
-                </span>
+                    <span
+                        className='PostAttributesChips__unavailable'
+                        data-testid='post-attributes-unavailable'
+                    >
+                        <FormattedMessage
+                            id='post_attributes.chips.unavailable'
+                            defaultMessage='Attributes unavailable'
+                            description='Message shown in place of the attribute chips under a post when the attributes could not be loaded.'
+                        />
+                    </span>
+                </div>
             </div>
         );
     }

@@ -805,10 +805,6 @@
             margin-bottom: 0;
         }
 
-        .badges-wrapper {
-            margin-right: 5px;
-        }
-
         .post__body {
             padding: 2px 0 0 0;
             background: transparent !important;
@@ -1192,14 +1188,9 @@
             display: flex;
             min-width: 0;
             flex: 0 auto;
-            margin-right: 8px;
             font-weight: 630;
-            gap: 8px;
+            gap: 6px;
             text-overflow: ellipsis;
-
-            &.permalink--username {
-                margin-right: 6px;
-            }
 
             .user-popover {
                 @include mixins.clearfix;
@@ -1213,7 +1204,10 @@
 
             .colon {
                 display: none;
-                margin-left: -6px;
+
+                // The name box's gap would put the colon 6px after the name; it
+                // sits 2px after it.
+                margin-left: -4px;
                 font-weight: 900;
             }
         }
@@ -1252,14 +1246,34 @@
             }
         }
 
+    }
+
+    .post-preview__header .col__name {
+        margin-right: 8px;
+
+        &.permalink--username {
+            margin-right: 6px;
+        }
+    }
+
+    // One 6px gap between the items of a post header: the name box, the time,
+    // the tags and the attribute chips. The wrapper around the time and the
+    // tags adds no box of its own, so its children share the header's gap and
+    // an empty wrapper adds none.
+    .post__header {
+        column-gap: 6px;
+
         .badges-wrapper {
-            gap: 6px;
-            .BurnOnReadTimerChip, .BurnOnReadBadge  {
-                margin-left: 0;
-            }
+            // The `d-flex` class on the wrapper is `display: flex !important`.
+            display: contents !important;
         }
 
-
+        .BurnOnReadTimerChip,
+        .BurnOnReadBadge,
+        .ai-generated-indicator,
+        .card-icon__container {
+            margin-inline: 0;
+        }
     }
 
     .post__img {
@@ -2181,6 +2195,9 @@
 }
 
 .post-list__dynamic {
+    // The width of this list decides where its posts put their attribute
+    // chips; see post_attributes_chips.scss.
+    container: post-list / inline-size;
     scrollbar-color: var(--center-channel-color-32) #fff0;
     scrollbar-width: thin;
 

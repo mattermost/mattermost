@@ -27,6 +27,44 @@ function widthOf(element: Element): number {
     return element.getBoundingClientRect().width;
 }
 
+// The header a post's chips sit in.
+const HEADER_SELECTOR = '.post__header';
+
+function headerAndColumn(frame: HTMLElement): {header?: Element; column?: Element} {
+    const header = frame.closest(HEADER_SELECTOR) ?? undefined;
+
+    return {header, column: header?.parentElement ?? undefined};
+}
+
+// Where an element's content ends: its right edge less the border and padding.
+function contentRight(element: Element): number {
+    const style = window.getComputedStyle(element);
+
+    return element.getBoundingClientRect().right - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderRightWidth) || 0);
+}
+
+/**
+ * The room the chips have: from the frame's left edge to where the content of
+ * the header that holds it ends. Where the header gives the frame the rest of
+ * its own width, that is the frame's width. In compact display the header is
+ * floated, so it (and the frame in it) is only as wide as its chips and says
+ * nothing about the room: there the room runs to the end of the content of the
+ * column that holds the header, and the message text flows after the chips.
+ * Outside a post's header the frame's width is the room.
+ */
+function roomOf(frame: HTMLElement): number {
+    const {header, column} = headerAndColumn(frame);
+    if (!header) {
+        return widthOf(frame);
+    }
+
+    const {float} = window.getComputedStyle(header);
+    const floated = float === 'left' || float === 'right';
+    const edge = floated && column ? column : header;
+
+    return Math.max(0, contentRight(edge) - frame.getBoundingClientRect().left);
+}
+
 function chipsOf(row: HTMLElement): {chips: HTMLElement[]; badge?: HTMLElement} {
     const children = Array.from(row.children) as HTMLElement[];
     const badge = children.find((child) => child.classList.contains(OVERFLOW_CHIP_CLASS));
@@ -52,8 +90,8 @@ function chipsOf(row: HTMLElement): {chips: HTMLElement[]; badge?: HTMLElement} 
  * widths are fitted to the new width.
  *
  * `frameRef` goes on the element whose width is the room the line has, which
- * has to be independent of its contents. `rowRef` goes on the row that holds
- * the chips.
+ * has to be independent of its contents (see `roomOf` for the one case where
+ * it is not). `rowRef` goes on the row that holds the chips.
  */
 export function useChipFit(total: number, contentKey: string) {
     const [frame, setFrame] = useState<HTMLElement | null>(null);
@@ -80,7 +118,7 @@ export function useChipFit(total: number, contentKey: string) {
         const row = rowRef.current;
         const {chips, badge} = chipsOf(row);
 
-        setAvailable(widthOf(frame));
+        setAvailable(roomOf(frame));
         setMeasured({
             key: measureKey,
             chips: chips.map(widthOf),
@@ -95,7 +133,7 @@ export function useChipFit(total: number, contentKey: string) {
         }
 
         const observer = new ResizeObserver(() => {
-            setAvailable(widthOf(frame));
+            setAvailable(roomOf(frame));
 
             // A chip that is wider than it was measured, such as a name that has
             // just loaded, needs a new measuring pass. Done synchronously so the
@@ -115,6 +153,17 @@ export function useChipFit(total: number, contentKey: string) {
         observer.observe(frame);
         if (rowRef.current) {
             observer.observe(rowRef.current);
+        }
+
+        // The room runs to the header's right edge, or the column's when the header
+        // is floated, so either changing width changes it. Observed whatever the
+        // header floats now, since a media query can float it later.
+        const {header, column} = headerAndColumn(frame);
+        if (header) {
+            observer.observe(header);
+        }
+        if (column) {
+            observer.observe(column);
         }
 
         return () => observer.disconnect();
