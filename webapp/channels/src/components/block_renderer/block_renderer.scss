@@ -539,6 +539,34 @@ $mm-blocks-container-max-heights: (
         text-transform: uppercase;
     }
 
+    .mm-blocks-field__value-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .mm-blocks-field__value-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .mm-blocks-field__copy {
+        flex: 0 0 auto;
+        margin-top: -2px;
+        opacity: 0;
+
+        &:hover,
+        &:focus-visible {
+            opacity: 1;
+        }
+    }
+
+    .mm-blocks-field:hover > .mm-blocks-field__value-row > .mm-blocks-field__copy,
+    .mm-blocks-field:focus-within > .mm-blocks-field__value-row > .mm-blocks-field__copy {
+        opacity: 0.7;
+    }
+
     .mm-blocks-field__value {
         font-size: 13px;
         line-height: 18px;

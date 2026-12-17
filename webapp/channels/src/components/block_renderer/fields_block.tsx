@@ -6,6 +6,7 @@ import React, {useContext, useMemo} from 'react';
 
 import type {MmField, MmFieldsBlock} from '@mattermost/types/mm_blocks';
 
+import CopyButton from 'components/copy_button';
 import ExternalLink from 'components/external_link';
 import Markdown from 'components/markdown';
 
@@ -102,6 +103,7 @@ function FieldValue({field, postId}: {field: MmField; postId: string}) {
 function FieldCell({field, postId}: {field: MmField; postId: string}) {
     const {mmBlocksActionCookie, integrationFormat} = useContext(MmBlocksInlineMarkdownActionsContext);
     const interactionsDisabled = useContext(MmBlocksInteractionsDisabledContext);
+    const copyText = field.value || '';
     return (
         <div className='mm-blocks-field'>
             {field.label ? (
@@ -116,10 +118,26 @@ function FieldCell({field, postId}: {field: MmField; postId: string}) {
                 </div>
             ) : null}
             {(field.value || field.url || field.type_id) ? (
-                <FieldValue
-                    field={field}
-                    postId={postId}
-                />
+                <div className='mm-blocks-field__value-row'>
+                    <div className='mm-blocks-field__value-wrap'>
+                        <FieldValue
+                            field={field}
+                            postId={postId}
+                        />
+                    </div>
+                    {copyText ? (
+                        <CopyButton
+                            content={copyText}
+                            isForText={true}
+                            className='mm-blocks-field__copy'
+                            iconButtonProps={{
+                                size: 'x-small',
+                                style: 'tertiary',
+                                padding: 'none',
+                            }}
+                        />
+                    ) : null}
+                </div>
             ) : null}
         </div>
     );

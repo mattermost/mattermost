@@ -26,6 +26,19 @@ jest.mock('components/external_link', () => ({
     ),
 }));
 
+jest.mock('components/copy_button', () => ({
+    __esModule: true,
+    default: ({content}: {content: string}) => (
+        <button
+            type='button'
+            data-testid='field-copy'
+            data-content={content}
+        >
+            {'Copy'}
+        </button>
+    ),
+}));
+
 describe('FieldsBlock', () => {
     it('returns null when fields are empty', () => {
         const {container} = renderWithContext(
@@ -133,6 +146,21 @@ describe('FieldsBlock', () => {
         const value = screen.getByText('9.8');
         expect(value).toHaveAttribute('data-testid', 'markdown-mock');
         expect(value.parentElement).toHaveClass('mm-blocks-field__value--tone-danger');
+    });
+
+    it('offers a copy control for the field value', () => {
+        renderWithContext(
+            <FieldsBlock
+                block={{
+                    type: 'fields',
+                    fields: [{label: 'State', value: 'PUBLISHED'}],
+                }}
+                postId='post-1'
+            />,
+        );
+
+        const copy = screen.getByTestId('field-copy');
+        expect(copy).toHaveAttribute('data-content', 'PUBLISHED');
     });
 
     it('renders field labels through Markdown', () => {
