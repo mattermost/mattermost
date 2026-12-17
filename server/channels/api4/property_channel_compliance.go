@@ -103,8 +103,8 @@ func getPropertyFieldMissingValues(c *Context, w http.ResponseWriter, r *http.Re
 	// a trail, not just a denial past the group/license/field checks below.
 	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyFieldMissingValues, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
-	model.AddEventParameterToAuditRec(auditRec, "field_id", c.Params.FieldId)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("field_id", c.Params.FieldId)
 
 	group := resolveChannelAttributeComplianceGroup(c, "getPropertyFieldMissingValues")
 	if c.Err != nil {
@@ -141,8 +141,8 @@ func getPropertyFieldComplianceSummary(c *Context, w http.ResponseWriter, r *htt
 	// comment in getPropertyFieldMissingValues.
 	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyFieldComplianceSummary, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
-	model.AddEventParameterToAuditRec(auditRec, "field_id", c.Params.FieldId)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("field_id", c.Params.FieldId)
 
 	group := resolveChannelAttributeComplianceGroup(c, "getPropertyFieldComplianceSummary")
 	if c.Err != nil {
@@ -179,7 +179,7 @@ func getPropertyFieldsComplianceSummary(c *Context, w http.ResponseWriter, r *ht
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyFieldsComplianceSummary, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
 
 	group := resolveChannelAttributeComplianceGroup(c, "getPropertyFieldsComplianceSummary")
 	if c.Err != nil {
@@ -216,8 +216,8 @@ func notifyPropertyFieldMissingValues(c *Context, w http.ResponseWriter, r *http
 	// comment in getPropertyFieldMissingValues.
 	auditRec := c.MakeAuditRecord(model.AuditEventNotifyPropertyFieldMissingValues, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
-	model.AddEventParameterToAuditRec(auditRec, "field_id", c.Params.FieldId)
+	auditRec.AddEventParameter("group_name", c.Params.GroupName)
+	auditRec.AddEventParameter("field_id", c.Params.FieldId)
 
 	group := resolveChannelAttributeComplianceGroup(c, "notifyPropertyFieldMissingValues")
 	if c.Err != nil {

@@ -324,7 +324,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			session, err := c.App.GetRemoteClusterSession(token, remoteId)
 			if err != nil {
 				c.Logger.Warn("Invalid remote cluster token", mlog.String("error", strings.ReplaceAll(err.Error(), token, tokenDigest(token))))
-				c.Err = err
+				c.SetError(err)
 			} else {
 				c.AppContext = c.AppContext.WithSession(session)
 			}
@@ -442,6 +442,10 @@ func (h Handler) handleContextError(c *Context, w http.ResponseWriter, r *http.R
 		// replace the context error with this error if so,
 		newErr := model.NewAppError(c.Err.Where, "api.context.request_body_too_large.app_error", nil, "Use the setting `MaximumPayloadSizeBytes` in Mattermost config to configure allowed payload limit. Learn more about this setting in Mattermost docs at https://docs.mattermost.com/configure/environment-configuration-settings.html#maximum-payload-size", http.StatusRequestEntityTooLarge)
 		c.Err = newErr
+	}
+
+	if errors.Is(c.Err, utils.ErrJSONTooComplex) {
+		c.Err = model.NewAppError(c.Err.Where, "api.context.request_body_too_complex.app_error", nil, "", http.StatusRequestEntityTooLarge)
 	}
 
 	// Detect and fix AppError with missing StatusCode to prevent panics
