@@ -113,6 +113,47 @@ func TestChannelIsValidDiscoverable(t *testing.T) {
 	})
 }
 
+func TestChannelIsValidHiddenFromChannelList(t *testing.T) {
+	base := Channel{
+		Id:          NewId(),
+		CreateAt:    GetMillis(),
+		UpdateAt:    GetMillis(),
+		DisplayName: "x",
+		Name:        "valid-name",
+		Header:      "h",
+		Purpose:     "p",
+	}
+
+	t.Run("hidden=false is valid on any type", func(t *testing.T) {
+		c := base
+		c.Type = ChannelTypeOpen
+		require.Nil(t, c.IsValid())
+
+		c.Type = ChannelTypeDirect
+		c.Name = GetDMNameFromIds(NewId(), NewId())
+		require.Nil(t, c.IsValid())
+	})
+
+	t.Run("hidden=true requires O or P channel", func(t *testing.T) {
+		c := base
+		c.HiddenFromChannelList = true
+
+		c.Type = ChannelTypeOpen
+		require.Nil(t, c.IsValid())
+
+		c.Type = ChannelTypePrivate
+		require.Nil(t, c.IsValid())
+
+		c.Type = ChannelTypeDirect
+		c.Name = GetDMNameFromIds(NewId(), NewId())
+		require.NotNil(t, c.IsValid(), "hidden on DM must be rejected")
+
+		c.Type = ChannelTypeGroup
+		c.Name = NewId() + NewId()
+		require.NotNil(t, c.IsValid(), "hidden on GM must be rejected")
+	})
+}
+
 func TestChannelSupportsGroupSync(t *testing.T) {
 	require.True(t, (&Channel{Type: ChannelTypeOpen}).SupportsGroupSync())
 	require.True(t, (&Channel{Type: ChannelTypePrivate}).SupportsGroupSync())

@@ -95,6 +95,7 @@ function Harness({fields, initial = {}, onChange, disabled}: HarnessProps) {
     const [values, setValues] = useState<ChannelAttributeSelection>(initial);
     return (
         <ChannelAttributesForm
+            writeKind='create'
             fields={fields}
             values={values}
             disabled={disabled}
@@ -118,6 +119,7 @@ describe('ChannelAttributesForm', () => {
     test('renders nothing when there is no field with a control', () => {
         const {container} = renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[field({id: 'f_when', name: 'when', type: 'date'})]}
                 values={{}}
                 onChange={jest.fn()}
@@ -130,6 +132,7 @@ describe('ChannelAttributesForm', () => {
     test('renders nothing at all when there are no fields', () => {
         const {container} = renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[]}
                 values={{}}
                 onChange={jest.fn()}
@@ -142,6 +145,7 @@ describe('ChannelAttributesForm', () => {
     test('prefers display_name over the machine name', () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[program]}
                 values={{}}
                 onChange={jest.fn()}
@@ -156,6 +160,7 @@ describe('ChannelAttributesForm', () => {
         const onChange = jest.fn();
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[program]}
                 values={{}}
                 onChange={onChange}
@@ -179,6 +184,7 @@ describe('ChannelAttributesForm', () => {
 
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[caveats]}
                 values={{f_caveats: ['opt_a']}}
                 onChange={onChange}
@@ -198,6 +204,7 @@ describe('ChannelAttributesForm', () => {
 
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[note]}
                 values={{f_note: 'x'}}
                 onChange={onChange}
@@ -212,6 +219,7 @@ describe('ChannelAttributesForm', () => {
     test('names a select control with its field label, not the shared placeholder', () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[program]}
                 values={{}}
                 onChange={jest.fn()}
@@ -226,6 +234,7 @@ describe('ChannelAttributesForm', () => {
 
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[note]}
                 values={{}}
                 onChange={jest.fn()}
@@ -238,6 +247,7 @@ describe('ChannelAttributesForm', () => {
     test('puts the id and test id on the input and links the label', async () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[program]}
                 values={{}}
                 onChange={jest.fn()}
@@ -262,6 +272,7 @@ describe('ChannelAttributesForm', () => {
     test('keeps a span label for text fields', () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[field({id: 'f_note', name: 'note', type: 'text'})]}
                 values={{}}
                 onChange={jest.fn()}
@@ -275,6 +286,7 @@ describe('ChannelAttributesForm', () => {
     test('portals the menu above the modal', async () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[program]}
                 values={{}}
                 onChange={jest.fn()}
@@ -290,10 +302,73 @@ describe('ChannelAttributesForm', () => {
         expect(layer?.style.zIndex).toBe(String(ZIndex.MENU));
     });
 
+    describe('value rules', () => {
+        const advanced = {entities: {general: {license: {IsLicensed: 'true', SkuShortName: 'advanced'}}}};
+        const serverLevel = field({id: 'f_server', name: 'server', type: 'rank', object_type: 'system', linked_field_id: 'tmpl', attrs: level.attrs});
+        const withServer = (value: string) => ({
+            entities: {
+                general: {license: {IsLicensed: 'true', SkuShortName: 'advanced'}},
+                properties: {
+                    groups: {byId: {group1: {id: 'group1', name: 'access_control'}}, byName: {access_control: {id: 'group1', name: 'access_control'}}},
+                    fields: {byId: {f_server: serverLevel}, byObjectType: {system: {group1: {f_server: serverLevel}}}},
+                    values: {byTargetId: {system: {f_server: {id: 'v1', field_id: 'f_server', target_id: 'system', target_type: 'system', group_id: 'group1', value}}}, byFieldId: {}},
+                },
+            },
+        });
+        const optionIds = () => screen.getAllByRole('option').map((o) => o.id.replace('channelAttribute-f_rank-listbox-option-', ''));
+
+        test('offers only the levels at or below the server\'s', async () => {
+            renderWithContext(
+                <ChannelAttributesForm
+                    writeKind='create'
+                    fields={[{...level, linked_field_id: 'tmpl', bounds: [{operator: 'at_or_below', reference: 'parent'}]}]}
+                    values={{}}
+                    onChange={jest.fn()}
+                />,
+                withServer('l2'),
+            );
+
+            await userEvent.click(screen.getByRole('combobox', {name: 'Level'}));
+
+            expect(optionIds()).toEqual(['l2', 'l1']);
+        });
+
+        test('a set_on_create field takes a value on a create write and on no other', async () => {
+            const setOnCreate = {...level, mutability: 'set_on_create' as const};
+            const {unmount} = renderWithContext(
+                <ChannelAttributesForm
+                    writeKind='create'
+                    fields={[setOnCreate]}
+                    values={{}}
+                    onChange={jest.fn()}
+                />,
+                advanced,
+            );
+
+            await userEvent.click(screen.getByRole('combobox', {name: 'Level'}));
+            expect(optionIds()).toEqual(['l3', 'l2', 'l1']);
+            unmount();
+
+            renderWithContext(
+                <ChannelAttributesForm
+                    writeKind='standard'
+                    fields={[setOnCreate]}
+                    values={{}}
+                    onChange={jest.fn()}
+                />,
+                advanced,
+            );
+
+            await userEvent.click(screen.getByRole('combobox', {name: 'Level'}));
+            expect(screen.queryAllByRole('option')).toEqual([]);
+        });
+    });
+
     test('lists a rank field highest first with a badge or swatch and no rank text', async () => {
         const onChange = jest.fn();
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[level]}
                 values={{}}
                 onChange={onChange}
@@ -324,6 +399,7 @@ describe('ChannelAttributesForm', () => {
     test('shows a swatch for a coloured select in rows and the closed field', async () => {
         const {container} = renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[colouredProgram]}
                 values={{f_color: 'opt_a'}}
                 onChange={jest.fn()}
@@ -347,6 +423,7 @@ describe('ChannelAttributesForm', () => {
         });
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[tags]}
                 values={{f_tags: ['opt_a', 'opt_b']}}
                 onChange={jest.fn()}
@@ -369,6 +446,7 @@ describe('ChannelAttributesForm', () => {
         const requiredFields = [requiredProgram, caveats, requiredLevel];
         const {unmount} = renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={requiredFields}
                 values={{}}
                 onChange={jest.fn()}
@@ -382,6 +460,7 @@ describe('ChannelAttributesForm', () => {
 
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={requiredFields.map(optional)}
                 values={{}}
                 onChange={jest.fn()}
@@ -438,6 +517,7 @@ describe('ChannelAttributesForm', () => {
     test('hides the required marker from assistive technology', () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[requiredProgram, field({id: 'f_note', name: 'note', type: 'text', attrs: {required: true}})]}
                 values={{}}
                 onChange={jest.fn()}
@@ -547,6 +627,7 @@ describe('ChannelAttributesForm', () => {
     test('disables the combobox with the form', () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[program]}
                 values={{f_program: 'opt_a'}}
                 onChange={jest.fn()}
@@ -619,6 +700,7 @@ describe('ChannelAttributesForm', () => {
     test('renders a select with no options without crashing', async () => {
         renderWithContext(
             <ChannelAttributesForm
+                writeKind='create'
                 fields={[field({id: 'f_empty', name: 'empty', attrs: {display_name: 'Empty'}})]}
                 values={{}}
                 onChange={jest.fn()}
@@ -653,6 +735,7 @@ describe('ChannelAttributesForm', () => {
             const onChange = jest.fn();
             renderWithContext(
                 <ChannelAttributesForm
+                    writeKind='create'
                     fields={[graphProgram]}
                     values={{}}
                     onChange={onChange}
@@ -670,6 +753,7 @@ describe('ChannelAttributesForm', () => {
         test('keeps a span label, not a label element', () => {
             renderWithContext(
                 <ChannelAttributesForm
+                    writeKind='create'
                     fields={[graphProgram]}
                     values={{}}
                     onChange={jest.fn()}
@@ -685,6 +769,7 @@ describe('ChannelAttributesForm', () => {
             const onChange = jest.fn();
             renderWithContext(
                 <ChannelAttributesForm
+                    writeKind='create'
                     fields={[graphProgram]}
                     values={{f_graph_program: ['opt_program']}}
                     onChange={onChange}

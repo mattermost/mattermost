@@ -1205,6 +1205,12 @@ func (es *ElasticsearchInterfaceImpl) SearchChannels(teamId, userID string, term
 		})
 	}
 
+	// Hidden channels are indexed but never returned. must_not keeps documents
+	// indexed before the field existed.
+	query.MustNot = append(query.MustNot, types.Query{
+		Term: map[string]types.TermQuery{"hidden_from_channel_list": {Value: true}},
+	})
+
 	search := es.client.Search().
 		Index(common.SearchIndexName(es.Platform.Config().ElasticsearchSettings, common.IndexBaseChannels)).
 		Request(&search.Request{

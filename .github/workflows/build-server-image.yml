@@ -8,6 +8,7 @@ on:
     paths:
       - server/build/Dockerfile.buildenv
       - server/build/Dockerfile.buildenv-fips
+      - server/build/Dockerfile.fips
       - server/build/buildenv-tag.sh
       - server/.go-version
       - .nvmrc
@@ -17,6 +18,7 @@ on:
     paths:
       - server/build/Dockerfile.buildenv
       - server/build/Dockerfile.buildenv-fips
+      - server/build/Dockerfile.fips
       - server/build/buildenv-tag.sh
       - server/.go-version
       - .nvmrc

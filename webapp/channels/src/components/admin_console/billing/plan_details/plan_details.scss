@@ -3,9 +3,9 @@
 .PlanDetails {
     width: 568px;
     padding: 28px 32px;
-    border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
     border-radius: 4px;
-    background: var(--sys-center-channel-bg);
+    background: var(--center-channel-bg);
     box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -15,7 +15,7 @@
 }
 
 .PlanDetails__productName {
-    color: var(--sys-center-channel-color);
+    color: var(--center-channel-color);
     font-size: 16px;
     font-weight: 600;
     line-height: 24px;
@@ -24,7 +24,7 @@
 .PlanDetails__userCount {
     display: block;
     margin-left: auto;
-    color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+    color: rgba(var(--center-channel-color-rgb), 0.75);
     font-size: 14px;
     font-weight: 600;
     line-height: 20px;
@@ -43,7 +43,7 @@
 
 .PlanDetails__teamAndChannelCount {
     margin-top: 24px;
-    color: var(--sys-center-channel-color);
+    color: var(--center-channel-color);
     font-size: 12px;
     font-weight: 600;
     line-height: 16px;
@@ -52,7 +52,7 @@
 .PlanDetails__description {
     display: flex;
     margin-top: 8px;
-    color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+    color: rgba(var(--center-channel-color-rgb), 0.75);
     font-size: 12px;
     font-weight: normal;
     line-height: 16px;
@@ -63,7 +63,7 @@
     }
 
     a {
-        color: var(--sys-sidebar-text-active-border);
+        color: var(--button-bg);
     }
 
     a::before { content: "\00a0"; }
@@ -73,7 +73,7 @@
     display: flex;
     align-items: center;
     margin-top: 24px;
-    color: var(--sys-online-indicator);
+    color: var(--online-indicator);
 
     i {
         font-size: 18px;
@@ -96,7 +96,7 @@
     padding: 0 4px;
     border-radius: 3px;
     margin-left: 10px;
-    background: var(--sys-online-indicator);
+    background: var(--online-indicator);
     color: #fff;
     text-transform: uppercase;
 
