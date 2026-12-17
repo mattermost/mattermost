@@ -4,6 +4,7 @@
 package auth
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 
@@ -179,14 +180,25 @@ func TestOAuthProbeFailed(t *testing.T) {
 		})
 	}
 
-	t.Run("failed section is unavailable", func(t *testing.T) {
+	t.Run("a provider whose probe did not finish leaves the others standing", func(t *testing.T) {
 		t.Parallel()
-		node := oauthNode("app-1.example.com", nil)
-		node.Diagnostics.Errors = model.SectionErrors{model.SectionOAuthProbes: assert.AnError}
-		want := map[string]healthcheck.Result{}
-		for _, provider := range oauthProviders {
-			want[provider.id] = healthcheck.UnknownSubject(provider.id, healthcheck.ReasonDiagnosticsUnavailable)
+		node := oauthNode("app-1.example.com", map[string]model.OAuthProviderStatus{
+			model.ServiceGitlab: {Error: "gitlab: probe did not complete: context deadline exceeded"},
+			model.ServiceOpenid: fail("discovery endpoint returned unexpected status 502"),
+		})
+		node.Diagnostics.Errors = model.SectionErrors{
+			model.SectionOAuthGitLab:    errors.New("gitlab: probe did not complete: context deadline exceeded"),
+			model.SectionOAuthGoogle:    nil,
+			model.SectionOAuthOffice365: nil,
+			model.SectionOAuthOpenID:    nil,
 		}
+		want := oauthResolved()
+		want[model.ServiceGitlab] = healthcheck.UnknownSubject(model.ServiceGitlab, healthcheck.ReasonDiagnosticsFailed).
+			WithDetail("nodes", "app-1.example.com").
+			WithDetail("error", "gitlab: probe did not complete: context deadline exceeded")
+		want[model.ServiceOpenid] = healthcheck.FiringSubject(model.ServiceOpenid, healthcheck.TranslationId("health.rule.oauth_probe_failed.message")).
+			WithDetail("nodes", "app-1.example.com").
+			WithDetail("error", "discovery endpoint returned unexpected status 502")
 		assertOAuthResults(t, oauthSnapshot([]*healthcheck.NodeSnapshot{node}, nil), want)
 	})
 }

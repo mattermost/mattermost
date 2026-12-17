@@ -183,9 +183,7 @@ type SupportPacketDiagnostics struct {
 		Error         string `yaml:"error,omitempty"`
 		ServerName    string `yaml:"server_name,omitempty"`
 		ServerVersion string `yaml:"server_version,omitempty"`
-		// ClientCertificate is collected when both PublicCertificateFile and PrivateKeyFile are set. It is
-		// valid even when the ldap_probe section has an error, which the vendor lookup sets after a
-		// passing test, so read it through Diag rather than SectionDiag.
+		// ClientCertificate is collected when both PublicCertificateFile and PrivateKeyFile are set.
 		ClientCertificate *SupportPacketCertificate `yaml:"client_certificate,omitempty"`
 	} `yaml:"ldap"`
 

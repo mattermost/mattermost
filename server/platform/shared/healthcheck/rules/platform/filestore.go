@@ -228,13 +228,13 @@ func evalFilestoreDiskFull(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot)
 }
 
 func evalFilestoreUnreachable(s *healthcheck.Snapshot) healthcheck.Result {
-	return probes.Eval(s, filestoreProbe,
+	return probes.Eval(s, model.SectionFilestoreConn, filestoreProbe,
 		healthcheck.TranslationId("health.rule.filestore_unreachable.message"),
 		healthcheck.TranslationId("health.rule.filestore_unreachable.message.partial"))
 }
 
 func filestoreProbe(n *healthcheck.NodeSnapshot) (status, probeErr string) {
-	diag, ok := n.SectionDiag(model.SectionFilestoreConn)
+	diag, ok := n.Diag()
 	if !ok {
 		return "", ""
 	}

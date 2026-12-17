@@ -449,23 +449,35 @@ func TestSMTPUnreachable(t *testing.T) {
 			},
 		},
 		{
-			name: "nodes without the probe are left out",
+			name: "a node that did not reply is left out, but one whose probe did not finish counts",
 			snapshot: withNodes(true,
 				probeFailed,
 				&healthcheck.NodeSnapshot{Hostname: "app-2", CollectErr: healthcheck.ErrNodeNoReply},
 				func() *healthcheck.NodeSnapshot {
-					n := nodeWithEmail("app-3", model.StatusOk, "")
+					n := nodeWithEmail("app-3", "", "")
 					n.Diagnostics.Errors = model.SectionErrors{model.SectionSMTPProbe: errors.New("probe timed out")}
 					return n
 				}()),
-			want: probeFailedWant,
+			want: messagingWant{
+				state:     healthcheck.StateFiring,
+				messageID: "health.rule.smtp_unreachable.message.partial",
+				details:   map[string]string{"nodes": "app-1", "error": "dial tcp: connection refused"},
+			},
 		},
 		{
 			name:     "leader without diagnostics",
 			snapshot: withNodes(true, &healthcheck.NodeSnapshot{Hostname: "app-1", IsLeader: true}),
 			want:     notCollected,
 		},
-		{name: "probe section errored", snapshot: withNodes(true, probeErrored), want: notCollected},
+		{
+			name:     "probe section errored",
+			snapshot: withNodes(true, probeErrored),
+			want: messagingWant{
+				state:     healthcheck.StateUnknown,
+				messageID: healthcheck.ReasonDiagnosticsFailed,
+				details:   map[string]string{"nodes": "app-1", "error": "probe timed out"},
+			},
+		},
 	}
 
 	for _, tc := range testCases {
