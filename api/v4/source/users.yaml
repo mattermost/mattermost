@@ -2239,8 +2239,14 @@
         Signs out every session of every user that was started by a passkey
         sign-in. Sessions started any other way, and the passkeys themselves, are
         kept; users can sign in again with a passkey unless passkey sign-in is
-        turned off. Turning "Enable passkey login" off does this automatically;
-        use this endpoint after a suspected compromise.
+        turned off. Turning "Enable passkey login" off does not end them; call
+        this endpoint once the usual login method works again, or after a
+        suspected compromise.
+
+
+        If ending some sessions fails, the others are still ended and the request
+        answers 500 with how many failed; sessions already ended stay ended, so
+        calling the endpoint again ends the rest.
 
 
         This ends sessions only. Personal access tokens, OAuth app authorizations
@@ -2273,6 +2279,7 @@
           $ref: "#/components/responses/Forbidden"
   /api/v4/users/passkeys/coverage:
     get:
+      deprecated: true
       tags:
         - users
       summary: Get passkey coverage
@@ -2288,6 +2295,11 @@
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are, so coverage can be checked before
         passkey login is needed.
+
+
+        Deprecated: this endpoint will be replaced by a passkey column and
+        filter in the System Console Users list and its CSV export in a future
+        release, and then removed. Don't build integrations on it.
 
 
         __Minimum server version__: 12.3
@@ -2312,6 +2324,7 @@
           $ref: "#/components/responses/NotImplemented"
   /api/v4/users/passkeys/coverage/export:
     post:
+      deprecated: true
       tags:
         - users
       summary: Export passkey coverage
@@ -2330,6 +2343,11 @@
         Passkeys are available only when the `Passkeys` feature flag is on and the
         server has an Enterprise or higher license; otherwise the endpoint
         responds with 501.
+
+
+        Deprecated: this endpoint will be replaced by a passkey column and
+        filter in the System Console Users list and its CSV export in a future
+        release, and then removed. Don't build integrations on it.
 
 
         __Minimum server version__: 12.3

@@ -457,8 +457,8 @@ func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 // revokePasskeySessions ignores the flag, license and the login and enrollment settings, so an admin
-// can end passkey sessions after a suspected compromise without turning passkey login off, or after
-// the flag or license goes off, when sessions started while it was on still exist.
+// can end passkey sessions whether or not passkey login is on, including after the flag or license
+// goes off, when sessions started while it was on still exist.
 func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventRevokePasskeySessions, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)

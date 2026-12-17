@@ -4734,10 +4734,21 @@ const AdminDefinition: AdminDefinitionType = {
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                         },
                         {
-                            type: 'bool',
-                            key: 'ServiceSettings.EnablePasskeyEnrollmentPrompt',
-                            label: defineMessage({id: 'admin.passkeys.enrollmentPromptTitle', defaultMessage: 'Ask users to add a passkey after logging in:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.enrollmentPromptDesc', defaultMessage: 'When true, users who log in without a passkey are shown a page inviting them to add one. When false, users can still add a passkey in Profile > Security.'}),
+                            type: 'dropdown',
+                            key: 'ServiceSettings.PasskeyEnrollmentPrompt',
+                            label: defineMessage({id: 'admin.passkeys.enrollmentPromptTitle', defaultMessage: 'Ask users to add a passkey:'}),
+                            help_text: defineMessage({id: 'admin.passkeys.enrollmentPromptDesc', defaultMessage: 'Choose when users are shown a page inviting them to add a passkey. Users can also add one in Profile > Security.'}),
+                            help_text_markdown: false,
+                            options: [
+                                {
+                                    value: 'after_login',
+                                    display_name: defineMessage({id: 'admin.passkeys.enrollmentPromptAfterLogin', defaultMessage: "After every login that doesn't use a passkey"}),
+                                },
+                                {
+                                    value: 'never',
+                                    display_name: defineMessage({id: 'admin.passkeys.enrollmentPromptNever', defaultMessage: 'Never'}),
+                                },
+                            ],
                             isDisabled: it.any(
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                                 it.stateIsFalse('ServiceSettings.EnablePasskeyEnrollment'),
@@ -4748,7 +4759,7 @@ const AdminDefinition: AdminDefinitionType = {
                             component: CustomEnablePasskeyLoginSetting,
                             key: 'ServiceSettings.EnablePasskeyLogin',
                             label: defineMessage({id: 'admin.passkeys.loginTitle', defaultMessage: 'Enable passkey login:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off logs out everyone who logged in with a passkey.'}),
+                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey logins; users already logged in with a passkey stay logged in until their session ends. To log them out, tick the option when saving, or use mmctl user revoke-passkey-sessions.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                         },
                         {

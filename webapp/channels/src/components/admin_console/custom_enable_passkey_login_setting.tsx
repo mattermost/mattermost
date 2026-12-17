@@ -1,14 +1,23 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
+import {Client4} from 'mattermost-redux/client';
+import {Permissions} from 'mattermost-redux/constants';
+import {haveISystemPermission} from 'mattermost-redux/selectors/entities/roles';
+
 import ConfirmModal from 'components/confirm_modal';
 
+import type {GlobalState} from 'types/store';
+
 import BooleanSetting from './boolean_setting';
+
+type SaveAction = () => Promise<{error?: {message?: string}}>;
 
 type Props = {
     id: string;
@@ -18,14 +27,17 @@ type Props = {
     config: AdminConfig;
     onChange: (id: string, value: boolean, confirm?: boolean, doSubmit?: boolean) => void;
     cancelSubmit: () => void;
+    registerSaveAction: (saveAction: SaveAction) => void;
+    unRegisterSaveAction: (saveAction: SaveAction) => void;
     disabled?: boolean;
     setByEnv: boolean;
     showConfirm: boolean;
 };
 
 // onChange's third argument tells SchemaAdminSettings to open a confirm modal at Save instead of
-// saving, so a save that turns it on, or off (which logs out every passkey session), asks first and
-// Cancel leaves the page unsaved.
+// saving, so a save that turns it on or off asks first and Cancel leaves the page unsaved. Logging
+// out passkey sessions, offered when turning it off, is a save action because those run after
+// patchConfig, once passkey login is off and those users can't log straight back in with a passkey.
 const CustomEnablePasskeyLoginSetting = ({
     id,
     label,
@@ -34,11 +46,40 @@ const CustomEnablePasskeyLoginSetting = ({
     config,
     onChange,
     cancelSubmit,
+    registerSaveAction,
+    unRegisterSaveAction,
     disabled,
     setByEnv,
     showConfirm,
 }: Props) => {
     const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
+    const revokeOnSave = useRef(false);
+
+    // Write access to this page can be granted to other system roles, but the revoke endpoint
+    // requires manage_system.
+    const canLogOutPasskeySessions = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}));
+
+    // ConfirmModal keeps its checkbox state while mounted, so the turn-off modal is remounted after
+    // it closes; otherwise a later turn-off would open with logging everyone out already ticked.
+    const [offConfirmKey, setOffConfirmKey] = useState(0);
+
+    useEffect(() => {
+        const saveAction: SaveAction = async () => {
+            if (!revokeOnSave.current) {
+                return {};
+            }
+            revokeOnSave.current = false;
+
+            try {
+                await Client4.revokePasskeySessions();
+                return {};
+            } catch (err) {
+                return {error: {message: err.message}};
+            }
+        };
+        registerSaveAction(saveAction);
+        return () => unRegisterSaveAction(saveAction);
+    }, [registerSaveAction, unRegisterSaveAction]);
 
     const handleChange = useCallback((targetId: string, newValue: boolean) => {
         onChange(targetId, newValue, newValue !== savedValue);
@@ -47,6 +88,13 @@ const CustomEnablePasskeyLoginSetting = ({
     const handleConfirm = useCallback(() => {
         onChange(id, value, false, true);
     }, [onChange, id, value]);
+
+    const handleOffConfirm = useCallback((logOutPasskeySessions: boolean) => {
+        revokeOnSave.current = logOutPasskeySessions;
+        onChange(id, value, false, true);
+    }, [onChange, id, value]);
+
+    const handleOffExited = useCallback(() => setOffConfirmKey((key) => key + 1), []);
 
     return (
         <>
@@ -86,6 +134,7 @@ const CustomEnablePasskeyLoginSetting = ({
                 onCancel={cancelSubmit}
             />
             <ConfirmModal
+                key={offConfirmKey}
                 show={showConfirm && !value}
                 title={
                     <FormattedMessage
@@ -97,8 +146,16 @@ const CustomEnablePasskeyLoginSetting = ({
                 message={
                     <FormattedMessage
                         id='admin.passkeys.loginOffConfirmMessage'
-                        defaultMessage='Everyone who logged in with a passkey will be logged out. Make sure their usual login method works first.'
-                        description="Body of the confirmation shown before saving 'Enable passkey login' as false: saving it logs out every session that was started with a passkey, so users need their normal login (password or SSO) to get back in."
+                        defaultMessage='New passkey logins stop. Users already logged in with a passkey stay logged in until their session ends.'
+                        description="Body of the confirmation shown before saving 'Enable passkey login' as false: saving it only stops new passkey logins; sessions already started with a passkey keep running unless the admin ticks the option below the message."
+                    />
+                }
+                showCheckbox={canLogOutPasskeySessions}
+                checkboxText={
+                    <FormattedMessage
+                        id='admin.passkeys.loginOffConfirmLogOut'
+                        defaultMessage='Also log out everyone who logged in with a passkey'
+                        description="Checkbox in the confirmation shown before saving 'Enable passkey login' as false. When ticked, saving also ends every session that was started with a passkey, so those users need their usual login (password or SSO) to get back in."
                     />
                 }
                 confirmButtonText={
@@ -108,8 +165,9 @@ const CustomEnablePasskeyLoginSetting = ({
                         description="Confirm button of the dialog shown before saving 'Enable passkey login' as false."
                     />
                 }
-                onConfirm={handleConfirm}
+                onConfirm={handleOffConfirm}
                 onCancel={cancelSubmit}
+                onExited={handleOffExited}
             />
         </>
     );

@@ -237,7 +237,7 @@ export type ClientConfig = {
     ContentFlaggingEnabled: 'true' | 'false';
     PasskeyLoginEnabled: 'true' | 'false';
     PasskeyEnrollmentEnabled: 'true' | 'false';
-    PasskeyEnrollmentPromptEnabled: 'true' | 'false';
+    PasskeyEnrollmentPrompt: 'after_login' | 'never';
     UseAnonymousURLs: string;
 
     // Burn on Read Settings
@@ -372,7 +372,7 @@ export type ServiceSettings = {
     EnableMultifactorAuthentication: boolean;
     EnforceMultifactorAuthentication: boolean;
     EnablePasskeyEnrollment: boolean;
-    EnablePasskeyEnrollmentPrompt: boolean;
+    PasskeyEnrollmentPrompt: 'after_login' | 'never';
     EnablePasskeyLogin: boolean;
     EnableUserAccessTokens: boolean;
     MaximumPersonalAccessTokenLifetimeDays: number;

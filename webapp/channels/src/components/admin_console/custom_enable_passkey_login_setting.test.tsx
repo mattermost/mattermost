@@ -6,9 +6,11 @@ import React from 'react';
 import type {CloudState} from '@mattermost/types/cloud';
 import type {AdminConfig} from '@mattermost/types/config';
 
+import {Client4} from 'mattermost-redux/client';
 import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {TestHelper} from 'utils/test_helper';
 
 import AdminDefinition from './admin_definition';
 import SchemaAdminSettings from './schema_admin_settings';
@@ -23,9 +25,37 @@ const consoleAccess = {
 
 const confirmTitle = 'Save and turn on passkey login?';
 const offConfirmTitle = 'Save and turn off passkey login?';
+const logOutOption = 'Also log out everyone who logged in with a passkey';
+
+function viewedBy(roles: string) {
+    return {
+        entities: {
+            users: {
+                currentUserId: 'admin1',
+                profiles: {admin1: TestHelper.getUserMock({id: 'admin1', roles})},
+            },
+            roles: {
+                roles: {
+                    system_admin: TestHelper.getRoleMock({name: 'system_admin', permissions: ['manage_system']}),
+                    system_manager: TestHelper.getRoleMock({name: 'system_manager', permissions: ['sysconsole_write_authentication_passkeys']}),
+                },
+            },
+        },
+    };
+}
 
 describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
-    const renderPage = (loginEnabled: boolean) => {
+    let revokePasskeySessions: jest.SpyInstance;
+
+    beforeEach(() => {
+        revokePasskeySessions = jest.spyOn(Client4, 'revokePasskeySessions').mockResolvedValue({status: 'OK'});
+    });
+
+    afterEach(() => {
+        revokePasskeySessions.mockRestore();
+    });
+
+    const renderPage = (loginEnabled: boolean, roles = 'system_user system_admin') => {
         const patchConfig = jest.fn().mockResolvedValue({});
         const config = {
             FeatureFlags: {Passkeys: true},
@@ -47,6 +77,7 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
                 schema={passkeysSchema}
                 patchConfig={patchConfig}
             />,
+            viewedBy(roles),
         );
         return patchConfig;
     };
@@ -89,7 +120,7 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
         expect(await screen.findByText(offConfirmTitle)).toBeInTheDocument();
-        expect(screen.getByText('Everyone who logged in with a passkey will be logged out. Make sure their usual login method works first.')).toBeInTheDocument();
+        expect(screen.getByText('New passkey logins stop. Users already logged in with a passkey stay logged in until their session ends.')).toBeInTheDocument();
         expect(screen.queryByText(confirmTitle)).not.toBeInTheDocument();
         expect(patchConfig).not.toHaveBeenCalled();
 
@@ -97,6 +128,56 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
 
         await waitFor(() => expect(patchConfig).toHaveBeenCalledTimes(1));
         expect(savedLogin(patchConfig)).toBe(false);
+    });
+
+    test('turning it off with the log-out option ticked logs out passkey sessions once', async () => {
+        const patchConfig = renderPage(true);
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await userEvent.click(await screen.findByRole('checkbox', {name: logOutOption}));
+        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+
+        await waitFor(() => expect(revokePasskeySessions).toHaveBeenCalledTimes(1));
+        expect(patchConfig).toHaveBeenCalledTimes(1);
+        expect(savedLogin(patchConfig)).toBe(false);
+    });
+
+    test('turning it off with the log-out option unticked keeps passkey sessions', async () => {
+        const patchConfig = renderPage(true);
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(await screen.findByRole('checkbox', {name: logOutOption})).not.toBeChecked();
+        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+
+        await waitFor(() => expect(patchConfig).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(screen.queryByText(offConfirmTitle)).not.toBeInTheDocument());
+        expect(revokePasskeySessions).not.toHaveBeenCalled();
+    });
+
+    test('turning it off without manage_system offers no log-out option and keeps passkey sessions', async () => {
+        const patchConfig = renderPage(true, 'system_user system_manager');
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(await screen.findByText(offConfirmTitle)).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+
+        await waitFor(() => expect(patchConfig).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(screen.queryByText(offConfirmTitle)).not.toBeInTheDocument());
+        expect(revokePasskeySessions).not.toHaveBeenCalled();
+    });
+
+    test('the turn-on confirmation offers no log-out option', async () => {
+        renderPage(false);
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLogintrue'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(await screen.findByText(confirmTitle)).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });
 
     test('cancelling the turn-off leaves it on and the page unsaved', async () => {

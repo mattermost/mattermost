@@ -1308,7 +1308,7 @@ func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
 		return nil
 	}
 
-	if api.app.isSessionIdleTimedOut(session) || api.app.isPasskeySessionRefused(session) {
+	if api.app.isSessionIdleTimedOut(session) {
 		return nil
 	}
 

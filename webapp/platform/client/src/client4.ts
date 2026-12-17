@@ -1357,6 +1357,17 @@ export default class Client4 {
         );
     };
 
+    revokePasskeySessions = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/sessions/revoke/passkey`,
+            {method: 'post'},
+        );
+    };
+
+    /**
+     * @deprecated To be replaced by a passkey column and filter in the System Console
+     * Users list and its CSV export, then removed.
+     */
     getPasskeyCoverage = () => {
         return this.doFetch<PasskeyCoverage>(
             `${this.getUsersRoute()}/passkeys/coverage`,
@@ -1364,6 +1375,10 @@ export default class Client4 {
         );
     };
 
+    /**
+     * @deprecated To be replaced by a passkey column and filter in the System Console
+     * Users list and its CSV export, then removed.
+     */
     startPasskeyCoverageExport = () => {
         return this.doFetch<StatusOK>(
             `${this.getUsersRoute()}/passkeys/coverage/export`,

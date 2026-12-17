@@ -486,7 +486,7 @@ func (a *App) MFARequired(rctx request.CTX, method string) *model.AppError {
 	}
 
 	// A passkey sign-in already counts as having passed MFA. Deliberately independent of the
-	// passkey settings: turning the feature flag or license off does not end passkey sessions.
+	// passkey settings: turning the feature flag, the license or passkey login off does not end passkey sessions.
 	if session.Props[model.SessionPropLoginMethod] == model.SessionLoginMethodPasskey {
 		return nil
 	}
