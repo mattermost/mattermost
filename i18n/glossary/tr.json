@@ -500,7 +500,7 @@
   },
   "scoped session": {
     "target": "sınırlı kapsamlı oturum",
-    "note": "Session is oturum, as in activity_log.sessionsDescription and api.context.session_expired.app_error. Kapsamlı means scoped only after the noun naming the scope, as in app.pap.simulate.missing_channel_id (kanal kapsamlı bir ilke) and app.import.import_channel.scheme_wrong_scope.error (kanal kapsamlı bir şema); on its own it means comprehensive, so never write 'kapsamlı oturum', which reads as a comprehensive session, the opposite of this restricted one. Departs from the 2026-12 run's app.session.create.scope_prop.app_error, app.session.create_scoped.* and app.session.revoke_scoped.app_error, which wrote that. Plural 'sınırlı kapsamlı oturumlar'; accusative 'sınırlı kapsamlı oturumu'; genitive 'sınırlı kapsamlı oturumun'. Distinct from an ordinary oturum."
+    "note": "Session is oturum, as in `activity_log.sessionsDescription`. Kapsamlı means scoped only after the noun that names the scope, as in \"kanal kapsamlı bir ilke\" (`app.pap.simulate.missing_channel_id`). On its own it means comprehensive, so \"kapsamlı oturum\" reads as a comprehensive session, the opposite of this restricted one: never write it, as `app.session.create_scoped.channel.app_error` and its siblings do. Inflect only oturum: \"sınırlı kapsamlı oturumlar\", \"sınırlı kapsamlı oturumu\". Distinct from an ordinary oturum."
   },
   "session scope": {
     "target": "oturum kapsamı",
