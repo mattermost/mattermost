@@ -113,16 +113,16 @@ export function loadProfilesForCommands(commands: Command[]): ActionFuncAsync {
     };
 }
 
-export function loadOAuthAppsAndProfiles(page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync {
+export function loadOAuthAppsAndProfiles(page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<OAuthApp[]> {
     return async (dispatch, getState) => {
-        if (appsEnabled(getState())) {
+        if (page === 0 && appsEnabled(getState())) {
             dispatch(IntegrationActions.getAppsOAuthAppIDs());
         }
-        const {data} = await dispatch(IntegrationActions.getOAuthApps(page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOAuthApps(page, perPage));
         if (data) {
             dispatch(loadProfilesForOAuthApps(data));
         }
-        return {data: null};
+        return {data, error};
     };
 }
 
