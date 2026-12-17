@@ -58,6 +58,13 @@ type FeatureFlags struct {
 	// PermissionPolicies dependency is enforced at every call site.
 	PolicySimulation bool
 
+	// FEATURE_FLAG_REMOVAL: TeamPermissionPolicies - Remove this when the feature is GA.
+	// Lets team admins add or change permission rules on their team's
+	// policy. Requires PermissionPolicies. Read via
+	// FeatureFlags.IsTeamPermissionPoliciesEnabled(). With it off, existing
+	// team permission rules can still be removed.
+	TeamPermissionPolicies bool
+
 	// FEATURE_FLAG_REMOVAL: ChannelPermissionActions - Remove this when the feature is GA.
 	// Gates the channel permission actions (channel_read_access,
 	// channel_write_access, channel_management_access) on permission
@@ -260,6 +267,7 @@ func (f *FeatureFlags) SetDefaults() {
 	f.ResourceAttributesInPolicies = true
 	f.ChannelPermissionPolicies = true
 	f.PolicySimulation = true
+	f.TeamPermissionPolicies = false
 	f.ChannelPermissionActions = true
 	f.ContentFlagging = true
 	f.EnableMattermostEntry = true
@@ -356,6 +364,13 @@ func (f *FeatureFlags) isValid() *AppError {
 // dependency check here keeps every call site honest.
 func (f *FeatureFlags) IsChannelPermissionPoliciesEnabled() bool {
 	return f.PermissionPolicies && f.ChannelPermissionPolicies
+}
+
+// IsTeamPermissionPoliciesEnabled reports whether team policies may carry
+// permission rules. Both TeamPermissionPolicies and the PermissionPolicies
+// umbrella must be on.
+func (f *FeatureFlags) IsTeamPermissionPoliciesEnabled() bool {
+	return f.PermissionPolicies && f.TeamPermissionPolicies
 }
 
 // IsPolicySimulationEnabled reports whether the "Simulate access"
