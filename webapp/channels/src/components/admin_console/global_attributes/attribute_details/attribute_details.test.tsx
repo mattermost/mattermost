@@ -4300,6 +4300,113 @@ describe('AttributeDetails', () => {
                 attrs: expect.objectContaining({display_name: 'Reporting chart'}),
             }));
         });
+
+        // The server takes a masked admin's option list as unchanged only when it
+        // matches the view they were served exactly, so a rename sends none.
+        describe('saving without touching the options', () => {
+            const rename = async () => {
+                await userEvent.clear(screen.getByTestId('attributeDisplayNameInput'));
+                await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), 'Renamed');
+            };
+
+            it('leaves the options of a renamed graph field out of the patch', async () => {
+                mockLoadedField(makeTemplate({
+                    type: 'graph',
+                    attrs: {display_name: 'Org chart', options: [{id: 'opt-1', name: 'Air'}, {id: 'opt-2', name: 'Fighter'}]},
+                }));
+                jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValue({
+                    options: [
+                        {id: 'opt-1', name: 'Air', parents: [], create_at: 1},
+                        {id: 'opt-2', name: 'Fighter', parents: ['opt-1'], create_at: 1},
+                    ],
+                    has_more: false,
+                });
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makeTemplate({type: 'graph'}));
+
+                renderEdit({}, true);
+                await waitForForm();
+                await rename();
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(patchPropertyField).toHaveBeenCalled());
+                expect(patchPropertyField.mock.calls[0][3].attrs).toEqual(expect.objectContaining({display_name: 'Renamed'}));
+                expect(patchPropertyField.mock.calls[0][3].attrs).not.toHaveProperty('options');
+            });
+
+            it('leaves the options of a renamed select field out of the patch', async () => {
+                mockLoadedField(makeTemplate({
+                    type: 'select',
+                    attrs: {display_name: 'Department', options: [{id: 'opt-1', name: 'Engineering'}]},
+                }));
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makeTemplate({type: 'select'}));
+
+                renderEdit();
+                await waitForForm();
+                await rename();
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(patchPropertyField).toHaveBeenCalled());
+                expect(patchPropertyField.mock.calls[0][3].attrs).not.toHaveProperty('options');
+            });
+
+            it('saves a rename of a select field served with no options', async () => {
+                mockLoadedField(makeTemplate({
+                    type: 'select',
+                    attrs: {display_name: 'Department', options: []},
+                }));
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makeTemplate({type: 'select'}));
+
+                renderEdit();
+                await waitForForm();
+                await rename();
+
+                expect(screen.getByTestId('saveSetting')).toBeEnabled();
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(patchPropertyField).toHaveBeenCalled());
+                expect(patchPropertyField.mock.calls[0][3].attrs).not.toHaveProperty('options');
+            });
+
+            it('saves a rename of a graph field served with no options', async () => {
+                mockLoadedField(makeTemplate({
+                    type: 'graph',
+                    attrs: {display_name: 'Org chart', options: []},
+                }));
+                jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValue({options: [], has_more: false});
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makeTemplate({type: 'graph'}));
+
+                renderEdit({}, true);
+                await waitForForm();
+                await rename();
+
+                expect(screen.getByTestId('saveSetting')).toBeEnabled();
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(patchPropertyField).toHaveBeenCalled());
+                expect(patchPropertyField.mock.calls[0][3].attrs).not.toHaveProperty('options');
+            });
+
+            it('still sends the options once the admin changes them', async () => {
+                mockLoadedField(makeTemplate({
+                    type: 'select',
+                    attrs: {display_name: 'Department', options: [{id: 'opt-1', name: 'Engineering'}, {id: 'opt-2', name: 'Sales'}]},
+                }));
+                jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: []});
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makeTemplate({type: 'select'}));
+
+                renderEdit();
+                await waitForForm();
+                await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[0]);
+                await waitFor(() => expect(screen.getAllByTestId('attributeOptionsValues__chipLabel').map((chip) => chip.textContent)).toEqual(['Sales']));
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(patchPropertyField).toHaveBeenCalled());
+                expect(patchPropertyField.mock.calls[0][3].attrs).toEqual(expect.objectContaining({
+                    options: [expect.objectContaining({id: 'opt-2', name: 'Sales'})],
+                }));
+            });
+        });
+
         describe('with value rules enabled', () => {
             const rulesState = {entities: {general: {config: {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'}}}};
             const rankTemplate = () => makeTemplate({type: 'rank', attrs: {display_name: 'Department', options: [{id: 'opt-1', name: 'Secret', rank: 1}]}});

@@ -12,11 +12,10 @@ import {PropertyTypes} from 'mattermost-redux/action_types';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {fetchPropertyFields} from 'mattermost-redux/actions/properties';
 import {Client4} from 'mattermost-redux/client';
-import {Permissions} from 'mattermost-redux/constants';
 import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/general';
 import {getPropertyFieldById} from 'mattermost-redux/selectors/entities/properties';
 
-import {handlePropertyFieldCreatedOrUpdated, handlePropertyFieldDeleted} from 'actions/websocket_actions';
+import {handleCustomAttributesUpdated, handlePropertyFieldCreatedOrUpdated, handlePropertyFieldDeleted} from 'actions/websocket_actions';
 import realConfigureStore from 'store';
 
 import {subscribeToAttributeFieldChanges} from 'components/admin_console/global_attributes/listing_events';
@@ -403,7 +402,7 @@ describe('property_field events for user attributes', () => {
 
     function makeStore(
         customProfileAttributes: Record<string, UserPropertyField>,
-        {groupCachedByName = false, cachedPropertyFields = [] as PropertyField[], licensed = true, canManageUserSettings = false} = {},
+        {groupCachedByName = false, cachedPropertyFields = [] as PropertyField[], licensed = true} = {},
     ) {
         return realConfigureStore({
             entities: {
@@ -429,13 +428,6 @@ describe('property_field events for user attributes', () => {
                     currentUserId: 'admin_user_id',
                     profiles: {
                         admin_user_id: {id: 'admin_user_id', roles: 'system_user'},
-                    },
-                },
-                roles: {
-                    roles: {
-                        system_user: {
-                            permissions: canManageUserSettings ? [Permissions.SYSCONSOLE_WRITE_USERMANAGEMENT_USERS] : [],
-                        },
                     },
                 },
             },
@@ -620,29 +612,12 @@ describe('property_field events for user attributes', () => {
         store.dispatch(handlePropertyFieldCreatedOrUpdated(updatedEvent(withheld)));
 
         // Patched in place from the field's own cached entry rather than dropping
-        // the whole map and reloading it. Clients without User Management write
-        // permission do not refetch.
+        // the whole map and reloading it, then refetched: the cached list may lack
+        // an option added since.
         expect(getCustomProfileAttributes(store.getState())[0].attrs.options).toEqual([{id: 'option_id_1', name: 'AURORA'}]);
-        expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
         jest.runAllTimers();
-        expect(fetchPropertyFields).toHaveBeenCalledTimes(scopeRefetches);
-    });
-
-    test('a User Management administrator refetches withheld options after restoring the cached list', () => {
-        // User Management skips its mount fetch when the slice is nonempty, so
-        // the restored options would otherwise stay until reconnect. Those
-        // admins follow the patch with a refetch; other clients do not.
-        const existing = userAttribute({
-            type: 'select',
-            attrs: {options: [{id: 'option_id_1', name: 'AURORA'}]},
-        });
-        const store = makeStore({[existing.id]: existing}, {canManageUserSettings: true});
-
-        const withheld = userAttribute({type: 'select', attrs: {options_omitted: true}});
-        store.dispatch(handlePropertyFieldCreatedOrUpdated(updatedEvent(withheld)));
-
-        expect(getCustomProfileAttributes(store.getState())[0].attrs.options).toEqual([{id: 'option_id_1', name: 'AURORA'}]);
         expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(scopeRefetches);
     });
 
     test('a user attribute whose options were withheld with nothing cached is read back from the server', () => {
@@ -653,6 +628,32 @@ describe('property_field events for user attributes', () => {
         const withheld = userAttribute({type: 'select', attrs: {options_omitted: true}});
         store.dispatch(handlePropertyFieldCreatedOrUpdated(updatedEvent(withheld)));
 
+        jest.runAllTimers();
+        expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+    });
+
+    test('both events of one withheld save give a single delayed refetch', () => {
+        // A custom profile attribute save sends the generic and the custom
+        // profile attribute event to every client. An immediate read could hit
+        // a replica that does not have the save yet.
+        const existing = userAttribute({
+            type: 'select',
+            attrs: {options: [{id: 'option_id_1', name: 'AURORA'}]},
+        });
+        const store = makeStore({[existing.id]: existing});
+
+        const withheld = userAttribute({type: 'select', name: 'renamed', attrs: {options_omitted: true}});
+        store.dispatch(handlePropertyFieldCreatedOrUpdated(updatedEvent(withheld)));
+        store.dispatch(handleCustomAttributesUpdated(wsMessage<WebSocketMessages.CPAFieldUpdated>({
+            event: WebSocketEvents.CPAFieldUpdated,
+            data: {field: withheld},
+        })));
+
+        expect(getCustomProfileAttributes(store.getState())[0].attrs.options).toEqual([{id: 'option_id_1', name: 'AURORA'}]);
+        jest.advanceTimersByTime(999);
+        expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
+
+        jest.runAllTimers();
         expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
     });
 });
