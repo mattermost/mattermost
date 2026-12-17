@@ -41,12 +41,14 @@ const ProfilePopoverSelfUserRow = ({
 
     const handleEditAccountSettings = useCallback(() => {
         hide?.();
+
+        // Close other modals first, or the settings modal would be closed with them.
+        handleCloseModals();
         dispatch(openModal({
             modalId: ModalIdentifiers.USER_SETTINGS,
             dialogType: UserSettingsModal,
             dialogProps: {isContentProductSettings: false, onExited: returnFocus},
         }));
-        handleCloseModals();
     }, [hide, returnFocus, handleCloseModals]);
 
     if (userId !== currentUserId || haveOverrideProp) {

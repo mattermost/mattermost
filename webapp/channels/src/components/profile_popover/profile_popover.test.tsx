@@ -13,7 +13,8 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {Client4} from 'mattermost-redux/client';
 import {General, Permissions} from 'mattermost-redux/constants';
 
-import {act, renderWithContext} from 'tests/react_testing_utils';
+import {act, renderWithContext, userEvent} from 'tests/react_testing_utils';
+import {ModalIdentifiers} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 import {getDirectChannelName} from 'utils/utils';
 
@@ -358,6 +359,39 @@ describe('components/ProfilePopover', () => {
             expect(disabledButton).toBeDisabled();
             expect(disabledButton).toHaveAttribute('title', expect.stringContaining('Cannot message users from indirectly connected servers'));
         }
+    });
+
+    test('should close open modals when sending a message', async () => {
+        updateMockForTestCase(2);
+        const [props, initialState] = getBasePropsAndState();
+        initialState.views!.modals!.modalState = {
+            open_modal: {open: true},
+            closed_modal: {open: false},
+        };
+
+        const {store} = renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+
+        await userEvent.click(await screen.findByRole('button', {name: /^Send message to /}));
+
+        // Closing a modal removes it from modalState. One already closed is left as it was.
+        expect(store.getState().views.modals.modalState).not.toHaveProperty('open_modal');
+        expect(store.getState().views.modals.modalState).toHaveProperty('closed_modal');
+    });
+
+    test('should close open modals but keep the settings modal open when editing your own profile', async () => {
+        const [props, initialState] = getBasePropsAndState();
+        props.userId = 'currentUser';
+        initialState.views!.modals!.modalState = {
+            open_modal: {open: true},
+        };
+
+        const {store} = renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+
+        await userEvent.click(await screen.findByRole('button', {name: 'Edit Profile'}));
+
+        const modalState = store.getState().views.modals.modalState;
+        expect(modalState).not.toHaveProperty('open_modal');
+        expect(modalState[ModalIdentifiers.USER_SETTINGS]?.open).toBe(true);
     });
 
     test('should have bot description', async () => {

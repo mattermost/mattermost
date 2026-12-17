@@ -12,7 +12,7 @@ import {getStatusForUserId, getUser} from 'mattermost-redux/selectors/entities/u
 
 import {openDirectChannelToUserId} from 'actions/channel_actions';
 import * as GlobalActions from 'actions/global_actions';
-import {closeModal} from 'actions/views/modals';
+import {closeAllOpenModals} from 'actions/views/modals';
 import {getMembershipForEntities} from 'actions/views/profile_popover';
 import {getSelectedPost} from 'selectors/rhs';
 import {getIsMobileView} from 'selectors/views/browser';
@@ -76,7 +76,6 @@ const ProfilePopover = ({
     const channelId = useSelector((state: GlobalState) => (channelIdProp || getDefaultChannelId(state)));
     const isMobileView = useSelector(getIsMobileView);
     const teamUrl = useSelector(getCurrentRelativeTeamUrl);
-    const modals = useSelector((state: GlobalState) => state.views.modals);
     const status = useSelector((state: GlobalState) => getStatusForUserId(state, userId) || UserStatuses.OFFLINE);
     const currentUserTimezone = useSelector(getCurrentTimezone);
     const currentUserId = useSelector(getCurrentUserId);
@@ -104,16 +103,12 @@ const ProfilePopover = ({
         };
     }, [returnFocus]);
 
+    // The thunk reads the modals when they are closed. Don't subscribe to them here: that re-renders the popover on
+    // every modal change, such as its own call menu opening as a modal in mobile view, and the menu then reopens its
+    // modal with the re-rendered rows until React stops the loop.
     const handleCloseModals = useCallback(() => {
-        for (const modal in modals?.modalState) {
-            if (!Object.hasOwn(modals, modal)) {
-                continue;
-            }
-            if (modals?.modalState[modal].open) {
-                dispatch(closeModal(modal));
-            }
-        }
-    }, [modals, dispatch]);
+        dispatch(closeAllOpenModals());
+    }, [dispatch]);
 
     const handleShowDirectChannel = useCallback(async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
