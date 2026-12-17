@@ -606,6 +606,7 @@ func updateWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		writeWIStoreErr(w, err, "identity not found")
 		return
 	}
+	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
 	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 	})
@@ -643,6 +644,7 @@ func deleteWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		writeWIStoreErr(w, err, "identity not found")
 		return
 	}
+	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
 	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityDelete, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 	})
@@ -686,6 +688,7 @@ func addWorkloadIdentityOwner(c *Context, w http.ResponseWriter, r *http.Request
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
 	writeWorkloadIdentityView(c, w, identity, http.StatusOK)
 }
 
@@ -702,6 +705,7 @@ func removeWorkloadIdentityOwner(c *Context, w http.ResponseWriter, r *http.Requ
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
 	writeWorkloadIdentityView(c, w, identity, http.StatusOK)
 }
 
@@ -1111,6 +1115,9 @@ func updateWorkloadIdentityMethod(c *Context, w http.ResponseWriter, r *http.Req
 	if req.Enabled != nil && method.Type == model.WorkloadAuthMethodWebhookSecret {
 		wiSyncWebhookSecretEnforcement(c, method, !method.Enabled)
 	}
+	if method.Type == model.WorkloadAuthMethodStaticToken && (req.Enabled != nil || req.ExpiresAt != nil) {
+		c.App.WorkloadIdentityInvalidateBotSessions(c.AppContext, identity.ID)
+	}
 	writeWIJSON(w, http.StatusOK, workloadMethodView{WorkloadAuthMethod: method})
 }
 
@@ -1209,6 +1216,9 @@ func deleteWorkloadIdentityMethod(c *Context, w http.ResponseWriter, r *http.Req
 	}
 	if method.Type == model.WorkloadAuthMethodWebhookSecret {
 		wiSyncWebhookSecretEnforcement(c, method, true)
+	}
+	if method.Type == model.WorkloadAuthMethodStaticToken {
+		c.App.WorkloadIdentityInvalidateBotSessions(c.AppContext, identity.ID)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

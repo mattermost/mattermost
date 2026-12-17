@@ -250,3 +250,93 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, model.WorkloadIdentityStatusDegraded, afterDeact.Status)
 }
+
+func TestWorkloadIdentitySessionCIDRAndInvalidation(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.WorkloadIdentities = true
+		*cfg.ServiceSettings.EnableUserAccessTokens = true
+	}).InitBasic(t)
+
+	rctx := th.Context
+	ws := th.App.Srv().Store().WorkloadIdentity()
+	require.NoError(t, th.App.EnsureWorkloadIdentityDefaultPolicy(rctx))
+
+	bot, appErr := th.App.WorkloadIdentityInlineCreateBot(rctx, th.SystemAdminUser.Id, "cidrbot", "CIDR Bot", "")
+	require.Nil(t, appErr)
+
+	now := model.GetMillis()
+	ident := &model.WorkloadIdentity{
+		ID:        model.NewId(),
+		Name:      "CIDR Guarded Bot",
+		Status:    model.WorkloadIdentityStatusActive,
+		BotUserID: bot.UserId,
+		CreatedBy: th.SystemAdminUser.Id,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	require.NoError(t, ws.CreateIdentity(rctx, ident))
+	require.NoError(t, ws.AddOwner(rctx, &model.WorkloadOwner{
+		IdentityID: ident.ID,
+		UserID:     th.SystemAdminUser.Id,
+		AddedBy:    th.SystemAdminUser.Id,
+		AddedAt:    now,
+	}))
+
+	pat, err := th.App.Srv().Store().UserAccessToken().Save(&model.UserAccessToken{
+		Token:       model.NewId(),
+		UserId:      bot.UserId,
+		Description: "governed pat",
+		CreateAt:    now,
+	})
+	require.NoError(t, err)
+	method := &model.WorkloadAuthMethod{
+		ID:         model.NewId(),
+		IdentityID: ident.ID,
+		Type:       model.WorkloadAuthMethodStaticToken,
+		Name:       "Governed PAT",
+		Enabled:    true,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+		StaticConfig: &model.WorkloadStaticTokenConfig{
+			SourceKind: "bot_token",
+			Reference:  bot.UserId,
+			TokenID:    pat.Id,
+		},
+	}
+	require.NoError(t, ws.CreateMethod(rctx, method))
+
+	// Policy restricts calls to 10.0.0.0/8.
+	require.NoError(t, ws.CreatePolicy(rctx, &model.WorkloadPolicy{
+		ID:                 model.NewId(),
+		Name:               "CIDR Policy",
+		Position:           1,
+		Mode:               model.WorkloadPolicyModeEnforce,
+		AppliesTo:          model.WorkloadPolicySelector{All: true},
+		AllowedMethodTypes: []model.WorkloadAuthMethodType{model.WorkloadAuthMethodOIDCFederation, model.WorkloadAuthMethodStaticToken},
+		AllowedTargetKinds: []model.TargetKind{model.TargetKindBotLogin, model.TargetKindIncomingWebhook},
+		AllowedCIDRs:       []string{"10.0.0.0/8"},
+		TokenRules:         model.WorkloadTokenRules{DefaultLifetimeSecs: 900, MaxLifetimeSecs: 3600},
+		OwnerRules:         model.WorkloadOwnerRules{MinOwners: 1},
+	}))
+
+	// Allowed IP creates & caches a session carrying workload_identity_id and workload_method_id.
+	allowedCtx := rctx.WithIPAddress("10.1.2.3")
+	sess, appErr := th.App.GetSessionWithContext(allowedCtx, pat.Token)
+	require.Nil(t, appErr)
+	assert.Equal(t, ident.ID, sess.Props["workload_identity_id"])
+	assert.Equal(t, method.ID, sess.Props["workload_method_id"])
+
+	// Cached session is still rejected live when a subsequent request arrives from outside AllowedCIDRs.
+	blockedCtx := rctx.WithIPAddress("203.0.113.5")
+	_, appErr = th.App.GetSessionWithContext(blockedCtx, pat.Token)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+
+	// Disabling the static_token method and invalidating bot sessions immediately blocks even the allowed IP.
+	method.Enabled = false
+	require.NoError(t, ws.UpdateMethod(rctx, method))
+	th.App.WorkloadIdentityInvalidateBotSessions(rctx, ident.ID)
+	_, appErr = th.App.GetSessionWithContext(allowedCtx, pat.Token)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+}

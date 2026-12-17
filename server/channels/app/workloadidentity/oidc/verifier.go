@@ -24,10 +24,11 @@ import (
 )
 
 const (
-	DefaultClockSkew = 60 * time.Second
-	maxDiscoverySize = 1 << 20 // 1 MiB
-	defaultJWKSTTL   = 5 * time.Minute
-	minRefreshGap    = 5 * time.Second
+	DefaultClockSkew              = 60 * time.Second
+	DefaultMaxExternalJWTLifetime = 24 * time.Hour
+	maxDiscoverySize              = 1 << 20 // 1 MiB
+	defaultJWKSTTL                = 5 * time.Minute
+	kidRefreshCooldown            = 30 * time.Second
 )
 
 var allowedAsymmetricAlgs = map[string]bool{
@@ -78,8 +79,9 @@ type HTTPKeySource struct {
 	clientFactory HTTPClientFactory
 	cacheTTL      time.Duration
 
-	mu    sync.RWMutex
-	cache map[string]*cachedJWKS
+	mu             sync.RWMutex
+	cache          map[string]*cachedJWKS
+	refreshAttempt map[string]time.Time
 }
 
 func NewHTTPKeySource(factory HTTPClientFactory) *HTTPKeySource {
@@ -87,15 +89,17 @@ func NewHTTPKeySource(factory HTTPClientFactory) *HTTPKeySource {
 		factory = func() *http.Client { return &http.Client{Timeout: 10 * time.Second} }
 	}
 	return &HTTPKeySource{
-		clientFactory: factory,
-		cacheTTL:      defaultJWKSTTL,
-		cache:         make(map[string]*cachedJWKS),
+		clientFactory:  factory,
+		cacheTTL:       defaultJWKSTTL,
+		cache:          make(map[string]*cachedJWKS),
+		refreshAttempt: make(map[string]time.Time),
 	}
 }
 
 func (s *HTTPKeySource) Invalidate(issuerID string) {
 	s.mu.Lock()
 	delete(s.cache, issuerID)
+	delete(s.refreshAttempt, issuerID)
 	s.mu.Unlock()
 }
 
@@ -177,17 +181,22 @@ func (s *HTTPKeySource) GetKeyfunc(ctx context.Context, issuer *model.WorkloadIs
 		if kerr == nil || issuer.KeySourceType == model.WorkloadKeySourceUploaded {
 			return key, kerr
 		}
-		// Refresh once on an unknown kid if enough time has passed since the last fetch (key rotation).
+		// Refresh once on an unknown kid if the per-issuer cooldown has elapsed (handles key rotation
+		// while preventing forged-kid traffic from amplifying outbound JWKS fetches).
 		cacheKey := issuer.ID
 		if cacheKey == "" {
 			cacheKey = issuer.IssuerURL + "|" + string(issuer.KeySourceType)
 		}
-		s.mu.RLock()
+		now := time.Now()
+		s.mu.Lock()
 		entry := s.cache[cacheKey]
-		s.mu.RUnlock()
-		if entry != nil && time.Since(entry.fetchedAt) < minRefreshGap {
+		lastAttempt := s.refreshAttempt[cacheKey]
+		if (entry != nil && now.Sub(entry.fetchedAt) < kidRefreshCooldown) || (!lastAttempt.IsZero() && now.Sub(lastAttempt) < kidRefreshCooldown) {
+			s.mu.Unlock()
 			return nil, kerr
 		}
+		s.refreshAttempt[cacheKey] = now
+		s.mu.Unlock()
 		refreshed, rerr := s.getParsedJWKS(ctx, issuer, true)
 		if rerr != nil {
 			return nil, kerr
@@ -235,9 +244,10 @@ func ParseUnverifiedIssuer(rawToken string) (string, error) {
 }
 
 type Verifier struct {
-	keySource KeySource
-	nowFunc   func() time.Time
-	clockSkew time.Duration
+	keySource        KeySource
+	nowFunc          func() time.Time
+	clockSkew        time.Duration
+	maxTokenLifetime time.Duration
 }
 
 func NewVerifier(ks KeySource, nowFunc func() time.Time) *Verifier {
@@ -245,9 +255,10 @@ func NewVerifier(ks KeySource, nowFunc func() time.Time) *Verifier {
 		nowFunc = time.Now
 	}
 	return &Verifier{
-		keySource: ks,
-		nowFunc:   nowFunc,
-		clockSkew: DefaultClockSkew,
+		keySource:        ks,
+		nowFunc:          nowFunc,
+		clockSkew:        DefaultClockSkew,
+		maxTokenLifetime: DefaultMaxExternalJWTLifetime,
 	}
 }
 
@@ -321,6 +332,15 @@ func (v *Verifier) VerifyWithAudienceRule(ctx context.Context, rawToken string, 
 	var issuedAt time.Time
 	if iat, iatErr := claims.GetIssuedAt(); iatErr == nil && iat != nil {
 		issuedAt = iat.Time
+	}
+	if v.maxTokenLifetime > 0 {
+		if !issuedAt.IsZero() {
+			if exp.Time.Sub(issuedAt) > v.maxTokenLifetime {
+				return nil, &VerifyError{Reason: "Token lifetime exceeds maximum allowed"}
+			}
+		} else if exp.Time.Sub(v.nowFunc()) > v.maxTokenLifetime+v.clockSkew {
+			return nil, &VerifyError{Reason: "Token lifetime exceeds maximum allowed"}
+		}
 	}
 
 	tokenID, _ := claims["jti"].(string)

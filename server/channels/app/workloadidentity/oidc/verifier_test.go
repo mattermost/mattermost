@@ -248,4 +248,21 @@ func TestUploadedJWKSAndDiagnose(t *testing.T) {
 	}
 	checks := v.Diagnose(context.Background(), tok, issuer, "https://mm.example.com", cfg)
 	assert.True(t, ChecksPassed(checks))
+
+	// Excessive external JWT lifetime (48h > 24h cap) must be refused by both Verify and Diagnose.
+	longTok, err := srv.MintTokenWithKID("k8s-ec", jwt.MapClaims{
+		"iss": issuer.IssuerURL,
+		"sub": "system:serviceaccount:ci:deployer",
+		"aud": "https://mm.example.com",
+		"iat": now.Unix(),
+		"exp": now.Add(48 * time.Hour).Unix(),
+	})
+	require.NoError(t, err)
+	_, verr := v.Verify(context.Background(), longTok, issuer, "https://mm.example.com")
+	require.Error(t, verr)
+	var ve *VerifyError
+	require.ErrorAs(t, verr, &ve)
+	assert.Contains(t, ve.Reason, "lifetime")
+	longChecks := v.Diagnose(context.Background(), longTok, issuer, "https://mm.example.com", cfg)
+	assert.False(t, ChecksPassed(longChecks))
 }

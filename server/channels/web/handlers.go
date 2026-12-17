@@ -275,7 +275,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	token, tokenLocation := app.ParseAuthTokenFromRequest(r)
 
 	if token != "" && tokenLocation != app.TokenLocationCloudHeader && tokenLocation != app.TokenLocationRemoteClusterHeader {
-		session, err := c.App.GetSession(token)
+		session, err := c.App.GetSessionWithContext(c.AppContext, token)
 
 		if err != nil {
 			c.Logger.Info("Invalid session", mlog.String("error", strings.ReplaceAll(err.Error(), token, tokenDigest(token))))

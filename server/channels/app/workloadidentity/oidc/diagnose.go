@@ -82,11 +82,14 @@ func (v *Verifier) DiagnoseWithAudienceRule(ctx context.Context, rawToken string
 	checks = append(checks, checkAudience(normAud, aud))
 
 	exp, err := claims.GetExpirationTime()
+	iat, _ := claims.GetIssuedAt()
 	switch {
 	case err != nil || exp == nil:
 		checks = append(checks, Check{Key: "expiry", Name: "Expiry", Result: CheckFail, Detail: "Token has no expiry"})
 	case now.After(exp.Time.Add(v.clockSkew)):
 		checks = append(checks, Check{Key: "expiry", Name: "Expiry", Result: CheckFail, Detail: "Token expired at " + exp.Time.UTC().Format(time.RFC3339)})
+	case v.maxTokenLifetime > 0 && ((iat != nil && exp.Time.Sub(iat.Time) > v.maxTokenLifetime) || (iat == nil && exp.Time.Sub(now) > v.maxTokenLifetime+v.clockSkew)):
+		checks = append(checks, Check{Key: "expiry", Name: "Expiry", Result: CheckFail, Detail: fmt.Sprintf("Token lifetime exceeds maximum allowed (%s)", v.maxTokenLifetime)})
 	default:
 		checks = append(checks, Check{Key: "expiry", Name: "Expiry", Result: CheckPass, Detail: "Valid until " + exp.Time.UTC().Format(time.RFC3339)})
 	}

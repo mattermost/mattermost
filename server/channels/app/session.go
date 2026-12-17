@@ -118,9 +118,15 @@ func (a *App) isSessionIdleTimedOut(session *model.Session) bool {
 }
 
 func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
-	// Create a context as GetSession is used in a lot of places where no context is current present.
+	// Create a context as GetSession is used in a lot of places where no context is currently present.
 	// Once more of the codebase is migrated to use a context, GetSession should accept one.
-	rctx := request.EmptyContext(a.Log())
+	return a.GetSessionWithContext(request.EmptyContext(a.Log()), token)
+}
+
+func (a *App) GetSessionWithContext(rctx request.CTX, token string) (*model.Session, *model.AppError) {
+	if rctx == nil {
+		rctx = request.EmptyContext(a.Log())
+	}
 
 	var session *model.Session
 	// We intentionally skip the error check here, we only want to check if the token is valid.
@@ -147,6 +153,12 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 
 	if session.Id == "" || session.IsExpired() {
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session is either nil or expired, session_id="+session.Id, http.StatusUnauthorized)
+	}
+
+	if session.Props["workload_identity_id"] != "" && rctx.IPAddress() != "" && a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
+		if cidrErr := a.CheckWorkloadSessionCIDR(rctx, session); cidrErr != nil {
+			return nil, cidrErr
+		}
 	}
 
 	if a.isSessionIdleTimedOut(session) {

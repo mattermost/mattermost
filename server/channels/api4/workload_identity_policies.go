@@ -211,6 +211,7 @@ func createWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	c.App.WorkloadIdentityInvalidateAllBotSessions(c.AppContext)
 	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadPolicyCreate, c.AppContext.Session().UserId, map[string]any{
 		"policy_id": in.ID,
 	})
@@ -263,6 +264,7 @@ func updateWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "policy not found")
 		return
 	}
+	c.App.WorkloadIdentityInvalidateAllBotSessions(c.AppContext)
 	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadPolicyUpdate, c.AppContext.Session().UserId, map[string]any{
 		"policy_id": in.ID,
 	})
@@ -288,6 +290,7 @@ func deleteWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "policy not found")
 		return
 	}
+	c.App.WorkloadIdentityInvalidateAllBotSessions(c.AppContext)
 	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadPolicyDelete, c.AppContext.Session().UserId, map[string]any{
 		"policy_id": id,
 	})

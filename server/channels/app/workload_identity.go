@@ -34,19 +34,52 @@ import (
 
 const (
 	wiWebhookRefKeySystemName = "workload_identity_webhook_ref_key"
-	wiUnauthRatePerSec        = 10
-	wiUnauthRateBurst         = 30
+	wiIPRatePerSec            = 20
+	wiIPRateBurst             = 60
+	wiPairRatePerSec          = 10
+	wiPairRateBurst           = 30
+	wiTargetRatePerSec        = 50
+	wiTargetRateBurst         = 100
 	wiUnauthRateStoreSize     = 65536
+	wiSessionPolicyCacheTTL   = 15 * time.Second
+	wiSessionPolicyCacheMax   = 4096
+	wiBulkInvalidateWorkers   = 8
+	wiSyncInvalidateThreshold = 25
 	WorkloadIdentityMaxBody   = 1 << 20 // 1 MiB
 )
 
+type wiSessionPolicyCacheEntry struct {
+	allowedCIDRs []string
+	expiresAt    time.Time
+}
+
 type workloadIdentityRuntime struct {
-	keySource   *oidc.HTTPKeySource
-	verifier    *oidc.Verifier
-	rateLimiter *throttled.GCRARateLimiterCtx
+	keySource     *oidc.HTTPKeySource
+	verifier      *oidc.Verifier
+	ipLimiter     *throttled.GCRARateLimiterCtx
+	pairLimiter   *throttled.GCRARateLimiterCtx
+	targetLimiter *throttled.GCRARateLimiterCtx
+
+	sessionPolicyMu    sync.RWMutex
+	sessionPolicyCache map[string]wiSessionPolicyCacheEntry
 
 	hmacMu  sync.Mutex
 	hmacKey []byte
+}
+
+func newWIRateLimiter(perSec, burst int) *throttled.GCRARateLimiterCtx {
+	ms, err := memstore.NewCtx(wiUnauthRateStoreSize)
+	if err != nil {
+		return nil
+	}
+	limiter, err := throttled.NewGCRARateLimiterCtx(ms, throttled.RateQuota{
+		MaxRate:  throttled.PerSec(perSec),
+		MaxBurst: burst,
+	})
+	if err != nil {
+		return nil
+	}
+	return limiter
 }
 
 func (a *App) getWorkloadIdentityRuntime() *workloadIdentityRuntime {
@@ -65,20 +98,13 @@ func (a *App) getWorkloadIdentityRuntime() *workloadIdentityRuntime {
 		return c
 	})
 
-	var rl *throttled.GCRARateLimiterCtx
-	if ms, err := memstore.NewCtx(wiUnauthRateStoreSize); err == nil {
-		if limiter, lerr := throttled.NewGCRARateLimiterCtx(ms, throttled.RateQuota{
-			MaxRate:  throttled.PerSec(wiUnauthRatePerSec),
-			MaxBurst: wiUnauthRateBurst,
-		}); lerr == nil {
-			rl = limiter
-		}
-	}
-
 	srv.wiRuntime = &workloadIdentityRuntime{
-		keySource:   ks,
-		verifier:    oidc.NewVerifier(ks, nil),
-		rateLimiter: rl,
+		keySource:          ks,
+		verifier:           oidc.NewVerifier(ks, nil),
+		ipLimiter:          newWIRateLimiter(wiIPRatePerSec, wiIPRateBurst),
+		pairLimiter:        newWIRateLimiter(wiPairRatePerSec, wiPairRateBurst),
+		targetLimiter:      newWIRateLimiter(wiTargetRatePerSec, wiTargetRateBurst),
+		sessionPolicyCache: make(map[string]wiSessionPolicyCacheEntry),
 	}
 	return srv.wiRuntime
 }
@@ -116,19 +142,201 @@ func (a *App) WorkloadIdentityExchangeService(rctx request.CTX) *exchange.Servic
 
 // CheckWorkloadIdentityRateLimit applies per-IP GCRA rate limiting to unauthenticated workload identity routes.
 func (a *App) CheckWorkloadIdentityRateLimit(r *http.Request) bool {
+	return a.CheckWorkloadIdentityRateLimitForTarget(r, "")
+}
+
+// CheckWorkloadIdentityRateLimitForTarget enforces per-IP, per-(IP,target), and per-target
+// GCRA rate limits so one noisy NAT client cannot starve sibling workloads and distributed
+// traffic cannot flood a single client_id or webhook binding_id.
+func (a *App) CheckWorkloadIdentityRateLimitForTarget(r *http.Request, targetKey string) bool {
 	rt := a.getWorkloadIdentityRuntime()
-	if rt.rateLimiter == nil {
-		return true
-	}
 	ip := utils.GetIPAddress(r, a.Config().ServiceSettings.TrustedProxyIPHeader)
 	if ip == "" {
 		ip = r.RemoteAddr
 	}
-	limited, _, err := rt.rateLimiter.RateLimitCtx(r.Context(), "wi:"+ip, 1)
-	if err != nil {
+	if rt.ipLimiter != nil {
+		if limited, _, err := rt.ipLimiter.RateLimitCtx(r.Context(), "wi:ip:"+ip, 1); err == nil && limited {
+			return false
+		}
+	}
+	if targetKey != "" {
+		if rt.pairLimiter != nil {
+			if limited, _, err := rt.pairLimiter.RateLimitCtx(r.Context(), "wi:pair:"+ip+":"+targetKey, 1); err == nil && limited {
+				return false
+			}
+		}
+		if rt.targetLimiter != nil {
+			if limited, _, err := rt.targetLimiter.RateLimitCtx(r.Context(), "wi:obj:"+targetKey, 1); err == nil && limited {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// CheckWorkloadIdentityTargetRateLimit enforces only the per-(IP,target) and per-target buckets
+// after the caller has already passed CheckWorkloadIdentityRateLimit(r) prior to body parsing.
+func (a *App) CheckWorkloadIdentityTargetRateLimit(r *http.Request, targetKey string) bool {
+	if targetKey == "" {
 		return true
 	}
-	return !limited
+	rt := a.getWorkloadIdentityRuntime()
+	ip := utils.GetIPAddress(r, a.Config().ServiceSettings.TrustedProxyIPHeader)
+	if ip == "" {
+		ip = r.RemoteAddr
+	}
+	if rt.pairLimiter != nil {
+		if limited, _, err := rt.pairLimiter.RateLimitCtx(r.Context(), "wi:pair:"+ip+":"+targetKey, 1); err == nil && limited {
+			return false
+		}
+	}
+	if rt.targetLimiter != nil {
+		if limited, _, err := rt.targetLimiter.RateLimitCtx(r.Context(), "wi:obj:"+targetKey, 1); err == nil && limited {
+			return false
+		}
+	}
+	return true
+}
+
+// InvalidateWorkloadSessionPolicyCache evicts one identity's cached CIDR/status decision,
+// or all entries when identityID is empty.
+func (a *App) InvalidateWorkloadSessionPolicyCache(identityID string) {
+	rt := a.getWorkloadIdentityRuntime()
+	rt.sessionPolicyMu.Lock()
+	defer rt.sessionPolicyMu.Unlock()
+	if identityID == "" {
+		clear(rt.sessionPolicyCache)
+		return
+	}
+	delete(rt.sessionPolicyCache, identityID)
+}
+
+// CheckWorkloadSessionCIDR enforces the governing policy's AllowedCIDRs on every HTTP request
+// served by a cached workload identity session (both exchanged tokens and governed static PATs).
+func (a *App) CheckWorkloadSessionCIDR(rctx request.CTX, session *model.Session) *model.AppError {
+	identityID := session.Props["workload_identity_id"]
+	if identityID == "" {
+		return nil
+	}
+
+	rt := a.getWorkloadIdentityRuntime()
+	now := time.Now()
+
+	rt.sessionPolicyMu.RLock()
+	entry, hit := rt.sessionPolicyCache[identityID]
+	rt.sessionPolicyMu.RUnlock()
+
+	if hit && now.Before(entry.expiresAt) {
+		if len(entry.allowedCIDRs) > 0 && !policy.AddressAllowed(rctx.IPAddress(), entry.allowedCIDRs) {
+			return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_cidr_refused", http.StatusUnauthorized)
+		}
+		return nil
+	}
+
+	ws := a.Srv().Store().WorkloadIdentity()
+	ident, err := ws.GetIdentity(rctx, identityID)
+	if err != nil || ident == nil {
+		return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_not_found", http.StatusUnauthorized)
+	}
+	if ident.Status == model.WorkloadIdentityStatusSuspended || ident.Status == model.WorkloadIdentityStatusDisabled {
+		return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_not_active", http.StatusUnauthorized)
+	}
+	pols, err := ws.ListPolicies(rctx)
+	if err != nil {
+		return nil
+	}
+	selected, err := a.WorkloadIdentityDecidingPolicy(rctx, pols, ident, model.TargetKindBotLogin)
+	if err != nil {
+		return nil
+	}
+
+	var cidrs []string
+	if selected != nil && selected.Mode == model.WorkloadPolicyModeEnforce && len(selected.AllowedCIDRs) > 0 {
+		cidrs = slices.Clone(selected.AllowedCIDRs)
+	}
+
+	rt.sessionPolicyMu.Lock()
+	if len(rt.sessionPolicyCache) >= wiSessionPolicyCacheMax {
+		clear(rt.sessionPolicyCache)
+	}
+	rt.sessionPolicyCache[identityID] = wiSessionPolicyCacheEntry{
+		allowedCIDRs: cidrs,
+		expiresAt:    now.Add(wiSessionPolicyCacheTTL),
+	}
+	rt.sessionPolicyMu.Unlock()
+
+	if len(cidrs) > 0 && !policy.AddressAllowed(rctx.IPAddress(), cidrs) {
+		return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_cidr_refused", http.StatusUnauthorized)
+	}
+	return nil
+}
+
+// WorkloadIdentityInvalidateBotSessions clears cached bot sessions for one identity so method
+// or policy changes take effect immediately on the next request without revoking valid tokens.
+func (a *App) WorkloadIdentityInvalidateBotSessions(rctx request.CTX, identityID string) {
+	a.InvalidateWorkloadSessionPolicyCache(identityID)
+	ident, err := a.Srv().Store().WorkloadIdentity().GetIdentity(rctx, identityID)
+	if err != nil || ident == nil || ident.BotUserID == "" {
+		return
+	}
+	_ = a.RevokeAllSessions(rctx, ident.BotUserID)
+}
+
+// WorkloadIdentityInvalidateAllBotSessions clears cached bot sessions for all workload identities
+// with bot accounts so policy tightenings (max age, expiry, allowed methods, CIDRs) apply immediately.
+// Small installs run synchronously; large installs fan out asynchronously with bounded concurrency.
+func (a *App) WorkloadIdentityInvalidateAllBotSessions(rctx request.CTX) {
+	a.InvalidateWorkloadSessionPolicyCache("")
+	identities, err := a.Srv().Store().WorkloadIdentity().ListIdentities(rctx)
+	if err != nil {
+		return
+	}
+	seen := make(map[string]struct{}, len(identities))
+	botUserIDs := make([]string, 0, len(identities))
+	for _, ident := range identities {
+		if ident.BotUserID == "" {
+			continue
+		}
+		if _, dup := seen[ident.BotUserID]; dup {
+			continue
+		}
+		seen[ident.BotUserID] = struct{}{}
+		botUserIDs = append(botUserIDs, ident.BotUserID)
+	}
+	if len(botUserIDs) == 0 {
+		return
+	}
+
+	run := func(ctx request.CTX) {
+		workers := min(wiBulkInvalidateWorkers, len(botUserIDs))
+		ch := make(chan string, len(botUserIDs))
+		for _, uid := range botUserIDs {
+			ch <- uid
+		}
+		close(ch)
+
+		var wg sync.WaitGroup
+		wg.Add(workers)
+		for range workers {
+			go func() {
+				defer wg.Done()
+				for uid := range ch {
+					_ = a.RevokeAllSessions(ctx, uid)
+				}
+			}()
+		}
+		wg.Wait()
+	}
+
+	if len(botUserIDs) <= wiSyncInvalidateThreshold {
+		run(rctx)
+		return
+	}
+
+	bgCtx := request.EmptyContext(a.Log().With(mlog.String("component", "workload_identity_session_invalidation")))
+	a.Srv().Go(func() {
+		run(bgCtx)
+	})
 }
 
 // EnsureWorkloadIdentityDefaultPolicy ensures the built-in Default policy exists.
@@ -183,7 +391,7 @@ func (a *App) CheckIncomingWebhookWorkloadAuth(rctx request.CTX, hookID string, 
 		return true, model.NewAppError("CheckIncomingWebhookWorkloadAuth", "api.workload_identity.unauthorized.app_error", nil, "", http.StatusUnauthorized)
 	}
 
-	if !a.CheckWorkloadIdentityRateLimit(r) {
+	if !a.CheckWorkloadIdentityRateLimitForTarget(r, hook.Id) {
 		return true, model.NewAppError("CheckIncomingWebhookWorkloadAuth", "api.workload_identity.unauthorized.app_error", nil, "", http.StatusUnauthorized)
 	}
 
@@ -274,6 +482,7 @@ func (a *App) WorkloadIdentitySuspend(rctx request.CTX, identityID string) (*mod
 	if err = a.WorkloadIdentityExchangeService(rctx).RevokeIdentityTokens(rctx.Context(), ident.ID); err != nil {
 		return nil, model.NewAppError("WorkloadIdentitySuspend", "api.workload_identity.revoke_tokens.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
+	a.InvalidateWorkloadSessionPolicyCache(ident.ID)
 	updated, err := ws.GetIdentity(rctx, identityID)
 	if err != nil {
 		return ident, nil
@@ -300,6 +509,7 @@ func (a *App) WorkloadIdentityResume(rctx request.CTX, identityID string) (*mode
 	if err := a.WorkloadIdentityExchangeService(rctx).Reconcile(rctx.Context(), ident); err != nil {
 		return nil, model.NewAppError("WorkloadIdentityResume", "api.workload_identity.internal.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
+	a.InvalidateWorkloadSessionPolicyCache(ident.ID)
 	return ident, nil
 }
 
@@ -310,6 +520,7 @@ func (a *App) WorkloadIdentityRevokeAllTokens(rctx request.CTX, identityID strin
 	if err := a.WorkloadIdentityExchangeService(rctx).RevokeIdentityTokens(rctx.Context(), identityID); err != nil {
 		return model.NewAppError("WorkloadIdentityRevokeAllTokens", "api.workload_identity.revoke_tokens.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
+	a.InvalidateWorkloadSessionPolicyCache(identityID)
 	return nil
 }
 
@@ -1061,6 +1272,7 @@ func (n *wiStatusNotifier) OnStatusChange(_ context.Context, identity *model.Wor
 	if identity == nil || prevStatus == newStatus {
 		return
 	}
+	n.app.InvalidateWorkloadSessionPolicyCache(identity.ID)
 	now := model.GetMillis()
 	_ = n.app.Srv().Store().WorkloadIdentity().RecordActivity(n.rctx, &model.WorkloadActivityEvent{
 		ID:           model.NewId(),

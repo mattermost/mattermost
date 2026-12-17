@@ -153,6 +153,11 @@ func applies(sel model.WorkloadPolicySelector, s Subject) bool {
 	return len(sel.TargetKinds) > 0 && slices.Contains(sel.TargetKinds, s.TargetKind)
 }
 
+// AddressAllowed reports whether address falls within at least one valid CIDR range.
+func AddressAllowed(address string, cidrs []string) bool {
+	return addressInAny(address, cidrs)
+}
+
 func addressInAny(address string, cidrs []string) bool {
 	ip := net.ParseIP(strings.TrimSpace(address))
 	if ip == nil {

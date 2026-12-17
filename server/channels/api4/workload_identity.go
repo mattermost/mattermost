@@ -278,6 +278,11 @@ func workloadIdentityTokenExchange(c *Context, w http.ResponseWriter, r *http.Re
 		}
 	}
 
+	if !c.App.CheckWorkloadIdentityTargetRateLimit(r, clientID) {
+		writeOpaqueInvalidGrant(w)
+		return
+	}
+
 	resp, err := c.App.WorkloadIdentityExchange(c.AppContext, exchange.Request{
 		GrantType:        r.FormValue("grant_type"),
 		SubjectToken:     r.FormValue("subject_token"),
@@ -300,12 +305,12 @@ func workloadIdentityTokenExchange(c *Context, w http.ResponseWriter, r *http.Re
 // (POST /api/v4/workload_identities/hooks/{binding_id}) and dispatches in-process to the bound incoming webhook.
 // The raw webhook ID never leaves the server, and every auth refusal returns an identical opaque 401.
 func workloadIdentityWebhookPresent(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.CheckWorkloadIdentityRateLimit(r) {
+	bindingID := mux.Vars(r)["binding_id"]
+	if !c.App.CheckWorkloadIdentityRateLimitForTarget(r, bindingID) {
 		writeOpaqueUnauthorized(w)
 		return
 	}
 
-	bindingID := mux.Vars(r)["binding_id"]
 	binding, err := c.App.WorkloadIdentityPresentWebhook(c.AppContext, bindingID, wiBearerToken(r), c.AppContext.IPAddress())
 	if err != nil {
 		writeOpaqueUnauthorized(w)
