@@ -20,6 +20,8 @@ func TestJobserverHealthFlagDefault(t *testing.T) {
 	flag := JobserverCmd.Flags().Lookup("health-address")
 	require.NotNil(t, flag)
 	assert.Equal(t, "", flag.DefValue)
+	assert.Contains(t, flag.Usage, ":8068")
+	assert.NotContains(t, flag.Usage, ":8067")
 }
 
 func TestStartJobserverHealthServer(t *testing.T) {

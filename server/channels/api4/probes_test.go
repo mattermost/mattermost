@@ -119,7 +119,13 @@ func TestHealthProbeSeparateListener(t *testing.T) {
 	probeBaseURL := "http://" + th.Server.ProbeListenAddr.String()
 	mainBaseURL := "http://" + th.Server.ListenAddr.String()
 
-	t.Run("probes served on dedicated listener and disabled on main listener", func(t *testing.T) {
+	t.Run("probes served on dedicated listener and return 404 on main listener even with SPA catch-all", func(t *testing.T) {
+		// Simulate web.InitStatic's SPA catch-all route on the main router.
+		th.Server.Router.HandleFunc("/{anything:.*}", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("<html>spa</html>"))
+		}).Methods(http.MethodGet, http.MethodHead)
+
 		for _, path := range []string{"/livez", "/readyz", "/startupz"} {
 			probeResp, err := http.Get(probeBaseURL + path)
 			require.NoError(t, err)
@@ -134,6 +140,12 @@ func TestHealthProbeSeparateListener(t *testing.T) {
 			mainResp.Body.Close()
 			assert.Equal(t, http.StatusNotFound, mainResp.StatusCode, "expected 404 on main listener for %s", path)
 		}
+
+		// Confirm the catch-all itself is active on non-probe paths.
+		spaResp, err := http.Get(mainBaseURL + "/channels/town-square")
+		require.NoError(t, err)
+		spaResp.Body.Close()
+		assert.Equal(t, http.StatusOK, spaResp.StatusCode)
 	})
 
 	t.Run("non-GET returns 405 and unknown path returns 404 on probe listener", func(t *testing.T) {

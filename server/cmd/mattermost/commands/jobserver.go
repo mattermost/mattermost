@@ -32,7 +32,7 @@ var JobserverCmd = &cobra.Command{
 func init() {
 	JobserverCmd.Flags().Bool("nojobs", false, "Do not run jobs on this jobserver.")
 	JobserverCmd.Flags().Bool("noschedule", false, "Do not schedule jobs from this jobserver.")
-	JobserverCmd.Flags().String("health-address", "", "Address to listen on for health probe requests (e.g. :8067). Disabled when empty.")
+	JobserverCmd.Flags().String("health-address", "", "Address to listen on for health probe requests (e.g. :8068). Must differ from the metrics port. Disabled when empty.")
 
 	RootCmd.AddCommand(JobserverCmd)
 }

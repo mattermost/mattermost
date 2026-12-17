@@ -374,14 +374,14 @@ mattermost jobserver [flags]
 ```
 
 Options  
-- `--health-address string`: Address to listen on for HTTP health probe requests (for example, `:8067` or `127.0.0.1:8067`). Serves `GET /livez` only. Disabled when empty (default `""`).
+- `--health-address string`: Address to listen on for HTTP health probe requests (for example, `:8068`). Must use a different port from the metrics listener (default `:8067`). Serves `GET /livez` only. Disabled when empty (default `""`).
 - `--nojobs`: Do not run jobs on this jobserver.
 - `--noschedule`: Do not schedule jobs from this jobserver.
 
 Example  
 ``` sh
 bin/mattermost jobserver
-bin/mattermost jobserver --health-address :8067
+bin/mattermost jobserver --health-address :8068
 ```
 
 ------------------------------------------------------------------------------------------------------------------------

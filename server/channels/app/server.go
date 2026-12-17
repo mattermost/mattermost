@@ -109,6 +109,7 @@ type Server struct {
 	RateLimiter     *RateLimiter
 
 	localModeServer      *http.Server
+	probeListenAddr      string
 	probeServer          *http.Server
 	probeDidFinishListen chan struct{}
 
@@ -271,8 +272,13 @@ func NewServer(options ...Option) (*Server, error) {
 		dbReadinessFailureThreshold,
 		s.Log(),
 	)
-	if s.probeListenAddress() == "" {
+	// Capture ProbeListenAddress once at startup so ReloadConfig cannot
+	// desync main-listener route registration from the dedicated probe server.
+	s.probeListenAddr = s.probeListenAddress()
+	if s.probeListenAddr == "" {
 		s.registerProbeRoutes()
+	} else {
+		s.registerDisabledProbeRoutes()
 	}
 	s.Router = s.RootRouter.PathPrefix(subpath).Subrouter()
 
@@ -1198,6 +1204,19 @@ func (s *Server) letsEncryptHostPolicy(ctx context.Context, host string) error {
 }
 
 func (s *Server) Start() error {
+	// Bind the dedicated probe listener before slow startup steps (plugins,
+	// cluster join, file storage checks) so /startupz serves 503 "starting"
+	// while the server initializes. Log and continue on bind failure rather
+	// than aborting startup and triggering a delayed shutdown.
+	if s.probeListenAddr != "" {
+		if err := s.startProbeServer(s.probeListenAddr); err != nil {
+			s.Log().Error("Failed to start probe server; continuing without dedicated probe listener",
+				mlog.String("address", s.probeListenAddr),
+				mlog.Err(err),
+			)
+		}
+	}
+
 	// Start inter-cluster services first so shared channels APIs are
 	// available when plugins activate during channels startup.
 	if err := s.startInterClusterServices(s.License()); err != nil {
@@ -1329,7 +1348,7 @@ func (s *Server) Start() error {
 		}
 
 		s.RateLimiter = rateLimiter
-		if s.probeListenAddress() == "" {
+		if s.probeListenAddr == "" {
 			handler = bypassRateLimitForProbes(rateLimiter.RateLimitHandler(handler), handler)
 		} else {
 			handler = rateLimiter.RateLimitHandler(handler)
@@ -1494,12 +1513,6 @@ func (s *Server) Start() error {
 
 		close(s.didFinishListen)
 	}()
-
-	if probeAddr := s.probeListenAddress(); probeAddr != "" {
-		if err := s.startProbeServer(probeAddr); err != nil {
-			return err
-		}
-	}
 
 	if *s.platform.Config().ServiceSettings.EnableLocalMode {
 		if err := s.startLocalModeServer(); err != nil {

@@ -295,6 +295,15 @@ func (s *Server) registerProbeRoutes() {
 	s.RootRouter.HandleFunc("/startupz", s.handleStartupz).Methods(http.MethodGet)
 }
 
+// registerDisabledProbeRoutes shadows /livez, /readyz, and /startupz on the main
+// listener with explicit 404 responses so requests do not fall through to the
+// SPA catch-all route and falsely return 200 OK.
+func (s *Server) registerDisabledProbeRoutes() {
+	s.RootRouter.HandleFunc("/livez", http.NotFound)
+	s.RootRouter.HandleFunc("/readyz", http.NotFound)
+	s.RootRouter.HandleFunc("/startupz", http.NotFound)
+}
+
 func (s *Server) newProbeMux() http.Handler {
 	getOnly := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {

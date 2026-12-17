@@ -362,3 +362,66 @@ func TestBypassRateLimitForProbes(t *testing.T) {
 	handler.ServeHTTP(rr2, req2)
 	assert.Equal(t, http.StatusTooManyRequests, rr2.Code)
 }
+
+func TestDisabledProbeRoutesReturn404OverSPACatchAll(t *testing.T) {
+	srv := &Server{
+		RootRouter: mux.NewRouter(),
+	}
+	srv.registerDisabledProbeRoutes()
+	srv.Router = srv.RootRouter.PathPrefix("/").Subrouter()
+	srv.Router.HandleFunc("/{anything:.*}", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("<html>spa</html>"))
+	}).Methods(http.MethodGet, http.MethodHead)
+
+	for _, p := range []string{"/livez", "/readyz", "/startupz"} {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			req := httptest.NewRequest(method, p, nil)
+			rr := httptest.NewRecorder()
+			srv.RootRouter.ServeHTTP(rr, req)
+			assert.Equal(t, http.StatusNotFound, rr.Code, "%s %s must return 404, not fall through to SPA", method, p)
+		}
+	}
+
+	// Non-probe paths still reach the SPA catch-all.
+	spaReq := httptest.NewRequest(http.MethodGet, "/channels/town-square", nil)
+	spaRR := httptest.NewRecorder()
+	srv.RootRouter.ServeHTTP(spaRR, spaReq)
+	assert.Equal(t, http.StatusOK, spaRR.Code)
+}
+
+func TestProbeMuxServesStartingBeforeStartCompletes(t *testing.T) {
+	srv := &Server{}
+	ts := httptest.NewServer(srv.newProbeMux())
+	t.Cleanup(ts.Close)
+
+	get := func(path string) (int, probeResponse) {
+		t.Helper()
+		resp, err := http.Get(ts.URL + path)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		var body probeResponse
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+		return resp.StatusCode, body
+	}
+
+	// Before Server.Start finishes, /livez is 200 while /startupz and /readyz return 503 "starting".
+	code, body := get("/livez")
+	assert.Equal(t, http.StatusOK, code)
+	assert.Equal(t, model.StatusOk, body.Status)
+
+	for _, p := range []string{"/startupz", "/readyz"} {
+		code, body = get(p)
+		assert.Equal(t, http.StatusServiceUnavailable, code, "expected 503 for %s before Start completes", p)
+		assert.Equal(t, model.StatusUnhealthy, body.Status)
+		assert.Equal(t, "starting", body.Reason)
+	}
+
+	srv.started.Store(true)
+
+	for _, p := range []string{"/startupz", "/readyz"} {
+		code, body = get(p)
+		assert.Equal(t, http.StatusOK, code, "expected 200 for %s after Start completes", p)
+		assert.Equal(t, model.StatusOk, body.Status)
+	}
+}

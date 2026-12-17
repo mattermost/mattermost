@@ -2644,6 +2644,37 @@ func TestProbeListenAddressIsValidated(t *testing.T) {
 	ss.SetDefaults(true)
 	require.Equal(t, "", *ss.ProbeListenAddress)
 	require.Nil(t, ss.isValid())
+
+	// Ephemeral :0 addresses do not collide.
+	ssZero := &ServiceSettings{
+		ListenAddress:      new("127.0.0.1:0"),
+		ProbeListenAddress: new("127.0.0.1:0"),
+	}
+	ssZero.SetDefaults(true)
+	require.Nil(t, ssZero.isValid())
+
+	// Colliding with ListenAddress is rejected.
+	ssCollide := &ServiceSettings{
+		ListenAddress:      new(":8065"),
+		ProbeListenAddress: new(":8065"),
+	}
+	ssCollide.SetDefaults(true)
+	appErr := ssCollide.isValid()
+	require.NotNil(t, appErr)
+	require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+
+	// Colliding with MetricsSettings.ListenAddress is rejected only when metrics are enabled.
+	cfg := &Config{}
+	cfg.SetDefaults()
+	*cfg.ServiceSettings.ProbeListenAddress = ":8067"
+	*cfg.MetricsSettings.ListenAddress = ":8067"
+	*cfg.MetricsSettings.Enable = false
+	require.Nil(t, cfg.IsValid())
+
+	*cfg.MetricsSettings.Enable = true
+	appErr = cfg.IsValid()
+	require.NotNil(t, appErr)
+	require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 }
 
 func TestImageProxySettingsSetDefaults(t *testing.T) {

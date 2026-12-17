@@ -4609,6 +4609,10 @@ func (o *Config) IsValid() *AppError {
 		return NewAppError("Config.IsValid", "model.config.is_valid.cluster_email_batching.app_error", nil, "", http.StatusBadRequest)
 	}
 
+	if *o.MetricsSettings.Enable && listenAddressesCollide(*o.ServiceSettings.ProbeListenAddress, *o.MetricsSettings.ListenAddress) {
+		return NewAppError("Config.IsValid", "model.config.is_valid.listen_address.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	if appErr := o.MetricsSettings.isValid(); appErr != nil {
 		return appErr
 	}
@@ -5249,6 +5253,25 @@ func isValidListenAddress(addr string, allowEmpty bool) bool {
 	return isValidHost && isValidPortString(port, true)
 }
 
+// listenAddressesCollide reports whether two host:port addresses would bind the
+// same concrete port on overlapping interfaces. Port 0 (ephemeral) never collides.
+func listenAddressesCollide(a, b string) bool {
+	a = strings.TrimSpace(a)
+	b = strings.TrimSpace(b)
+	if a == "" || b == "" {
+		return false
+	}
+	hostA, portA, errA := net.SplitHostPort(a)
+	hostB, portB, errB := net.SplitHostPort(b)
+	if errA != nil || errB != nil || portA == "0" || portA != portB {
+		return false
+	}
+	isWildcard := func(h string) bool {
+		return h == "" || h == "0.0.0.0" || h == "::"
+	}
+	return isWildcard(hostA) || isWildcard(hostB) || strings.EqualFold(hostA, hostB)
+}
+
 func (s *ServiceSettings) isValid() *AppError {
 	if *s.MaxEmailInvitationsPerUserPerHour <= 0 || *s.MaxEmailInvitationsPerUserPerHour > ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit {
 		return NewAppError("Config.IsValid", "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error", map[string]any{"Max": ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit}, "", http.StatusBadRequest)
@@ -5410,7 +5433,7 @@ func (s *ServiceSettings) isValid() *AppError {
 		}
 	}
 
-	if !isValidListenAddress(*s.ListenAddress, false) || !isValidListenAddress(*s.ProbeListenAddress, true) {
+	if !isValidListenAddress(*s.ListenAddress, false) || !isValidListenAddress(*s.ProbeListenAddress, true) || listenAddressesCollide(*s.ListenAddress, *s.ProbeListenAddress) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.listen_address.app_error", nil, "", http.StatusBadRequest)
 	}
 
