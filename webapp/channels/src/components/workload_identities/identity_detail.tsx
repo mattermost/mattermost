@@ -38,7 +38,7 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
     const channels = useLoader<ChannelOption[]>(() => (teamId ? listTeamChannels(teamId) : Promise.resolve([])), [teamId]);
 
     const [sub, setSub] = useState<'detail' | 'add_method'>('detail');
-    const [detailTab, setDetailTab] = useState<'overview' | 'activity'>('overview');
+    const [detailTab, setDetailTab] = useState<'overview' | 'auth' | 'targets' | 'activity'>('overview');
     const [revealedCred, setRevealedCred] = useState<IssuedCredential | undefined>(initialCredential);
     const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
@@ -450,14 +450,16 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                 <Tabs
                     appearance='underlined'
                     activeKey={detailTab}
-                    onChange={(key) => setDetailTab(key as 'overview' | 'activity')}
+                    onChange={(key) => setDetailTab(key as 'overview' | 'auth' | 'targets' | 'activity')}
                     tabs={[
                         {key: 'overview', label: t('wi.detail.tab_overview')},
-                        {key: 'activity', label: t('wi.detail.tab_activity', {count: events.length})},
+                        {key: 'auth', label: t('wi.detail.tab_auth')},
+                        {key: 'targets', label: t('wi.detail.tab_targets')},
+                        {key: 'activity', label: t('wi.detail.tab_activity')},
                     ]}
                 />
 
-                {detailTab === 'activity' ? (
+                {detailTab === 'activity' && (
                     <Panel>
                         {events.length === 0 ? (
                             <Muted>{t('wi.activity.empty_title')}</Muted>
@@ -484,124 +486,128 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                             </Table>
                         )}
                     </Panel>
-                ) : (
-                    <>
-                        <Panel
-                            title={t('wi.methods.panel_title')}
-                            actions={
-                                <Button
-                                    emphasis='primary'
-                                    size='small'
-                                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
-                                    onClick={() => setSub('add_method')}
-                                    data-testid='wi-add-method'
-                                >
-                                    {t('wi.methods.add')}
-                                </Button>
-                            }
-                        >
-                            {methods.length === 0 ? (
-                                <EmptyState
-                                    title={t('wi.methods.empty_title')}
-                                    description={t('wi.methods.empty_description')}
-                                />
-                            ) : (
-                                <Table
-                                    headers={[t('wi.methods.col_name'), t('wi.methods.col_type'), t('wi.methods.col_status'), t('wi.methods.col_last_used'), '']}
-                                    testId='wi-methods-table'
-                                >
-                                    {methods.map((m) => {
-                                        const pinned = m.oidc_config?.pinned_ids;
-                                        let typeLabel = t('wi.methods.type_static');
-                                        if (m.type === 'oidc_federation') {
-                                            typeLabel = t('wi.methods.type_oidc');
-                                        } else if (m.type === 'client_credentials') {
-                                            typeLabel = t('wi.methods.type_client_credentials');
-                                        } else if (m.type === 'webhook_secret') {
-                                            typeLabel = t('wi.targets.kind_webhook');
-                                        }
-                                        return (
-                                            <tr key={m.id}>
-                                                <td>
-                                                    <div className='wi-issuer-cell'>
-                                                        {m.template && <ProviderIcon template={m.template}/>}
-                                                        <div>
-                                                            <div className='wi-primary'>{m.name}</div>
-                                                            {m.client_credentials_config?.client_id && (
-                                                                <div className='wi-sub'>
-                                                                    <code>{m.client_credentials_config.client_id}</code>
-                                                                    {m.client_credentials_config.secret_prefix ? ` · ${m.client_credentials_config.secret_prefix}…` : ''}
-                                                                </div>
-                                                            )}
-                                                            {pinned && Object.keys(pinned).length > 0 && (
-                                                                <div className='wi-sub'>
-                                                                    {t('wi.methods.pinned_claims', {
-                                                                        claims: Object.entries(pinned).map(([k, v]) => `${k}=${v}`).join(', '),
-                                                                    })}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td>{typeLabel}</td>
-                                                <td><StatusTag status={m.enabled ? 'active' : 'disabled'}/></td>
-                                                <td><TimeCell millis={m.last_used_at}/></td>
-                                                <td>
-                                                    <div className='wi-actions'>
-                                                        {m.type === 'oidc_federation' && pinned && Object.keys(pinned).length > 0 && (
-                                                            <Button
-                                                                emphasis='quaternary'
-                                                                size='small'
-                                                                compact={true}
-                                                                onClick={() => runAction(() => put(`/identities/${identityId}/methods/${m.id}`, {
-                                                                    oidc_config: {...m.oidc_config, pinned_ids: {}},
-                                                                }), t('wi.methods.pins_reset'))}
-                                                            >
-                                                                {t('wi.methods.reset_pins')}
-                                                            </Button>
-                                                        )}
-                                                        {m.type === 'client_credentials' && (
-                                                            <Button
-                                                                emphasis='quaternary'
-                                                                size='small'
-                                                                compact={true}
-                                                                onClick={() => rotateClientSecret(m.id)}
-                                                                data-testid={`wi-rotate-secret-${m.id}`}
-                                                            >
-                                                                {t('wi.methods.rotate_secret')}
-                                                            </Button>
-                                                        )}
-                                                        <Button
-                                                            emphasis='quaternary'
-                                                            size='small'
-                                                            compact={true}
-                                                            onClick={() => runAction(() => put(`/identities/${identityId}/methods/${m.id}`, {enabled: !m.enabled}))}
-                                                        >
-                                                            {m.enabled ? t('wi.methods.disable') : t('wi.methods.enable')}
-                                                        </Button>
-                                                        <Button
-                                                            emphasis='quaternary'
-                                                            size='small'
-                                                            compact={true}
-                                                            destructive={true}
-                                                            onClick={() => setConfirmAction({
-                                                                title: t('wi.common.delete'),
-                                                                message: m.name,
-                                                                confirmLabel: t('wi.common.delete'),
-                                                                run: () => runAction(() => del(`/identities/${identityId}/methods/${m.id}`)),
-                                                            })}
-                                                        >
-                                                            {t('wi.common.delete')}
-                                                        </Button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </Table>
-                            )}
-                        </Panel>
+                )}
 
+                {detailTab === 'auth' && (
+                    <Panel
+                        title={t('wi.methods.panel_title')}
+                        actions={
+                            <Button
+                                emphasis='primary'
+                                size='small'
+                                leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                                onClick={() => setSub('add_method')}
+                                data-testid='wi-add-method'
+                            >
+                                {t('wi.methods.add')}
+                            </Button>
+                        }
+                    >
+                        {methods.length === 0 ? (
+                            <EmptyState
+                                title={t('wi.methods.empty_title')}
+                                description={t('wi.methods.empty_description')}
+                            />
+                        ) : (
+                            <Table
+                                headers={[t('wi.methods.col_name'), t('wi.methods.col_type'), t('wi.methods.col_status'), t('wi.methods.col_last_used'), '']}
+                                testId='wi-methods-table'
+                            >
+                                {methods.map((m) => {
+                                    const pinned = m.oidc_config?.pinned_ids;
+                                    let typeLabel = t('wi.methods.type_static');
+                                    if (m.type === 'oidc_federation') {
+                                        typeLabel = t('wi.methods.type_oidc');
+                                    } else if (m.type === 'client_credentials') {
+                                        typeLabel = t('wi.methods.type_client_credentials');
+                                    } else if (m.type === 'webhook_secret') {
+                                        typeLabel = t('wi.targets.kind_webhook');
+                                    }
+                                    return (
+                                        <tr key={m.id}>
+                                            <td>
+                                                <div className='wi-issuer-cell'>
+                                                    {m.template && <ProviderIcon template={m.template}/>}
+                                                    <div>
+                                                        <div className='wi-primary'>{m.name}</div>
+                                                        {m.client_credentials_config?.client_id && (
+                                                            <div className='wi-sub'>
+                                                                <code>{m.client_credentials_config.client_id}</code>
+                                                                {m.client_credentials_config.secret_prefix ? ` · ${m.client_credentials_config.secret_prefix}…` : ''}
+                                                            </div>
+                                                        )}
+                                                        {pinned && Object.keys(pinned).length > 0 && (
+                                                            <div className='wi-sub'>
+                                                                {t('wi.methods.pinned_claims', {
+                                                                    claims: Object.entries(pinned).map(([k, v]) => `${k}=${v}`).join(', '),
+                                                                })}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>{typeLabel}</td>
+                                            <td><StatusTag status={m.enabled ? 'active' : 'disabled'}/></td>
+                                            <td><TimeCell millis={m.last_used_at}/></td>
+                                            <td>
+                                                <div className='wi-actions'>
+                                                    {m.type === 'oidc_federation' && pinned && Object.keys(pinned).length > 0 && (
+                                                        <Button
+                                                            emphasis='quaternary'
+                                                            size='small'
+                                                            compact={true}
+                                                            onClick={() => runAction(() => put(`/identities/${identityId}/methods/${m.id}`, {
+                                                                oidc_config: {...m.oidc_config, pinned_ids: {}},
+                                                            }), t('wi.methods.pins_reset'))}
+                                                        >
+                                                            {t('wi.methods.reset_pins')}
+                                                        </Button>
+                                                    )}
+                                                    {m.type === 'client_credentials' && (
+                                                        <Button
+                                                            emphasis='quaternary'
+                                                            size='small'
+                                                            compact={true}
+                                                            onClick={() => rotateClientSecret(m.id)}
+                                                            data-testid={`wi-rotate-secret-${m.id}`}
+                                                        >
+                                                            {t('wi.methods.rotate_secret')}
+                                                        </Button>
+                                                    )}
+                                                    <Button
+                                                        emphasis='quaternary'
+                                                        size='small'
+                                                        compact={true}
+                                                        onClick={() => runAction(() => put(`/identities/${identityId}/methods/${m.id}`, {enabled: !m.enabled}))}
+                                                    >
+                                                        {m.enabled ? t('wi.methods.disable') : t('wi.methods.enable')}
+                                                    </Button>
+                                                    <Button
+                                                        emphasis='quaternary'
+                                                        size='small'
+                                                        compact={true}
+                                                        destructive={true}
+                                                        onClick={() => setConfirmAction({
+                                                            title: t('wi.common.delete'),
+                                                            message: m.name,
+                                                            confirmLabel: t('wi.common.delete'),
+                                                            run: () => runAction(() => del(`/identities/${identityId}/methods/${m.id}`)),
+                                                        })}
+                                                    >
+                                                        {t('wi.common.delete')}
+                                                    </Button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </Table>
+                        )}
+                    </Panel>
+                )}
+
+                {detailTab === 'targets' && (
+                    <>
                         <Panel
                             title={t('wi.targets.panel_title')}
                             subtitle={t('wi.targets.panel_subtitle')}
@@ -666,8 +672,8 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                                                                 size='small'
                                                                 compact={true}
                                                                 onClick={() => setConfirmAction({
-                                                                    title: t('wi.targets.rotate'),
-                                                                    message: t('wi.targets.rotated'),
+                                                                    title: t('wi.targets.confirm_rotate_title'),
+                                                                    message: t('wi.targets.confirm_rotate_body'),
                                                                     confirmLabel: t('wi.targets.rotate'),
                                                                     run: () => runAction(() => post(`/identities/${identityId}/bindings/${b.id}/rotate`), t('wi.targets.rotated')),
                                                                 })}
@@ -684,8 +690,8 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                                                             onClick={() => {
                                                                 const deletesHook = b.kind === 'incoming_webhook' && !b.legacy_url_active;
                                                                 setConfirmAction({
-                                                                    title: t('wi.common.remove'),
-                                                                    message: deletesHook ? t('wi.targets.legacy_url_disabled') : t('wi.common.remove'),
+                                                                    title: t('wi.targets.confirm_remove_title'),
+                                                                    message: deletesHook ? t('wi.targets.confirm_remove_delete_body') : t('wi.targets.confirm_remove_unlink_body'),
                                                                     confirmLabel: t('wi.common.remove'),
                                                                     run: () => runAction(() => del(`/identities/${identityId}/bindings/${b.id}${deletesHook ? '?delete_webhook=true' : ''}`)),
                                                                 });
@@ -785,74 +791,76 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                                 defaultTeamId={teamId}
                             />
                         )}
-
-                        <Panel title={t('wi.owners.panel_title')}>
-                            <Stack>
-                                <Table
-                                    headers={[t('wi.owners.col_owner'), t('wi.owners.col_status'), '']}
-                                    testId='wi-owners-table'
-                                >
-                                    {owners.map((o) => (
-                                        <tr key={o.user_id}>
-                                            <td>{o.username ? `@${o.username}` : o.user_id}</td>
-                                            <td>
-                                                {o.active ? (
-                                                    <StatusTag status='active'/>
-                                                ) : (
-                                                    <Tag
-                                                        label={t('wi.status.deactivated')}
-                                                        type='warning'
-                                                        size='small'
-                                                    />
-                                                )}
-                                            </td>
-                                            <td>
-                                                <div className='wi-actions'>
-                                                    <Button
-                                                        emphasis='quaternary'
-                                                        size='small'
-                                                        compact={true}
-                                                        destructive={true}
-                                                        onClick={() => {
-                                                            const doRemove = () => runAction(() => del(`/identities/${identityId}/owners/${o.user_id}`));
-                                                            if (o.active && activeOwnerCount <= 1) {
-                                                                setConfirmAction({
-                                                                    title: t('wi.detail.confirm_remove_last_owner_title'),
-                                                                    message: t('wi.detail.confirm_remove_last_owner_body'),
-                                                                    confirmLabel: t('wi.common.remove'),
-                                                                    run: doRemove,
-                                                                });
-                                                                return;
-                                                            }
-                                                            doRemove();
-                                                        }}
-                                                    >
-                                                        {t('wi.common.remove')}
-                                                    </Button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </Table>
-                                <div className='wi-row'>
-                                    <OwnerAutocompleteInput
-                                        label={t('wi.owners.add_label')}
-                                        value={ownerInput}
-                                        onChange={setOwnerInput}
-                                        placeholder={t('wi.owners.add_placeholder')}
-                                        testId='wi-owner-autocomplete'
-                                    />
-                                    <Button
-                                        emphasis='tertiary'
-                                        size='small'
-                                        onClick={addOwner}
-                                    >
-                                        {t('wi.owners.add_button')}
-                                    </Button>
-                                </div>
-                            </Stack>
-                        </Panel>
                     </>
+                )}
+
+                {detailTab === 'overview' && (
+                    <Panel title={t('wi.owners.panel_title')}>
+                        <Stack>
+                            <Table
+                                headers={[t('wi.owners.col_owner'), t('wi.owners.col_status'), '']}
+                                testId='wi-owners-table'
+                            >
+                                {owners.map((o) => (
+                                    <tr key={o.user_id}>
+                                        <td>{o.username ? `@${o.username}` : o.user_id}</td>
+                                        <td>
+                                            {o.active ? (
+                                                <StatusTag status='active'/>
+                                            ) : (
+                                                <Tag
+                                                    label={t('wi.status.deactivated')}
+                                                    type='warning'
+                                                    size='small'
+                                                />
+                                            )}
+                                        </td>
+                                        <td>
+                                            <div className='wi-actions'>
+                                                <Button
+                                                    emphasis='quaternary'
+                                                    size='small'
+                                                    compact={true}
+                                                    destructive={true}
+                                                    onClick={() => {
+                                                        const doRemove = () => runAction(() => del(`/identities/${identityId}/owners/${o.user_id}`));
+                                                        if (o.active && activeOwnerCount <= 1) {
+                                                            setConfirmAction({
+                                                                title: t('wi.detail.confirm_remove_last_owner_title'),
+                                                                message: t('wi.detail.confirm_remove_last_owner_body'),
+                                                                confirmLabel: t('wi.common.remove'),
+                                                                run: doRemove,
+                                                            });
+                                                            return;
+                                                        }
+                                                        doRemove();
+                                                    }}
+                                                >
+                                                    {t('wi.common.remove')}
+                                                </Button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </Table>
+                            <div className='wi-row'>
+                                <OwnerAutocompleteInput
+                                    label={t('wi.owners.add_label')}
+                                    value={ownerInput}
+                                    onChange={setOwnerInput}
+                                    placeholder={t('wi.owners.add_placeholder')}
+                                    testId='wi-owner-autocomplete'
+                                />
+                                <Button
+                                    emphasis='tertiary'
+                                    size='small'
+                                    onClick={addOwner}
+                                >
+                                    {t('wi.owners.add_button')}
+                                </Button>
+                            </div>
+                        </Stack>
+                    </Panel>
                 )}
             </Stack>
             {confirmAction && (

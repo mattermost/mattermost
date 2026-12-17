@@ -176,6 +176,7 @@ describe('Workload Identities UI', () => {
         );
 
         expect(await screen.findByText('Webhook Identity')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', {name: 'Bot & webhooks'}));
         expect(screen.getByText('Legacy URL still active')).toBeInTheDocument();
         expect(screen.getByTestId('wi-caller-url-bind1')).toHaveTextContent('/api/v4/workload_identities/hooks/bind1');
         expect(document.body.textContent).not.toContain('/hooks/secret');
@@ -325,8 +326,9 @@ describe('Workload Identities UI', () => {
         );
 
         expect(screen.getByTestId('webhook-managed-by-workload-identity')).toBeInTheDocument();
-        expect(screen.getByText('Manage Identity').closest('a')?.getAttribute('href')).toBe('/myteam/integrations/workload_identities/wi-hook-1');
+        expect(screen.getByText(/Managed by Workload Identity/).closest('a')?.getAttribute('href')).toBe('/myteam/integrations/workload_identities/wi-hook-1');
         expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.queryByText('Delete')).not.toBeInTheDocument();
         expect(document.body.textContent).toContain('/api/v4/workload_identities/hooks/pub-ref-1');
         expect(document.body.textContent).not.toContain('secretwebhookid12345678901');
 

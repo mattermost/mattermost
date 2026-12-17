@@ -129,28 +129,20 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
                             defaultMessage='Edit'
                         />
                     </Link>
-                    {(isWorkloadManaged || wi) && (
+                    {!(isWorkloadManaged || wi) && (
                         <>
                             {' - '}
-                            <Link to={identityLink}>
-                                <FormattedMessage
-                                    id='installed_incoming_webhooks.manage_workload_identity'
-                                    defaultMessage='Manage Identity'
-                                    description='Action link on an incoming webhook linked to a workload identity.'
-                                />
-                            </Link>
+                            <DeleteIntegrationLink
+                                modalMessage={
+                                    <FormattedMessage
+                                        id='installed_incoming_webhooks.delete.confirm'
+                                        defaultMessage='This action permanently deletes the incoming webhook and breaks any integrations using it. Are you sure you want to delete it?'
+                                    />
+                                }
+                                onDelete={this.handleDelete}
+                            />
                         </>
                     )}
-                    {' - '}
-                    <DeleteIntegrationLink
-                        modalMessage={
-                            <FormattedMessage
-                                id='installed_incoming_webhooks.delete.confirm'
-                                defaultMessage='This action permanently deletes the incoming webhook and breaks any integrations using it. Are you sure you want to delete it?'
-                            />
-                        }
-                        onDelete={this.handleDelete}
-                    />
                 </div>
             );
         }
@@ -228,7 +220,7 @@ export default class InstalledIncomingWebhook extends React.PureComponent<Props>
                                         <Link to={identityLink}>
                                             <FormattedMessage
                                                 id='installed_incoming_webhooks.linked_to_workload_identity'
-                                                defaultMessage='Linked to {name} (dual-mode)'
+                                                defaultMessage='Managed by Workload Identity ({name}) · legacy URL still active'
                                                 description='Badge shown on an incoming webhook linked to a workload identity while its legacy URL is still active.'
                                                 values={{name: wi.identity_name}}
                                             />

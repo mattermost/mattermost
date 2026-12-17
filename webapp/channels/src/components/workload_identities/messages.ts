@@ -924,6 +924,36 @@ export const WI_MESSAGES = defineMessages({
         defaultMessage: 'Webhook rotated. The legacy URL has been disabled while the Caller URL remains unchanged.',
         description: 'Confirmation notice after rotating a bound incoming webhook.',
     },
+    'wi.targets.kind_webhook': {
+        id: 'wi.targets.kind_webhook',
+        defaultMessage: 'Incoming webhook',
+        description: 'Label for webhook secret auth method type.',
+    },
+    'wi.targets.confirm_rotate_title': {
+        id: 'wi.targets.confirm_rotate_title',
+        defaultMessage: 'Disable legacy webhook URL?',
+        description: 'Title of confirmation modal before rotating an adopted incoming webhook.',
+    },
+    'wi.targets.confirm_rotate_body': {
+        id: 'wi.targets.confirm_rotate_body',
+        defaultMessage: 'Rotating this webhook disables the legacy webhook URL immediately. Callers must authenticate to the Caller URL instead.',
+        description: 'Body of confirmation modal before rotating an adopted incoming webhook.',
+    },
+    'wi.targets.confirm_remove_title': {
+        id: 'wi.targets.confirm_remove_title',
+        defaultMessage: 'Remove webhook target?',
+        description: 'Title of confirmation modal before removing a webhook binding.',
+    },
+    'wi.targets.confirm_remove_delete_body': {
+        id: 'wi.targets.confirm_remove_delete_body',
+        defaultMessage: 'This permanently deletes the incoming webhook and removes it from this workload identity. Any callers posting to it will fail.',
+        description: 'Body of confirmation modal when removing an enforced webhook binding that deletes the webhook.',
+    },
+    'wi.targets.confirm_remove_unlink_body': {
+        id: 'wi.targets.confirm_remove_unlink_body',
+        defaultMessage: 'This unlinks the incoming webhook from this workload identity. Its legacy URL will continue working until disabled.',
+        description: 'Body of confirmation modal when unlinking a non-enforced webhook binding.',
+    },
     'wi.targets.add_webhook': {
         id: 'wi.targets.add_webhook',
         defaultMessage: 'Bind an incoming webhook',
@@ -1581,12 +1611,22 @@ export const WI_MESSAGES = defineMessages({
     },
     'wi.detail.tab_overview': {
         id: 'wi.detail.tab_overview',
-        defaultMessage: 'Overview & credentials',
-        description: 'Tab label for identity overview, targets, and credentials.',
+        defaultMessage: 'Overview',
+        description: 'Tab label for identity overview and owners.',
+    },
+    'wi.detail.tab_auth': {
+        id: 'wi.detail.tab_auth',
+        defaultMessage: 'Authentication',
+        description: 'Tab label for identity authentication methods.',
+    },
+    'wi.detail.tab_targets': {
+        id: 'wi.detail.tab_targets',
+        defaultMessage: 'Bot & webhooks',
+        description: 'Tab label for identity bot memberships and incoming webhooks.',
     },
     'wi.detail.tab_activity': {
         id: 'wi.detail.tab_activity',
-        defaultMessage: 'Activity ({count})',
+        defaultMessage: 'Activity',
         description: 'Tab label for per-identity activity log.',
     },
     'wi.targets.telemetry': {
