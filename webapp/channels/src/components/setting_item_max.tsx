@@ -159,6 +159,15 @@ const SettingItemMax = ({
          **/
     }, []);
 
+    // The hosting modal closes on any Escape and this section submits on Enter, so while the focused
+    // control's popup is open (e.g. a react-select menu) those keys must stay with that control.
+    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+        const isPopupOpen = (e.target as HTMLElement).getAttribute('aria-expanded') === 'true';
+        if (isPopupOpen && (isKeyPressed(e, Constants.KeyCodes.ESCAPE) || isKeyPressed(e, Constants.KeyCodes.ENTER))) {
+            e.stopPropagation();
+        }
+    }, []);
+
     const handleUpdateSection = useCallback(
         (e: React.MouseEvent) => {
             if (updateSection) {
@@ -270,6 +279,7 @@ const SettingItemMax = ({
         <section
             className={`section-max form-horizontal ${containerStyle}`}
             ref={settingList}
+            onKeyDown={handleKeyDown}
         >
             {title}
             {extraContentBeforeSettingList}

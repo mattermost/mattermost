@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 import ReactSelect from 'react-select';
 import type {OnChangeValue, StylesConfig} from 'react-select';
 import type {Timezone} from 'timezones.json';
@@ -15,6 +16,7 @@ import {getTimezoneLabel} from 'mattermost-redux/utils/timezone_utils';
 
 import SettingItemMax from 'components/setting_item_max';
 
+import {injectIntl} from 'utils/inject_intl';
 import {getBrowserTimezone} from 'utils/timezone';
 
 type Actions = {
@@ -23,6 +25,7 @@ type Actions = {
 };
 
 type Props = {
+    intl: IntlShape;
     user: UserProfile;
     updateSection: (section: string) => void;
     useAutomaticTimezone: boolean;
@@ -48,7 +51,7 @@ type State = {
     selectedOption: SelectedOption;
 };
 
-export default class ManageTimezones extends React.PureComponent<Props, State> {
+export class ManageTimezones extends React.PureComponent<Props, State> {
     constructor(props: Props) {
         super(props);
         this.state = {
@@ -241,7 +244,7 @@ export default class ManageTimezones extends React.PureComponent<Props, State> {
                     isClearable={false}
                     onChange={this.onChange}
                     value={this.state.selectedOption}
-                    aria-labelledby='changeInterfaceTimezoneLabel'
+                    aria-label={this.props.intl.formatMessage({id: 'user.settings.display.timezone', defaultMessage: 'Timezone'})}
                     isDisabled={useAutomaticTimezone}
                 />
                 {serverError}
@@ -280,4 +283,6 @@ export default class ManageTimezones extends React.PureComponent<Props, State> {
         );
     }
 }
+
+export default injectIntl(ManageTimezones);
 
