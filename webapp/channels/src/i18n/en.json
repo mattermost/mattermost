@@ -4411,6 +4411,14 @@
     "defaultMessage": "Enable Data Spillage Handling",
     "description": "Label of the boolean setting that turns the Data Spillage Handling (content flagging) feature on or off."
   },
+  "admin.database.databaseSearchDescription": {
+    "defaultMessage": "Disable database search and the active search backend are configured on the <link>Search</link> page.",
+    "description": "Help text on the System Console Database page pointing admins to the Search page; 'Disable database search' and 'active search backend' are setting names on that page; <link></link> wraps the page name 'Search' and links to it."
+  },
+  "admin.database.databaseSearchTitle": {
+    "defaultMessage": "Database search:",
+    "description": "Row label on the System Console Database page next to the pointer to the Search page; ends with a colon."
+  },
   "admin.database.migrations_table.help_text": {
     "defaultMessage": "All applied migrations.",
     "description": "Help text under the schema migrations table on the Database admin page."
@@ -4428,12 +4436,12 @@
     "description": "Column header in the schema migrations table on the System Console Database page; the migration's version number."
   },
   "admin.database.search_backend.help_text": {
-    "defaultMessage": "Shows the currently active backend used for search. Values can be none, database, elasticsearch.",
-    "description": "Help text for the read-only Active Search Backend field on the Database admin page; 'none', 'database', 'elasticsearch' are literal values."
+    "defaultMessage": "Shows the currently active backend used for search. Values can be none, database, elasticsearch, opensearch.",
+    "description": "Help text for the read-only Active search backend field on the System Console Search page; 'none', 'database', 'elasticsearch', 'opensearch' are literal values."
   },
   "admin.database.search_backend.title": {
-    "defaultMessage": "Active Search Backend:",
-    "description": "Read-only field label on the Database admin page showing which search backend is active; ends with a colon."
+    "defaultMessage": "Active search backend:",
+    "description": "Read-only field label on the System Console Search page showing which search backend is active; ends with a colon."
   },
   "admin.database.title": {
     "defaultMessage": "Database",
@@ -4620,23 +4628,19 @@
     "description": "Page name and title of System Console > Environment > Developer, containing developer-oriented settings."
   },
   "admin.elasticsearch.backendDescription": {
-    "defaultMessage": "The type of the search backend. Changing this setting requires a server restart before taking effect.",
-    "description": "Admin console help text for the search Backend Type field on the Elasticsearch settings page."
-  },
-  "admin.elasticsearch.backendExample": {
-    "defaultMessage": "E.g.: \"elasticsearch\"",
-    "description": "Placeholder in the Backend Type input showing an example value; 'elasticsearch' is a literal value."
+    "defaultMessage": "The search server software. Choose OpenSearch for self-hosted OpenSearch and Amazon OpenSearch Service. Changing this setting requires a server restart before taking effect.",
+    "description": "Help text for the Backend type dropdown on the System Console Search page; 'OpenSearch' and 'Amazon OpenSearch Service' are product names and should not be translated."
   },
   "admin.elasticsearch.backendTitle": {
     "defaultMessage": "Backend type:",
-    "description": "Field label on the Elasticsearch admin page for the search backend type; ends with a colon."
+    "description": "Label of the dropdown on the System Console Search page that chooses between Elasticsearch and OpenSearch; ends with a colon."
   },
   "admin.elasticsearch.bulkIndexingTitle": {
     "defaultMessage": "Bulk Indexing:",
     "description": "Label of the jobs table section on the Elasticsearch admin page listing bulk indexing jobs; ends with a colon."
   },
   "admin.elasticsearch.caDescription": {
-    "defaultMessage": "(Optional) Custom Certificate Authority certificates for the Elasticsearch server. Leave this empty to use the default CAs from the operating system.",
+    "defaultMessage": "(Optional) Custom Certificate Authority certificates for the search server. Leave this empty to use the default CAs from the operating system.",
     "description": "Admin console help text for the optional Certificate Authority path field on the Elasticsearch settings page."
   },
   "admin.elasticsearch.caExample": {
@@ -4652,7 +4656,7 @@
     "description": "Label of the jobs table on the Elasticsearch admin page listing channel index rebuild jobs."
   },
   "admin.elasticsearch.clientCertDescription": {
-    "defaultMessage": "(Optional) The client certificate for the connection to the Elasticsearch server in the PEM format.",
+    "defaultMessage": "(Optional) The client certificate for the connection to the search server in the PEM format.",
     "description": "Admin console help text for the optional client certificate path field on the Elasticsearch settings page; PEM is a file format."
   },
   "admin.elasticsearch.clientCertExample": {
@@ -4676,8 +4680,8 @@
     "description": "Field label on the Elasticsearch admin page for the client certificate key file path; ends with a colon."
   },
   "admin.elasticsearch.connectionUrlDescription": {
-    "defaultMessage": "The address of the Elasticsearch server. <link>Please see documentation with server setup instructions.</link>",
-    "description": "Admin console help text for the Elasticsearch server address field; <link></link> wraps the sentence linking to setup documentation."
+    "defaultMessage": "The address of the search server. <link>Please see documentation with server setup instructions.</link>",
+    "description": "Help text for the search server address field on the System Console Search page; <link></link> wraps the sentence linking to setup documentation."
   },
   "admin.elasticsearch.connectionUrlExample": {
     "defaultMessage": "E.g.: \"https://elasticsearch.example.org:9200\"",
@@ -4688,7 +4692,7 @@
     "description": "Field label on the Elasticsearch admin page for the server URL; ends with a colon."
   },
   "admin.elasticsearch.createJob.help": {
-    "defaultMessage": "All users, channels and posts in the database will be indexed from oldest to newest. Elasticsearch is available during indexing but search results may be incomplete until the indexing job is complete.",
+    "defaultMessage": "All users, channels and posts in the database will be indexed from oldest to newest. The search server is available during indexing but search results may be incomplete until the indexing job is complete.",
     "description": "Help text for the 'Index Now' button on the Elasticsearch admin page; describes the bulk indexing job it starts."
   },
   "admin.elasticsearch.createJob.title": {
@@ -4700,12 +4704,12 @@
     "description": "Button label on the Elasticsearch admin page that tests connectivity to the Elasticsearch server."
   },
   "admin.elasticsearch.enableAutocompleteDescription": {
-    "defaultMessage": "Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all autocompletion queries on users and channels using the latest index. Autocompletion results may be incomplete until a bulk index of the existing users and channels database is finished. When false, database autocomplete is used.",
-    "description": "Admin console help text for the toggle enabling Elasticsearch for user/channel autocomplete queries."
+    "defaultMessage": "Requires a successful connection to the search server. When true, the search server will be used for all autocompletion queries on users and channels using the latest index. Autocompletion results may be incomplete until a bulk index of the existing users and channels database is finished. When false, database autocomplete is used.",
+    "description": "Help text for the toggle on the System Console Search page that uses the search server (Elasticsearch or OpenSearch) for user and channel autocomplete queries."
   },
   "admin.elasticsearch.enableAutocompleteTitle": {
-    "defaultMessage": "Enable Elasticsearch for autocomplete queries:",
-    "description": "Toggle setting name on the Elasticsearch admin page for using Elasticsearch in autocomplete; ends with a colon."
+    "defaultMessage": "Enable for autocomplete queries:",
+    "description": "Toggle setting name on the System Console Search page for using the search server in autocomplete; ends with a colon."
   },
   "admin.elasticsearch.enableFileIndexingDescription": {
     "defaultMessage": "When false, new or updated file attachments are not indexed. File search continues to return previously indexed files, but files uploaded while this setting is false are not searchable until a bulk index is run after re-enabling it.",
@@ -4716,20 +4720,20 @@
     "description": "Toggle setting name on the Elasticsearch admin page for indexing file attachments; ends with a colon."
   },
   "admin.elasticsearch.enableIndexingDescription": {
-    "defaultMessage": "When true, indexing of new posts occurs automatically. Search queries will use database search until \"Enable Elasticsearch for search queries\" is enabled. <link>Learn more about Elasticsearch in our documentation.</link>",
-    "description": "Admin console help text for the Enable Elasticsearch Indexing toggle; <link></link> wraps the sentence linking to documentation, the quoted setting name refers to a sibling setting."
+    "defaultMessage": "When true, indexing of new posts occurs automatically. Search queries will use database search until \"Enable for search queries\" is enabled. <link>Learn more about search servers in our documentation.</link>",
+    "description": "Help text for the Enable indexing toggle on the System Console Search page; <link></link> wraps the sentence linking to documentation, the quoted setting name refers to a sibling setting."
   },
   "admin.elasticsearch.enableIndexingTitle": {
-    "defaultMessage": "Enable Elasticsearch Indexing:",
-    "description": "Toggle setting name on the Elasticsearch admin page enabling automatic post indexing; ends with a colon."
+    "defaultMessage": "Enable indexing:",
+    "description": "Toggle setting name on the System Console Search page enabling automatic post indexing on the search server; ends with a colon."
   },
   "admin.elasticsearch.enableSearchingDescription": {
-    "defaultMessage": "Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.",
-    "description": "Admin console help text for the toggle enabling Elasticsearch for message search queries."
+    "defaultMessage": "Requires a successful connection to the search server. When true, the search server will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.",
+    "description": "Help text for the toggle on the System Console Search page that uses the search server (Elasticsearch or OpenSearch) for message search queries."
   },
   "admin.elasticsearch.enableSearchingTitle": {
-    "defaultMessage": "Enable Elasticsearch for search queries:",
-    "description": "Toggle setting name on the Elasticsearch admin page for using Elasticsearch in search; ends with a colon."
+    "defaultMessage": "Enable for search queries:",
+    "description": "Toggle setting name on the System Console Search page for using the search server in search; ends with a colon."
   },
   "admin.elasticsearch.enableSearchPublicChannelsWithoutMembershipDescription": {
     "defaultMessage": "When enabled, users can find messages in public channels they have not joined. When enabled for the first time, existing posts will be updated in the background. This process is throttled to avoid impacting search performance. This setting has no effect when Compliance Mode is enabled.",
@@ -4756,7 +4760,7 @@
     "description": "Placeholder in the Elasticsearch server password input showing an example value."
   },
   "admin.elasticsearch.passwordDescription": {
-    "defaultMessage": "(Optional) The password to authenticate to the Elasticsearch server.",
+    "defaultMessage": "(Optional) The password to authenticate to the search server.",
     "description": "Help text for the Elasticsearch server password setting in the System Console."
   },
   "admin.elasticsearch.passwordTitle": {
@@ -4784,7 +4788,7 @@
     "description": "Success message shown after the Purge Indexes action on the Elasticsearch admin page completes."
   },
   "admin.elasticsearch.purgeIndexesHelpText": {
-    "defaultMessage": "Purging will entirely remove the indexes on the Elasticsearch server. Search results may be incomplete until a bulk index of the existing database is rebuilt.",
+    "defaultMessage": "Purging will entirely remove the indexes on the search server. Search results may be incomplete until a bulk index of the existing database is rebuilt.",
     "description": "Help text for the Purge Indexes button warning about the consequences of deleting indexes."
   },
   "admin.elasticsearch.rebuildChannelsIndex.helpText": {
@@ -4808,7 +4812,7 @@
     "description": "Success message shown after the channels index rebuild job is started."
   },
   "admin.elasticsearch.skipTLSVerificationDescription": {
-    "defaultMessage": "When true, Mattermost will not require the Elasticsearch certificate to be signed by a trusted Certificate Authority.",
+    "defaultMessage": "When true, Mattermost will not require the search server certificate to be signed by a trusted Certificate Authority.",
     "description": "Admin console help text for the Skip TLS Verification toggle on the Elasticsearch settings page."
   },
   "admin.elasticsearch.skipTLSVerificationTitle": {
@@ -4832,15 +4836,11 @@
     "description": "Success message shown after the Test Connection button on the Elasticsearch admin page succeeds and the config is saved."
   },
   "admin.elasticsearch.testHelpText": {
-    "defaultMessage": "Tests if the Mattermost server can connect to the Elasticsearch server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started Elasticsearch after starting Mattermost. But this will not restart the workers. To do that, please toggle \"Enable Elasticsearch Indexing\".",
+    "defaultMessage": "Tests if the Mattermost server can connect to the search server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started the search server after starting Mattermost. But this will not restart the workers. To do that, please toggle \"Enable indexing\".",
     "description": "Help text for the Test Connection button on the Elasticsearch admin page; the quoted setting name refers to a sibling toggle."
   },
-  "admin.elasticsearch.title": {
-    "defaultMessage": "Elasticsearch",
-    "description": "Page title of the Elasticsearch settings page in the System Console (Environment section)."
-  },
   "admin.elasticsearch.usernameDescription": {
-    "defaultMessage": "(Optional) The username to authenticate to the Elasticsearch server.",
+    "defaultMessage": "(Optional) The username to authenticate to the search server.",
     "description": "Admin console help text for the optional Elasticsearch server username field."
   },
   "admin.elasticsearch.usernameExample": {
@@ -12660,8 +12660,8 @@
     "description": "Name of the 'Developer' environment subsection in the admin role privileges list; refers to developer settings."
   },
   "admin.permissions.sysconsole_section_environment_elasticsearch.name": {
-    "defaultMessage": "Elasticsearch",
-    "description": "Name of the Elasticsearch environment subsection in the admin role privileges list; Elasticsearch is a product name, do not translate."
+    "defaultMessage": "Search",
+    "description": "Name of the Search environment subsection (database search and the Elasticsearch or OpenSearch server) in the admin role privileges list."
   },
   "admin.permissions.sysconsole_section_environment_file_storage.name": {
     "defaultMessage": "File Storage",
@@ -14679,6 +14679,34 @@
     "defaultMessage": "Saving Config...",
     "description": "In-progress label on the Save button across System Console pages while the configuration is being written."
   },
+  "admin.search.databaseSearch.description": {
+    "defaultMessage": "The database serves search queries unless an external search server is enabled for them.",
+    "description": "Description of the Database search section on the System Console Search page; an external search server is Elasticsearch or OpenSearch."
+  },
+  "admin.search.databaseSearch.title": {
+    "defaultMessage": "Database search",
+    "description": "Section title on the System Console Search page for the settings of search served by the database."
+  },
+  "admin.search.externalSearch.description": {
+    "defaultMessage": "Connect an Elasticsearch or OpenSearch server, self-hosted or Amazon OpenSearch Service, to index and search messages, files, users and channels.",
+    "description": "Description of the External search server section on the System Console Search page; 'Elasticsearch', 'OpenSearch' and 'Amazon OpenSearch Service' are product names and should not be translated."
+  },
+  "admin.search.externalSearch.title": {
+    "defaultMessage": "External search server",
+    "description": "Section title on the System Console Search page for the Elasticsearch or OpenSearch server settings."
+  },
+  "admin.search.featureDiscovery.description": {
+    "defaultMessage": "With Mattermost Enterprise, you can connect an Elasticsearch or OpenSearch server so that searching messages, files, users and channels stays fast as your workspace grows.",
+    "description": "Body of the feature discovery panel shown on the System Console Search page when the license does not include Elasticsearch; 'Mattermost Enterprise' is a plan name, 'Elasticsearch' and 'OpenSearch' are product names; none should be translated."
+  },
+  "admin.search.featureDiscovery.title": {
+    "defaultMessage": "Keep search fast at scale with Elasticsearch or OpenSearch",
+    "description": "Title of the feature discovery panel shown on the System Console Search page when the license does not include Elasticsearch; 'Elasticsearch' and 'OpenSearch' are product names and should not be translated."
+  },
+  "admin.search.title": {
+    "defaultMessage": "Search",
+    "description": "Page title of System Console > Environment > Search, which configures database search and the Elasticsearch or OpenSearch server."
+  },
   "admin.secure_connection_detail.page_title": {
     "defaultMessage": "Connection Configuration",
     "description": "Page title of the detail/edit page for one secure connection in System Console > Connected Workspaces."
@@ -15735,10 +15763,6 @@
     "defaultMessage": "Developer",
     "description": "Navigation item in the System Console sidebar; opens the developer settings page; 'Developer' is the audience of those settings; compact space."
   },
-  "admin.sidebar.elasticsearch": {
-    "defaultMessage": "Elasticsearch",
-    "description": "Navigation item in the System Console sidebar under Environment; 'Elasticsearch' is a product name, should not be translated; compact space."
-  },
   "admin.sidebar.email": {
     "defaultMessage": "Email",
     "description": "Navigation item in the System Console sidebar; used for both the email server settings page (Environment) and email authentication page; compact space."
@@ -15910,6 +15934,10 @@
   "admin.sidebar.saml": {
     "defaultMessage": "SAML 2.0",
     "description": "Navigation item in the System Console sidebar under Authentication; 'SAML 2.0' is a protocol name, should not be translated; compact space."
+  },
+  "admin.sidebar.search": {
+    "defaultMessage": "Search",
+    "description": "Navigation item in the System Console sidebar under Environment; opens the search settings page (database search and Elasticsearch or OpenSearch); compact space."
   },
   "admin.sidebar.secureConnections": {
     "defaultMessage": "Connected Workspaces",
@@ -16189,11 +16217,11 @@
   },
   "admin.sql.disableDatabaseSearchDescription": {
     "defaultMessage": "Disables the use of the database to perform searches. Should only be used when other <link>search engines</link> are configured.",
-    "description": "Admin console help text for the Disable Database Search toggle; <link></link> wraps the words for the search engines documentation hyperlink."
+    "description": "Help text for the Disable database search toggle on the System Console Search page; <link></link> wraps the words for the search engines documentation hyperlink."
   },
   "admin.sql.disableDatabaseSearchTitle": {
     "defaultMessage": "Disable database search: ",
-    "description": "Toggle setting name on the Database admin page; trailing space is intentional."
+    "description": "Toggle setting name on the System Console Search page; trailing space is intentional."
   },
   "admin.sql.driverName": {
     "defaultMessage": "Driver Name:",

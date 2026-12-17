@@ -137,7 +137,7 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
     environment_elasticsearch: defineMessages({
         name: {
             id: 'admin.permissions.sysconsole_section_environment_elasticsearch.name',
-            defaultMessage: 'Elasticsearch',
+            defaultMessage: 'Search',
         },
     }),
     environment_file_storage: defineMessages({
