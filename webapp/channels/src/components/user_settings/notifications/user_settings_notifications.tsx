@@ -265,8 +265,8 @@ class NotificationsTab extends React.PureComponent<Props, State> {
         data.auto_responder_message = this.state.autoResponderMessage;
         data.first_name = this.state.firstNameKey ? 'true' : 'false';
         data.channel = this.state.channelKey ? 'true' : 'false';
-        data.channel_mention_auto_follow_threads = this.state.channelMentionAutoFollow ? 'true' : 'false';
         if (this.props.isCollapsedThreadsEnabled) {
+            data.channel_mention_auto_follow_threads = this.state.channelMentionAutoFollow ? 'true' : 'false';
             data.auto_follow_threads_on_reaction = this.state.autoFollowOnReaction ? 'true' : 'false';
         }
 
@@ -514,13 +514,13 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
     getAutoFollowThreadsSummary = () => {
         const mentions = this.state.channelMentionAutoFollow;
-        const reactions = this.props.isCollapsedThreadsEnabled && this.state.autoFollowOnReaction;
+        const reactions = this.state.autoFollowOnReaction;
 
         if (mentions && reactions) {
             return (
                 <FormattedMessage
                     id='user.settings.notifications.autoFollowThreads.summaryBoth'
-                    defaultMessage='Channel-wide mentions and reactions'
+                    defaultMessage='@channel mentions and my reactions'
                 />
             );
         }
@@ -528,7 +528,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     id='user.settings.notifications.autoFollowThreads.summaryChannelMentions'
-                    defaultMessage='Channel-wide mentions'
+                    defaultMessage='@channel mentions'
                 />
             );
         }
@@ -536,7 +536,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     id='user.settings.notifications.autoFollowThreads.summaryReactions'
-                    defaultMessage='Reactions'
+                    defaultMessage='My reactions'
                 />
             );
         }
@@ -550,7 +550,6 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
     createAutoFollowThreadsSection = () => {
         const isSectionExpanded = this.props.activeSection === UserSettingsNotificationSections.AUTO_FOLLOW_THREADS;
-        const showReactions = this.props.isCollapsedThreadsEnabled;
         const title = this.props.intl.formatMessage({id: 'user.settings.notifications.autoFollowThreads.title', defaultMessage: 'Automatically follow threads'});
 
         let max = null;
@@ -563,7 +562,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                             <legend className='form-legend hidden-label'>
                                 {title}
                             </legend>
-                            <div className='settings-radio-group'>
+                            <div className='settings-checkbox-group'>
                                 <Checkbox
                                     id='autoFollowThreadsChannelMentions'
                                     checked={this.state.channelMentionAutoFollow}
@@ -574,34 +573,25 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                                         defaultMessage='When someone uses @channel, @all, or @here'
                                     />
                                 </Checkbox>
-                                {showReactions && (
-                                    <Checkbox
-                                        id='autoFollowThreadsReactions'
-                                        checked={this.state.autoFollowOnReaction}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => this.handleChangeForAutoFollowOnReaction(e.target.checked)}
-                                    >
-                                        <FormattedMessage
-                                            id='user.settings.notifications.autoFollowThreads.reactions'
-                                            defaultMessage='When I react to a message'
-                                        />
-                                    </Checkbox>
-                                )}
+                                <Checkbox
+                                    id='autoFollowThreadsReactions'
+                                    checked={this.state.autoFollowOnReaction}
+                                    onChange={(e: ChangeEvent<HTMLInputElement>) => this.handleChangeForAutoFollowOnReaction(e.target.checked)}
+                                >
+                                    <FormattedMessage
+                                        id='user.settings.notifications.autoFollowThreads.reactions'
+                                        defaultMessage='When I react to a message'
+                                    />
+                                </Checkbox>
                             </div>
                         </fieldset>
                     }
                     extraInfo={
                         <span>
-                            {showReactions ? (
-                                <FormattedMessage
-                                    id='user.settings.notifications.autoFollowThreads.description'
-                                    defaultMessage='Any followed thread appears in the Threads view. Replies may notify you, depending on your notification settings.'
-                                />
-                            ) : (
-                                <FormattedMessage
-                                    id='user.settings.notifications.autoFollowThreads.descriptionMentionsOnly'
-                                    defaultMessage='Replies may notify you, depending on your notification settings.'
-                                />
-                            )}
+                            <FormattedMessage
+                                id='user.settings.notifications.autoFollowThreads.description'
+                                defaultMessage='Any followed thread appears in the Threads view. Replies may notify you, depending on your notification settings.'
+                            />
                         </span>
                     }
                     submit={this.handleSubmit}
@@ -1094,7 +1084,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
     };
 
     render() {
-        const autoFollowThreadsSection = this.createAutoFollowThreadsSection();
+        const autoFollowThreadsSection = this.props.isCollapsedThreadsEnabled ? this.createAutoFollowThreadsSection() : null;
         const keywordsWithNotificationSection = this.createKeywordsWithNotificationSection();
         const keywordsWithHighlightSection = this.createKeywordsWithHighlightSection();
         const commentsSection = this.createCommentsSection();
@@ -1203,8 +1193,12 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                         onChange={this.handleEmailRadio}
                         threads={this.state.emailThreads || ''}
                     />
-                    <div className='divider-light'/>
-                    {autoFollowThreadsSection}
+                    {autoFollowThreadsSection && (
+                        <>
+                            <div className='divider-light'/>
+                            {autoFollowThreadsSection}
+                        </>
+                    )}
                     <div className='divider-light'/>
                     {keywordsWithNotificationSection}
                     {(!this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady) && (

@@ -235,6 +235,23 @@ export const getCurrentUserMentionKeys: (state: GlobalState) => UserMentionKey[]
     },
 );
 
+const channelWideMentionKeys = ['@channel', '@all', '@here'];
+
+// The mention keys that make the current user follow a thread they're mentioned in. The server leaves out
+// channel-wide mentions when the user has turned off following threads on them.
+export const getCurrentUserThreadFollowMentionKeys: (state: GlobalState) => UserMentionKey[] = createSelector(
+    'getCurrentUserThreadFollowMentionKeys',
+    getCurrentUser,
+    getCurrentUserMentionKeys,
+    (user: UserProfile, keys: UserMentionKey[]) => {
+        if (user?.notify_props?.channel_mention_auto_follow_threads !== 'false') {
+            return keys;
+        }
+
+        return keys.filter((key) => !channelWideMentionKeys.includes(key.key));
+    },
+);
+
 export type HighlightWithoutNotificationKey = {
     key: string;
 };

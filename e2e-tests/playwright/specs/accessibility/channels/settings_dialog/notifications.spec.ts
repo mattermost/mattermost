@@ -118,7 +118,7 @@ test(
             - text: "On"
             - heading "Automatically follow threads" [level=4]
             - button "Automatically follow threads Edit"
-            - text: Channel-wide mentions
+            - text: "@channel mentions"
             - heading "Keywords that trigger notifications" [level=4]
             - button "Keywords that trigger notifications Edit"
             - text: "\\"@${user.username}\\", \\"@channel\\", \\"@all\\", \\"@here\\""

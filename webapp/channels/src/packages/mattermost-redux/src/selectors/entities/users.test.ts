@@ -277,6 +277,32 @@ describe('Selectors.Users', () => {
         });
     });
 
+    describe('getCurrentUserThreadFollowMentionKeys', () => {
+        const userId = '1234';
+        const stateWithNotifyProps = (notifyProps: Record<string, string>) => ({
+            entities: {
+                users: {
+                    currentUserId: userId,
+                    profiles: {
+                        [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last', notify_props: notifyProps},
+                    },
+                },
+            },
+        } as unknown as GlobalState);
+
+        it('keeps channel-wide mentions when following threads on them is on', () => {
+            const state = stateWithNotifyProps({channel: 'true'});
+
+            expect(Selectors.getCurrentUserThreadFollowMentionKeys(state)).toEqual([{key: '@channel'}, {key: '@all'}, {key: '@here'}, {key: '@user'}]);
+        });
+
+        it('leaves out channel-wide mentions when following threads on them is off', () => {
+            const state = stateWithNotifyProps({channel: 'true', channel_mention_auto_follow_threads: 'false', mention_keys: 'foo'});
+
+            expect(Selectors.getCurrentUserThreadFollowMentionKeys(state)).toEqual([{key: 'foo'}, {key: '@user'}]);
+        });
+    });
+
     describe('getProfiles', () => {
         it('getProfiles without filter', () => {
             const users = [user1, user2, user3, user4, user5, user6, user7, user8].sort(sortByUsername);

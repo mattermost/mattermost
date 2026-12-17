@@ -4,6 +4,7 @@
 import React from 'react';
 
 import type {ChannelType} from '@mattermost/types/channels';
+import {CollapsedThreads} from '@mattermost/types/config';
 import type {Post, PostType} from '@mattermost/types/posts';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
@@ -388,6 +389,55 @@ describe('components/dot_menu/DotMenu', () => {
             const menuItem = screen.getByTestId(`follow_post_thread_${baseProps.post.id}`);
             expect(menuItem).toBeVisible();
             expect(menuItem).toHaveTextContent(text);
+        });
+
+        test.each([
+            ['Unfollow message', 'true'],
+            ['Follow message', 'false'],
+        ])('should show %s for an @channel message with no replies when following threads on channel-wide mentions is %s', async (text, channelMentionAutoFollow) => {
+            const channelPost = TestHelper.getPostMock({id: 'channel_post_id', channel_id: 'channel_id_1', message: '@channel please read', reply_count: 0, type: '' as PostType});
+            const state: DeepPartial<GlobalState> = {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    general: {
+                        config: {
+                            ...initialState.entities!.general!.config,
+                            CollapsedThreads: CollapsedThreads.ALWAYS_ON,
+                        },
+                    },
+                    users: {
+                        ...initialState.entities!.users,
+                        profiles: {
+                            ...initialState.entities!.users!.profiles,
+                            current_user_id: {
+                                id: 'current_user_id',
+                                username: 'current_user',
+                                roles: 'system_role',
+                                notify_props: {channel: 'true', channel_mention_auto_follow_threads: channelMentionAutoFollow as 'true' | 'false'},
+                            },
+                        },
+                    },
+                    posts: {
+                        ...initialState.entities!.posts,
+                        posts: {
+                            ...initialState.entities!.posts!.posts,
+                            [channelPost.id]: channelPost,
+                        },
+                    },
+                },
+            };
+
+            renderWithContext(
+                <DotMenuRoot
+                    {...baseProps}
+                    post={channelPost}
+                    location={Locations.CENTER}
+                />,
+                state,
+            );
+            await userEvent.click(screen.getByTestId(`PostDotMenu-Button-${channelPost.id}`));
+            expect(screen.getByTestId(`follow_post_thread_${channelPost.id}`)).toHaveTextContent(text);
         });
     });
 

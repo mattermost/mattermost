@@ -35159,29 +35159,25 @@
     "defaultMessage": "Any followed thread appears in the Threads view. Replies may notify you, depending on your notification settings.",
     "description": "Help text under the \"Automatically follow threads\" checkboxes. \"Threads view\" is the Threads page that lists the threads a user follows."
   },
-  "user.settings.notifications.autoFollowThreads.descriptionMentionsOnly": {
-    "defaultMessage": "Replies may notify you, depending on your notification settings.",
-    "description": "Help text under the \"Automatically follow threads\" checkbox, shown when the Threads view is turned off, so only the @channel/@all/@here option is offered."
-  },
   "user.settings.notifications.autoFollowThreads.reactions": {
     "defaultMessage": "When I react to a message",
     "description": "Checkbox in the \"Automatically follow threads\" section, completing the sentence \"Automatically follow threads...\" When checked, adding an emoji reaction to a message makes the user follow that message's thread."
   },
   "user.settings.notifications.autoFollowThreads.summaryBoth": {
-    "defaultMessage": "Channel-wide mentions and reactions",
-    "description": "Collapsed summary of the \"Automatically follow threads\" section when both options are on: threads are followed on channel-wide mentions (@channel, @all, @here) and on emoji reactions."
+    "defaultMessage": "@channel mentions and my reactions",
+    "description": "Collapsed summary of the \"Automatically follow threads\" section when both options are on: threads are followed on channel-wide mentions and on the user's own emoji reactions. \"@channel\" is a literal mention keyword that stands for @channel, @all and @here; do not translate it."
   },
   "user.settings.notifications.autoFollowThreads.summaryChannelMentions": {
-    "defaultMessage": "Channel-wide mentions",
-    "description": "Collapsed summary of the \"Automatically follow threads\" section when only the channel-wide mentions (@channel, @all, @here) option is on."
+    "defaultMessage": "@channel mentions",
+    "description": "Collapsed summary of the \"Automatically follow threads\" section when only the channel-wide mentions option is on. \"@channel\" is a literal mention keyword that stands for @channel, @all and @here; do not translate it."
   },
   "user.settings.notifications.autoFollowThreads.summaryOff": {
     "defaultMessage": "Off",
     "description": "Collapsed summary of the \"Automatically follow threads\" section when neither option is on."
   },
   "user.settings.notifications.autoFollowThreads.summaryReactions": {
-    "defaultMessage": "Reactions",
-    "description": "Collapsed summary of the \"Automatically follow threads\" section when only the emoji reactions option is on. \"Reactions\" means emoji reactions to messages."
+    "defaultMessage": "My reactions",
+    "description": "Collapsed summary of the \"Automatically follow threads\" section when only the emoji reactions option is on. \"My reactions\" means the emoji reactions the user adds to messages, not reactions from others."
   },
   "user.settings.notifications.autoFollowThreads.title": {
     "defaultMessage": "Automatically follow threads",
