@@ -394,7 +394,9 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
     };
 
     renderExternalSearchSettings = () => {
-        const connectionDisabled = this.props.isDisabled || !this.props.isCurrentUserSystemAdmin || !this.state.enableIndexing;
+        // The backend can be chosen before indexing is enabled: the connection test runs with the backend the server started with.
+        const backendDisabled = this.props.isDisabled || !this.props.isCurrentUserSystemAdmin;
+        const connectionDisabled = backendDisabled || !this.state.enableIndexing;
 
         return (
             <>
@@ -429,7 +431,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     label={<FormattedMessage {...messages.backendTitle}/>}
                     helpText={<FormattedMessage {...messages.backendDescription}/>}
                     value={this.state.backend}
-                    disabled={connectionDisabled}
+                    disabled={backendDisabled}
                     onChange={this.handleSettingChanged}
                     setByEnv={this.isSetByEnv('ElasticsearchSettings.Backend')}
                 />

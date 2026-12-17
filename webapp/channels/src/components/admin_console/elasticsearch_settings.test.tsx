@@ -145,8 +145,8 @@ describe('components/ElasticSearchSettings', () => {
         }
     });
 
-    test('offers Elasticsearch and OpenSearch as the backend type and saves the chosen one', async () => {
-        const patchConfig = await renderSettings();
+    test('offers Elasticsearch and OpenSearch as the backend type and saves the chosen one before indexing is enabled', async () => {
+        const patchConfig = await renderSettings({config: makeConfig({EnableIndexing: false})});
 
         const backend = screen.getByTestId('backenddropdown');
         expect(screen.getAllByRole('option').map((option) => [option.getAttribute('value'), option.textContent])).toEqual([
@@ -154,6 +154,8 @@ describe('components/ElasticSearchSettings', () => {
             ['opensearch', 'OpenSearch'],
         ]);
         expect(backend).toHaveValue('elasticsearch');
+        expect(backend).toBeEnabled();
+        expect(screen.getByTestId('connectionUrlinput')).toBeDisabled();
 
         await userEvent.selectOptions(backend, 'opensearch');
 
