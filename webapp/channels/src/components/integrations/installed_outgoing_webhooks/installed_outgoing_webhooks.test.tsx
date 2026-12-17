@@ -165,6 +165,33 @@ describe('components/integrations/InstalledOutgoingWebhooks', () => {
         expect(removeOutgoingHook).toHaveBeenCalledWith(outgoingWebhooks[1].id);
     });
 
+    test('shows only the error, not the empty state, when nothing could be loaded', async () => {
+        renderWithContext(
+            <InstalledOutgoingWebhooks
+                {...defaultProps}
+                outgoingWebhooks={[]}
+                actions={{...defaultProps.actions, loadOutgoingHooksAndProfilesForTeam: jest.fn().mockResolvedValue({error: {message: 'failed'}})}}
+            />,
+            initialState,
+        );
+
+        expect(await screen.findByText('Outgoing webhooks could not be loaded. Refresh the page to try again.')).toBeInTheDocument();
+        expect(screen.queryByText('No outgoing webhooks found')).not.toBeInTheDocument();
+    });
+
+    test('shows the empty state when the team has no outgoing webhooks', async () => {
+        renderWithContext(
+            <InstalledOutgoingWebhooks
+                {...defaultProps}
+                outgoingWebhooks={[]}
+                actions={{...defaultProps.actions, loadOutgoingHooksAndProfilesForTeam: jest.fn().mockResolvedValue({data: []})}}
+            />,
+            initialState,
+        );
+
+        expect(await screen.findByText('No outgoing webhooks found')).toBeInTheDocument();
+    });
+
     describe('with more than 200 webhooks', () => {
         const manyWebhooks = Array.from({length: 201}, (_, i) => ({
             ...outgoingWebhooks[0],

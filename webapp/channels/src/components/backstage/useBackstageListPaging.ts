@@ -46,6 +46,11 @@ export type BackstageListPaging<T> = {
     loadError: LoadError;
 
     /**
+     * Pass to BackstageList's loadFailed, so it doesn't present a list that failed to load as empty.
+     */
+    loadFailed: boolean;
+
+    /**
      * Pass to BackstageList's onSearchChange.
      */
     onSearchChange: (filter: string) => void;
@@ -169,6 +174,7 @@ export default function useBackstageListPaging<T>({
     return {
         loading,
         loadError,
+        loadFailed: loadError === 'full',
         onSearchChange,
         pageItems,
         footerProps,

@@ -9,6 +9,8 @@ import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import BackstageList from './backstage_list';
 
+const Item = ({name}: {name: string}) => <div>{name}</div>;
+
 describe('components/backstage/components/BackstageList', () => {
     const baseProps = {
         header: 'Things',
@@ -67,7 +69,6 @@ describe('components/backstage/components/BackstageList', () => {
     });
 
     describe('footer', () => {
-        const Item = ({name}: {name: string}) => <div>{name}</div>;
         const items = [
             <Item
                 key='1'
@@ -140,5 +141,44 @@ describe('components/backstage/components/BackstageList', () => {
         await userEvent.clear(screen.getByRole('searchbox'));
 
         expect(onSearchChange.mock.calls).toEqual([['a'], ['ab'], ['']]);
+    });
+
+    describe('loadFailed', () => {
+        it('shows the error but neither an empty state, an empty list nor a footer when nothing loaded', async () => {
+            const {container} = renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    error='Things could not be loaded.'
+                    loadFailed={true}
+                />,
+            );
+
+            expect(screen.getByText('Things could not be loaded.')).toBeInTheDocument();
+            expect(screen.queryByText('No things yet')).not.toBeInTheDocument();
+            expect(container.querySelector('.backstage-list')).not.toBeInTheDocument();
+            expect(container.querySelector('.backstage-footer')).not.toBeInTheDocument();
+
+            await userEvent.type(screen.getByRole('searchbox'), 'zzz');
+            expect(screen.queryByText('No things match zzz')).not.toBeInTheDocument();
+        });
+
+        it('still shows items the page already has', () => {
+            renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    loadFailed={true}
+                >
+                    {[(
+                        <Item
+                            key='1'
+                            name='Thing 1'
+                        />
+                    )]}
+                </BackstageList>,
+            );
+
+            expect(screen.getByText('Thing 1')).toBeInTheDocument();
+            expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
+        });
     });
 });

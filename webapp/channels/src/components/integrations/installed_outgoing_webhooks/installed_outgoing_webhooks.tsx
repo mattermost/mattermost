@@ -118,7 +118,7 @@ export default function InstalledOutgoingWebhooks({
         [channels],
     );
 
-    const {loading, loadError, onSearchChange, pageItems, footerProps} = useBackstageListPaging({
+    const {loading, loadError, loadFailed, onSearchChange, pageItems, footerProps} = useBackstageListPaging({
         fetchPage,
         items: sortedWebhooks,
         matches,
@@ -229,6 +229,7 @@ export default function InstalledOutgoingWebhooks({
                 defaultMessage: 'Search Outgoing Webhooks',
             })}
             loading={loading}
+            loadFailed={loadFailed}
             error={
                 <BackstageLoadErrorBanner
                     loadError={loadError}

@@ -57,6 +57,7 @@ describe('useBackstageListPaging', () => {
 
             expect(fetchPage).toHaveBeenCalledTimes(2);
             expect(result.current.loadError).toBe('partial');
+            expect(result.current.loadFailed).toBe(false);
         });
 
         test('reports a full failure when the first page fails', async () => {
@@ -67,6 +68,7 @@ describe('useBackstageListPaging', () => {
 
             expect(fetchPage).toHaveBeenCalledTimes(1);
             expect(result.current.loadError).toBe('full');
+            expect(result.current.loadFailed).toBe(true);
         });
 
         test('reports a full failure when the first page rejects, and a partial one when a later page rejects', async () => {
