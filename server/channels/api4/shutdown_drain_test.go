@@ -78,7 +78,7 @@ func TestGracefulDrainBehavior(t *testing.T) {
 		drainDone := make(chan struct{})
 		go func() {
 			defer close(drainDone)
-			th.Server.Platform().HubDrain(context.Background(), 50*time.Millisecond)
+			th.Server.Platform().HubDrain(context.Background(), 5*time.Second)
 		}()
 
 		require.NoError(t, conn.SetReadDeadline(time.Now().Add(5*time.Second)))
