@@ -4748,7 +4748,7 @@ const AdminDefinition: AdminDefinitionType = {
                             component: CustomEnablePasskeyLoginSetting,
                             key: 'ServiceSettings.EnablePasskeyLogin',
                             label: defineMessage({id: 'admin.passkeys.loginTitle', defaultMessage: 'Enable passkey login:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off logs out everyone who logged in with a passkey.'}),
+                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey logins; users already logged in with a passkey stay logged in until their session ends. To log them out, tick the option when saving, or use mmctl user revoke-passkey-sessions.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                         },
                         {

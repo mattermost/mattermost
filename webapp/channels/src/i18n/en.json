@@ -11116,16 +11116,20 @@
     "description": "Title of the confirmation shown when an admin saves 'Enable passkey login' as true in the System Console."
   },
   "admin.passkeys.loginDesc": {
-    "defaultMessage": "When true, the login page offers a \"Passkey\" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off logs out everyone who logged in with a passkey.",
+    "defaultMessage": "When true, the login page offers a \"Passkey\" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey logins; users already logged in with a passkey stay logged in until their session ends. To log them out, tick the option when saving, or use mmctl user revoke-passkey-sessions.",
     "description": "Admin console help text for the 'Enable passkey login' toggle. 'Passkey' is the label of a button on the login page and must be translated the same way as that button."
   },
   "admin.passkeys.loginOffConfirmButton": {
     "defaultMessage": "Turn off passkey login",
     "description": "Confirm button of the dialog shown before saving 'Enable passkey login' as false."
   },
+  "admin.passkeys.loginOffConfirmLogOut": {
+    "defaultMessage": "Also log out everyone who logged in with a passkey",
+    "description": "Checkbox in the confirmation shown before saving 'Enable passkey login' as false. When ticked, saving also ends every session that was started with a passkey, so those users need their usual login (password or SSO) to get back in."
+  },
   "admin.passkeys.loginOffConfirmMessage": {
-    "defaultMessage": "Everyone who logged in with a passkey will be logged out. Make sure their usual login method works first.",
-    "description": "Body of the confirmation shown before saving 'Enable passkey login' as false: saving it logs out every session that was started with a passkey, so users need their normal login (password or SSO) to get back in."
+    "defaultMessage": "New passkey logins stop. Users already logged in with a passkey stay logged in until their session ends.",
+    "description": "Body of the confirmation shown before saving 'Enable passkey login' as false: saving it only stops new passkey logins; sessions already started with a passkey keep running unless the admin ticks the option below the message."
   },
   "admin.passkeys.loginOffConfirmTitle": {
     "defaultMessage": "Save and turn off passkey login?",

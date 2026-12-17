@@ -1357,6 +1357,13 @@ export default class Client4 {
         );
     };
 
+    revokePasskeySessions = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/sessions/revoke/passkey`,
+            {method: 'post'},
+        );
+    };
+
     getPasskeyCoverage = () => {
         return this.doFetch<PasskeyCoverage>(
             `${this.getUsersRoute()}/passkeys/coverage`,
