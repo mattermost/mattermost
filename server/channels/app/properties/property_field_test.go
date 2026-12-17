@@ -4116,11 +4116,111 @@ func TestMaskHoldingsFieldStaysLinked(t *testing.T) {
 		requireConflict(t, err, "app.property_field.update.unlink_mask_holdings.app_error")
 	})
 
-	t.Run("a linked field the masking does not name can be unlinked", func(t *testing.T) {
+	t.Run("a linked field the masking does not name is refused for the masking itself", func(t *testing.T) {
 		_, _, sibling := maskedScheme(t)
 
 		_, _, err := th.service.UpdatePropertyField(rctxPlugin, th.CPAGroupID, unlinked(t, sibling.ID))
-		require.NoError(t, err)
+		requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+	})
+
+	t.Run("unlinking from a template that masks its options is refused", func(t *testing.T) {
+		th.service.setLadderCheckerForTests(func(_ request.CTX, _ string, _ *model.PropertyField, _, _ string) bool {
+			return true
+		})
+		t.Cleanup(func() { th.service.setLadderCheckerForTests(nil) })
+
+		admin := model.NewId()
+		templateOptions := []any{
+			map[string]any{"id": model.NewId(), "name": "Alpha"},
+			map[string]any{"id": model.NewId(), "name": "Beta"},
+		}
+		selectScheme := func(t *testing.T, masking *model.Masking) (template, linked *model.PropertyField) {
+			t.Helper()
+			template, err := th.service.CreatePropertyField(rctxPlugin, &model.PropertyField{
+				GroupID:    th.CPAGroupID,
+				ObjectType: model.PropertyFieldObjectTypeTemplate,
+				TargetType: string(model.PropertyFieldTargetLevelSystem),
+				Type:       model.PropertyFieldTypeSelect,
+				Name:       "MaskedOptionsTemplate-" + model.NewId(),
+				Attrs:      model.StringInterface{model.PropertyFieldAttributeOptions: templateOptions},
+				Permissions: &model.Permissions{
+					Restrictions: &model.Restrictions{Option: model.ReadWrite{Read: model.PermissionLevelEveryone}},
+					Grants:       fieldWriteGrant,
+				},
+			})
+			require.NoError(t, err)
+
+			linked, err = th.service.CreatePropertyField(rctxPlugin, &model.PropertyField{
+				GroupID:       th.CPAGroupID,
+				ObjectType:    model.PropertyFieldObjectTypeUser,
+				TargetType:    string(model.PropertyFieldTargetLevelSystem),
+				Name:          "MaskedOptionsLinked-" + model.NewId(),
+				Type:          model.PropertyFieldTypeSelect,
+				LinkedFieldID: &template.ID,
+				Permissions: &model.Permissions{
+					Restrictions: &model.Restrictions{Option: model.ReadWrite{Read: model.PermissionLevelEveryone}},
+					Grants:       fieldWriteGrant,
+				},
+			})
+			require.NoError(t, err)
+
+			if masking != nil {
+				// Straight to the store, as in maskedScheme.
+				template.Permissions.Masking = masking
+				updated, err := th.dbStore.PropertyField().Update(th.CPAGroupID, []*model.PropertyField{template}, nil)
+				require.NoError(t, err)
+				template = updated[0]
+			}
+			return template, linked
+		}
+		requireStillLinked := func(t *testing.T, template, linked *model.PropertyField) {
+			t.Helper()
+			storedTemplate, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, template.ID)
+			require.NoError(t, err)
+			storedLinked, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, linked.ID)
+			require.NoError(t, err)
+			require.NotNil(t, storedLinked.LinkedFieldID)
+			assert.Equal(t, template.ID, *storedLinked.LinkedFieldID)
+			assert.Equal(t, optionIDsOf(t, template), optionIDsOf(t, storedTemplate))
+			assert.Equal(t, optionIDsOf(t, template), optionIDsOf(t, storedLinked))
+		}
+		masking := func() *model.Masking {
+			return &model.Masking{Except: []model.Identity{{Type: model.PropertyOwnerTypeUser, ID: admin}}}
+		}
+
+		t.Run("by a masked caller", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, model.NewId()), th.CPAGroupID, unlinked(t, linked.ID))
+			requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+			requireStillLinked(t, template, linked)
+		})
+
+		t.Run("by a caller the masking exempts", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, unlinked(t, linked.ID))
+			requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+			requireStillLinked(t, template, linked)
+		})
+
+		t.Run("but allowed from a template with no masking", func(t *testing.T) {
+			_, linked := selectScheme(t, nil)
+
+			_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, unlinked(t, linked.ID))
+			require.NoError(t, err)
+		})
+
+		t.Run("but allowed once the template's masking is removed", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			template.Permissions.Masking = nil
+			_, _, err := th.service.UpdatePropertyField(rctxPlugin, th.CPAGroupID, template)
+			require.NoError(t, err)
+
+			_, _, err = th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, unlinked(t, linked.ID))
+			require.NoError(t, err)
+		})
 	})
 
 	t.Run("the holdings field can be unlinked in the call that stops the template naming it", func(t *testing.T) {
@@ -4140,9 +4240,9 @@ func TestMaskHoldingsFieldStaysLinked(t *testing.T) {
 		_, _, _, err := th.service.UpdatePropertyFields(rctxPlugin, th.CPAGroupID, []*model.PropertyField{template, unlinked(t, sibling.ID)})
 		requireConflict(t, err, "app.property_field.update.unlink_mask_holdings.app_error")
 
-		// ...while unlinking the field it stops naming is fine.
+		// The field it stops naming is refused too, but for the masking itself.
 		_, _, _, err = th.service.UpdatePropertyFields(rctxPlugin, th.CPAGroupID, []*model.PropertyField{template, unlinked(t, holdings.ID)})
-		require.NoError(t, err)
+		requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
 	})
 
 	t.Run("deleting the holdings field is refused", func(t *testing.T) {

@@ -1157,6 +1157,18 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 				)
 			}
 
+			// Unlinking copies the template's options onto the field, and a linked
+			// field carries no masking of its own, so the copy would be unmasked.
+			if template != nil && template.Permissions != nil && template.Permissions.Masking != nil {
+				return nil, nil, nil, model.NewAppError(
+					"UpdatePropertyFields",
+					"app.property_field.update.unlink_masked_template.app_error",
+					map[string]any{"FieldID": field.ID, "TemplateID": template.ID},
+					fmt.Sprintf("field %q links to template %q, which masks its options, so it cannot be unlinked", field.ID, template.ID),
+					http.StatusConflict,
+				)
+			}
+
 			// Unlinking is refused for the same reason deleting is: the field is
 			// the only one a child field's parent rule reads from. Child fields are
 			// read from the store as well as from this call, so a call that gives a

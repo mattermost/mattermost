@@ -12042,6 +12042,11 @@
     "description": "API error when unlinking a property field from its template while that masked template names it as the field holding each person's own values ('holdings'); masking shows a reader only the values that overlap their own."
   },
   {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Cannot unlink this field because its template masks option values. Remove the template's masking first.",
+    "description": "API error (409) when unlinking a property field from a template that has masking: the unlinked field would take a copy of the template's options with no masking of its own, so every reader would see them. Masking shows a reader only the option values that overlap their own."
+  },
+  {
     "id": "app.property_field.update.unlink_parent_rule_dependents.app_error",
     "translation": "Cannot unlink this field while a parent rule on another field depends on it. Remove the parent rule first.",
     "description": "API error (409) when unlinking the only field of its object type linked to a template while another field's parent bounds rule compares against it."
