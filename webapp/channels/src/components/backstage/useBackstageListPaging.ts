@@ -58,6 +58,16 @@ export type BackstageListPaging<T> = {
      * Pass to BackstageList's onSearchChange.
      */
     onSearchChange: (filter: string) => void;
+
+    /**
+     * The lowercased search text, or '' when there is no search.
+     */
+    filter: string;
+
+    /**
+     * Every item that matches the search, across all pages.
+     */
+    matchingItems: T[];
     pageItems: T[];
 
     /**
@@ -181,6 +191,8 @@ export default function useBackstageListPaging<T>({
         loading,
         loadError,
         onSearchChange,
+        filter,
+        matchingItems: matching,
         pageItems,
         footerProps,
     };
