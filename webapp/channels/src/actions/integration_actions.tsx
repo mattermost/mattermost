@@ -21,13 +21,10 @@ const DEFAULT_PAGE_SIZE = 100;
 export function loadIncomingHooksAndProfilesForTeam(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<IncomingWebhook[]> {
     return async (dispatch) => {
         const {data, error} = await dispatch(IntegrationActions.getIncomingHooks(teamId, page, perPage));
-
-        // Without includeTotalCount, the server returns a plain list.
-        const hooks = data as IncomingWebhook[] | undefined;
-        if (hooks) {
-            dispatch(loadProfilesForIncomingHooks(hooks));
+        if (data) {
+            dispatch(loadProfilesForIncomingHooks(data));
         }
-        return {data: hooks, error};
+        return {data, error};
     };
 }
 
