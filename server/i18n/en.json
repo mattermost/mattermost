@@ -2701,6 +2701,11 @@
     "description": "API error for shared-channel endpoints when the request lacks the secure connection (remote instance) ID."
   },
   {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Unable to process request. Request body contains too many values or nests them too deeply.",
+    "description": "API error returned when a request body is within the maximum allowed size but contains too many values or nests them too deeply."
+  },
+  {
     "id": "api.context.request_body_too_large.app_error",
     "translation": "Unable to process request. Request body too large.",
     "description": "API error returned when a request body exceeds the server's maximum allowed size."
@@ -19201,6 +19206,16 @@
     "id": "model.config.is_valid.teammate_name_display.app_error",
     "translation": "Invalid teammate display. Must be 'full_name', 'nickname_full_name' or 'username'.",
     "description": "Config validation error shown to system admins; 'full_name', 'nickname_full_name', and 'username' are literal option values for how teammate names are displayed."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Default Dark Theme must be indigo or onyx.",
+    "description": "Configuration validation error when ThemeSettings.DefaultDarkTheme isn't a built-in dark theme. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Default Light Theme must be denim, sapphire, or quartz.",
+    "description": "Configuration validation error when ThemeSettings.DefaultLightTheme isn't a built-in light theme. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
   },
   {
     "id": "model.config.is_valid.time_between_user_typing.app_error",
