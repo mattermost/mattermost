@@ -43,7 +43,7 @@
 
                 &:hover {
                     border-left: none;
-                    background-color: rgba(0, 0, 0, 0.05);
+                    background-color: rgba(var(--center-channel-color-rgb), 0.05);
                 }
 
                 .policy-name,
@@ -89,7 +89,7 @@
             
             p {
                 margin: 0;
-                color: rgba(63, 67, 80, 0.72);
+                color: rgba(var(--center-channel-color-rgb), 0.72);
             }
         }
         
@@ -109,12 +109,12 @@
             border: none;
             border-radius: 4px;
             background: transparent;
-            color: rgba(63, 67, 80, 0.72);
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             cursor: pointer;
 
             &:hover {
-                background-color: rgba(63, 67, 80, 0.08);
-                color: rgba(63, 67, 80, 0.8);
+                background-color: rgba(var(--center-channel-color-rgb), 0.08);
+                color: rgba(var(--center-channel-color-rgb), 0.8);
             }
 
             .icon {

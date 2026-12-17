@@ -290,7 +290,7 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.SessionAttributes = true
 
-	f.PostAttributes = false
+	f.PostAttributes = true
 
 	f.DiscoverableChannels = false
 

@@ -42,6 +42,6 @@ export default class UserGroupsModal {
      */
     async filterArchived() {
         await this.filterButton.click();
-        await this.container.page().getByRole('menuitem', {name: 'Archived Groups'}).click();
+        await this.container.page().getByRole('menuitemradio', {name: 'Archived Groups'}).click();
     }
 }

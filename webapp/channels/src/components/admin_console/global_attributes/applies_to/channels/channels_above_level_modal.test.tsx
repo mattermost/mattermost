@@ -133,7 +133,7 @@ describe('ChannelsAboveLevelModal', () => {
 
         renderModal(breaches({lockedBy: 'set_on_create'}));
 
-        expect(await screen.findByText(/the attribute's Channels row is set to "Locked", so they can't be lowered/)).toBeInTheDocument();
+        expect(await screen.findByText(/the attribute's Channels row is set to "Set when the channel is created", so they can't be lowered/)).toBeInTheDocument();
         expect(screen.getByText(/set Changing the value on that Channels row to "Can be changed at any time"/)).toBeInTheDocument();
     });
 

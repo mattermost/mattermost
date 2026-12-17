@@ -124,10 +124,6 @@
     "translation": "SAML SSO URLin oltava kunnollinen URL ja alettava http:// tai https://."
   },
   {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "Identity Provider Issuer URLin oltava kunnollinen URL ja alettava http:// tai https://."
-  },
-  {
     "id": "model.config.is_valid.saml_idp_cert.app_error",
     "translation": "Identity Provider Public Certificate puuttuu. Unohditko ladata sen?"
   },
@@ -170,10 +166,6 @@
   {
     "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
     "translation": "Viestin vientityön GlobalRelaySettings.EmailAddress oltava sähköpostiosoite"
-  },
-  {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Viestin vientityön GlobalRelaySettings.CustomerType oltava joko 'A9' tai 'A10'"
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
@@ -228,10 +220,6 @@
     "translation": "Tarjottavien kielien on sisällytettävä oletusasiakaskieli"
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Virheellinen kuunteluosoite palveluasetuksissa Oltava asetettu."
-  },
-  {
     "id": "model.config.is_valid.ldap_username",
     "translation": "AD/LDAP kenttä \"Username Attribute\" on pakollinen."
   },
@@ -268,20 +256,12 @@
     "translation": "AD/LDAP kenttä \"BaseDN\" on pakollinen."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Virheellinen kuvavälityspalvelutyyppi. Oltava 'local' tai 'atmos/camo'."
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Virheellinen lukemattomien kanavien ryhmä palveluasetuksissa. Oltava 'disabled', 'default_on' tai 'default_off'."
   },
   {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Virheellinen julkisen linkin suola tiedostoasetuksissa. Oltava vähintään 32 merkkiä."
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Virheellinen ajurinimi tiedostoasetuksille. On oltava 'local' tai 'amazons3'"
   },
   {
     "id": "model.config.is_valid.email_security.app_error",
@@ -300,18 +280,6 @@
     "translation": "Virheellinen sähköpostien yhdistelyn puskurikoko sähköpostiasetuksissa. Arvon oltava 0 tai positiivinen numero."
   },
   {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "Elasticsearch Request Timeout oltava vähintään 1 sekunti."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "Elasticsearch PostsAggregatorJobStartTime arvon on oltava aika muodossa \"hh:mm\""
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "Elasticsearch Live Indexing Batch Size oltava vähintään 1"
-  },
-  {
     "id": "model.config.is_valid.elastic_search.enable_searching.app_error",
     "translation": "{{.EnableIndexing}}-asetuksen on oltava true, kun {{.Searching}}-asetus on true"
   },
@@ -320,24 +288,8 @@
     "translation": "{{.EnableIndexing}}-asetuksen on oltava true, kun {{.Autocomplete}}-asetus on true"
   },
   {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "Elasticsearch ConnectionUrl asetus on annettava kun Elasticsearch indeksointi kytketään päälle."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "Elasticsearch AggregatePostsAfterDays asetuksen on oltava vähintään 1"
-  },
-  {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "Oma URLin skeema {{.Scheme}} on virheellinen. Omien URL skeemojen on alettava kirjaimella ja muodostuva vain kirjaimiista, numeroista, plus (+), piste (.) ja viiva (-)."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Viestin säilyttäminen oltava vähintään 1 päivä."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "Tiedoston säilyttäminen on oltava vähintään 1 päivä."
   },
   {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
@@ -664,10 +616,6 @@
     "translation": "Ei voitu allekirjoittaa interaktiivisen dialogin liipaus IDtä."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Interaktiivisen dialogin liipaisu-ID:n allekirjoituksen vahvistaminen epäonnistui."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Ei voitu dekoodata interaktiivisen dialogin liipaisu-IDn base64 allekirjoitusta."
   },
@@ -828,10 +776,6 @@
     "translation": "Ei voitu bindata AD/LDAP palveluun. Tarkista BindUsername ja BindPassword."
   },
   {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP kytketty pois tai lisenssi ei tue sitä."
-  },
-  {
     "id": "ent.ldap.create_fail",
     "translation": "Ei voitu luoda LDAP käyttäjää."
   },
@@ -842,10 +786,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Virheelliset roolit käyttäjän tiimijäsenyydessä."
-  },
-  {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Puuttuva edellytetty käyttäjän ominaisuus: käyttäjätunnus."
   },
   {
     "id": "app.import.validate_user_import_data.username_invalid.error",
@@ -1472,14 +1412,6 @@
     "translation": "Virheellinen kanavan id"
   },
   {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Virheellinen lisäosan ID, oltava enemmän kuin {{.Min}} ja enintään {{.Max}} merkkiä pitkä."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Virheellinen avain, oltava enemmän kuin {{.Min}} ja enintään {{.Max}} merkkiä pitkä."
-  },
-  {
     "id": "model.plugin_command.error.app_error",
     "translation": "Virhe tapahtui suoritettaessa komentoa."
   },
@@ -1814,10 +1746,6 @@
   {
     "id": "model.config.is_valid.sql_idle.app_error",
     "translation": "Virhellinen maksimi-jouto-yhteys SQL-asetuksissa. Oltava positiivinen numero."
-  },
-  {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "Virheellinen ajurinimi SQL-asetuksille. On oltava 'mysql' tai 'postgres'"
   },
   {
     "id": "model.config.is_valid.sql_data_src.app_error",
@@ -2548,10 +2476,6 @@
     "translation": "Ei voitu lukea tiimin ikonitiedostoa."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Epäkelvollinen ohjaimen nimi tiedostoasetuksissa. On oltava 'local' tai 'amazons3'."
-  },
-  {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Kutsu on epäkelvollinen, koska tämä ei ole avoin joukkue."
   },
@@ -2604,14 +2528,6 @@
     "translation": "ldap-rajapinta oli puuttuva"
   },
   {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "Elasticsearch palvelun URL tai käyttäjänimi on muuttunut. Syötä Elasticsearch salasana yhteyden testausta varten."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "Lisenssisi ei tue Elasticsearchia."
-  },
-  {
     "id": "ent.elasticsearch.test_config.indexing_disabled.error",
     "translation": "{{.Backend}} on kytketty pois käytöstä."
   },
@@ -2646,14 +2562,6 @@
   {
     "id": "ent.elasticsearch.search_channels.disabled",
     "translation": "{{.Backend}}-haku on kytketty pois tällä palvelimella"
-  },
-  {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "Elasticsearch-indeksin haku epäonnistui"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} ei ole käynnissä"
   },
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
@@ -2698,10 +2606,6 @@
   {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
     "translation": "{{.Backend}}-indeksin poistaminen epäonnistui"
-  },
-  {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "{{.Backend}}-asiakasohjelman määrittäminen epäonnistui"
   },
   {
     "id": "ent.elasticsearch.aggregator_worker.index_job_failed.error",
@@ -2924,20 +2828,12 @@
     "translation": "Forward80To443 on aktivoitava käytettäessä LetsEncryptiä"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Lisenssisi ei tue oikeusjärjestelyjen muuttamista"
-  },
-  {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Ei voitu hakea tiimejä järjestelylle koska annettu järjestely ei ole tiimijärjestely."
   },
   {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Ei voitu hakea kanavia järjestelylle koska annettu järjestely ei ole kanavajärjestely."
-  },
-  {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Lisenssisi ei tue oikeusjärjestelyjen poistoa"
   },
   {
     "id": "api.scheme.create_scheme.license.error",
@@ -3000,10 +2896,6 @@
     "translation": "Id={{.PostId}} on jo poistettu."
   },
   {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Viestiä ei voida päivittää poistetulla kanavalla."
-  },
-  {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "lähetti sinulle viestin."
   },
@@ -3032,10 +2924,6 @@
     "translation": " ilmoitti kanavalle."
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Viestiä ei voida päivittää poistetulla kanavalla."
-  },
-  {
     "id": "api.post.get_message_for_notification.images_sent",
     "translation": {
       "one": "{{.Count}} kuva lähetetty: {{.Filenames}}",
@@ -3058,22 +2946,6 @@
     "translation": "Epäkelvollinen toimintatunnus."
   },
   {
-    "id": "api.post.disabled_here",
-    "translation": "@here on poistettu käytöstä koska kanavalla on yli {{.Users}} käyttäjää."
-  },
-  {
-    "id": "api.post.disabled_channel",
-    "translation": "@channel on poistettu käytöstä koska kanavalla on yli {{.Users}} käyttäjää."
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "@all on poistettu käytöstä koska kanavalla on yli {{.Users}} käyttäjää."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Ei voida poistaa viestiä poistetulta kanavalta."
-  },
-  {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Hylättiin postaus koska toinen asiakas on tekemässä samaa pyyntöä."
   },
@@ -3092,10 +2964,6 @@
   {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Epäkelvollinen ChannelId RootId-parametrille."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Poistetulle kanavalle ei voi kirjoittaa."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3629,10 +3497,6 @@
     "translation": "Syötä kelvollinen sähköpostiosoite ja/tai salasana"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Kirjautuminen epäonnistui, koska tilisi on inaktivoitu.  Ota yhteyttä ylläpitäjään."
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "Lisenssisi ei tue vierailijatilejä"
   },
@@ -3671,10 +3535,6 @@
   {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Liittyminen käyttäjäksi sähköpostilla on kytketty pois."
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Tämä palvelin ei salli avoimia liittymisiä.  Ota yhteyttä järjestelmänvalvojaan saadaksesi kutsun."
   },
   {
     "id": "api.user.create_user.guest_accounts.license.app_error",
@@ -4008,10 +3868,6 @@
     "translation": "Kanavaa {{.Channel}} ei löytynyt. Käytä [kanavankahvaa](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) kanavien tunnistamiseen."
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Virhe nykyisen kanavan noutamisessa."
-  },
-  {
     "id": "api.command_help.name",
     "translation": "ohje"
   },
@@ -4139,10 +3995,6 @@
     "translation": "Näytä teksti koodilohkona"
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Virhe päivitettäessä nykyistä kanavaa."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanavan nimen pitää olla {{.Length}} merkkiä pitkä tai pidempi."
   },
@@ -4175,10 +4027,6 @@
     "translation": "Nimeä kanava uudelleen"
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Virhe noudettaessa nykyistä kanavaa."
-  },
-  {
     "id": "api.command_channel_remove.channel.app_error",
     "translation": "Virhe noudettaessa nykyistä kanavaa."
   },
@@ -4209,10 +4057,6 @@
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Muokkaa kanavan tarkoitusta"
-  },
-  {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Virhe noudettaessa nykyistä kanavaa."
   },
   {
     "id": "api.command_channel_header.update_channel.app_error",
@@ -4367,10 +4211,6 @@
     "translation": "Et voi uudelleennimetä suoraviestikanavaa."
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Käyttäjää ei voi poistaa tästä kanavatyypistä."
-  },
-  {
     "id": "api.channel.remove_member.removed",
     "translation": "%v poistettiin kanavalta."
   },
@@ -4509,10 +4349,6 @@
   {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Tämä kanava on muunnettu julkiseksi kanavaksi, ja kuka tahansa joukkueen jäsen voi liittyä siihen."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Käyttäjää ei voi lisätä tähän kanavatyyppiin."
   },
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
@@ -4845,10 +4681,6 @@
   {
     "id": "api.team.invalidate_all_email_invites.app_error",
     "translation": "Virhe sähköpostikutsujen mitätöimisessä."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Epäkelvollinen joukkueen jäsenpäivitys: Vieraasta ei voi tehdä joukkueen jäseneksi tai järjestelmänvalvojaksi. Mainosta ensin käyttäjäksi."
   },
   {
     "id": "api.oauth.get_access_token.bad_request.app_error",
@@ -5243,10 +5075,6 @@
     "translation": "Lisenssisi ei tue Cloud-pyyntöjä."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Komentoa ei voi suorittaa poistetulla kanavalla."
-  },
-  {
     "id": "api.command.execute_command.format.app_error",
     "translation": "Komennon laukaisusanasta puuttuu alusta kauttaviiva"
   },
@@ -5303,10 +5131,6 @@
     "translation": "Tilaksesi on asetettu ”{{.EmojiName}} {{.StatusMessage}}”. Voit muuttaa tilaasi kanavasivupalkin yläosan tilavalikosta."
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Luo linkki viennin lataamista varten."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "Tiedostotallennustilan ajuri ei tue linkkien luomista."
   },
@@ -5345,10 +5169,6 @@
   {
     "id": "api.command_help.success",
     "translation": "Mattermost on avoimen lähdekoodin alusta turvalliseen viestintään, yhteistyöhön ja työn koordinointiin eri työkalujen ja tiimien välillä.\r\nMattermost sisältää kaksi keskeistä työkalua:\r\n\r\n**Channels** - Pidä yhteyttä tiimiisi kahdenkeskisillä ja ryhmäviesteillä.\r\n**[Playbooks](/playbooks)** - Rakenna ja määritä toistettavia prosesseja, joilla saavutat tarkat ja ennakoitavat lopputulokset.\r\n\r\n[Tutustu dokumentaatioon ja oppaisiin]({{.HelpLink}})"
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Tätä kanavaa hallitaan ryhmien avulla.  Tämä käyttäjä ei kuulu ryhmään, joka on synkronoitu tähän kanavaan."
   },
   {
     "id": "api.command_invite.successOverflow",
@@ -5695,10 +5515,6 @@
     "translation": "Kanava jaetaan vain luku -tilassa"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' tai 'N'.  Oletus on 'N'"
-  },
-  {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Tätä kanavaa ei enää jaeta."
   },
@@ -5967,10 +5783,6 @@
     "translation": "Lisenssisi ei tue viestien toimituksen auditointikirjausta."
   },
   {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Luonnosta ei voi tallentaa poistetulle kanavalle"
-  },
-  {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
     "translation": "Luonnosta ei voi tallentaa rajoitetulle suoraviestikanavalle"
   },
@@ -6203,10 +6015,6 @@
     "translation": "Pyynnössä mainittu kanava ei kuulu käyttäjälle"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Hakemasi työn työtyypille ei ole määritetty käyttöoikeuksia"
-  },
-  {
     "id": "api.job.unable_to_download_job",
     "translation": "Tätä työtä ei voitu ladata"
   },
@@ -6269,10 +6077,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Uutta kokeilulisenssiä ei voitu ottaa käyttöön, koska työtilassasi on jo käytetty kokeilulisenssi. Jos haluat pidentää kokeilujaksoasi, [ota yhteyttä myyntitiimiimme](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Kokeilulisenssiä ei voitu hakea. Yritä uudelleen tai ota yhteyttä osoitteeseen support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -6875,10 +6679,6 @@
     "translation": "Ei voitu määrittää, onko kanava jaettu etäpalvelimen kanssa"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Etäpalvelinta ei voitu kutsua kanavalle"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Etäpalvelimen kutsua kanavalle ei voitu perua."
   },
@@ -6919,10 +6719,6 @@
     "translation": "Sinut on poistettu tiimistä **{{.TeamName}}**, koska et enää täytä sen jäsenyysvaatimuksia."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Tätä tiimiä hallitaan ryhmien avulla.  Tämä käyttäjä ei kuulu ryhmään, joka on synkronoitu tähän tiimiin."
-  },
-  {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Pyynnön sisältöä ei voitu jäsentää."
   },
@@ -6949,10 +6745,6 @@
   {
     "id": "api.team.invite_guests.channel_in_invalid_team.app_error",
     "translation": "Kutsun kanavien on kuuluttava kutsun tiimiin."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Vieraita ei voi kutsua tälle kanavalle, koska sillä on käyttäjäattribuutteihin perustuvia pääsyrajoituksia."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -7447,10 +7239,6 @@
     "translation": "Käyttäjän pysyvä poistaminen -ominaisuus ei ole käytössä. ServiceSettings.EnableAPIUserDeletion on asetettava arvoon true tämän komennon käyttämiseksi. Lisätietoja: https://mattermost.com/pl/environment-configuration-settings."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Käyttäjää ei voitu muuntaa vieraaksi, koska hän on jo vieras."
-  },
-  {
     "id": "api.user.demote_user_to_guest.bot_not_allowed.app_error",
     "translation": "Bottitilejä ei voi muuntaa vierastileiksi."
   },
@@ -7597,10 +7385,6 @@
   {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Vierasta ei voitu muuntaa tavalliseksi käyttäjäksi, koska vieras käyttää taikalinkkitodennusta."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Vierasta ei voitu muuntaa tavalliseksi käyttäjäksi, koska käyttäjä ei ole vieras."
   },
   {
     "id": "api.user.reset_password.token_parse.error",
@@ -8039,10 +7823,6 @@
     "translation": "Lukemattomia viestejä ja mainintoja ei voitu tarkistaa"
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Virhe haettaessa kanavan yhteisiä tiimejä"
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Kanava ei ole ryhmäviesti."
   },
@@ -8397,10 +8177,6 @@
   {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Oletustiimijäsenyyksiä ei voitu luoda"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Oletustiimijäsenyyttä ei voitu luoda, koska se on jo olemassa"
   },
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
@@ -8867,18 +8643,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Merkityn viestin ominaisuusarvojen hakeminen epäonnistui."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Hakusanan haku järjestelmänvalvojatarkastajista epäonnistui."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Hakusanan haku tiimin ylläpitäjä -tarkastajista epäonnistui."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Hakusanan haku tiimin tarkastajista epäonnistui."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -9417,10 +9181,6 @@
     "translation": "Töitä ei voitu hakea."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Kaikkia töitä ei voitu hakea tyypin ja tilan mukaan."
-  },
-  {
     "id": "app.job.get_count_by_status_and_type.app_error",
     "translation": "Töiden määrää ei voitu hakea tilan ja tyypin mukaan."
   },
@@ -9697,10 +9457,6 @@
     "translation": "Et voi poistaa tätä käytäntöä, koska se sisältää attribuuttiarvoja, joiden katseluun sinulla ei ole oikeutta."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Lausekkeesta ei voitu luoda visuaalista syntaksipuuta (AST)."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Pääsynhallinnan automaattisen täydennyksen ehdotuksia ei voitu hakea."
   },
@@ -9817,10 +9573,6 @@
     "translation": "Tämä pääsysääntö käyttää kanava-attribuutteja, joita tiimeillä ei ole. Poista tälle käytännölle määritetyt tiimit ennen tallentamista."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Attribuuttien selvitintä ei voitu alustaa käytännön tallennusta varten."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Pääsysäännöt eivät voi käyttää kanava-attribuutteja tällä palvelimella. Tämä ominaisuus ei ole käytössä."
   },
@@ -9877,10 +9629,6 @@
     "translation": "Simulaatioon tarvitaan vähintään yksi käyttäjä."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Attribuuttien selvitintä ei voitu alustaa käytännön simulointia varten."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Liian monta käyttäjää pyydetty. Enimmäismäärä on {{.Max}}."
   },
@@ -9903,10 +9651,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Pääsynhallintakäytäntöjen aktiivisuustilaa ei voitu päivittää."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Pääsynhallintakäytännön arviointi epäonnistui."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -10043,10 +9787,6 @@
   {
     "id": "app.post.analytics_user_counts_posts_by_day.app_error",
     "translation": "Viestejä lähettäneiden käyttäjien määriä ei voitu hakea."
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Viestiä ei voi noutaa, koska se ylittää pilvitilauksen rajan."
   },
   {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
@@ -10247,10 +9987,6 @@
   {
     "id": "app.preference.save.updating.app_error",
     "translation": "Asetusten päivittämisessä tapahtui virhe."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Esipakatun lisäosan versiota ei voitu jäsentää."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -11179,10 +10915,6 @@
     "translation": "Tiimiä ei löytynyt."
   },
   {
-    "id": "app.team.get_by_scheme.app_error",
-    "translation": "Annettua mallia käyttäviä tiimejä ei voitu hakea."
-  },
-  {
     "id": "app.team.get_common_team_ids_for_users.app_error",
     "translation": "Yhteisten tiimien tunnisteita ei voitu hakea."
   },
@@ -11815,10 +11547,6 @@
     "translation": "Kuvan rajojen tarkistus epäonnistui. Resoluutio on liian suuri."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Arvoa {{.Value}} ei voitu jäsentää int64-tyypiksi"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Tietojen poimiminen edellisestä työstä epäonnistui."
   },
@@ -12045,14 +11773,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "Indeksointityö valmistui, mutta hakupalvelu hylkäsi {{.NumFailed}} dokumenttia, eikä niitä indeksoitu"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indeksointiprosessi ei onnistunut alustamaan eräprosessoria"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Vanhinta kohdetta (käyttäjä, kanava tai viesti) ei voitu hakea tietokannasta"
   },
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
@@ -12373,10 +12093,6 @@
   {
     "id": "humanize.list_join",
     "translation": "{{.OtherItems}} ja {{.LastItem}}"
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Tuontia ei voitu käsitellä: tiedostoa ei ole olemassa."
   },
   {
     "id": "import_process.worker.do_job.missing_file",
@@ -12883,10 +12599,6 @@
     "translation": "ClusterSettings.GossipPort on oltava kelvollinen porttinumero."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "CollapsedThreads-asetuksen on oltava disabled, default_on tai default_off"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "ThreadAutoFollow on oltava true, jotta CollapsedThreads voidaan ottaa käyttöön"
   },
@@ -13193,10 +12905,6 @@
   {
     "id": "model.config.is_valid.outgoing_integrations_request_timeout.app_error",
     "translation": "Virheellinen lähtevien integraatioiden pyyntöjen aikakatkaisu palveluasetuksissa. On oltava positiivinen luku."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Virheellinen pysyvien ilmoitusten kokonaismäärä viestiä kohden. On oltava positiivinen luku."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -14097,10 +13805,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "Mediatyypin {{.media_type}} hyötykuorman käsittely epäonnistui saapuvalle webhookille {{.hook_id}}."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Saapuvan webhookin {{.hook_id}} mediatyypin jäsennys epäonnistui."
   },
   {
     "id": "web.incoming_webhook.parse_form.app_error",

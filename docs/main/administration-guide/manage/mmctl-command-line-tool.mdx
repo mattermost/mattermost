@@ -2469,6 +2469,7 @@ mmctl config get [flags]
 
 ``` sh
 mmctl config get SqlSettings.DriverName
+mmctl config get FeatureFlags.HealthDashboard
 ```
 
 **Options**
@@ -2665,6 +2666,12 @@ Set the value of a config setting by its name in dot notation. Accepts multiple 
 <Note>
 
 Mattermost plugin uploads can't be enabled through the API or using mmctl in local mode.
+
+</Note>
+
+<Note>
+
+From Mattermost v12.3, feature flags (`FeatureFlags.*`) are read-only through mmctl. `mmctl config set` and `mmctl config reset` return an error for a feature flag, and `mmctl config patch` and `mmctl config edit` ignore changes to the `FeatureFlags` section and print a warning. To change a feature flag, set the `MM_FEATUREFLAGS_<NAME>` environment variable on the server, for example `MM_FEATUREFLAGS_HEALTHDASHBOARD=true`, and restart the server. Use `mmctl config get FeatureFlags.<Name>` to check the current value.
 
 </Note>
 
