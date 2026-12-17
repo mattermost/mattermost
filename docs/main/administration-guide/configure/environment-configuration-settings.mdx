@@ -103,6 +103,21 @@ Web server uses `address:port` (e.g., `":8065"`), while [Metrics](/administratio
 
 </Note>
 
+### Health probe listen address
+
+<table>
+<colgroup>
+<col style={{width: '48%'}} />
+<col style={{width: '51%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Optional dedicated address and port (for example, <code>:8088</code>) for Kubernetes health probe endpoints (<code>GET /livez</code>, <code>GET /readyz</code>, and <code>GET /startupz</code>). When empty (default), the probe endpoints are served on the main HTTP listener. When set, Mattermost starts a separate HTTP listener on this address and disables those three routes on the main HTTP listener. Available on all editions without a license. Changing this setting requires a server restart to take effect.</p><p>An empty host (<code>:8088</code>) or <code>0.0.0.0:8088</code> binds every interface. Do not use <code>127.0.0.1</code>, do not publish this port on a Kubernetes Service or Ingress, and allow kubelet traffic to the port if a NetworkPolicy restricts ingress. See <a href={useBaseUrl('/administration-guide/manage/configure-health-check-probes')}>Configure server health check probes</a>.</p></td>
+<td><ul><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ProbeListenAddress</code></li><li>Default: <code>""</code> (disabled)</li><li>Environment variable: <code>MM_SERVICESETTINGS_PROBELISTENADDRESS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Forward port 80 to 443
 
 <table>
