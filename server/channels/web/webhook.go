@@ -4,10 +4,14 @@
 package web
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/gorilla/mux"
@@ -15,6 +19,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
 func (w *Web) InitWebhooks() {
@@ -26,6 +31,15 @@ func incomingWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 	params := mux.Vars(r)
 	id := params["id"]
 	errCtx := map[string]any{"hook_id": id}
+
+	// HandleIncomingWebhook looks the hook up again, which the store's cache answers.
+	if _, appErr := c.App.GetIncomingWebhook(id); appErr != nil {
+		if appErr.StatusCode != http.StatusNotImplemented {
+			appErr = model.NewAppError("incomingWebhook", "web.incoming_webhook.invalid.app_error", nil, "", http.StatusBadRequest).Wrap(appErr)
+		}
+		c.Err = model.NewAppError("incomingWebhook", "web.incoming_webhook.general.app_error", errCtx, "", appErr.StatusCode).Wrap(appErr)
+		return
+	}
 
 	err := r.ParseForm()
 	if err != nil {
@@ -78,6 +92,11 @@ func incomingWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		if err := checkWebhookForm(r.PostForm); err != nil {
+			c.Err = model.NewAppError("incomingWebhook", "web.incoming_webhook.decode.app_error", errCtx, "", http.StatusBadRequest).Wrap(err)
+			return
+		}
+
 		decoder := schema.NewDecoder()
 		err := decoder.Decode(incomingWebhookPayload, r.PostForm)
 
@@ -111,7 +130,19 @@ func commandWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 	id := params["id"]
 	errCtx := map[string]any{"hook_id": id}
 
-	response, err := model.CommandResponseFromHTTPBody(r.Header.Get("Content-Type"), r.Body)
+	contentType := r.Header.Get("Content-Type")
+	var body io.Reader = r.Body
+	// Must match the test model.CommandResponseFromHTTPBody uses to pick JSON, so plain-text responses are never checked.
+	if strings.TrimSpace(strings.Split(contentType, ";")[0]) == "application/json" {
+		data, err := utils.ReadJSONBody(r.Body)
+		if err != nil {
+			c.Err = model.NewAppError("commandWebhook", "web.command_webhook.parse.app_error", errCtx, "", http.StatusBadRequest).Wrap(err)
+			return
+		}
+		body = bytes.NewReader(data)
+	}
+
+	response, err := model.CommandResponseFromHTTPBody(contentType, body)
 	if err != nil {
 		c.Err = model.NewAppError("commandWebhook", "web.command_webhook.parse.app_error", errCtx, "", http.StatusBadRequest).Wrap(err)
 		return
@@ -137,11 +168,41 @@ func commandWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func decodePayload(payload io.Reader) (*model.IncomingWebhookRequest, *model.AppError) {
-	incomingWebhookPayload, decodeError := model.IncomingWebhookRequestFromJSON(payload)
+	// A read error is ignored on purpose: the truncated body then fails to decode with the usual parse error.
+	data, _ := io.ReadAll(payload)
+	if err := utils.CheckJSONValues(data); err != nil {
+		return nil, model.NewAppError("decodePayload", "model.incoming_hook.parse_data.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+	}
+
+	incomingWebhookPayload, decodeError := model.IncomingWebhookRequestFromJSON(bytes.NewReader(data))
 
 	if decodeError != nil {
 		return nil, decodeError
 	}
 
 	return incomingWebhookPayload, nil
+}
+
+// Bounds on a multipart webhook form, checked before it is decoded. Legitimate multipart webhooks
+// send a handful of fields.
+const (
+	maxWebhookFormKeys      = 500
+	maxWebhookFormListIndex = 100
+)
+
+// checkWebhookForm returns an error wrapping utils.ErrJSONTooComplex if form has more than
+// maxWebhookFormKeys keys, or a key names a list index outside 0 to maxWebhookFormListIndex.
+func checkWebhookForm(form url.Values) error {
+	if len(form) > maxWebhookFormKeys {
+		return fmt.Errorf("webhook form has more than %d keys: %w", maxWebhookFormKeys, utils.ErrJSONTooComplex)
+	}
+	for key := range form {
+		// Struct field names are never numeric, so every numeric part of a key is a list index.
+		for part := range strings.SplitSeq(key, ".") {
+			if i, err := strconv.Atoi(part); err == nil && (i < 0 || i > maxWebhookFormListIndex) {
+				return fmt.Errorf("webhook form key %q names a list index outside 0 to %d: %w", key, maxWebhookFormListIndex, utils.ErrJSONTooComplex)
+			}
+		}
+	}
+	return nil
 }

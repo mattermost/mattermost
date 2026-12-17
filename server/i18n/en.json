@@ -2651,6 +2651,11 @@
     "description": "API error for shared-channel endpoints when the request lacks the secure connection (remote instance) ID."
   },
   {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Unable to process request. Request body contains too many values or nests them too deeply.",
+    "description": "API error returned when a request body is within the maximum allowed size but contains too many values or nests them too deeply."
+  },
+  {
     "id": "api.context.request_body_too_large.app_error",
     "translation": "Unable to process request. Request body too large.",
     "description": "API error returned when a request body exceeds the server's maximum allowed size."
