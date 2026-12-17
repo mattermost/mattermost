@@ -5,9 +5,13 @@ package exchange
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -217,7 +221,8 @@ func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*
 
 	method, err := s.methods.GetMethodByClientID(ctx, req.ClientID)
 	if err != nil || method == nil || method.ClientCredentialsConfig == nil {
-		return nil, a.refuse(ctx, refusal{reason: "Unknown client_id"})
+		// Do not persist unauthenticated unknown client_id rows into wi_activity_events.
+		return nil, ErrInvalidGrant
 	}
 	a.event.MethodID = method.ID
 	a.event.MethodName = method.Name
@@ -231,9 +236,9 @@ func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*
 	}
 
 	cfg := method.ClientCredentialsConfig
-	secretMatch := bcrypt.CompareHashAndPassword([]byte(cfg.SecretHash), []byte(req.ClientSecret)) == nil
+	secretMatch := verifyClientSecret(cfg.SecretHash, req.ClientSecret)
 	if !secretMatch && cfg.PreviousSecretHash != "" && cfg.PreviousSecretExpiresAt > a.nowMs() {
-		secretMatch = bcrypt.CompareHashAndPassword([]byte(cfg.PreviousSecretHash), []byte(req.ClientSecret)) == nil
+		secretMatch = verifyClientSecret(cfg.PreviousSecretHash, req.ClientSecret)
 	}
 	if !secretMatch {
 		return nil, a.refuse(ctx, refusal{reason: "Invalid client_secret", methodID: method.ID})
@@ -306,9 +311,7 @@ func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*
 	}
 
 	_ = s.methods.RecordMethodUse(ctx, method.ID, a.nowMs(), req.RemoteAddress)
-	identity.LastAuthenticated = a.nowMs()
-	identity.UpdatedAt = a.nowMs()
-	_ = s.identities.UpdateIdentity(ctx, identity)
+	s.recordIdentityAuthenticated(ctx, identity, a.nowMs())
 	a.allow(ctx)
 
 	return &Response{
@@ -317,6 +320,18 @@ func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*
 		TokenType:       "Bearer",
 		ExpiresIn:       int64(lifetime.Seconds()),
 	}, nil
+}
+
+func verifyClientSecret(storedHash, candidate string) bool {
+	if storedHash == "" || candidate == "" {
+		return false
+	}
+	if hexDigest, ok := strings.CutPrefix(storedHash, "sha256:"); ok {
+		sum := sha256.Sum256([]byte(candidate))
+		actual := hex.EncodeToString(sum[:])
+		return subtle.ConstantTimeCompare([]byte(hexDigest), []byte(actual)) == 1
+	}
+	return bcrypt.CompareHashAndPassword([]byte(storedHash), []byte(candidate)) == nil
 }
 
 // enabledBinding returns the identity's first enabled binding of a kind.
@@ -336,8 +351,16 @@ func (s *Service) enabledBinding(ctx context.Context, identityID string, kind mo
 // noteUse records that a verified method was used, and when the identity last authenticated.
 func (s *Service) noteUse(ctx context.Context, identity *model.WorkloadIdentity, pr *proof, address string) {
 	_ = s.methods.RecordMethodUse(ctx, pr.method.ID, pr.nowMs, address)
-	identity.LastAuthenticated = pr.nowMs
-	identity.UpdatedAt = pr.nowMs
+	s.recordIdentityAuthenticated(ctx, identity, pr.nowMs)
+}
+
+func (s *Service) recordIdentityAuthenticated(ctx context.Context, identity *model.WorkloadIdentity, nowMs int64) {
+	identity.LastAuthenticated = nowMs
+	identity.UpdatedAt = nowMs
+	if pu, ok := s.identities.(identityPartialUpdater); ok {
+		_ = pu.RecordIdentityAuthenticated(ctx, identity.ID, nowMs)
+		return
+	}
 	_ = s.identities.UpdateIdentity(ctx, identity)
 }
 

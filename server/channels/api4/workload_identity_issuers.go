@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -36,13 +37,21 @@ func workloadIssuerViews(c *Context, issuers []*model.WorkloadIssuer) ([]workloa
 	return out, nil
 }
 
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
 func validateWorkloadIssuer(i *model.WorkloadIssuer) error {
 	if strings.TrimSpace(i.Name) == "" {
 		return fmt.Errorf("name is required")
 	}
 	u, err := url.Parse(i.IssuerURL)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return fmt.Errorf("issuer URL must be an http or https URL")
+	if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname()))) {
+		return fmt.Errorf("issuer URL must use https (http is only allowed for localhost)")
 	}
 	switch i.KeySourceType {
 	case model.WorkloadKeySourceJWKSURL:
@@ -154,19 +163,47 @@ func updateWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "issuer not found")
 		return
 	}
-	var in model.WorkloadIssuer
+	var in struct {
+		Name            *string                         `json:"name"`
+		IssuerURL       *string                         `json:"issuer_url"`
+		KeySourceType   *model.WorkloadKeySourceType    `json:"key_source_type"`
+		JWKSURL         *string                         `json:"jwks_url"`
+		UploadedJWKS    *string                         `json:"uploaded_jwks"`
+		AllowedAlgs     *[]string                       `json:"allowed_algs"`
+		DefaultAudience *string                         `json:"default_audience"`
+		Constraints     *[]model.WorkloadClaimCondition `json:"constraints"`
+		Enabled         *bool                           `json:"enabled"`
+	}
 	if !decodeWIJSON(w, r, &in) {
 		return
 	}
-	existing.Name = in.Name
-	existing.IssuerURL = in.IssuerURL
-	existing.KeySourceType = in.KeySourceType
-	existing.JWKSURL = in.JWKSURL
-	existing.UploadedJWKS = in.UploadedJWKS
-	existing.AllowedAlgs = in.AllowedAlgs
-	existing.DefaultAudience = in.DefaultAudience
-	existing.Constraints = in.Constraints
-	existing.Enabled = in.Enabled
+	if in.Name != nil {
+		existing.Name = *in.Name
+	}
+	if in.IssuerURL != nil {
+		existing.IssuerURL = *in.IssuerURL
+	}
+	if in.KeySourceType != nil {
+		existing.KeySourceType = *in.KeySourceType
+	}
+	if in.JWKSURL != nil {
+		existing.JWKSURL = *in.JWKSURL
+	}
+	if in.UploadedJWKS != nil {
+		existing.UploadedJWKS = *in.UploadedJWKS
+	}
+	if in.AllowedAlgs != nil {
+		existing.AllowedAlgs = *in.AllowedAlgs
+	}
+	if in.DefaultAudience != nil {
+		existing.DefaultAudience = *in.DefaultAudience
+	}
+	if in.Constraints != nil {
+		existing.Constraints = *in.Constraints
+	}
+	if in.Enabled != nil {
+		existing.Enabled = *in.Enabled
+	}
 	if err := validateWorkloadIssuer(existing); err != nil {
 		writeWIErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -176,6 +213,7 @@ func updateWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "issuer not found")
 		return
 	}
+	c.App.WorkloadIdentityKeySource().Invalidate(existing.ID)
 	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIssuerUpdate, c.AppContext.Session().UserId, map[string]any{
 		"issuer_id": existing.ID,
 	})

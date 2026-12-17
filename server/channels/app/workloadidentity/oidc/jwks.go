@@ -67,7 +67,8 @@ func parseJWKS(raw []byte) (*parsedJWKS, error) {
 		}
 		pub, err := parsePublicKey(k)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JWK %q: %w", k.Kid, err)
+			// Skip unsupported/non-signing individual keys so mixed JWKS documents still work.
+			continue
 		}
 		pk := parsedKey{kid: k.Kid, alg: k.Alg, pub: pub}
 		out.keys = append(out.keys, pk)
@@ -131,8 +132,8 @@ func parseRSAPublicKey(k jwkKey) (*rsa.PublicKey, error) {
 		return nil, errors.New("invalid RSA exponent value")
 	}
 	n := new(big.Int).SetBytes(nBytes)
-	if n.BitLen() < 1024 {
-		return nil, errors.New("RSA key too small")
+	if n.BitLen() < 2048 {
+		return nil, errors.New("RSA key too small (minimum 2048 bits)")
 	}
 	return &rsa.PublicKey{N: n, E: e}, nil
 }

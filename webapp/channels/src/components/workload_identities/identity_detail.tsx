@@ -14,7 +14,7 @@ import {TextInput} from '@mattermost/compass-ui/components/text-input';
 import * as Menu from 'components/menu';
 
 import {AddMethodPage} from './add_method_page';
-import {WORKLOAD_API_BASE, del, get, listTeamChannels, post, put} from './api';
+import {del, get, listTeamChannels, post, put, workloadApiBase} from './api';
 import {BotMembershipsPanel} from './bot_memberships_panel';
 import {ConfirmDialog, CopyButton, Field, FormFooter, Notice, OwnerAutocompleteInput, Page, Panel, RequiredLabel, SegmentedControl, StatusTag, Table, Tabs} from './common';
 import {ProviderIcon} from './provider_icon';
@@ -91,7 +91,11 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
     }
 
     const governing = policy.data && policy.data.id ? policy.data : undefined;
-    const callerUrl = (b: Binding) => `${window.location.origin}${WORKLOAD_API_BASE}/hooks/${b.id}`;
+    const callerUrl = (b: Binding) => {
+        const base = workloadApiBase();
+        const origin = base.startsWith('http') ? '' : window.location.origin;
+        return `${origin}${base}/hooks/${b.id}`;
+    };
 
     const runAction = async (fn: () => Promise<unknown>, okMsg?: string) => {
         setError('');

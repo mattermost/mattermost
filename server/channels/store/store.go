@@ -124,6 +124,9 @@ type WorkloadIdentityStore interface {
 	GetIdentityByBotUserID(rctx request.CTX, botUserID string) (*model.WorkloadIdentity, error)
 	ListIdentities(rctx request.CTX) ([]*model.WorkloadIdentity, error)
 	UpdateIdentity(rctx request.CTX, identity *model.WorkloadIdentity) error
+	RecordIdentityAuthenticated(rctx request.CTX, id string, authenticatedAt int64) error
+	UpdateIdentityStatus(rctx request.CTX, id string, status model.WorkloadIdentityStatus, reason string, degradedSince, updatedAt int64) error
+	UpdateIdentityRevokedBefore(rctx request.CTX, id string, revokedBefore, updatedAt int64) error
 	DeleteIdentity(rctx request.CTX, id string) error
 
 	AddOwner(rctx request.CTX, owner *model.WorkloadOwner) error
@@ -167,6 +170,7 @@ type WorkloadIdentityStore interface {
 	RecordActivityGrouped(rctx request.CTX, event *model.WorkloadActivityEvent, windowMillis int64) error
 	ListActivity(rctx request.CTX, filter model.WorkloadActivityFilter) ([]*model.WorkloadActivityEvent, error)
 	CountReportOnlyRefusalsByPolicy(rctx request.CTX, sinceMillis int64) (map[string]int64, error)
+	DeleteExpiredActivity(rctx request.CTX, beforeMillis int64) (int64, error)
 
 	ClaimReplayJTI(rctx request.CTX, issuerID, tokenID string, nowMillis, expiresAtMillis int64) (bool, error)
 	DeleteExpiredReplayJTIs(rctx request.CTX, beforeMillis int64) (int64, error)

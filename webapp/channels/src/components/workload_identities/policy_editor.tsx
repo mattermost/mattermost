@@ -129,7 +129,7 @@ export const PolicyEditor: React.FC<{policy?: Policy; onBack: () => void; onDone
     const testWithIdentities = async () => {
         setError('');
         try {
-            const rows = await post<PolicyTestRow[]>('/policies/test', payload());
+            const rows = await post<PolicyTestRow[]>('/policies/test', {policy: payload()});
             setTestRows(rows);
         } catch (err) {
             setError((err as Error).message);

@@ -154,6 +154,11 @@ func wiCanManageIdentity(c *Context, identity *model.WorkloadIdentity) bool {
 		return true
 	}
 	sess := *c.AppContext.Session()
+	// If the identity is bound to a bot, require permission to manage that bot so a
+	// non-admin co-owner cannot mint credentials acting as a higher-privileged bot.
+	if identity.BotUserID != "" {
+		return c.App.SessionHasPermissionToManageBot(c.AppContext, sess, identity.BotUserID) == nil
+	}
 	owners, err := c.App.Srv().Store().WorkloadIdentity().ListOwners(c.AppContext, identity.ID)
 	if err == nil {
 		for _, o := range owners {
@@ -161,9 +166,6 @@ func wiCanManageIdentity(c *Context, identity *model.WorkloadIdentity) bool {
 				return true
 			}
 		}
-	}
-	if identity.BotUserID != "" {
-		return c.App.SessionHasPermissionToManageBot(c.AppContext, sess, identity.BotUserID) == nil
 	}
 	if identity.CreatedBy == sess.UserId && wiHasAnyIntegrationsPerm(c) {
 		return true
@@ -267,8 +269,8 @@ func workloadIdentityTokenExchange(c *Context, w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	clientID := r.FormValue("client_id")
-	clientSecret := r.FormValue("client_secret")
+	clientID := r.PostForm.Get("client_id")
+	clientSecret := r.PostForm.Get("client_secret")
 	if basicID, basicSecret, ok := r.BasicAuth(); ok {
 		if clientID == "" {
 			clientID = basicID
@@ -284,9 +286,9 @@ func workloadIdentityTokenExchange(c *Context, w http.ResponseWriter, r *http.Re
 	}
 
 	resp, err := c.App.WorkloadIdentityExchange(c.AppContext, exchange.Request{
-		GrantType:        r.FormValue("grant_type"),
-		SubjectToken:     r.FormValue("subject_token"),
-		SubjectTokenType: r.FormValue("subject_token_type"),
+		GrantType:        r.PostForm.Get("grant_type"),
+		SubjectToken:     r.PostForm.Get("subject_token"),
+		SubjectTokenType: r.PostForm.Get("subject_token_type"),
 		ClientID:         clientID,
 		ClientSecret:     clientSecret,
 		RemoteAddress:    c.AppContext.IPAddress(),

@@ -9,7 +9,12 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 )
+
+type sessionWithContextGetter interface {
+	GetSessionWithContext(rctx request.CTX, token string) (*model.Session, *model.AppError)
+}
 
 type webSocketHandler interface {
 	ServeWebSocket(*WebConn, *model.WebSocketRequest)
@@ -57,7 +62,18 @@ func (wr *WebSocketRouter) ServeWebSocket(conn *WebConn, r *model.WebSocketReque
 			return
 		}
 
-		session, err := conn.Suite.GetSession(token)
+		getSession := func(tok string) (*model.Session, *model.AppError) {
+			if ctxGetter, ok := conn.Suite.(sessionWithContextGetter); ok {
+				var rctx request.CTX = request.EmptyContext(conn.Platform.Log())
+				if ip := conn.RemoteAddress(); ip != "" {
+					rctx = rctx.WithIPAddress(ip)
+				}
+				return ctxGetter.GetSessionWithContext(rctx, tok)
+			}
+			return conn.Suite.GetSession(tok)
+		}
+
+		session, err := getSession(token)
 		if err != nil {
 			conn.Platform.Log().Warn("Error while getting session token", mlog.Err(err))
 			conn.WebSocket.Close()
@@ -73,7 +89,7 @@ func (wr *WebSocketRouter) ServeWebSocket(conn *WebConn, r *model.WebSocketReque
 		// enforcement may revoke the session.
 		if conn.resolveRequestAttributes != nil {
 			conn.RequestSessionAttributes = conn.resolveRequestAttributes(session)
-			if _, err := conn.Suite.GetSession(token); err != nil {
+			if _, err := getSession(token); err != nil {
 				conn.WebSocket.Close()
 				return
 			}

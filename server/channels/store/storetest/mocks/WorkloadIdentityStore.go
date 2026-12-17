@@ -1125,6 +1125,38 @@ func (_m *WorkloadIdentityStore) UpdateIdentity(rctx request.CTX, identity *mode
 	return r0
 }
 
+func (_m *WorkloadIdentityStore) RecordIdentityAuthenticated(rctx request.CTX, id string, authenticatedAt int64) error {
+	ret := _m.Called(rctx, id, authenticatedAt)
+	if len(ret) == 0 {
+		panic("no return value specified for RecordIdentityAuthenticated")
+	}
+	return ret.Error(0)
+}
+
+func (_m *WorkloadIdentityStore) UpdateIdentityStatus(rctx request.CTX, id string, status model.WorkloadIdentityStatus, reason string, degradedSince, updatedAt int64) error {
+	ret := _m.Called(rctx, id, status, reason, degradedSince, updatedAt)
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateIdentityStatus")
+	}
+	return ret.Error(0)
+}
+
+func (_m *WorkloadIdentityStore) UpdateIdentityRevokedBefore(rctx request.CTX, id string, revokedBefore, updatedAt int64) error {
+	ret := _m.Called(rctx, id, revokedBefore, updatedAt)
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateIdentityRevokedBefore")
+	}
+	return ret.Error(0)
+}
+
+func (_m *WorkloadIdentityStore) DeleteExpiredActivity(rctx request.CTX, beforeMillis int64) (int64, error) {
+	ret := _m.Called(rctx, beforeMillis)
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteExpiredActivity")
+	}
+	return ret.Get(0).(int64), ret.Error(1)
+}
+
 // UpdateIssuer provides a mock function with given fields: rctx, issuer
 func (_m *WorkloadIdentityStore) UpdateIssuer(rctx request.CTX, issuer *model.WorkloadIssuer) error {
 	ret := _m.Called(rctx, issuer)

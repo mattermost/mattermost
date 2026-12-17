@@ -16,11 +16,11 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/throttled/throttled/v2"
 	"github.com/throttled/throttled/v2/store/memstore"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -49,8 +49,9 @@ const (
 )
 
 type wiSessionPolicyCacheEntry struct {
-	allowedCIDRs []string
-	expiresAt    time.Time
+	allowedCIDRs      []string
+	identityExpiresAt int64
+	expiresAt         time.Time
 }
 
 type workloadIdentityRuntime struct {
@@ -62,6 +63,8 @@ type workloadIdentityRuntime struct {
 
 	sessionPolicyMu    sync.RWMutex
 	sessionPolicyCache map[string]wiSessionPolicyCacheEntry
+
+	defaultPolicyEnsured atomic.Bool
 
 	hmacMu  sync.Mutex
 	hmacKey []byte
@@ -211,22 +214,26 @@ func (a *App) InvalidateWorkloadSessionPolicyCache(identityID string) {
 	delete(rt.sessionPolicyCache, identityID)
 }
 
-// CheckWorkloadSessionCIDR enforces the governing policy's AllowedCIDRs on every HTTP request
-// served by a cached workload identity session (both exchanged tokens and governed static PATs).
+// CheckWorkloadSessionCIDR enforces identity liveness, expiry, and the governing policy's AllowedCIDRs
+// on every request served by a cached workload identity session (exchanged tokens and governed static PATs).
 func (a *App) CheckWorkloadSessionCIDR(rctx request.CTX, session *model.Session) *model.AppError {
-	identityID := session.Props["workload_identity_id"]
+	identityID := session.Props[model.SessionPropWorkloadIdentityId]
 	if identityID == "" {
 		return nil
 	}
 
 	rt := a.getWorkloadIdentityRuntime()
 	now := time.Now()
+	nowMs := now.UnixMilli()
 
 	rt.sessionPolicyMu.RLock()
 	entry, hit := rt.sessionPolicyCache[identityID]
 	rt.sessionPolicyMu.RUnlock()
 
 	if hit && now.Before(entry.expiresAt) {
+		if entry.identityExpiresAt > 0 && nowMs >= entry.identityExpiresAt {
+			return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_expired", http.StatusUnauthorized)
+		}
 		if len(entry.allowedCIDRs) > 0 && !policy.AddressAllowed(rctx.IPAddress(), entry.allowedCIDRs) {
 			return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_cidr_refused", http.StatusUnauthorized)
 		}
@@ -241,13 +248,16 @@ func (a *App) CheckWorkloadSessionCIDR(rctx request.CTX, session *model.Session)
 	if ident.Status == model.WorkloadIdentityStatusSuspended || ident.Status == model.WorkloadIdentityStatusDisabled {
 		return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_not_active", http.StatusUnauthorized)
 	}
+	if ident.ExpiresAt > 0 && nowMs >= ident.ExpiresAt {
+		return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_identity_expired", http.StatusUnauthorized)
+	}
 	pols, err := ws.ListPolicies(rctx)
 	if err != nil {
-		return nil
+		return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_policy_lookup_failed", http.StatusUnauthorized)
 	}
 	selected, err := a.WorkloadIdentityDecidingPolicy(rctx, pols, ident, model.TargetKindBotLogin)
 	if err != nil {
-		return nil
+		return model.NewAppError("CheckWorkloadSessionCIDR", "api.context.invalid_session.error", nil, "workload_policy_selection_failed", http.StatusUnauthorized)
 	}
 
 	var cidrs []string
@@ -260,8 +270,9 @@ func (a *App) CheckWorkloadSessionCIDR(rctx request.CTX, session *model.Session)
 		clear(rt.sessionPolicyCache)
 	}
 	rt.sessionPolicyCache[identityID] = wiSessionPolicyCacheEntry{
-		allowedCIDRs: cidrs,
-		expiresAt:    now.Add(wiSessionPolicyCacheTTL),
+		allowedCIDRs:      cidrs,
+		identityExpiresAt: ident.ExpiresAt,
+		expiresAt:         now.Add(wiSessionPolicyCacheTTL),
 	}
 	rt.sessionPolicyMu.Unlock()
 
@@ -342,7 +353,15 @@ func (a *App) WorkloadIdentityInvalidateAllBotSessions(rctx request.CTX) {
 // EnsureWorkloadIdentityDefaultPolicy ensures the built-in Default policy exists.
 // Must only be called when FeatureFlags.WorkloadIdentities is enabled.
 func (a *App) EnsureWorkloadIdentityDefaultPolicy(rctx request.CTX) error {
-	return a.Srv().Store().WorkloadIdentity().EnsureDefaultPolicy(rctx)
+	rt := a.getWorkloadIdentityRuntime()
+	if rt.defaultPolicyEnsured.Load() {
+		return nil
+	}
+	if err := a.Srv().Store().WorkloadIdentity().EnsureDefaultPolicy(rctx); err != nil {
+		return err
+	}
+	rt.defaultPolicyEnsured.Store(true)
+	return nil
 }
 
 func (a *App) WorkloadIdentityExchange(rctx request.CTX, req exchange.Request) (*exchange.Response, error) {
@@ -440,6 +459,9 @@ func (a *App) RunWorkloadIdentityGovernance() error {
 	if _, err := a.Srv().Store().WorkloadIdentity().DeleteExpiredReplayJTIs(rctx, now); err != nil {
 		rctx.Logger().Warn("Failed to prune expired workload replay JTIs", mlog.Err(err))
 	}
+	if _, err := a.Srv().Store().WorkloadIdentity().DeleteExpiredActivity(rctx, now-int64(90*24*time.Hour/time.Millisecond)); err != nil {
+		rctx.Logger().Warn("Failed to prune expired workload activity events", mlog.Err(err))
+	}
 	return nil
 }
 
@@ -465,7 +487,7 @@ func (a *App) ReconcileWorkloadIdentitiesForOwner(rctx request.CTX, userID strin
 	}
 }
 
-func (a *App) WorkloadIdentitySuspend(rctx request.CTX, identityID string) (*model.WorkloadIdentity, *model.AppError) {
+func (a *App) WorkloadIdentitySuspend(rctx request.CTX, identityID string, byAdmin bool) (*model.WorkloadIdentity, *model.AppError) {
 	ws := a.Srv().Store().WorkloadIdentity()
 	ident, err := ws.GetIdentity(rctx, identityID)
 	if err != nil {
@@ -473,8 +495,12 @@ func (a *App) WorkloadIdentitySuspend(rctx request.CTX, identityID string) (*mod
 	}
 	now := model.GetMillis()
 	ident.Status = model.WorkloadIdentityStatusSuspended
-	ident.StatusReason = "Suspended by an administrator"
-	ident.SuspendedByAdmin = true
+	if byAdmin {
+		ident.StatusReason = "Suspended by an administrator"
+		ident.SuspendedByAdmin = true
+	} else {
+		ident.StatusReason = "Suspended by an owner"
+	}
 	ident.UpdatedAt = now
 	if err = ws.UpdateIdentity(rctx, ident); err != nil {
 		return nil, wiStoreErrToAppErr("WorkloadIdentitySuspend", err)
@@ -490,11 +516,14 @@ func (a *App) WorkloadIdentitySuspend(rctx request.CTX, identityID string) (*mod
 	return updated, nil
 }
 
-func (a *App) WorkloadIdentityResume(rctx request.CTX, identityID string) (*model.WorkloadIdentity, *model.AppError) {
+func (a *App) WorkloadIdentityResume(rctx request.CTX, identityID string, byAdmin bool) (*model.WorkloadIdentity, *model.AppError) {
 	ws := a.Srv().Store().WorkloadIdentity()
 	ident, err := ws.GetIdentity(rctx, identityID)
 	if err != nil {
 		return nil, wiStoreErrToAppErr("WorkloadIdentityResume", err)
+	}
+	if ident.SuspendedByAdmin && !byAdmin {
+		return nil, model.NewAppError("WorkloadIdentityResume", "api.workload_identity.admin_required.app_error", nil, "only an administrator can resume an admin-suspended identity", http.StatusForbidden)
 	}
 	ident.SuspendedByAdmin = false
 	ident.Status = model.WorkloadIdentityStatusActive
@@ -755,15 +784,23 @@ func (a *App) WorkloadIdentitySetWebhookEnforcement(rctx request.CTX, identityID
 	if appErr != nil {
 		return nil, appErr
 	}
-	updatedHook := *hook
-	updatedHook.UseWorkloadIdentity = enforce
-	if _, appErr := a.UpdateIncomingWebhook(hook, &updatedHook); appErr != nil {
+	if _, appErr := a.SetIncomingWebhookWorkloadIdentity(hook, enforce); appErr != nil {
 		return nil, appErr
 	}
 	return a.WorkloadIdentityPopulateBindingView(binding), nil
 }
 
-// WorkloadIdentityGenerateClientSecret creates a CSPRNG client_secret, display prefix, and bcrypt hash.
+// EnforceWorkloadBotTokenExpiryPolicy validates a newly minted static bot token against the
+// server's MaximumPersonalAccessTokenLifetimeDays policy.
+func (a *App) EnforceWorkloadBotTokenExpiryPolicy(rctx request.CTX, botUserID string, candidate *model.UserAccessToken) *model.AppError {
+	botUser, appErr := a.GetUser(rctx, botUserID)
+	if appErr != nil {
+		return appErr
+	}
+	return a.enforceUserAccessTokenExpiryPolicy(rctx, botUser, candidate)
+}
+
+// WorkloadIdentityGenerateClientSecret creates a CSPRNG client_secret (256-bit), display prefix, and SHA-256 hash.
 func WorkloadIdentityGenerateClientSecret() (secret, prefix, hash string, err error) {
 	raw := make([]byte, 32)
 	if _, err = rand.Read(raw); err != nil {
@@ -771,11 +808,8 @@ func WorkloadIdentityGenerateClientSecret() (secret, prefix, hash string, err er
 	}
 	secret = "wis_" + base64.RawURLEncoding.EncodeToString(raw)
 	prefix = secret[:12]
-	hashed, err := bcrypt.GenerateFromPassword([]byte(secret), bcrypt.DefaultCost)
-	if err != nil {
-		return "", "", "", err
-	}
-	return secret, prefix, string(hashed), nil
+	sum := sha256.Sum256([]byte(secret))
+	return secret, prefix, "sha256:" + hex.EncodeToString(sum[:]), nil
 }
 
 // HydrateBotWorkloadIdentities attaches a read-only WorkloadIdentitySummary to each managed bot.
@@ -878,11 +912,11 @@ func (a *App) CheckLegacyCreationWorkloadPolicy(rctx request.CTX, targetKind mod
 		if groups, gerr := a.Srv().Store().Group().GetByUser(userID, model.GroupSearchOpts{}); gerr == nil {
 			groupSet := make(map[string]struct{}, len(groups))
 			for _, g := range groups {
+				if g.Id != "" {
+					groupSet[g.Id] = struct{}{}
+				}
 				if g.Name != nil && *g.Name != "" {
 					groupSet[*g.Name] = struct{}{}
-				}
-				if g.DisplayName != "" {
-					groupSet[g.DisplayName] = struct{}{}
 				}
 			}
 			for name := range groupSet {
@@ -921,7 +955,7 @@ func (a *App) CheckLegacyCreationWorkloadPolicy(rctx request.CTX, targetKind mod
 			PolicyName:       selected.Name,
 			Address:          rctx.IPAddress(),
 			Count:            1,
-			ReportOnlyResult: string(model.WorkloadActivityResultRefused),
+			ReportOnlyResult: "would_refuse",
 			ReportOnlyReason: dec.Reason(),
 		})
 		return nil
@@ -1033,10 +1067,17 @@ func (a *App) getWorkloadIdentityHMACKey() ([]byte, error) {
 		return nil, err
 	}
 	encoded := hex.EncodeToString(raw)
-	if err := a.Srv().Store().System().SaveOrUpdate(&model.System{
+	// Use Save (INSERT, not upsert) so concurrent HA cold starts converge on the winning node's key.
+	if err := a.Srv().Store().System().Save(&model.System{
 		Name:  wiWebhookRefKeySystemName,
 		Value: encoded,
 	}); err != nil {
+		if sys, gerr := a.Srv().Store().System().GetByName(wiWebhookRefKeySystemName); gerr == nil && sys != nil && sys.Value != "" {
+			if decoded, derr := hex.DecodeString(sys.Value); derr == nil && len(decoded) >= 32 {
+				rt.hmacKey = decoded
+				return rt.hmacKey, nil
+			}
+		}
 		return nil, err
 	}
 	rt.hmacKey = raw
@@ -1111,6 +1152,18 @@ func (w *wiStoreAdapter) ListIdentities(_ context.Context) ([]*model.WorkloadIde
 
 func (w *wiStoreAdapter) UpdateIdentity(_ context.Context, identity *model.WorkloadIdentity) error {
 	return w.store.UpdateIdentity(w.rctx, identity)
+}
+
+func (w *wiStoreAdapter) RecordIdentityAuthenticated(_ context.Context, id string, authenticatedAt int64) error {
+	return w.store.RecordIdentityAuthenticated(w.rctx, id, authenticatedAt)
+}
+
+func (w *wiStoreAdapter) UpdateIdentityStatus(_ context.Context, id string, status model.WorkloadIdentityStatus, reason string, degradedSince, updatedAt int64) error {
+	return w.store.UpdateIdentityStatus(w.rctx, id, status, reason, degradedSince, updatedAt)
+}
+
+func (w *wiStoreAdapter) UpdateIdentityRevokedBefore(_ context.Context, id string, revokedBefore, updatedAt int64) error {
+	return w.store.UpdateIdentityRevokedBefore(w.rctx, id, revokedBefore, updatedAt)
 }
 
 func (w *wiStoreAdapter) GetMethodByClientID(_ context.Context, clientID string) (*model.WorkloadAuthMethod, error) {
@@ -1247,11 +1300,11 @@ func (d *wiOwnerDirectory) OwnerCounts(_ context.Context, identityID string) (in
 		active++
 		if groups, gerr := d.app.Srv().Store().Group().GetByUser(o.UserID, model.GroupSearchOpts{}); gerr == nil {
 			for _, g := range groups {
+				if g.Id != "" {
+					groupSet[g.Id] = struct{}{}
+				}
 				if g.Name != nil && *g.Name != "" {
 					groupSet[*g.Name] = struct{}{}
-				}
-				if g.DisplayName != "" {
-					groupSet[g.DisplayName] = struct{}{}
 				}
 			}
 		}
@@ -1274,17 +1327,26 @@ func (n *wiStatusNotifier) OnStatusChange(_ context.Context, identity *model.Wor
 	}
 	n.app.InvalidateWorkloadSessionPolicyCache(identity.ID)
 	now := model.GetMillis()
+	activityResult := model.WorkloadActivityResultRefused
+	auditEvent := model.AuditEventWorkloadIdentitySuspend
+	switch newStatus {
+	case model.WorkloadIdentityStatusActive:
+		activityResult = model.WorkloadActivityResultAllowed
+		auditEvent = model.AuditEventWorkloadIdentityResume
+	case model.WorkloadIdentityStatusDegraded:
+		auditEvent = model.AuditEventWorkloadIdentityUpdate
+	}
 	_ = n.app.Srv().Store().WorkloadIdentity().RecordActivity(n.rctx, &model.WorkloadActivityEvent{
 		ID:           model.NewId(),
 		IdentityID:   identity.ID,
 		IdentityName: identity.Name,
 		MethodName:   "owner_governance",
-		Result:       model.WorkloadActivityResult(newStatus),
+		Result:       activityResult,
 		Reason:       reason,
 		Timestamp:    now,
 		Count:        1,
 	})
-	n.app.WorkloadIdentityAudit(n.rctx, model.AuditEventWorkloadIdentitySuspend, "system", map[string]any{
+	n.app.WorkloadIdentityAudit(n.rctx, auditEvent, "system", map[string]any{
 		"identity_id":   identity.ID,
 		"identity_name": identity.Name,
 		"prev_status":   string(prevStatus),

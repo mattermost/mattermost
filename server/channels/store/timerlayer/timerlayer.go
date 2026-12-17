@@ -17670,6 +17670,62 @@ func (s *TimerLayerWorkloadIdentityStore) UpdateIdentity(rctx request.CTX, ident
 	return err
 }
 
+func (s *TimerLayerWorkloadIdentityStore) RecordIdentityAuthenticated(rctx request.CTX, id string, authenticatedAt int64) error {
+	start := time.Now()
+	err := s.WorkloadIdentityStore.RecordIdentityAuthenticated(rctx, id, authenticatedAt)
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.RecordIdentityAuthenticated", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) UpdateIdentityStatus(rctx request.CTX, id string, status model.WorkloadIdentityStatus, reason string, degradedSince, updatedAt int64) error {
+	start := time.Now()
+	err := s.WorkloadIdentityStore.UpdateIdentityStatus(rctx, id, status, reason, degradedSince, updatedAt)
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.UpdateIdentityStatus", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) UpdateIdentityRevokedBefore(rctx request.CTX, id string, revokedBefore, updatedAt int64) error {
+	start := time.Now()
+	err := s.WorkloadIdentityStore.UpdateIdentityRevokedBefore(rctx, id, revokedBefore, updatedAt)
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.UpdateIdentityRevokedBefore", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerWorkloadIdentityStore) DeleteExpiredActivity(rctx request.CTX, beforeMillis int64) (int64, error) {
+	start := time.Now()
+	n, err := s.WorkloadIdentityStore.DeleteExpiredActivity(rctx, beforeMillis)
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("WorkloadIdentityStore.DeleteExpiredActivity", success, elapsed)
+	}
+	return n, err
+}
+
 func (s *TimerLayerWorkloadIdentityStore) UpdateIssuer(rctx request.CTX, issuer *model.WorkloadIssuer) error {
 	start := time.Now()
 

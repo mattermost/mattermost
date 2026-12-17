@@ -32,11 +32,11 @@ Core only maintains PostgreSQL migrations under `server/channels/db/migrations/p
    - `wi_issuers`
    - `wi_identities`
    - `wi_owners`
-   - `wi_methods`
-   - `wi_bindings`
-   - `wi_policies` (seeds the built-in `default` policy at position `999999`)
-   - `wi_activity`
-   - `wi_jti` (replay cache with expiry index)
+   - `wi_auth_methods`
+   - `wi_target_bindings`
+   - `wi_policies` (seeds the built-in `default-workload-policy` at position `999999`)
+   - `wi_activity_events`
+   - `wi_replay_jti` (replay cache with expiry index)
    - `wi_issued_tokens`
 2. `000249_add_workload_identity_columns.{up,down}.sql`:
    - `bots.useworkloadidentity` (`boolean NOT NULL DEFAULT false`)
@@ -60,7 +60,7 @@ The following decisions were made (and confirmed where security-relevant):
    - `WorkloadIdentity.TokensRevokedBefore` (epoch milliseconds) is stamped on `Suspend` and `End all tokens`.
    - `Present` (and `Exchange`) refuses any JWT whose `iat` claim is missing or `<= TokensRevokedBefore`, immediately revoking direct webhook presentations alongside exchange-issued bot tokens, adopted static PATs, and bot sessions.
 4. **No `/verify` endpoint in core**:
-   - Per Decision #6, Weave's bot-run path uses the exchanged bot token directly against Weave's existing automation run API, so no plugin-style `/verify` route was added to core.
+   - External callers use exchanged bot tokens directly against standard Mattermost APIs, so no plugin-style `/verify` route was added to core.
 5. **Webhook delivery**:
    - `POST /api/v4/workload_identities/hooks/{binding_id}` validates the bearer JWT via `exchange.Service.Present` and invokes Mattermost's in-process `c.App.HandleIncomingWebhook` directly (no HTTP loopback to `/hooks/{id}`), ensuring `UseWorkloadIdentity: true` webhooks continue to return `401` on `/hooks/{id}` while accepting federated calls on the Caller URL.
 6. **Granular permissions**:
@@ -68,7 +68,7 @@ The following decisions were made (and confirmed where security-relevant):
    - Issuers, policies, and full activity log require `manage_workload_identities`.
    - Object-level identity/webhook actions honor `manage_bots` / `create_bot` / `manage_others_bots` and `manage_own_incoming_webhooks` / `manage_others_incoming_webhooks` (as well as `manage_workload_identities`).
 7. **Opaque refs & secret hygiene**:
-   - Unmanaged webhooks are addressed by HMAC-SHA256 opaque refs keyed from the server's `AtRestEncryptKey` (falling back to a process-scoped CSPRNG key when unset).
+   - Unmanaged webhooks are addressed by HMAC-SHA256 opaque refs keyed from a 256-bit CSPRNG key persisted in the `Systems` table (`workload_identity_webhook_ref_key`) via insert-if-absent so HA nodes share the same key.
    - Managed webhook bindings mask `target_ref` in API views, never render `/hooks/{id}` in the DOM (including on `InstalledIncomingWebhook`), and log only masked IDs in debug webhook logs.
    - External caller errors are strictly opaque (`400 invalid_grant` on `/token`, `401 invalid_token` on `/hooks/{binding_id}`), with detailed reasons written only to the admin Activity Log.
    - All OIDC discovery and JWKS fetches use Mattermost's SSRF-safe HTTP client honoring `ServiceSettings.AllowedUntrustedInternalConnections`.

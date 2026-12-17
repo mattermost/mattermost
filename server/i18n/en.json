@@ -6893,6 +6893,11 @@
     "description": "Error sent over the WebSocket connection while the server is in high-load ('server busy') mode and rejecting non-critical requests."
   },
   {
+    "id": "api.workload_identity.admin_required.app_error",
+    "translation": "Only an administrator can perform this workload identity action.",
+    "description": "API error returned when a non-administrator attempts a restricted workload identity action such as resuming an admin-suspended identity."
+  },
+  {
     "id": "api.workload_identity.conflict.app_error",
     "translation": "A conflicting workload identity resource already exists.",
     "description": "API error returned when creating or updating a workload identity resource conflicts with an existing record."
@@ -6916,6 +6921,11 @@
     "id": "api.workload_identity.not_found.app_error",
     "translation": "The requested workload identity resource was not found.",
     "description": "API error returned when a requested workload identity, issuer, policy, method, or binding does not exist."
+  },
+  {
+    "id": "api.workload_identity.policy_refused.app_error",
+    "translation": "This action is refused by the governing workload identity policy.",
+    "description": "API error returned when an enforced workload identity policy blocks creating a legacy bot or webhook."
   },
   {
     "id": "api.workload_identity.revoke_tokens.app_error",

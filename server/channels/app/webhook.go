@@ -657,6 +657,23 @@ func (a *App) UpdateIncomingWebhook(oldHook, updatedHook *model.IncomingWebhook)
 	return newWebhook, nil
 }
 
+// SetIncomingWebhookWorkloadIdentity updates UseWorkloadIdentity on an incoming webhook
+// and invalidates the webhook cache across the cluster.
+func (a *App) SetIncomingWebhookWorkloadIdentity(hook *model.IncomingWebhook, enforce bool) (*model.IncomingWebhook, *model.AppError) {
+	if !*a.Config().ServiceSettings.EnableIncomingWebhooks {
+		return nil, model.NewAppError("SetIncomingWebhookWorkloadIdentity", "api.incoming_webhook.disabled.app_error", nil, "", http.StatusNotImplemented)
+	}
+	updated := *hook
+	updated.UseWorkloadIdentity = enforce
+	updated.UpdateAt = model.GetMillis()
+	newWebhook, err := a.Srv().Store().Webhook().UpdateIncoming(&updated)
+	if err != nil {
+		return nil, model.NewAppError("SetIncomingWebhookWorkloadIdentity", "app.webhooks.update_incoming.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	a.Srv().Platform().InvalidateCacheForWebhook(hook.Id)
+	return newWebhook, nil
+}
+
 func (a *App) DeleteIncomingWebhook(hookID string) *model.AppError {
 	if !*a.Config().ServiceSettings.EnableIncomingWebhooks {
 		return model.NewAppError("DeleteIncomingWebhook", "api.incoming_webhook.disabled.app_error", nil, "", http.StatusNotImplemented)
@@ -950,6 +967,11 @@ func (a *App) checkIncomingWebhookDirectChannelTeamScope(rctx request.CTX, hook 
 }
 
 func (a *App) HandleIncomingWebhook(rctx request.CTX, hookID string, req *model.IncomingWebhookRequest) *model.AppError {
+	// Strip reserved workload identity props on non-WI webhook paths so callers cannot spoof the badge.
+	if req != nil && req.Props != nil {
+		delete(req.Props, "workload_identity_id")
+		delete(req.Props, "workload_identity_name")
+	}
 	return a.HandleIncomingWebhookWithUser(rctx, hookID, req, "")
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 )
@@ -32,7 +33,11 @@ func (wh webSocketHandler) ServeWebSocket(conn *platform.WebConn, r *model.WebSo
 	if hub == nil {
 		return
 	}
-	session, sessionErr := wh.app.GetSession(conn.GetSessionToken())
+	var rctx request.CTX = request.EmptyContext(wh.app.Log())
+	if ip := conn.RemoteAddress(); ip != "" {
+		rctx = rctx.WithIPAddress(ip)
+	}
+	session, sessionErr := wh.app.GetSessionWithContext(rctx, conn.GetSessionToken())
 
 	if sessionErr != nil {
 		mlog.Error(

@@ -211,7 +211,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, adoptedPAT.CreateAt, createdAt)
 
-	_, appErr = th.App.WorkloadIdentitySuspend(rctx, ident.ID)
+	_, appErr = th.App.WorkloadIdentitySuspend(rctx, ident.ID, true)
 	require.Nil(t, appErr)
 
 	// Exchange-issued token now rejected.
@@ -225,7 +225,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, patErr.StatusCode)
 
 	// Resume and verify previously minted hookJWT is still refused due to TokensRevokedBefore.
-	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID)
+	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID, true)
 	require.Nil(t, appErr)
 	managed, authErr = th.App.CheckIncomingWebhookWorkloadAuth(rctx, hook.Id, reqAuth)
 	assert.True(t, managed)

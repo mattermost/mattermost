@@ -479,6 +479,10 @@ func (wc *WebConn) GetSession() *model.Session {
 	return nil
 }
 
+func (wc *WebConn) RemoteAddress() string {
+	return wc.remoteAddress
+}
+
 // SetSession sets the session of the connection.
 func (wc *WebConn) SetSession(s *model.Session) {
 	if s == nil {

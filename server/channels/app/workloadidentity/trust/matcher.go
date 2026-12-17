@@ -38,6 +38,9 @@ func ValidateOIDCConfig(cfg *model.WorkloadOIDCMethodConfig) error {
 		return fmt.Errorf("subject match must be exact or pattern")
 	}
 	if cfg.SubjectMatch == model.WorkloadSubjectMatchPattern {
+		if strings.Trim(strings.TrimSpace(cfg.SubjectValue), "*?/") == "" {
+			return &FieldError{Field: "subject", Message: "subject pattern cannot be a bare wildcard"}
+		}
 		if _, err := path.Match(cfg.SubjectValue, ""); err != nil {
 			return &FieldError{Field: "subject", Message: fmt.Sprintf("invalid subject pattern %q: %v", cfg.SubjectValue, err)}
 		}
@@ -57,11 +60,11 @@ func MatchOIDCMethod(cfg *model.WorkloadOIDCMethodConfig, sub string, claims map
 	}
 
 	for _, cond := range cfg.ClaimConditions {
-		val, ok := claimAsString(claims, cond.Claim)
+		vals, ok := claimValues(claims, cond.Claim)
 		if !ok {
 			return MatchResult{Matched: false, Reason: fmt.Sprintf("Claim %q is missing", cond.Claim)}
 		}
-		if !matchClaimCondition(cond, val) {
+		if !matchClaimConditionAny(cond, vals) {
 			return MatchResult{Matched: false, Reason: fmt.Sprintf("Claim %q does not match", cond.Claim)}
 		}
 	}
@@ -108,7 +111,11 @@ func ValidateClaimConditions(conds []model.WorkloadClaimCondition) error {
 			return fmt.Errorf("constraint on %q requires at least one value", c.Claim)
 		}
 		switch c.Operator {
-		case model.WorkloadClaimOpEquals, model.WorkloadClaimOpIn:
+		case model.WorkloadClaimOpEquals:
+			if len(c.Values) != 1 {
+				return fmt.Errorf("equals constraint on %q requires exactly one value", c.Claim)
+			}
+		case model.WorkloadClaimOpIn:
 		case model.WorkloadClaimOpMatches:
 			for _, pat := range c.Values {
 				if _, err := path.Match(pat, ""); err != nil {
@@ -125,15 +132,74 @@ func ValidateClaimConditions(conds []model.WorkloadClaimCondition) error {
 // MatchClaimConditions evaluates a set of claim conditions against token claims.
 func MatchClaimConditions(conds []model.WorkloadClaimCondition, claims map[string]any) (bool, string) {
 	for _, cond := range conds {
-		val, ok := claimAsString(claims, cond.Claim)
+		vals, ok := claimValues(claims, cond.Claim)
 		if !ok {
 			return false, fmt.Sprintf("Claim %q is missing", cond.Claim)
 		}
-		if !matchClaimCondition(cond, val) {
+		if !matchClaimConditionAny(cond, vals) {
 			return false, fmt.Sprintf("Claim %q does not match issuer constraint", cond.Claim)
 		}
 	}
 	return true, ""
+}
+
+func matchClaimConditionAny(cond model.WorkloadClaimCondition, actuals []string) bool {
+	for _, actual := range actuals {
+		if matchClaimCondition(cond, actual) {
+			return true
+		}
+	}
+	return false
+}
+
+func claimValues(claims map[string]any, key string) ([]string, bool) {
+	raw, ok := claims[key]
+	if !ok || raw == nil {
+		return nil, false
+	}
+	switch v := raw.(type) {
+	case []string:
+		if len(v) == 0 {
+			return nil, false
+		}
+		return v, true
+	case []any:
+		if len(v) == 0 {
+			return nil, false
+		}
+		out := make([]string, 0, len(v))
+		for _, elem := range v {
+			if s, ok := scalarToString(elem); ok {
+				out = append(out, s)
+			}
+		}
+		return out, len(out) > 0
+	default:
+		s, ok := scalarToString(v)
+		if !ok {
+			return nil, false
+		}
+		return []string{s}, true
+	}
+}
+
+func scalarToString(raw any) (string, bool) {
+	if raw == nil {
+		return "", false
+	}
+	switch v := raw.(type) {
+	case string:
+		return v, true
+	case float64:
+		if v == float64(int64(v)) {
+			return fmt.Sprintf("%d", int64(v)), true
+		}
+		return fmt.Sprintf("%g", v), true
+	case bool:
+		return fmt.Sprintf("%t", v), true
+	default:
+		return fmt.Sprintf("%v", v), true
+	}
 }
 
 func matchClaimCondition(cond model.WorkloadClaimCondition, actual string) bool {

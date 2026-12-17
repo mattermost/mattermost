@@ -22389,6 +22389,78 @@ func (s *RetryLayerWorkloadIdentityStore) UpdateIdentity(rctx request.CTX, ident
 
 }
 
+func (s *RetryLayerWorkloadIdentityStore) RecordIdentityAuthenticated(rctx request.CTX, id string, authenticatedAt int64) error {
+	tries := 0
+	for {
+		err := s.WorkloadIdentityStore.RecordIdentityAuthenticated(rctx, id, authenticatedAt)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			return errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+}
+
+func (s *RetryLayerWorkloadIdentityStore) UpdateIdentityStatus(rctx request.CTX, id string, status model.WorkloadIdentityStatus, reason string, degradedSince, updatedAt int64) error {
+	tries := 0
+	for {
+		err := s.WorkloadIdentityStore.UpdateIdentityStatus(rctx, id, status, reason, degradedSince, updatedAt)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			return errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+}
+
+func (s *RetryLayerWorkloadIdentityStore) UpdateIdentityRevokedBefore(rctx request.CTX, id string, revokedBefore, updatedAt int64) error {
+	tries := 0
+	for {
+		err := s.WorkloadIdentityStore.UpdateIdentityRevokedBefore(rctx, id, revokedBefore, updatedAt)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			return errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+}
+
+func (s *RetryLayerWorkloadIdentityStore) DeleteExpiredActivity(rctx request.CTX, beforeMillis int64) (int64, error) {
+	tries := 0
+	for {
+		n, err := s.WorkloadIdentityStore.DeleteExpiredActivity(rctx, beforeMillis)
+		if err == nil {
+			return n, nil
+		}
+		if !isRepeatableError(err) {
+			return n, err
+		}
+		tries++
+		if tries >= 3 {
+			return n, errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+}
+
 func (s *RetryLayerWorkloadIdentityStore) UpdateIssuer(rctx request.CTX, issuer *model.WorkloadIssuer) error {
 
 	tries := 0

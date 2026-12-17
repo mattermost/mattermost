@@ -31,15 +31,15 @@ var ProtectedBotUsernames = map[string]struct{}{
 // Note that the primary key of a bot is the UserId, and matches the primary key of the
 // corresponding user.
 type Bot struct {
-	UserId              string `json:"user_id"`
-	Username            string `json:"username"`
-	DisplayName         string `json:"display_name,omitempty"`
-	Description         string `json:"description,omitempty"`
-	OwnerId             string `json:"owner_id"`
-	LastIconUpdate      int64  `json:"last_icon_update,omitempty"`
-	CreateAt            int64  `json:"create_at"`
-	UpdateAt            int64  `json:"update_at"`
-	DeleteAt            int64  `json:"delete_at"`
+	UserId              string                   `json:"user_id"`
+	Username            string                   `json:"username"`
+	DisplayName         string                   `json:"display_name,omitempty"`
+	Description         string                   `json:"description,omitempty"`
+	OwnerId             string                   `json:"owner_id"`
+	LastIconUpdate      int64                    `json:"last_icon_update,omitempty"`
+	CreateAt            int64                    `json:"create_at"`
+	UpdateAt            int64                    `json:"update_at"`
+	DeleteAt            int64                    `json:"delete_at"`
 	UseWorkloadIdentity bool                     `json:"use_workload_identity"`
 	WorkloadIdentity    *WorkloadIdentitySummary `json:"workload_identity,omitempty" db:"-"`
 }

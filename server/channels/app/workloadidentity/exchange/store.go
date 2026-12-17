@@ -28,6 +28,14 @@ type IdentityStore interface {
 	UpdateIdentity(ctx context.Context, identity *model.WorkloadIdentity) error
 }
 
+// identityPartialUpdater is an optional narrow interface implemented by SQL stores to avoid
+// overwriting concurrent Suspend or RevokeAllTokens changes with stale full-row snapshots.
+type identityPartialUpdater interface {
+	RecordIdentityAuthenticated(ctx context.Context, id string, authenticatedAt int64) error
+	UpdateIdentityStatus(ctx context.Context, id string, status model.WorkloadIdentityStatus, reason string, degradedSince, updatedAt int64) error
+	UpdateIdentityRevokedBefore(ctx context.Context, id string, revokedBefore, updatedAt int64) error
+}
+
 type MethodStore interface {
 	GetMethodByClientID(ctx context.Context, clientID string) (*model.WorkloadAuthMethod, error)
 	ListMethodsByIdentity(ctx context.Context, identityID string) ([]*model.WorkloadAuthMethod, error)

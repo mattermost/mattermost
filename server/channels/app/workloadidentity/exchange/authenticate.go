@@ -33,6 +33,9 @@ type attempt struct {
 // newAttempt starts recording a request. Calls to a target are grouped in the activity log; token exchanges are one row each.
 func (s *Service) newAttempt(target model.TargetKind, identityID, address string, grouped bool) *attempt {
 	now := s.clock.Now()
+	if len(identityID) > 26 {
+		identityID = identityID[:26]
+	}
 	return &attempt{
 		svc:     s,
 		now:     now,

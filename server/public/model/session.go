@@ -25,6 +25,8 @@ const (
 	SessionPropUserAccessTokenId          = "user_access_token_id"
 	SessionPropIsBot                      = "is_bot"
 	SessionPropIsBotValue                 = "true"
+	SessionPropWorkloadIdentityId         = "workload_identity_id"
+	SessionPropWorkloadMethodId           = "workload_method_id"
 	SessionPropOAuthAppID                 = "oauth_app_id"
 	SessionPropMattermostAppID            = "mattermost_app_id"
 	SessionPropLastRemovedDeviceId        = "last_removed_device_id"

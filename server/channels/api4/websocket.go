@@ -56,7 +56,7 @@ func connectWebSocket(c *Context, w http.ResponseWriter, r *http.Request) {
 	if token := c.AppContext.Session().Token; token != "" &&
 		*c.App.Config().AccessControlSettings.EnforceDeviceIDConsistency &&
 		app.RequestSessionAttributes(c.AppContext) == nil {
-		if _, err := c.App.GetSession(token); err != nil {
+		if _, err := c.App.GetSessionWithContext(c.AppContext, token); err != nil {
 			c.Err = err
 			return
 		}

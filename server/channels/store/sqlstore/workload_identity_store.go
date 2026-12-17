@@ -358,6 +358,54 @@ func (s *SqlWorkloadIdentityStore) UpdateIdentity(_ request.CTX, id *model.Workl
 	return nil
 }
 
+func (s *SqlWorkloadIdentityStore) RecordIdentityAuthenticated(_ request.CTX, id string, authenticatedAt int64) error {
+	q := s.getQueryBuilder().Update("wi_identities").
+		Set("last_authenticated", authenticatedAt).
+		Set("updated_at", authenticatedAt).
+		Where(sq.Eq{"id": id})
+	if _, err := s.GetMaster().ExecBuilder(q); err != nil {
+		return errors.Wrap(err, "failed to record workload identity authentication")
+	}
+	return nil
+}
+
+func (s *SqlWorkloadIdentityStore) UpdateIdentityStatus(_ request.CTX, id string, status model.WorkloadIdentityStatus, reason string, degradedSince, updatedAt int64) error {
+	q := s.getQueryBuilder().Update("wi_identities").
+		Set("status", string(status)).
+		Set("status_reason", reason).
+		Set("degraded_since", degradedSince).
+		Set("updated_at", updatedAt).
+		Where(sq.Eq{"id": id})
+	n, err := s.execRowsAffected(q)
+	if err != nil {
+		return errors.Wrap(err, "failed to update workload identity status")
+	}
+	if n == 0 {
+		return store.NewErrNotFound("WorkloadIdentity", id)
+	}
+	return nil
+}
+
+func (s *SqlWorkloadIdentityStore) UpdateIdentityRevokedBefore(_ request.CTX, id string, revokedBefore, updatedAt int64) error {
+	q := s.getQueryBuilder().Update("wi_identities").
+		Set("tokens_revoked_before", revokedBefore).
+		Set("updated_at", updatedAt).
+		Where(sq.Eq{"id": id})
+	n, err := s.execRowsAffected(q)
+	if err != nil {
+		return errors.Wrap(err, "failed to update workload identity revocation cutoff")
+	}
+	if n == 0 {
+		return store.NewErrNotFound("WorkloadIdentity", id)
+	}
+	return nil
+}
+
+func (s *SqlWorkloadIdentityStore) DeleteExpiredActivity(_ request.CTX, beforeMillis int64) (int64, error) {
+	q := s.getQueryBuilder().Delete("wi_activity_events").Where(sq.Lt{"timestamp": beforeMillis})
+	return s.execRowsAffected(q)
+}
+
 func (s *SqlWorkloadIdentityStore) DeleteIdentity(_ request.CTX, id string) error {
 	n, err := s.execRowsAffected(s.getQueryBuilder().Delete("wi_identities").Where(sq.Eq{"id": id}))
 	if err != nil {
@@ -894,13 +942,13 @@ func wiPolicyValues(p *model.WorkloadPolicy) ([]any, error) {
 
 func (s *SqlWorkloadIdentityStore) EnsureDefaultPolicy(_ request.CTX) error {
 	def := &model.WorkloadPolicy{
-		ID:                 "default-workload-policy",
-		Name:               "Default",
-		Description:        "Built-in fallback policy. Always evaluated last and allows existing methods.",
-		Position:           1000000,
-		Mode:               model.WorkloadPolicyModeEnforce,
-		BuiltIn:            true,
-		AppliesTo:          model.WorkloadPolicySelector{All: true},
+		ID:          "default-workload-policy",
+		Name:        "Default",
+		Description: "Built-in fallback policy. Always evaluated last and allows existing methods.",
+		Position:    1000000,
+		Mode:        model.WorkloadPolicyModeEnforce,
+		BuiltIn:     true,
+		AppliesTo:   model.WorkloadPolicySelector{All: true},
 		AllowedMethodTypes: []model.WorkloadAuthMethodType{
 			model.WorkloadAuthMethodOIDCFederation,
 			model.WorkloadAuthMethodClientCredentials,
@@ -1082,7 +1130,7 @@ func (s *SqlWorkloadIdentityStore) RecordActivityGrouped(rctx request.CTX, e *mo
 		return errors.Wrap(err, "failed to find workload activity group")
 	}
 	upd := s.getQueryBuilder().Update("wi_activity_events").
-		Set("count", prev.Count+1).
+		Set("count", sq.Expr("count + 1")).
 		Set("timestamp", e.Timestamp).
 		Set("method_id", e.MethodID).
 		Set("method_name", e.MethodName).
@@ -1097,11 +1145,12 @@ func (s *SqlWorkloadIdentityStore) ListActivity(_ request.CTX, filter model.Work
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
+	offset := max(filter.Offset, 0)
 	q := s.getQueryBuilder().Select(wiSplitColumns(wiActivityColumns)...).
 		From("wi_activity_events").
 		OrderBy("timestamp DESC").
 		Limit(uint64(limit)).
-		Offset(uint64(filter.Offset))
+		Offset(uint64(offset))
 
 	if filter.IdentityID != "" {
 		q = q.Where(sq.Eq{"identity_id": filter.IdentityID})
@@ -1117,7 +1166,7 @@ func (s *SqlWorkloadIdentityStore) ListActivity(_ request.CTX, filter model.Work
 	}
 
 	out := []*model.WorkloadActivityEvent{}
-	if err := s.GetMaster().SelectBuilder(&out, q); err != nil {
+	if err := s.GetReplica().SelectBuilder(&out, q); err != nil {
 		return nil, errors.Wrap(err, "failed to list workload activity events")
 	}
 	return out, nil
@@ -1134,7 +1183,7 @@ func (s *SqlWorkloadIdentityStore) CountReportOnlyRefusalsByPolicy(_ request.CTX
 		Total    int64  `db:"total"`
 	}
 	var rows []row
-	if err := s.GetMaster().SelectBuilder(&rows, q); err != nil {
+	if err := s.GetReplica().SelectBuilder(&rows, q); err != nil {
 		return nil, errors.Wrap(err, "failed to count report-only refusals")
 	}
 	out := make(map[string]int64, len(rows))

@@ -5,6 +5,7 @@ package exchange
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -104,7 +105,11 @@ func (s *Service) reconcileWithPolicy(ctx context.Context, identity *model.Workl
 	identity.StatusReason = res.Reason
 	identity.DegradedSince = res.DegradedSince
 	identity.UpdatedAt = now
-	if err := s.identities.UpdateIdentity(ctx, identity); err != nil {
+	if pu, ok := s.identities.(identityPartialUpdater); ok {
+		if err := pu.UpdateIdentityStatus(ctx, identity.ID, res.Status, res.Reason, res.DegradedSince, now); err != nil {
+			return nil, fmt.Errorf("failed to update identity status: %w", err)
+		}
+	} else if err := s.identities.UpdateIdentity(ctx, identity); err != nil {
 		return nil, fmt.Errorf("failed to update identity status: %w", err)
 	}
 	if res.Status == model.WorkloadIdentityStatusSuspended && !wasSuspended {
@@ -162,7 +167,11 @@ func (s *Service) RevokeIdentityTokens(ctx context.Context, identityID string) e
 	}
 	identity.TokensRevokedBefore = now
 	identity.UpdatedAt = now
-	if err := s.identities.UpdateIdentity(ctx, identity); err != nil {
+	if pu, ok := s.identities.(identityPartialUpdater); ok {
+		if err := pu.UpdateIdentityRevokedBefore(ctx, identity.ID, now, now); err != nil {
+			return fmt.Errorf("failed to record token revocation cutoff: %w", err)
+		}
+	} else if err := s.identities.UpdateIdentity(ctx, identity); err != nil {
 		return fmt.Errorf("failed to record token revocation cutoff: %w", err)
 	}
 	return nil
@@ -174,10 +183,11 @@ func (s *Service) ReconcileAll(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	var errs []error
 	for _, id := range identities {
 		if err := s.Reconcile(ctx, id); err != nil {
-			return err
+			errs = append(errs, fmt.Errorf("identity %s: %w", id.ID, err))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }

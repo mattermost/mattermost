@@ -12,12 +12,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/trust"
@@ -82,6 +84,7 @@ type HTTPKeySource struct {
 	mu             sync.RWMutex
 	cache          map[string]*cachedJWKS
 	refreshAttempt map[string]time.Time
+	sf             singleflight.Group
 }
 
 func NewHTTPKeySource(factory HTTPClientFactory) *HTTPKeySource {
@@ -127,6 +130,12 @@ func (s *HTTPKeySource) fetchJWKSBytes(ctx context.Context, issuer *model.Worklo
 		if err := json.Unmarshal(body, &doc); err != nil || doc.JWKSURI == "" {
 			return nil, &VerifyError{Reason: "Discovery document missing jwks_uri", Err: err}
 		}
+		if doc.Issuer != "" && strings.TrimRight(doc.Issuer, "/") != strings.TrimRight(issuer.IssuerURL, "/") {
+			return nil, &VerifyError{Reason: "Discovery document issuer does not match configured issuer URL"}
+		}
+		if !isValidJWKSURL(issuer.IssuerURL, doc.JWKSURI) {
+			return nil, &VerifyError{Reason: "Discovery document jwks_uri has an invalid scheme"}
+		}
 		jwksURL = doc.JWKSURI
 	}
 
@@ -137,12 +146,36 @@ func (s *HTTPKeySource) fetchJWKSBytes(ctx context.Context, issuer *model.Worklo
 	return jwksBytes, nil
 }
 
+func isValidJWKSURL(issuerURL, jwksURL string) bool {
+	ju, err := url.Parse(jwksURL)
+	if err != nil || ju.Host == "" {
+		return false
+	}
+	if ju.Scheme == "https" {
+		return true
+	}
+	if ju.Scheme == "http" {
+		iu, ierr := url.Parse(issuerURL)
+		return ierr == nil && iu.Scheme == "http"
+	}
+	return false
+}
+
 func (s *HTTPKeySource) getParsedJWKS(ctx context.Context, issuer *model.WorkloadIssuer, forceRefresh bool) (*parsedJWKS, error) {
-	cacheKey := issuer.ID
-	if cacheKey == "" {
-		cacheKey = issuer.IssuerURL + "|" + string(issuer.KeySourceType)
+	// Never cache unsaved draft issuers (e.g. from POST /issuers/test) to prevent unbounded map growth.
+	if issuer.ID == "" {
+		jwksBytes, err := s.fetchJWKSBytes(ctx, issuer)
+		if err != nil {
+			return nil, err
+		}
+		parsed, err := parseJWKS(jwksBytes)
+		if err != nil {
+			return nil, &VerifyError{Reason: "Invalid JWKS document", Err: err}
+		}
+		return parsed, nil
 	}
 
+	cacheKey := issuer.ID
 	if !forceRefresh {
 		s.mu.RLock()
 		entry := s.cache[cacheKey]
@@ -152,23 +185,28 @@ func (s *HTTPKeySource) getParsedJWKS(ctx context.Context, issuer *model.Workloa
 		}
 	}
 
-	jwksBytes, err := s.fetchJWKSBytes(ctx, issuer)
+	v, err, _ := s.sf.Do(cacheKey, func() (any, error) {
+		jwksBytes, err := s.fetchJWKSBytes(ctx, issuer)
+		if err != nil {
+			return nil, err
+		}
+		parsed, err := parseJWKS(jwksBytes)
+		if err != nil {
+			return nil, &VerifyError{Reason: "Invalid JWKS document", Err: err}
+		}
+		s.mu.Lock()
+		s.cache[cacheKey] = &cachedJWKS{
+			set:       parsed,
+			fetchedAt: time.Now(),
+			updatedAt: issuer.UpdatedAt,
+		}
+		s.mu.Unlock()
+		return parsed, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	parsed, err := parseJWKS(jwksBytes)
-	if err != nil {
-		return nil, &VerifyError{Reason: "Invalid JWKS document", Err: err}
-	}
-
-	s.mu.Lock()
-	s.cache[cacheKey] = &cachedJWKS{
-		set:       parsed,
-		fetchedAt: time.Now(),
-		updatedAt: issuer.UpdatedAt,
-	}
-	s.mu.Unlock()
-	return parsed, nil
+	return v.(*parsedJWKS), nil
 }
 
 func (s *HTTPKeySource) GetKeyfunc(ctx context.Context, issuer *model.WorkloadIssuer) (jwt.Keyfunc, error) {
@@ -303,6 +341,7 @@ func (v *Verifier) VerifyWithAudienceRule(ctx context.Context, rawToken string, 
 		jwt.WithLeeway(v.clockSkew),
 		jwt.WithIssuer(issuer.IssuerURL),
 		jwt.WithExpirationRequired(),
+		jwt.WithIssuedAt(),
 	)
 
 	_, err = parser.ParseWithClaims(rawToken, claims, kf)
@@ -334,11 +373,10 @@ func (v *Verifier) VerifyWithAudienceRule(ctx context.Context, rawToken string, 
 		issuedAt = iat.Time
 	}
 	if v.maxTokenLifetime > 0 {
-		if !issuedAt.IsZero() {
-			if exp.Time.Sub(issuedAt) > v.maxTokenLifetime {
-				return nil, &VerifyError{Reason: "Token lifetime exceeds maximum allowed"}
-			}
-		} else if exp.Time.Sub(v.nowFunc()) > v.maxTokenLifetime+v.clockSkew {
+		if exp.Time.Sub(v.nowFunc()) > v.maxTokenLifetime+v.clockSkew {
+			return nil, &VerifyError{Reason: "Token lifetime exceeds maximum allowed"}
+		}
+		if !issuedAt.IsZero() && exp.Time.Sub(issuedAt) > v.maxTokenLifetime {
 			return nil, &VerifyError{Reason: "Token lifetime exceeds maximum allowed"}
 		}
 	}

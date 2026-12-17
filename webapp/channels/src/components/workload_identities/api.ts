@@ -1,7 +1,17 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {Client4} from 'mattermost-redux/client';
+
 import type {ChannelOption} from './types';
+
+function apiV4Base(): string {
+    return Client4.getBaseRoute();
+}
+
+export function workloadApiBase(): string {
+    return `${apiV4Base()}/workload_identities`;
+}
 
 export const WORKLOAD_API_BASE = '/api/v4/workload_identities';
 
@@ -35,7 +45,7 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
             headers['X-CSRF-Token'] = csrf;
         }
     }
-    const res = await fetch(`${WORKLOAD_API_BASE}${path}`, {
+    const res = await fetch(`${workloadApiBase()}${path}`, {
         method,
         credentials: 'same-origin',
         headers,
@@ -57,7 +67,7 @@ export const put = <T>(path: string, body: unknown) => api<T>('PUT', path, body)
 export const del = (path: string) => api<void>('DELETE', path);
 
 export async function listTeamChannels(teamId: string): Promise<ChannelOption[]> {
-    const res = await fetch(`/api/v4/users/me/teams/${encodeURIComponent(teamId)}/channels`, {
+    const res = await fetch(`${apiV4Base()}/users/me/teams/${encodeURIComponent(teamId)}/channels`, {
         method: 'GET',
         credentials: 'same-origin',
         headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -83,7 +93,7 @@ export async function searchUsersAutocomplete(term: string): Promise<UserOption[
     if (!q) {
         return [];
     }
-    const res = await fetch(`/api/v4/users/autocomplete?name=${encodeURIComponent(q)}&limit=10`, {
+    const res = await fetch(`${apiV4Base()}/users/autocomplete?name=${encodeURIComponent(q)}&limit=10`, {
         method: 'GET',
         credentials: 'same-origin',
         headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -109,7 +119,7 @@ export async function uploadBotAvatar(userId: string, file: File): Promise<void>
     if (csrf) {
         headers['X-CSRF-Token'] = csrf;
     }
-    const res = await fetch(`/api/v4/users/${encodeURIComponent(userId)}/image`, {
+    const res = await fetch(`${apiV4Base()}/users/${encodeURIComponent(userId)}/image`, {
         method: 'POST',
         credentials: 'same-origin',
         headers,
@@ -122,7 +132,7 @@ export async function uploadBotAvatar(userId: string, file: File): Promise<void>
 }
 
 export async function listMyTeams(): Promise<TeamOption[]> {
-    const res = await fetch('/api/v4/users/me/teams', {
+    const res = await fetch(`${apiV4Base()}/users/me/teams`, {
         method: 'GET',
         credentials: 'same-origin',
         headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -134,7 +144,7 @@ export async function listMyTeams(): Promise<TeamOption[]> {
 }
 
 export async function listBotTeams(userId: string): Promise<TeamOption[]> {
-    const res = await fetch(`/api/v4/users/${encodeURIComponent(userId)}/teams`, {
+    const res = await fetch(`${apiV4Base()}/users/${encodeURIComponent(userId)}/teams`, {
         method: 'GET',
         credentials: 'same-origin',
         headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -146,7 +156,7 @@ export async function listBotTeams(userId: string): Promise<TeamOption[]> {
 }
 
 export async function listBotChannelsInTeam(userId: string, teamId: string): Promise<ChannelOption[]> {
-    const res = await fetch(`/api/v4/users/${encodeURIComponent(userId)}/teams/${encodeURIComponent(teamId)}/channels`, {
+    const res = await fetch(`${apiV4Base()}/users/${encodeURIComponent(userId)}/teams/${encodeURIComponent(teamId)}/channels`, {
         method: 'GET',
         credentials: 'same-origin',
         headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -167,7 +177,7 @@ export async function addBotToTeam(teamId: string, userId: string): Promise<void
     if (csrf) {
         headers['X-CSRF-Token'] = csrf;
     }
-    const res = await fetch(`/api/v4/teams/${encodeURIComponent(teamId)}/members`, {
+    const res = await fetch(`${apiV4Base()}/teams/${encodeURIComponent(teamId)}/members`, {
         method: 'POST',
         credentials: 'same-origin',
         headers,
@@ -188,7 +198,7 @@ export async function addBotToChannel(channelId: string, userId: string): Promis
     if (csrf) {
         headers['X-CSRF-Token'] = csrf;
     }
-    const res = await fetch(`/api/v4/channels/${encodeURIComponent(channelId)}/members`, {
+    const res = await fetch(`${apiV4Base()}/channels/${encodeURIComponent(channelId)}/members`, {
         method: 'POST',
         credentials: 'same-origin',
         headers,
@@ -206,7 +216,7 @@ export async function removeBotFromChannel(channelId: string, userId: string): P
     if (csrf) {
         headers['X-CSRF-Token'] = csrf;
     }
-    const res = await fetch(`/api/v4/channels/${encodeURIComponent(channelId)}/members/${encodeURIComponent(userId)}`, {
+    const res = await fetch(`${apiV4Base()}/channels/${encodeURIComponent(channelId)}/members/${encodeURIComponent(userId)}`, {
         method: 'DELETE',
         credentials: 'same-origin',
         headers,

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/gorilla/mux"
@@ -30,10 +31,10 @@ type workloadOwnerView struct {
 
 type workloadMethodView struct {
 	*model.WorkloadAuthMethod
-	IssuerID   string                       `json:"issuer_id,omitempty"`
-	IssuerName string                       `json:"issuer_name,omitempty"`
-	Template   model.WorkloadIssuerTemplate `json:"template,omitempty"`
-	Subject    string                       `json:"subject,omitempty"`
+	IssuerID      string                          `json:"issuer_id,omitempty"`
+	IssuerName    string                          `json:"issuer_name,omitempty"`
+	Template      model.WorkloadIssuerTemplate    `json:"template,omitempty"`
+	Subject       string                          `json:"subject,omitempty"`
 	Audience      string                          `json:"audience,omitempty"`
 	Audiences     []string                        `json:"audiences,omitempty"`
 	AudienceMatch model.WorkloadAudienceMatchType `json:"audience_match,omitempty"`
@@ -143,16 +144,7 @@ func buildWorkloadIdentityView(c *Context, identity *model.WorkloadIdentity) (*w
 		}
 		view.Methods = append(view.Methods, mv)
 	}
-
-	if len(staticTokenIDs) > 0 {
-		if used, uErr := ws.LastUsedByToken(c.AppContext, staticTokenIDs); uErr == nil {
-			for i := range view.Methods {
-				if m := view.Methods[i]; m.StaticConfig != nil && used[m.StaticConfig.TokenID] > m.LastUsedAt {
-					view.Methods[i].LastUsedAt = used[m.StaticConfig.TokenID]
-				}
-			}
-		}
-	}
+	_ = staticTokenIDs
 
 	bindings, err := ws.ListBindingsByIdentity(c.AppContext, identity.ID)
 	if err != nil {
@@ -306,6 +298,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 	}
 
 	var botUsername string
+	createdBotUserID := ""
 	if req.CreateBot != nil {
 		if !*c.App.Config().ServiceSettings.EnableBotAccountCreation {
 			writeWIErr(w, http.StatusForbidden, "bot account creation is disabled")
@@ -335,6 +328,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		req.BotUserID = bot.UserId
+		createdBotUserID = bot.UserId
 		botUsername = bot.Username
 		if req.CreateBot.Role != "" || req.CreateBot.PostAll || req.CreateBot.PostChannels {
 			if c.App.SessionHasPermissionTo(sess, model.PermissionManageRoles) {
@@ -385,8 +379,24 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		owners = append(owners, actor)
 	}
 	for _, uid := range req.OwnerIDs {
+		uid = strings.TrimSpace(uid)
 		if uid == "" {
 			continue
+		}
+		if uid != actor {
+			u, uErr := c.App.GetUser(c.AppContext, uid)
+			if uErr != nil || u == nil {
+				writeWIErr(w, http.StatusBadRequest, "owner user not found")
+				return
+			}
+			if u.IsBot {
+				writeWIErr(w, http.StatusBadRequest, "owners must be people, not bot accounts")
+				return
+			}
+			if u.DeleteAt != 0 {
+				writeWIErr(w, http.StatusBadRequest, "owners must be active users")
+				return
+			}
 		}
 		if _, exists := ownerSet[uid]; !exists {
 			ownerSet[uid] = struct{}{}
@@ -414,6 +424,20 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		UpdatedAt:   now,
 	}
 
+	var createdHookIDs []string
+	identityCreated := false
+	rollback := func() {
+		for _, hid := range createdHookIDs {
+			_ = c.App.DeleteIncomingWebhook(hid)
+		}
+		if identityCreated {
+			_ = ws.DeleteIdentity(c.AppContext, identity.ID)
+		}
+		if createdBotUserID != "" {
+			_, _ = c.App.UpdateBotActive(c.AppContext, createdBotUserID, false)
+		}
+	}
+
 	if policies, pErr := ws.ListPolicies(c.AppContext); pErr == nil {
 		target := model.TargetKindBotLogin
 		if req.BotUserID == "" && len(req.CreateWebhooks) > 0 {
@@ -421,6 +445,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		}
 		if pol, dErr := c.App.WorkloadIdentityDecidingPolicy(c.AppContext, policies, identity, target); dErr == nil && pol != nil {
 			if pol.Mode == model.WorkloadPolicyModeEnforce && pol.OwnerRules.MinOwners > 1 && len(owners) < pol.OwnerRules.MinOwners {
+				rollback()
 				writeWIErr(w, http.StatusBadRequest, fmt.Sprintf("policy %q requires at least %d owners", pol.Name, pol.OwnerRules.MinOwners))
 				return
 			}
@@ -428,19 +453,25 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := ws.CreateIdentity(c.AppContext, identity); err != nil {
-		writeWIErr(w, http.StatusInternalServerError, err.Error())
+		rollback()
+		writeWIErr(w, http.StatusInternalServerError, "failed to create workload identity")
 		return
 	}
+	identityCreated = true
 	for _, uid := range owners {
-		_ = ws.AddOwner(c.AppContext, &model.WorkloadOwner{
+		if err := ws.AddOwner(c.AppContext, &model.WorkloadOwner{
 			IdentityID: identity.ID,
 			UserID:     uid,
 			AddedBy:    actor,
 			AddedAt:    now,
-		})
+		}); err != nil {
+			rollback()
+			writeWIErr(w, http.StatusInternalServerError, "failed to assign workload identity owner")
+			return
+		}
 	}
 	if req.BotUserID != "" {
-		_ = ws.CreateBinding(c.AppContext, &model.WorkloadTargetBinding{
+		if err := ws.CreateBinding(c.AppContext, &model.WorkloadTargetBinding{
 			ID:          model.NewId(),
 			IdentityID:  identity.ID,
 			Kind:        model.TargetKindBotLogin,
@@ -450,32 +481,26 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			CreatedBy:   actor,
 			CreatedAt:   now,
 			UpdatedAt:   now,
-		})
+		}); err != nil {
+			rollback()
+			writeWIErr(w, http.StatusInternalServerError, "failed to create bot binding")
+			return
+		}
 	}
-	var createdHookIDs []string
 	for _, wh := range req.CreateWebhooks {
 		ch, chErr := c.App.GetChannel(c.AppContext, wh.ChannelID)
 		if chErr != nil {
-			for _, hid := range createdHookIDs {
-				_ = c.App.DeleteIncomingWebhook(hid)
-			}
-			_ = ws.DeleteIdentity(c.AppContext, identity.ID)
+			rollback()
 			writeWIErr(w, http.StatusBadRequest, "channel not found")
 			return
 		}
 		if !wiHasAdminPerm(c) && !c.App.SessionHasPermissionToTeam(sess, ch.TeamId, model.PermissionManageOwnIncomingWebhooks) {
-			for _, hid := range createdHookIDs {
-				_ = c.App.DeleteIncomingWebhook(hid)
-			}
-			_ = ws.DeleteIdentity(c.AppContext, identity.ID)
+			rollback()
 			c.SetPermissionError(model.PermissionManageOwnIncomingWebhooks)
 			return
 		}
 		if ok, _ := c.App.SessionHasPermissionToReadChannelRBACOnly(c.AppContext, sess, ch); !ok {
-			for _, hid := range createdHookIDs {
-				_ = c.App.DeleteIncomingWebhook(hid)
-			}
-			_ = ws.DeleteIdentity(c.AppContext, identity.ID)
+			rollback()
 			c.SetPermissionError(model.PermissionReadChannelContent)
 			return
 		}
@@ -493,10 +518,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			LegacySecretURL: wh.LegacySecretURL,
 		})
 		if hErr != nil {
-			for _, hid := range createdHookIDs {
-				_ = c.App.DeleteIncomingWebhook(hid)
-			}
-			_ = ws.DeleteIdentity(c.AppContext, identity.ID)
+			rollback()
 			writeWIErr(w, hErr.StatusCode, hErr.Message)
 			return
 		}
@@ -514,11 +536,8 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			UpdatedAt:   now,
 		}
 		if err := ws.CreateBinding(c.AppContext, b); err != nil {
-			for _, hid := range createdHookIDs {
-				_ = c.App.DeleteIncomingWebhook(hid)
-			}
-			_ = ws.DeleteIdentity(c.AppContext, identity.ID)
-			writeWIErr(w, http.StatusInternalServerError, err.Error())
+			rollback()
+			writeWIErr(w, http.StatusInternalServerError, "failed to create webhook binding")
 			return
 		}
 		if wh.LegacySecretURL {
@@ -542,10 +561,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			CreateToken:    req.InitialMethod.CreateToken,
 		})
 		if errMsg != "" {
-			for _, hid := range createdHookIDs {
-				_ = c.App.DeleteIncomingWebhook(hid)
-			}
-			_ = ws.DeleteIdentity(c.AppContext, identity.ID)
+			rollback()
 			writeWIErr(w, status, errMsg)
 			return
 		}
@@ -585,7 +601,7 @@ func updateWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		Name        string   `json:"name"`
 		Description string   `json:"description"`
 		Labels      []string `json:"labels"`
-		ExpiresAt   int64    `json:"expires_at"`
+		ExpiresAt   *int64   `json:"expires_at"`
 	}
 	if !decodeWIJSON(w, r, &req) {
 		return
@@ -594,13 +610,27 @@ func updateWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		writeWIErr(w, http.StatusBadRequest, "name is required")
 		return
 	}
-	identity.Name = strings.TrimSpace(req.Name)
-	identity.Description = req.Description
-	identity.Labels = req.Labels
+	isAdmin := wiHasAdminPerm(c)
+	if req.Labels != nil && !slices.Equal(req.Labels, identity.Labels) {
+		if !isAdmin {
+			writeWIErr(w, http.StatusForbidden, "only an administrator can change identity labels")
+			return
+		}
+		identity.Labels = req.Labels
+	}
 	if identity.Labels == nil {
 		identity.Labels = []string{}
 	}
-	identity.ExpiresAt = req.ExpiresAt
+	if req.ExpiresAt != nil && *req.ExpiresAt != identity.ExpiresAt {
+		// Non-admin owners may tighten an expiry, but cannot extend or remove an existing one.
+		if !isAdmin && (*req.ExpiresAt == 0 || (identity.ExpiresAt > 0 && *req.ExpiresAt > identity.ExpiresAt)) {
+			writeWIErr(w, http.StatusForbidden, "only an administrator can extend or remove identity expiration")
+			return
+		}
+		identity.ExpiresAt = *req.ExpiresAt
+	}
+	identity.Name = strings.TrimSpace(req.Name)
+	identity.Description = req.Description
 	identity.UpdatedAt = model.GetMillis()
 	if err := c.App.Srv().Store().WorkloadIdentity().UpdateIdentity(c.AppContext, identity); err != nil {
 		writeWIStoreErr(w, err, "identity not found")
@@ -714,7 +744,7 @@ func suspendWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request)
 	if identity == nil {
 		return
 	}
-	updated, appErr := c.App.WorkloadIdentitySuspend(c.AppContext, identity.ID)
+	updated, appErr := c.App.WorkloadIdentitySuspend(c.AppContext, identity.ID, wiHasAdminPerm(c))
 	if appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
@@ -730,7 +760,7 @@ func resumeWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 	if identity == nil {
 		return
 	}
-	updated, appErr := c.App.WorkloadIdentityResume(c.AppContext, identity.ID)
+	updated, appErr := c.App.WorkloadIdentityResume(c.AppContext, identity.ID, wiHasAdminPerm(c))
 	if appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
@@ -873,13 +903,17 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 			if decision.Enforced() {
 				return nil, http.StatusBadRequest, decision.Reason()
 			}
-			saved, sErr := c.App.Srv().Store().UserAccessToken().Save(&model.UserAccessToken{
+			candidate := &model.UserAccessToken{
 				Token:       model.NewId(),
 				UserId:      identity.BotUserID,
 				Description: desc,
 				CreateAt:    now,
 				ExpiresAt:   in.ExpiresAt,
-			})
+			}
+			if expErr := c.App.EnforceWorkloadBotTokenExpiryPolicy(c.AppContext, identity.BotUserID, candidate); expErr != nil {
+				return nil, expErr.StatusCode, expErr.Message
+			}
+			saved, sErr := c.App.Srv().Store().UserAccessToken().Save(candidate)
 			if sErr != nil {
 				return nil, http.StatusInternalServerError, sErr.Error()
 			}
@@ -1252,8 +1286,7 @@ func wiSyncWebhookSecretEnforcement(c *Context, method *model.WorkloadAuthMethod
 	if err != nil || hook == nil || hook.UseWorkloadIdentity == enforce {
 		return
 	}
-	hook.UseWorkloadIdentity = enforce
-	_, _ = c.App.Srv().Store().Webhook().UpdateIncoming(hook)
+	_, _ = c.App.SetIncomingWebhookWorkloadIdentity(hook, enforce)
 }
 
 func listWorkloadIdentityBotTokens(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -1419,9 +1452,13 @@ func createWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 			writeWIErr(w, http.StatusConflict, "this webhook is already bound to an identity")
 			return
 		}
-		writeWIErr(w, http.StatusInternalServerError, err.Error())
+		writeWIErr(w, http.StatusInternalServerError, "failed to create target binding")
 		return
 	}
+	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadTargetCreate, actor, map[string]any{
+		"identity_id": identity.ID,
+		"binding_id":  b.ID,
+	})
 	writeWIJSON(w, http.StatusCreated, c.App.WorkloadIdentityPopulateBindingView(b))
 }
 
@@ -1443,15 +1480,23 @@ func deleteWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 				writeWIErr(w, http.StatusConflict, "cannot unlink an enforced webhook without deleting it; pass delete_webhook=true or disable enforcement first")
 				return
 			}
+			if !wiCanManageWebhook(c, hook) {
+				c.SetPermissionError(model.PermissionManageOwnIncomingWebhooks)
+				return
+			}
 			_ = c.App.DeleteIncomingWebhook(hook.Id)
 		}
 	}
 	if err := ws.DeleteBinding(c.AppContext, binding.ID); err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
-			writeWIErr(w, http.StatusInternalServerError, err.Error())
+			writeWIErr(w, http.StatusInternalServerError, "failed to delete target binding")
 			return
 		}
 	}
+	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadTargetDelete, c.AppContext.Session().UserId, map[string]any{
+		"identity_id": identity.ID,
+		"binding_id":  binding.ID,
+	})
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -1747,7 +1792,7 @@ func listManagedWorkloadObjects(c *Context, w http.ResponseWriter, _ *http.Reque
 	}
 	bots := map[string]managedBotInfo{}
 	for _, ident := range identities {
-		if ident.BotUserID == "" {
+		if ident.BotUserID == "" || !wiCanManageIdentity(c, ident) {
 			continue
 		}
 		var enforced bool

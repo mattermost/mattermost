@@ -22,22 +22,22 @@ const (
 )
 
 type WorkloadIssuer struct {
-	ID              string                 `json:"id" db:"id"`
-	Name            string                 `json:"name" db:"name"`
-	Template        WorkloadIssuerTemplate `json:"template" db:"template"`
-	IssuerURL       string                 `json:"issuer_url" db:"issuer_url"`
-	KeySourceType   WorkloadKeySourceType  `json:"key_source_type" db:"key_source_type"`
-	JWKSURL         string                 `json:"jwks_url,omitempty" db:"jwks_url"`
-	UploadedJWKS    string                 `json:"uploaded_jwks,omitempty" db:"uploaded_jwks"`
+	ID              string                   `json:"id" db:"id"`
+	Name            string                   `json:"name" db:"name"`
+	Template        WorkloadIssuerTemplate   `json:"template" db:"template"`
+	IssuerURL       string                   `json:"issuer_url" db:"issuer_url"`
+	KeySourceType   WorkloadKeySourceType    `json:"key_source_type" db:"key_source_type"`
+	JWKSURL         string                   `json:"jwks_url,omitempty" db:"jwks_url"`
+	UploadedJWKS    string                   `json:"uploaded_jwks,omitempty" db:"uploaded_jwks"`
 	AllowedAlgs     []string                 `json:"allowed_algs" db:"-"`
 	DefaultAudience string                   `json:"default_audience" db:"default_audience"`
 	Constraints     []WorkloadClaimCondition `json:"constraints,omitempty" db:"-"`
 	Enabled         bool                     `json:"enabled" db:"enabled"`
-	LastTestedAt    int64                  `json:"last_tested_at" db:"last_tested_at"`
-	LastTestError   string                 `json:"last_test_error,omitempty" db:"last_test_error"`
-	CreatedBy       string                 `json:"created_by" db:"created_by"`
-	CreatedAt       int64                  `json:"created_at" db:"created_at"`
-	UpdatedAt       int64                  `json:"updated_at" db:"updated_at"`
+	LastTestedAt    int64                    `json:"last_tested_at" db:"last_tested_at"`
+	LastTestError   string                   `json:"last_test_error,omitempty" db:"last_test_error"`
+	CreatedBy       string                   `json:"created_by" db:"created_by"`
+	CreatedAt       int64                    `json:"created_at" db:"created_at"`
+	UpdatedAt       int64                    `json:"updated_at" db:"updated_at"`
 }
 
 type WorkloadIdentityStatus string
@@ -207,14 +207,14 @@ func MaskTargetRef(kind TargetKind, ref string) string {
 }
 
 type WorkloadTargetBinding struct {
-	ID              string                    `json:"id" db:"id"`
-	IdentityID      string                    `json:"identity_id" db:"identity_id"`
-	Kind            TargetKind                `json:"kind" db:"kind"`
-	TargetRef       string                    `json:"target_ref" db:"target_ref"`
-	PluginID        string                    `json:"plugin_id,omitempty" db:"plugin_id"`
-	DisplayName     string                    `json:"display_name,omitempty" db:"display_name"`
-	Constraints     WorkloadTargetConstraints `json:"constraints" db:"-"`
-	Enabled         bool                      `json:"enabled" db:"enabled"`
+	ID                  string                    `json:"id" db:"id"`
+	IdentityID          string                    `json:"identity_id" db:"identity_id"`
+	Kind                TargetKind                `json:"kind" db:"kind"`
+	TargetRef           string                    `json:"target_ref" db:"target_ref"`
+	PluginID            string                    `json:"plugin_id,omitempty" db:"plugin_id"`
+	DisplayName         string                    `json:"display_name,omitempty" db:"display_name"`
+	Constraints         WorkloadTargetConstraints `json:"constraints" db:"-"`
+	Enabled             bool                      `json:"enabled" db:"enabled"`
 	CreatedBy           string                    `json:"created_by" db:"created_by"`
 	CreatedAt           int64                     `json:"created_at" db:"created_at"`
 	UpdatedAt           int64                     `json:"updated_at" db:"updated_at"`

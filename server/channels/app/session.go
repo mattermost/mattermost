@@ -155,7 +155,7 @@ func (a *App) GetSessionWithContext(rctx request.CTX, token string) (*model.Sess
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session is either nil or expired, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
-	if session.Props["workload_identity_id"] != "" && rctx.IPAddress() != "" && a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
+	if session.Props[model.SessionPropWorkloadIdentityId] != "" && rctx.IPAddress() != "" && a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
 		if cidrErr := a.CheckWorkloadSessionCIDR(rctx, session); cidrErr != nil {
 			return nil, cidrErr
 		}
@@ -759,6 +759,7 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "bot_lookup_failed", http.StatusUnauthorized)
 			}
 		}
+		nowMs := model.GetMillis()
 		if bot != nil && bot.UseWorkloadIdentity {
 			if !a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
 				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identities_disabled", http.StatusUnauthorized)
@@ -766,7 +767,8 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 			ident, iErr := a.Srv().Store().WorkloadIdentity().GetIdentityByBotUserID(rctx, user.Id)
 			if iErr != nil || ident == nil ||
 				ident.Status == model.WorkloadIdentityStatusSuspended ||
-				ident.Status == model.WorkloadIdentityStatusDisabled {
+				ident.Status == model.WorkloadIdentityStatusDisabled ||
+				(ident.ExpiresAt > 0 && nowMs >= ident.ExpiresAt) {
 				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_not_active", http.StatusUnauthorized)
 			}
 			if token.WorkloadIdentityId != "" {
@@ -786,8 +788,19 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 			ident, iErr := a.Srv().Store().WorkloadIdentity().GetIdentity(rctx, token.WorkloadIdentityId)
 			if iErr != nil || ident == nil ||
 				ident.Status == model.WorkloadIdentityStatusSuspended ||
-				ident.Status == model.WorkloadIdentityStatusDisabled {
+				ident.Status == model.WorkloadIdentityStatusDisabled ||
+				(ident.ExpiresAt > 0 && nowMs >= ident.ExpiresAt) {
 				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_not_active", http.StatusUnauthorized)
+			}
+		} else if bot != nil && a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
+			// Dual-mode bot bound to a workload identity: enforce identity suspension and expiry.
+			if ident, iErr := a.Srv().Store().WorkloadIdentity().GetIdentityByBotUserID(rctx, user.Id); iErr == nil && ident != nil {
+				if ident.Status == model.WorkloadIdentityStatusSuspended ||
+					ident.Status == model.WorkloadIdentityStatusDisabled ||
+					(ident.ExpiresAt > 0 && nowMs >= ident.ExpiresAt) {
+					return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_not_active", http.StatusUnauthorized)
+				}
+				workloadIdentityID = ident.ID
 			}
 		}
 	}
@@ -806,10 +819,10 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 	session.AddProp(model.SessionPropUserAccessTokenId, token.Id)
 	session.AddProp(model.SessionPropType, model.SessionTypeUserAccessToken)
 	if workloadIdentityID != "" {
-		session.AddProp("workload_identity_id", workloadIdentityID)
+		session.AddProp(model.SessionPropWorkloadIdentityId, workloadIdentityID)
 	}
 	if workloadMethodID != "" {
-		session.AddProp("workload_method_id", workloadMethodID)
+		session.AddProp(model.SessionPropWorkloadMethodId, workloadMethodID)
 	}
 	if user.IsBot {
 		session.AddProp(model.SessionPropIsBot, model.SessionPropIsBotValue)
