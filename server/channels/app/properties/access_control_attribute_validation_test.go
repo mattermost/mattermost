@@ -2538,6 +2538,24 @@ func TestAccessControlAttributeValidationHookSyncedOptionsOwnership(t *testing.T
 		require.Len(t, optionsOf(t, updated), 2)
 	})
 
+	t.Run("admin can rename a field whose newest synced option a replica lacks", func(t *testing.T) {
+		single := newSyncedField(t, model.PropertyFieldAttrLDAP)
+		batched := newSyncedField(t, model.PropertyFieldAttrLDAP)
+
+		original := th.service.fieldStore
+		th.service.fieldStore = &staleOptionsFieldStore{PropertyFieldStore: original}
+		t.Cleanup(func() { th.service.fieldStore = original })
+
+		// Both are the primary's copies, with both options.
+		single.Name = "renamed_" + model.NewId()
+		_, _, updateErr := th.service.UpdatePropertyField(adminRctx, group.ID, single)
+		require.NoError(t, updateErr)
+
+		batched.Name = "renamed_" + model.NewId()
+		_, _, _, updateErr = th.service.UpdatePropertyFields(adminRctx, group.ID, []*model.PropertyField{batched})
+		require.NoError(t, updateErr)
+	})
+
 	t.Run("unlinking the field hands the options back to the admin", func(t *testing.T) {
 		field := newSyncedField(t, model.PropertyFieldAttrLDAP)
 		delete(field.Attrs, model.PropertyFieldAttrLDAP)

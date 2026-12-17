@@ -19,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 var (
@@ -811,7 +812,10 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyField(rctx reque
 	// Lenient grandfather: only validate Name against CEL rules when it
 	// actually changes, so pre-existing fields whose names predate this
 	// validation remain editable on all other attrs.
-	existing, err := h.propertyService.getPropertyField(rctx, groupID, field.ID)
+	//
+	// From the primary, like the field being written: a replica that lacks an
+	// option the sync just added would make a rename look like adding it.
+	existing, err := h.propertyService.getPropertyField(store.RequestContextWithMaster(rctx), groupID, field.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -852,7 +856,7 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyFields(rctx requ
 	for i, f := range fields {
 		fieldIDs[i] = f.ID
 	}
-	existingFields, err := h.propertyService.getPropertyFields(rctx, groupID, fieldIDs)
+	existingFields, err := h.propertyService.getPropertyFields(store.RequestContextWithMaster(rctx), groupID, fieldIDs)
 	if err != nil {
 		return nil, err
 	}
