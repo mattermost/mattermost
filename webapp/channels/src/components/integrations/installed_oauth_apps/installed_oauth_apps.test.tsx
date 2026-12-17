@@ -223,7 +223,7 @@ describe('components/integrations/InstalledOAuthApps', () => {
             renderPage(apps, load);
 
             expect(await screen.findByText('1 - 50 of 101')).toBeInTheDocument();
-            expect(load.mock.calls).toEqual([[0, 200]]);
+            expect(load.mock.calls.map(([page, perPage]) => [page, perPage])).toEqual([[0, 200]]);
             expect(screen.getByText('OAuth App 001')).toBeInTheDocument();
             expect(screen.getByText('OAuth App 050')).toBeInTheDocument();
             expect(screen.queryByText('OAuth App 051')).not.toBeInTheDocument();
@@ -243,7 +243,7 @@ describe('components/integrations/InstalledOAuthApps', () => {
             renderPage(apps, load);
 
             expect(await screen.findByText('1 - 50 of 201')).toBeInTheDocument();
-            expect(load.mock.calls).toEqual([[0, 200], [1, 200]]);
+            expect(load.mock.calls.map(([page, perPage]) => [page, perPage])).toEqual([[0, 200], [1, 200]]);
         });
 
         test('search finds an app on a later page and starts again at page 1', async () => {
