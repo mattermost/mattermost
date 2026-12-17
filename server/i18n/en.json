@@ -14359,7 +14359,7 @@
   },
   {
     "id": "ent.elasticsearch.start.post_mappings_update_failed",
-    "translation": "Failed to add the mention search fields to the existing {{.Backend}} post indexes. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, purge the {{.Backend}} indexes and rebuild them.",
+    "translation": "Failed to add the mention search fields to the existing {{.Backend}} post indexes. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the {{.Backend}} cluster, restart Mattermost, and rebuild them with Index Now in the System Console.",
     "description": "Admin-facing error when search fails to start; {{.Backend}} is 'Elasticsearch' or 'OpenSearch'; 'mapping' is the index field schema used for @mention search."
   },
   {

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -81,6 +82,27 @@ func TestTrimMentionPrefixes(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, TrimMentionPrefixes(tc.terms))
+		})
+	}
+}
+
+func TestMentionQueryLegacyTerms(t *testing.T) {
+	for _, tc := range []struct {
+		term string
+		want string
+	}{
+		{term: "@job", want: "job"},
+		{term: "@job*", want: "job*"},
+		{term: `"@jobs-bot"`, want: `"jobs-bot"`},
+		{term: `"@job*"`, want: `"job"`},
+	} {
+		t.Run(tc.term, func(t *testing.T) {
+			var got string
+			MentionQuery(tc.term, func(terms string) types.Query {
+				got = terms
+				return types.Query{}
+			})
+			assert.Equal(t, tc.want, got)
 		})
 	}
 }

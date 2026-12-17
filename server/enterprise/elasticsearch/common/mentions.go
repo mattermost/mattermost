@@ -150,6 +150,10 @@ func MentionQuery(term string, messageQuery func(terms string) types.Query) type
 		mentionQuery = types.Query{Prefix: map[string]types.PrefixQuery{MentionsField: {Value: name}}}
 		legacyTerms += "*"
 	}
+	if strings.HasPrefix(term, `"`) {
+		// A quoted term was a phrase search before, where * isn't a wildcard.
+		legacyTerms = `"` + name + `"`
+	}
 
 	return types.Query{
 		Bool: &types.BoolQuery{
