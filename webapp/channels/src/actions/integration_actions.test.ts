@@ -37,7 +37,6 @@ jest.mock('mattermost-redux/actions/integrations', () => ({
     getAppsOAuthAppIDs: jest.fn(() => {
         return {type: 'MOCK_GET_APPS_OAUTH_APP_IDS'};
     }),
-    isIncomingWebhooksWithCount: jest.fn(() => false),
 }));
 
 jest.mock('mattermost-redux/selectors/entities/apps', () => ({
@@ -166,23 +165,27 @@ describe('actions/integration_actions', () => {
     describe('loadIncomingHooksAndProfilesForTeam', () => {
         test('should load hooks and profiles', async () => {
             const testStore = mockStore(initialState);
-            await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1', 0, 50, false));
+            await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1', 0, 50));
 
-            expect(IntegrationActions.getIncomingHooks).toHaveBeenCalledWith('team_id1', 0, 50, false);
-        });
-
-        test('should handle webhooks with count response', async () => {
-            const testStore = mockStore(initialState);
-            await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1', 0, 50, true));
-
-            expect(IntegrationActions.getIncomingHooks).toHaveBeenCalledWith('team_id1', 0, 50, true);
+            expect(IntegrationActions.getIncomingHooks).toHaveBeenCalledWith('team_id1', 0, 50);
         });
 
         test('should handle default parameters', async () => {
             const testStore = mockStore(initialState);
             await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1'));
 
-            expect(IntegrationActions.getIncomingHooks).toHaveBeenCalledWith('team_id1', 0, 100, false);
+            expect(IntegrationActions.getIncomingHooks).toHaveBeenCalledWith('team_id1', 0, 100);
+        });
+
+        test('should return the error when the request fails', async () => {
+            const error = {message: 'request failed'};
+            jest.mocked(IntegrationActions.getIncomingHooks).mockReturnValueOnce({type: 'MOCK_GET_INCOMING_HOOKS', error} as unknown as ReturnType<typeof IntegrationActions.getIncomingHooks>);
+
+            const testStore = mockStore(initialState);
+            const result = await testStore.dispatch(Actions.loadIncomingHooksAndProfilesForTeam('team_id1', 1, 200));
+
+            expect(result).toEqual({data: undefined, error});
+            expect(getProfilesByIds).not.toHaveBeenCalled();
         });
     });
 
