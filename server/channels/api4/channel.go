@@ -4,7 +4,9 @@
 package api4
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
 const maxListSize = 1000
@@ -2059,7 +2062,13 @@ func addChannelMember(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	props := model.StringInterfaceFromJSON(r.Body)
+	// A read error is ignored on purpose: the truncated body then fails below as a missing user_id or user_ids.
+	body, _ := io.ReadAll(r.Body)
+	if err := utils.CheckJSONValues(body); err != nil {
+		c.SetInvalidParamWithErr("user_id or user_ids", err)
+		return
+	}
+	props := model.StringInterfaceFromJSON(bytes.NewReader(body))
 
 	var userIds []string
 	interfaceIds, ok := props["user_ids"].([]any)

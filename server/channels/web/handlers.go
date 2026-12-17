@@ -388,6 +388,10 @@ func (h Handler) handleContextError(c *Context, w http.ResponseWriter, r *http.R
 		c.Err = newErr
 	}
 
+	if errors.Is(c.Err, utils.ErrJSONTooComplex) {
+		c.Err = model.NewAppError(c.Err.Where, "api.context.request_body_too_complex.app_error", nil, "", http.StatusRequestEntityTooLarge)
+	}
+
 	// Detect and fix AppError with missing StatusCode to prevent panics
 	if c.Err.StatusCode == 0 {
 		c.Logger.Error("AppError with zero StatusCode detected",

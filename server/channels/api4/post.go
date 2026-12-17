@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -18,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
@@ -114,8 +116,14 @@ func createPostChecks(where string, c *Context, post *model.Post) {
 }
 
 func createPost(c *Context, w http.ResponseWriter, r *http.Request) {
+	body, readErr := utils.ReadJSONBody(r.Body)
+	if readErr != nil {
+		c.SetInvalidParamWithErr("post", readErr)
+		return
+	}
+
 	var post model.Post
-	if jsonErr := json.NewDecoder(r.Body).Decode(&post); jsonErr != nil {
+	if jsonErr := json.NewDecoder(bytes.NewReader(body)).Decode(&post); jsonErr != nil {
 		c.SetInvalidParamWithErr("post", jsonErr)
 		return
 	}
