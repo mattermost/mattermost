@@ -14,6 +14,8 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	flag.Parse()
+
 	var parallelism int
 	if f := flag.Lookup("test.parallel"); f != nil {
 		parallelism, _ = strconv.Atoi(f.Value.String())
