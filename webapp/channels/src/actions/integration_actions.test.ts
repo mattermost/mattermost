@@ -227,6 +227,17 @@ describe('actions/integration_actions', () => {
 
             expect(IntegrationActions.getCustomTeamCommands).toHaveBeenCalledWith('team_id1');
         });
+
+        test('should return the error when the request fails', async () => {
+            const error = {message: 'request failed'};
+            jest.mocked(IntegrationActions.getCustomTeamCommands).mockReturnValueOnce({type: 'MOCK_GET_COMMANDS', error} as unknown as ReturnType<typeof IntegrationActions.getCustomTeamCommands>);
+
+            const testStore = mockStore(initialState);
+            const result = await testStore.dispatch(Actions.loadCommandsAndProfilesForTeam('team_id1'));
+
+            expect(result).toEqual({data: undefined, error});
+            expect(getProfilesByIds).not.toHaveBeenCalled();
+        });
     });
 
     describe('loadOAuthAppsAndProfiles', () => {

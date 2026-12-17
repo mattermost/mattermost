@@ -82,13 +82,13 @@ export function loadProfilesForOutgoingHooks(hooks: OutgoingWebhook[]): ActionFu
     };
 }
 
-export function loadCommandsAndProfilesForTeam(teamId: string): ActionFuncAsync {
+export function loadCommandsAndProfilesForTeam(teamId: string): ActionFuncAsync<Command[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getCustomTeamCommands(teamId));
+        const {data, error} = await dispatch(IntegrationActions.getCustomTeamCommands(teamId));
         if (data) {
             dispatch(loadProfilesForCommands(data));
         }
-        return {data};
+        return {data, error};
     };
 }
 
