@@ -11132,8 +11132,8 @@
     "description": "Confirm button of the dialog shown before saving 'Enable passkey login' as false."
   },
   "admin.passkeys.loginOffConfirmLogOut": {
-    "defaultMessage": "Also log out everyone who logged in with a passkey",
-    "description": "Checkbox in the confirmation shown before saving 'Enable passkey login' as false. When ticked, saving also ends every session that was started with a passkey, so those users need their usual login (password or SSO) to get back in."
+    "defaultMessage": "Also log out everyone who logged in with a passkey, including you if you did",
+    "description": "Checkbox in the confirmation shown before saving 'Enable passkey login' as false. When ticked, saving also ends every session that was started with a passkey, including the admin's own if they logged in with a passkey, so those users need their usual login (password or SSO) to get back in."
   },
   "admin.passkeys.loginOffConfirmMessage": {
     "defaultMessage": "New passkey logins stop. Users already logged in with a passkey stay logged in until their session ends.",
@@ -11146,6 +11146,14 @@
   "admin.passkeys.loginTitle": {
     "defaultMessage": "Enable passkey login:",
     "description": "Admin console label for a true/false setting letting users sign in with a passkey; ends with a colon before the radio buttons."
+  },
+  "admin.passkeys.logOutFailed": {
+    "defaultMessage": "Logging out passkey sessions failed: {error}. Try again, or use mmctl user revoke-passkey-sessions.",
+    "description": "Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. {error} is the server's error message, without a final period."
+  },
+  "admin.passkeys.logOutFailedNoReason": {
+    "defaultMessage": "Logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.",
+    "description": "Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. The server gave no reason."
   },
   "admin.passkeys.siteUrlBanner": {
     "defaultMessage": "Passkeys are unavailable: the Site URL must use HTTPS and a domain name, not an IP address or a single-word host name. localhost is allowed for development.",
