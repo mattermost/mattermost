@@ -27,6 +27,7 @@ func init() {
 		esLiveBatchTooHigh,
 		esVersionUnsupported,
 		esMissingICU,
+		esCJKPluginsMissing,
 		esSkipTLSVerify,
 	)
 }
@@ -50,7 +51,11 @@ var supportedMajors = map[string]struct{ min, max int }{
 	model.ElasticsearchSettingsOSBackend: {2, 3},
 }
 
-var icuPlugins = []string{"analysis-icu", "opensearch-analysis-icu"}
+// Mirrors the enterprise common.HasAnalysisPlugin: AWS OpenSearch Service reports plugins it installs
+// through associate-package with an "opensearch-" prefix.
+var analysisPluginPrefixes = []string{"", "opensearch-"}
+
+var cjkPlugins = []string{"analysis-nori", "analysis-kuromoji", "analysis-smartcn"}
 
 var esLocalhostURL = healthcheck.Rule{
 	Code:          "ES_LOCALHOST_URL",
@@ -176,6 +181,20 @@ var esMissingICU = healthcheck.Rule{
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       connectionURLSubject,
 	Eval:          whenIndexing(evalESMissingICU),
+}
+
+var esCJKPluginsMissing = healthcheck.Rule{
+	Code:          "ES_CJK_PLUGINS_MISSING",
+	Area:          model.AreaSearch,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.es_cjk_plugins_missing.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.es_cjk_plugins_missing.remediation"),
+	DocsURL:       searchDocsURL,
+	ConsolePath:   searchConsolePath,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "ElasticsearchSettings.EnableCJKAnalyzers",
+	Eval:          whenIndexing(evalESCJKPluginsMissing),
 }
 
 var esSkipTLSVerify = healthcheck.Rule{
@@ -409,23 +428,66 @@ func evalESVersionUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
 		WithDetail("max", strconv.Itoa(supported.max))
 }
 
-func evalESMissingICU(s *healthcheck.Snapshot) healthcheck.Result {
+// hasAnalysisPlugin reports whether plugins holds any of the named analysis plugins, with or without a prefix.
+func hasAnalysisPlugin(plugins []string, names ...string) bool {
+	for _, name := range names {
+		for _, prefix := range analysisPluginPrefixes {
+			if slices.Contains(plugins, prefix+name) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// leaderPlugins returns the search plugins the leader reported, or the Unknown result to return when
+// the list was not collected.
+func leaderPlugins(s *healthcheck.Snapshot, unavailableID string) ([]string, healthcheck.Result, bool) {
 	// The plugin list is fetched only after the version, and an empty list is omitted from the packet.
 	diag, ok := s.LeaderDiag(model.SectionSearchEngine)
 	if !ok {
-		return unknownDiag()
+		return nil, unknownDiag(), false
 	}
 	if diag.ElasticSearch.ServerVersion == "" {
-		return healthcheck.Unknown(healthcheck.TranslationId("health.rule.es_missing_icu.message.unavailable"))
+		return nil, healthcheck.Unknown(unavailableID), false
+	}
+	return diag.ElasticSearch.ServerPlugins, healthcheck.Result{}, true
+}
+
+func evalESMissingICU(s *healthcheck.Snapshot) healthcheck.Result {
+	plugins, unknown, ok := leaderPlugins(s, healthcheck.TranslationId("health.rule.es_missing_icu.message.unavailable"))
+	if !ok {
+		return unknown
 	}
 
-	for _, plugin := range icuPlugins {
-		if slices.Contains(diag.ElasticSearch.ServerPlugins, plugin) {
-			return healthcheck.Resolved()
-		}
+	if hasAnalysisPlugin(plugins, "analysis-icu") {
+		return healthcheck.Resolved()
 	}
 
 	return healthcheck.Firing(healthcheck.TranslationId("health.rule.es_missing_icu.message"))
+}
+
+// evalESCJKPluginsMissing reads the plugin list the server built the post index template from, which a
+// failed plugin listing leaves empty.
+func evalESCJKPluginsMissing(s *healthcheck.Snapshot) healthcheck.Result {
+	cjk, ok := s.ConfigBool(func(cfg *model.Config) *bool { return cfg.ElasticsearchSettings.EnableCJKAnalyzers })
+	if !ok {
+		return unknownConfig()
+	}
+	if !cjk {
+		return healthcheck.Resolved()
+	}
+
+	plugins, unknown, ok := leaderPlugins(s, healthcheck.TranslationId("health.rule.es_cjk_plugins_missing.message.unavailable"))
+	if !ok {
+		return unknown
+	}
+
+	if hasAnalysisPlugin(plugins, cjkPlugins...) {
+		return healthcheck.Resolved()
+	}
+
+	return healthcheck.Firing(healthcheck.TranslationId("health.rule.es_cjk_plugins_missing.message"))
 }
 
 func evalESSkipTLSVerify(s *healthcheck.Snapshot) healthcheck.Result {

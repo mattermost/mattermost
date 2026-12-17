@@ -60,8 +60,13 @@
 //
 // Findings store translation ids and details, never prose: evaluation has no locale, and admins
 // read one finding in several languages. Text is rendered when the API or mmctl returns a
-// finding (model.HealthFinding.Render). Changed wording gets a new id, so outdated
-// translations don't show.
+// finding (model.HealthFinding.Render), so a stored finding shows today's text for its id for
+// as long as it is kept.
+//
+// Rewording that keeps the meaning and uses no new details keeps its id: stored findings read
+// better, and the translation pipeline flags the change for each locale. Give the text a new id
+// when its meaning changes or it uses a detail older findings lack. Keep the old id's text until
+// findings that carry it have aged out ([DefaultFindingRetention]), or they show the raw id.
 //
 // Muting is the only way to suppress a finding. A mute applies to one fingerprint and lasts
 // until an admin removes it; there is no snooze, assignee or required reason. A different

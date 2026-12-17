@@ -542,7 +542,9 @@
 
         ##### Permissions
 
-        If updating a public channel, `manage_public_channel_members` permission is required. If updating a private channel, `manage_private_channel_members` permission is required.
+        If updating a public channel, `manage_public_channel_properties` permission is required. If updating a private channel, `manage_private_channel_properties` permission is required.
+        Changing `group_constrained` also requires `manage_channel_roles`.
+        Setting it to `true` fails with 400 if no groups are linked to the channel.
       operationId: UpdateChannel
       parameters:
         - name: channel_id
@@ -576,6 +578,12 @@
                   type: string
                   description: Markdown-formatted text to display in the header of the
                     channel
+                group_constrained:
+                  type: boolean
+                  description: When true, only members of the linked groups can join
+                    the channel. Changing it requires `manage_channel_roles`, and it
+                    can only be set to true when at least one group is linked to the
+                    channel.
         description: Channel object to be updated
         required: true
       responses:
@@ -669,6 +677,8 @@
         `manage_private_channel_banner` is required (Channel Banner feature and Enterprise license required).
         - **Direct or group message channel:** Must be a member of the channel; only `header` and (when allowed)
         `autotranslation` can be updated.
+        - **`group_constrained`:** Changing it also requires `manage_channel_roles`. Setting it to `true`
+        fails with 400 if no groups are linked to the channel, and removes members who are not in a linked group.
       operationId: PatchChannel
       parameters:
         - name: channel_id
@@ -704,6 +714,8 @@
                   type: boolean
                   description: When true, only members of the linked LDAP groups can join
                     the channel. Only applicable to public and private channels.
+                    Changing it requires `manage_channel_roles`, and it can only be
+                    set to true when at least one group is linked to the channel.
                 autotranslation:
                   type: boolean
                   description: Enable or disable automatic message translation in the

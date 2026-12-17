@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@mattermost/compass-icons": "0.1.67",
-    "@mattermost/compass-ui": "0.1.0-alpha.28",
+    "@mattermost/compass-ui": "0.1.0-alpha.37",
     "@typescript/native": "npm:typescript@7.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -50,7 +50,7 @@
     "eslint": "9.39.5",
     "mini-css-extract-plugin": "2.10.2",
     "patch-package": "8.0.1",
-    "sass": "1.91.0",
+    "sass": "1.108.2",
     "sass-loader": "16.0.8",
     "strip-ansi": "7.2.0",
     "style-loader": "4.0.0",

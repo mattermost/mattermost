@@ -21,6 +21,71 @@ type PropertyValueStore struct {
 	mock.Mock
 }
 
+// CountForField provides a mock function with given fields: groupID, fieldID
+func (_m *PropertyValueStore) CountForField(groupID string, fieldID string) (int64, error) {
+	ret := _m.Called(groupID, fieldID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountForField")
+	}
+
+	var r0 int64
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string) (int64, error)); ok {
+		return rf(groupID, fieldID)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) int64); ok {
+		r0 = rf(groupID, fieldID)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(groupID, fieldID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// CountValuesHoldingOptions provides a mock function with given fields: groupID, fieldID, optionIDs, scope, examples
+func (_m *PropertyValueStore) CountValuesHoldingOptions(groupID string, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
+	ret := _m.Called(groupID, fieldID, optionIDs, scope, examples)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountValuesHoldingOptions")
+	}
+
+	var r0 int64
+	var r1 []string
+	var r2 error
+	if rf, ok := ret.Get(0).(func(string, string, []string, *store.PostValueScope, int) (int64, []string, error)); ok {
+		return rf(groupID, fieldID, optionIDs, scope, examples)
+	}
+	if rf, ok := ret.Get(0).(func(string, string, []string, *store.PostValueScope, int) int64); ok {
+		r0 = rf(groupID, fieldID, optionIDs, scope, examples)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string, []string, *store.PostValueScope, int) []string); ok {
+		r1 = rf(groupID, fieldID, optionIDs, scope, examples)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).([]string)
+		}
+	}
+
+	if rf, ok := ret.Get(2).(func(string, string, []string, *store.PostValueScope, int) error); ok {
+		r2 = rf(groupID, fieldID, optionIDs, scope, examples)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
+}
+
 // Create provides a mock function with given fields: value
 func (_m *PropertyValueStore) Create(value *model.PropertyValue) (*model.PropertyValue, error) {
 	ret := _m.Called(value)
@@ -243,6 +308,45 @@ func (_m *PropertyValueStore) GetReferencedOptionIDs(groupID string, fieldIDs []
 	return r0, r1
 }
 
+// ListValuesOutsideOptions provides a mock function with given fields: queries, ranks, targetType, offset, limit
+func (_m *PropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset int, limit int) (map[string]int64, []*model.PropertyValue, error) {
+	ret := _m.Called(queries, ranks, targetType, offset, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListValuesOutsideOptions")
+	}
+
+	var r0 map[string]int64
+	var r1 []*model.PropertyValue
+	var r2 error
+	if rf, ok := ret.Get(0).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) (map[string]int64, []*model.PropertyValue, error)); ok {
+		return rf(queries, ranks, targetType, offset, limit)
+	}
+	if rf, ok := ret.Get(0).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) map[string]int64); ok {
+		r0 = rf(queries, ranks, targetType, offset, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]int64)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) []*model.PropertyValue); ok {
+		r1 = rf(queries, ranks, targetType, offset, limit)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).([]*model.PropertyValue)
+		}
+	}
+
+	if rf, ok := ret.Get(2).(func([]store.OutsideOptionsQuery, map[string]int, string, int, int) error); ok {
+		r2 = rf(queries, ranks, targetType, offset, limit)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
+}
+
 // SearchPropertyValues provides a mock function with given fields: rctx, opts
 func (_m *PropertyValueStore) SearchPropertyValues(rctx request.CTX, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, error) {
 	ret := _m.Called(rctx, opts)
@@ -266,6 +370,36 @@ func (_m *PropertyValueStore) SearchPropertyValues(rctx request.CTX, opts model.
 
 	if rf, ok := ret.Get(1).(func(request.CTX, model.PropertyValueSearchOpts) error); ok {
 		r1 = rf(rctx, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// SelectOptionIDsInUse provides a mock function with given fields: groupID, fieldIDs, optionIDs
+func (_m *PropertyValueStore) SelectOptionIDsInUse(groupID string, fieldIDs []string, optionIDs []string) ([]string, error) {
+	ret := _m.Called(groupID, fieldIDs, optionIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SelectOptionIDsInUse")
+	}
+
+	var r0 []string
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, []string, []string) ([]string, error)); ok {
+		return rf(groupID, fieldIDs, optionIDs)
+	}
+	if rf, ok := ret.Get(0).(func(string, []string, []string) []string); ok {
+		r0 = rf(groupID, fieldIDs, optionIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, []string, []string) error); ok {
+		r1 = rf(groupID, fieldIDs, optionIDs)
 	} else {
 		r1 = ret.Error(1)
 	}

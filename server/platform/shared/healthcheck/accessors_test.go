@@ -4,6 +4,7 @@
 package healthcheck
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -281,7 +282,7 @@ func TestLicenseExpiresAt(t *testing.T) {
 
 	t.Run("millisecond expiry", func(t *testing.T) {
 		want := time.Date(2026, time.October, 15, 10, 30, 0, 123_000_000, time.UTC)
-		expiresAt, ok := licensedSnapshot(model.SupportPacketLicense{ExpiresAt: want.UnixMilli()}).LicenseExpiresAt()
+		expiresAt, ok := licensedSnapshot(model.SupportPacketLicense{ExpiresAt: model.SupportPacketTime{Time: want}}).LicenseExpiresAt()
 		require.True(t, ok)
 		assert.Equal(t, want, expiresAt)
 	})
@@ -484,6 +485,29 @@ func TestLeaderDiag(t *testing.T) {
 		s.nodes[0].Diagnostics.Errors = model.SectionErrors{model.SectionSMTPProbe: assert.AnError}
 		_, ok := s.LeaderDiag(model.SectionSMTPProbe)
 		require.False(t, ok)
+	})
+}
+
+func TestLeaderUnavailable(t *testing.T) {
+	t.Parallel()
+
+	t.Run("carries the leader's section error", func(t *testing.T) {
+		s := licensedSnapshot(model.SupportPacketLicense{})
+		s.nodes[0].Diagnostics.Errors = model.SectionErrors{model.SectionDatabaseStats: errors.New("pg_stat_user_tables: permission denied")}
+		follower := &NodeSnapshot{Hostname: "app-2", Diagnostics: &model.NodeDiagnostics{
+			Diagnostics: &model.SupportPacketDiagnostics{},
+			Errors:      model.SectionErrors{model.SectionCluster: errors.New("not the leader's error")},
+		}}
+		s.nodes = append(s.nodes, follower)
+
+		assert.Equal(t, Unknown(ReasonDiagnosticsFailed).WithDetail("error", "pg_stat_user_tables: permission denied"), s.LeaderUnavailable(model.SectionDatabaseStats))
+		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), s.LeaderUnavailable(model.SectionCluster), "another node's error is not the leader's")
+	})
+
+	t.Run("no leader", func(t *testing.T) {
+		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), NewSnapshot(nil).LeaderUnavailable(model.SectionCluster))
+		var s *Snapshot
+		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), s.LeaderUnavailable(model.SectionCluster))
 	})
 }
 

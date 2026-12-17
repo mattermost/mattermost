@@ -43,6 +43,8 @@
         "AllowedUntrustedInternalConnections": null,
         "EnableMultifactorAuthentication": null,
         "EnforceMultifactorAuthentication": null,
+        "EnablePasskeyEnrollment": null,
+        "EnablePasskeyLogin": null,
         "EnableUserAccessTokens": null,
         "MaximumPersonalAccessTokenLifetimeDays": null,
         "AllowCorsFrom": null,
@@ -120,6 +122,7 @@
         "ManagedResourcePaths": null,
         "EnableCustomGroups": null,
         "AllowSyncedDrafts": null,
+        "DefaultMessageEditor": null,
         "UniqueEmojiReactionLimitPerPost": null,
         "RefreshPostStatsRunTime": null,
         "MaximumPayloadSizeBytes": null,
@@ -344,6 +347,9 @@
     "ThemeSettings": {
         "EnableThemeSelection": null,
         "DefaultTheme": null,
+        "DefaultFollowOSAppearance": null,
+        "DefaultLightTheme": null,
+        "DefaultDarkTheme": null,
         "AllowCustomThemes": null,
         "AllowedThemes": null
     },
@@ -453,6 +459,7 @@
         "EnableSyncWithLdapIncludeAuth": null,
         "IgnoreGuestsLdapSync": null,
         "Verify": null,
+        "VerifyAudience": null,
         "Encrypt": null,
         "SignRequest": null,
         "IdpURL": null,
@@ -666,15 +673,6 @@
         "Directory": null,
         "RetentionDays": null
     },
-    "WranglerSettings": {
-        "PermittedWranglerRoles": null,
-        "AllowedEmailDomain": null,
-        "MoveThreadMaxCount": null,
-        "MoveThreadToAnotherTeamEnable": null,
-        "MoveThreadFromPrivateChannelEnable": null,
-        "MoveThreadFromDirectMessageChannelEnable": null,
-        "MoveThreadFromGroupMessageChannelEnable": null
-    },
     "ConnectedWorkspacesSettings": {
         "EnableSharedChannels": null,
         "EnableRemoteClusterService": null,
@@ -732,8 +730,6 @@
         "EnableSyncAllUsersForRemoteCluster": false,
         "AppsEnabled": false,
         "NormalizeLdapDNs": false,
-        "WysiwygEditor": false,
-        "MoveThreadsEnabled": false,
         "NotificationMonitoring": false,
         "AttributeValueMasking": false,
         "PermissionPolicies": false,
@@ -750,7 +746,6 @@
         "BurnOnRead": false,
         "EnableAIPluginBridge": false,
         "EnableAIRecaps": false,
-        "IntegratedBoards": false,
         "EnableDocs": false,
         "ProductRail": false,
         "CJKSearch": false,
@@ -776,6 +771,10 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
-        "OpenIdAttributeSync": false
+        "Passkeys": false,
+        "OpenIdAttributeSync": false,
+        "SamlResponseXMLLimits": false,
+        "WebSocketFrameLimits": false,
+        "ContentTypeHeaderLimit": false
     }
 }

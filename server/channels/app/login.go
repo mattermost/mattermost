@@ -227,6 +227,7 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 	bname := getBrowserName(ua, r.UserAgent())
 	bversion := getBrowserVersion(ua, r.UserAgent())
 
+	session.AddProp(model.SessionPropLoginMethod, model.SessionLoginMethodStandard)
 	session.AddProp(model.SessionPropPlatform, plat)
 	session.AddProp(model.SessionPropOs, os)
 	session.AddProp(model.SessionPropBrowser, fmt.Sprintf("%v/%v", bname, bversion))
@@ -302,7 +303,7 @@ func (a *App) AttachCloudSessionCookie(rctx request.CTX, w http.ResponseWriter, 
 		if len(strings.Split(domain, ".")) != 4 {
 			return
 		}
-		workspaceName = strings.SplitN(domain, ".", 2)[0]
+		workspaceName, _, _ = strings.Cut(domain, ".")
 		domain = strings.SplitN(domain, ".", 3)[2]
 		domain = "." + domain
 	}

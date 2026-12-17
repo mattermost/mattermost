@@ -119,6 +119,35 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 		require.JSONEq(t, `"SECRET"`, string(values[0].Value))
 	})
 
+	t.Run("a set_on_create value is set by the create and refused after it", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, memberLevel, nil)
+		// Straight to the store, past the field-save checks; put back first on
+		// cleanup, since a locked field's values can't be deleted with it.
+		setMutability := func(m model.PropertyFieldMutability) {
+			field.Mutability = m
+			_, err := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+			require.NoError(t, err)
+		}
+		setMutability(model.PropertyFieldMutabilitySetOnCreate)
+		t.Cleanup(func() { setMutability(model.PropertyFieldMutabilityMutable) })
+
+		req, _ := newRequest(model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)})
+		channel, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		_, resp, err = th.LocalClient.PatchPropertyValues(ctx, group.Name, model.PropertyFieldObjectTypeChannel, channel.Id, []model.PropertyValuePatchItem{
+			{FieldID: field.ID, Value: json.RawMessage(`"BRAVO"`)},
+		})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "app.property_value.set_on_create_channel.app_error")
+
+		values := valuesFor(t, channel.Id)
+		require.Len(t, values, 1)
+		require.JSONEq(t, `"ALPHA"`, string(values[0].Value))
+	})
+
 	t.Run("a required attribute with no value is refused without naming it", func(t *testing.T) {
 		field := createField(t, model.PropertyFieldTypeText, memberLevel, model.StringInterface{
 			model.PropertyFieldAttrRequired: true,
@@ -146,10 +175,20 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 		requireNoSuchChannel(t, name)
 	})
 
+	// A required field creators can't set can no longer be saved, so one is
+	// seeded as if configured before that rule: created optional, then marked
+	// required straight in the store.
+	createLegacyRequiredField := func(t *testing.T, level model.PermissionLevel) *model.PropertyField {
+		t.Helper()
+		field := createField(t, model.PropertyFieldTypeText, level, nil)
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		_, storeErr := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+		require.NoError(t, storeErr)
+		return field
+	}
+
 	t.Run("the local admin is held to a sysadmin-level required attribute", func(t *testing.T) {
-		createField(t, model.PropertyFieldTypeText, sysadminLevel, model.StringInterface{
-			model.PropertyFieldAttrRequired: true,
-		})
+		createLegacyRequiredField(t, sysadminLevel)
 
 		req, name := newRequest()
 		_, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)
@@ -160,9 +199,7 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 	})
 
 	t.Run("a required attribute nobody can set does not block creation, and no direct message is posted", func(t *testing.T) {
-		field := createField(t, model.PropertyFieldTypeText, noneLevel, model.StringInterface{
-			model.PropertyFieldAttrRequired: true,
-		})
+		field := createLegacyRequiredField(t, noneLevel)
 
 		req, _ := newRequest()
 		channel, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)
@@ -305,8 +342,8 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 		require.Empty(t, valuesFor(t, created.Id))
 	})
 
-	t.Run("board and space channels are refused", func(t *testing.T) {
-		for _, channelType := range []model.ChannelType{model.ChannelTypeOpenBoard, model.ChannelTypePrivateBoard, model.ChannelTypeSpace} {
+	t.Run("space channels are refused", func(t *testing.T) {
+		for _, channelType := range []model.ChannelType{model.ChannelTypeSpace} {
 			req, name := newRequest()
 			req.Type = channelType
 			_, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)

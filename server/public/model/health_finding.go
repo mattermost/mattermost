@@ -5,6 +5,7 @@ package model
 
 import (
 	"maps"
+	"strings"
 
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 )
@@ -36,6 +37,8 @@ type HealthFinding struct {
 
 	// Title, Remediation, Message, DocsURL and ConsolePath are filled only at the API/mmctl
 	// boundary, the text from the request locale; they are always empty in a store result.
+	// Remediation, DocsURL and ConsolePath fix the problem the rule detects, so they are set
+	// only for a firing finding.
 	Title       string `json:"title,omitempty"`
 	Remediation string `json:"remediation,omitempty"`
 	Message     string `json:"message,omitempty"`
@@ -98,15 +101,17 @@ func (f *HealthFinding) Render(t i18n.TranslateFunc, text RuleText) *HealthFindi
 
 	args := make(map[string]any, len(f.Details))
 	for key, value := range f.Details {
-		args[key] = value
+		args[key] = findingValueReplacer.Replace(value)
 	}
 
 	rendered := *f
 	rendered.Title = translateFindingText(t, text.TitleID, args)
-	rendered.Remediation = translateFindingText(t, text.RemediationID, args)
 	rendered.Message = translateFindingText(t, f.MessageID, args)
-	rendered.DocsURL = text.DocsURL
-	rendered.ConsolePath = text.ConsolePath
+	if f.State == "firing" {
+		rendered.Remediation = translateFindingText(t, text.RemediationID, args)
+		rendered.DocsURL = text.DocsURL
+		rendered.ConsolePath = text.ConsolePath
+	}
 	if reason, ok := f.Details[HealthFindingDetailResolvedReason]; ok {
 		rendered.ResolvedReason = reason
 		// The copy shares Details with f, which must not change.
@@ -116,6 +121,10 @@ func (f *HealthFinding) Render(t i18n.TranslateFunc, text RuleText) *HealthFindi
 
 	return &rendered
 }
+
+// findingValueReplacer keeps an interpolated value from opening, closing or breaking a code span,
+// which finding text marks with a pair of backticks on one line.
+var findingValueReplacer = strings.NewReplacer("`", "'", "\r\n", " ", "\n", " ", "\r", " ")
 
 func translateFindingText(t i18n.TranslateFunc, id string, args map[string]any) string {
 	if id == "" {

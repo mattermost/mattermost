@@ -25,15 +25,11 @@ var (
 type ChannelType string
 
 const (
-	ChannelTypeOpen         ChannelType = "O"
-	ChannelTypePrivate      ChannelType = "P"
-	ChannelTypeDirect       ChannelType = "D"
-	ChannelTypeGroup        ChannelType = "G"
-	ChannelTypeSpace        ChannelType = "S"
-	ChannelTypeOpenBoard    ChannelType = "BO"
-	ChannelTypePrivateBoard ChannelType = "BP"
-
-	ChannelPropsBoardLinkedProperties = "board:linked_properties"
+	ChannelTypeOpen    ChannelType = "O"
+	ChannelTypePrivate ChannelType = "P"
+	ChannelTypeDirect  ChannelType = "D"
+	ChannelTypeGroup   ChannelType = "G"
+	ChannelTypeSpace   ChannelType = "S"
 
 	ChannelGroupMaxUsers       = 8
 	ChannelGroupMinUsers       = 3
@@ -128,6 +124,7 @@ type Channel struct {
 	ManagedCategoryName      string `json:"managed_category_name"`
 	Discoverable             bool   `json:"discoverable"`
 	DisableJoinLeaveMessages bool   `json:"disable_join_leave_messages"`
+	HiddenFromChannelList    bool   `json:"hidden_from_channel_list"`
 }
 
 // HasPolicyAction reports whether the channel's policy declares the given
@@ -173,6 +170,7 @@ func (o *Channel) Auditable() map[string]any {
 		"policy_auto_add":             o.PolicyAutoAdd, // this field is only for logging purposes
 		"discoverable":                o.Discoverable,
 		"disable_join_leave_messages": o.DisableJoinLeaveMessages,
+		"hidden_from_channel_list":    o.HiddenFromChannelList,
 	}
 }
 
@@ -301,6 +299,7 @@ type ChannelSearchOpts struct {
 	PerPage                            *int
 	LastDeleteAt                       int // When combined with IncludeDeleted, only channels deleted after this time will be returned.
 	LastUpdateAt                       int
+	IncludeHidden                      bool // If true, channels with HiddenFromChannelList=true are included.
 	AccessControlPolicyEnforced        bool
 	ExcludeAccessControlPolicyEnforced bool
 	ParentAccessControlPolicyId        string
@@ -351,7 +350,7 @@ func (o *Channel) IsValid() *AppError {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.1_or_more.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
-	if !(o.Type == ChannelTypeOpen || o.Type == ChannelTypePrivate || o.Type == ChannelTypeDirect || o.Type == ChannelTypeGroup || o.Type == ChannelTypeSpace || o.Type == ChannelTypeOpenBoard || o.Type == ChannelTypePrivateBoard) {
+	if !(o.Type == ChannelTypeOpen || o.Type == ChannelTypePrivate || o.Type == ChannelTypeDirect || o.Type == ChannelTypeGroup || o.Type == ChannelTypeSpace) {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.type.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
@@ -398,27 +397,12 @@ func (o *Channel) IsValid() *AppError {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.discoverable.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
+	if o.HiddenFromChannelList && o.Type != ChannelTypeOpen && o.Type != ChannelTypePrivate {
+		return NewAppError("Channel.IsValid", "model.channel.is_valid.hidden_from_channel_list.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	}
+
 	if o.IsGroupConstrained() && !o.SupportsGroupSync() {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.group_constrained.app_error", nil, "id="+o.Id, http.StatusBadRequest)
-	}
-
-	return nil
-}
-
-// IsValidBoard performs the input-validation checks specific to board channels:
-// the channel type must be BO/BP, a TeamId must be set, and DisplayName must be
-// non-empty. Callers are expected to TrimSpace DisplayName before calling.
-func (o *Channel) IsValidBoard() *AppError {
-	if !o.IsBoard() {
-		return NewAppError("Channel.IsValidBoard", "model.channel.is_valid_board.type.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	if o.TeamId == "" {
-		return NewAppError("Channel.IsValidBoard", "model.channel.is_valid_board.team_id.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	if o.DisplayName == "" {
-		return NewAppError("Channel.IsValidBoard", "model.channel.is_valid_board.display_name.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	return nil
@@ -457,16 +441,12 @@ func (o *Channel) IsOpen() bool {
 	return o.Type == ChannelTypeOpen
 }
 
-func (o *Channel) IsBoard() bool {
-	return o.Type == ChannelTypeOpenBoard || o.Type == ChannelTypePrivateBoard
-}
-
 func (o *Channel) IsSpace() bool {
 	return o.Type == ChannelTypeSpace
 }
 
 // IsMessageChannel reports whether the channel is one of the message-bearing
-// types (open, private, direct, or group). Returns false for boards and any
+// types (open, private, direct, or group). Returns false for spaces and any
 // future non-message channel types.
 func (o *Channel) IsMessageChannel() bool {
 	switch o.Type {
@@ -474,14 +454,6 @@ func (o *Channel) IsMessageChannel() bool {
 		return true
 	}
 	return false
-}
-
-func (o *Channel) IsOpenBoard() bool {
-	return o.Type == ChannelTypeOpenBoard
-}
-
-func (o *Channel) IsPrivateBoard() bool {
-	return o.Type == ChannelTypePrivateBoard
 }
 
 func (o *Channel) Patch(patch *ChannelPatch) {

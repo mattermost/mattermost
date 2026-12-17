@@ -27,12 +27,15 @@ const (
 	LicenseGracePeriod               = DayInMilliseconds * 10 //10 days
 	LicenseRenewalLink               = "https://mattermost.com/renew/"
 
-	LicenseShortSkuE10                = "E10"
-	LicenseShortSkuE20                = "E20"
 	LicenseShortSkuProfessional       = "professional"
 	LicenseShortSkuEnterprise         = "enterprise"
 	LicenseShortSkuEnterpriseAdvanced = "advanced"
 	LicenseShortSkuMattermostEntry    = "entry"
+
+	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional.
+	LicenseShortSkuE10 = "E10"
+	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise.
+	LicenseShortSkuE20 = "E20"
 
 	ProfessionalTier = 10
 	EnterpriseTier   = 20

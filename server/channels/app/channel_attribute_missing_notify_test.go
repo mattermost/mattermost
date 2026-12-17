@@ -33,7 +33,9 @@ func setupMissingAttributes(t *testing.T) *TestHelper {
 // createMissingAttributesField seeds a channel field through the property
 // service, because App.CreatePropertyField refuses a field created already
 // required while an active channel lacks a value, and these tests are about
-// that state.
+// that state. Required is then set in the store, because the service also
+// refuses a required field channel creators can't set, while one that already
+// exists is kept.
 func createMissingAttributesField(t *testing.T, th *TestHelper, displayName string, required bool, valueWrite model.PermissionLevel) *model.PropertyField {
 	t.Helper()
 	return createMissingAttributesFieldOfType(t, th, model.PropertyFieldTypeText, displayName, required, valueWrite)
@@ -57,13 +59,19 @@ func createMissingAttributesFieldOfType(t *testing.T, th *TestHelper, fieldType 
 		PermissionOptions: &sysadmin,
 		Attrs: model.StringInterface{
 			model.PropertyFieldAttrDisplayName: displayName,
-			model.PropertyFieldAttrRequired:    required,
 		},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, field.ID, true, ""))
 	})
+
+	if required {
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		updated, err := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+		require.NoError(t, err)
+		field = updated[0]
+	}
 	return field
 }
 
@@ -185,13 +193,11 @@ func TestMissingRequiredChannelAttributes(t *testing.T) {
 		createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 
 		for name, channel := range map[string]*model.Channel{
-			"archived":      {Id: model.NewId(), Type: model.ChannelTypeOpen, DeleteAt: model.GetMillis()},
-			"direct":        {Id: model.NewId(), Type: model.ChannelTypeDirect},
-			"group":         {Id: model.NewId(), Type: model.ChannelTypeGroup},
-			"open board":    {Id: model.NewId(), Type: model.ChannelTypeOpenBoard},
-			"private board": {Id: model.NewId(), Type: model.ChannelTypePrivateBoard},
-			"space":         {Id: model.NewId(), Type: model.ChannelTypeSpace},
-			"nil":           nil,
+			"archived": {Id: model.NewId(), Type: model.ChannelTypeOpen, DeleteAt: model.GetMillis()},
+			"direct":   {Id: model.NewId(), Type: model.ChannelTypeDirect},
+			"group":    {Id: model.NewId(), Type: model.ChannelTypeGroup},
+			"space":    {Id: model.NewId(), Type: model.ChannelTypeSpace},
+			"nil":      nil,
 		} {
 			t.Run(name, func(t *testing.T) {
 				missing, err := th.App.missingRequiredChannelAttributes(th.Context, channel)
@@ -615,6 +621,40 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		assert.NotContains(t, post.Message, "Sysadmin Level")
 		assert.NotContains(t, post.Message, "Nobody Level")
 		assert.Len(t, post.GetProp("property_field_ids"), 1)
+	})
+
+	t.Run("set_on_create fields are left out, since only creation or restore can fill them", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		bot, appErr := th.App.GetSystemBot(th.Context)
+		require.Nil(t, appErr)
+		// Through the store, past the field-save checks; put back first on cleanup, since a locked field's values can't be deleted with it.
+		locked := createMissingAttributesField(t, th, "Creation Level", true, model.PermissionLevelAdmin)
+		setMutability := func(m model.PropertyFieldMutability) {
+			locked.Mutability = m
+			_, err := th.App.Srv().Store().PropertyField().Update(locked.GroupID, []*model.PropertyField{locked}, nil)
+			require.NoError(t, err)
+		}
+		setMutability(model.PropertyFieldMutabilitySetOnCreate)
+		t.Cleanup(func() { setMutability(model.PropertyFieldMutabilityMutable) })
+
+		team, member := newAttributesTeamAndMember(t, th)
+		channel := th.CreateChannel(t, team)
+		th.AddUserToChannel(t, member, channel)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		require.NoError(t, err)
+		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
+
+		mutable := createMissingAttributesField(t, th, "Admin Level", true, model.PermissionLevelAdmin)
+		other := th.CreateUser(t)
+		th.LinkUserToTeam(t, other, team)
+		th.AddUserToChannel(t, other, channel)
+		_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, other.Id, false, true, true)
+		require.NoError(t, err)
+
+		post := requireOneMissingAttributesPost(t, th, bot.UserId, other.Id)
+		assert.Contains(t, post.Message, "**Admin Level**")
+		assert.NotContains(t, post.Message, "Creation Level")
+		assert.ElementsMatch(t, []any{mutable.ID}, post.GetProp("property_field_ids"))
 	})
 
 	t.Run("a channel admin gets nothing when only sysadmin or none fields are missing", func(t *testing.T) {

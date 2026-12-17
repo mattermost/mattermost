@@ -600,6 +600,38 @@ func (_m *API) CreatePropertyValue(value *model.PropertyValue) (*model.PropertyV
 	return r0, r1
 }
 
+// CreateScopedSession provides a mock function with given fields: req
+func (_m *API) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	ret := _m.Called(req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateScopedSession")
+	}
+
+	var r0 *model.Session
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(*model.CreateScopedSessionRequest) (*model.Session, *model.AppError)); ok {
+		return rf(req)
+	}
+	if rf, ok := ret.Get(0).(func(*model.CreateScopedSessionRequest) *model.Session); ok {
+		r0 = rf(req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Session)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.CreateScopedSessionRequest) *model.AppError); ok {
+		r1 = rf(req)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // CreateSession provides a mock function with given fields: session
 func (_m *API) CreateSession(session *model.Session) (*model.Session, *model.AppError) {
 	ret := _m.Called(session)
@@ -1417,29 +1449,29 @@ func (_m *API) EvaluateAccessControl(userID string, resourceType string, resourc
 	return r0, r1
 }
 
-// EvaluateAccessControlBatch provides a mock function with given fields: userID, resourceType, action, resourceIDs
-func (_m *API) EvaluateAccessControlBatch(userID string, resourceType string, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
-	ret := _m.Called(userID, resourceType, action, resourceIDs)
+// EvaluateAccessControlEvaluations provides a mock function with given fields: req
+func (_m *API) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	ret := _m.Called(req)
 
 	if len(ret) == 0 {
-		panic("no return value specified for EvaluateAccessControlBatch")
+		panic("no return value specified for EvaluateAccessControlEvaluations")
 	}
 
-	var r0 map[string]*model.AccessDecision
+	var r0 *model.AccessEvaluationsResponse
 	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(string, string, string, []string) (map[string]*model.AccessDecision, *model.AppError)); ok {
-		return rf(userID, resourceType, action, resourceIDs)
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)); ok {
+		return rf(req)
 	}
-	if rf, ok := ret.Get(0).(func(string, string, string, []string) map[string]*model.AccessDecision); ok {
-		r0 = rf(userID, resourceType, action, resourceIDs)
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) *model.AccessEvaluationsResponse); ok {
+		r0 = rf(req)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(map[string]*model.AccessDecision)
+			r0 = ret.Get(0).(*model.AccessEvaluationsResponse)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(string, string, string, []string) *model.AppError); ok {
-		r1 = rf(userID, resourceType, action, resourceIDs)
+	if rf, ok := ret.Get(1).(func(*model.AccessEvaluationsRequest) *model.AppError); ok {
+		r1 = rf(req)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*model.AppError)
@@ -4453,6 +4485,24 @@ func (_m *API) HasPermissionToChannel(userID string, channelId string, permissio
 	var r0 bool
 	if rf, ok := ret.Get(0).(func(string, string, *model.Permission) bool); ok {
 		r0 = rf(userID, channelId, permission)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	return r0
+}
+
+// HasPermissionToChannelAction provides a mock function with given fields: sessionID, channelID, action
+func (_m *API) HasPermissionToChannelAction(sessionID string, channelID string, action string) bool {
+	ret := _m.Called(sessionID, channelID, action)
+
+	if len(ret) == 0 {
+		panic("no return value specified for HasPermissionToChannelAction")
+	}
+
+	var r0 bool
+	if rf, ok := ret.Get(0).(func(string, string, string) bool); ok {
+		r0 = rf(sessionID, channelID, action)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}

@@ -4,6 +4,8 @@
 package searchlayer
 
 import (
+	"slices"
+
 	"github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -225,11 +227,6 @@ func (c *SearchChannelStore) SaveDirectChannel(rctx request.CTX, directchannel *
 	return channel, err
 }
 
-func (c *SearchChannelStore) SaveBoardChannel(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, view *model.View) (*model.Channel, *model.View, error) {
-	// Board channels are not indexed — they must stay invisible to channel search/autocomplete.
-	return c.ChannelStore.SaveBoardChannel(rctx, channel, maxChannelsPerTeam, view)
-}
-
 func (c *SearchChannelStore) Autocomplete(rctx request.CTX, userID, term string, includeDeleted, isGuest bool) (model.ChannelListWithTeamData, error) {
 	var channelList model.ChannelListWithTeamData
 	var err error
@@ -311,7 +308,9 @@ func (c *SearchChannelStore) searchAutocompleteChannels(engine searchengine.Sear
 		}
 	}
 
-	return channelList, nil
+	// The engines already exclude hidden channels; this also covers documents
+	// indexed without the flag, such as by an older node during an upgrade.
+	return slices.DeleteFunc(channelList, func(ch *model.Channel) bool { return ch.HiddenFromChannelList }), nil
 }
 
 func (c *SearchChannelStore) searchAutocompleteChannelsAllTeams(engine searchengine.SearchEngineInterface, userID, term string, includeDeleted, isGuest bool) (model.ChannelListWithTeamData, error) {
@@ -329,7 +328,7 @@ func (c *SearchChannelStore) searchAutocompleteChannelsAllTeams(engine searcheng
 		}
 	}
 
-	return channelList, nil
+	return slices.DeleteFunc(channelList, func(ch *model.ChannelWithTeamData) bool { return ch.HiddenFromChannelList }), nil
 }
 
 func (c *SearchChannelStore) PermanentDeleteMembersByUser(rctx request.CTX, userId string) error {

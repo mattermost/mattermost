@@ -38,9 +38,9 @@
         }
 
         .no-user-message {
-            @include mixins.fill-empty-state;
-
             height: 440px;
+
+            @include mixins.fill-empty-state;
         }
     }
 }

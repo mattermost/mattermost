@@ -345,6 +345,33 @@ func TestGetUserForLogin(t *testing.T) {
 	})
 }
 
+func TestDoLoginMethodProp(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	for name, opts := range map[string]model.LoginOptions{
+		"web":    {},
+		"mobile": {IsMobile: true},
+	} {
+		t.Run(name+" sign-in is marked standard", func(t *testing.T) {
+			session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, opts)
+			require.Nil(t, err)
+
+			stored, err := th.App.GetSession(session.Token)
+			require.Nil(t, err)
+			assert.Equal(t, model.SessionLoginMethodStandard, stored.Props[model.SessionPropLoginMethod])
+		})
+	}
+
+	t.Run("personal access token session is not marked", func(t *testing.T) {
+		token := createPersonalAccessToken(t, th, th.BasicUser.Id)
+		session, err := th.App.createSessionForUserAccessToken(th.Context, token.Token)
+		require.Nil(t, err)
+		assert.NotContains(t, session.Props, model.SessionPropLoginMethod)
+	})
+}
+
 func TestDoLoginVoIPDeviceId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -628,7 +655,7 @@ func TestDoLogin_RespectsUserDeleteAt(t *testing.T) {
 			// Checks that DoLogin consults user DeleteAt and IsBot before creating a session.
 			session, err := th.App.DoLogin(th.Context, w, r, user, model.LoginOptions{})
 			hookValue, kvErr := th.App.GetPluginKey(pluginID, user.Id)
-			require.Nil(t, kvErr)
+			require.NoError(t, kvErr)
 			if tc.wantErrID == "" {
 				require.Nil(t, err)
 				require.NotNil(t, session)
@@ -798,7 +825,7 @@ func TestAuthenticateUserForLoginNonPasswordAccountHashes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			authData := model.NewId()
 			user, appErr := th.App.CreateUser(th.Context, &model.User{
-				Email:         "success+" + model.NewId() + "@simulator.amazonses.com",
+				Email:         model.NewTestEmail(),
 				Username:      "un_" + model.NewId(),
 				EmailVerified: true,
 				AuthService:   tc.authService,

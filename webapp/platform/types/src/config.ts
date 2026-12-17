@@ -40,6 +40,9 @@ export type ClientConfig = {
     DataRetentionFileRetentionHours: string;
     DataRetentionMessageRetentionHours: string;
     DefaultClientLocale: string;
+    DefaultDarkTheme: string;
+    DefaultFollowOSAppearance: string;
+    DefaultLightTheme: string;
     DefaultTheme: string;
     DiagnosticId: string;
     DiagnosticsEnabled: string;
@@ -137,6 +140,8 @@ export type ClientConfig = {
     FeatureFlagChannelAttributes: string;
     FeatureFlagChannelAttributesRequired: string;
     FeatureFlagPropertyFieldRank: string;
+    FeatureFlagPropertyFieldPermissionsV3: string;
+    FeatureFlagPropertyFieldBounds: string;
     FeatureFlagPropertyFieldGraph: string;
     FeatureFlagOpenIdAttributeSync: string;
     FeatureFlagManagedChannelCategories: string;
@@ -145,6 +150,7 @@ export type ClientConfig = {
     FeatureFlagDiscoverableChannels: string;
     FeatureFlagRecurringScheduledPosts: string;
     FeatureFlagProductRail: string;
+    FeatureFlagPasskeys: string;
 
     ForgotPasswordLink: string;
     GiphySdkKey: string;
@@ -225,12 +231,6 @@ export type ClientConfig = {
     PersistentNotificationIntervalMinutes: string;
     AllowPersistentNotificationsForGuests: string;
     DelayChannelAutocomplete: 'true' | 'false';
-    WranglerPermittedWranglerRoles: string;
-    WranglerAllowedEmailDomain: string;
-    WranglerMoveThreadMaxCount: string;
-    WranglerMoveThreadFromPrivateChannelEnable: string;
-    WranglerMoveThreadFromDirectMessageChannelEnable: string;
-    WranglerMoveThreadFromGroupMessageChannelEnable: string;
     ServiceEnvironment: string;
     UniqueEmojiReactionLimitPerPost: string;
     UsersStatusAndProfileFetchingPollIntervalMilliseconds: string;
@@ -238,6 +238,8 @@ export type ClientConfig = {
     ScheduledPosts: string;
     DeleteAccountLink: string;
     ContentFlaggingEnabled: 'true' | 'false';
+    PasskeyLoginEnabled: 'true' | 'false';
+    PasskeyEnrollmentEnabled: 'true' | 'false';
     UseAnonymousURLs: string;
 
     // Burn on Read Settings
@@ -371,6 +373,8 @@ export type ServiceSettings = {
     AllowedUntrustedInternalConnections: string;
     EnableMultifactorAuthentication: boolean;
     EnforceMultifactorAuthentication: boolean;
+    EnablePasskeyEnrollment: boolean;
+    EnablePasskeyLogin: boolean;
     EnableUserAccessTokens: boolean;
     MaximumPersonalAccessTokenLifetimeDays: number;
     AllowCorsFrom: string;
@@ -436,6 +440,7 @@ export type ServiceSettings = {
     ManagedResourcePaths: string;
     EnableCustomGroups: boolean;
     AllowSyncedDrafts: boolean;
+    DefaultMessageEditor: 'markdown' | 'rich_text';
     AllowPersistentNotifications: boolean;
     AllowPersistentNotificationsForGuests: boolean;
     PersistentNotificationIntervalMinutes: number;
@@ -540,16 +545,6 @@ export type PasswordSettings = {
     Uppercase: boolean;
     Symbol: boolean;
     EnableForgotLink: boolean;
-};
-
-export type WranglerSettings = {
-    PermittedWranglerRoles: string[];
-    AllowedEmailDomain: string[];
-    MoveThreadMaxCount: number;
-    MoveThreadToAnotherTeamEnable: boolean;
-    MoveThreadFromPrivateChannelEnable: boolean;
-    MoveThreadFromDirectMessageChannelEnable: boolean;
-    MoveThreadFromGroupMessageChannelEnable: boolean;
 };
 
 export type ConnectedWorkspacesSettings = {
@@ -707,6 +702,9 @@ export type AnnouncementSettings = {
 export type ThemeSettings = {
     EnableThemeSelection: boolean;
     DefaultTheme: string;
+    DefaultFollowOSAppearance: boolean;
+    DefaultLightTheme: string;
+    DefaultDarkTheme: string;
     AllowCustomThemes: boolean;
     AllowedThemes: string[];
 };
@@ -813,6 +811,7 @@ export type SamlSettings = {
     EnableSyncWithLdapIncludeAuth: boolean;
     IgnoreGuestsLdapSync: boolean;
     Verify: boolean;
+    VerifyAudience: boolean;
     Encrypt: boolean;
     SignRequest: boolean;
     IdpURL: string;
@@ -1167,7 +1166,6 @@ export type AdminConfig = {
     FeatureFlags: FeatureFlags;
     ImportSettings: ImportSettings;
     ExportSettings: ExportSettings;
-    WranglerSettings: WranglerSettings;
     ConnectedWorkspacesSettings: ConnectedWorkspacesSettings;
     AccessControlSettings: AccessControlSettings;
     ContentFlaggingSettings: ContentFlaggingSettings;

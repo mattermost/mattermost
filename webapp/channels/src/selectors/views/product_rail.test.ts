@@ -10,7 +10,7 @@ import {TestHelper} from 'utils/test_helper';
 import type {GlobalState} from 'types/store';
 import type {ProductRailSection} from 'types/store/views';
 
-import {filterChannelIdsForSection, getBoardChannelIds, getProductRailFilter, getProductRailSection, getProductRailTeamIdToRestore, isProductRailShown, isTeamSidebarHidden, toFullListIndex} from './product_rail';
+import {filterChannelIdsForSection, getBoardBrowseFetchers, getBoardChannelIds, getProductRailFilter, getProductRailSection, getProductRailTeamIdToRestore, isProductRailShown, isTeamSidebarHidden, toFullListIndex} from './product_rail';
 import type {ChannelKindRegistration} from './product_rail';
 
 const channel = TestHelper.getChannelMock({id: 'channel'});
@@ -47,6 +47,23 @@ describe('getBoardChannelIds', () => {
 
     test('should return nothing without a board registration', () => {
         expect(getBoardChannelIds(getState({registrations: []}))).toEqual(new Set());
+    });
+});
+
+describe('getBoardBrowseFetchers', () => {
+    test('should return the fetchBrowsable hooks of the board registrations that have one', () => {
+        const fetchBoards = jest.fn();
+        const registrations = [
+            {...boardKind, id: 'with-hook', fetchBrowsable: fetchBoards},
+            {...boardKind, id: 'without-hook'},
+            {...boardKind, id: 'other-kind', kind: 'other', fetchBrowsable: jest.fn()},
+        ];
+
+        expect(getBoardBrowseFetchers(getState({registrations}))).toEqual([fetchBoards]);
+    });
+
+    test('should return nothing without a board registration', () => {
+        expect(getBoardBrowseFetchers(getState({registrations: []}))).toEqual([]);
     });
 });
 

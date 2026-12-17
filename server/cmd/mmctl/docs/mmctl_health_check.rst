@@ -34,7 +34,7 @@ Options
   -h, --help[=true|false]               help for check
       --include-muted[=true|false]      Include muted findings
       --include-resolved[=true|false]   Include resolved findings
-      --packet string                   Path to a Support Packet zip to evaluate without a server
+      --packet string                   Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

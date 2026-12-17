@@ -29,6 +29,8 @@ const useEditorEmojiPicker = (
     isDisabled: boolean,
     shouldShowPreview: boolean,
     insertWysiwygText?: (text: string) => void,
+    plusAnchor: HTMLElement | null = null,
+    formattingBarOpen = true,
 ) => {
     const intl = useIntl();
 
@@ -36,11 +38,6 @@ const useEditorEmojiPicker = (
     const enableGifPicker = useSelector((state: GlobalState) => getConfig(state).EnableGifPicker === 'true');
 
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-
-    const toggleEmojiPicker = useCallback((e?: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
-        e?.stopPropagation();
-        setShowEmojiPicker((prev) => !prev);
-    }, []);
 
     const insertTextAtCaret = useCallback((text: string) => {
         if (insertWysiwygText) {
@@ -71,7 +68,7 @@ const useEditorEmojiPicker = (
         }
 
         setShowEmojiPicker(false);
-    }, [insertTextAtCaret, textboxId]);
+    }, [insertTextAtCaret]);
 
     const handleGifClick = useCallback((gif: string) => {
         insertTextAtCaret(gif);
@@ -86,6 +83,7 @@ const useEditorEmojiPicker = (
     } = useEmojiPicker({
         showEmojiPicker,
         setShowEmojiPicker,
+        placement: formattingBarOpen ? 'top' : 'top-start',
 
         enableGifPicker,
         onGifClick: handleGifClick,
@@ -103,39 +101,57 @@ const useEditorEmojiPicker = (
         ],
     });
 
-    let emojiPickerControls = null;
+    const toggleEmojiPicker = useCallback((e?: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
+        e?.stopPropagation();
+
+        if (!formattingBarOpen && plusAnchor) {
+            setReference(plusAnchor);
+        }
+        setShowEmojiPicker((prev) => !prev);
+    }, [formattingBarOpen, plusAnchor, setReference]);
+
+    const openEmojiPickerFromMenu = useCallback(() => {
+        if (plusAnchor) {
+            setReference(plusAnchor);
+        }
+        setShowEmojiPicker(true);
+    }, [plusAnchor, setReference]);
+
+    let emojiButton = null;
     if (enableEmojiPicker && !isDisabled) {
-        emojiPickerControls = (
-            <>
-                <WithTooltip
-                    title={
-                        <KeyboardShortcutSequence
-                            shortcut={KEYBOARD_SHORTCUTS.msgShowEmojiPicker}
-                            hoistDescription={true}
-                            isInsideTooltip={true}
-                        />
-                    }
-                >
-                    <IconButton
-                        id='emojiPickerButton'
-                        ref={setReference}
-                        size='small'
-                        icon={
-                            <Icon glyph={<EmoticonHappyOutlineIcon color='currentColor'/>}/>
-                        }
-                        onClick={toggleEmojiPicker}
-                        aria-label={intl.formatMessage({id: 'emoji_picker.emojiPicker.button.ariaLabel', defaultMessage: 'select an emoji'})}
-                        disabled={shouldShowPreview}
-                        toggled={showEmojiPicker}
-                        {...getReferenceProps()}
+        emojiButton = (
+            <WithTooltip
+                title={
+                    <KeyboardShortcutSequence
+                        shortcut={KEYBOARD_SHORTCUTS.msgShowEmojiPicker}
+                        hoistDescription={true}
+                        isInsideTooltip={true}
                     />
-                </WithTooltip>
-                {emojiPicker}
-            </>
+                }
+            >
+                <IconButton
+                    id='emojiPickerButton'
+                    ref={setReference}
+                    size='small'
+                    icon={
+                        <Icon glyph={<EmoticonHappyOutlineIcon color='currentColor'/>}/>
+                    }
+                    aria-label={intl.formatMessage({id: 'emoji_picker.emojiPicker.button.ariaLabel', defaultMessage: 'select an emoji'})}
+                    disabled={shouldShowPreview}
+                    toggled={showEmojiPicker}
+                    {...getReferenceProps()}
+                />
+            </WithTooltip>
         );
     }
 
-    return {emojiPicker: emojiPickerControls, enableEmojiPicker, toggleEmojiPicker};
+    return {
+        emojiButton,
+        emojiPicker: enableEmojiPicker && !isDisabled ? emojiPicker : null,
+        enableEmojiPicker,
+        toggleEmojiPicker,
+        openEmojiPickerFromMenu,
+    };
 };
 
 export default useEditorEmojiPicker;

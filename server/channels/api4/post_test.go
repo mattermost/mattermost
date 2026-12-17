@@ -999,345 +999,6 @@ func TestCreatePostWithOutgoingHook_no_content_type(t *testing.T) {
 	})
 }
 
-func TestMoveThread(t *testing.T) {
-	// Skipped: MoveThreadsEnabled is retired and forced off on config load (MM-69646).
-	// This test requires the flag and cannot run while the server refuses to enable it.
-	t.Skip("MoveThreadsEnabled feature flag is retired (MM-69646)")
-
-	th := SetupEnterprise(t).InitBasic(t)
-
-	// Enable MoveThreads feature flag
-	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.MoveThreadsEnabled = true })
-
-	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
-
-	client := th.Client
-
-	ctx := context.Background()
-
-	basicUser1 := th.BasicUser
-	basicUser2 := th.BasicUser2
-	basicUser3 := th.CreateUser(t)
-
-	// Helper function to create a new public channel to move the post to
-	createPublicChannel := func(teamId, name, displayName string) *model.Channel {
-		channel, resp, err := client.CreateChannel(ctx, &model.Channel{
-			TeamId:      teamId,
-			Name:        name,
-			DisplayName: displayName,
-			Type:        model.ChannelTypeOpen,
-		})
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, channel)
-
-		return channel
-	}
-
-	// Create a new private channel to move the post to
-	privateChannel, resp, err := client.CreateChannel(ctx, &model.Channel{
-		TeamId:      th.BasicTeam.Id,
-		Name:        "test-private-channel",
-		DisplayName: "Test Private Channel",
-		Type:        model.ChannelTypePrivate,
-	})
-	require.NoError(t, err)
-	require.NotNil(t, resp)
-	require.NotNil(t, privateChannel)
-
-	// Create a new direct message channel to move the post to
-	dmChannel, resp, err := client.CreateDirectChannel(ctx, basicUser1.Id, basicUser2.Id)
-	require.NoError(t, err)
-	require.NotNil(t, resp)
-	require.NotNil(t, dmChannel)
-
-	// Create a new group message channel to move the post to
-	gmChannel, resp, err := client.CreateGroupChannel(ctx, []string{basicUser1.Id, basicUser2.Id, basicUser3.Id})
-	require.NoError(t, err)
-	require.NotNil(t, resp)
-	require.NotNil(t, gmChannel)
-	t.Run("Move to public channel", func(t *testing.T) {
-		// Create a public channel
-		publicChannel := createPublicChannel(th.BasicTeam.Id, "test-public-channel", "Test Public Channel")
-
-		// Create a new post to move
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post",
-		}
-		newPost, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, newPost)
-
-		// Move the post to the public channel
-		moveThreadParams := &model.MoveThreadParams{
-			ChannelId: publicChannel.Id,
-		}
-		resp, err = client.MoveThread(ctx, newPost.Id, moveThreadParams)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		// Check that the post was moved to the public channel
-		posts, resp, err := client.GetPostsForChannel(ctx, publicChannel.Id, 0, 100, "", true, false)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, posts)
-		// There should be 2 posts, the system join message for the user who moved it joining the channel, and the post we moved
-		require.Equal(t, 2, len(posts.Posts))
-		require.Equal(t, newPost.Message, posts.Posts[posts.Order[0]].Message)
-	})
-
-	t.Run("Move to private channel", func(t *testing.T) {
-		// Create a new post to move
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post",
-		}
-		newPost, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, newPost)
-
-		// Move the post to the private channel
-		moveThreadParams := &model.MoveThreadParams{
-			ChannelId: privateChannel.Id,
-		}
-		resp, err = client.MoveThread(ctx, newPost.Id, moveThreadParams)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		// Check that the post was moved to the private channel
-		posts, resp, err := client.GetPostsForChannel(ctx, privateChannel.Id, 0, 100, "", true, false)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, posts)
-		// There should be 2 posts, the system join message for the user who moved it joining the channel, and the post we moved
-		require.Equal(t, 2, len(posts.Posts))
-		require.Equal(t, newPost.Message, posts.Posts[posts.Order[0]].Message)
-	})
-
-	t.Run("Move to direct message channel", func(t *testing.T) {
-		// Create a new post to move
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post",
-		}
-		newPost, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, newPost)
-
-		// Move the post to the direct message channel
-		moveThreadParams := &model.MoveThreadParams{
-			ChannelId: dmChannel.Id,
-		}
-		resp, err = client.MoveThread(ctx, newPost.Id, moveThreadParams)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		// Check that the post was moved to the direct message channel
-		posts, resp, err := client.GetPostsForChannel(ctx, dmChannel.Id, 0, 100, "", true, false)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, posts)
-		// There should be 1 post, the post we moved
-		require.Equal(t, 1, len(posts.Posts))
-		require.Equal(t, newPost.Message, posts.Posts[posts.Order[0]].Message)
-	})
-
-	t.Run("Move to group message channel", func(t *testing.T) {
-		// Create a new post to move
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post",
-		}
-		newPost, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, newPost)
-
-		// Move the post to the group message channel
-		moveThreadParams := &model.MoveThreadParams{
-			ChannelId: gmChannel.Id,
-		}
-		resp, err = client.MoveThread(ctx, newPost.Id, moveThreadParams)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		// Check that the post was moved to the group message channel
-		posts, resp, err := client.GetPostsForChannel(ctx, gmChannel.Id, 0, 100, "", true, false)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, posts)
-		// There should be 1 post, the post we moved
-		require.Equal(t, 1, len(posts.Posts))
-		require.Equal(t, newPost.Message, posts.Posts[posts.Order[0]].Message)
-	})
-
-	t.Run("Move thread with more than one post", func(t *testing.T) {
-		// Create a new public channel to move the post to
-		pChannel, resp, err := client.CreateChannel(ctx, &model.Channel{
-			TeamId:      th.BasicTeam.Id,
-			Name:        "test-public-channel2",
-			DisplayName: "Test Public Channel",
-			Type:        model.ChannelTypeOpen,
-		})
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, pChannel)
-		// Create a new post to use as the root post
-		rootPost := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "root post",
-		}
-		rootPost, resp, err = client.CreatePost(ctx, rootPost)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, rootPost)
-
-		// Create a new post to move
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post",
-			RootId:    rootPost.Id,
-		}
-		newPost, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, newPost)
-
-		// Create another post in the thread
-		post = &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post 2",
-			RootId:    rootPost.Id,
-		}
-		newPost2, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, newPost2)
-
-		// Move the thread to the public channel
-		moveThreadParams := &model.MoveThreadParams{
-			ChannelId: pChannel.Id,
-		}
-		resp, err = client.MoveThread(ctx, rootPost.Id, moveThreadParams)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		// Check that the thread was moved to the public channel
-		posts, resp, err := client.GetPostsForChannel(ctx, pChannel.Id, 0, 100, "", false, false)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, posts)
-		require.Equal(t, "This thread was moved from another channel", posts.Posts[posts.Order[0]].Message)
-		require.Equal(t, newPost2.Message, posts.Posts[posts.Order[1]].Message)
-		require.Equal(t, newPost.Message, posts.Posts[posts.Order[2]].Message)
-		require.Equal(t, rootPost.Message, posts.Posts[posts.Order[3]].Message)
-	})
-
-	t.Run("Move thread when permitted role is channel admin", func(t *testing.T) {
-		// Create public channel
-		publicChannel := createPublicChannel(th.BasicTeam.Id, "test-public-channel-admin", "Test Public Channel Admin")
-
-		// Set permitted role as channel admin
-		enabled := true
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.WranglerSettings = model.WranglerSettings{
-				MoveThreadToAnotherTeamEnable: &enabled,
-				PermittedWranglerRoles:        []string{model.PermissionsChannelAdmin},
-			}
-		})
-		defer th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.WranglerSettings = model.WranglerSettings{}
-		})
-
-		// Login as channel admin and add to channel
-		th.LoginTeamAdmin(t)
-		th.AddUserToChannel(t, th.TeamAdminUser, publicChannel)
-		defer th.LoginBasic(t)
-
-		// Create a new post to move
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post",
-		}
-		newPost, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, newPost)
-
-		// Move the post to the public channel
-		moveThreadParams := &model.MoveThreadParams{
-			ChannelId: publicChannel.Id,
-		}
-		resp, err = client.MoveThread(ctx, newPost.Id, moveThreadParams)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		// Check that the post was moved to the public channel
-		posts, resp, err := client.GetPostsForChannel(ctx, publicChannel.Id, 0, 100, "", true, false)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, posts)
-		// There should be 2 posts, the system join message for the user who moved it joining the channel, and the post we moved
-		require.Equal(t, 2, len(posts.Posts))
-		require.Equal(t, newPost.Message, posts.Posts[posts.Order[0]].Message)
-	})
-
-	t.Run("check permissions limited by AllowedEmailDomain", func(t *testing.T) {
-		th.App.UpdateConfig(func(c *model.Config) {
-			c.WranglerSettings.AllowedEmailDomain = []string{"foo.com", "bar.com"}
-		})
-		t.Cleanup(func() {
-			th.App.UpdateConfig(func(c *model.Config) {
-				c.WranglerSettings.AllowedEmailDomain = make([]string, 0)
-			})
-		})
-
-		// Create a public channel
-		publicChannel := createPublicChannel(th.BasicTeam.Id, "test-public-channel-allowed-email-domain", "Test Public Channel")
-
-		// Create a new post to move
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "test post",
-		}
-		newPost, resp, err := client.CreatePost(ctx, post)
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-		require.NotNil(t, newPost)
-
-		// Move the post to the public channel as a user without the configured domain
-		moveThreadParams := &model.MoveThreadParams{
-			ChannelId: publicChannel.Id,
-		}
-		resp, err = client.MoveThread(ctx, newPost.Id, moveThreadParams)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		// Change the email domain to match the configured setting
-		th.BasicUser.Email = "basicuser@foo.com"
-		_, resp, err = client.UpdateUser(ctx, th.BasicUser)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-
-		resp, err = client.MoveThread(ctx, newPost.Id, moveThreadParams)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-
-		// Check that the post was moved to the public channel
-		posts, resp, err := client.GetPostsForChannel(ctx, publicChannel.Id, 0, 100, "", true, false)
-		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.NotNil(t, posts)
-		// There should be 2 posts, the system join message for the user who moved it joining the channel, and the post we moved
-		require.Equal(t, 2, len(posts.Posts))
-		require.Equal(t, newPost.Message, posts.Posts[posts.Order[0]].Message)
-	})
-}
-
 func TestCreatePostPublic(t *testing.T) {
 	mainHelper.Parallel(t)
 
@@ -1346,7 +1007,7 @@ func TestCreatePostPublic(t *testing.T) {
 
 	post := &model.Post{ChannelId: th.BasicChannel.Id, Message: "#hashtag a" + model.NewId() + "a"}
 
-	user := model.User{Email: th.GenerateTestEmail(), Nickname: "Joram Wilander", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Joram Wilander", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
 
 	ruser, _, err := client.CreateUser(context.Background(), &user)
 	require.NoError(t, err)
@@ -1404,7 +1065,7 @@ func TestCreatePostAll(t *testing.T) {
 
 	post := &model.Post{ChannelId: th.BasicChannel.Id, Message: "#hashtag a" + model.NewId() + "a"}
 
-	user := model.User{Email: th.GenerateTestEmail(), Nickname: "Joram Wilander", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
+	user := model.User{Email: model.NewTestEmail(), Nickname: "Joram Wilander", Password: model.NewTestPassword(), Username: GenerateTestUsername(), Roles: model.SystemUserRoleId}
 
 	directChannel, _ := th.App.GetOrCreateDirectChannel(th.Context, th.BasicUser.Id, th.BasicUser2.Id)
 
@@ -9503,159 +9164,6 @@ func TestBurnPost(t *testing.T) {
 	})
 }
 
-func TestUpdateCardPostByNonOwner(t *testing.T) {
-	mainHelper.Parallel(t)
-
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
-	client := th.Client
-	channel := th.BasicChannel
-
-	// User 1 creates a card post
-	cardPost, _, appErr := th.App.CreatePost(th.Context, &model.Post{
-		UserId:    th.BasicUser.Id,
-		ChannelId: channel.Id,
-		Message:   "original card message",
-		Type:      model.PostTypeCard,
-	}, channel, model.CreatePostFlags{SetOnline: true})
-	require.Nil(t, appErr)
-
-	// User 2 (non-owner, but channel member) updates the card
-	th.LoginBasic2(t)
-	updatedPost := cardPost.Clone()
-	updatedPost.Message = "updated by user2"
-	rpost, _, err := client.UpdatePost(context.Background(), cardPost.Id, updatedPost)
-	require.NoError(t, err)
-	assert.Equal(t, "updated by user2", rpost.Message)
-}
-
-func TestDeleteCardPostByNonOwner(t *testing.T) {
-	mainHelper.Parallel(t)
-
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
-	client := th.Client
-	channel := th.BasicChannel
-
-	// User 1 creates a card post
-	cardPost, _, appErr := th.App.CreatePost(th.Context, &model.Post{
-		UserId:    th.BasicUser.Id,
-		ChannelId: channel.Id,
-		Message:   "card to delete",
-		Type:      model.PostTypeCard,
-	}, channel, model.CreatePostFlags{SetOnline: true})
-	require.Nil(t, appErr)
-
-	// User 2 (non-owner, but channel member) deletes the card
-	th.LoginBasic2(t)
-	_, err := client.DeletePost(context.Background(), cardPost.Id)
-	require.NoError(t, err)
-
-	// Verify the post is deleted
-	_, resp, err := client.GetPost(context.Background(), cardPost.Id, "")
-	require.Error(t, err)
-	CheckNotFoundStatus(t, resp)
-}
-
-func TestPatchCardPostByNonOwner(t *testing.T) {
-	mainHelper.Parallel(t)
-
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
-	client := th.Client
-	channel := th.BasicChannel
-
-	// User 1 creates a card post
-	cardPost, _, appErr := th.App.CreatePost(th.Context, &model.Post{
-		UserId:    th.BasicUser.Id,
-		ChannelId: channel.Id,
-		Message:   "original card for patching",
-		Type:      model.PostTypeCard,
-	}, channel, model.CreatePostFlags{SetOnline: true})
-	require.Nil(t, appErr)
-
-	// User 2 (non-owner, but channel member) patches the card
-	th.LoginBasic2(t)
-	patch := &model.PostPatch{
-		Message: new("patched by user2"),
-	}
-	rpost, _, err := client.PatchPost(context.Background(), cardPost.Id, patch)
-	require.NoError(t, err)
-	assert.Equal(t, "patched by user2", rpost.Message)
-
-	t.Run("user not in channel cannot patch card", func(t *testing.T) {
-		// Create a user not in the channel
-		user := th.CreateUser(t)
-		cli := th.CreateClient()
-		_, _, err := cli.Login(context.Background(), user.Email, user.Password)
-		require.NoError(t, err)
-
-		patch := &model.PostPatch{
-			Message: new("should fail"),
-		}
-		_, resp, err := cli.PatchPost(context.Background(), cardPost.Id, patch)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-	})
-}
-
-func TestCreateCardPostWithFeatureFlagDisabled(t *testing.T) {
-	mainHelper.Parallel(t)
-
-	t.Run("card post rejected when IntegratedBoards flag is disabled", func(t *testing.T) {
-		th := SetupConfig(t, func(cfg *model.Config) {
-			cfg.FeatureFlags.IntegratedBoards = false
-		}).InitBasic(t)
-		client := th.Client
-
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "this is a card",
-			Type:      model.PostTypeCard,
-		}
-		_, resp, err := client.CreatePost(context.Background(), post)
-		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
-	})
-
-	t.Run("card post allowed when IntegratedBoards flag is enabled", func(t *testing.T) {
-		th := SetupConfig(t, func(cfg *model.Config) {
-			cfg.FeatureFlags.IntegratedBoards = true
-		}).InitBasic(t)
-		client := th.Client
-
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "card post",
-			Type:      model.PostTypeCard,
-		}
-		rpost, resp, err := client.CreatePost(context.Background(), post)
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-		require.NotNil(t, rpost)
-		assert.Equal(t, model.PostTypeCard, rpost.Type)
-		assert.Equal(t, "card post", rpost.Message)
-	})
-
-	t.Run("non-card post allowed when IntegratedBoards flag is disabled", func(t *testing.T) {
-		th := SetupConfig(t, func(cfg *model.Config) {
-			cfg.FeatureFlags.IntegratedBoards = false
-		}).InitBasic(t)
-		client := th.Client
-
-		post := &model.Post{
-			ChannelId: th.BasicChannel.Id,
-			Message:   "this is a regular post",
-		}
-		rpost, _, err := client.CreatePost(context.Background(), post)
-		require.NoError(t, err)
-		assert.Equal(t, "", rpost.Type)
-	})
-}
-
 // MM-68140: POST /posts/rewrite must reject root_id for threads in channels the user cannot read
 // before any thread content is used (e.g. sent to the AI bridge).
 func TestRewritePostRequiresReadAccessToRootThread(t *testing.T) {
@@ -9974,4 +9482,120 @@ func TestEditPostUploadFileAttachmentABACEnforcement(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestCreatePostBodyComplexity(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	t.Run("rejects a body with too many JSON values", func(t *testing.T) {
+		body := `{"channel_id":"` + th.BasicChannel.Id + `","message":"x","props":{"a":` + jsonValues(utils.MaxJSONValues) + `}}`
+		checkBodyTooComplex(t, th.Client, "/posts", body)
+	})
+
+	t.Run("rejects a body of nested objects just over the limit", func(t *testing.T) {
+		chain := strings.Repeat(`{"":`, 10) + "0" + strings.Repeat("}", 10)
+		nested := "[" + strings.Repeat(chain+",", utils.MaxJSONValues/21) + "0]"
+		body := `{"channel_id":"` + th.BasicChannel.Id + `","message":"x","props":{"a":` + nested + `}}`
+		checkBodyTooComplex(t, th.Client, "/posts", body)
+	})
+
+	t.Run("accepts a post with 100 attachments of 20 fields and 3 actions each", func(t *testing.T) {
+		var attachments []*model.MessageAttachment
+		for range 100 {
+			attachment := &model.MessageAttachment{Title: "title", Text: "text"}
+			for range 20 {
+				attachment.Fields = append(attachment.Fields, &model.MessageAttachmentField{Title: "field", Value: "value"})
+			}
+			for i := range 3 {
+				action := &model.PostAction{
+					Name:        fmt.Sprintf("action%d", i),
+					Type:        model.PostActionTypeButton,
+					Integration: &model.PostActionIntegration{URL: "http://localhost/action", Context: map[string]any{"key": "value"}},
+				}
+				attachment.Actions = append(attachment.Actions, action)
+			}
+			attachments = append(attachments, attachment)
+		}
+		post := &model.Post{ChannelId: th.BasicChannel.Id, Message: "large"}
+		post.AddProp(model.PostPropsAttachments, attachments)
+
+		_, resp, err := th.Client.CreatePost(context.Background(), post)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+	})
+}
+
+func TestPostMessageObjectReplacementCharacters(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	assertStored := func(t *testing.T, postID, want string) {
+		t.Helper()
+		stored, err := th.App.Srv().Store().Post().GetSingle(th.Context, postID, false)
+		require.NoError(t, err)
+		require.Equal(t, want, stored.Message)
+	}
+
+	t.Run("create, full update and patch return and store the stripped message", func(t *testing.T) {
+		created, resp, err := client.CreatePost(context.Background(), &model.Post{
+			ChannelId: th.BasicChannel.Id,
+			Message:   "\uFFFCHello \uFFFC#world\uFFFC\uFFFC",
+		})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		require.Equal(t, "Hello #world", created.Message)
+		require.Equal(t, "#world", created.Hashtags)
+		assertStored(t, created.Id, "Hello #world")
+
+		created.Message = "\uFFFCedited\uFFFC"
+		updated, resp, err := client.UpdatePost(context.Background(), created.Id, created)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, "edited", updated.Message)
+		assertStored(t, created.Id, "edited")
+
+		patched, resp, err := client.PatchPost(context.Background(), created.Id, &model.PostPatch{Message: new("pat\uFFFCched")})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, "patched", patched.Message)
+		assertStored(t, created.Id, "patched")
+	})
+
+	t.Run("an edit that only adds object replacement characters is not an edit", func(t *testing.T) {
+		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "unchanged"})
+		require.NoError(t, err)
+
+		patched, resp, err := client.PatchPost(context.Background(), created.Id, &model.PostPatch{Message: new("un\uFFFCchanged")})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, "unchanged", patched.Message)
+		require.Zero(t, patched.EditAt)
+	})
+
+	t.Run("message of only object replacement characters is stored as an empty message", func(t *testing.T) {
+		created, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "\uFFFC\uFFFC"})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		require.Empty(t, created.Message)
+		assertStored(t, created.Id, "")
+	})
+
+	t.Run("pinning a legacy post that only contains object replacement characters succeeds", func(t *testing.T) {
+		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "legacy"})
+		require.NoError(t, err)
+		_, err = th.Server.Store().GetInternalMasterDB().Exec("UPDATE Posts SET Message = $1 WHERE Id = $2", "\uFFFC", created.Id)
+		require.NoError(t, err)
+
+		resp, err := client.PinPost(context.Background(), created.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		pinned, err := th.App.Srv().Store().Post().GetSingle(th.Context, created.Id, false)
+		require.NoError(t, err)
+		require.True(t, pinned.IsPinned)
+		require.Zero(t, pinned.EditAt)
+		require.Equal(t, "\uFFFC", pinned.Message, "pinning does not rewrite the legacy message")
+	})
 }

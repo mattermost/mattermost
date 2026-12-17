@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState, type JSX} from 'react';
+import React, {Suspense, useCallback, useContext, useEffect, useMemo, useState, type JSX} from 'react';
 import {useSelector} from 'react-redux';
 
 import CopyButton from 'components/copy_button';
@@ -11,6 +11,7 @@ import {useMarkdownView} from 'components/markdown_view_toggle/use_markdown_view
 import WrappedCodeLines from 'components/wrapped_code_lines';
 
 import PluggableErrorBoundary from 'plugins/pluggable/error_boundary';
+import {lazyWithRetry} from 'utils/chunk_load';
 import {MARKDOWN_SOURCE_ATTRIBUTE, MarkdownViews} from 'utils/constants';
 import {isLikelyMarkdown} from 'utils/is_likely_markdown';
 import * as SyntaxHighlighting from 'utils/syntax_highlighting';
@@ -26,7 +27,7 @@ type Props = {
 
 // Loaded lazily because Markdown reaches this file again through the LaTeX block, and a static import would make that cycle
 // fail to initialise whenever the LaTeX block is the first module loaded
-const Markdown = lazy(() => import('components/markdown'));
+const Markdown = lazyWithRetry(() => import('components/markdown'));
 
 const CodeBlock: React.FC<Props> = ({code, language, searchedContent}: Props) => {
     const toggleAllowed = useContext(MarkdownToggleContext);

@@ -33,7 +33,7 @@ var dbPostsDeadTuples = healthcheck.Rule{
 func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 	identity, ok := s.LeaderDiag(model.SectionDatabaseIdentity)
 	if !ok || identity.Database.Type == nil {
-		return unknownDiagnostics()
+		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
 	}
 	if *identity.Database.Type != model.DatabaseDriverPostgres {
 		return healthcheck.Resolved()
@@ -41,7 +41,7 @@ func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 
 	diag, ok := s.LeaderDiag(model.SectionDatabaseStats)
 	if !ok || diag.Database.PostsDeadTuples == nil {
-		return unknownDiagnostics()
+		return s.LeaderUnavailable(model.SectionDatabaseStats)
 	}
 	dead := *diag.Database.PostsDeadTuples
 	if dead < 0 {

@@ -113,13 +113,53 @@ func TestChannelIsValidDiscoverable(t *testing.T) {
 	})
 }
 
+func TestChannelIsValidHiddenFromChannelList(t *testing.T) {
+	base := Channel{
+		Id:          NewId(),
+		CreateAt:    GetMillis(),
+		UpdateAt:    GetMillis(),
+		DisplayName: "x",
+		Name:        "valid-name",
+		Header:      "h",
+		Purpose:     "p",
+	}
+
+	t.Run("hidden=false is valid on any type", func(t *testing.T) {
+		c := base
+		c.Type = ChannelTypeOpen
+		require.Nil(t, c.IsValid())
+
+		c.Type = ChannelTypeDirect
+		c.Name = GetDMNameFromIds(NewId(), NewId())
+		require.Nil(t, c.IsValid())
+	})
+
+	t.Run("hidden=true requires O or P channel", func(t *testing.T) {
+		c := base
+		c.HiddenFromChannelList = true
+
+		c.Type = ChannelTypeOpen
+		require.Nil(t, c.IsValid())
+
+		c.Type = ChannelTypePrivate
+		require.Nil(t, c.IsValid())
+
+		c.Type = ChannelTypeDirect
+		c.Name = GetDMNameFromIds(NewId(), NewId())
+		require.NotNil(t, c.IsValid(), "hidden on DM must be rejected")
+
+		c.Type = ChannelTypeGroup
+		c.Name = NewId() + NewId()
+		require.NotNil(t, c.IsValid(), "hidden on GM must be rejected")
+	})
+}
+
 func TestChannelSupportsGroupSync(t *testing.T) {
 	require.True(t, (&Channel{Type: ChannelTypeOpen}).SupportsGroupSync())
 	require.True(t, (&Channel{Type: ChannelTypePrivate}).SupportsGroupSync())
 	require.False(t, (&Channel{Type: ChannelTypeDirect}).SupportsGroupSync())
 	require.False(t, (&Channel{Type: ChannelTypeGroup}).SupportsGroupSync())
-	require.False(t, (&Channel{Type: ChannelTypeOpenBoard}).SupportsGroupSync())
-	require.False(t, (&Channel{Type: ChannelTypePrivateBoard}).SupportsGroupSync())
+	require.False(t, (&Channel{Type: ChannelTypeSpace}).SupportsGroupSync())
 }
 
 func TestChannelIsValidGroupConstrained(t *testing.T) {
@@ -144,7 +184,7 @@ func TestChannelIsValidGroupConstrained(t *testing.T) {
 		require.Nil(t, c.IsValid())
 	})
 
-	t.Run("group_constrained is rejected on direct, group, and board channels", func(t *testing.T) {
+	t.Run("group_constrained is rejected on direct, group, and space channels", func(t *testing.T) {
 		c := base
 		c.GroupConstrained = NewPointer(true)
 
@@ -154,10 +194,7 @@ func TestChannelIsValidGroupConstrained(t *testing.T) {
 		c.Type = ChannelTypeGroup
 		require.NotNil(t, c.IsValid())
 
-		c.Type = ChannelTypeOpenBoard
-		require.NotNil(t, c.IsValid())
-
-		c.Type = ChannelTypePrivateBoard
+		c.Type = ChannelTypeSpace
 		require.NotNil(t, c.IsValid())
 	})
 }
@@ -226,39 +263,6 @@ func TestChannelTypeSpace(t *testing.T) {
 			Type:        ChannelTypeSpace,
 		}
 		require.Nil(t, o.IsValid())
-	})
-}
-
-func TestChannelIsValidBoard(t *testing.T) {
-	t.Run("rejects non-board type", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpen, TeamId: NewId(), DisplayName: "Board"}
-		err := c.IsValidBoard()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel.is_valid_board.type.app_error", err.Id)
-	})
-
-	t.Run("rejects missing team_id", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpenBoard, DisplayName: "Board"}
-		err := c.IsValidBoard()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel.is_valid_board.team_id.app_error", err.Id)
-	})
-
-	t.Run("rejects empty display name", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpenBoard, TeamId: NewId()}
-		err := c.IsValidBoard()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel.is_valid_board.display_name.app_error", err.Id)
-	})
-
-	t.Run("accepts valid open board", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpenBoard, TeamId: NewId(), DisplayName: "Board"}
-		require.Nil(t, c.IsValidBoard())
-	})
-
-	t.Run("accepts valid private board", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypePrivateBoard, TeamId: NewId(), DisplayName: "Board"}
-		require.Nil(t, c.IsValidBoard())
 	})
 }
 

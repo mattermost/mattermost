@@ -2469,6 +2469,7 @@ mmctl config get [flags]
 
 ``` sh
 mmctl config get SqlSettings.DriverName
+mmctl config get FeatureFlags.HealthDashboard
 ```
 
 **Options**
@@ -2665,6 +2666,12 @@ Set the value of a config setting by its name in dot notation. Accepts multiple 
 <Note>
 
 Mattermost plugin uploads can't be enabled through the API or using mmctl in local mode.
+
+</Note>
+
+<Note>
+
+From Mattermost v12.3, feature flags (`FeatureFlags.*`) are read-only through mmctl. `mmctl config set` and `mmctl config reset` return an error for a feature flag, and `mmctl config patch` and `mmctl config edit` ignore changes to the `FeatureFlags` section and print a warning. To change a feature flag, set the `MM_FEATUREFLAGS_<NAME>` environment variable on the server, for example `MM_FEATUREFLAGS_HEALTHDASHBOARD=true`, and restart the server. Use `mmctl config get FeatureFlags.<Name>` to check the current value.
 
 </Note>
 
@@ -3793,7 +3800,7 @@ mmctl health check --packet mm_support_packet.zip
 -h, --help               help for check
 --include-muted          Include muted findings
 --include-resolved       Include resolved findings
---packet string          Path to a Support Packet zip to evaluate without a server
+--packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 ```
 
 **Options inherited from parent commands**
@@ -3836,7 +3843,7 @@ mmctl health export md --packet mm_support_packet.zip
 ``` sh
 -h, --help               help for export
 -o, --output string      File to write the report to, instead of stdout
---packet string          Path to a Support Packet zip to evaluate without a server
+--packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 ```
 
 **Options inherited from parent commands**
@@ -7497,7 +7504,7 @@ mmctl user edit testuser --help
 
 **Description**
 
-Edit user authentication data. This command addresses the common customer pain point where SAML-authenticated users need to change their authentication information when SAML configuration uses email as the ID attribute, eliminating the need for direct database manipulation.
+Edit user authentication data, the ID that links a Mattermost account to the user's account in an SSO provider. Use it when that ID changes, for example when SAML uses email as the ID attribute and the user's email changes, or when a returning user's Entra ID account has a new object ID. See [Why can't a returning user log in with Entra ID?](/administration-guide/onboard/sso-entraid#why-cant-a-returning-user-log-in-with-entra-id)
 
 **Format**
 
@@ -7510,6 +7517,9 @@ mmctl user edit authdata [user] [authdata] [flags]
 ``` sh
 # Update SAML authentication data for a user
 mmctl user edit authdata john.doe newsamlid@example.com
+
+# Link a user to a new Entra ID object ID
+mmctl user edit authdata john.doe 6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b
 
 # Clear authentication data for a user
 mmctl user edit authdata john.doe ""

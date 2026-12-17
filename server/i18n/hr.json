@@ -97,7 +97,7 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "SMTP server, priključak ili korisničko ime su promijenjeni. Za testiranje veze ponovo upiši SMTP lozinku."
+    "translation": "Promijenjen je SMTP server, priključak, korisničko ime ili postavka provjere certifikata. Za testiranje veze ponovo upiši SMTP lozinku."
   },
   {
     "id": "api.admin.test_email.missing_server",
@@ -576,10 +576,6 @@
     "translation": "Ovaj je kanal pretvoren u javni kanal i može mu se pridružiti bilo koji član tima."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Nije moguće dodati korisnika ovoj vrsti kanala."
-  },
-  {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
     "translation": "Dodavanje korisnika na kanal nije uspjelo jer je uklonjen iz tima."
   },
@@ -662,10 +658,6 @@
   {
     "id": "api.channel.gm_to_channel_conversion.not_allowed_for_user.request_error",
     "translation": "Korisniku nije dopušteno pretvaranje grupne poruke u privatni kanal"
-  },
-  {
-    "id": "api.acknowledgement.save.archived_channel.app_error",
-    "translation": "Ne možeš potvrditi u arhiviranom kanalu."
   },
   {
     "id": "api.command_invite.user_already_in_channel.app_error",
@@ -810,18 +802,6 @@
   {
     "id": "system.message.name",
     "translation": "Sustav"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Version 16.2+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 11+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 10+"
   },
   {
     "id": "api.post.get_message_for_notification.files_sent",
@@ -1144,14 +1124,6 @@
     "translation": "Korisnik nema potrebne atribute za pridruživanje kanalu."
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Kanalima ploča ne može se pristupiti putem krajnjih točaka /channels. Umjesto toga koristi API /boards."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Zabilješkama ploča upravlja funkcija ploča i ne mogu se stvarati, aktualizirati ni brisati putem API-ja za zabilješke."
-  },
-  {
     "id": "api.channel.bookmark.channel_bookmark.license.error",
     "translation": "Tvoja licenca ne podržava zabilješke kanala."
   },
@@ -1372,10 +1344,6 @@
     "translation": "Uklanjanje iz kanala je odbijeno sljedećim korisnicima zbog ograničenja grupe: {{ .UserIDs }}"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Nije moguće ukloniti korisnika iz ove vrste kanala."
-  },
-  {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "Ne možeš preimenovati kanal izravne poruke."
   },
@@ -1532,10 +1500,6 @@
     "translation": "Naredba '{{.Trigger}}' nije uspjela objaviti odgovor. Obrati se svom administratoru sustava."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Nije moguće pokrenuti naredbu u izbrisanom kanalu."
-  },
-  {
     "id": "api.command.execute_command.failed.app_error",
     "translation": "Naredba s riječju za pokretanje '{{.Trigger}}' nije uspjela."
   },
@@ -1608,10 +1572,6 @@
     "translation": "Upisani tekst premašuje ograničenje broja znakova. Zaglavlje kanala ograničeno je na {{.MaxLength}} znakova."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Greška pri dohvaćanju trenutačnog kanala."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Uredi svrhu kanala"
   },
@@ -1640,10 +1600,6 @@
     "translation": "Greška pri dohvaćanju trenutačnog kanala."
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Greška pri dohvaćanju trenutačnog kanala."
-  },
-  {
     "id": "api.command_channel_rename.permission.app_error",
     "translation": "Nemaš odgovarajuće dozvole za preimenovanje kanala."
   },
@@ -1654,10 +1610,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Ime kanala mora imati {{.Length}} ili više znakova."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Greška pri aktualiziranju trenutačnog kanala."
   },
   {
     "id": "api.command_code.desc",
@@ -1726,10 +1678,6 @@
   {
     "id": "api.command_expand_collapse.fail.app_error",
     "translation": "Dogodila se greška pri rasklapanju pregleda."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Generiraj poveznicu za preuzimanje izvoza."
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -1812,16 +1760,8 @@
     "translation": "Mattermost je platforma otvorenog koda za sigurnu komunikaciju, suradnju i organizaciju rada između alata i timova.\r\nMattermost sadrži dva ključna alata:\r\n\r\n**Channels** – ostani povezan/a sa svojim timom putem izravnih i grupnih poruka.\r\n**[Playbooks](/playbooks)** – izgradi i konfiguriraj ponovljive procese za postizanje određenih i predvidljivih rezultata.\r\n\r\n[Pogledaj dokumentaciju i vodiče]({{.HelpLink}})"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Greška pri dohvaćanju trenutačnog kanala."
-  },
-  {
     "id": "api.command_invite.channel.error",
     "translation": "Nije moguće pronaći kanal {{.Channel}}. Za prepoznavanje kanala koristi [oznaku kanala](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel)."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Ovim kanalom upravljaju grupe.  Ovaj korisnik nije dio grupe koja se sinkronizira s ovim kanalom."
   },
   {
     "id": "api.command_invite.directchannel.app_error",
@@ -2320,10 +2260,6 @@
     "translation": "Kanal će se dijeliti u načinu samo za čitanje"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' ili 'N'.  Standardno 'N'"
-  },
-  {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Ovaj se kanal više ne dijeli."
   },
@@ -2650,10 +2586,6 @@
   {
     "id": "api.delivery_tracking.error.license",
     "translation": "Tvoja licenca ne podržava bilježenje isporuke objava u dnevnik revizije."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Nije moguće spremiti skicu u izbrisani kanal"
   },
   {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
@@ -3048,10 +2980,6 @@
     "translation": "ulazno/izlazna greška"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Vrsta zadatka koji pokušavaš dohvatiti nema definirane dozvole"
-  },
-  {
     "id": "api.job.status.invalid",
     "translation": "Postavljeno je neispravno stanje"
   },
@@ -3166,10 +3094,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Primjena nove probne licence nije uspjela jer je tvoj radni prostor već iskoristio probnu licencu. Ako želiš produljiti probno razdoblje, [obrati se našem prodajnom timu](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Nije moguće dobiti probnu licencu, pokušaj ponovno ili se obrati na support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -3357,7 +3281,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Veličina prenesenog dodatka premašuje ograničenje. Ograničenje se može promijeniti u Konzoli sustava pod Pohrana datoteka > Najveća veličina datoteke"
+    "translation": "Preneseni dodatak je prevelik. Prijenos dodataka ograničen je na 1 GB ili na vrijednost postavke „Najveća veličina datoteke” ako je ona veća."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3412,14 +3336,6 @@
     "translation": "Nije moguće objavljivati u ograničenom kanalu izravnih poruka."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Nije moguće objavljivati u izbrisanom kanalu."
-  },
-  {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Objave vrste kartice nisu uključene na ovom serveru."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Neispravan ChannelId za parametar RootId."
   },
@@ -3454,10 +3370,6 @@
   {
     "id": "api.post.delete_post.can_not_delete_from_restricted_dm.error",
     "translation": "Nije moguće izbrisati objavu u ograničenom kanalu izravnih poruka."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Nije moguće izbrisati objavu u izbrisanom kanalu."
   },
   {
     "id": "api.post.delete_post.not_enabled.app_error",
@@ -3532,20 +3444,8 @@
     "translation": "Kanal nije pronađen"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Premještanje niti je isključeno"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Nemaš dozvolu za premještanje ove niti."
-  },
-  {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
     "translation": "Objave koje se brišu nakon čitanja ne mogu se ažurirati."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Nije moguće ažurirati objavu u izbrisanom kanalu."
   },
   {
     "id": "api.post.patch_post.can_not_update_post_in_restricted_dm.error",
@@ -3642,10 +3542,6 @@
   {
     "id": "api.post.update_post.burn_on_read.app_error",
     "translation": "Objave koje se brišu nakon čitanja ne mogu se uređivati."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Nije moguće ažurirati objavu u izbrisanom kanalu."
   },
   {
     "id": "api.post.update_post.can_not_update_post_in_restricted_dm.error",
@@ -4012,20 +3908,12 @@
     "translation": "Tvoja licenca ne podržava stvaranje shema dozvola."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Tvoja licenca ne podržava brisanje shema dozvola"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Nije moguće dohvatiti kanale za shemu jer navedena shema nije shema kanala."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Nije moguće dohvatiti timove za shemu jer navedena shema nije shema tima."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Tvoja licenca ne podržava ažuriranje shema dozvola"
   },
   {
     "id": "api.server.cws.disabled",
@@ -4084,10 +3972,6 @@
     "translation": "Nije moguće utvrditi dijeli li se kanal s udaljenim serverom"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Nije moguće pozvati udaljeni server u kanal"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Nije moguće ukloniti udaljeni server iz kanala."
   },
@@ -4140,10 +4024,6 @@
     "translation": "Greška pri dodavanju članova tima."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Ovim timom upravljaju grupe. Ovaj korisnik nije član grupe koja se sinkronizira s ovim timom."
-  },
-  {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Nije moguće raščlaniti tijelo zahtjeva."
   },
@@ -4188,20 +4068,12 @@
     "translation": "ID tima ne podudara se s ID-om tima označene objave."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Neispravno ime upravljačkog programa u postavkama datoteka. Mora biti 'local' ili 'amazons3'."
-  },
-  {
     "id": "api.team.invalidate_all_email_invites.app_error",
     "translation": "Greška pri poništavanju e-mail pozivnica."
   },
   {
     "id": "api.team.invite_guests.channel_in_invalid_team.app_error",
     "translation": "Kanali iz pozivnice moraju pripadati timu iz pozivnice."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Nije moguće pozvati goste u ovaj kanal jer ima ograničenja pristupa temeljena na korisničkim atributima."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -4334,10 +4206,6 @@
   {
     "id": "api.team.update_restricted_domains.mismatch.app_error",
     "translation": "Ograničavanje tima na {{ .Domain }} nije dopušteno konfiguracijom sustava. Obrati se administratoru sustava."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Neispravno ažuriranje člana tima: gost ne može postati član tima ni administrator tima, najprije ga promakni u korisnika."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -4956,10 +4824,6 @@
     "translation": "Nije moguće stvoriti korisnika. Server premašuje najveći licencirani broj korisnika. Obrati se administratoru s kodom: ERROR_LICENSED_USERS_LIMIT_EXCEEDED."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Ovaj server ne dopušta otvorenu registraciju. Obrati se administratoru da ti pošalje pozivnicu."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Registracija korisnika e-mailom je isključena."
   },
@@ -4998,10 +4862,6 @@
   {
     "id": "api.user.delete_user.not_enabled.for_admin.app_error",
     "translation": "Značajka trajnog brisanja korisnika nije uključena. Za korištenje ove naredbe postavka ServiceSettings.EnableAPIUserDeletion mora biti postavljena na true. Za više informacija pogledaj https://mattermost.com/pl/environment-configuration-settings."
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Nije moguće pretvoriti korisnika u gosta jer je već gost."
   },
   {
     "id": "api.user.demote_user_to_guest.bot_not_allowed.app_error",
@@ -5112,10 +4972,6 @@
     "translation": "Prijava čarobnom poveznicom je isključena."
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Prijava nije uspjela jer je tvoj račun deaktiviran. Obrati se administratoru."
-  },
-  {
     "id": "api.user.login.invalid_credentials_email",
     "translation": "Upiši valjanu e-mail adresu i/ili lozinku"
   },
@@ -5222,10 +5078,6 @@
   {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Nije moguće pretvoriti gosta u običnog korisnika jer gost koristi autentifikaciju čarobnom poveznicom."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Nije moguće pretvoriti gosta u običnog korisnika jer korisnik nije gost."
   },
   {
     "id": "api.user.reset_password.broken_token.app_error",
@@ -5416,50 +5268,6 @@
     "translation": "Raščlanjivanje podataka tokena za potvrdu e-mail adrese nije uspjelo"
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Nije moguće stvoriti prikaz u izbrisanom kanalu."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "Prikaz ne pripada navedenom kanalu."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Nije moguće izbrisati prikaz u izbrisanom kanalu."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "Prikaz ne pripada navedenom kanalu."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Nije moguće dohvatiti prikaz iz izbrisanog kanala."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "Prikaz ne pripada navedenom kanalu."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Nije moguće dohvatiti objave prikaza iz izbrisanog kanala."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Nije moguće izlistati prikaze za izbrisani kanal."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "Prikaz ne pripada navedenom kanalu."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Nije moguće ažurirati prikaz u izbrisanom kanalu."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Nije moguće ažurirati redoslijed prikaza u izbrisanom kanalu."
-  },
-  {
     "id": "api.web_socket.connect.upgrade.app_error",
     "translation": "URL je blokiran zbog CORS-a. URL: {{.BlockedOrigin}}"
   },
@@ -5598,10 +5406,6 @@
   {
     "id": "app.admin.saml.failure_read_response_body_from_idp.app_error",
     "translation": "Došlo je do greške pri čitanju sadržaja odgovora primljenog od pružatelja usluge identifikacije."
-  },
-  {
-    "id": "app.admin.test_email.failure",
-    "translation": "Povezivanje nije uspjelo: {{.Error}}"
   },
   {
     "id": "app.admin.test_site_url.failure",
@@ -5780,26 +5584,6 @@
     "translation": "Nije moguće prebrojati hitne objave od zadanog datuma."
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "Značajka integriranih Boards nije uključena."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Nije moguće stvoriti kanal ploče."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Neispravni podaci kanala ploče."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "Dosegnut je najveći broj kanala po timu."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Kanali ploča ne mogu se stvoriti putem CreateChannel. Umjesto toga koristi /boards API."
-  },
-  {
     "id": "app.channel.create_channel.internal_error",
     "translation": "Nije moguće spremiti kanal."
   },
@@ -5910,10 +5694,6 @@
   {
     "id": "app.channel.get_channels_with_unreads_and_with_mentions.app_error",
     "translation": "Nije moguće provjeriti nepročitane poruke i spominjanja"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Greška pri dohvaćanju zajedničkih timova za kanal"
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -6090,10 +5870,6 @@
   {
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Dodatak je odbio vraćanje kanala iz arhive: {{.Reason}}"
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Nije moguće spremiti člana kanala."
   },
   {
     "id": "app.channel.save_member.exists.app_error",
@@ -6318,10 +6094,6 @@
   {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Nije moguće stvoriti zadana članstva u timu"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Nije moguće stvoriti zadano članstvo u timu jer već postoji"
   },
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
@@ -6790,18 +6562,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Pretraživanje vrijednosti svojstava za označenu objavu nije uspjelo."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Pretraživanje pojma među pregledavateljima iz redova administratora sustava nije uspjelo."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Pretraživanje pojma među pregledavateljima iz redova administratora tima nije uspjelo."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Pretraživanje pojma među pregledavateljima tima nije uspjelo."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -7357,11 +7117,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Podacima za uvoz SSO korisnika nedostaju obavezna polja (korisničko ime ili e-mail adresa)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Pružatelj autentifikacije {{.Service}} nije konfiguriran na ovom serveru: {{.Detail}}"
+    "translation": "Podacima za uvoz SSO korisnika nedostaju obavezna polja (username, email, auth_service ili auth_data)."
   },
   {
     "id": "app.import.process_import_data_file_version_line.invalid_version.error",
@@ -7640,10 +7396,6 @@
     "translation": "Nevaljana postavka intervala grupiranja e-pošte za korisnika"
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Nevaljana postavka pregleda Markdowna za korisnika"
-  },
-  {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Nevaljana postavka oblikovanja objava za korisnika"
   },
@@ -7762,10 +7514,6 @@
   {
     "id": "app.job.get_all.app_error",
     "translation": "Nije moguće dohvatiti zadatke."
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Nije moguće dohvatiti sve zadatke prema vrsti i stanju."
   },
   {
     "id": "app.job.get_count_by_status_and_type.app_error",
@@ -7948,16 +7696,8 @@
     "translation": "Nije moguće poslati objavu s obavijesti."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "Osobni token za pristup \"{{.Description}}\" za račun bota @{{.BotUsername}} istječe za {{.Days}} dana ili manje. Otvori **Integracije > Računi botova** i ponovno ga generiraj prije nego što prestane raditi."
-  },
-  {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
     "translation": "Osobni token za pristup \"{{.Description}}\" za račun bota @{{.BotUsername}} istječe u roku od 24 sata. Otvori **Integracije > Računi botova** i ponovno ga generiraj prije nego što prestane raditi."
-  },
-  {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Tvoj osobni token za pristup \"{{.Description}}\" istječe za {{.Days}} dana ili manje. Otvori **Profil > Sigurnost** i ponovno ga generiraj prije nego što prestane raditi."
   },
   {
     "id": "app.notify_expiring_access_tokens.dm_final",
@@ -8066,10 +7806,6 @@
   {
     "id": "app.pap.delete_policy.masked_values",
     "translation": "Ne možeš izbrisati ovu politiku jer sadrži vrijednosti atributa koje nemaš dozvolu vidjeti."
-  },
-  {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Nije moguće generirati vizualni AST iz izraza."
   },
   {
     "id": "app.pap.get_access_control_auto_complete.app_error",
@@ -8188,10 +7924,6 @@
     "translation": "Ovo pravilo pristupa koristi atribute kanala, koje timovi nemaju. Prije spremanja ukloni timove dodijeljene ovoj politici."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Nije moguće inicijalizirati razrješivač atributa za spremanje politike."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Pravila pristupa na ovom serveru ne mogu koristiti atribute kanala. Ta mogućnost nije uključena."
   },
@@ -8248,10 +7980,6 @@
     "translation": "Za simulaciju je potreban barem jedan korisnik."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Nije moguće inicijalizirati razrješivač atributa za simulaciju politike."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Zatraženo je previše korisnika. Najveći dopušteni broj je {{.Max}}."
   },
@@ -8274,10 +8002,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Nije moguće ažurirati stanje aktivnosti politika kontrole pristupa."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Procjena politike kontrole pristupa nije uspjela."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -8504,10 +8228,6 @@
     "translation": "Nije moguće dohvatiti broj korisnika s objavama."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Nije moguće dohvatiti objavu jer premašuje ograničenje Cloud plana."
-  },
-  {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
     "translation": "Nije moguće stvoriti objavu u izravnoj ili grupnoj poruci s udaljenim korisnicima"
   },
@@ -8576,10 +8296,6 @@
     "translation": "Tvoja licenca ne podržava izvještavanje o objavama."
   },
   {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Nije moguće dohvatiti objave za prikaz."
-  },
-  {
     "id": "app.post.get_posts_since.app_error",
     "translation": "Nije moguće dohvatiti objave za kanal."
   },
@@ -8590,30 +8306,6 @@
   {
     "id": "app.post.marshal.app_error",
     "translation": "Serijalizacija objave nije uspjela."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Ova je nit premještena iz drugog kanala"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Premještena je nit s {{.NumMessages}} poruka: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Premještena je poruka: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Nit s {{.NumMessages}} poruka premještena je u izravnu/grupnu poruku\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Poruka je premještena u izravnu/grupnu poruku\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Nije moguće ukloniti nit"
   },
   {
     "id": "app.post.overwrite.app_error",
@@ -8734,10 +8426,6 @@
   {
     "id": "app.preference.save.updating.app_error",
     "translation": "Došlo je do greške pri ažuriranju postavki."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Nije moguće raščlaniti verziju unaprijed zapakiranog dodatka."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -8901,7 +8589,7 @@
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "Opcija polja svojstva na indeksu {{.Index}} {{.Reason}}."
+    "translation": "Opcija na indeksu {{.Index}} nije valjana: {{.Reason}}"
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -8978,18 +8666,6 @@
   {
     "id": "app.property_group.register.app_error",
     "translation": "Nije moguće registrirati grupu svojstava."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Ovaj se atribut može samo sniziti, nikad povisiti."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Ovaj se atribut ne može mijenjati nakon što je postavljen."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Ovaj se atribut može samo povisiti, nikad sniziti."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -9720,10 +9396,6 @@
     "translation": "Nije moguće pronaći postojeći tim."
   },
   {
-    "id": "app.team.get_by_scheme.app_error",
-    "translation": "Nije moguće dohvatiti timove za navedenu shemu."
-  },
-  {
     "id": "app.team.get_common_team_ids_for_users.app_error",
     "translation": "Nije moguće dohvatiti ID-ove zajedničkih timova."
   },
@@ -10296,78 +9968,6 @@
     "translation": "Lozinka nije valjana"
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Prebrojavanje prikaza za kanal nije uspjelo."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Nije moguće stvoriti prikaz."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Prebrojavanje prikaza za kanal nije uspjelo."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "Ovaj je kanal dosegnuo najveći broj prikaza."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "Prikaz je obavezan."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Nije moguće izbrisati prikaz."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "Prikaz je obavezan."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "Prikaz nije pronađen."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Nije moguće dohvatiti prikaz."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "Prikaz nije pronađen."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Nije moguće dohvatiti prikaze za ovaj kanal."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Neispravan unos pri dohvaćanju prikaza za kanal."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Nije moguće ažurirati prikaz."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "Prikaz je obavezan."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "Prikaz nije pronađen."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Nije moguće ažurirati redoslijed prikaza."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Neispravan unos za ažuriranje redoslijeda prikaza."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "Prikaz nije pronađen."
-  },
-  {
     "id": "app.webhooks.analytics_incoming_count.app_error",
     "translation": "Nije moguće prebrojati dolazne webhookove."
   },
@@ -10466,10 +10066,6 @@
   {
     "id": "brand.save_brand_image.save_image.app_error",
     "translation": "Nije moguće zapisati slikovnu datoteku u tvoju pohranu datoteka. Provjeri vezu i pokušaj ponovo."
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Raščlanjivanje vrijednosti {{.Value}} u int64 nije uspjelo"
   },
   {
     "id": "ent.access_control.job_data_conversion.app_error",
@@ -10668,10 +10264,6 @@
     "translation": "Nije moguće otvoriti datoteku klijentskog ključa za {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Postavljanje klijenta za {{.Backend}} nije uspjelo"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Stvaranje Elasticsearch procesora za skupnu obradu nije uspjelo"
   },
@@ -10784,14 +10376,6 @@
     "translation": "Zadatak indeksiranja je dovršen, ali pozadinski sustav pretrage odbio je dokumente koji zato nisu indeksirani; broj odbijenih dokumenata: {{.NumFailed}}"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Radnik za indeksiranje nije uspio inicijalizirati skupni procesor (bulk processor)"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Najstariji entitet (korisnik, kanal ili objava) nije bilo moguće dohvatiti iz baze podataka"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "Radnik za {{.Backend}} indeksiranje nije uspio raščlaniti vrijeme završetka"
   },
@@ -10802,10 +10386,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Pokušaj indeksiranja nove skupine iako su svi entiteti već dovršeni"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} nije pokrenut"
   },
   {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
@@ -10946,10 +10526,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Nije moguće stvoriti LDAP korisnika."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP je isključen ili licenca ne podržava AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -11312,10 +10888,6 @@
     "translation": "{{.OtherItems}} i {{.LastItem}}"
   },
   {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Nije moguće obraditi uvoz: datoteka ne postoji."
-  },
-  {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Nije moguće obraditi uvoz: nedostaje parametar import_file."
   },
@@ -11346,10 +10918,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Dekodiranje base64 potpisa ID-a okidača za interaktivni dijalog nije uspjelo."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Provjera potpisa ID-a okidača za interaktivni dijalog nije uspjela."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -11768,34 +11336,6 @@
     "translation": "Vrijeme ažuriranja mora biti valjano."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Prikazno ime ploče ne smije biti prazno."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Kanali ploča moraju pripadati timu."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Vrsta kanala mora biti BO (javna ploča) ili BP (privatna ploča)."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Zabilješke ploča ne mogu upućivati na datoteku."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "Zabilješke ploča ne mogu imati URL slike."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "URL poveznice zabilješke ploče mora biti putanja relativna u odnosu na stranicu koja počinje s /, ne smije sadržavati :// i ne smije premašiti najveću duljinu."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Zabilješke ploča zahtijevaju valjan ID cilja."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
     "translation": "Neispravan ID kanala."
   },
@@ -11813,7 +11353,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Neispravan Id."
+    "translation": "Neispravan ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
@@ -11841,7 +11381,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "ID cilja dopušten je samo za vrste zabilješki koje upućuju na drugi entitet."
+    "translation": "Zabilješke s poveznicom ili datotekom ne smiju imati ID cilja."
   },
   {
     "id": "model.channel_bookmark.is_valid.type.app_error",
@@ -12188,10 +11728,6 @@
     "translation": "ClusterSettings.GossipPort mora biti valjan broj priključka."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Postavka CollapsedThreads mora biti disabled, default_on ili default_off"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "ThreadAutoFollow mora biti true da bi se uključio CollapsedThreads"
   },
@@ -12392,10 +11928,6 @@
     "translation": "Zastavica značajke AppsEnabled više nije podržana i mora biti isključena."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Zastavica značajke MoveThreadsEnabled više nije podržana i mora biti isključena."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Neispravno ime upravljačkog programa u postavkama datoteka. Mora biti 'local', 'amazons3' ili 'azureblob'."
   },
@@ -12508,10 +12040,6 @@
     "translation": "Neispravna vrijednost vremenskog ograničenja metapodataka poveznica. Mora biti pozitivan broj."
   },
   {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Neispravna adresa slušanja u postavkama usluge. Mora biti postavljena."
-  },
-  {
     "id": "model.config.is_valid.local_mode_socket.app_error",
     "translation": "Nije moguće pronaći direktorij datoteke lokalnog socketa."
   },
@@ -12613,7 +12141,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "GlobalRelaySettings.CustomSMTPPort zadatka izvoza poruka mora biti valjan broj priključka."
+    "translation": "GlobalRelaySettings.CustomSMTPPort za izvoz poruka mora biti valjan broj priključka."
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
@@ -12664,10 +12192,6 @@
     "translation": "Neispravna vrijednost brojača trajnosti izvan mreže. Mora biti između {{.Min}} i {{.Max}} sati."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Neispravna domena u postavkama premještanja niti"
-  },
-  {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
     "translation": "Jedna ili više poveznica za preuzimanje aplikacija nisu valjani URL-ovi."
   },
@@ -12694,10 +12218,6 @@
   {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Minimalna duljina lozinke mora biti cijeli broj veći od ili jednak {{.MinLength}} i manji od ili jednak {{.MaxLength}}."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Neispravan ukupni broj trajnih obavijesti po objavi. Mora biti pozitivan broj."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -13452,14 +12972,6 @@
     "translation": "Dodatak za /{{.Command}} ne radi. Obrati se administratoru sustava"
   },
   {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Neispravan ključ, mora biti dulji od {{.Min}} i imati najviše {{.Max}} znakova."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Neispravan ID dodatka, mora biti dulji od {{.Min}} i imati najviše {{.Max}} znakova."
-  },
-  {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
     "translation": "Neispravna stara vrijednost, ne smije biti postavljena kad operacija nije atomarna."
   },
@@ -14096,70 +13608,6 @@
     "translation": "dekodiranje nije moguće."
   },
   {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Neispravan ID kanala prikaza."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Neispravno vrijeme stvaranja prikaza."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Neispravan ID stvaratelja prikaza."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "Opis prikaza je predug."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Neispravan ID prikaza."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Kanban stupac ima neispravan ID ili mu ID nedostaje."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Ime Kanban stupca ne smije biti prazno."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kanban stupac mora imati najmanje jedan ID opcije."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Kanban prikaz mora imati najmanje jedan stupac."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Kanban prikaz premašuje najveći broj stupaca."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Kanban prikaz mora upućivati na valjan ID polja svojstva."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Kanban prikaz ima neispravnu strukturu propsa."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Kanban prikaz zahtijeva props s konfiguracijom group_by."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "Naslov prikaza je obavezan i mora imati manje od 256 znakova."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Neispravna vrsta prikaza."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Neispravno vrijeme ažuriranja prikaza."
-  },
-  {
     "id": "model.websocket_client.connect_fail.app_error",
     "translation": "Nije moguće povezati se s WebSocket serverom."
   },
@@ -14408,10 +13856,6 @@
     "translation": "Neispravan webhook."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Raščlanjivanje vrste medija za dolazni webhook {{.hook_id}} nije uspjelo."
-  },
-  {
     "id": "web.incoming_webhook.parse.app_error",
     "translation": "Nije moguće raščlaniti dolazne podatke."
   },
@@ -14505,47 +13949,47 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Vrijeme prikupljanja podataka nije poznato."
+    "translation": "Vrijeme prikupljanja ovih podataka nije poznato, pa nije moguće izmjeriti starost i trajanje. Za paket podrške generiraj novi. Na pokrenutom serveru provjeri ima li grešaka u zapisnicima servera."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Odjeljak konfiguracije nije dostupan."
+    "translation": "Ovaj server nije prijavio svoju konfiguraciju za ovu provjeru. Paket podrške iz starije verzije možda je ne sadrži. Na pokrenutom serveru provjeri zapisnike servera iz tog vremena."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Dijagnostika servera nije dostupna."
+    "translation": "Ovaj server nije prijavio dijagnostiku potrebnu za ovu provjeru. Paket podrške iz starije verzije možda je ne sadrži. Na pokrenutom serveru provjeri zapisnike servera iz tog vremena."
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Povijest zadataka nije dostupna."
+    "translation": "Ovaj server nije prijavio povijest pozadinskih zadataka za ovu provjeru. Paket podrške iz starije verzije možda je ne sadrži. Na pokrenutom serveru provjeri zapisnike servera iz tog vremena."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "Pojedinosti licence nisu dostupne."
+    "translation": "Ovaj server nije prijavio pojedinosti licence za ovu provjeru. Paket podrške iz starije verzije možda ih ne sadrži. Na pokrenutom serveru provjeri zapisnike servera iz tog vremena."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Popis dodataka nije dostupan."
+    "translation": "Ovaj server nije prijavio popis dodataka za ovu provjeru. Paket podrške iz starije verzije možda ga ne sadrži. Na pokrenutom serveru provjeri zapisnike servera iz tog vremena."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "Provjera je neočekivano zakazala i nije se mogla dovršiti."
+    "translation": "Provjera je neočekivano zakazala i nije se mogla dovršiti. Riječ je o grešci: prijavi je tvrtki Mattermost zajedno sa zapisnicima servera iz tog vremena."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Statistika korištenja nije dostupna."
+    "translation": "Ovaj server nije prijavio statistiku korištenja za ovu provjeru. Paket podrške iz starije verzije možda je ne sadrži. Na pokrenutom serveru provjeri zapisnike servera iz tog vremena."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
-    "translation": "PushNotificationServer {{.url}} koristi http://, pa se push obavijesti šalju nešifrirano."
+    "translation": "`PushNotificationServer` `{{.url}}` koristi `http://`, pa se push obavijesti šalju nešifrirano."
   },
   {
     "id": "health.rule.push_bad_scheme.message.missing",
-    "translation": "PushNotificationServer {{.url}} ima nevaljanu shemu URL-a. Korisnici mobilnih uređaja neće primati obavijesti."
+    "translation": "`PushNotificationServer` `{{.url}}` ima nevaljanu shemu URL-a. Korisnici mobilnih uređaja neće primati obavijesti."
   },
   {
     "id": "health.rule.push_bad_scheme.remediation",
-    "translation": "Dodaj prefiks https:// vrijednosti PushNotificationServer i provjeri je li server dostupan s aplikacijskog čvora."
+    "translation": "Dodaj prefiks `https://` vrijednosti `PushNotificationServer` i provjeri je li server dostupan s aplikacijskog čvora."
   },
   {
     "id": "health.rule.push_bad_scheme.title",
@@ -14557,7 +14001,7 @@
   },
   {
     "id": "health.rule.push_empty_url.remediation",
-    "translation": "Postavi PushNotificationServer na https://push.mattermost.com ili na vlastiti push proxy."
+    "translation": "Postavi `PushNotificationServer` na `https://push.mattermost.com` ili na vlastiti push proxy."
   },
   {
     "id": "health.rule.push_empty_url.title",
@@ -14565,11 +14009,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message",
-    "translation": "push-test.mattermost.com je testni Mattermost push proxy. Nema SLA, ima ograničenu propusnost i nije namijenjen produkcijskoj upotrebi. Isporuka mobilnih push obavijesti bit će nepouzdana za sve osim testiranja malog opsega."
+    "translation": "`push-test.mattermost.com` je testni Mattermost push proxy. Nema SLA, ima ograničenu propusnost i nije namijenjen produkcijskoj upotrebi. Isporuka mobilnih push obavijesti bit će nepouzdana za sve osim testiranja malog opsega."
   },
   {
     "id": "health.rule.push_test_proxy.remediation",
-    "translation": "Usmjeri PushNotificationServer na produkcijski push proxy: vlastiti Mattermost Push Proxy za mobilne aplikacije koje sam izrađuješ."
+    "translation": "Usmjeri `PushNotificationServer` na produkcijski push proxy: vlastiti Mattermost Push Proxy za mobilne aplikacije koje sam izrađuješ."
   },
   {
     "id": "health.rule.push_test_proxy.title",
@@ -14577,11 +14021,11 @@
   },
   {
     "id": "health.rule.site_url_empty.message",
-    "translation": "SiteURL je potreban za URL-ove webhookova, OAuth povratne pozive, sadržaj mobilnih push obavijesti i poveznice u e-mailovima. Integracije ne rade dok je prazan."
+    "translation": "`SiteURL` je potreban za URL-ove webhookova, OAuth povratne pozive, sadržaj mobilnih push obavijesti i poveznice u e-mailovima. Integracije ne rade dok je prazan."
   },
   {
     "id": "health.rule.site_url_empty.remediation",
-    "translation": "Postavi SiteURL na javni HTTPS URL servera."
+    "translation": "Postavi `SiteURL` na javni HTTPS URL servera."
   },
   {
     "id": "health.rule.site_url_empty.title",
@@ -14589,11 +14033,11 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "URL web stranice je {{.url}}. Kolačići sesije i tokeni za autentifikaciju prenose se mrežom nešifrirano."
+    "translation": "URL web stranice je `{{.url}}`. Kolačići sesije i tokeni za autentifikaciju prenose se mrežom nešifrirano."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Poslužuj Mattermost putem HTTPS-a i ažuriraj URL web stranice na adresu s https://."
+    "translation": "Poslužuj Mattermost putem HTTPS-a i ažuriraj URL web stranice na adresu s `https://`."
   },
   {
     "id": "health.rule.site_url_http.title",
@@ -14705,7 +14149,7 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "Atributi objave zahtijevaju Enterprise licencu."
+    "translation": "Atributi objave zahtijevaju Enterprise Advanced licencu."
   },
   {
     "id": "api.property_field.bounds_not_supported.app_error",
@@ -15040,10 +14484,6 @@
     "translation": "Ovo je polje izvor vlastitih vrijednosti za svoj maskirani predložak, pa njegova razina pisanja vrijednosti ne može biti '{{.ValueWrite}}'. Osobe koje predložak filtrira inače bi mogle uređivati svoje vlastite vrijednosti i proširiti ono što mogu vidjeti."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Promjenjivost kod koje se vrijednost postavlja samo pri stvaranju još nije podržana."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Atribut sinkroniziran iz usluge OpenID Connect ne može se istodobno sinkronizirati iz AD/LDAP-a ili SAML-a."
   },
@@ -15085,7 +14525,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Ova se vrijednost može postaviti samo pri stvaranju objekta."
+    "translation": "Polje {{.FieldName}} može se postaviti samo pri stvaranju objave."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15301,7 +14741,7 @@
   },
   {
     "id": "health.rule.audit_log_off.remediation",
-    "translation": "Ako tvoja organizacija ima zahtjeve za reviziju (financijske usluge, zdravstvo, obrana, regulirani javni sektor), uključi revizijsko zapisivanje u Konzoli sustava > Usklađenost > Zapisivanje revizije ili dodaj odredište za razine revizije u ExperimentalAuditSettings.AdvancedLoggingJSON te konfiguriraj rotaciju. U suprotnom ovo možeš zanemariti."
+    "translation": "Ako tvoja organizacija ima zahtjeve za reviziju (financijske usluge, zdravstvo, obrana, regulirani javni sektor), uključi revizijsko zapisivanje u Konzoli sustava > Usklađenost > Zapisivanje revizije ili dodaj odredište za razine revizije u `ExperimentalAuditSettings.AdvancedLoggingJSON` te konfiguriraj rotaciju. U suprotnom ovo možeš zanemariti."
   },
   {
     "id": "health.rule.audit_log_off.title",
@@ -15309,11 +14749,11 @@
   },
   {
     "id": "health.rule.bind_privileged_port.message",
-    "translation": "ServiceSettings.ListenAddress veže port {{.port}}, koji je ispod 1024. Na Linuxu Mattermost server koji se ne izvodi kao root može vezati ovaj port samo putem datotečne sposobnosti (capability) CAP_NET_BIND_SERVICE na svojoj izvršnoj datoteci. Nadogradnja paketa zamjenjuje izvršnu datoteku i briše tu sposobnost, pa se server nakon sljedeće nadogradnje možda neće pokrenuti, uz grešku „bind: permission denied”. Iz konfiguracije se ne vidi kako je sposobnost dodijeljena, pa ovo upozorenje ostaje i nakon što je dodijeliš putem systemd jedinice."
+    "translation": "`ServiceSettings.ListenAddress` veže port `{{.port}}`, koji je ispod 1024. Na Linuxu Mattermost server koji se ne izvodi kao root može vezati ovaj port samo putem datotečne sposobnosti (capability) `CAP_NET_BIND_SERVICE` na svojoj izvršnoj datoteci. Nadogradnja paketa zamjenjuje izvršnu datoteku i briše tu sposobnost, pa se server nakon sljedeće nadogradnje možda neće pokrenuti, uz grešku „bind: permission denied”. Iz konfiguracije se ne vidi kako je sposobnost dodijeljena, pa ovo upozorenje ostaje i nakon što je dodijeliš putem systemd jedinice."
   },
   {
     "id": "health.rule.bind_privileged_port.remediation",
-    "translation": "Dodaj AmbientCapabilities=CAP_NET_BIND_SERVICE u systemd jedinicu za Mattermost kako bi sposobnost preživjela nadogradnje ili nakon svake nadogradnje ponovno pokreni setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost. Druga je mogućnost postaviti obrnuti proxy ispred Mattermost servera i vezati server na visoki port, poput 8065."
+    "translation": "Dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` u systemd jedinicu za Mattermost kako bi sposobnost preživjela nadogradnje ili nakon svake nadogradnje ponovno pokreni `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`. Druga je mogućnost postaviti obrnuti proxy ispred Mattermost servera i vezati server na visoki port, poput `8065`."
   },
   {
     "id": "health.rule.bind_privileged_port.title",
@@ -15321,11 +14761,11 @@
   },
   {
     "id": "health.rule.cluster_bad_advertise.message",
-    "translation": "Vodeći čvor oglašava adresu {{.address}}. Ostali čvorovi ga na toj adresi ne mogu dosegnuti, pa gossip formira klaster s jednim čvorom, a podjele klastera (split brain) ostaju skrivene."
+    "translation": "Vodeći čvor oglašava adresu `{{.address}}`. Ostali čvorovi ga na toj adresi ne mogu dosegnuti, pa gossip formira klaster s jednim čvorom, a podjele klastera (split brain) ostaju skrivene."
   },
   {
     "id": "health.rule.cluster_bad_advertise.remediation",
-    "translation": "Postavi ClusterSettings.AdvertiseAddress na dostupnu IP adresu ili DNS ime čvora ili ga ostavi praznim kako bi se koristila adresa mrežnog sučelja. Ova provjera čita konfiguraciju vodećeg čvora, pa provjeri postavku na svakom čvoru."
+    "translation": "Postavi `ClusterSettings.AdvertiseAddress` na dostupnu IP adresu ili DNS ime čvora ili ga ostavi praznim kako bi se koristila adresa mrežnog sučelja. Ova provjera čita konfiguraciju vodećeg čvora, pa provjeri postavku na svakom čvoru."
   },
   {
     "id": "health.rule.cluster_bad_advertise.title",
@@ -15337,7 +14777,7 @@
   },
   {
     "id": "health.rule.cluster_config_writable.remediation",
-    "translation": "Postavi ClusterSettings.ReadOnlyConfig na true i upravljaj konfiguracijom putem konfiguracijske datoteke ili varijabli okruženja na svakom čvoru ili premjesti konfiguraciju u bazu podataka."
+    "translation": "Postavi `ClusterSettings.ReadOnlyConfig` na `true` i upravljaj konfiguracijom putem konfiguracijske datoteke ili varijabli okruženja na svakom čvoru ili premjesti konfiguraciju u bazu podataka."
   },
   {
     "id": "health.rule.cluster_config_writable.title",
@@ -15345,7 +14785,7 @@
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.message",
-    "translation": "ClusterSettings.EnableGossipEncryption je false, pa promet između čvorova klastera nije šifriran."
+    "translation": "`ClusterSettings.EnableGossipEncryption` je false, pa promet između čvorova klastera nije šifriran."
   },
   {
     "id": "health.rule.cluster_gossip_unencrypted.remediation",
@@ -15361,7 +14801,7 @@
   },
   {
     "id": "health.rule.cluster_lru_cache.remediation",
-    "translation": "Razmotri postavljanje CacheSettings.CacheType na redis uz konfiguriran CacheSettings.RedisAddress. Redis zahtijeva licencu s funkcijom Cluster."
+    "translation": "Razmotri postavljanje `CacheSettings.CacheType` na `redis` uz konfiguriran `CacheSettings.RedisAddress`. Redis zahtijeva licencu s funkcijom Cluster."
   },
   {
     "id": "health.rule.cluster_lru_cache.title",
@@ -15373,7 +14813,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled.remediation",
-    "translation": "Pokreni barem dva aplikacijska čvora iza balansera opterećenja, sa zajedničkom bazom podataka i zajedničkom pohranom datoteka, a zatim uključi ClusterSettings.Enable s istim ClusterName na svakom čvoru."
+    "translation": "Pokreni barem dva aplikacijska čvora iza balansera opterećenja, sa zajedničkom bazom podataka i zajedničkom pohranom datoteka, a zatim uključi `ClusterSettings.Enable` s istim `ClusterName` na svakom čvoru."
   },
   {
     "id": "health.rule.cluster_not_enabled.title",
@@ -15385,7 +14825,7 @@
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.remediation",
-    "translation": "Pokreni barem dva aplikacijska čvora iza balansera opterećenja, sa zajedničkom bazom podataka i zajedničkom pohranom datoteka, a zatim uključi ClusterSettings.Enable s istim ClusterName na svakom čvoru."
+    "translation": "Pokreni barem dva aplikacijska čvora iza balansera opterećenja, sa zajedničkom bazom podataka i zajedničkom pohranom datoteka, a zatim uključi `ClusterSettings.Enable` s istim `ClusterName` na svakom čvoru."
   },
   {
     "id": "health.rule.cluster_not_enabled_at_scale.title",
@@ -15397,7 +14837,7 @@
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Provjeri gossip povezivost (ClusterSettings.GossipPort), pravila vatrozida i dijele li svi aplikacijski čvorovi isti ClusterName. Prazan ClusterName također drži čvor izoliranim: server tada u zapisnik upisuje da je visoka dostupnost isključena."
+    "translation": "Provjeri gossip povezivost (`ClusterSettings.GossipPort`), pravila vatrozida i dijele li svi aplikacijski čvorovi isti `ClusterName`."
   },
   {
     "id": "health.rule.cluster_single_node.title",
@@ -15413,7 +14853,7 @@
   },
   {
     "id": "health.rule.cluster_version_skew.message.node",
-    "translation": "Ovaj čvor koristi verziju {{.version}}, dok većina čvorova koristi {{.majority}}."
+    "translation": "Ovaj čvor koristi verziju `{{.version}}`, dok većina čvorova koristi `{{.majority}}`."
   },
   {
     "id": "health.rule.cluster_version_skew.remediation",
@@ -15425,11 +14865,11 @@
   },
   {
     "id": "health.rule.compliance_no_dir.message",
-    "translation": "ComplianceSettings.Directory je prazan, pa se izvješća o usklađenosti zapisuju u mapu za usklađenost u radnom direktoriju servera. Gube se kada se server nadogradi ili kada se njegov kontejner ponovno izgradi."
+    "translation": "`ComplianceSettings.Directory` je prazan, pa se izvješća o usklađenosti zapisuju u mapu za usklađenost u radnom direktoriju servera. Gube se kada se server nadogradi ili kada se njegov kontejner ponovno izgradi."
   },
   {
     "id": "health.rule.compliance_no_dir.remediation",
-    "translation": "Postavi Direktorij izvješća o usklađenosti u Konzoli sustava > Usklađenost > Praćenje usklađenosti (ComplianceSettings.Directory) na trajnu putanju u koju je moguće pisati."
+    "translation": "Postavi Direktorij izvješća o usklađenosti u Konzoli sustava > Usklađenost > Praćenje usklađenosti (`ComplianceSettings.Directory`) na trajnu putanju u koju je moguće pisati."
   },
   {
     "id": "health.rule.compliance_no_dir.title",
@@ -15437,11 +14877,11 @@
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.message",
-    "translation": "Svaki čvor održava skup od najviše MaxOpenConns veza prema primarnoj bazi podataka. Uz broj čvorova {{.nodes}} i MaxOpenConns={{.max_open}}, broj istodobnih pokušaja povezivanja s novopromoviranom primarnom bazom nakon preuzimanja u slučaju kvara (failover) može doseći {{.burst}}, a host u DataSource ne izgleda kao posrednik za skupljanje veza (connection pooler). Ako to premašuje max_connections baze podataka, ona odbija veze („sorry, too many clients already”) i oporavak traje dulje."
+    "translation": "Svaki čvor održava skup od najviše `MaxOpenConns` veza prema primarnoj bazi podataka. Uz broj čvorova {{.nodes}} i `MaxOpenConns={{.max_open}}`, broj istodobnih pokušaja povezivanja s novopromoviranom primarnom bazom nakon preuzimanja u slučaju kvara (failover) može doseći {{.burst}}, a host u `DataSource` ne izgleda kao posrednik za skupljanje veza (connection pooler). Ako to premašuje `max_connections` baze podataka, ona odbija veze („sorry, too many clients already”) i oporavak traje dulje."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.remediation",
-    "translation": "Dimenzioniraj svaki sloj prema ovom naletu. Najtrajnije je rješenje smanjiti SqlSettings.MaxOpenConns po čvoru i/ili postaviti PgBouncer (u transakcijskom načinu) ispred baze podataka kako bi apsorbirao nalete ponovnog povezivanja, umjesto da samo povećaš max_connections: svaka veza troši memoriju baze podataka, pa visoka gornja granica nosi rizik od nestanka memorije. Ako povećaš max_connections, ostavi rezervu iznad naleta za replikaciju, nadzor i administratorske sesije. Postupno pokretanje čvorova tijekom preuzimanja u slučaju kvara također drži nalet ispod gornje granice."
+    "translation": "Dimenzioniraj svaki sloj prema ovom naletu. Najtrajnije je rješenje smanjiti `SqlSettings.MaxOpenConns` po čvoru i/ili postaviti PgBouncer (u transakcijskom načinu) ispred baze podataka kako bi apsorbirao nalete ponovnog povezivanja, umjesto da samo povećaš `max_connections`: svaka veza troši memoriju baze podataka, pa visoka gornja granica nosi rizik od nestanka memorije. Ako povećaš `max_connections`, ostavi rezervu iznad naleta za replikaciju, nadzor i administratorske sesije. Postupno pokretanje čvorova tijekom preuzimanja u slučaju kvara također drži nalet ispod gornje granice."
   },
   {
     "id": "health.rule.db_ha_failover_storm_risk.title",
@@ -15449,11 +14889,11 @@
   },
   {
     "id": "health.rule.db_idle_exceeds_open.message",
-    "translation": "SqlSettings.MaxIdleConns ({{.max_idle}}) postavljen je na veću vrijednost od MaxOpenConns ({{.max_open}}). Sloj database/sql jezika Go tiho ograničava skup neaktivnih veza na MaxOpenConns, pa dodatni kapacitet neaktivnih veza nema učinka. Ništa nije pokvareno, ali vrijednost zavarava i obično znači da je skup podešen bez znanja da broj neaktivnih veza nikad ne može premašiti broj otvorenih."
+    "translation": "`SqlSettings.MaxIdleConns` ({{.max_idle}}) postavljen je na veću vrijednost od `MaxOpenConns` ({{.max_open}}). Sloj `database/sql` jezika Go tiho ograničava skup neaktivnih veza na `MaxOpenConns`, pa dodatni kapacitet neaktivnih veza nema učinka. Ništa nije pokvareno, ali vrijednost zavarava i obično znači da je skup podešen bez znanja da broj neaktivnih veza nikad ne može premašiti broj otvorenih."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.remediation",
-    "translation": "Postavi MaxIdleConns na vrijednost jednaku MaxOpenConns ili manju (uobičajena je smjernica 25–50 % od MaxOpenConns)."
+    "translation": "Postavi `MaxIdleConns` na vrijednost jednaku `MaxOpenConns` ili manju (uobičajena je smjernica 25–50 % od `MaxOpenConns`)."
   },
   {
     "id": "health.rule.db_idle_exceeds_open.title",
@@ -15461,11 +14901,11 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.message",
-    "translation": "Uz broj korisnika {{.users}} i MaxOpenConns={{.max_open}}, pri naletima opterećenja moguće je stvaranje reda čekanja zahtjeva na strani aplikacije. Trenutačna zadana vrijednost je 100 (MaxIdleConns 50, omjer 2:1)."
+    "translation": "Uz broj korisnika {{.users}} i `MaxOpenConns={{.max_open}}`, pri naletima opterećenja moguće je stvaranje reda čekanja zahtjeva na strani aplikacije. Trenutačna zadana vrijednost je 100 (`MaxIdleConns` 50, omjer 2:1)."
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Ako primijetiš red čekanja zahtjeva na strani aplikacije, povećaj SqlSettings.MaxOpenConns prema izmjerenoj potrebi (zadane vrijednosti 100/50 su polazište). Stvarna gornja granica za bazu podataka je MaxOpenConns x čvorovi x izvori podataka, pa prije povećanja provjeri pokriva li max_connections baze podataka taj ukupni broj."
+    "translation": "Ako primijetiš red čekanja zahtjeva na strani aplikacije, povećaj `SqlSettings.MaxOpenConns` prema izmjerenoj potrebi (zadane vrijednosti 100/50 su polazište). Stvarna gornja granica za bazu podataka je `MaxOpenConns` × čvorovi × izvori podataka, pa prije povećanja provjeri pokriva li `max_connections` baze podataka taj ukupni broj."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -15473,11 +14913,11 @@
   },
   {
     "id": "health.rule.db_no_read_replica.message",
-    "translation": "SqlSettings.DataSourceReplicas je prazan. Uz broj korisnika {{.users}} sva čitanja idu na primarnu bazu. Replike za čitanje preporučuju se za veće instalacije."
+    "translation": "`SqlSettings.DataSourceReplicas` je prazan. Uz broj korisnika {{.users}} sva čitanja idu na primarnu bazu. Replike za čitanje preporučuju se za veće instalacije."
   },
   {
     "id": "health.rule.db_no_read_replica.remediation",
-    "translation": "Razmotri postavljanje replike za čitanje i njezino dodavanje u SqlSettings.DataSourceReplicas."
+    "translation": "Razmotri postavljanje replike za čitanje i njezino dodavanje u `SqlSettings.DataSourceReplicas`."
   },
   {
     "id": "health.rule.db_no_read_replica.title",
@@ -15485,15 +14925,15 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "Uz broj objava {{.posts}} i pretragu u bazi podataka, primarna baza i replike preuzimaju skeniranja punog teksta. To pri ovom opsegu uzrokuje opterećenje procesora i istek vremena pretrage."
+    "translation": "Uz broj objava od približno {{.posts}} i pretragu u bazi podataka, primarna baza i replike preuzimaju skeniranja punog teksta. To pri ovom opsegu uzrokuje opterećenje procesora i istek vremena pretrage."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "Uz broj objava {{.posts}} i pretragu u bazi podataka, primarna baza i replike preuzimaju skeniranja punog teksta. To pri ovom opsegu uzrokuje opterećenje procesora i istek vremena pretrage. Tvoja licenca uključuje Elasticsearch, koji pretragu u potpunosti preuzima s baze podataka."
+    "translation": "Uz broj objava od približno {{.posts}} i pretragu u bazi podataka, primarna baza i replike preuzimaju skeniranja punog teksta. To pri ovom opsegu uzrokuje opterećenje procesora i istek vremena pretrage. Tvoja licenca uključuje Elasticsearch, koji pretragu u potpunosti preuzima s baze podataka."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
-    "translation": "Konfiguriraj SqlSettings.DataSourceSearchReplicas."
+    "translation": "Konfiguriraj `SqlSettings.DataSourceSearchReplicas`."
   },
   {
     "id": "health.rule.db_no_search_replica.title",
@@ -15501,11 +14941,11 @@
   },
   {
     "id": "health.rule.db_pool_saturated.message",
-    "translation": "U upotrebi je {{.in_use}} od {{.max_open}} veza s primarnom bazom podataka ({{.percent}} %), što je 90 % od MaxOpenConns ili više. Novi upiti čekat će u redu, a HTTP latencija raste."
+    "translation": "U upotrebi je {{.in_use}} od {{.max_open}} veza s primarnom bazom podataka ({{.percent}} %), što je 90 % od `MaxOpenConns` ili više. Novi upiti čekat će u redu, a HTTP latencija raste."
   },
   {
     "id": "health.rule.db_pool_saturated.remediation",
-    "translation": "Povećaj SqlSettings.MaxOpenConns i max_connections baze podataka. Istraži i dugotrajne upite."
+    "translation": "Povećaj `SqlSettings.MaxOpenConns` i `max_connections` baze podataka. Istraži i dugotrajne upite."
   },
   {
     "id": "health.rule.db_pool_saturated.title",
@@ -15513,7 +14953,7 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} je ispod najniže podržane verzije, {{.minimum}}. Mattermost se i dalje pokreće na njoj, ali nepodržane verzije mogu dovesti do neočekivanog ponašanja. Nadogradi na PostgreSQL {{.minimum}} ili noviji."
+    "translation": "PostgreSQL `{{.version}}` je ispod najniže podržane verzije, `{{.minimum}}`. Mattermost se i dalje pokreće na njoj, ali nepodržane verzije mogu dovesti do neočekivanog ponašanja. Nadogradi na PostgreSQL `{{.minimum}}` ili noviji."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -15525,23 +14965,23 @@
   },
   {
     "id": "health.rule.db_posts_dead_tuples.in_progress",
-    "translation": "PostgreSQL trenutačno izvodi vacuum nad tablicom Posts. Pričekaj da taj vacuum završi prije nego što procijeniš je li potreban još jedan."
+    "translation": "PostgreSQL trenutačno izvodi vacuum nad tablicom `Posts`. Pričekaj da taj vacuum završi prije nego što procijeniš je li potreban još jedan."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.blocked",
-    "translation": "U tablici Posts procijenjeni broj dead tuples iznosi {{.dead_tuples}}, što je {{.dead_percent}} % procijenjenog broja redaka ({{.estimated_rows}}), iako je nad njom nedavno izveden vacuum (zadnji: {{.last_vacuum}}). Vacuum se izvodi, ali ih najvjerojatnije ne može ukloniti jer nešto zadržava čišćenje, primjerice dugotrajna sesija ili sesija u stanju idle-in-transaction, neaktivan replication slot ili napušteni prepared transaction. Napuhavanje tablice i indeksa može pogoršati performanse upita i povećati zauzeće diska."
+    "translation": "U tablici `Posts` procijenjeni broj dead tuples iznosi {{.dead_tuples}}, što je {{.dead_percent}} % procijenjenog broja redaka ({{.estimated_rows}}), iako je nad njom nedavno izveden vacuum (zadnji: {{.last_vacuum}}). Vacuum se izvodi, ali ih najvjerojatnije ne može ukloniti jer nešto zadržava čišćenje, primjerice dugotrajna sesija ili sesija u stanju idle-in-transaction, neaktivan replication slot ili napušteni prepared transaction. Napuhavanje tablice i indeksa može pogoršati performanse upita i povećati zauzeće diska."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.never",
-    "translation": "U tablici Posts procijenjeni broj dead tuples iznosi {{.dead_tuples}}, što je {{.dead_percent}} % procijenjenog broja redaka ({{.estimated_rows}}), a PostgreSQL nema zapis o vacuumu nad njom otkako je statistika zadnji put poništena. Čini se da Autovacuum ne stiže obrađivati ovu tablicu. Napuhavanje tablice i indeksa može pogoršati performanse upita i povećati zauzeće diska."
+    "translation": "U tablici `Posts` procijenjeni broj dead tuples iznosi {{.dead_tuples}}, što je {{.dead_percent}} % procijenjenog broja redaka ({{.estimated_rows}}), a PostgreSQL nema zapis o vacuumu nad njom otkako je statistika zadnji put poništena. Čini se da Autovacuum ne stiže obrađivati ovu tablicu. Napuhavanje tablice i indeksa može pogoršati performanse upita i povećati zauzeće diska."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.message.stale",
-    "translation": "U tablici Posts procijenjeni broj dead tuples iznosi {{.dead_tuples}}, što je {{.dead_percent}} % procijenjenog broja redaka ({{.estimated_rows}}), a zadnji vacuum nad njom izveden je prije {{.age_days}} dana ({{.last_vacuum}}). Čini se da Autovacuum ne stiže obrađivati ovu tablicu. Napuhavanje tablice i indeksa može pogoršati performanse upita i povećati zauzeće diska."
+    "translation": "U tablici `Posts` procijenjeni broj dead tuples iznosi {{.dead_tuples}}, što je {{.dead_percent}} % procijenjenog broja redaka ({{.estimated_rows}}), a zadnji vacuum nad njom izveden je prije {{.age_days}} dana ({{.last_vacuum}}). Čini se da Autovacuum ne stiže obrađivati ovu tablicu. Napuhavanje tablice i indeksa može pogoršati performanse upita i povećati zauzeće diska."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.remediation",
-    "translation": "Ako pg_stat_progress_vacuum pokazuje da se nad tablicom Posts izvodi vacuum, pusti ga da završi jer ga pokretanje ručnog VACUUM-a otkazuje. Ako je nad tablicom Posts nedavno izveden vacuum, pronađi što zadržava čišćenje pa to završi ili ukloni: dugotrajne sesije ili sesije u stanju idle-in-transaction u pg_stat_activity, neaktivne replication slotove u pg_replication_slots i stare prepared transactions u pg_prepared_xacts. Sljedeći vacuum tada može ukloniti dead tuples. Ako nad tablicom Posts nije nedavno izveden vacuum, provjeri je li autovacuum uključen globalno i za Posts te u zapisnicima PostgreSQL-a potraži otkazane autovacuum poslove. Ako autovacuum ne stiže, smanji autovacuum_vacuum_scale_factor za Posts i povećaj autovacuum_vacuum_cost_limit i autovacuum_work_mem koliko kapacitet dopušta, a zatim zakaži ciljani VACUUM (ANALYZE) nad tablicom Posts u razdoblju slabog prometa. Izbjegavaj VACUUM FULL osim ako ne planiraš njegovo isključivo zaključavanje i dodatni prostor na disku; ako je dostupan, pg_repack je alternativa s manje zaključavanja."
+    "translation": "Ako `pg_stat_progress_vacuum` pokazuje da se nad tablicom `Posts` izvodi vacuum, pusti ga da završi jer ga ručno pokretanje naredbe `VACUUM` otkazuje. Ako je nad tablicom `Posts` nedavno izveden vacuum, pronađi što zadržava čišćenje pa to završi ili ukloni: dugotrajne sesije ili sesije u stanju idle-in-transaction u `pg_stat_activity`, neaktivne replication slotove u `pg_replication_slots` i stare prepared transactions u `pg_prepared_xacts`. Sljedeći vacuum tada može ukloniti dead tuples. Ako nad tablicom `Posts` nije nedavno izveden vacuum, provjeri je li `autovacuum` uključen globalno i za `Posts` te u zapisnicima PostgreSQL-a potraži otkazane autovacuum poslove. Ako autovacuum ne stiže, smanji `autovacuum_vacuum_scale_factor` za `Posts` i povećaj `autovacuum_vacuum_cost_limit` i `autovacuum_work_mem` koliko kapacitet dopušta, a zatim zakaži ciljani `VACUUM (ANALYZE)` nad tablicom `Posts` u razdoblju slabog prometa. Izbjegavaj `VACUUM FULL` osim ako ne planiraš njegovo isključivo zaključavanje i dodatni prostor na disku; ako je dostupan, `pg_repack` je alternativa s manje zaključavanja."
   },
   {
     "id": "health.rule.db_posts_dead_tuples.title",
@@ -15549,11 +14989,11 @@
   },
   {
     "id": "health.rule.db_query_timeout_high.message",
-    "translation": "QueryTimeout je postavljen na {{.timeout}} s. Dugačka ograničenja vremena omogućuju odbjeglim upitima da drže zaključavanja tijekom cijelog trajanja i tako blokiraju autovacuum, migracije sheme i zapisivanja koja čekaju na isti redak. To dodatno povećava rizik na opterećenim bazama podataka bez replika za čitanje."
+    "translation": "`QueryTimeout` je postavljen na {{.timeout}} s. Dugačka ograničenja vremena omogućuju odbjeglim upitima da drže zaključavanja tijekom cijelog trajanja i tako blokiraju autovacuum, migracije sheme i zapisivanja koja čekaju na isti redak. To dodatno povećava rizik na opterećenim bazama podataka bez replika za čitanje."
   },
   {
     "id": "health.rule.db_query_timeout_high.remediation",
-    "translation": "Smanji SqlSettings.QueryTimeout na 30. Pojedinačne spore upite istraži zasebno umjesto da povećavaš globalnu gornju granicu."
+    "translation": "Smanji `SqlSettings.QueryTimeout` na `30`. Pojedinačne spore upite istraži zasebno umjesto da povećavaš globalnu gornju granicu."
   },
   {
     "id": "health.rule.db_query_timeout_high.title",
@@ -15561,7 +15001,7 @@
   },
   {
     "id": "health.rule.db_replica_unused.message",
-    "translation": "DataSourceReplicas je postavljen, ali nijedna replika nije dostupna, pa se čitanja vraćaju na primarnu bazu."
+    "translation": "`DataSourceReplicas` je postavljen, ali nijedna replika nije dostupna, pa se čitanja vraćaju na primarnu bazu."
   },
   {
     "id": "health.rule.db_replica_unused.remediation",
@@ -15577,7 +15017,7 @@
   },
   {
     "id": "health.rule.db_trace_on.remediation",
-    "translation": "Postavi SqlSettings.Trace na false, osim ako aktivno otklanjaš pogreške."
+    "translation": "Postavi `SqlSettings.Trace` na `false`, osim ako aktivno otklanjaš pogreške."
   },
   {
     "id": "health.rule.db_trace_on.title",
@@ -15585,11 +15025,11 @@
   },
   {
     "id": "health.rule.developer_mode_on.message",
-    "translation": "ServiceSettings.EnableDeveloper ima vrijednost true, pa se korisnicima i klijentima prikazuju detaljne informacije o greškama. Ova je postavka namijenjena samo za razvoj."
+    "translation": "`ServiceSettings.EnableDeveloper` ima vrijednost true, pa se korisnicima i klijentima prikazuju detaljne informacije o greškama. Ova je postavka namijenjena samo za razvoj."
   },
   {
     "id": "health.rule.developer_mode_on.remediation",
-    "translation": "Postavi ServiceSettings.EnableDeveloper na false."
+    "translation": "Postavi `ServiceSettings.EnableDeveloper` na `false`."
   },
   {
     "id": "health.rule.developer_mode_on.title",
@@ -15597,7 +15037,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.message",
-    "translation": "Server se izvodi na sustavu {{.os}}. Mattermost za produkciju podržava Linux; ostali operacijski sustavi prikladni su samo za razvoj."
+    "translation": "Server se izvodi na sustavu `{{.os}}`. Mattermost za produkciju podržava Linux; ostali operacijski sustavi prikladni su samo za razvoj."
   },
   {
     "id": "health.rule.env_unsupported_os.remediation",
@@ -15613,7 +15053,7 @@
   },
   {
     "id": "health.rule.es_live_batch_sync.remediation",
-    "translation": "Povećaj LiveIndexingBatchSize na vrijednost između 10 i 20 i podešavaj je unutar tog raspona prema uočenoj učestalosti objava."
+    "translation": "Povećaj `LiveIndexingBatchSize` na vrijednost između 10 i 20 i podešavaj je unutar tog raspona prema uočenoj učestalosti objava."
   },
   {
     "id": "health.rule.es_live_batch_sync.title",
@@ -15621,11 +15061,11 @@
   },
   {
     "id": "health.rule.es_live_batch_too_high.message",
-    "translation": "LiveIndexingBatchSize je {{.size}}. Veliki _bulk zahtjevi mogu premašiti http.max_content_length klastera za pretragu i završiti greškom 413, što uzrokuje ponovne pokušaje i kašnjenje indeksiranja."
+    "translation": "`LiveIndexingBatchSize` je `{{.size}}`. Veliki `_bulk` zahtjevi mogu premašiti `http.max_content_length` klastera za pretragu i završiti greškom 413, što uzrokuje ponovne pokušaje i kašnjenje indeksiranja."
   },
   {
     "id": "health.rule.es_live_batch_too_high.remediation",
-    "translation": "Smanji LiveIndexingBatchSize na vrijednost između 10 i 20 ili povećaj http.max_content_length na klasteru za pretragu ako su vrlo veliki skupovi namjerni."
+    "translation": "Smanji `LiveIndexingBatchSize` na vrijednost između 10 i 20 ili povećaj `http.max_content_length` na klasteru za pretragu ako su vrlo veliki skupovi namjerni."
   },
   {
     "id": "health.rule.es_live_batch_too_high.title",
@@ -15633,11 +15073,11 @@
   },
   {
     "id": "health.rule.es_localhost_url.message",
-    "translation": "ConnectionURL upućuje na {{.host}}, što svaki aplikacijski čvor razrješava u samog sebe. Čvorovi bez lokalne tražilice ne mogu indeksirati ni pretraživati."
+    "translation": "`ConnectionURL` upućuje na `{{.host}}`, što svaki aplikacijski čvor razrješava u samog sebe. Čvorovi bez lokalne tražilice ne mogu indeksirati ni pretraživati."
   },
   {
     "id": "health.rule.es_localhost_url.remediation",
-    "translation": "Postavi ConnectionURL na ime hosta ili DNS ime usluge koje mogu dosegnuti svi aplikacijski čvorovi."
+    "translation": "Postavi `ConnectionURL` na ime hosta ili DNS ime usluge koje mogu dosegnuti svi aplikacijski čvorovi."
   },
   {
     "id": "health.rule.es_localhost_url.title",
@@ -15645,7 +15085,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.message",
-    "translation": "Klaster za pretragu ne prijavljuje dodatak analysis-icu. Predložak indeksa objava koristi ICU tokenizator i normalizator, pa indeksiranje objava bez njega može zakazati."
+    "translation": "Klaster za pretragu ne prijavljuje dodatak `analysis-icu`. Predložak indeksa objava koristi ICU tokenizator i normalizator, pa indeksiranje objava bez njega može zakazati."
   },
   {
     "id": "health.rule.es_missing_icu.message.unavailable",
@@ -15653,7 +15093,7 @@
   },
   {
     "id": "health.rule.es_missing_icu.remediation",
-    "translation": "Instaliraj dodatak analysis-icu na svaki čvor za pretragu (elasticsearch-plugin install analysis-icu ili opensearch-plugin install analysis-icu), a zatim ponovno pokreni čvorove. Potreban je za indeksiranje objava, a ne samo za višejezičnu pretragu."
+    "translation": "Instaliraj dodatak `analysis-icu` na svaki čvor za pretragu (`elasticsearch-plugin install analysis-icu` ili `opensearch-plugin install analysis-icu`), a zatim ponovno pokreni čvorove. Potreban je za indeksiranje objava, a ne samo za višejezičnu pretragu."
   },
   {
     "id": "health.rule.es_missing_icu.title",
@@ -15661,19 +15101,19 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "Test veze s tražilicom nije uspio: {{.error}}"
+    "translation": "Test veze s tražilicom nije uspio: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "Test veze s tražilicom nije uspio, a pretraga u bazi podataka je isključena, pa pretraga ne vraća rezultate: {{.error}}"
+    "translation": "Test veze s tražilicom nije uspio, a pretraga u bazi podataka je isključena, pa pretraga ne vraća rezultate: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "Test veze s tražilicom nije uspio na čvorovima {{.nodes}}, dok je ostali čvorovi dosežu, pa pretraga i indeksiranje na tim čvorovima mogu zakazati. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Greška: {{.error}}"
+    "translation": "Test veze s tražilicom nije uspio na čvorovima {{.nodes}}, dok je ostali čvorovi dosežu, pa pretraga i indeksiranje na tim čvorovima mogu zakazati. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Greška: `{{.error}}`"
   },
   {
     "id": "health.rule.es_server_error.remediation",
-    "translation": "Provjeri dostupnost ElasticsearchSettings.ConnectionURL, TLS i vjerodajnice. Provjeri stanje klastera za pretragu (GET /_cluster/health)."
+    "translation": "Provjeri dostupnost `ElasticsearchSettings.ConnectionURL`, TLS i vjerodajnice. Provjeri stanje klastera za pretragu (`GET /_cluster/health`)."
   },
   {
     "id": "health.rule.es_server_error.title",
@@ -15681,11 +15121,11 @@
   },
   {
     "id": "health.rule.es_skip_tls_verify.message",
-    "translation": "SkipTLSVerification je true na https vezi, pa server ne provjerava certifikat tražilice. To je prihvatljivo na pouzdanoj internoj mreži, ali drugdje uklanja zaštitu od napada man-in-the-middle."
+    "translation": "`SkipTLSVerification` je `true` na https vezi, pa server ne provjerava certifikat tražilice. To je prihvatljivo na pouzdanoj internoj mreži, ali drugdje uklanja zaštitu od napada man-in-the-middle."
   },
   {
     "id": "health.rule.es_skip_tls_verify.remediation",
-    "translation": "Ako je krajnja točka pretrage na nepouzdanom mrežnom putu, instaliraj njezin CA kako bi se certifikat mogao provjeriti i postavi SkipTLSVerification na false. Na pouzdanoj internoj mreži potvrdi da je postavka namjerna."
+    "translation": "Ako je krajnja točka pretrage na nepouzdanom mrežnom putu, instaliraj njezin CA kako bi se certifikat mogao provjeriti i postavi `SkipTLSVerification` na `false`. Na pouzdanoj internoj mreži potvrdi da je postavka namjerna."
   },
   {
     "id": "health.rule.es_skip_tls_verify.title",
@@ -15693,11 +15133,11 @@
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_new",
-    "translation": "{{.backend}} {{.version}} noviji je od podržanih glavnih verzija (od {{.min}} do {{.max}}). Nadogradi Mattermost na izdanje koje ga podržava ili vrati klaster za pretragu na podržanu verziju."
+    "translation": "{{.backend}} `{{.version}}` noviji je od podržanih glavnih verzija (od {{.min}} do {{.max}}). Nadogradi Mattermost na izdanje koje ga podržava ili vrati klaster za pretragu na podržanu verziju."
   },
   {
     "id": "health.rule.es_version_unsupported.message.too_old",
-    "translation": "{{.backend}} {{.version}} stariji je od podržanih glavnih verzija (od {{.min}} do {{.max}}). Nadogradi klaster za pretragu na podržanu verziju."
+    "translation": "{{.backend}} `{{.version}}` stariji je od podržanih glavnih verzija (od {{.min}} do {{.max}}). Nadogradi klaster za pretragu na podržanu verziju."
   },
   {
     "id": "health.rule.es_version_unsupported.message.unavailable",
@@ -15717,11 +15157,11 @@
   },
   {
     "id": "health.rule.export_gr_timeout_low.message",
-    "translation": "GlobalRelaySettings.SMTPServerTimeout je {{.value}} s. Ograničava koliko dugo izvoz čeka na povezivanje sa SMTP serverom Global Relay, a uz manje od 30 sekundi spora veza uzrokuje neuspjelu isporuku."
+    "translation": "`GlobalRelaySettings.SMTPServerTimeout` je {{.value}} s. Ograničava koliko dugo izvoz čeka na povezivanje sa SMTP serverom Global Relay, a uz manje od 30 sekundi spora veza uzrokuje neuspjelu isporuku."
   },
   {
     "id": "health.rule.export_gr_timeout_low.remediation",
-    "translation": "Povećaj MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout na najmanje 30 sekundi. Zadana vrijednost je 1800."
+    "translation": "Povećaj `MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout` na najmanje 30 sekundi. Zadana vrijednost je `1800`."
   },
   {
     "id": "health.rule.export_gr_timeout_low.title",
@@ -15729,11 +15169,11 @@
   },
   {
     "id": "health.rule.filestore_disk_full.message",
-    "translation": "Na volumenu koji sadrži FileSettings.Directory dostupno je {{.available_gib}} GiB ({{.percent}} %) od {{.total_gib}} GiB. Prijenos datoteka i druge operacije s datotekama mogu zakazati kada se volumen popuni."
+    "translation": "Na volumenu koji sadrži `FileSettings.Directory` dostupno je {{.available_gib}} GiB ({{.percent}} %) od {{.total_gib}} GiB. Prijenos datoteka i druge operacije s datotekama mogu zakazati kada se volumen popuni."
   },
   {
     "id": "health.rule.filestore_disk_full.remediation",
-    "translation": "Odmah proširi volumen ili ukloni nepovezane podatke iz njegova datotečnog sustava; ne briši ručno datoteke kojima upravlja Mattermost iz FileSettings.Directory. Ostavi dostupno najmanje 10 % ili 10 GiB, a nikad manje od 1 GiB."
+    "translation": "Odmah proširi volumen ili ukloni nepovezane podatke iz njegova datotečnog sustava; ne briši ručno datoteke kojima upravlja Mattermost iz `FileSettings.Directory`. Ostavi dostupno najmanje 10 % ili 10 GiB, a nikad manje od 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_full.title",
@@ -15741,11 +15181,11 @@
   },
   {
     "id": "health.rule.filestore_disk_low.message",
-    "translation": "Na volumenu koji sadrži FileSettings.Directory dostupno je {{.available_gib}} GiB ({{.percent}} %) od {{.total_gib}} GiB."
+    "translation": "Na volumenu koji sadrži `FileSettings.Directory` dostupno je {{.available_gib}} GiB ({{.percent}} %) od {{.total_gib}} GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.remediation",
-    "translation": "Proširi volumen ili ukloni nepovezane podatke iz njegova datotečnog sustava; ne briši ručno datoteke kojima upravlja Mattermost iz FileSettings.Directory. Ostavi dostupno najmanje 10 % ili 10 GiB, a nikad manje od 1 GiB."
+    "translation": "Proširi volumen ili ukloni nepovezane podatke iz njegova datotečnog sustava; ne briši ručno datoteke kojima upravlja Mattermost iz `FileSettings.Directory`. Ostavi dostupno najmanje 10 % ili 10 GiB, a nikad manje od 1 GiB."
   },
   {
     "id": "health.rule.filestore_disk_low.title",
@@ -15753,11 +15193,11 @@
   },
   {
     "id": "health.rule.filestore_local_in_cluster.message",
-    "translation": "FileSettings.DriverName je local uz uključen ClusterSettings.Enable, a FileSettings.Directory je {{.directory}}. U klasteru ovaj direktorij mora biti dijeljeni montirani sustav (NFS, EFS, GlusterFS, CephFS), montiran jednako na svakom čvoru, inače datoteke prenesene na jedan čvor nisu vidljive na ostalima. Iz konfiguracije se ne vidi je li direktorij dijeljen, a čvor može proći test veze s pohranom datoteka dok zapisuje na vlastiti lokalni disk."
+    "translation": "`FileSettings.DriverName` je `local` uz uključen `ClusterSettings.Enable`, a `FileSettings.Directory` je `{{.directory}}`. U klasteru ovaj direktorij mora biti dijeljeni montirani sustav (NFS, EFS, GlusterFS, CephFS), montiran jednako na svakom čvoru, inače datoteke prenesene na jedan čvor nisu vidljive na ostalima. Iz konfiguracije se ne vidi je li direktorij dijeljen, a čvor može proći test veze s pohranom datoteka dok zapisuje na vlastiti lokalni disk."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.remediation",
-    "translation": "Na svakom aplikacijskom čvoru pokreni findmnt s putanjom iz FileSettings.Directory. Relativna putanja razrješava se u odnosu na radni direktorij Mattermost servera, obično /opt/mattermost. Svaki čvor mora prikazati isti udaljeni izvor, a korisnik pod kojim se izvodi Mattermost mora ondje moći čitati i pisati. Ako direktorij nije dijeljeni montirani sustav, premjesti ga na takav sustav ili promijeni FileSettings.DriverName u amazons3."
+    "translation": "Na svakom aplikacijskom čvoru pokreni `findmnt` s putanjom iz `FileSettings.Directory`. Relativna putanja razrješava se u odnosu na radni direktorij Mattermost servera, obično `/opt/mattermost`. Svaki čvor mora prikazati isti udaljeni izvor, a korisnik pod kojim se izvodi Mattermost mora ondje moći čitati i pisati. Ako direktorij nije dijeljeni montirani sustav, premjesti ga na takav sustav ili promijeni `FileSettings.DriverName` u `amazons3`."
   },
   {
     "id": "health.rule.filestore_local_in_cluster.title",
@@ -15765,11 +15205,11 @@
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.message",
-    "translation": "FileSettings.AmazonS3Bucket je prazan, pa prijenos datoteka ne uspijeva."
+    "translation": "`FileSettings.AmazonS3Bucket` je prazan, pa prijenos datoteka ne uspijeva."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.remediation",
-    "translation": "Postavi FileSettings.AmazonS3Bucket, zajedno s regijom i krajnjom točkom."
+    "translation": "Postavi `FileSettings.AmazonS3Bucket`, zajedno s regijom i krajnjom točkom."
   },
   {
     "id": "health.rule.filestore_s3_no_bucket.title",
@@ -15777,11 +15217,11 @@
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.message",
-    "translation": "FileSettings.AmazonS3SSL je false, pa se datoteke između servera i S3 krajnje točke prenose nešifrirano."
+    "translation": "`FileSettings.AmazonS3SSL` je `false`, pa se datoteke između servera i S3 krajnje točke prenose nešifrirano."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.remediation",
-    "translation": "Postavi FileSettings.AmazonS3SSL na true, osim ako krajnja točka podržava samo običan HTTP."
+    "translation": "Postavi `FileSettings.AmazonS3SSL` na `true`, osim ako krajnja točka podržava samo običan HTTP."
   },
   {
     "id": "health.rule.filestore_s3_ssl_off.title",
@@ -15789,15 +15229,15 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "Server se nije mogao povezati sa svojom pohranom datoteka: {{.error}}. Prijenos i preuzimanje datoteka mogu zakazati."
+    "translation": "Server se nije mogao povezati sa svojom pohranom datoteka: `{{.error}}`. Prijenos i preuzimanje datoteka mogu zakazati."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "Test veze s pohranom datoteka nije uspio na čvorovima {{.nodes}}, dok je ostali čvorovi dosežu, pa prijenos i preuzimanje datoteka putem tih čvorova mogu zakazati. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Kod lokalne pohrane provjeri i je li dijeljeni direktorij na njima montiran. Greška: {{.error}}"
+    "translation": "Test veze s pohranom datoteka nije uspio na čvorovima {{.nodes}}, dok je ostali čvorovi dosežu, pa prijenos i preuzimanje datoteka putem tih čvorova mogu zakazati. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Kod lokalne pohrane provjeri i je li dijeljeni direktorij na njima montiran. Greška: `{{.error}}`"
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
-    "translation": "Provjeri postavke pohrane datoteka, a zatim upotrijebi „Testiraj vezu” u Konzoli sustava > Okruženje > Pohrana datoteka. Kod lokalne pohrane provjeri postoji li FileSettings.Directory i može li korisnik pod kojim se izvodi Mattermost pisati u njega. Kod Amazon S3 provjeri bucket, krajnju točku i vjerodajnice."
+    "translation": "Provjeri postavke pohrane datoteka, a zatim upotrijebi „Testiraj vezu” u Konzoli sustava > Okruženje > Pohrana datoteka. Kod lokalne pohrane provjeri postoji li `FileSettings.Directory` i može li korisnik pod kojim se izvodi Mattermost pisati u njega. Kod Amazon S3 provjeri bucket, krajnju točku i vjerodajnice."
   },
   {
     "id": "health.rule.filestore_unreachable.title",
@@ -15805,11 +15245,11 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "Zadnje dovršeno izvođenje zadatka {{.job_type}} ({{.job_id}}) završilo je greškom: {{.error}}"
+    "translation": "Zadnje dovršeno izvođenje zadatka `{{.job_type}}` (`{{.job_id}}`) završilo je greškom: `{{.error}}`"
   },
   {
     "id": "health.rule.job_failed.message.no_error",
-    "translation": "Zadnje dovršeno izvođenje zadatka {{.job_type}} ({{.job_id}}) završilo je greškom bez zapisane poruke o grešci."
+    "translation": "Zadnje dovršeno izvođenje zadatka `{{.job_type}}` (`{{.job_id}}`) završilo je greškom bez zapisane poruke o grešci."
   },
   {
     "id": "health.rule.job_failed.remediation",
@@ -15821,15 +15261,15 @@
   },
   {
     "id": "health.rule.job_stuck.message",
-    "translation": "Zadatak {{.job_type}} {{.job_id}} je u tijeku, ali već {{.hours}} h nije zabilježio nikakvu aktivnost. To obično znači da je izvršitelj prestao raditi usred izvođenja ili da je planer zaglavio."
+    "translation": "Zadatak `{{.job_type}}` `{{.job_id}}` je u tijeku, ali već {{.hours}} h nije zabilježio nikakvu aktivnost. To obično znači da je izvršitelj prestao raditi usred izvođenja ili da je planer zaglavio."
   },
   {
     "id": "health.rule.job_stuck.message.days",
-    "translation": "Zadatak {{.job_type}} {{.job_id}} je u tijeku, ali nije zabilježio nikakvu aktivnost u razdoblju od {{.days}} dana. To obično znači da je izvršitelj prestao raditi usred izvođenja ili da je planer zaglavio."
+    "translation": "Zadatak `{{.job_type}}` `{{.job_id}}` je u tijeku, ali nije zabilježio nikakvu aktivnost u razdoblju od {{.days}} dana. To obično znači da je izvršitelj prestao raditi usred izvođenja ili da je planer zaglavio."
   },
   {
     "id": "health.rule.job_stuck.remediation",
-    "translation": "Otkaži zaglavljeni zadatak na njegovoj stranici u Konzoli sustava, naredbom mmctl job cancel ili putem API-ja. Provjeri zapisnike servera oko zadnje aktivnosti zadatka, a zatim ga ponovno pokreni."
+    "translation": "Otkaži zaglavljeni zadatak na njegovoj stranici u Konzoli sustava, naredbom `mmctl job cancel` ili putem API-ja. Provjeri zapisnike servera oko zadnje aktivnosti zadatka, a zatim ga ponovno pokreni."
   },
   {
     "id": "health.rule.job_stuck.title",
@@ -15837,11 +15277,11 @@
   },
   {
     "id": "health.rule.job_wedged_at_zero.message",
-    "translation": "Zadatak {{.job_type}} {{.job_id}} nije prijavio napredak i nije zabilježio nikakvu aktivnost dulje od sat vremena. To obično znači da je izvršitelj prestao raditi, zapao u zastoj (deadlock) ili izgubio vezu s bazom podataka prije prve serije."
+    "translation": "Zadatak `{{.job_type}}` `{{.job_id}}` nije prijavio napredak i nije zabilježio nikakvu aktivnost dulje od sat vremena. To obično znači da je izvršitelj prestao raditi, zapao u zastoj (deadlock) ili izgubio vezu s bazom podataka prije prve serije."
   },
   {
     "id": "health.rule.job_wedged_at_zero.remediation",
-    "translation": "Otkaži zadatak na njegovoj stranici u Konzoli sustava, naredbom mmctl job cancel ili putem API-ja. U zapisnicima servera od vremena početka zadatka potraži panic greške ili greške veze, a zatim ga ponovno pokreni. Ako se problem ponovi, dok je zadatak zaglavljen snimi goroutine profil s /debug/pprof/goroutine na serveru za metrike."
+    "translation": "Otkaži zadatak na njegovoj stranici u Konzoli sustava, naredbom `mmctl job cancel` ili putem API-ja. U zapisnicima servera od vremena početka zadatka potraži panic greške ili greške veze, a zatim ga ponovno pokreni. Ako se problem ponovi, dok je zadatak zaglavljen snimi goroutine profil s `/debug/pprof/goroutine` na serveru za metrike."
   },
   {
     "id": "health.rule.job_wedged_at_zero.title",
@@ -15849,11 +15289,11 @@
   },
   {
     "id": "health.rule.ldap_id_is_email.message",
-    "translation": "IdAttribute je {{.attribute}}. Mattermost putem ovog atributa povezuje svaki račun s njegovim unosom u direktoriju, pa kada se korisniku promijeni e-mail adresa (brak, promjena imena tvrtke, premještaj u drugi odjel), veza se prekida i korisnik više ne može pristupiti svom postojećem računu."
+    "translation": "`IdAttribute` je `{{.attribute}}`. Mattermost putem ovog atributa povezuje svaki račun s njegovim unosom u direktoriju, pa kada se korisniku promijeni e-mail adresa (brak, promjena imena tvrtke, premještaj u drugi odjel), veza se prekida i korisnik više ne može pristupiti svom postojećem računu."
   },
   {
     "id": "health.rule.ldap_id_is_email.remediation",
-    "translation": "Promijeni IdAttribute u stabilan atribut, poput objectGUID (AD) ili entryUUID (OpenLDAP), a zatim migriraj postojeće račune naredbom mmctl ldap idmigrate."
+    "translation": "Promijeni `IdAttribute` u stabilan atribut, poput `objectGUID` (AD) ili `entryUUID` (OpenLDAP), a zatim migriraj postojeće račune naredbom `mmctl ldap idmigrate`."
   },
   {
     "id": "health.rule.ldap_id_is_email.title",
@@ -15861,11 +15301,11 @@
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.message",
-    "translation": "Port 636 uobičajeno očekuje implicitni TLS (LDAPS), ali ConnectionSecurity je None ili STARTTLS. Ta je kombinacija obično pogrešna konfiguracija, ali može biti valjana iza proxyja koji završava TLS. Provjeri uspijevaju li LDAP prijava i sinkronizacija."
+    "translation": "Port 636 uobičajeno očekuje implicitni TLS (LDAPS), ali `ConnectionSecurity` je `None` ili `STARTTLS`. Ta je kombinacija obično pogrešna konfiguracija, ali može biti valjana iza proxyja koji završava TLS. Provjeri uspijevaju li LDAP prijava i sinkronizacija."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.remediation",
-    "translation": "Ako LDAP prijava ili sinkronizacija ne uspijevaju, postavi ConnectionSecurity na TLS za port 636. Ako rade, promjena nije potrebna."
+    "translation": "Ako LDAP prijava ili sinkronizacija ne uspijevaju, postavi `ConnectionSecurity` na `TLS` za port 636. Ako rade, promjena nije potrebna."
   },
   {
     "id": "health.rule.ldap_port_plain_mismatch.title",
@@ -15877,7 +15317,7 @@
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.remediation",
-    "translation": "Ako LDAP prijava ili sinkronizacija ne uspijevaju, koristi port 636 za TLS ili promijeni ConnectionSecurity u STARTTLS za port 389. Ako rade, promjena nije potrebna."
+    "translation": "Ako LDAP prijava ili sinkronizacija ne uspijevaju, koristi port 636 za TLS ili promijeni `ConnectionSecurity` u `STARTTLS` za port 389. Ako rade, promjena nije potrebna."
   },
   {
     "id": "health.rule.ldap_port_tls_mismatch.title",
@@ -15893,7 +15333,7 @@
   },
   {
     "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Provjeri pojedinosti greške, a zatim potvrdi LdapServer, LdapPort, ConnectionSecurity i vjerodajnice za bind te mogu li Mattermost serveri dosegnuti LDAP server. Za ponovnu provjeru upotrijebi „Testiraj vezu” na stranici AD/LDAP."
+    "translation": "Provjeri pojedinosti greške, a zatim potvrdi `LdapServer`, `LdapPort`, `ConnectionSecurity` i vjerodajnice za bind te mogu li Mattermost serveri dosegnuti LDAP server. Za ponovnu provjeru upotrijebi „Testiraj vezu” na stranici AD/LDAP."
   },
   {
     "id": "health.rule.ldap_probe_failed.title",
@@ -15901,11 +15341,11 @@
   },
   {
     "id": "health.rule.ldap_query_timeout_low.message",
-    "translation": "QueryTimeout je {{.timeout}} s. Kratka ograničenja vremena uzrokuju lažne neuspjehe LDAP prijave i sinkronizacije sa sporim direktorijima."
+    "translation": "`QueryTimeout` je {{.timeout}} s. Kratka ograničenja vremena uzrokuju lažne neuspjehe LDAP prijave i sinkronizacije sa sporim direktorijima."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.remediation",
-    "translation": "Povećaj LdapSettings.QueryTimeout na 60 sekundi (zadana vrijednost)."
+    "translation": "Povećaj `LdapSettings.QueryTimeout` na 60 sekundi (zadana vrijednost)."
   },
   {
     "id": "health.rule.ldap_query_timeout_low.title",
@@ -15929,7 +15369,7 @@
   },
   {
     "id": "health.rule.ldap_skip_cert.remediation",
-    "translation": "Instaliraj CA lanac LDAP servera na Mattermost servere i postavi SkipCertificateVerification na false."
+    "translation": "Instaliraj CA lanac LDAP servera na Mattermost servere i postavi `SkipCertificateVerification` na `false`."
   },
   {
     "id": "health.rule.ldap_skip_cert.title",
@@ -15937,7 +15377,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message",
-    "translation": "SyncIntervalMinutes je {{.interval_minutes}}, a nedavna izvođenja LDAP sinkronizacije u prosjeku su trajala {{.avg_run_seconds}} s, što je {{.duty_pct}} % intervala. Dugotrajna izvođenja uz kratak interval drže opterećenje baze podataka povišenim i mogu povećati zaostajanje replika."
+    "translation": "`SyncIntervalMinutes` je `{{.interval_minutes}}`, a nedavna izvođenja LDAP sinkronizacije u prosjeku su trajala {{.avg_run_seconds}} s, što je {{.duty_pct}} % intervala. Dugotrajna izvođenja uz kratak interval drže opterećenje baze podataka povišenim i mogu povećati zaostajanje replika."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.message.no_runs",
@@ -15945,7 +15385,7 @@
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.remediation",
-    "translation": "Suzi LdapSettings.UserFilter i BaseDN kako bi se ograničio obilazak direktorija ili produlji SyncIntervalMinutes. Cilj je da izvođenja sinkronizacije traju kraće od 25 % intervala."
+    "translation": "Suzi `LdapSettings.UserFilter` i `BaseDN` kako bi se ograničio obilazak direktorija ili produlji `SyncIntervalMinutes`. Cilj je da izvođenja sinkronizacije traju kraće od 25 % intervala."
   },
   {
     "id": "health.rule.ldap_sync_duty_cycle.title",
@@ -15953,11 +15393,11 @@
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.message",
-    "translation": "LDAP sinkronizacija pretražuje direktorij počevši od vrijednosti BaseDN, pa dok je ona prazna, sinkronizacija ne može pronaći korisnike koje treba ažurirati."
+    "translation": "LDAP sinkronizacija pretražuje direktorij počevši od vrijednosti `BaseDN`, pa dok je ona prazna, sinkronizacija ne može pronaći korisnike koje treba ažurirati."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.remediation",
-    "translation": "Postavi LdapSettings.BaseDN na korijen direktorija koji želiš sinkronizirati."
+    "translation": "Postavi `LdapSettings.BaseDN` na korijen direktorija koji želiš sinkronizirati."
   },
   {
     "id": "health.rule.ldap_sync_no_basedn.title",
@@ -15997,11 +15437,11 @@
   },
   {
     "id": "health.rule.log_debug_prod.message",
-    "translation": "LogSettings.FileLevel je {{.level}}. Zapisivanje u datoteku na razini debug brzo povećava datoteke zapisnika, a dodatne pojedinosti mogu uključivati sadržaj zahtjeva. To je u redu tijekom otklanjanja problema, ali nije idealno kao trajna produkcijska postavka."
+    "translation": "`LogSettings.FileLevel` je `{{.level}}`. Zapisivanje u datoteku na razini debug brzo povećava datoteke zapisnika, a dodatne pojedinosti mogu uključivati sadržaj zahtjeva. To je u redu tijekom otklanjanja problema, ali nije idealno kao trajna produkcijska postavka."
   },
   {
     "id": "health.rule.log_debug_prod.remediation",
-    "translation": "Ako ne otklanjaš aktivno probleme, postavi LogSettings.FileLevel na INFO kako bi se smanjio obujam zapisnika."
+    "translation": "Ako ne otklanjaš aktivno probleme, postavi `LogSettings.FileLevel` na `INFO` kako bi se smanjio obujam zapisnika."
   },
   {
     "id": "health.rule.log_debug_prod.title",
@@ -16009,11 +15449,11 @@
   },
   {
     "id": "health.rule.log_file_off.message",
-    "translation": "LogSettings.EnableFile je false, pa server ne zapisuje datoteku zapisnika. Paketi podrške tada ne sadrže zapisnike servera, čak i ako vanjski sakupljač bilježi stdout ili journald, a otklanjanje problema s Mattermost podrškom traje dulje."
+    "translation": "`LogSettings.EnableFile` je `false`, pa server ne zapisuje datoteku zapisnika. Paketi podrške tada ne sadrže zapisnike servera, čak i ako vanjski sakupljač bilježi `stdout` ili `journald`, a otklanjanje problema s Mattermost podrškom traje dulje."
   },
   {
     "id": "health.rule.log_file_off.remediation",
-    "translation": "Postavi LogSettings.EnableFile na true. To radi uz zapisivanje u konzolu, pa postojeći sakupljač zapisnika nastavlja raditi."
+    "translation": "Postavi `LogSettings.EnableFile` na `true`. To radi uz zapisivanje u konzolu, pa postojeći sakupljač zapisnika nastavlja raditi."
   },
   {
     "id": "health.rule.log_file_off.title",
@@ -16021,11 +15461,11 @@
   },
   {
     "id": "health.rule.log_webhook_payloads.message",
-    "translation": "LogSettings.EnableWebhookDebugging je true, pa se neuspjeli zahtjevi dolaznih webhookova zapisuju zajedno sa sadržajem, koji može uključivati tekst poruka."
+    "translation": "`LogSettings.EnableWebhookDebugging` je `true`, pa se neuspjeli zahtjevi dolaznih webhookova zapisuju zajedno sa sadržajem, koji može uključivati tekst poruka."
   },
   {
     "id": "health.rule.log_webhook_payloads.remediation",
-    "translation": "Postavi LogSettings.EnableWebhookDebugging na false, osim ako otklanjaš probleme s webhookom."
+    "translation": "Postavi `LogSettings.EnableWebhookDebugging` na `false`, osim ako otklanjaš probleme s webhookom."
   },
   {
     "id": "health.rule.log_webhook_payloads.title",
@@ -16033,11 +15473,11 @@
   },
   {
     "id": "health.rule.max_notifications_per_channel.message",
-    "translation": "TeamSettings.MaxNotificationsPerChannel je {{.limit}}, pa @channel, @all i @here i dalje rade u kanalima s tisućama članova. Jedno spominjanje cijelog kanala ondje odjednom šalje tisuće obavijesti, što uzrokuje skokove latencije."
+    "translation": "`TeamSettings.MaxNotificationsPerChannel` je {{.limit}}, pa `@channel`, `@all` i `@here` i dalje rade u kanalima s tisućama članova. Jedno spominjanje cijelog kanala ondje odjednom šalje tisuće obavijesti, što uzrokuje skokove latencije."
   },
   {
     "id": "health.rule.max_notifications_per_channel.remediation",
-    "translation": "Smanji TeamSettings.MaxNotificationsPerChannel na 5000 ili manje (zadano je 1000). @channel, @all i @here isključuju se čim kanal dosegne toliko članova, pa se najprije dogovori s timovima koji ih koriste u velikim kanalima."
+    "translation": "Smanji `TeamSettings.MaxNotificationsPerChannel` na 5000 ili manje (zadano je 1000). `@channel`, `@all` i `@here` isključuju se čim kanal dosegne toliko članova, pa se najprije dogovori s timovima koji ih koriste u velikim kanalima."
   },
   {
     "id": "health.rule.max_notifications_per_channel.title",
@@ -16049,7 +15489,7 @@
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "U Konzoli sustava uključi nadzor performansi i provjeri je li dodatak Metrics uključen u Dodaci > Upravljanje dodacima. Dodatak čuva metrike za 15 dana na serveru, bez potrebe za Prometheusom. Ako koristiš Prometheus, usmjeri ga na slušatelja metrika (zadano port 8067)."
+    "translation": "U Konzoli sustava uključi Praćenje performansi i provjeri je li dodatak Metrics uključen u Dodaci > Upravljanje dodacima. Dodatak čuva metrike za 15 dana na serveru, bez potrebe za Prometheusom. Ako koristiš Prometheus, usmjeri ga na slušatelja metrika (zadano port `8067`)."
   },
   {
     "id": "health.rule.metrics_off.title",
@@ -16097,7 +15537,7 @@
   },
   {
     "id": "health.rule.node_fd_exhaustion.remediation",
-    "translation": "Povećaj ograničenje otvorenih datoteka: postavi LimitNOFILE u systemd jedinici za Mattermost ili povećaj nofile ulimit kontejnera, a zatim ponovno pokreni server."
+    "translation": "Povećaj ograničenje otvorenih datoteka: postavi `LimitNOFILE` u systemd jedinici za Mattermost ili povećaj `nofile` ulimit kontejnera, a zatim ponovno pokreni server."
   },
   {
     "id": "health.rule.node_fd_exhaustion.title",
@@ -16109,7 +15549,7 @@
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.remediation",
-    "translation": "Postavi GOMEMLIMIT na približno 80–90 % ograničenja memorije kontejnera i ostavi rezervu za memoriju izvan Go heapa i za procese dodataka."
+    "translation": "Postavi `GOMEMLIMIT` na približno 80–90 % ograničenja memorije kontejnera i ostavi rezervu za memoriju izvan Go heapa i za procese dodataka."
   },
   {
     "id": "health.rule.node_go_memory_limit_above_container.title",
@@ -16117,11 +15557,11 @@
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.message",
-    "translation": "GOMAXPROCS je {{.go_max_procs}}, što je iznad ograničenja CPU-a kontejnera ({{.cpu_limit}} CPU). Dodatne niti spremne za izvođenje mogu povećati prigušivanje CPU-a."
+    "translation": "`GOMAXPROCS` je {{.go_max_procs}}, što je iznad ograničenja CPU-a kontejnera ({{.cpu_limit}} CPU). Dodatne niti spremne za izvođenje mogu povećati prigušivanje CPU-a."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.remediation",
-    "translation": "Ukloni postavku GOMAXPROCS kako bi je Go runtime prilagodio ograničenju CPU-a kontejnera, a zatim ponovno pokreni server."
+    "translation": "Ukloni postavku `GOMAXPROCS` kako bi je Go runtime prilagodio ograničenju CPU-a kontejnera, a zatim ponovno pokreni server."
   },
   {
     "id": "health.rule.node_gomaxprocs_above_cpu_limit.title",
@@ -16157,7 +15597,7 @@
   },
   {
     "id": "health.rule.node_not_responding.remediation",
-    "translation": "Provjeri izvodi li se Mattermost na ovom čvoru, pregledaj njegove zapisnike i potrošnju CPU-a i memorije te potvrdi da može dosegnuti ostale čvorove na gossip portu (ClusterSettings.GossipPort)."
+    "translation": "Provjeri izvodi li se Mattermost na ovom čvoru, pregledaj njegove zapisnike i potrošnju CPU-a i memorije te potvrdi da može dosegnuti ostale čvorove na gossip portu (`ClusterSettings.GossipPort`)."
   },
   {
     "id": "health.rule.node_not_responding.title",
@@ -16185,11 +15625,11 @@
   },
   {
     "id": "health.rule.open_signup_unverified.message.restricted",
-    "translation": "Otvoreni server i registracija e-mail adresom uključeni su dok je provjera e-mail adrese isključena. TeamSettings.RestrictCreationToDomains ograničava registraciju na određene domene, ali Mattermost provjerava samo završava li adresa dopuštenom domenom, a ne i je li osoba vlasnik adrese. Svatko tko može dosegnuti ovaj server može se registrirati pod dopuštenom domenom i predstavljati se kao kolega. Ako je otvorena registracija namjerna, utišaj ovaj nalaz."
+    "translation": "Otvoreni server i registracija e-mail adresom uključeni su dok je provjera e-mail adrese isključena. `TeamSettings.RestrictCreationToDomains` ograničava registraciju na određene domene, ali Mattermost provjerava samo završava li adresa dopuštenom domenom, a ne i je li osoba vlasnik adrese. Svatko tko može dosegnuti ovaj server može se registrirati pod dopuštenom domenom i predstavljati se kao kolega. Ako je otvorena registracija namjerna, utišaj ovaj nalaz."
   },
   {
     "id": "health.rule.open_signup_unverified.remediation",
-    "translation": "Postavi EmailSettings.RequireEmailVerification na true. Prije toga provjeri radi li SMTP: postojeći korisnici koji nikad nisu potvrdili svoju e-mail adresu morat će je potvrditi pri sljedećoj prijavi. Ako ne želiš otvorenu registraciju, postavi TeamSettings.EnableOpenServer na false; korisnici se i dalje mogu pridružiti putem poveznica za pozivnicu u tim, pa se provjera e-mail adrese i dalje preporučuje. Da ograničiš registraciju na svoju organizaciju, postavi TeamSettings.RestrictCreationToDomains zajedno s provjerom e-mail adrese; bez provjere to se ograničenje može zaobići."
+    "translation": "Postavi `EmailSettings.RequireEmailVerification` na `true`. Prije toga provjeri radi li SMTP: postojeći korisnici koji nikad nisu potvrdili svoju e-mail adresu morat će je potvrditi pri sljedećoj prijavi. Ako ne želiš otvorenu registraciju, postavi `TeamSettings.EnableOpenServer` na `false`; korisnici se i dalje mogu pridružiti putem poveznica za pozivnicu u tim, pa se provjera e-mail adrese i dalje preporučuje. Da ograničiš registraciju na svoju organizaciju, postavi `TeamSettings.RestrictCreationToDomains` zajedno s provjerom e-mail adrese; bez provjere to se ograničenje može zaobići."
   },
   {
     "id": "health.rule.open_signup_unverified.title",
@@ -16197,11 +15637,11 @@
   },
   {
     "id": "health.rule.plugin_health_off.message",
-    "translation": "PluginSettings.EnableHealthCheck je false, pa se dodatak koji se sruši ne pokreće automatski ponovno."
+    "translation": "`PluginSettings.EnableHealthCheck` je `false`, pa se dodatak koji se sruši ne pokreće automatski ponovno."
   },
   {
     "id": "health.rule.plugin_health_off.remediation",
-    "translation": "Postavi PluginSettings.EnableHealthCheck na true."
+    "translation": "Postavi `PluginSettings.EnableHealthCheck` na `true`."
   },
   {
     "id": "health.rule.plugin_health_off.title",
@@ -16221,11 +15661,11 @@
   },
   {
     "id": "health.rule.plugins_off.message",
-    "translation": "PluginSettings.Enable je false, pa se nijedan dodatak ne izvodi. To odgovara nekim strogo zaključanim instalacijama, ali je često nenamjerno."
+    "translation": "`PluginSettings.Enable` je `false`, pa se nijedan dodatak ne izvodi. To odgovara nekim strogo zaključanim instalacijama, ali je često nenamjerno."
   },
   {
     "id": "health.rule.plugins_off.remediation",
-    "translation": "Ako to nije očekivano, postavi PluginSettings.Enable na true."
+    "translation": "Ako to nije očekivano, postavi `PluginSettings.Enable` na `true`."
   },
   {
     "id": "health.rule.plugins_off.title",
@@ -16233,11 +15673,11 @@
   },
   {
     "id": "health.rule.push_id_only.message",
-    "translation": "PushNotificationContents je postavljen na full, pa su tekst poruke i pošiljatelj uključeni u sadržaj push obavijesti, koji prolazi kroz push proxy te Appleove i Googleove push usluge."
+    "translation": "`PushNotificationContents` je postavljen na `full`, pa su tekst poruke i pošiljatelj uključeni u sadržaj push obavijesti, koji prolazi kroz push proxy te Appleove i Googleove push usluge."
   },
   {
     "id": "health.rule.push_id_only.remediation",
-    "translation": "Za najveću privatnost push obavijesti postavi EmailSettings.PushNotificationContents na id_loaded. Šalje se samo ID poruke, a mobilna aplikacija dohvaća sadržaj poruke sa servera. Mobilni uređaji tada moraju moći dosegnuti server kad stigne obavijest, pa na serverima dostupnima samo putem VPN-a ili interne mreže obavijesti ne mogu prikazati sadržaj poruke. Ako je full namjeran odabir, utišaj ovaj nalaz."
+    "translation": "Za najveću privatnost push obavijesti postavi `EmailSettings.PushNotificationContents` na `id_loaded`. Šalje se samo ID poruke, a mobilna aplikacija dohvaća sadržaj poruke sa servera. Mobilni uređaji tada moraju moći dosegnuti server kad stigne obavijest, pa na serverima dostupnima samo putem VPN-a ili interne mreže obavijesti ne mogu prikazati sadržaj poruke. Ako je `full` namjeran odabir, utišaj ovaj nalaz."
   },
   {
     "id": "health.rule.push_id_only.title",
@@ -16245,15 +15685,15 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "Test veze sa serverom za push obavijesti nije uspio: {{.error}}. Korisnici mobilnih uređaja možda neće primati push obavijesti."
+    "translation": "Test veze sa serverom za push obavijesti nije uspio: `{{.error}}`. Korisnici mobilnih uređaja možda neće primati push obavijesti."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "Test veze sa serverom za push obavijesti nije uspio na čvorovima {{.nodes}}, dok ga ostali čvorovi dosežu. Push obavijesti koje šalju ti čvorovi mogu zakazati. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Greška: {{.error}}"
+    "translation": "Test veze sa serverom za push obavijesti nije uspio na čvorovima {{.nodes}}, dok ga ostali čvorovi dosežu. Push obavijesti koje šalju ti čvorovi mogu zakazati. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Greška: `{{.error}}`"
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
-    "translation": "Provjeri PushNotificationServer, TLS certifikate i stanje push proxyja. Potvrdi da svaki Mattermost aplikacijski čvor može dosegnuti konfigurirani host putem HTTPS-a, a zatim provjeri njegovu krajnju točku /version."
+    "translation": "Provjeri `PushNotificationServer`, TLS certifikate i stanje push proxyja. Potvrdi da svaki Mattermost aplikacijski čvor može dosegnuti konfigurirani host putem HTTPS-a, a zatim provjeri njegovu krajnju točku `/version`."
   },
   {
     "id": "health.rule.push_proxy_unreachable.title",
@@ -16261,11 +15701,11 @@
   },
   {
     "id": "health.rule.push_test_proxy.message.hosted",
-    "translation": "push-test.mattermost.com je testni Mattermost push proxy. Nema SLA, ima ograničenu propusnost i nije namijenjen produkcijskoj upotrebi. Tvoja licenca uključuje uslugu Mattermost Hosted Push Notification Service: postavi PushNotificationServer na https://global.push.mattermost.com."
+    "translation": "`push-test.mattermost.com` je testni Mattermost push proxy. Nema SLA, ima ograničenu propusnost i nije namijenjen produkcijskoj upotrebi. Tvoja licenca uključuje uslugu Mattermost Hosted Push Notification Service: postavi `PushNotificationServer` na `https://global.push.mattermost.com`."
   },
   {
     "id": "health.rule.ratelimit_off_large.message",
-    "translation": "RateLimitSettings.Enable je false, a broj registriranih korisnika je {{.users}}. Ograničavanje broja zahtjeva štiti server od poplave zahtjeva i zlonamjernih ili neispravnih klijenata; uz ovoliko korisnika te webhookove i integracije botova jedan pogrešno konfiguriran klijent može zasititi API. Prema Mattermost dokumentaciji, ugrađeni ograničivač broja zahtjeva namijenjen je manjim instalacijama (do nekoliko stotina korisnika), pa je pri većem opsegu ograničavanje zahtjeva često bolje rješavati na balanseru opterećenja ili API pristupniku."
+    "translation": "`RateLimitSettings.Enable` je `false`, a broj registriranih korisnika je {{.users}}. Ograničavanje broja zahtjeva štiti server od poplave zahtjeva i zlonamjernih ili neispravnih klijenata; uz ovoliko korisnika te webhookove i integracije botova jedan pogrešno konfiguriran klijent može zasititi API. Prema Mattermost dokumentaciji, ugrađeni ograničivač broja zahtjeva namijenjen je manjim instalacijama (do nekoliko stotina korisnika), pa je pri većem opsegu ograničavanje zahtjeva često bolje rješavati na balanseru opterećenja ili API pristupniku."
   },
   {
     "id": "health.rule.ratelimit_off_large.remediation",
@@ -16277,11 +15717,11 @@
   },
   {
     "id": "health.rule.ratelimit_store_small.message",
-    "translation": "RateLimitSettings.MemoryStoreSize je {{.size}}, a broj registriranih korisnika je {{.users}}. Ograničivač broja zahtjeva prati najviše ovoliko klijenata; kada se popuni, odbacuje klijenta kojeg najdulje nije vidio, čija kvota zahtjeva tada kreće ispočetka, pa mala pohrana slabi ograničavanje broja zahtjeva."
+    "translation": "`RateLimitSettings.MemoryStoreSize` je {{.size}}, a broj registriranih korisnika je {{.users}}. Ograničivač broja zahtjeva prati najviše ovoliko klijenata; kada se popuni, odbacuje klijenta kojeg najdulje nije vidio, čija kvota zahtjeva tada kreće ispočetka, pa mala pohrana slabi ograničavanje broja zahtjeva."
   },
   {
     "id": "health.rule.ratelimit_store_small.remediation",
-    "translation": "Povećaj RateLimitSettings.MemoryStoreSize barem na broj registriranih korisnika."
+    "translation": "Povećaj `RateLimitSettings.MemoryStoreSize` barem na broj registriranih korisnika."
   },
   {
     "id": "health.rule.ratelimit_store_small.title",
@@ -16289,11 +15729,11 @@
   },
   {
     "id": "health.rule.retention_tight_batches.message",
-    "translation": "TimeBetweenBatchesMilliseconds je {{.value}}. Zadatak zadržavanja podataka toliko dugo pauzira između serija brisanja kako bi baza podataka imala vremena posluživati promet uživo. Uz manje od 100 ms velika brisanja mogu usporiti bazu podataka za sve."
+    "translation": "`TimeBetweenBatchesMilliseconds` je {{.value}}. Zadatak zadržavanja podataka toliko dugo pauzira između serija brisanja kako bi baza podataka imala vremena posluživati promet uživo. Uz manje od 100 ms velika brisanja mogu usporiti bazu podataka za sve."
   },
   {
     "id": "health.rule.retention_tight_batches.remediation",
-    "translation": "U konfiguraciji povećaj DataRetentionSettings.TimeBetweenBatchesMilliseconds na najmanje 100 (zadana vrijednost)."
+    "translation": "U konfiguraciji povećaj `DataRetentionSettings.TimeBetweenBatchesMilliseconds` na najmanje `100` (zadana vrijednost)."
   },
   {
     "id": "health.rule.retention_tight_batches.title",
@@ -16305,7 +15745,7 @@
   },
   {
     "id": "health.rule.saml_encrypt_off.remediation",
-    "translation": "Ako tvoj IdP podržava šifriranje tvrdnji, uključi SamlSettings.Encrypt i konfiguriraj privatni ključ i javni certifikat pružatelja usluge."
+    "translation": "Ako tvoj IdP podržava šifriranje tvrdnji, uključi `SamlSettings.Encrypt` i konfiguriraj privatni ključ i javni certifikat pružatelja usluge."
   },
   {
     "id": "health.rule.saml_encrypt_off.title",
@@ -16313,11 +15753,11 @@
   },
   {
     "id": "health.rule.saml_id_is_email.message",
-    "translation": "Mattermost identificira SAML račune po e-mail adresi, bilo zato što je IdAttribute prazan ili zato što navodi atribut e-mail adrese. Kada se korisniku promijeni e-mail adresa kod IdP-a, veza s njegovim postojećim računom prekida se."
+    "translation": "Mattermost identificira SAML račune po e-mail adresi, bilo zato što je `IdAttribute` prazan ili zato što navodi atribut e-mail adrese. Kada se korisniku promijeni e-mail adresa kod IdP-a, veza s njegovim postojećim računom prekida se."
   },
   {
     "id": "health.rule.saml_id_is_email.remediation",
-    "translation": "Konfiguriraj IdP da šalje stabilan identifikator (poput objectGUID ili nepromjenjivog ID-a), a zatim postavi SamlSettings.IdAttribute na ime tog atributa. Postojeći računi sami prelaze na novi identifikator: pri sljedećoj prijavi svakog korisnika Mattermost pronalazi račun po e-mail adresi i sprema novi ID."
+    "translation": "Konfiguriraj IdP da šalje stabilan identifikator (poput `objectGUID` ili nepromjenjivog ID-a), a zatim postavi `SamlSettings.IdAttribute` na ime tog atributa. Postojeći računi sami prelaze na novi identifikator: pri sljedećoj prijavi svakog korisnika Mattermost pronalazi račun po e-mail adresi i sprema novi ID."
   },
   {
     "id": "health.rule.saml_id_is_email.title",
@@ -16325,11 +15765,11 @@
   },
   {
     "id": "health.rule.saml_id_mutable.message",
-    "translation": "IdAttribute je {{.attribute}}. Korisnička imena, uid-ovi i user principal names često se ponovno dodjeljuju drugim zaposlenicima, a kad se to dogodi, druga osoba nasljeđuje Mattermost račun prve osobe."
+    "translation": "`IdAttribute` je `{{.attribute}}`. Korisnička imena, uid-ovi i user principal names često se ponovno dodjeljuju drugim zaposlenicima, a kad se to dogodi, druga osoba nasljeđuje Mattermost račun prve osobe."
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Prednost daj identifikatoru koji se nikad ne dodjeljuje ponovno, poput objectGUID (AD) ili nepromjenjivog ID-a (Microsoft Entra ID), i pregledaj pravila IdP-a o ponovnoj upotrebi identifikatora."
+    "translation": "Prednost daj identifikatoru koji se nikad ne dodjeljuje ponovno, poput `objectGUID` (AD) ili nepromjenjivog ID-a (Microsoft Entra ID), i pregledaj pravila IdP-a o ponovnoj upotrebi identifikatora. Promjena `IdAttribute` zaključava postojeće SAML korisnike: njihovi računi ostaju vezani uz stari ID, a prijava se ne vraća na e-mail adresu. Prije promjene ažuriraj podatke za autentifikaciju svakog korisnika pomoću `mmctl user edit authdata`, bilo na njegov novi ID bilo na njegovu e-mail adresu malim slovima, koju će njegova sljedeća prijava zamijeniti novim ID-om."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16345,7 +15785,7 @@
   },
   {
     "id": "health.rule.saml_probe_failed.remediation",
-    "translation": "Provjeri pojedinosti greške, a zatim ispravi certifikat IdP-a (IdpCertificateFile) ili URL IdP-a (IdpURL) u SAML postavkama. Ako je certifikat istekao, prenesi trenutačni certifikat za potpisivanje IdP-a."
+    "translation": "Provjeri pojedinosti greške, a zatim ispravi certifikat IdP-a (`IdpCertificateFile`) ili URL IdP-a (`IdpURL`) u SAML postavkama. Ako je certifikat istekao, prenesi trenutačni certifikat za potpisivanje IdP-a."
   },
   {
     "id": "health.rule.saml_probe_failed.title",
@@ -16357,7 +15797,7 @@
   },
   {
     "id": "health.rule.saml_signature_sha1.remediation",
-    "translation": "Kad ti odgovara, i u koordinaciji sa svojim IdP-om, postavi SamlSettings.SignatureAlgorithm na RSAwithSHA256."
+    "translation": "Kad ti odgovara, i u koordinaciji sa svojim IdP-om, postavi `SamlSettings.SignatureAlgorithm` na `RSAwithSHA256`."
   },
   {
     "id": "health.rule.saml_signature_sha1.title",
@@ -16369,7 +15809,7 @@
   },
   {
     "id": "health.rule.saml_verify_off.remediation",
-    "translation": "Postavi SamlSettings.Verify na true i provjeri je li AssertionConsumerServiceURL postavljen. Uključi to u koordinaciji sa svojim IdP-om i testiraj prijavu jer provjera zahtijeva ispravno konfiguriran certifikat IdP-a."
+    "translation": "Postavi `SamlSettings.Verify` na `true` i provjeri je li `AssertionConsumerServiceURL` postavljen. Uključi to u koordinaciji sa svojim IdP-om i testiraj prijavu jer provjera zahtijeva ispravno konfiguriran certifikat IdP-a."
   },
   {
     "id": "health.rule.saml_verify_off.title",
@@ -16377,7 +15817,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "Broj objava u radnom prostoru je {{.posts}}, a pretraga se izvodi nad bazom podataka. Elasticsearch se preporučuje iznad 2.500.000 objava, a obavezan je iznad 5.000.000."
+    "translation": "Broj objava u radnom prostoru je približno {{.posts}}, a pretraga se izvodi nad bazom podataka. Elasticsearch se preporučuje iznad 2.500.000 objava, a obavezan je iznad 5.000.000."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16389,11 +15829,11 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "Broj objava u radnom prostoru je {{.posts}}, a pretraga se izvodi nad bazom podataka. Pri ovom opsegu očekuj spore pretrage, isteke vremena i skokove opterećenja CPU-a baze podataka."
+    "translation": "Broj objava u radnom prostoru je približno {{.posts}}, a pretraga se izvodi nad bazom podataka. Pri ovom opsegu očekuj spore pretrage, isteke vremena i skokove opterećenja CPU-a baze podataka."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
-    "translation": "Uvedi Elasticsearch ili OpenSearch, pokreni potpuno početno indeksiranje, a zatim uključi EnableIndexing, EnableSearching i EnableAutocomplete."
+    "translation": "Uvedi Elasticsearch ili OpenSearch, pokreni potpuno početno indeksiranje, a zatim uključi `EnableIndexing`, `EnableSearching` i `EnableAutocomplete`."
   },
   {
     "id": "health.rule.scale_es_required.title",
@@ -16409,7 +15849,7 @@
   },
   {
     "id": "health.rule.search_unavailable.remediation",
-    "translation": "Postavi SqlSettings.DisableDatabaseSearch na false u config.json (ili MM_SQLSETTINGS_DISABLEDATABASESEARCH=false)."
+    "translation": "Postavi `SqlSettings.DisableDatabaseSearch` na `false` u `config.json` (ili `MM_SQLSETTINGS_DISABLEDATABASESEARCH=false`)."
   },
   {
     "id": "health.rule.search_unavailable.title",
@@ -16457,7 +15897,7 @@
   },
   {
     "id": "health.rule.session_extend_off.remediation",
-    "translation": "Uključi ServiceSettings.ExtendSessionLengthWithActivity, osim ako to zabranjuju tvoja sigurnosna pravila."
+    "translation": "Uključi `ServiceSettings.ExtendSessionLengthWithActivity`, osim ako to zabranjuju tvoja sigurnosna pravila."
   },
   {
     "id": "health.rule.session_extend_off.title",
@@ -16469,7 +15909,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "Na čvorovima {{.nodes}} nijedan server e-pošte ne odgovara na zadanoj SMTP adresi localhost:10025, pa se e-mailovi koje ti čvorovi šalju, poput poništavanja lozinke i obavijesti, neće isporučiti. Ostali čvorovi na toj adresi dosežu server e-pošte. Greška: {{.error}}"
+    "translation": "Na čvorovima {{.nodes}} nijedan server e-pošte ne odgovara na zadanoj SMTP adresi `localhost:10025`, pa se e-mailovi koje ti čvorovi šalju, poput poništavanja lozinke i obavijesti, neće isporučiti. Ostali čvorovi na toj adresi dosežu server e-pošte. Greška: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_not_configured.remediation",
@@ -16481,11 +15921,11 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "Test veze sa SMTP serverom nije uspio: {{.error}}"
+    "translation": "Test veze sa SMTP serverom nije uspio: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "Test veze sa SMTP serverom nije uspio na čvorovima {{.nodes}}, dok ga ostali čvorovi dosežu. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Greška: {{.error}}"
+    "translation": "Test veze sa SMTP serverom nije uspio na čvorovima {{.nodes}}, dok ga ostali čvorovi dosežu. Provjeri postavke mreže, vatrozida, proxyja i DNS-a na tim čvorovima. Greška: `{{.error}}`"
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
@@ -16497,11 +15937,11 @@
   },
   {
     "id": "health.rule.testing_mode_on.message",
-    "translation": "ServiceSettings.EnableTesting ima vrijednost true, pa način testiranja izlaže testne naredbe i krajnje točke namijenjene samo za razvoj."
+    "translation": "`ServiceSettings.EnableTesting` ima vrijednost `true`, pa način testiranja izlaže testne naredbe i krajnje točke namijenjene samo za razvoj."
   },
   {
     "id": "health.rule.testing_mode_on.remediation",
-    "translation": "Postavi ServiceSettings.EnableTesting na false, a zatim ponovno pokreni server. Neke se testne krajnje točke uklanjaju tek pri ponovnom pokretanju."
+    "translation": "Postavi `ServiceSettings.EnableTesting` na `false`, a zatim ponovno pokreni server. Neke se testne krajnje točke uklanjaju tek pri ponovnom pokretanju."
   },
   {
     "id": "health.rule.testing_mode_on.title",
@@ -16509,11 +15949,11 @@
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.message",
-    "translation": "ServiceSettings.EnableInsecureOutgoingConnections ima vrijednost true, pa server ne provjerava TLS certifikate na odlaznim HTTPS vezama, poput odlaznih webhookova, naredbi s kosom crtom, razmjena OAuth tokena, pregleda poveznica i preuzimanja dodataka. Svatko na mrežnoj putanji može čitati ili mijenjati taj promet, uključujući OAuth tokene."
+    "translation": "`ServiceSettings.EnableInsecureOutgoingConnections` ima vrijednost `true`, pa server ne provjerava TLS certifikate na odlaznim HTTPS vezama, poput odlaznih webhookova, naredbi s kosom crtom, razmjena OAuth tokena, pregleda poveznica i preuzimanja dodataka. Svatko na mrežnoj putanji može čitati ili mijenjati taj promet, uključujući OAuth tokene."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.remediation",
-    "translation": "Dodaj interni CA certifikat u sistemsko spremište pouzdanih certifikata na svakom Mattermost serveru, a zatim postavi ServiceSettings.EnableInsecureOutgoingConnections na false."
+    "translation": "Dodaj interni CA certifikat u sistemsko spremište pouzdanih certifikata na svakom Mattermost serveru, a zatim postavi `ServiceSettings.EnableInsecureOutgoingConnections` na `false`."
   },
   {
     "id": "health.rule.tls_verify_outgoing_off.title",
@@ -16529,7 +15969,7 @@
   },
   {
     "id": "health.rule.version.unknown.line",
-    "translation": "Ova verzija nije u tablici izdanja ugrađenoj u ovaj program. Za procjenu paketa podrške s novijeg servera koristi noviji mmctl."
+    "translation": "Ova verzija nije u tablici izdanja ugrađenoj u ovaj program. Za procjenu paketa podrške s novijeg servera koristi noviji `mmctl`."
   },
   {
     "id": "health.rule.version.unknown.version",
@@ -16537,7 +15977,7 @@
   },
   {
     "id": "health.rule.version_behind.message",
-    "translation": "Pokrenuta je verzija {{.version}}. Najnovije izdanje je {{.latest}}, novije za dva ili više izdanja."
+    "translation": "Pokrenuta je verzija `{{.version}}`. Najnovije izdanje je `{{.latest}}`, novije za dva ili više izdanja."
   },
   {
     "id": "health.rule.version_behind.remediation",
@@ -16549,7 +15989,7 @@
   },
   {
     "id": "health.rule.version_behind_one.message",
-    "translation": "Pokrenuta je verzija {{.version}}. Najnovije izdanje je {{.latest}}."
+    "translation": "Pokrenuta je verzija `{{.version}}`. Najnovije izdanje je `{{.latest}}`."
   },
   {
     "id": "health.rule.version_behind_one.remediation",
@@ -16561,23 +16001,23 @@
   },
   {
     "id": "health.rule.version_eol.message",
-    "translation": "Pokrenut je Mattermost {{.version}}. Podrška za ovu liniju izdanja prestala je {{.eol_date}}. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe."
+    "translation": "Pokrenut je Mattermost `{{.version}}`. Podrška za ovu liniju izdanja prestala je {{.eol_date}}. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe."
   },
   {
     "id": "health.rule.version_eol.message.below_floor",
-    "translation": "Pokrenut je Mattermost {{.version}}, starija linija izdanja koja više nije podržana. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe."
+    "translation": "Pokrenut je Mattermost `{{.version}}`, starija linija izdanja koja više nije podržana. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe."
   },
   {
     "id": "health.rule.version_eol.message.below_floor_target",
-    "translation": "Pokrenut je Mattermost {{.version}}, starija linija izdanja koja više nije podržana. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe. Najnovije podržano izdanje s produljenom podrškom je {{.target}}."
+    "translation": "Pokrenut je Mattermost `{{.version}}`, starija linija izdanja koja više nije podržana. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe. Najnovije podržano izdanje s produljenom podrškom je `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.message.latest",
-    "translation": "Pokrenut je Mattermost {{.version}}. Podrška za ovu liniju izdanja prestala je {{.eol_date}}. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe. Nadogradi na najnovije izdanje."
+    "translation": "Pokrenut je Mattermost `{{.version}}`. Podrška za ovu liniju izdanja prestala je {{.eol_date}}. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe. Nadogradi na najnovije izdanje."
   },
   {
     "id": "health.rule.version_eol.message.target",
-    "translation": "Pokrenut je Mattermost {{.version}}. Podrška za ovu liniju izdanja prestala je {{.eol_date}}. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe. Najnovije podržano izdanje s produljenom podrškom je {{.target}}."
+    "translation": "Pokrenut je Mattermost `{{.version}}`. Podrška za ovu liniju izdanja prestala je {{.eol_date}}. Za ovu liniju izdanja više ne izlaze sigurnosne zakrpe. Najnovije podržano izdanje s produljenom podrškom je `{{.target}}`."
   },
   {
     "id": "health.rule.version_eol.remediation",
@@ -16589,7 +16029,7 @@
   },
   {
     "id": "health.rule.version_esr_near_eol.message",
-    "translation": "Pokrenuta je verzija {{.version}} na izdanju s produljenom podrškom {{.esr}}. Planiraj nadogradnju prije {{.eol_date}} kako bi server i dalje primao sigurnosne zakrpe."
+    "translation": "Pokrenuta je verzija `{{.version}}` na izdanju s produljenom podrškom `{{.esr}}`. Planiraj nadogradnju prije {{.eol_date}} kako bi server i dalje primao sigurnosne zakrpe."
   },
   {
     "id": "health.rule.version_esr_near_eol.remediation",
@@ -16601,7 +16041,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Korisnik sustava, Gost sustava ili Administrator sustava."
+    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Korisnik sustava, Gost sustava, Administrator sustava ili Računi botova."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16686,5 +16126,513 @@
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Neispravan stvaratelj datoteke."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "Ova je opcija primijenjena na kanale i ne može se izbrisati."
+  },
+  {
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Testnu e-poruku nije moguće poslati: {{.Error}}"
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "Osobni token za pristup \"{{.Description}}\" za račun bota @{{.BotUsername}} istječe za {{.Days}} dan ili manje. Otvori **Integracije > Računi botova** i ponovno ga generiraj prije nego što prestane raditi.",
+      "few": "Osobni token za pristup \"{{.Description}}\" za račun bota @{{.BotUsername}} istječe za {{.Days}} dana ili manje. Otvori **Integracije > Računi botova** i ponovno ga generiraj prije nego što prestane raditi.",
+      "other": "Osobni token za pristup \"{{.Description}}\" za račun bota @{{.BotUsername}} istječe za {{.Days}} dana ili manje. Otvori **Integracije > Računi botova** i ponovno ga generiraj prije nego što prestane raditi."
+    }
+  },
+  {
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "Tvoj osobni token za pristup \"{{.Description}}\" istječe za {{.Days}} dan ili manje. Otvori **Profil > Sigurnost** i ponovno ga generiraj prije nego što prestane raditi.",
+      "few": "Tvoj osobni token za pristup \"{{.Description}}\" istječe za {{.Days}} dana ili manje. Otvori **Profil > Sigurnost** i ponovno ga generiraj prije nego što prestane raditi.",
+      "other": "Tvoj osobni token za pristup \"{{.Description}}\" istječe za {{.Days}} dana ili manje. Otvori **Profil > Sigurnost** i ponovno ga generiraj prije nego što prestane raditi."
+    }
+  },
+  {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "Pokazivač stranice mora navesti i ID opcije i vrijeme njezina stvaranja."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Polje {{.FieldId}} je izbrisano."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "Polje bi sadržavalo {{.Count}} opciju, a nijedno polje ne smije sadržavati više od {{.Max}}.",
+      "few": "Polje bi sadržavalo {{.Count}} opcije, a nijedno polje ne smije sadržavati više od {{.Max}}.",
+      "other": "Polje bi sadržavalo {{.Count}} opcija, a nijedno polje ne smije sadržavati više od {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Nije moguće utvrditi koje se opcije polja svojstva koriste."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "Opcija na indeksu {{.Index}} navodi opciju „{{.OptionId}}”, koja je već na popisu."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "Opcija na indeksu {{.Index}} navodi opciju „{{.OptionId}}”, ispod koje se još nalazi opcija „{{.ChildId}}”; ukloni i nju ili je najprije premjesti."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "Opcija na indeksu {{.Index}} sadrži ID „{{.OptionId}}”, ali ID opcije dodjeljuje se pri njezinu stvaranju."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "Opcija na indeksu {{.Index}} navodi opciju „{{.OptionId}}”, koju polje {{.FieldId}} nasljeđuje od polja {{.SourceFieldId}}; umjesto toga promijeni je ondje."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "Opcija na indeksu {{.Index}} navodi opciju „{{.OptionId}}”, koju polje {{.FieldId}} nasljeđuje od polja {{.SourceFieldId}}; umjesto toga izbriši je ondje."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "Opcija na indeksu {{.Index}} zove se „{{.Name}}”, a polje {{.FieldId}} već ima opciju s tim imenom."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "Opcija na indeksu {{.Index}} ne navodi nijednu opciju."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "Stavka na indeksu {{.Index}} nije opcija."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "Opcija na indeksu {{.Index}} navodi opciju „{{.OptionId}}”, koju polje {{.FieldId}} nema."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "Opcija „{{.Name}}” na indeksu {{.Index}} postavljena je pod opciju „{{.ParentName}}”, koju polje {{.FieldId}} nasljeđuje od polja {{.SourceFieldId}}; opcija se može postaviti samo pod neku od opcija vlastitog polja."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "Opcija „{{.Name}}” na indeksu {{.Index}} postavljena je pod „{{.ParentName}}”, ali polje {{.FieldId}} nema opciju s tim imenom."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "Opcija „{{.Name}}” na indeksu {{.Index}} postavljena je pod samu sebe."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "Opcija na indeksu {{.Index}} sadrži nadređene vrijednosti, ali opcije polja vrste {{.Type}} ne tvore hijerarhiju."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "Opcija na indeksu {{.Index}} preimenuje opciju „{{.OptionId}}” u „{{.Name}}”, a polje {{.FieldId}} već ima opciju s tim imenom."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "Popis opcija izostavlja opciju „{{.OptionId}}”, ispod koje se još nalazi opcija „{{.ChildId}}”; izostavi i nju ili je najprije premjesti."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "Polje povezano s poljem {{.SourceFieldId}} preuzima popis opcija od tog polja, pa se ne može stvoriti s vlastitim popisom."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Polje {{.FieldId}} koristi hijerarhiju opcija predloška s kojim je povezano i ne može imati vlastite opcije; umjesto toga promijeni ih na polju {{.SourceFieldId}}."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "Polje povezano s predloškom {{.SourceFieldId}} preuzima popis opcija od tog predloška, pa se ne može stvoriti s vlastitim popisom."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Polje {{.FieldId}} već ima lokalnu opciju „{{.Name}}”, a to polje koristi i opcije ovog polja, pa bi se to ime ondje odnosilo na dvije opcije."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "Zahtjev ne navodi nijednu opciju."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Polje {{.FieldId}} starije je od opcija kojima se može zasebno pristupati; njegov je popis opcija dio samog polja."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "Opcije polja mogu se mijenjati samo putem polja pročitanog iz spremišta."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "Veličina stranice mora biti veća od nule."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "Zahtjev traži {{.Count}} opciju, a nijedna stranica ne smije biti veća od {{.Max}}.",
+      "few": "Zahtjev traži {{.Count}} opcije, a nijedna stranica ne smije biti veća od {{.Max}}.",
+      "other": "Zahtjev traži {{.Count}} opcija, a nijedna stranica ne smije biti veća od {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "Opcije rangiranog polja imaju redoslijed, koji se postavlja zapisivanjem opcija kao popisa opcija polja."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "Zahtjev navodi {{.Count}} opciju, a u jednom se pozivu ne smije navesti više od {{.Max}}.",
+      "few": "Zahtjev navodi {{.Count}} opcije, a u jednom se pozivu ne smije navesti više od {{.Max}}.",
+      "other": "Zahtjev navodi {{.Count}} opcija, a u jednom se pozivu ne smije navesti više od {{.Max}}."
+    }
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "Polje vrste {{.Type}} nema opcije."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Tvorci kanala ne mogu postaviti ovaj atribut, pa on ne može biti obavezan."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Ažuriranje nije moguće: obavezni atribut kanala „{{.DependentName}}” povezan je s ovim atributom, a uz ovo ga maskiranje tvorci kanala ne bi mogli postaviti. Najprije ga postavi kao opcionalan."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "Server je pokušao prikupiti dijagnostiku potrebnu za ovu provjeru, ali nije uspio. Greška u pojedinostima navodi razlog, primjerice nedostajuću dozvolu ili nečitljivu putanju. Provjeri zapisnike servera iz tog vremena. Ako greška ne upućuje na uzrok na ovom serveru, prijavi je zajedno sa zapisnicima."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "Ovi čvorovi rade s konfiguracijom koja se razlikuje od konfiguracije većine klastera: {{.nodes}}. Postavke koje se razlikuju ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Čvorovi koriste različite gradnje; odstupanje konfiguracije provjerit će se kad se svi čvorovi podudaraju."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "Čvorovi su podijeljeni između konfiguracija i nijedna nije zastupljenija od ostalih, pa nije jasno koji se čvorovi razlikuju. Čvorovi s istom konfiguracijom grupirani su zajedno: {{.groups}}. Postavke koje se razlikuju ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "`{{.node}}` radi s konfiguracijom koja se razlikuje od najčešće konfiguracije u klasteru (broj čvorova s tom konfiguracijom: {{.majority}}). Postavke koje se razlikuju ({{.count}}): {{.settings}}."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Usporedi navedene postavke u `config.json` i nadjačavanja putem varijabli okruženja `MM_*` na navedenim čvorovima, uskladi ih, a zatim ponovno učitaj konfiguraciju na svakom čvoru. Tajne vrijednosti, poput lozinki, ne uspoređuju se, a postavke koje čvorovi namjerno postavljaju različito, poput `JobSettings.RunJobs` i `ClusterSettings.AdvertiseAddress`, zanemaruju se."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Čvorovi klastera rade s različitim konfiguracijama"
+  },
+  {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "`ClusterSettings.Enable` ima vrijednost true, ali `ClusterSettings.ClusterName` je prazan, pa server ne pokreće visoku dostupnost i svaki čvor radi zasebno."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Postavi `ClusterSettings.ClusterName` na istu vrijednost na svakom aplikacijskom čvoru, a zatim ponovno pokreni čvorove."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "Visoka dostupnost je uključena, ali ClusterSettings.ClusterName je prazan"
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "`ClusterSettings.Enable` ima vrijednost true, ali trenutačna licenca ne uključuje visoku dostupnost, pa je server ne pokreće i svaki čvor radi zasebno."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Postavi `ClusterSettings.Enable` na `false`, primjerice naredbom `mmctl config set ClusterSettings.Enable false`, i pokreni Mattermost na jednom aplikacijskom čvoru. Uz ovu licencu Konzola sustava ne prikazuje stranicu Visoka dostupnost. Ako ipak želiš koristiti visoku dostupnost, nadogradi na licencu koja je uključuje."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "Visoka dostupnost je uključena, ali licenca je ne uključuje"
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "`EnableCJKAnalyzers` je uključen, ali server na klasteru za pretragu nije pronašao nijedan CJK dodatak za analizu (`analysis-nori`, `analysis-kuromoji`, `analysis-smartcn`), pa je predložak indeksa objava izradio bez CJK analizatora. Pretraga na korejskom, japanskom i kineskom ne radi ništa bolje nego kad je postavka isključena. Isto izgleda i kad server nije mogao pročitati popis dodataka."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "Popis dodataka nije prikupljen jer server nije mogao pročitati verziju klastera za pretragu."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Instaliraj barem jedan od dodataka `analysis-nori`, `analysis-kuromoji` ili `analysis-smartcn` na svaki čvor za pretragu i ponovno pokreni te čvorove. Ako su dodaci već instalirani, provjeri može li korisnik za pretragu koji Mattermost koristi ispisati popis dodataka (`GET _cat/plugins`). Zatim ponovno pokreni svaki Mattermost server, kako bi svaki ponovno učitao popis dodataka i zapisao predložak indeksa objava s CJK analizatorima, te ponovno izgradi indeks objava kako bi postojeći indeksi dobili CJK potpolja. Druga je mogućnost isključiti `EnableCJKAnalyzers`."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "CJK analizatori uključeni su bez CJK dodatka za analizu"
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "Proces Mattermost servera izvodi se kao root, kao i dodaci koje pokreće. Propust u serveru ili u bilo kojem dodatku omogućio bi napadaču potpunu kontrolu nad hostom."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Pokreni uslugu Mattermost kao zasebni korisnik koji nije root i koji je vlasnik Mattermost direktorija, na primjer pomoću `User=mattermost` u systemd jedinici. Ako je root bio potreban samo za vezanje porta `80` ili `443`, dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` u systemd jedinicu ili pokreni `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, ili ispred Mattermost servera postavi obrnuti proxy, a Mattermost server zadrži na visokom portu, poput `8065`. Službena Docker slika izvodi se kao korisnik s ID-om 2000, pa root u kontejneru znači da je korisnik nadjačan. Uz rootless Docker ili korisničke imenske prostore (user namespaces) root u kontejneru je neprivilegirani korisnik na hostu, pa ovaj nalaz možeš utišati."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Server se izvodi kao root"
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": {
+      "one": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znaka.",
+      "few": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znaka.",
+      "other": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znakova."
+    }
+  },
+  {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "Postavka DefaultMessageEditor mora imati vrijednost markdown ili rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Nije moguće postaviti shemu na kanalu jer navedena shema nije shema kanala."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Poveži barem jednu grupu s kanalom prije uključivanja group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Ovaj zahtjev je izvan opsega sesije."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Izračun kontrolnog zbroja datoteke izvješća o označenoj objavi nije uspio."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Paket dodatka je prevelik. Dodaci instalirani s URL-a ograničeni su na 1 GB ili na vrijednost postavke „Najveća veličina datoteke” ako je ona veća."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Ne možeš prikazati popis objava na koje bi ova promjena utjecala jer ne možeš vidjeti sve njihove vrijednosti."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Popis vrijednosti izvan ograničenja nije dostupan na ovom serveru."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Zahtjev mora navesti točno jednu predloženu promjenu: nova pravila polja ili novu vrijednost."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy i editable ne mogu se očistiti vrijednošću null. Za otključavanje polja umjesto toga pošalji change_policy \"any\" ili postavi mutability na \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} je preuzeo/la izvješće o izloženosti za poruku u karanteni.\n\nDatoteka: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} je generirao/la izvješće za poruku u karanteni.\n\nDatoteka: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} je dodijelio/la korisnika @{{.ReviewerUsername}} kao pregledavatelja"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Poruku u karanteni uklonio/la je @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Poruku u karanteni zadržao/la je @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "S komentarom:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Izvoz sadrži korisnike s načinom prijave {{.Provider}}, ali način prijave {{.Provider}} nije uključen na ovom serveru."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Izvoz sadrži AD/LDAP korisnike, ali na ovom serveru nije postavljena AD/LDAP postavka „Atribut ID-a” pa ih nije moguće povezati s njihovim računima u imeniku."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Neispravno polje {{.Field}} za korisnika: vrijednost mora biti objekt teme u JSON formatu."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Neispravna postavka sync_theme_with_os za korisnika: vrijednost mora biti \"true\" ili \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Pravilo nije moguće provjeriti u odnosu na već pohranjene vrijednosti."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Ograničenja i promjenjivost koja zaključava vrijednost mogu se dodati polju samo uz licencu Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Pohranjene vrijednosti već krše ovo pravilo (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy nije usklađen s promjenjivošću ili ograničenjima u istom zahtjevu. Pošalji samo promjenjivost (mutability) i ograničenja (bounds)."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Pravila ovog polja ne mogu se izraziti pomoću change_policy. Umjesto toga postavi promjenjivost (mutability) i ograničenja (bounds)."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Neke vrijednosti navode izbrisanu opciju (broj: {{.Count}}, primjeri: {{.Examples}}). Ispravi ih ili očisti prije zaključavanja polja."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} s kojima se uspoređuju druge vrijednosti sadrže opcije koje se brišu. Prije brisanja ovih opcija promijeni te vrijednosti ili ukloni pravilo nadređenog polja koje se s njima uspoređuje."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} ne mogu se mijenjati, a sadrže opcije koje se brišu. Prije brisanja ovih opcija omogući promjenu vrijednosti polja {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} mogu se samo povisiti ili sniziti, a sadrže opcije koje se brišu. Prije brisanja ovih opcija ukloni pravilo „samo povisivanje” ili „samo snižavanje” s polja {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Promjena ovih rangova stavila bi pohranjene vrijednosti izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Nije moguće prikazati popis vrijednosti koje bi ova promjena ostavila izvan ograničenja."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Podređene vrijednosti bile bi nakon ove promjene izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Objave u ovom kanalu bile bi nakon ove promjene izvan ograničenja. Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Nije moguće prebrojati pohranjene vrijednosti za ovaj atribut."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Polje {{.FieldName}} ne može se mijenjati."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Atribut {{.FieldName}} može se postaviti samo pri stvaranju kanala."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Postavka „Dopuštene teme” mora sadržavati barem jednu od tema denim, sapphire, quartz, indigo ili onyx. Ostavi je praznom da dopustiš sve teme."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Sesije s ograničenim opsegom mogu se stvoriti samo pomoću CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanali sesije s ograničenim opsegom moraju postojati i ne smiju biti izravne ni grupne poruke."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Sesije s ograničenim opsegom moraju isteći u budućnosti i unutar 24 sata od stvaranja."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Za stvaranje sesije s ograničenim opsegom potreban je opseg."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Timovi sesije s ograničenim opsegom moraju postojati."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Sesije s ograničenim opsegom mogu se stvoriti samo za aktivne lokalne korisnike."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Nije moguće opozvati sesije s ograničenim opsegom (broj: {{.Count}})."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Primili smo odgovor pružatelja identiteta koji nije izdan za ovu Mattermost instancu. Obrati se administratoru sustava."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Ovaj server radi na MySQL-u. Mattermost v11 i novije verzije rade samo na PostgreSQL-u, pa se ovaj server ne može nadograditi na v11 ili noviju verziju dok se njegovi podaci ne migriraju na PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Prije nadogradnje migriraj bazu podataka na PostgreSQL. Migracija zahtijeva planirani prekid rada, pa je zakaži uskoro: verzija ovog servera više ne dobiva sigurnosne ispravke."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Baza podataka radi na MySQL-u, koji Mattermost više ne podržava"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM prijavljuje se putem SAML-a, a AD/LDAP sinkronizacija nadjačava SAML podatke za povezivanje LDAP atributom ID-a, koji je `{{.attribute}}`, a ne `msDS-aadObjectId`. Svaka sinkronizacija tada zamjenjuje korisnikov SAML ID LDAP vrijednošću koja se razlikuje od ID-a objekta u Microsoft Entra ID-u s kojim Intune prijavljuje korisnike, pa prijava putem Intunea na mobilnom uređaju ne pronalazi odgovarajući račun."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Postavi AD/LDAP atribut ID-a na `msDS-aadObjectId`, atribut usluge Microsoft Entra ID Domain Services u kojem je pohranjen ID objekta u Entra ID-u. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati. Druga je mogućnost isključiti postavku „Nadjačaj SAML podatke za povezivanje podacima iz AD/LDAP-a” kako bi sinkronizacija zadržala SAML ID."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP atribut ID-a ne odgovara ID-u objekta u Entra ID-u koji koristi Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` je `{{.attribute}}`, što ne izgleda kao zahtjev (claim) identifikatora objekta u Microsoft Entra ID-u. Intune MAM prijavljuje korisnike prema ID-u objekta u njihovom Microsoft tokenu, pa kad su SAML računi vezani uz neku drugu vrijednost, prijava putem Intunea na mobilnom uređaju ne pronalazi odgovarajući račun."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Postavi `IdAttribute` na SAML zahtjev (claim) koji sadrži ID objekta u Microsoft Entra ID-u, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati. Ako konfigurirani zahtjev već sadrži ID objekta pod drugim imenom, zanemari ovaj nalaz. Promjena `IdAttribute` zaključava postojeće SAML korisnike: njihovi računi ostaju vezani uz stari ID, a prijava se ne vraća na e-mail adresu. Prije promjene ažuriraj podatke za autentifikaciju svakog korisnika pomoću `mmctl user edit authdata`, bilo na njegov ID objekta bilo na njegovu e-mail adresu malim slovima, koju će njegova sljedeća prijava zamijeniti ID-om objekta."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute možda ne odgovara ID-u objekta u Entra ID-u koji koristi Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM postavljen je na prijavu putem SAML-a, ali `IdAttribute` je prazan, pa server drži Intune MAM isključenim. Mobilna aplikacija i dalje nudi prijavu putem Intunea, a svaki se pokušaj odbija."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Postavi `IdAttribute` na SAML zahtjev (claim) koji sadrži ID objekta u Microsoft Entra ID-u, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM je isključen jer je SAML IdAttribute prazan"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "ID-ovi kanala u opsegu sesije moraju biti valjani, a smije ih biti najviše {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Opseg sesije mora navesti dodatak koji ga je stvorio."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "ID korisnika u čije se ime koristi opseg sesije nije valjan."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Dozvole opsega sesije moraju biti neprazan popis dozvola za čitanje."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "ID-ovi timova u opsegu sesije moraju biti valjani, a smije ih biti najviše {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Nije moguće ažurirati objavu jer objava nije navedena."
   }
 ]

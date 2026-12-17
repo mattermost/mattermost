@@ -16,7 +16,11 @@ import SearchIcon from 'components/widgets/icons/fa_search_icon';
 import './backstage_list.scss';
 
 type Props = {
-    children?: JSX.Element[] | ((filter: string) => [JSX.Element[], boolean]);
+
+    /**
+     * As a function, it may also return a footer, rendered below the list when hideFooter is set.
+     */
+    children?: JSX.Element[] | ((filter: string) => [JSX.Element[], boolean, ReactNode?]);
     header: ReactNode;
     addLink?: string;
     addText?: ReactNode;
@@ -26,6 +30,11 @@ type Props = {
     emptyTextSearch?: JSX.Element;
     helpText?: ReactNode;
     error?: ReactNode;
+
+    /**
+     * Nothing could be loaded, so an empty list must not be presented as having no items.
+     */
+    loadFailed?: boolean;
     loading: boolean;
     searchPlaceholder?: string;
     nextPage?: () => void;
@@ -33,6 +42,13 @@ type Props = {
     page?: number;
     pageSize?: number;
     total?: number;
+    hideFooter?: boolean;
+
+    /**
+     * Replaces the built-in footer, for lists that page themselves. Pass null for no footer. Not shown while loading.
+     */
+    footer?: ReactNode;
+    onSearchChange?: (filter: string) => void;
 };
 
 const getPaging = (remainingProps: Props, childCount: number, hasFilter: boolean) => {
@@ -53,11 +69,48 @@ const getPaging = (remainingProps: Props, childCount: number, hasFilter: boolean
     return {startCount, endCount, total, isFirstPage, isLastPage};
 };
 
+export type FooterProps = {
+    startCount: number;
+    endCount: number;
+    total: number;
+    onPrevious?: () => void;
+    onNext?: () => void;
+    isFirstPage: boolean;
+    isLastPage: boolean;
+};
+
+export const BackstageListFooter = ({startCount, endCount, total, onPrevious, onNext, isFirstPage, isLastPage}: FooterProps) => (
+    <div className='backstage-footer'>
+        <div className='backstage-footer__cell'>
+            <FormattedMessage
+                id='backstage_list.paginatorCount'
+                defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
+                values={{
+                    startCount,
+                    endCount,
+                    total,
+                }}
+            />
+            <PaginationButtons
+                onPrevious={onPrevious}
+                onNext={onNext}
+                disablePrevious={isFirstPage}
+                disableNext={isLastPage}
+                previousButtonClassName='ml-2 prev'
+                nextButtonClassName='next'
+            />
+        </div>
+    </div>
+);
+
 const BackstageList = (remainingProps: Props) => {
     const {formatMessage} = useIntl();
 
     const [filter, setFilter] = useState('');
-    const updateFilter = (e: ChangeEvent<HTMLInputElement>) => setFilter(e.target.value);
+    const updateFilter = (e: ChangeEvent<HTMLInputElement>) => {
+        setFilter(e.target.value);
+        remainingProps.onSearchChange?.(e.target.value);
+    };
     const filterLowered = filter.toLowerCase();
 
     let searchPlaceholder;
@@ -69,6 +122,8 @@ const BackstageList = (remainingProps: Props) => {
 
     let children = [];
     let childCount = 0;
+    let childrenFooter: ReactNode = null;
+    let showList = true;
     if (remainingProps.loading) {
         children = [
             <LoadingScreen
@@ -78,7 +133,7 @@ const BackstageList = (remainingProps: Props) => {
     } else {
         let hasChildren = true;
         if (typeof remainingProps.children === 'function') {
-            [children, hasChildren] = remainingProps.children(filterLowered);
+            [children, hasChildren, childrenFooter] = remainingProps.children(filterLowered);
         } else {
             children = remainingProps.children as JSX.Element[];
         }
@@ -86,7 +141,9 @@ const BackstageList = (remainingProps: Props) => {
             return React.cloneElement(child, {filterLowered});
         });
         if (children.length === 0 || !hasChildren) {
-            if (!filterLowered) {
+            if (remainingProps.loadFailed) {
+                showList = false;
+            } else if (!filterLowered) {
                 if (remainingProps.emptyText) {
                     children = [(
                         <EmptyState
@@ -151,6 +208,21 @@ const BackstageList = (remainingProps: Props) => {
         nextPageFn = () => {};
     }
 
+    let footer = remainingProps.loading ? null : remainingProps.footer;
+    if (remainingProps.footer === undefined) {
+        footer = remainingProps.hideFooter ? childrenFooter : (
+            <BackstageListFooter
+                startCount={startCount}
+                endCount={endCount}
+                total={total}
+                onPrevious={previousPageFn}
+                onNext={nextPageFn}
+                isFirstPage={isFirstPage}
+                isLastPage={isLastPage}
+            />
+        );
+    }
+
     return (
         <div className='backstage-content'>
             <div className='backstage-header'>
@@ -159,7 +231,9 @@ const BackstageList = (remainingProps: Props) => {
                 </h1>
                 {addLink}
             </div>
-            {remainingProps.error}
+            <div className='backstage-list__error'>
+                {remainingProps.error}
+            </div>
             <div className='backstage-filters'>
                 <div className='backstage-filter__search'>
                     <SearchIcon/>
@@ -176,30 +250,14 @@ const BackstageList = (remainingProps: Props) => {
             <span className='backstage-list__help'>
                 {remainingProps.helpText}
             </span>
-            <div className='backstage-list'>
-                {childrenToDisplay}
-            </div>
-            <div className='backstage-footer'>
-                <div className='backstage-footer__cell'>
-                    <FormattedMessage
-                        id='backstage_list.paginatorCount'
-                        defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
-                        values={{
-                            startCount,
-                            endCount,
-                            total,
-                        }}
-                    />
-                    <PaginationButtons
-                        onPrevious={previousPageFn}
-                        onNext={nextPageFn}
-                        disablePrevious={isFirstPage}
-                        disableNext={isLastPage}
-                        previousButtonClassName='ml-2 prev'
-                        nextButtonClassName='next'
-                    />
-                </div>
-            </div>
+            {showList && (
+                <>
+                    <div className='backstage-list'>
+                        {childrenToDisplay}
+                    </div>
+                    {footer}
+                </>
+            )}
         </div>
     );
 };
