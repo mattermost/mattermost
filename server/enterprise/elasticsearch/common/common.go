@@ -111,6 +111,10 @@ type ESPost struct {
 	Attachments string   `json:"attachments"`
 	URLs        []string `json:"urls"`
 	ChannelType string   `json:"channel_type"`
+	Mentions    []string `json:"mentions"`
+	// MentionsIndexed tells @-mention search that Mentions is populated, so it
+	// doesn't fall back to matching the message text.
+	MentionsIndexed bool `json:"mentions_indexed"`
 }
 
 type ESFile struct {
@@ -187,6 +191,9 @@ func ESPostFromPostForIndexing(post *model.PostForIndexing, mmBlocksEnabled bool
 	if len(urlAccum) > 0 {
 		searchPost.URLs = model.RemoveDuplicateStringsNonSort(urlAccum)
 	}
+
+	searchPost.Mentions = ExtractMentions(allStrings)
+	searchPost.MentionsIndexed = true
 
 	searchPost.Type = cmp.Or(searchPost.Type, "default")
 
