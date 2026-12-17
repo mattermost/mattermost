@@ -53,13 +53,13 @@ test('should open /dialog date and post submit confirmation after selecting date
     await expect(channelsPage.page.getByRole('grid')).toBeVisible();
     await channelsPage.page.getByRole('grid').getByText('22', {exact: true}).click();
 
-    // Select a time from the time picker.  The time button carries aria-label="Time"
-    // (set explicitly in DateTimeInput), so the name-based locator is reliable here.
+    // Select a time from the time picker. The time button's name starts with "Time",
+    // followed by the selected value, and its options are radio menu items.
     await dialog
         .getByRole('button', {name: /Time|Select a time/i})
         .first()
         .click();
-    await channelsPage.page.getByRole('menuitem', {name: '3:00 PM'}).click();
+    await channelsPage.page.getByRole('menuitemradio', {name: '3:00 PM'}).click();
 
     // # Submit — button is labelled "Create Event"
     await dialog.getByRole('button', {name: 'Create Event'}).click();
