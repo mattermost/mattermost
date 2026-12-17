@@ -2619,7 +2619,7 @@ func TestListenAddressIsValidated(t *testing.T) {
 }
 
 func TestProbeListenAddressIsValidated(t *testing.T) {
-	for _, addr := range []string{"", "   ", ":8088", "0.0.0.0:8088", "[::]:8088"} {
+	for _, addr := range []string{"", ":8088", "0.0.0.0:8088", "[::]:8088"} {
 		ss := &ServiceSettings{
 			ListenAddress:      new(":8065"),
 			ProbeListenAddress: new(addr),
@@ -2629,7 +2629,7 @@ func TestProbeListenAddressIsValidated(t *testing.T) {
 		require.NotNil(t, ss.ProbeListenAddress)
 	}
 
-	for _, addr := range []string{"8088", "127.0.0.1", "http://127.0.0.1:8088"} {
+	for _, addr := range []string{"   ", ":8088 ", " :8088", "8088", "127.0.0.1", "http://127.0.0.1:8088"} {
 		ss := &ServiceSettings{
 			ListenAddress:      new(":8065"),
 			ProbeListenAddress: new(addr),
@@ -2653,15 +2653,17 @@ func TestProbeListenAddressIsValidated(t *testing.T) {
 	ssZero.SetDefaults(true)
 	require.Nil(t, ssZero.isValid())
 
-	// Colliding with ListenAddress is rejected.
-	ssCollide := &ServiceSettings{
-		ListenAddress:      new(":8065"),
-		ProbeListenAddress: new(":8065"),
+	// Colliding with ListenAddress is rejected, including zero-padded ports.
+	for _, probeAddr := range []string{":8065", ":08065"} {
+		ssCollide := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(probeAddr),
+		}
+		ssCollide.SetDefaults(true)
+		appErr := ssCollide.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to collide with :8065", probeAddr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 	}
-	ssCollide.SetDefaults(true)
-	appErr := ssCollide.isValid()
-	require.NotNil(t, appErr)
-	require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 
 	// Colliding with MetricsSettings.ListenAddress is rejected only when metrics are enabled.
 	cfg := &Config{}
@@ -2672,7 +2674,7 @@ func TestProbeListenAddressIsValidated(t *testing.T) {
 	require.Nil(t, cfg.IsValid())
 
 	*cfg.MetricsSettings.Enable = true
-	appErr = cfg.IsValid()
+	appErr := cfg.IsValid()
 	require.NotNil(t, appErr)
 	require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 }

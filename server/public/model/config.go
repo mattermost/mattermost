@@ -5236,12 +5236,15 @@ func (s *SamlSettings) isValid() *AppError {
 }
 
 // isValidListenAddress reports whether addr is a host:port the server can bind.
-// An empty host (":8088") or an IP or domain host is valid. allowEmpty treats a
-// blank address as valid, which is how the optional probe listener stays off.
+// An empty host (":8088") or an IP or domain host is valid. allowEmpty treats an
+// empty address as valid, which is how the optional probe listener stays off.
+// Leading or trailing whitespace is rejected so validation matches net.Listen.
 func isValidListenAddress(addr string, allowEmpty bool) bool {
-	addr = strings.TrimSpace(addr)
 	if addr == "" {
 		return allowEmpty
+	}
+	if strings.TrimSpace(addr) != addr {
+		return false
 	}
 
 	host, port, err := net.SplitHostPort(addr)
@@ -5256,14 +5259,17 @@ func isValidListenAddress(addr string, allowEmpty bool) bool {
 // listenAddressesCollide reports whether two host:port addresses would bind the
 // same concrete port on overlapping interfaces. Port 0 (ephemeral) never collides.
 func listenAddressesCollide(a, b string) bool {
-	a = strings.TrimSpace(a)
-	b = strings.TrimSpace(b)
 	if a == "" || b == "" {
 		return false
 	}
 	hostA, portA, errA := net.SplitHostPort(a)
 	hostB, portB, errB := net.SplitHostPort(b)
-	if errA != nil || errB != nil || portA == "0" || portA != portB {
+	if errA != nil || errB != nil {
+		return false
+	}
+	numA, errNumA := strconv.Atoi(portA)
+	numB, errNumB := strconv.Atoi(portB)
+	if errNumA != nil || errNumB != nil || numA == 0 || numA != numB {
 		return false
 	}
 	isWildcard := func(h string) bool {

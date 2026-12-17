@@ -33,7 +33,7 @@ All three endpoints return JSON with `Cache-Control: no-store` (for example, `{"
 
 To avoid coupling probe traffic to live SQL queries, readiness reads cached state updated by a background goroutine that pings the master database every 5 seconds with a 2-second timeout. The server is marked not ready after 3 consecutive failed pings and becomes ready again on the first successful ping.
 
-During shutdown, `GET /readyz` returns `503 Service Unavailable` with `"reason": "draining"` once draining begins. Probes only observe this draining window before the HTTP listener closes when a shutdown drain delay (`ServiceSettings.ShutdownDelaySeconds`) is also configured.
+During shutdown, `GET /readyz` returns `503 Service Unavailable` with `"reason": "draining"` once draining begins.
 
 ### Dedicated probe listener
 
