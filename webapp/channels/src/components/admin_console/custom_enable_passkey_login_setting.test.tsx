@@ -6,6 +6,7 @@ import React from 'react';
 import type {CloudState} from '@mattermost/types/cloud';
 import type {AdminConfig} from '@mattermost/types/config';
 
+import {patchConfig as patchConfigAction} from 'mattermost-redux/actions/admin';
 import {Client4} from 'mattermost-redux/client';
 import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 
@@ -27,9 +28,10 @@ const confirmTitle = 'Save and turn on passkey login?';
 const offConfirmTitle = 'Save and turn off passkey login?';
 const logOutOption = 'Also log out everyone who logged in with a passkey, including you if you did';
 
-function viewedBy(roles: string) {
+function viewedBy(roles: string, loginEnabled = true) {
     return {
         entities: {
+            admin: {config: {ServiceSettings: {EnablePasskeyLogin: loginEnabled}}},
             users: {
                 currentUserId: 'admin1',
                 profiles: {admin1: TestHelper.getUserMock({id: 'admin1', roles})},
@@ -46,22 +48,26 @@ function viewedBy(roles: string) {
 
 describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
     let revokePasskeySessions: jest.SpyInstance;
+    let clientPatchConfig: jest.SpyInstance;
 
     beforeEach(() => {
         revokePasskeySessions = jest.spyOn(Client4, 'revokePasskeySessions').mockResolvedValue({status: 'OK'});
+        clientPatchConfig = jest.spyOn(Client4, 'patchConfig').mockImplementation(async (patch) => patch as AdminConfig);
     });
 
     afterEach(() => {
         revokePasskeySessions.mockRestore();
+        clientPatchConfig.mockRestore();
     });
 
+    // The real patchConfig action, so the store's admin config is updated (or not) exactly as in the app.
     const renderPage = (loginEnabled: boolean, roles = 'system_user system_admin') => {
-        const patchConfig = jest.fn().mockResolvedValue({});
+        const patchConfig = jest.fn();
         const config = {
             FeatureFlags: {Passkeys: true},
             ServiceSettings: {EnablePasskeyEnrollment: true, EnablePasskeyLogin: loginEnabled},
         } as unknown as Partial<AdminConfig>;
-        renderWithContext(
+        const {store} = renderWithContext(
             <SchemaAdminSettings
                 cloud={{} as CloudState}
                 config={config}
@@ -77,8 +83,9 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
                 schema={passkeysSchema}
                 patchConfig={patchConfig}
             />,
-            viewedBy(roles),
+            viewedBy(roles, loginEnabled),
         );
+        patchConfig.mockImplementation((patch: Partial<AdminConfig>) => store.dispatch(patchConfigAction(patch)));
         return patchConfig;
     };
 
@@ -141,6 +148,26 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         await waitFor(() => expect(revokePasskeySessions).toHaveBeenCalledTimes(1));
         expect(patchConfig).toHaveBeenCalledTimes(1);
         expect(savedLogin(patchConfig)).toBe(false);
+    });
+
+    test('a failed save with the log-out option ticked keeps passkey sessions, and logs them out once a retry saves', async () => {
+        clientPatchConfig.mockRejectedValueOnce({message: 'Unable to save the configuration.', status_code: 500});
+        const patchConfig = renderPage(true);
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await userEvent.click(await screen.findByRole('checkbox', {name: logOutOption}));
+        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+
+        expect(await screen.findByText('Unable to save the configuration.')).toBeInTheDocument();
+        expect(patchConfig).toHaveBeenCalledTimes(1);
+        expect(revokePasskeySessions).not.toHaveBeenCalled();
+        expect(screen.queryByText(/Logging out passkey sessions failed/)).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+
+        await waitFor(() => expect(revokePasskeySessions).toHaveBeenCalledTimes(1));
+        expect(patchConfig).toHaveBeenCalledTimes(2);
     });
 
     test('a failed log-out is shown in the confirmation and stays next to the setting after cancelling', async () => {
