@@ -8,6 +8,7 @@ import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import type {AdminPanelExpandedState} from '@mattermost/compass-ui/components/admin-panel';
 import {Combobox} from '@mattermost/compass-ui/components/combobox';
 import type {ComboboxOption} from '@mattermost/compass-ui/components/combobox';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {TextInput} from '@mattermost/compass-ui/components/text-input';
 
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
@@ -23,6 +24,9 @@ export const eventBusMessages = defineMessages({
     actOnBehalfDesc: {id: 'admin.plugins.eventBus.actOnBehalfDesc', defaultMessage: 'Plugins that may call actions and emit events on behalf of a user.'},
     actOnBehalfPlaceholder: {id: 'admin.plugins.eventBus.actOnBehalfPlaceholder', defaultMessage: 'Select plugins or type a plugin ID'},
     actOnBehalfEmpty: {id: 'admin.plugins.eventBus.actOnBehalfEmpty', defaultMessage: 'No installed plugins match. Type a plugin ID to add it.'},
+    actOnBehalfAll: {id: 'admin.plugins.eventBus.actOnBehalfAll', defaultMessage: 'All plugins'},
+    actOnBehalfAllWarningTitle: {id: 'admin.plugins.eventBus.actOnBehalfAllWarningTitle', defaultMessage: 'Every plugin can act on behalf of users'},
+    actOnBehalfAllWarningDesc: {id: 'admin.plugins.eventBus.actOnBehalfAllWarningDesc', defaultMessage: 'This includes plugins installed in the future, which will get this access automatically without review. Select specific plugins instead unless you trust every plugin that may be installed on this server.'},
     maxQueueSize: {id: 'admin.plugins.eventBus.maxQueueSize', defaultMessage: 'Max queue size'},
     maxQueueSizeDesc: {id: 'admin.plugins.eventBus.maxQueueSizeDesc', defaultMessage: 'The maximum number of events a plugin subscription can have waiting to be delivered.'},
     maxWorkers: {id: 'admin.plugins.eventBus.maxWorkers', defaultMessage: 'Max workers'},
@@ -66,6 +70,9 @@ export function areEventBusNumbersValid(values: Record<EventBusNumberSetting, st
     return numberFields.every((field) => isValidNumber(field, values[field.id]));
 }
 
+// Matches model.EventBusActOnBehalfAllPlugins on the server.
+export const ALL_PLUGINS = '*';
+
 export type EventBusPlugin = {
     id: string;
     name?: string;
@@ -85,13 +92,20 @@ type Props = {
 const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isSetByEnv, onChange}: Props) => {
     const intl = useIntl();
 
-    const options = useMemo<ComboboxOption[]>(() => plugins.
-        map((plugin) => ({
-            value: plugin.id,
-            label: plugin.name || plugin.id,
-            secondaryLabel: plugin.name && plugin.name !== plugin.id ? plugin.id : undefined,
-        })).
-        sort((a, b) => a.label.localeCompare(b.label)), [plugins]);
+    const options = useMemo<ComboboxOption[]>(() => [
+        {
+            value: ALL_PLUGINS,
+            label: intl.formatMessage(eventBusMessages.actOnBehalfAll),
+            secondaryLabel: ALL_PLUGINS,
+        },
+        ...plugins.
+            map((plugin) => ({
+                value: plugin.id,
+                label: plugin.name || plugin.id,
+                secondaryLabel: plugin.name && plugin.name !== plugin.id ? plugin.id : undefined,
+            })).
+            sort((a, b) => a.label.localeCompare(b.label)),
+    ], [plugins, intl]);
 
     const selectedOptions = useMemo<ComboboxOption[]>(() => actOnBehalfPluginIds.
         filter((id) => !options.some((option) => option.value === id)).
@@ -99,6 +113,7 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
 
     const actOnBehalfSetByEnv = isSetByEnv('EventBusActOnBehalfPluginIds');
     const actOnBehalfLabel = intl.formatMessage(eventBusMessages.actOnBehalf);
+    const allPluginsAllowed = actOnBehalfPluginIds.includes(ALL_PLUGINS);
     const hasError = !areEventBusNumbersValid(numbers);
     const [expandedState, setExpandedState] = useState<AdminPanelExpandedState>('expanded');
 
@@ -144,7 +159,7 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
                             selectionsLabel={actOnBehalfLabel}
                             emptyMessage={<FormattedMessage {...eventBusMessages.actOnBehalfEmpty}/>}
                             submitOnEnter={false}
-                            aria-describedby='eventBusActOnBehalfPluginIds-help'
+                            aria-describedby={allPluginsAllowed ? 'eventBusActOnBehalfPluginIds-help eventBusActOnBehalfPluginIds-warning' : 'eventBusActOnBehalfPluginIds-help'}
                         />
                         <p
                             id='eventBusActOnBehalfPluginIds-help'
@@ -152,6 +167,14 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
                         >
                             <FormattedMessage {...eventBusMessages.actOnBehalfDesc}/>
                         </p>
+                        {allPluginsAllowed && (
+                            <SectionNotice
+                                id='eventBusActOnBehalfPluginIds-warning'
+                                type='warning'
+                                title={<FormattedMessage {...eventBusMessages.actOnBehalfAllWarningTitle}/>}
+                                description={<FormattedMessage {...eventBusMessages.actOnBehalfAllWarningDesc}/>}
+                            />
+                        )}
                         {actOnBehalfSetByEnv && <SetByEnv/>}
                     </div>
                 </div>

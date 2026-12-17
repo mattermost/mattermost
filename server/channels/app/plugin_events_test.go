@@ -636,6 +636,17 @@ func TestPluginEventBus(t *testing.T) {
 		assert.Len(t, actOnBehalfAudits(), before+1)
 	})
 
+	t.Run("the wildcard grant lets any plugin act on behalf of users", func(t *testing.T) {
+		grantActOnBehalf(model.EventBusActOnBehalfAllPlugins)
+		t.Cleanup(func() { grantActOnBehalf(eventPublisherID, eventSubscriberID) })
+
+		_, err := subscriberAPI.ExecuteAction(createItem("root-as-user-wildcard", th.BasicUser.Id), "")
+		require.NoError(t, err)
+		call := waitForPluginRecord[model.ActionCall](t, th, eventPublisherID, "action_call_root-as-user-wildcard")
+		assert.Equal(t, th.BasicUser.Id, call.ActingUserID)
+		assert.Equal(t, model.ActingAsOriginUser, call.ActingAs)
+	})
+
 	t.Run("ExecuteAction does not let a plugin act as an arbitrary user", func(t *testing.T) {
 		_, err := subscriberAPI.ExecuteAction(&model.ActionRequest{
 			PluginID:     eventPublisherID,

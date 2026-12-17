@@ -13447,6 +13447,18 @@
     "defaultMessage": "Act on behalf of users",
     "description": "Label of a setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management, where an admin selects the plugins allowed to call actions and emit events on behalf of a user."
   },
+  "admin.plugins.eventBus.actOnBehalfAll": {
+    "defaultMessage": "All plugins",
+    "description": "Option in the Act on behalf of users plugin selector in the Plugin Event Configuration section of System Console > Plugins > Plugin Management. Selecting it lets every plugin, including ones installed later, call actions and emit events on behalf of a user."
+  },
+  "admin.plugins.eventBus.actOnBehalfAllWarningDesc": {
+    "defaultMessage": "This includes plugins installed in the future, which will get this access automatically without review. Select specific plugins instead unless you trust every plugin that may be installed on this server.",
+    "description": "Body of the warning shown under the Act on behalf of users setting in System Console > Plugins > Plugin Management when the admin selects All plugins. It explains that plugins installed later automatically get the same access."
+  },
+  "admin.plugins.eventBus.actOnBehalfAllWarningTitle": {
+    "defaultMessage": "Every plugin can act on behalf of users",
+    "description": "Title of the warning shown under the Act on behalf of users setting in System Console > Plugins > Plugin Management when the admin selects All plugins."
+  },
   "admin.plugins.eventBus.actOnBehalfDesc": {
     "defaultMessage": "Plugins that may call actions and emit events on behalf of a user.",
     "description": "Help text under the Act on behalf of users setting in the Plugin Event Configuration section of System Console > Plugins > Plugin Management."

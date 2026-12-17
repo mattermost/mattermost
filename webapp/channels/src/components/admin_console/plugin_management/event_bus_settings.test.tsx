@@ -63,6 +63,29 @@ describe('components/admin_console/plugin_management/EventBusSettings', () => {
         expect(onChange).toHaveBeenCalledWith('eventBusActOnBehalfPluginIds', ['com.mattermost.weave']);
     });
 
+    test('offers all plugins as an option', async () => {
+        const {onChange} = renderSettings();
+
+        await userEvent.click(screen.getByRole('combobox', {name: 'Act on behalf of users'}));
+        await userEvent.click(screen.getByRole('option', {name: /All plugins/}));
+
+        expect(onChange).toHaveBeenCalledWith('eventBusActOnBehalfPluginIds', ['*']);
+    });
+
+    test('warns when all plugins may act on behalf of users', () => {
+        renderSettings({actOnBehalfPluginIds: ['*']});
+
+        const combobox = screen.getByRole('combobox', {name: 'Act on behalf of users'});
+        expect(combobox).toHaveAccessibleDescription(expect.stringContaining('plugins installed in the future'));
+        expect(screen.getByText('Every plugin can act on behalf of users')).toBeInTheDocument();
+    });
+
+    test('does not warn for specific plugins', () => {
+        renderSettings({actOnBehalfPluginIds: ['com.mattermost.weave']});
+
+        expect(screen.queryByText('Every plugin can act on behalf of users')).not.toBeInTheDocument();
+    });
+
     test('reports number edits', async () => {
         const {onChange} = renderSettings();
 
