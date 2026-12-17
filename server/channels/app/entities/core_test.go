@@ -129,9 +129,9 @@ func TestCoreTimeDSTObservingZones(t *testing.T) {
 			wantUTC: time.Date(2025, time.July, 15, 13, 0, 0, 0, time.UTC),
 		},
 		{
-			name:    "lowercase et works",
-			message: "standup 9:00am et",
-			value:   "9:00am et",
+			name:    "lowercase est still works",
+			message: "standup 9:00am est",
+			value:   "9:00am est",
 			posted:  winter,
 			wantUTC: time.Date(2025, time.January, 15, 14, 0, 0, 0, time.UTC),
 		},
@@ -339,6 +339,11 @@ func TestCoreTimeRejectsAmbiguousAndZoneFreeInputs(t *testing.T) {
 		"items 1-2 ET are ready",
 		"section 1-2 Z applies",
 		"meet at 4pm at the office",
+		"entre 10:00 et 11:00",
+		"12:30 eat lunch",
+		"5pm cat feeding",
+		"10:00 wit the team",
+		"standup 9:00am et",
 	}
 	for _, msg := range cases {
 		t.Run(msg, func(t *testing.T) {

@@ -21,7 +21,8 @@ const (
 	CoreTimeTypeID         = CoreOwner + refSeparator + "time"
 	coreTimeRFC3339Pattern = `[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})`
 
-	coreTimeZonePattern = `(?:(?:UTC|GMT)(?:[+-](?:1[0-4]|0?\d)(?::?[0-5]\d)?)?|Z|CEST|CET|EEST|EET|WEST|WET|BST|EDT|EST|ET|CDT|CST|CT|MDT|MST|MT|PDT|PST|PT|AKDT|AKST|AKT|HST|HT|ADT|AST|NDT|NST|IST|JST|KST|SGT|HKT|PHT|AEDT|AEST|AET|ACDT|ACST|AWST|NZDT|NZST|NZT|BRT|MSK|PKT|ICT|WITA|WIB|WIT|SAST|CAT|WAT|EAT)`
+	// Newer abbreviations match in capitals only, so lowercase words such as et, eat, cat and wit are not zones.
+	coreTimeZonePattern = `(?:(?:UTC|GMT)(?:[+-](?:1[0-4]|0?\d)(?::?[0-5]\d)?)?|Z|CEST|CET|EEST|EET|WEST|WET|BST|EDT|EST|CDT|CST|MDT|MST|PDT|PST|AKDT|AKST|HST|IST|JST|KST|AEDT|AEST|ACDT|ACST|AWST|NZDT|NZST|(?-i:ET|CT|MT|PT|AKT|HT|ADT|AST|NDT|NST|SGT|HKT|PHT|AET|NZT|BRT|MSK|PKT|ICT|WITA|WIB|WIT|SAST|CAT|WAT|EAT))`
 
 	// Clock + required zone keeps bare times and issue ids from matching.
 	// Accepts 16:30 CET, 16.30 CET, 4:30pm CET, 4.30 p.m. CET, 4pm CET, 9:00 am ET.
