@@ -257,6 +257,51 @@ See the [setting up TLS for Mattermost](/deployment-guide/server/setup-tls) for 
 </tbody>
 </table>
 
+### Shutdown delay
+
+<table>
+<colgroup>
+<col style={{width: '42%'}} />
+<col style={{width: '57%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Number of seconds the server keeps serving HTTP and WebSocket traffic after it starts shutting down, before it begins closing WebSocket connections. Set it to a value long enough for your load balancer or Kubernetes endpoints to stop routing new traffic to the server. Set it to <strong>0</strong> to skip the delay.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>5</strong> seconds for new installations. Existing configurations that do not set this value are migrated to <strong>0</strong> seconds on upgrade.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Web Server</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownDelaySeconds</code> &gt; <code>5</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### WebSocket drain
+
+<table>
+<colgroup>
+<col style={{width: '42%'}} />
+<col style={{width: '57%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Number of seconds over which the server closes active WebSocket connections during shutdown. Connections are closed in batches with WebSocket close code 1001 (Going Away), so clients reconnect gradually instead of all at once. Set it to <strong>0</strong> to close all connections immediately.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>10</strong> seconds for new installations. Existing configurations that do not set this value are migrated to <strong>0</strong> seconds on upgrade.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Web Server</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>WebSocketDrainSeconds</code> &gt; <code>10</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Shutdown timeout
+
+<table>
+<colgroup>
+<col style={{width: '42%'}} />
+<col style={{width: '57%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Maximum number of seconds the HTTP server waits for in-flight requests to finish during shutdown before it stops them.</p><p>Numerical input in seconds. Must be greater than 0. Default is <strong>15</strong> seconds for new installations. Existing configurations that do not set this value are migrated to <strong>1</strong> second on upgrade.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Web Server</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownTimeoutSeconds</code> &gt; <code>15</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Webserver mode
 
 <table>
