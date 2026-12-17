@@ -11064,7 +11064,7 @@
     "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
   },
   "admin.passkeys.loginDesc": {
-    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off signs out everyone who signed in with a passkey.",
+    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey sign-ins; users already signed in with a passkey stay signed in until their session ends. To sign them out, use mmctl user revoke-passkey-sessions.",
     "description": "Admin console help text for the 'Enable passkey login' toggle. 'Sign in with passkey' is the name of a button on the login page and must be translated the same way as that button."
   },
   "admin.passkeys.loginTitle": {
@@ -27674,6 +27674,10 @@
   "login.passkey": {
     "defaultMessage": "Passkey",
     "description": "Label of the login page button that signs in with a passkey."
+  },
+  "login.passkeyFailed": {
+    "defaultMessage": "Couldn’t log in with your passkey. Try again.",
+    "description": "Login page error when passkey login fails and the server sent no message."
   },
   "login.passkeyTimedOut": {
     "defaultMessage": "Your passkey sign-in timed out. Choose your passkey again.",

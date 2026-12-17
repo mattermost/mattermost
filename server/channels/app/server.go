@@ -661,22 +661,6 @@ func NewServer(options ...Option) (*Server, error) {
 		}
 	})
 
-	// Every cluster node runs its config listeners; only the leader revokes, so each session is deleted once.
-	s.platform.AddConfigListener(func(oldCfg, newCfg *model.Config) {
-		if !model.SafeDereference(oldCfg.ServiceSettings.EnablePasskeyLogin) || model.SafeDereference(newCfg.ServiceSettings.EnablePasskeyLogin) || !s.IsLeader() {
-			return
-		}
-		// Listeners run inside the config save, so the scan and per-session revokes must not hold it up.
-		s.Go(func() {
-			appInstance := New(ServerConnector(s.Channels()))
-			if revokeErr := appInstance.RevokePasskeySessions(request.EmptyContext(s.Log())); revokeErr != nil {
-				mlog.Error("Failed to log out passkey sessions after passkey login was turned off", mlog.Err(revokeErr))
-				return
-			}
-			mlog.Info("Logged out every session started with a passkey because passkey login was turned off")
-		})
-	})
-
 	pwd, _ := os.Getwd()
 	mlog.Info("Printing current working", mlog.String("directory", pwd))
 	mlog.Info("Loaded config", mlog.String("source", s.platform.DescribeConfig()))
@@ -829,9 +813,6 @@ func (s *Server) runJobs() {
 	s.Go(func() {
 		runCloudUserCountReportJob(s)
 	})
-	// Every node sweeps, not only the leader: the leader may not be known yet, and during a rolling
-	// restart nodes still on the old config can create passkey sessions after an earlier node's sweep.
-	s.Go(s.revokePasskeySessionsIfLoginOff)
 
 	if complianceI := s.Channels().Compliance; complianceI != nil {
 		go complianceI.StartComplianceDailyJob()
@@ -851,20 +832,6 @@ func (s *Server) runJobs() {
 	if *s.platform.Config().ServiceSettings.EnableAWSMetering {
 		runReportToAWSMeterJob(s)
 	}
-}
-
-// Passkey login turned off by an environment variable or a config file edited while the server was down
-// never reaches the config listener, so the sessions it should have ended are swept here at startup.
-func (s *Server) revokePasskeySessionsIfLoginOff() {
-	if model.SafeDereference(s.platform.Config().ServiceSettings.EnablePasskeyLogin) {
-		return
-	}
-	appInstance := New(ServerConnector(s.Channels()))
-	if err := appInstance.RevokePasskeySessions(request.EmptyContext(s.Log())); err != nil {
-		mlog.Error("Failed to log out passkey sessions at startup while passkey login is off", mlog.Err(err))
-		return
-	}
-	mlog.Info("Logged out any sessions started with a passkey because passkey login is off")
 }
 
 // Global app options that should be applied to apps created by this server

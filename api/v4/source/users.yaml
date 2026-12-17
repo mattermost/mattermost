@@ -2229,8 +2229,14 @@
         Signs out every session of every user that was started by a passkey
         sign-in. Sessions started any other way, and the passkeys themselves, are
         kept; users can sign in again with a passkey unless passkey sign-in is
-        turned off. Turning "Enable passkey login" off does this automatically;
-        use this endpoint after a suspected compromise.
+        turned off. Turning "Enable passkey login" off does not end them; call
+        this endpoint once the usual sign-in method works again, or after a
+        suspected compromise.
+
+
+        If ending some sessions fails, the others are still ended and the request
+        answers 500 with how many failed; sessions already ended stay ended, so
+        calling the endpoint again ends the rest.
 
 
         This ends sessions only. Personal access tokens, OAuth app authorizations

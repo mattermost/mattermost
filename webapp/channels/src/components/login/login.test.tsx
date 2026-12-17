@@ -976,6 +976,16 @@ describe('components/login/Login', () => {
             expect(screen.getByLabelText('Email')).toBeEnabled();
         });
 
+        it('shows a fallback message when the error has no text', async () => {
+            beginLogin.mockRejectedValue({message: ''});
+            renderLogin(passkeyState);
+
+            await userEvent.click(screen.getByRole('link', {name: 'Passkey'}));
+
+            expect(await screen.findByText('Couldn’t log in with your passkey. Try again.')).toBeVisible();
+            expect(screen.getByLabelText('Email')).toBeEnabled();
+        });
+
         describe('autofill', () => {
             type PendingGet = {signal: AbortSignal; resolve: (credential: unknown) => void};
 

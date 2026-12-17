@@ -323,7 +323,7 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 
 // revokePasskeySessions checks the permission before the flag and license so a non-admin learns
 // nothing about them. It ignores the login and enrollment settings, so an admin can end passkey
-// sessions, for example after a suspected compromise, without turning passkey login off.
+// sessions whether or not passkey login is on.
 func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		c.SetPermissionError(model.PermissionManageSystem)

@@ -764,8 +764,16 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
         await postSubmit();
     };
 
+    // A non-JSON error body, such as the rate limiter's 429, leaves the message empty.
     const showPasskeyError = (title: string) => {
-        setAlertBanner({mode: 'danger', title});
+        setAlertBanner({
+            mode: 'danger',
+            title: title || formatMessage({
+                id: 'login.passkeyFailed',
+                defaultMessage: 'Couldn’t log in with your passkey. Try again.',
+                description: 'Login page error when passkey login fails and the server sent no message.',
+            }),
+        });
         setHasError(true);
         setIsWaiting(false);
     };
