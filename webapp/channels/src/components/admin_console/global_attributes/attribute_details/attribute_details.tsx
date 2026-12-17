@@ -1373,6 +1373,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const nameLockedByAppliesTo = isEditMode && Object.keys(persistedLinkedFieldsRef.current).length > 0;
     const nameLocked = nameLockedByAppliesTo || isPluginOwned || isOwned;
 
+    // An edit that leaves the type and options alone keeps the stored list, so
+    // it is not refused for an empty one: a masked admin may be served none.
+    const optionsKeptAsStored = isEditMode && !optionsTouched && !typeChanged;
+
     // Defensive re-check, not the primary guard: both options editors already
     // block duplicate names and invalid/duplicate ranks interactively at
     // add/rename time (see attribute_options_values.tsx /
@@ -1382,10 +1386,6 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // an unrelated re-render like a display-name keystroke doesn't re-walk the
     // options array) so there's still a specific inline reason to show if they
     // ever are.
-    //
-    // An edit that leaves the type and options alone keeps the stored list, so
-    // it is not refused for an empty one: a masked admin may be served none.
-    const optionsKeptAsStored = isEditMode && !optionsTouched && !typeChanged;
     const optionsIssue = useMemo(() => {
         if (!typeSupportsOptions) {
             return null;

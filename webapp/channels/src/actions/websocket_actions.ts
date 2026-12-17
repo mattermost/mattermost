@@ -1605,8 +1605,9 @@ function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField
     };
 }
 
-// One custom profile attribute save sends both the property_field_* and the
-// custom_profile_attributes_* event, and the whole list comes back each time.
+// One custom profile attribute save sends both a property_field_* and a
+// custom_profile_attributes_* event. Each fetch reads the whole list, so a
+// refetch still waiting to start covers every event that arrives meanwhile.
 let customProfileAttributeFieldsRefetchPending = false;
 
 function refetchCustomProfileAttributeFieldsWithJitter(): ThunkActionFunc<void> {

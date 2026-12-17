@@ -813,8 +813,9 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyField(rctx reque
 	// actually changes, so pre-existing fields whose names predate this
 	// validation remain editable on all other attrs.
 	//
-	// From the primary, like the field being written: a replica that lacks an
-	// option the sync just added would make a rename look like adding it.
+	// From the primary, which the field being written was built from: a replica
+	// lacking an option the sync just added would make a rename read as adding
+	// that option, which only the sync may do.
 	existing, err := h.propertyService.getPropertyField(store.RequestContextWithMaster(rctx), groupID, field.ID)
 	if err != nil {
 		return nil, err
