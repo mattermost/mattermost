@@ -113,12 +113,18 @@ func NewStoreFromDSN(dsn string, readOnly bool, customDefaults *model.Config, cr
 	return store, nil
 }
 
-// TestCustomDefaults points SMTP at the Inbucket test mail server.
+// TestCustomDefaults points SMTP at the Inbucket test mail server and disables
+// shutdown delays so test servers tear down immediately.
 func TestCustomDefaults() *model.Config {
 	return &model.Config{
 		EmailSettings: model.EmailSettings{
 			SMTPServer: new("localhost"),
 			SMTPPort:   new("10025"),
+		},
+		ServiceSettings: model.ServiceSettings{
+			ShutdownDelaySeconds:   new(0),
+			WebSocketDrainSeconds:  new(0),
+			ShutdownTimeoutSeconds: new(1),
 		},
 	}
 }
@@ -282,6 +288,11 @@ func (s *Store) Load() error {
 		}
 	}
 
+	hasExistingConfig := len(configBytes) != 0
+	if _, isDB := s.backingStore.(*DatabaseStore); isDB && loadedCfg.ServiceSettings.SiteURL == nil {
+		hasExistingConfig = false
+	}
+
 	// If we have custom defaults set, the initial config is merged on
 	// top of them and we delete them not to be used again in the
 	// configuration reloads
@@ -292,6 +303,10 @@ func (s *Store) Load() error {
 			return errors.Wrap(mErr, "failed to merge custom config defaults")
 		}
 		s.configCustomDefaults = nil
+	}
+
+	if hasExistingConfig {
+		migrateLegacyShutdownSettings(loadedCfg)
 	}
 
 	// We set the SiteURL to empty (if nil) so that the following call to
@@ -490,6 +505,7 @@ func loadHistoricalConfig(configBytes []byte) (*model.Config, error) {
 	}
 	// A configuration saved by an older server lacks the settings added since, and may hold
 	// values this server rejects. Saved configurations never include environment overrides.
+	migrateLegacyShutdownSettings(cfg)
 	cfg.SetDefaults()
 	cfg = applyEnvironmentMap(cfg, GetEnvironment())
 	fixConfig(cfg)

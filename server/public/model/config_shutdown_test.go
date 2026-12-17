@@ -18,9 +18,9 @@ func TestServiceSettingsShutdownDefaultsAndValidation(t *testing.T) {
 	require.NotNil(t, cfg.ServiceSettings.WebSocketDrainSeconds)
 	require.NotNil(t, cfg.ServiceSettings.ShutdownTimeoutSeconds)
 
-	assert.Equal(t, 0, *cfg.ServiceSettings.ShutdownDelaySeconds)
-	assert.Equal(t, 0, *cfg.ServiceSettings.WebSocketDrainSeconds)
-	assert.Equal(t, 1, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
+	assert.Equal(t, 5, *cfg.ServiceSettings.ShutdownDelaySeconds)
+	assert.Equal(t, 10, *cfg.ServiceSettings.WebSocketDrainSeconds)
+	assert.Equal(t, 15, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
 	assert.Nil(t, cfg.IsValid())
 
 	t.Run("negative ShutdownDelaySeconds is invalid", func(t *testing.T) {

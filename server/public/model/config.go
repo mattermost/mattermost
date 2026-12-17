@@ -138,9 +138,9 @@ const (
 	ServiceSettingsDefaultReadTimeout            = 300
 	ServiceSettingsDefaultWriteTimeout           = 300
 	ServiceSettingsDefaultIdleTimeout            = 60
-	ServiceSettingsDefaultShutdownDelaySeconds   = 0
-	ServiceSettingsDefaultWebSocketDrainSeconds  = 0
-	ServiceSettingsDefaultShutdownTimeoutSeconds = 1
+	ServiceSettingsDefaultShutdownDelaySeconds   = 5
+	ServiceSettingsDefaultWebSocketDrainSeconds  = 10
+	ServiceSettingsDefaultShutdownTimeoutSeconds = 15
 	ServiceSettingsDefaultMaxLoginAttempts       = 10
 	ServiceSettingsDefaultAllowCorsFrom          = ""
 	ServiceSettingsDefaultListenAndAddress       = ":8065"
