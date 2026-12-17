@@ -24,21 +24,23 @@ func TestDrainConnectionsBatchScheduling(t *testing.T) {
 			conns[i] = i
 		}
 
-		var elapsed time.Duration
+		base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		now := base
 		closesPerSecond := make(map[int]int)
 		var closed []int
 
+		nowFn := func() time.Time { return now }
 		sleepFn := func(_ context.Context, d time.Duration) bool {
-			elapsed += d
+			now = now.Add(d)
 			return true
 		}
 		closeFn := func(id int) {
-			sec := int(elapsed / time.Second)
+			sec := int(now.Sub(base) / time.Second)
 			closesPerSecond[sec]++
 			closed = append(closed, id)
 		}
 
-		drainConnections(context.Background(), conns, duration, sleepFn, closeFn)
+		drainConnections(context.Background(), conns, duration, nowFn, sleepFn, closeFn)
 
 		require.Len(t, closed, totalConns)
 		maxAllowed := 2 * totalConns / int(duration/time.Second)
@@ -50,6 +52,7 @@ func TestDrainConnectionsBatchScheduling(t *testing.T) {
 
 	t.Run("fewer connections than seconds uses one batch per connection", func(t *testing.T) {
 		conns := []int{1, 2, 3, 4, 5}
+		now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 		var sleeps []time.Duration
 		var closed []int
 
@@ -57,8 +60,10 @@ func TestDrainConnectionsBatchScheduling(t *testing.T) {
 			context.Background(),
 			conns,
 			30*time.Second,
+			func() time.Time { return now },
 			func(_ context.Context, d time.Duration) bool {
 				sleeps = append(sleeps, d)
+				now = now.Add(d)
 				return true
 			},
 			func(id int) {
@@ -84,6 +89,7 @@ func TestDrainConnectionsBatchScheduling(t *testing.T) {
 			context.Background(),
 			conns,
 			0,
+			time.Now,
 			func(_ context.Context, _ time.Duration) bool {
 				sleepCalls++
 				return true
@@ -97,34 +103,33 @@ func TestDrainConnectionsBatchScheduling(t *testing.T) {
 		assert.Equal(t, 0, sleepCalls)
 	})
 
-	t.Run("context cancellation aborts drain early", func(t *testing.T) {
+	t.Run("context cancellation aborts drain mid-batch", func(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
-		conns := make([]int, 30)
+		conns := make([]int, 10)
 		for i := range conns {
 			conns[i] = i
 		}
 
+		now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 		var closed []int
-		sleepCalls := 0
 
 		drainConnections(
 			ctx,
 			conns,
-			30*time.Second,
-			func(_ context.Context, _ time.Duration) bool {
-				sleepCalls++
-				if sleepCalls == 2 {
-					cancel()
-					return false
-				}
+			time.Second,
+			func() time.Time { return now },
+			func(_ context.Context, d time.Duration) bool {
+				now = now.Add(d)
 				return true
 			},
 			func(id int) {
 				closed = append(closed, id)
+				if len(closed) == 3 {
+					cancel()
+				}
 			},
 		)
 
-		assert.Less(t, len(closed), len(conns))
-		assert.Equal(t, 2, sleepCalls)
+		assert.Len(t, closed, 3)
 	})
 }

@@ -237,8 +237,12 @@ func (h *Hub) Drain(ctx context.Context, duration time.Duration) {
 		return
 	}
 
-	drainConnections(ctx, conns, duration, sleepWithContext, func(wc *WebConn) {
-		wc.CloseWithGoingAway()
+	var deadline time.Time
+	if duration > 0 {
+		deadline = time.Now().Add(duration)
+	}
+	drainConnections(ctx, conns, duration, time.Now, sleepWithContext, func(wc *WebConn) {
+		wc.CloseWithGoingAway(deadline)
 	})
 }
 
@@ -260,6 +264,7 @@ func drainConnections[T any](
 	ctx context.Context,
 	conns []T,
 	duration time.Duration,
+	nowFn func() time.Time,
 	sleepFn func(context.Context, time.Duration) bool,
 	closeFn func(T),
 ) {
@@ -278,12 +283,10 @@ func drainConnections[T any](
 		return
 	}
 
-	numBatches := max(int(duration/time.Second), 1)
-	if numBatches > n {
-		numBatches = n
-	}
-
+	numBatches := min(max(int(duration/time.Second), 1), n)
+	startTime := nowFn()
 	step := duration / time.Duration(numBatches)
+
 	for i := range numBatches {
 		if ctx.Err() != nil {
 			return
@@ -291,10 +294,17 @@ func drainConnections[T any](
 		start := i * n / numBatches
 		end := (i + 1) * n / numBatches
 		for _, c := range conns[start:end] {
+			if ctx.Err() != nil {
+				return
+			}
 			closeFn(c)
 		}
-		if i < numBatches-1 && !sleepFn(ctx, step) {
-			return
+		if i < numBatches-1 {
+			nextBatchAt := startTime.Add(step * time.Duration(i+1))
+			remaining := nextBatchAt.Sub(nowFn())
+			if remaining > 0 && !sleepFn(ctx, remaining) {
+				return
+			}
 		}
 	}
 }

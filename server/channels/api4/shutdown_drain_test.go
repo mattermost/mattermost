@@ -82,7 +82,10 @@ func TestGracefulDrainBehavior(t *testing.T) {
 		}()
 
 		require.NoError(t, conn.SetReadDeadline(time.Now().Add(5*time.Second)))
-		_, _, readErr := conn.ReadMessage()
+		var readErr error
+		for readErr == nil {
+			_, _, readErr = conn.ReadMessage()
+		}
 		require.Error(t, readErr)
 
 		var closeErr *websocket.CloseError
