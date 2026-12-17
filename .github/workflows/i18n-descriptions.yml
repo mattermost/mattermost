@@ -138,6 +138,7 @@ jobs:
             i18n/scripts
             .github/scripts/docs-ai
             .github/prompts
+            docs
 
       - name: Gate
         id: gate
