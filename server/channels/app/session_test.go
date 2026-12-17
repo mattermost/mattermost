@@ -902,6 +902,48 @@ func TestTurningPasskeyLoginOffRevokesPasskeySessions(t *testing.T) {
 	})
 }
 
+func TestStartupRevokesPasskeySessionsWhilePasskeyLoginIsOff(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	create := func(t *testing.T, method string) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Props:  model.StringMap{model.SessionPropLoginMethod: method},
+		})
+		require.Nil(t, appErr)
+		return session
+	}
+	stored := func(session *model.Session) bool {
+		_, err := th.App.Srv().Store().Session().Get(th.Context, session.Id)
+		return err == nil
+	}
+	// Login is off by default, so turning it "off" here is no change and the config listener revokes nothing.
+	setLogin := func(on bool) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(on) })
+	}
+
+	t.Run("off: passkey sessions logged out, standard session kept", func(t *testing.T) {
+		setLogin(false)
+		passkey := create(t, model.SessionLoginMethodPasskey)
+		standard := create(t, model.SessionLoginMethodStandard)
+
+		th.App.Srv().revokePasskeySessionsIfLoginOff()
+
+		assert.False(t, stored(passkey))
+		assert.True(t, stored(standard))
+	})
+
+	t.Run("on: passkey sessions kept", func(t *testing.T) {
+		setLogin(true)
+		passkey := create(t, model.SessionLoginMethodPasskey)
+
+		th.App.Srv().revokePasskeySessionsIfLoginOff()
+
+		assert.True(t, stored(passkey))
+	})
+}
+
 func TestGetSessionRefusesPasskeySessionsWhilePasskeyLoginIsOff(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
