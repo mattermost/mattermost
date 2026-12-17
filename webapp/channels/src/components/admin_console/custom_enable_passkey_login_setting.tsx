@@ -115,15 +115,15 @@ const CustomEnablePasskeyLoginSetting = ({
             title={revokeError ? (
                 <FormattedMessage
                     id='admin.passkeys.logOutFailed'
-                    defaultMessage='Passkey login was turned off, but logging out passkey sessions failed: {error}. Try again, or use mmctl user revoke-passkey-sessions.'
-                    description="Shown in the System Console when saving 'Enable passkey login' as false with the log-out option ticked saved the setting, but ending the passkey sessions failed; {error} is the server's error message, without a final period."
+                    defaultMessage='Logging out passkey sessions failed: {error}. Try again, or use mmctl user revoke-passkey-sessions.'
+                    description="Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. {error} is the server's error message, without a final period."
                     values={{error: revokeError}}
                 />
             ) : (
                 <FormattedMessage
                     id='admin.passkeys.logOutFailedNoReason'
-                    defaultMessage='Passkey login was turned off, but logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.'
-                    description="Shown in the System Console when saving 'Enable passkey login' as false with the log-out option ticked saved the setting, but ending the passkey sessions failed and the server gave no reason."
+                    defaultMessage='Logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.'
+                    description="Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. The server gave no reason."
                 />
             )}
         />

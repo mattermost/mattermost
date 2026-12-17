@@ -146,7 +146,7 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
     test('a failed log-out is shown in the confirmation and stays next to the setting after cancelling', async () => {
         revokePasskeySessions.mockRejectedValue({message: 'Failed to revoke 2 passkey sessions.'});
         renderPage(true);
-        const failure = 'Passkey login was turned off, but logging out passkey sessions failed: Failed to revoke 2 passkey sessions. Try again, or use mmctl user revoke-passkey-sessions.';
+        const failure = 'Logging out passkey sessions failed: Failed to revoke 2 passkey sessions. Try again, or use mmctl user revoke-passkey-sessions.';
 
         await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -163,7 +163,7 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
     test('a failed log-out without a server message still says what happened, until ticked again', async () => {
         revokePasskeySessions.mockRejectedValue({message: ''});
         renderPage(true);
-        const failure = 'Passkey login was turned off, but logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.';
+        const failure = 'Logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.';
 
         await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
