@@ -7799,43 +7799,19 @@ mmctl user migrate-auth [from_auth] [to_auth] [migration-options] [flags]
 > **users_file:**  
 > The path of a json file with the usernames and emails of all users to migrate to SAML. The username and email must be the same that the SAML service provider store. And the email must match with the email in mattermost database.
 >
-> ``` javascript
 > Example json content:
-> &#123;
+>
+> ``` json
+> {
 >    "usr1@email.com": "usr.one",
 >    "usr2@email.com": "usr.two"
-> &#125;
+> }
 > ```
 
 **Examples**
 
 ``` sh
 mmctl user migrate-auth email saml users.json
-```
-
-**user.json Example**
-
-``` json
-[
-  {
-    "email": "user1@example.com",
-    "auth_data": {
-      "saml": {
-        "idp_id": "saml_idp_1",
-        "saml_user_id": "user123"
-      }
-    }
-  },
-  {
-    "email": "user2@example.com",
-    "auth_data": {
-      "saml": {
-        "idp_id": "saml_idp_2",
-        "saml_user_id": "user456"
-      }
-    }
-  }
-]
 ```
 
 **Options**
