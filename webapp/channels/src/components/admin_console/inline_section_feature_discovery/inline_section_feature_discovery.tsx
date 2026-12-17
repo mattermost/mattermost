@@ -20,6 +20,7 @@ type Props = {
     description: MessageDescriptor;
     learnMoreURL: string;
     svgImage?: React.ComponentType<{width?: number; height?: number}>;
+    sku?: LicenseSkus;
 };
 
 const InlineSectionFeatureDiscovery: React.FC<Props> = ({
@@ -28,6 +29,7 @@ const InlineSectionFeatureDiscovery: React.FC<Props> = ({
     description,
     learnMoreURL,
     svgImage: SvgImage,
+    sku = LicenseSkus.EnterpriseAdvanced,
 }) => {
     const handleContactSales = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -45,7 +47,7 @@ const InlineSectionFeatureDiscovery: React.FC<Props> = ({
         <div className='InlineSectionFeatureDiscovery'>
             <div className='InlineSectionFeatureDiscovery__content'>
                 <div className='InlineSectionFeatureDiscovery__badge'>
-                    <LicenseSkuBadge sku={LicenseSkus.EnterpriseAdvanced}/>
+                    <LicenseSkuBadge sku={sku}/>
                 </div>
                 <h4 className='InlineSectionFeatureDiscovery__title'>
                     <FormattedMessage {...title}/>
