@@ -372,10 +372,12 @@ func (es *Service) SendPasskeyRemovedEmail(email, locale, siteURL, passkeyName s
 	data.Props["Title"] = T("api.templates.passkey_removed_body.title")
 	infoProps := map[string]any{"PasskeyName": passkeyName, "SiteName": es.config().TeamSettings.SiteName, "SiteURL": siteURL}
 	data.Props["Info"] = T("api.templates.passkey_removed_body.info", infoProps)
-	if !byOwner {
-		data.Props["Info"] = T("api.templates.passkey_removed_body.info_admin", infoProps)
-	}
 	data.Props["Warning"] = T("api.templates.email_warning")
+	if !byOwner {
+		// "If you did not make this change" would contradict an email saying an admin made it.
+		data.Props["Info"] = T("api.templates.passkey_removed_body.info_admin", infoProps)
+		data.Props["Warning"] = ""
+	}
 
 	body, err := es.templatesContainer.RenderToString("password_change_body", data)
 	if err != nil {

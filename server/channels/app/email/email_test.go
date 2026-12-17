@@ -153,9 +153,10 @@ func TestSendPasskeyRemovedEmail(t *testing.T) {
 	for name, tc := range map[string]struct {
 		byOwner bool
 		wording string
+		warning bool
 	}{
-		"removed by the owner":      {byOwner: true, wording: "was removed from your account"},
-		"removed by a system admin": {byOwner: false, wording: "A system administrator removed the passkey"},
+		"removed by the owner":      {byOwner: true, wording: "was removed from your account", warning: true},
+		"removed by a system admin": {byOwner: false, wording: "A system administrator removed the passkey", warning: false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			emailTo := model.NewTestEmail()
@@ -178,6 +179,7 @@ func TestSendPasskeyRemovedEmail(t *testing.T) {
 				require.Contains(t, body, "http://testserver", "%s body", part)
 				require.Contains(t, body, tc.wording, "%s body", part)
 				require.NotContains(t, body, "<no value>", "%s body", part)
+				require.Equal(t, tc.warning, strings.Contains(body, "If you did not make this change"), "%s body", part)
 			}
 		})
 	}

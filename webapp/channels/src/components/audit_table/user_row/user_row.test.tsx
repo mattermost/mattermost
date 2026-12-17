@@ -40,7 +40,7 @@ describe('UserRow passkey entries', () => {
         ['/api/v4/users/me/passkeys/registration/finish', 'success session_user=u1', 'Added a passkey'],
         ['/api/v4/users/u1abcdefghijklmnopqrstuvw/passkeys/registration/finish', 'success session_user=u1', 'Added a passkey'],
         ['/api/v4/users/me/passkeys/pk1abcdefghijklmnopqrstuvw', 'success session_user=u1', 'Removed a passkey'],
-        ['/api/v4/users/u1abcdefghijklmnopqrstuvw/passkeys/pk1abcdefghijklmnopqrstuvw', 'success session_user=admin', 'Removed a passkey'],
+        ['/api/v4/users/u1abcdefghijklmnopqrstuvw/passkeys/pk1abcdefghijklmnopqrstuvw', 'success session_user=admin', 'Removed a passkey by an admin'],
     ])('%s with %s reads "%s"', (action, extraInfo, label) => {
         renderAudit(action, extraInfo);
 

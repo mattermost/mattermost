@@ -42,6 +42,11 @@ export default function UserRow({
         desc = intl.formatMessage(holders.passkeyAdded);
     } else if ((/^\/users\/[^/]+\/passkeys\/[^/]+$/).test(actionURL)) {
         desc = intl.formatMessage(holders.passkeyRemoved);
+
+        // An admin's removal is recorded on the owner with the admin as session_user.
+        if (userInfo[1] && userInfo[1] !== `session_user=${audit.user_id}`) {
+            desc += intl.formatMessage(holders.byAdmin);
+        }
     }
     if (desc) {
         return (
