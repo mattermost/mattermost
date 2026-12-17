@@ -1891,3 +1891,124 @@ func TestMigrateConfig(t *testing.T) {
 		require.NoError(t, err)
 	})
 }
+
+func TestPluginDirectoriesCannotBeChangedThroughAPI(t *testing.T) {
+	th := Setup(t)
+	ctx := t.Context()
+
+	originalDirectory := *th.App.Config().PluginSettings.Directory
+	originalClientDirectory := *th.App.Config().PluginSettings.ClientDirectory
+	resetDirectories := func() {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.PluginSettings.Directory = originalDirectory
+			*cfg.PluginSettings.ClientDirectory = originalClientDirectory
+		})
+	}
+	t.Cleanup(resetDirectories)
+
+	th.LoginBasic(t)
+	for _, permission := range []string{model.PermissionSysconsoleReadPlugins.Id, model.PermissionSysconsoleWritePlugins.Id} {
+		th.AddPermissionToRole(t, permission, model.SystemUserRoleId)
+		t.Cleanup(func() { th.RemovePermissionFromRole(t, permission, model.SystemUserRoleId) })
+	}
+
+	fields := []struct {
+		name  string
+		field func(cfg *model.Config) **string
+	}{
+		{"Directory", func(cfg *model.Config) **string { return &cfg.PluginSettings.Directory }},
+		{"ClientDirectory", func(cfg *model.Config) **string { return &cfg.PluginSettings.ClientDirectory }},
+	}
+	clients := []struct {
+		name   string
+		client *model.Client4
+	}{
+		{"system admin", th.SystemAdminClient},
+		{"user with plugin settings write permission", th.Client},
+	}
+
+	t.Run("update keeps the stored value", func(t *testing.T) {
+		for _, f := range fields {
+			for _, c := range clients {
+				t.Run(f.name+"/"+c.name, func(t *testing.T) {
+					defer resetDirectories()
+					original := **f.field(th.App.Config())
+
+					cfg, _, err := c.client.GetConfig(ctx)
+					require.NoError(t, err)
+					*f.field(cfg) = new(t.TempDir())
+
+					updated, _, err := c.client.UpdateConfig(ctx, cfg)
+					require.NoError(t, err)
+					assert.Equal(t, original, **f.field(th.App.Config()))
+					require.NotNil(t, *f.field(updated))
+					assert.Equal(t, original, **f.field(updated))
+				})
+			}
+		}
+	})
+
+	t.Run("patch rejects a different value", func(t *testing.T) {
+		for _, f := range fields {
+			for _, c := range clients {
+				t.Run(f.name+"/"+c.name, func(t *testing.T) {
+					defer resetDirectories()
+					original := **f.field(th.App.Config())
+
+					patch := &model.Config{}
+					*f.field(patch) = new(t.TempDir())
+					_, resp, err := c.client.PatchConfig(ctx, patch)
+					require.Error(t, err)
+					CheckForbiddenStatus(t, resp)
+					CheckErrorID(t, err, "api.config.update_config.not_allowed_security.app_error")
+					assert.Equal(t, original, **f.field(th.App.Config()))
+				})
+			}
+		}
+	})
+
+	t.Run("patch accepts the current value", func(t *testing.T) {
+		for _, f := range fields {
+			for _, c := range clients {
+				t.Run(f.name+"/"+c.name, func(t *testing.T) {
+					original := **f.field(th.App.Config())
+
+					patch := &model.Config{}
+					*f.field(patch) = new(original)
+					_, resp, err := c.client.PatchConfig(ctx, patch)
+					require.NoError(t, err)
+					CheckOKStatus(t, resp)
+					assert.Equal(t, original, **f.field(th.App.Config()))
+				})
+			}
+		}
+	})
+
+	t.Run("local mode can change them", func(t *testing.T) {
+		for _, f := range fields {
+			t.Run(f.name+"/update", func(t *testing.T) {
+				defer resetDirectories()
+				newDirectory := t.TempDir()
+
+				cfg, _, err := th.LocalClient.GetConfig(ctx)
+				require.NoError(t, err)
+				*f.field(cfg) = new(newDirectory)
+
+				_, _, err = th.LocalClient.UpdateConfig(ctx, cfg)
+				require.NoError(t, err)
+				assert.Equal(t, newDirectory, **f.field(th.App.Config()))
+			})
+
+			t.Run(f.name+"/patch", func(t *testing.T) {
+				defer resetDirectories()
+				newDirectory := t.TempDir()
+
+				patch := &model.Config{}
+				*f.field(patch) = new(newDirectory)
+				_, _, err := th.LocalClient.PatchConfig(ctx, patch)
+				require.NoError(t, err)
+				assert.Equal(t, newDirectory, **f.field(th.App.Config()))
+			})
+		}
+	})
+}
