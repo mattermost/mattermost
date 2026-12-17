@@ -109,6 +109,7 @@ import type {
     MarketplacePlugin,
 } from '@mattermost/types/marketplace';
 import type {MfaSecret} from '@mattermost/types/mfa';
+import type {Passkey, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
 import type {
     ClientPluginManifest,
     PluginManifest,
@@ -1324,6 +1325,34 @@ export default class Client4 {
         return this.doFetch<UserAccessToken>(
             `${this.getUserRoute(userId)}/tokens`,
             {method: 'post', body: JSON.stringify(body)},
+        );
+    };
+
+    getPasskeys = (userId: string) => {
+        return this.doFetch<Passkey[]>(
+            `${this.getUserRoute(userId)}/passkeys`,
+            {method: 'get'},
+        );
+    };
+
+    deletePasskey = (userId: string, passkeyId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
+            {method: 'delete'},
+        );
+    };
+
+    beginPasskeyRegistration = (userId: string) => {
+        return this.doFetch<PasskeyRegistrationOptions>(
+            `${this.getUserRoute(userId)}/passkeys/registration/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyRegistration = (userId: string, ceremonyId: string, name: string, credential: PasskeyRegistrationCredential) => {
+        return this.doFetch<Passkey>(
+            `${this.getUserRoute(userId)}/passkeys/registration/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, name, credential})},
         );
     };
 
@@ -3428,9 +3457,10 @@ export default class Client4 {
         );
     };
 
-    getOutgoingOAuthConnections = (teamId: string, page = 0, perPage = PER_PAGE_DEFAULT) => {
+    // The server pages connections by ID: it returns up to limit (at most 100) connections with IDs after fromId.
+    getOutgoingOAuthConnections = (teamId: string, fromId = '', limit = PER_PAGE_DEFAULT) => {
         return this.doFetch<OutgoingOAuthConnection[]>(
-            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, page, per_page: perPage})}`,
+            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, from_id: fromId, limit})}`,
             {method: 'get'},
         );
     };

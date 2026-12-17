@@ -310,6 +310,12 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
             defaultMessage: 'MFA',
         },
     }),
+    authentication_passkeys: defineMessages({
+        name: {
+            id: 'admin.permissions.sysconsole_section_authentication_passkeys.name',
+            defaultMessage: 'Passkeys',
+        },
+    }),
     authentication_ldap: defineMessages({
         name: {
             id: 'admin.permissions.sysconsole_section_authentication_ldap.name',

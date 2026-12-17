@@ -43,6 +43,8 @@
         "AllowedUntrustedInternalConnections": null,
         "EnableMultifactorAuthentication": null,
         "EnforceMultifactorAuthentication": null,
+        "EnablePasskeyEnrollment": null,
+        "EnablePasskeyLogin": null,
         "EnableUserAccessTokens": null,
         "MaximumPersonalAccessTokenLifetimeDays": null,
         "AllowCorsFrom": null,
@@ -345,6 +347,9 @@
     "ThemeSettings": {
         "EnableThemeSelection": null,
         "DefaultTheme": null,
+        "DefaultFollowOSAppearance": null,
+        "DefaultLightTheme": null,
+        "DefaultDarkTheme": null,
         "AllowCustomThemes": null,
         "AllowedThemes": null
     },
@@ -766,6 +771,7 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
+        "Passkeys": false,
         "OpenIdAttributeSync": false,
         "SamlResponseXMLLimits": false,
         "WebSocketFrameLimits": false,
