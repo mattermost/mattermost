@@ -44,3 +44,9 @@ export function useMenuContextValue(close: () => void, isOpen: boolean, compass 
         },
     }), [close, isOpen, compass]);
 }
+
+// MUI's MenuItem throws unless it is rendered inside a MUI MenuList. Every MenuList we render provides this
+// context so that MenuItem can supply a MenuList of its own when it is rendered elsewhere, such as by a plugin or
+// inside one of the legacy widgets/menu menus.
+export const InsideMenuListContext = createContext(false);
+InsideMenuListContext.displayName = 'InsideMenuListContext';

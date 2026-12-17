@@ -229,6 +229,22 @@ describe('useBackstageListPaging', () => {
             expect(result.current.pageItems).toEqual(items.slice(50, 100));
         });
 
+        test('returns the lowercased search and every match across pages', () => {
+            const items = makeItems(120);
+            const {result} = renderHook(() => useBackstageListPaging({items, matches}));
+
+            expect(result.current.filter).toBe('');
+            expect(result.current.matchingItems).toEqual(items);
+
+            // Item 1, Items 10-19 and Items 100-120.
+            act(() => result.current.onSearchChange('ITEM 1'));
+
+            expect(result.current.filter).toBe('item 1');
+            expect(result.current.matchingItems).toEqual(items.filter((item) => matches(item, 'item 1')));
+            expect(result.current.matchingItems).toHaveLength(32);
+            expect(result.current.pageItems).toHaveLength(32);
+        });
+
         test('has no footer when nothing matches', () => {
             const {result} = renderHook(() => useBackstageListPaging({items: makeItems(3), matches}));
 
