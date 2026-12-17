@@ -250,6 +250,37 @@ describe('actions/integration_actions', () => {
 
             expect(IntegrationActions.getOAuthApps).toHaveBeenCalledWith(0, 100);
         });
+
+        test('should return the apps it loaded', async () => {
+            const apps = [{id: 'app1', creator_id: 'current_user_id'}];
+            jest.mocked(IntegrationActions.getOAuthApps).mockReturnValueOnce({type: 'MOCK_GET_OAUTH_APPS', data: apps} as unknown as ReturnType<typeof IntegrationActions.getOAuthApps>);
+
+            const testStore = mockStore(initialState);
+            const result = await testStore.dispatch(Actions.loadOAuthAppsAndProfiles(0, 200));
+
+            expect(result).toEqual({data: apps, error: undefined});
+        });
+
+        test('should return the error when the request fails', async () => {
+            const error = {message: 'request failed'};
+            jest.mocked(IntegrationActions.getOAuthApps).mockReturnValueOnce({type: 'MOCK_GET_OAUTH_APPS', error} as unknown as ReturnType<typeof IntegrationActions.getOAuthApps>);
+
+            const testStore = mockStore(initialState);
+            const result = await testStore.dispatch(Actions.loadOAuthAppsAndProfiles(1, 200));
+
+            expect(result).toEqual({data: undefined, error});
+            expect(getProfilesByIds).not.toHaveBeenCalled();
+        });
+
+        test('should load the Apps Framework OAuth app IDs only with the first page', async () => {
+            const testStore = mockStore(initialState);
+
+            await testStore.dispatch(Actions.loadOAuthAppsAndProfiles(0, 200));
+            expect(IntegrationActions.getAppsOAuthAppIDs).toHaveBeenCalledTimes(1);
+
+            await testStore.dispatch(Actions.loadOAuthAppsAndProfiles(1, 200));
+            expect(IntegrationActions.getAppsOAuthAppIDs).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('loadOutgoingOAuthConnectionsAndProfiles', () => {
