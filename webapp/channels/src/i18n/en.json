@@ -26135,6 +26135,10 @@
     "defaultMessage": "Build Your Own",
     "description": "Link text pointing to developer docs for building custom integrations, on the installed slash commands page."
   },
+  "installed_commands.load_error.full": {
+    "defaultMessage": "Slash commands could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Slash Commands list page when no commands could be loaded."
+  },
   "installed_commands.search": {
     "defaultMessage": "Search Slash Commands",
     "description": "Placeholder text of the search box on the Slash Commands list page."
