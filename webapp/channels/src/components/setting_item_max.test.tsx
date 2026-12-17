@@ -3,6 +3,7 @@
 
 import React from 'react';
 import ReactSelect from 'react-select';
+import CreatableReactSelect from 'react-select/creatable';
 
 import {Combobox} from '@mattermost/compass-ui/components/combobox';
 
@@ -165,6 +166,32 @@ describe('components/SettingItemMax', () => {
             } finally {
                 document.removeEventListener('keydown', onDocumentKeyDown);
             }
+        });
+
+        test('should submit on ENTER when the select reports expanded but renders no menu', async () => {
+            const submit = jest.fn();
+            renderWithContext(
+                <SettingItemMax
+                    {...baseProps}
+                    submit={submit}
+                    inputs={
+                        <CreatableReactSelect
+                            aria-label='Keywords'
+                            isMulti={true}
+                            components={{Menu: () => null}}
+                        />
+                    }
+                />,
+            );
+
+            const combobox = screen.getByRole('combobox', {name: 'Keywords'});
+            act(() => combobox.focus());
+
+            await userEvent.keyboard('keyword');
+            expect(combobox).toHaveAttribute('aria-expanded', 'true');
+
+            await userEvent.keyboard('{Enter}');
+            expect(submit).toHaveBeenCalledWith(baseProps.setting);
         });
     });
 

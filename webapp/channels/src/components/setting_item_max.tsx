@@ -162,7 +162,11 @@ const SettingItemMax = ({
     // The hosting modal closes on any Escape and this section submits on Enter, so while the focused
     // control's popup is open (e.g. a react-select menu) those keys must stay with that control.
     const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        const isPopupOpen = (e.target as HTMLElement).getAttribute('aria-expanded') === 'true';
+        const target = e.target as HTMLElement;
+        const popupId = target.getAttribute('aria-controls');
+
+        // react-select still reports expanded when its Menu renders nothing, as in the keyword inputs.
+        const isPopupOpen = target.getAttribute('aria-expanded') === 'true' && (!popupId || Boolean(document.getElementById(popupId)));
         if (isPopupOpen && (isKeyPressed(e, Constants.KeyCodes.ESCAPE) || isKeyPressed(e, Constants.KeyCodes.ENTER))) {
             e.stopPropagation();
         }
