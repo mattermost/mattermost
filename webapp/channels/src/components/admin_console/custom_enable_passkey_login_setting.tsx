@@ -3,12 +3,17 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
 import {Client4} from 'mattermost-redux/client';
+import {Permissions} from 'mattermost-redux/constants';
+import {haveISystemPermission} from 'mattermost-redux/selectors/entities/roles';
 
 import ConfirmModal from 'components/confirm_modal';
+
+import type {GlobalState} from 'types/store';
 
 import BooleanSetting from './boolean_setting';
 
@@ -49,6 +54,9 @@ const CustomEnablePasskeyLoginSetting = ({
 }: Props) => {
     const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
     const revokeOnSave = useRef(false);
+
+    // Passkeys write is delegable, but the revoke endpoint requires manage_system.
+    const canLogOutPasskeySessions = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}));
 
     // ConfirmModal keeps its checkbox state while mounted, so the turn-off modal is remounted after
     // it closes; otherwise a later turn-off would open with logging everyone out already ticked.
@@ -141,7 +149,7 @@ const CustomEnablePasskeyLoginSetting = ({
                         description="Body of the confirmation shown before saving 'Enable passkey login' as false: saving it only stops new passkey logins; sessions already started with a passkey keep running unless the admin ticks the option below the message."
                     />
                 }
-                showCheckbox={true}
+                showCheckbox={canLogOutPasskeySessions}
                 checkboxText={
                     <FormattedMessage
                         id='admin.passkeys.loginOffConfirmLogOut'
