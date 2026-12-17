@@ -5,14 +5,17 @@ import {useEffect, useState} from 'react';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
-import type {ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
+import {getPresetKey, parseConfiguredTheme, resolveConfiguredTheme} from 'mattermost-redux/selectors/entities/preferences';
+import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
 
 export const LIGHT_THEME_KEYS: ThemeKey[] = ['denim', 'sapphire', 'quartz'];
 export const DARK_THEME_KEYS: ThemeKey[] = ['indigo', 'onyx'];
 export const ALL_THEME_KEYS: ThemeKey[] = [...LIGHT_THEME_KEYS, ...DARK_THEME_KEYS];
 
+// asThemeKey returns the preset a theme setting names, if it is one of the given keys.
 export function asThemeKey(value: string | undefined, keys: ThemeKey[] = ALL_THEME_KEYS): ThemeKey | undefined {
-    const key = value?.trim().toLowerCase() as ThemeKey | undefined;
+    const theme = parseConfiguredTheme(value);
+    const key = theme && getPresetKey(theme);
     return key && keys.includes(key) ? key : undefined;
 }
 
@@ -27,13 +30,13 @@ export function allowedFromValue(value: string[] | undefined): ThemeKey[] {
 
 export type LiveThemeSettings = {
     allowed: ThemeKey[];
-    defaultTheme: ThemeKey;
+    defaultTheme: Theme;
 };
 
 function fromConfig(config: Partial<AdminConfig>): LiveThemeSettings {
     return {
         allowed: allowedFromValue(config.ThemeSettings?.AllowedThemes),
-        defaultTheme: asThemeKey(config.ThemeSettings?.DefaultTheme) ?? 'denim',
+        defaultTheme: resolveConfiguredTheme(config.ThemeSettings?.DefaultTheme),
     };
 }
 

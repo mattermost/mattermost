@@ -5,23 +5,31 @@ import React from 'react';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
-import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {Preferences} from 'mattermost-redux/constants';
+import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
+
+import {act, fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import {DARK_THEME_KEYS, LIGHT_THEME_KEYS, clearThemeSettings, publishThemeSettings} from './allowed_themes_store';
 import {DefaultThemeSetting, SyncThemesSetting, resolveAutomatic} from './theme_pair_setting';
 
 const configWith = (themeSettings: Record<string, unknown>) => ({ThemeSettings: themeSettings} as unknown as Partial<AdminConfig>);
 
+const brandLight = {...Preferences.THEMES.denim, type: 'custom', sidebarBg: '#7a1f3d', centerChannelBg: '#fff8f0'} as Theme;
+const brandDark = {...Preferences.THEMES.onyx, type: 'custom', sidebarBg: '#3d0f1f', centerChannelBg: '#1a1012'} as Theme;
+
 describe('resolveAutomatic', () => {
     test.each([
-        ['the Default Theme when it has the scheme', 'quartz', [], LIGHT_THEME_KEYS, 'denim', 'quartz'],
-        ['the fallback when the Default Theme has the other scheme', 'indigo', [], LIGHT_THEME_KEYS, 'denim', 'denim'],
-        ['the Default Theme for dark', 'indigo', [], DARK_THEME_KEYS, 'onyx', 'indigo'],
-        ['the first allowed theme when the result is not allowed', 'quartz', ['sapphire', 'indigo'], LIGHT_THEME_KEYS, 'denim', 'sapphire'],
-        ['the result when no theme of the scheme is allowed', 'quartz', ['indigo'], LIGHT_THEME_KEYS, 'denim', 'quartz'],
-    ] as const)('returns %s', (_, defaultTheme, allowed, scheme, fallback, expected) => {
+        ['the Default Theme when it has the scheme', Preferences.THEMES.quartz, [], 'light', Preferences.THEMES.quartz],
+        ['the fallback when the Default Theme has the other scheme', Preferences.THEMES.indigo, [], 'light', Preferences.THEMES.denim],
+        ['the Default Theme for dark', Preferences.THEMES.indigo, [], 'dark', Preferences.THEMES.indigo],
+        ['the first allowed theme when the result is not allowed', Preferences.THEMES.quartz, ['sapphire', 'indigo'], 'light', Preferences.THEMES.sapphire],
+        ['the result when no theme of the scheme is allowed', Preferences.THEMES.quartz, ['indigo'], 'light', Preferences.THEMES.quartz],
+        ['a custom Default Theme of the scheme, even when presets are restricted', brandLight, ['sapphire', 'indigo'], 'light', brandLight],
+        ['the fallback when a custom Default Theme has the other scheme', brandLight, [], 'dark', Preferences.THEMES.onyx],
+    ] as const)('returns %s', (_, defaultTheme, allowed, scheme, expected) => {
         const allowedKeys = allowed.length ? [...allowed] : [...LIGHT_THEME_KEYS, ...DARK_THEME_KEYS];
-        expect(resolveAutomatic(defaultTheme, allowedKeys, scheme, fallback)).toBe(expected);
+        expect(resolveAutomatic(defaultTheme, allowedKeys, scheme)).toBe(expected);
     });
 });
 
@@ -55,7 +63,7 @@ describe('SyncThemesSetting', () => {
         );
         expect(screen.getByText('Automatic (Quartz)')).toBeInTheDocument();
 
-        act(() => publishThemeSettings({defaultTheme: 'indigo'}));
+        act(() => publishThemeSettings({defaultTheme: Preferences.THEMES.indigo}));
 
         expect(screen.getByText('Automatic (Denim)')).toBeInTheDocument();
         expect(screen.getByText('Automatic (Indigo)')).toBeInTheDocument();
@@ -156,5 +164,138 @@ describe('DefaultThemeSetting', () => {
         act(() => publishThemeSettings({allowed: ['indigo', 'sapphire']}));
 
         expect(onChange).toHaveBeenCalledWith('ThemeSettings.DefaultTheme', 'sapphire');
+    });
+});
+
+describe('custom default themes', () => {
+    afterEach(clearThemeSettings);
+
+    const pasteTheme = (pasteBox: HTMLElement, theme: Partial<Theme>) => {
+        fireEvent.paste(pasteBox, {clipboardData: {getData: () => JSON.stringify(theme)}});
+    };
+
+    test('saves the Default Theme as custom theme JSON, starting from the colours of the selected preset', async () => {
+        const onChange = jest.fn();
+        const {rerender} = renderWithContext(
+            <DefaultThemeSetting
+                id='ThemeSettings.DefaultTheme'
+                value='sapphire'
+                config={configWith({DefaultTheme: 'sapphire'})}
+                onChange={onChange}
+            />,
+        );
+        expect(screen.queryByLabelText('Copy and paste to share theme colors:')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('combobox'));
+        await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
+
+        const saved = JSON.parse(onChange.mock.calls[0][1]);
+        expect(onChange.mock.calls[0][0]).toBe('ThemeSettings.DefaultTheme');
+        expect(saved).toEqual({...Preferences.THEMES.sapphire, type: 'custom'});
+
+        rerender(
+            <DefaultThemeSetting
+                id='ThemeSettings.DefaultTheme'
+                value={onChange.mock.calls[0][1]}
+                config={configWith({DefaultTheme: 'sapphire'})}
+                onChange={onChange}
+            />,
+        );
+        pasteTheme(screen.getByLabelText('Copy and paste to share theme colors:'), {sidebarBg: '#7A1F3D', centerChannelBg: '#fff8f0'});
+
+        const pasted = JSON.parse(onChange.mock.lastCall[1]);
+        expect(pasted).toMatchObject({type: 'custom', sidebarBg: '#7a1f3d', centerChannelBg: '#fff8f0', buttonBg: Preferences.THEMES.denim.buttonBg});
+    });
+
+    test('shows a saved custom Default Theme as Custom, with its editor, and changes nothing when the page loads', () => {
+        const onChange = jest.fn();
+        renderWithContext(
+            <DefaultThemeSetting
+                id='ThemeSettings.DefaultTheme'
+                value={JSON.stringify(brandDark)}
+                config={configWith({DefaultTheme: JSON.stringify(brandDark), AllowedThemes: ['sapphire']})}
+                onChange={onChange}
+            />,
+        );
+
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Custom');
+        expect((screen.getByLabelText('Copy and paste to share theme colors:') as HTMLTextAreaElement).value).toContain('"sidebarBg":"#3d0f1f"');
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test('keeps a custom Default Theme when the admin restricts the allowed themes', () => {
+        const onChange = jest.fn();
+        renderWithContext(
+            <DefaultThemeSetting
+                id='ThemeSettings.DefaultTheme'
+                value={JSON.stringify(brandLight)}
+                config={configWith({DefaultTheme: JSON.stringify(brandLight)})}
+                onChange={onChange}
+            />,
+        );
+
+        act(() => publishThemeSettings({allowed: ['indigo']}));
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Custom');
+    });
+
+    test('offers a custom Default Theme of the scheme as Automatic', () => {
+        renderWithContext(
+            <SyncThemesSetting
+                id='ThemeSettings.DefaultLightTheme'
+                value=''
+                config={configWith({DefaultTheme: JSON.stringify(brandLight), DefaultLightTheme: '', DefaultDarkTheme: ''})}
+                onChange={jest.fn()}
+            />,
+        );
+
+        expect(screen.getByText('Automatic (Custom)')).toBeInTheDocument();
+        expect(screen.getByText('Automatic (Onyx)')).toBeInTheDocument();
+    });
+
+    test('saves a custom dark theme from the Dark picker, and warns when its colours make it light', async () => {
+        const onChange = jest.fn();
+        renderWithContext(
+            <SyncThemesSetting
+                id='ThemeSettings.DefaultLightTheme'
+                value=''
+                config={configWith({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: 'indigo'})}
+                onChange={onChange}
+            />,
+        );
+
+        await userEvent.click(screen.getAllByRole('combobox')[1]);
+        await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
+
+        expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultDarkTheme', JSON.stringify({...Preferences.THEMES.indigo, type: 'custom'}));
+        expect(screen.getByText('Custom dark theme')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+        pasteTheme(screen.getByLabelText('Copy and paste to share theme colors:'), {centerChannelBg: '#ffffff'});
+
+        expect(JSON.parse(onChange.mock.lastCall[1])).toMatchObject({type: 'custom', centerChannelBg: '#ffffff'});
+        expect(screen.getByRole('alert')).toHaveTextContent('This theme is light. Choose a darker Center Channel BG.');
+    });
+
+    test('restores the last custom theme when the admin picks Custom again', async () => {
+        const onChange = jest.fn();
+        renderWithContext(
+            <SyncThemesSetting
+                id='ThemeSettings.DefaultLightTheme'
+                value={JSON.stringify(brandLight)}
+                config={configWith({DefaultTheme: 'denim', DefaultLightTheme: JSON.stringify(brandLight), DefaultDarkTheme: ''})}
+                onChange={onChange}
+            />,
+        );
+
+        await userEvent.click(screen.getAllByRole('combobox')[0]);
+        await userEvent.click(screen.getByRole('option', {name: 'Quartz'}));
+        expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultLightTheme', 'quartz');
+        expect(screen.queryByText('Custom light theme')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getAllByRole('combobox')[0]);
+        await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
+        expect(JSON.parse(onChange.mock.lastCall[1])).toMatchObject({sidebarBg: brandLight.sidebarBg, centerChannelBg: brandLight.centerChannelBg});
     });
 });
