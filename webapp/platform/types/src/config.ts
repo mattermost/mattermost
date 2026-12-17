@@ -40,6 +40,9 @@ export type ClientConfig = {
     DataRetentionFileRetentionHours: string;
     DataRetentionMessageRetentionHours: string;
     DefaultClientLocale: string;
+    DefaultDarkTheme: string;
+    DefaultFollowOSAppearance: string;
+    DefaultLightTheme: string;
     DefaultTheme: string;
     DiagnosticId: string;
     DiagnosticsEnabled: string;
@@ -147,6 +150,7 @@ export type ClientConfig = {
     FeatureFlagDiscoverableChannels: string;
     FeatureFlagRecurringScheduledPosts: string;
     FeatureFlagProductRail: string;
+    FeatureFlagPasskeys: string;
 
     ForgotPasswordLink: string;
     GiphySdkKey: string;
@@ -234,6 +238,8 @@ export type ClientConfig = {
     ScheduledPosts: string;
     DeleteAccountLink: string;
     ContentFlaggingEnabled: 'true' | 'false';
+    PasskeyLoginEnabled: 'true' | 'false';
+    PasskeyEnrollmentEnabled: 'true' | 'false';
     UseAnonymousURLs: string;
 
     // Burn on Read Settings
@@ -367,6 +373,8 @@ export type ServiceSettings = {
     AllowedUntrustedInternalConnections: string;
     EnableMultifactorAuthentication: boolean;
     EnforceMultifactorAuthentication: boolean;
+    EnablePasskeyEnrollment: boolean;
+    EnablePasskeyLogin: boolean;
     EnableUserAccessTokens: boolean;
     MaximumPersonalAccessTokenLifetimeDays: number;
     AllowCorsFrom: string;
@@ -694,6 +702,9 @@ export type AnnouncementSettings = {
 export type ThemeSettings = {
     EnableThemeSelection: boolean;
     DefaultTheme: string;
+    DefaultFollowOSAppearance: boolean;
+    DefaultLightTheme: string;
+    DefaultDarkTheme: string;
     AllowCustomThemes: boolean;
     AllowedThemes: string[];
 };

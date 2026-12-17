@@ -652,8 +652,8 @@ func (a *App) DoCommandRequest(rctx request.CTX, cmd *model.Command, p url.Value
 func (a *App) HandleCommandResponse(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn bool) (*model.CommandResponse, *model.AppError) {
 	trigger := ""
 	if args.Command != "" {
-		parts := strings.Split(args.Command, " ")
-		trigger = parts[0][1:]
+		firstWord, _, _ := strings.Cut(args.Command, " ")
+		trigger = firstWord[1:]
 		trigger = strings.ToLower(trigger)
 	}
 

@@ -11,6 +11,7 @@ import type {RelationOneToOne} from '@mattermost/types/utilities';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
+import type {LoadError} from 'components/backstage/useBackstageListPaging';
 import AddCommand from 'components/integrations/add_command';
 import ConfirmIntegration from 'components/integrations/confirm_integration';
 import EditCommand from 'components/integrations/edit_command';
@@ -20,6 +21,7 @@ interface IProps {
     component: any;
     extraProps: {
         loading: boolean;
+        loadError: LoadError;
         commands: Command[];
         users?: RelationOneToOne<UserProfile, UserProfile>;
         team?: Team;
@@ -58,7 +60,7 @@ type Props = {
     users?: RelationOneToOne<UserProfile, UserProfile>;
 
     /**
-     * Installed slash commands to display
+     * The current team's custom slash commands
      */
     commands: Command[];
 
@@ -85,6 +87,7 @@ type Props = {
 
 type State = {
     loading: boolean;
+    loadError: LoadError;
 };
 
 export default class CommandsContainer extends React.PureComponent<Props, State> {
@@ -92,13 +95,14 @@ export default class CommandsContainer extends React.PureComponent<Props, State>
         super(props);
         this.state = {
             loading: true,
+            loadError: 'none',
         };
     }
 
     componentDidMount() {
         if (this.props.enableCommands) {
             this.props.actions.loadCommandsAndProfilesForTeam(this.props.team?.id || '').then(
-                () => this.setState({loading: false}),
+                ({error}) => this.setState({loading: false, loadError: error ? 'full' : 'none'}),
             );
         }
     }
@@ -106,6 +110,7 @@ export default class CommandsContainer extends React.PureComponent<Props, State>
     render() {
         const extraProps = {
             loading: this.state.loading,
+            loadError: this.state.loadError,
             commands: this.props.commands || [],
             users: this.props.users,
             team: this.props.team,

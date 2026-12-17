@@ -14,12 +14,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/utils/timeutils"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
@@ -449,6 +451,41 @@ func TestSaveConfigAllowedThemes(t *testing.T) {
 		cfg, _, err := client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{AllowedThemes: themes}})
 		require.NoError(t, err)
 		require.Equal(t, themes, cfg.ThemeSettings.AllowedThemes)
+	})
+}
+
+func TestSaveConfigDefaultSchemeThemes(t *testing.T) {
+	th := Setup(t)
+	client := th.SystemAdminClient
+	ctx := t.Context()
+
+	t.Run("a preset of the other scheme is rejected by update and patch", func(t *testing.T) {
+		cfg, _, err := client.GetConfig(ctx)
+		require.NoError(t, err)
+		cfg.ThemeSettings.DefaultLightTheme = new("onyx")
+		_, resp, err := client.UpdateConfig(ctx, cfg)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_light_theme.app_error")
+
+		_, resp, err = client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{DefaultDarkTheme: new("denim")}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_dark_theme.app_error")
+		require.Empty(t, *th.App.Config().ThemeSettings.DefaultLightTheme)
+		require.Empty(t, *th.App.Config().ThemeSettings.DefaultDarkTheme)
+	})
+
+	t.Run("presets of the matching scheme are saved", func(t *testing.T) {
+		cfg, _, err := client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{
+			DefaultFollowOSAppearance: new(false),
+			DefaultLightTheme:         new("sapphire"),
+			DefaultDarkTheme:          new("indigo"),
+		}})
+		require.NoError(t, err)
+		require.False(t, *cfg.ThemeSettings.DefaultFollowOSAppearance)
+		require.Equal(t, "sapphire", *cfg.ThemeSettings.DefaultLightTheme)
+		require.Equal(t, "indigo", *cfg.ThemeSettings.DefaultDarkTheme)
 	})
 }
 
@@ -1546,6 +1583,59 @@ func TestEnableSecurityFixAlertFollowsSiteNoticesPermissions(t *testing.T) {
 	})
 }
 
+func TestPasskeySettingsFollowPasskeysPermissions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	grant := func(t *testing.T, permissionIDs ...string) {
+		t.Helper()
+		for _, permissionID := range permissionIDs {
+			th.AddPermissionToRole(t, permissionID, model.SystemUserRoleId)
+			t.Cleanup(func() { th.RemovePermissionFromRole(t, permissionID, model.SystemUserRoleId) })
+		}
+	}
+
+	reset := func(t *testing.T) {
+		restore := func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+		}
+		restore()
+		t.Cleanup(restore)
+	}
+
+	enablePasskeyLogin := func(t *testing.T) {
+		t.Helper()
+		_, resp, err := th.Client.PatchConfig(context.Background(), &model.Config{
+			ServiceSettings: model.ServiceSettings{EnablePasskeyLogin: new(true)},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	}
+
+	t.Run("MFA permissions neither read nor write it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadAuthenticationMfa.Id, model.PermissionSysconsoleWriteAuthenticationMfa.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Nil(t, cfg.ServiceSettings.EnablePasskeyLogin)
+
+		enablePasskeyLogin(t)
+		assert.False(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+	})
+
+	t.Run("Passkeys write permission writes it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadAuthenticationPasskeys.Id, model.PermissionSysconsoleWriteAuthenticationPasskeys.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		require.NotNil(t, cfg.ServiceSettings.EnablePasskeyLogin)
+
+		enablePasskeyLogin(t)
+		assert.True(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+	})
+}
+
 func TestSiteHealthAutomaticChecksPermissions(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
@@ -2488,6 +2578,126 @@ func TestGetConfigHistory(t *testing.T) {
 		assert.Nil(t, findConfigChange(entries[0].Changes, "ServiceSettings.TLSStrictTransport"))
 		assert.NotNil(t, findConfigChange(entries[0].Changes, "TeamSettings.SiteName"))
 	})
+}
+
+func TestSupportPacketConfigHistory(t *testing.T) {
+	th := setupConfigHistory(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.SqlSettings.DataSourceSearchReplicas = []string{"postgres://replica-user:replica-password@search-replica:5432/mattermost?sslmode=disable"}
+	})
+
+	noCPUProfile := time.Duration(0)
+	generate := func(t *testing.T) model.SupportPacketConfigHistory {
+		t.Helper()
+		for _, file := range th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
+			if file.Filename == model.SupportPacketConfigHistoryFileName {
+				var history model.SupportPacketConfigHistory
+				require.NoError(t, json.Unmarshal(file.Body, &history))
+				return history
+			}
+		}
+		require.FailNow(t, "the Support Packet has no "+model.SupportPacketConfigHistoryFileName)
+		return nil
+	}
+
+	t.Run("lists the changes sanitized as sanitized_config.json is", func(t *testing.T) {
+		latest, err := th.App.GetConfigHistory(0, 1)
+		require.NoError(t, err)
+		require.Len(t, latest, 1)
+
+		history := generate(t)
+		require.GreaterOrEqual(t, len(history), 2)
+		assert.Equal(t, latest[0].Id, history[0].Id)
+		assert.True(t, history[0].Active)
+		for _, entry := range history {
+			savedAt, parseErr := timeutils.ParseFormatedMillis(entry.SavedAt)
+			require.NoError(t, parseErr)
+			assert.Equal(t, entry.CreateAt, savedAt)
+		}
+
+		replicas := findConfigChange(history[0].Changes, "SqlSettings.DataSourceSearchReplicas")
+		require.NotNil(t, replicas)
+		newReplicas, ok := replicas.NewValue.([]any)
+		require.True(t, ok, "unexpected value %#v", replicas.NewValue)
+		require.Len(t, newReplicas, 1)
+		assert.Contains(t, newReplicas[0], "search-replica:5432", "the host should stay visible, as in sanitized_config.json")
+		assert.NotContains(t, newReplicas[0], "replica-password")
+
+		siteName := findConfigChange(history[1].Changes, "TeamSettings.SiteName")
+		require.NotNil(t, siteName)
+		assert.Equal(t, "Old Site", siteName.OldValue)
+		assert.Equal(t, "New Site", siteName.NewValue)
+
+		smtpPassword := findConfigChange(history[1].Changes, "EmailSettings.SMTPPassword")
+		require.NotNil(t, smtpPassword, "a changed sensitive setting should be listed")
+		assert.Equal(t, model.FakeSetting, smtpPassword.OldValue)
+		assert.Equal(t, model.FakeSetting, smtpPassword.NewValue)
+	})
+
+	t.Run("lists only the ten latest configurations", func(t *testing.T) {
+		for i := range 11 {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.TeamSettings.SiteName = fmt.Sprintf("Site %d", i)
+			})
+		}
+
+		history := generate(t)
+		require.Len(t, history, 10)
+		siteName := findConfigChange(history[9].Changes, "TeamSettings.SiteName")
+		require.NotNil(t, siteName, "the oldest configuration listed should still list its changes")
+		assert.Equal(t, "Site 0", siteName.OldValue)
+		assert.Equal(t, "Site 1", siteName.NewValue)
+	})
+
+	t.Run("lists only the configurations saved in the last 14 days", func(t *testing.T) {
+		entries, err := th.App.GetConfigHistory(0, 100)
+		require.NoError(t, err)
+		require.Greater(t, len(entries), 3)
+
+		db := th.Server.Store().GetInternalMasterDB()
+		age := func(t *testing.T, entries []*config.HistoryEntry, by time.Duration) {
+			t.Helper()
+			for _, entry := range entries {
+				_, err := db.Exec("UPDATE Configurations SET CreateAt = CreateAt - $1 WHERE Id = $2", by.Milliseconds(), entry.Id)
+				require.NoError(t, err)
+			}
+		}
+		fifteenDays := 15 * 24 * time.Hour
+
+		age(t, entries[2:], fifteenDays)
+		defer age(t, entries[2:], -fifteenDays)
+
+		history := generate(t)
+		require.Len(t, history, 2)
+		assert.Equal(t, entries[0].Id, history[0].Id)
+		assert.Equal(t, entries[1].Id, history[1].Id)
+		siteName := findConfigChange(history[1].Changes, "TeamSettings.SiteName")
+		require.NotNil(t, siteName, "the oldest configuration listed should still list its changes")
+		assert.Equal(t, "Site 8", siteName.OldValue)
+		assert.Equal(t, "Site 9", siteName.NewValue)
+
+		age(t, entries[:2], fifteenDays)
+		defer age(t, entries[:2], -fifteenDays)
+
+		history = generate(t)
+		assert.NotNil(t, history, "the file should be included when nothing was saved recently")
+		assert.Empty(t, history)
+	})
+}
+
+func TestSupportPacketConfigHistoryNotSupported(t *testing.T) {
+	th := Setup(t)
+
+	noCPUProfile := time.Duration(0)
+	var filenames []string
+	for _, file := range th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
+		filenames = append(filenames, file.Filename)
+		if file.Filename == model.SupportPacketErrorFile {
+			assert.NotContains(t, string(file.Body), "configuration history", "a configuration store without history should not add a warning")
+		}
+	}
+	assert.Contains(t, filenames, model.SupportPacketJobsFileName, "the rest of the packet should still be generated")
+	assert.NotContains(t, filenames, model.SupportPacketConfigHistoryFileName, "a configuration store without history should have no "+model.SupportPacketConfigHistoryFileName)
 }
 
 func TestGetHistoricalConfig(t *testing.T) {

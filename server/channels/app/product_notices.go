@@ -342,7 +342,7 @@ func (a *App) UpdateProductNotices() *model.AppError {
 		mlog.Warn("Failed to get DBMS version", mlog.String("error", err.Error()))
 	}
 
-	a.ch.cachedDBMSVersion = strings.Split(a.ch.cachedDBMSVersion, " ")[0] // get rid of trailing strings attached to the version
+	a.ch.cachedDBMSVersion, _, _ = strings.Cut(a.ch.cachedDBMSVersion, " ") // get rid of trailing strings attached to the version
 
 	data, err := utils.GetURLWithCache(url, &noticesCache, skip)
 	if err != nil {
