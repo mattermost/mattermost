@@ -314,6 +314,52 @@ export async function createPostWithValues(
     } as unknown as Parameters<Client4['createPost']>[0]);
 }
 
+/**
+ * Makes `count` select fields that sort after anything else a spec made, each with one option,
+ * for a spec that needs a post to carry more attributes than one line of chips can show. The
+ * hover card opens only while the row has a "+N", and a post with four attributes always has
+ * one, because a row draws at most three chips.
+ */
+export async function createOverflowFields(
+    adminClient: Client4,
+    suffix: string,
+    count: number,
+): Promise<PropertyField[]> {
+    const fields: PropertyField[] = [];
+
+    for (let index = 1; index <= count; index++) {
+        fields.push(
+            await createField(adminClient, fieldName(`filler${index}`, suffix), {
+                options: [`Filler ${index}`],
+                sortOrder: 900 + index,
+            }),
+        );
+    }
+
+    return fields;
+}
+
+/**
+ * The values that set each field made by `createOverflowFields` on a post.
+ */
+export function overflowValues(fields: PropertyField[]): Array<{field_id: string; value: unknown}> {
+    return fields.map((field, index) => ({field_id: field.id, value: optionId(field, `Filler ${index + 1}`)}));
+}
+
+/**
+ * Hovers a chip and returns the tooltip it opens, which reads "{attribute}: {value}". The
+ * pointer is moved off first, so a tooltip left by an earlier chip closes and the one returned
+ * is the new one. A chip's tooltip always has the ": " between the attribute and its value, which
+ * tells it apart from the tooltip of a button that kept focus, such as the post menu's "More"
+ * when a dialog opened from it closes.
+ */
+export async function hoverForTooltip(page: Page, chip: Locator): Promise<Locator> {
+    await page.mouse.move(0, 0);
+    await chip.hover();
+
+    return page.getByRole('tooltip').filter({hasText: ': '});
+}
+
 export type MemberOptions = {
     // A guest account. The server refuses to make one while guest accounts are off.
     guest?: boolean;

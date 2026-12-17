@@ -49,6 +49,14 @@
     height: auto;
 }
 
+// The header of a consecutive post is floated, and the message paragraph
+// starts at the same height, so without a stacking order the paragraph covers
+// the chips and takes the pointer: no tooltip, no card, no click. The frame is
+// already positioned, so `z-index` applies.
+.post.same--user .post__header > .PostAttributesChipsFrame {
+    z-index: 1;
+}
+
 // A list wide enough for 560px of message next to the avatar: the frame joins
 // the row after the time and takes the rest of it.
 @container post-list (width >= 652px) {
