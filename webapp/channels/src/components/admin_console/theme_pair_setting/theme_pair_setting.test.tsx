@@ -5,7 +5,7 @@ import React from 'react';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
-import {act, renderWithContext, screen} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import {DARK_THEME_KEYS, LIGHT_THEME_KEYS, clearThemeSettings, publishThemeSettings} from './allowed_themes_store';
 import {DefaultThemeSetting, SyncThemesSetting, resolveAutomatic} from './theme_pair_setting';
@@ -77,6 +77,27 @@ describe('SyncThemesSetting', () => {
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(onChange).toHaveBeenCalledWith('ThemeSettings.DefaultLightTheme', 'sapphire');
         expect(screen.getByText('Quartz isn\'t allowed any more, so this is now Sapphire.')).toBeInTheDocument();
+    });
+});
+
+describe('SyncThemesSetting Automatic option', () => {
+    afterEach(clearThemeSettings);
+
+    test('lists Automatic in the menu and saves it as an empty value', async () => {
+        const onChange = jest.fn();
+        renderWithContext(
+            <SyncThemesSetting
+                id='ThemeSettings.DefaultLightTheme'
+                value='sapphire'
+                config={configWith({DefaultTheme: 'quartz', DefaultLightTheme: 'sapphire', DefaultDarkTheme: ''})}
+                onChange={onChange}
+            />,
+        );
+
+        await userEvent.click(screen.getAllByRole('combobox')[0]);
+        await userEvent.click(screen.getByRole('option', {name: 'Automatic (Quartz)'}));
+
+        expect(onChange).toHaveBeenCalledWith('ThemeSettings.DefaultLightTheme', '');
     });
 });
 

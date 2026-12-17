@@ -22,6 +22,12 @@ export const DARK_THEME_SETTING_KEY = 'ThemeSettings.DefaultDarkTheme';
 // The empty value of Default Light Theme and Default Dark Theme.
 const AUTOMATIC = '';
 
+// The Select treats an empty value as no selection and doesn't list it, so Automatic has its own value in
+// the pickers, mapped to and from the empty setting.
+const AUTOMATIC_OPTION = 'automatic';
+const toOption = (value: string) => (value === AUTOMATIC ? AUTOMATIC_OPTION : value);
+const fromOption = (value: string) => (value === AUTOMATIC_OPTION ? AUTOMATIC : value);
+
 // The presets' brand names, which aren't translated.
 const THEME_NAMES: Record<ThemeKey, string> = {
     denim: 'Denim',
@@ -241,7 +247,7 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
     const [darkNote, clearDarkNote] = useAllowedValue(themes.dark, darkChoices, setDark);
 
     const automaticOption = (theme: ThemeKey): PickerOption => ({
-        value: AUTOMATIC,
+        value: AUTOMATIC_OPTION,
         label: intl.formatMessage({id: 'admin.customization.themePair.automatic', defaultMessage: 'Automatic ({theme})'}, {theme: themeName(theme)}),
         theme,
     });
@@ -265,12 +271,12 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
                     />
                 }
                 note={lightNote}
-                value={themes.light}
+                value={toOption(themes.light)}
                 options={options(lightChoices, LIGHT_THEME_KEYS, 'denim', themes.light)}
                 disabled={isDisabled || !lightChoices.length}
                 onChange={(light) => {
                     clearLightNote();
-                    setLight(light);
+                    setLight(fromOption(light));
                 }}
             />
             <ThemeSelectField
@@ -282,12 +288,12 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
                     />
                 }
                 note={darkNote}
-                value={themes.dark}
+                value={toOption(themes.dark)}
                 options={options(darkChoices, DARK_THEME_KEYS, 'onyx', themes.dark)}
                 disabled={isDisabled || !darkChoices.length}
                 onChange={(dark) => {
                     clearDarkNote();
-                    setDark(dark);
+                    setDark(fromOption(dark));
                 }}
             />
         </div>
