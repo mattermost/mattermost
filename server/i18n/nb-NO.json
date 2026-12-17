@@ -92,10 +92,6 @@
     "translation": "Du kan ikke slette en anerkjennelse etter at det har gått 5 minutter."
   },
   {
-    "id": "api.acknowledgement.save.archived_channel.app_error",
-    "translation": "Du kan ikke gi en anerkjennelse i en arkivert kanal."
-  },
-  {
     "id": "api.admin.add_certificate.open.app_error",
     "translation": "Kunne ikke åpne sertifikat fil."
   },
@@ -174,10 +170,6 @@
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
     "translation": "Kunne ikke legge til brukeren i kanalen fordi vedkommende er fjernet fra teamet."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Kan ikke legge til bruker til denne kanaltypen."
   },
   {
     "id": "api.templates.welcome_body.app_download_button",
@@ -262,10 +254,6 @@
   {
     "id": "api.command_away.success",
     "translation": "Du er nå borte"
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Denne tråden ble flyttet fra en annen kanal"
   },
   {
     "id": "api.cloud.cws_webhook_event_missing_error",
@@ -583,10 +571,6 @@
   {
     "id": "api.user.login.not_verified.app_error",
     "translation": "Innlogging mislyktes da e-postadressen ikke har blitt bekreftet."
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Innlogging mislyktes fordi eksterne brukere ikke har tillatelse til å logge inn."
   },
   {
     "id": "api.user.login.use_auth_service.app_error",
@@ -973,10 +957,6 @@
     "translation": "Fjerning av kanalmedlemskap ble avvist for følgende brukere på grunn av gruppebegrensninger: {{ .UserIDs }}"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Kan ikke fjerne brukeren fra denne kanaltypen."
-  },
-  {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "Du kan ikke gi en direktemeldingskanal nytt navn."
   },
@@ -1109,10 +1089,6 @@
     "translation": "Kommandoen «{{.Trigger}}» kunne ikke poste svaret. Kontakt systemadministratoren din."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Kan ikke kjøre kommandoer i en slettet kanal."
-  },
-  {
     "id": "api.command.execute_command.failed.app_error",
     "translation": "Kommandoen med triggerordet «{{.Trigger}}» mislyktes."
   },
@@ -1193,10 +1169,6 @@
     "translation": "Teksten du skrev inn overskrider tegngrensen. Kanaloverskriften er begrenset til {{.MaxLength}} tegn."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Feil under henting av gjeldende kanal."
-  },
-  {
     "id": "api.command_channel_purpose.direct_group.app_error",
     "translation": "Kan ikke angi formål for direktemeldingskanaler. Bruk /header for å angi overskriften i stedet."
   },
@@ -1222,10 +1194,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "Feil under henting av gjeldende kanal."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "Feil under henting av gjeldende kanal."
   },
   {
@@ -1255,10 +1223,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Kanalnavnet må være på {{.Length}} tegn eller flere."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Feil under oppdatering av gjeldende kanal."
   },
   {
     "id": "api.command_code.desc",
@@ -1369,10 +1333,6 @@
     "translation": "Det oppstod en feil under utviding av forhåndsvisninger."
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Generer en lenke for å laste ned en eksport."
-  },
-  {
     "id": "api.command_exportlink.driver.app_error",
     "translation": "Fillagringsdriveren støtter ikke generering av lenker."
   },
@@ -1453,16 +1413,8 @@
     "translation": "Mattermost er en plattform med åpen kildekode for sikker kommunikasjon, samarbeid og koordinering av arbeid på tvers av verktøy og team.\r\nMattermost inneholder to sentrale verktøy:\r\n\r\n**Channels** – Hold kontakten med teamet ditt via 1:1- og gruppemeldinger.\r\n**[Playbooks](/playbooks)** – Bygg og konfigurer repeterbare prosesser for å oppnå konkrete og forutsigbare resultater.\r\n\r\n[Se dokumentasjon og veiledninger]({{.HelpLink}})"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Feil under henting av gjeldende kanal."
-  },
-  {
     "id": "api.command_invite.channel.error",
     "translation": "Fant ikke kanalen {{.Channel}}. Bruk [kanalnavnet (handle)](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel) for å identifisere kanaler."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Denne kanalen administreres av grupper. Denne brukeren er ikke med i en gruppe som er synkronisert til denne kanalen."
   },
   {
     "id": "api.command_invite.desc",
@@ -1997,10 +1949,6 @@
     "translation": "Kanalen deles i skrivebeskyttet modus"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' eller 'N'.  Standard er 'N'"
-  },
-  {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Denne kanalen er ikke lenger delt."
   },
@@ -2343,10 +2291,6 @@
   {
     "id": "api.delivery_tracking.error.license",
     "translation": "Lisensen din støtter ikke revisjonslogging av meldingslevering."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Kan ikke lagre utkast i en slettet kanal"
   },
   {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
@@ -2741,10 +2685,6 @@
     "translation": "inn-/utdatafeil"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Jobbtypen til jobben du prøver å hente, inneholder ingen tillatelser"
-  },
-  {
     "id": "api.job.status.invalid",
     "translation": "Ugyldig status angitt"
   },
@@ -2871,10 +2811,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Kunne ikke ta i bruk ny prøvelisens, fordi arbeidsområdet ditt allerede har brukt en prøvelisens. Hvis du vil forlenge prøveperioden, [kontakt salgsteamet vårt](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Kan ikke hente en prøvelisens. Prøv på nytt eller kontakt support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -3078,7 +3014,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Den opplastede pluginen overskrider størrelsesgrensen. Denne grensen kan endres i systemkonsollen under Fillagring > Maksimal filstørrelse"
+    "translation": "Den opplastede pluginen er for stor. Opplasting av plugins er begrenset til 1 GB, eller til «Maksimum filstørrelse» når den er satt høyere."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3133,10 +3069,6 @@
     "translation": "Kan ikke poste i en begrenset direktemeldingskanal."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Kan ikke poste i en slettet kanal."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Ugyldig ChannelId for parameteren RootId."
   },
@@ -3171,10 +3103,6 @@
   {
     "id": "api.post.delete_post.can_not_delete_from_restricted_dm.error",
     "translation": "Kan ikke slette et innlegg i en begrenset direktemeldingskanal."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Kan ikke slette et innlegg i en slettet kanal."
   },
   {
     "id": "api.post.delete_post.not_enabled.app_error",
@@ -3249,20 +3177,8 @@
     "translation": "Fant ikke kanalen"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Flytting av tråder er deaktivert"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Du har ikke tillatelse til å flytte denne tråden."
-  },
-  {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
     "translation": "Burn-on-Read-innlegg kan ikke oppdateres."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan ikke oppdatere et innlegg i en slettet kanal."
   },
   {
     "id": "api.post.patch_post.can_not_update_post_in_restricted_dm.error",
@@ -3359,10 +3275,6 @@
   {
     "id": "api.post.update_post.burn_on_read.app_error",
     "translation": "Burn-on-Read-innlegg kan ikke redigeres."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Kan ikke oppdatere et innlegg i en slettet kanal."
   },
   {
     "id": "api.post.update_post.can_not_update_post_in_restricted_dm.error",
@@ -3729,20 +3641,12 @@
     "translation": "Lisensen din støtter ikke oppretting av tillatelsesskjemaer."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Lisensen din støtter ikke sletting av tillatelsesskjemaer"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Kan ikke hente kanalene for skjemaet fordi det angitte skjemaet ikke er et kanalskjema."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Kan ikke hente teamene for skjemaet fordi det angitte skjemaet ikke er et teamskjema."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Lisensen din støtter ikke oppdatering av tillatelsesskjemaer"
   },
   {
     "id": "api.server.cws.disabled",
@@ -3801,10 +3705,6 @@
     "translation": "Kunne ikke avgjøre om kanalen er delt med den eksterne serveren"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Kunne ikke invitere den eksterne serveren til kanalen"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Kunne ikke fjerne den eksterne serveren fra kanalen."
   },
@@ -3857,10 +3757,6 @@
     "translation": "Feil ved tillegging av teammedlem(mer)."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Dette teamet administreres av grupper.  Denne brukeren er ikke med i en gruppe som er synkronisert med dette teamet."
-  },
-  {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Kan ikke tolke forespørselsteksten."
   },
@@ -3901,10 +3797,6 @@
     "translation": "Team-ID-en samsvarer ikke med team-ID-en til det flaggede innlegget."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Ugyldig drivernavn for filinnstillinger.  Må være 'local' eller 'amazons3'."
-  },
-  {
     "id": "api.team.get_team_icon.read_file.app_error",
     "translation": "Kan ikke lese teamikonfilen."
   },
@@ -3915,10 +3807,6 @@
   {
     "id": "api.team.invite_guests.channel_in_invalid_team.app_error",
     "translation": "Kanalene i invitasjonen må tilhøre teamet i invitasjonen."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Kan ikke invitere gjester til denne kanalen fordi den har tilgangsbegrensninger basert på brukerattributter."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -4091,10 +3979,6 @@
   {
     "id": "api.team.update_restricted_domains.mismatch.app_error",
     "translation": "Systemkonfigurasjonen tillater ikke å begrense teamet til {{ .Domain }}. Kontakt systemadministratoren din."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Ugyldig oppdatering av teammedlem: En gjest kan ikke gjøres til teammedlem eller teamadministrator. Oppgrader vedkommende til bruker først."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -4789,10 +4673,6 @@
     "translation": "Kan ikke opprette bruker. Serveren overskrider maksimalt antall lisensierte brukere. Kontakt administratoren din med: ERROR_LICENSED_USERS_LIMIT_EXCEEDED."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Denne serveren tillater ikke åpen registrering.  Snakk med administratoren din for å få en invitasjon."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Brukerregistrering med e-post er deaktivert."
   },
@@ -4831,10 +4711,6 @@
   {
     "id": "api.user.delete_user.not_enabled.for_admin.app_error",
     "translation": "Funksjonen for permanent sletting av brukere er ikke aktivert. ServiceSettings.EnableAPIUserDeletion må settes til true for å bruke denne kommandoen. Se https://mattermost.com/pl/environment-configuration-settings for mer informasjon."
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Kan ikke konvertere brukeren til gjest fordi vedkommende allerede er gjest."
   },
   {
     "id": "api.user.demote_user_to_guest.bot_not_allowed.app_error",
@@ -4945,10 +4821,6 @@
     "translation": "Innlogging med Magic Link er deaktivert."
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Innloggingen mislyktes fordi kontoen din er deaktivert.  Kontakt en administrator."
-  },
-  {
     "id": "api.user.login.invalid_credentials_email",
     "translation": "Skriv inn en gyldig e-postadresse og/eller et gyldig passord"
   },
@@ -5027,10 +4899,6 @@
   {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Kan ikke konvertere gjesten til vanlig bruker fordi gjesten bruker Magic Link-autentisering."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Kan ikke konvertere gjesten til vanlig bruker fordi vedkommende ikke er gjest."
   },
   {
     "id": "api.user.reset_password.broken_token.app_error",
@@ -5709,10 +5577,6 @@
     "translation": "Kan ikke sjekke uleste meldinger og omtaler"
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Feil ved henting av felles team for kanalen"
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Kanalen er ikke en gruppemelding."
   },
@@ -6095,10 +5959,6 @@
   {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Kan ikke opprette standard teammedlemskap"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Kan ikke opprette standard teammedlemskap fordi det allerede finnes"
   },
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
@@ -6565,18 +6425,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Kunne ikke søke etter egenskapsverdier for det flaggede innlegget."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Kunne ikke søke etter søketermen blant systemadministrator-granskere."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Kunne ikke søke etter søketermen blant teamadministrator-granskere."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Kunne ikke søke etter søketermen blant teamets granskere."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -7132,11 +6980,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Importdataene for SSO-brukeren mangler påkrevde felt (brukernavn eller e-post)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Autentiseringsleverandøren {{.Service}} er ikke konfigurert på denne serveren: {{.Detail}}"
+    "translation": "Importdataene for SSO-brukeren mangler påkrevde felt (username, email, auth_service eller auth_data)."
   },
   {
     "id": "app.import.process_import_data_file_version_line.invalid_version.error",
@@ -7627,10 +7471,6 @@
     "translation": "Kan ikke hente jobbene."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Kan ikke hente alle jobber etter type og status."
-  },
-  {
     "id": "app.job.get_count_by_status_and_type.app_error",
     "translation": "Kan ikke hente antall jobber etter status og type."
   },
@@ -7923,10 +7763,6 @@
     "translation": "Du kan ikke slette denne policyen fordi den inneholder attributtverdier du ikke har tillatelse til å se."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Kunne ikke generere visuell AST fra uttrykket."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Kunne ikke hente autofullføring for tilgangskontroll."
   },
@@ -8043,10 +7879,6 @@
     "translation": "Denne tilgangsregelen bruker kanalattributter, som team ikke har. Fjern teamene som er tilordnet denne policyen, før du lagrer."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Kunne ikke initialisere attributtoppløseren for lagring av policyen."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Tilgangsregler kan ikke bruke kanalattributter på denne serveren. Denne funksjonen er ikke aktivert."
   },
@@ -8103,10 +7935,6 @@
     "translation": "Minst én bruker kreves for simulering."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Kunne ikke initialisere attributtoppløseren for simulering av policyen."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "For mange brukere forespurt. Maksimalt tillatt er {{.Max}}."
   },
@@ -8129,10 +7957,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Kunne ikke oppdatere aktiv-statusen for policyene for tilgangskontroll."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Kunne ikke evaluere policyen for tilgangskontroll."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -8359,10 +8183,6 @@
     "translation": "Kan ikke hente antall brukere med innlegg."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Kan ikke hente innlegget fordi det er utenfor grensen i Cloud-abonnementet."
-  },
-  {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
     "translation": "Kan ikke opprette innlegget i en direktemelding eller gruppemelding med eksterne brukere"
   },
@@ -8441,26 +8261,6 @@
   {
     "id": "app.post.marshal.app_error",
     "translation": "Kunne ikke serialisere innlegget."
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} meldinger er flyttet: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "En melding er flyttet: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "En tråd med {{.NumMessages}} meldinger er flyttet til en direkte-/gruppemelding\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "En melding er flyttet til en direkte-/gruppemelding\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Kan ikke fjerne tråden"
   },
   {
     "id": "app.post.overwrite.app_error",
@@ -8581,10 +8381,6 @@
   {
     "id": "app.preference.save.updating.app_error",
     "translation": "Det oppstod en feil under oppdatering av innstillinger."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Versjonen til den forhåndspakkede pluginen kunne ikke tolkes."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -8825,18 +8621,6 @@
   {
     "id": "app.property_group.register.app_error",
     "translation": "Kan ikke registrere egenskapsgruppen."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Dette attributtet kan bare senkes, aldri heves."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Dette attributtet kan ikke endres etter at det er angitt."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Dette attributtet kan bare heves, aldri senkes."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -9535,10 +9319,6 @@
     "translation": "Fant ikke det eksisterende teamet."
   },
   {
-    "id": "app.team.get_by_scheme.app_error",
-    "translation": "Kan ikke hente teamene for det oppgitte skjemaet."
-  },
-  {
     "id": "app.team.get_common_team_ids_for_users.app_error",
     "translation": "Kan ikke hente de felles team-ID-ene."
   },
@@ -10211,10 +9991,6 @@
     "translation": "Kan ikke skrive bildefilen til fillageret ditt. Kontroller tilkoblingen og prøv igjen."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Kunne ikke tolke verdien:{{.Value}} som int64"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Kunne ikke hente ut data fra den forrige jobben."
   },
@@ -10411,10 +10187,6 @@
     "translation": "Kunne ikke åpne klientnøkkelfilen for {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Oppsett av {{.Backend}}-klienten mislyktes"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Kunne ikke opprette bulk processor for Elasticsearch"
   },
@@ -10527,14 +10299,6 @@
     "translation": "Indekseringsjobben ble fullført, men {{.NumFailed}} dokument(er) ble avvist av søkemotoren og ikke indeksert"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indekseringsarbeideren kunne ikke initialisere bulk processor"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Den eldste entiteten (bruker, kanal eller innlegg) kunne ikke hentes fra databasen"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "Indekseringsarbeideren for {{.Backend}} kunne ikke tolke sluttidspunktet"
   },
@@ -10545,10 +10309,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Forsøker å indeksere en ny gruppe når alle entitetene er fullført"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} er ikke startet"
   },
   {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
@@ -10689,10 +10449,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Kan ikke opprette LDAP-brukeren."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP er deaktivert, eller lisensen støtter ikke AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -11067,10 +10823,6 @@
     "translation": "{{.OtherItems}} og {{.LastItem}}"
   },
   {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Kan ikke behandle importen: filen finnes ikke."
-  },
-  {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Kan ikke behandle importen: parameteren import_file mangler."
   },
@@ -11101,10 +10853,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Kunne ikke dekode base64-signaturen til trigger-ID-en for den interaktive dialogen."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Signaturverifiseringen av trigger-ID-en for den interaktive dialogen mislyktes."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -11915,10 +11663,6 @@
     "translation": "ClusterSettings.GossipPort må være et gyldig portnummer."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Innstillingen CollapsedThreads må være enten disabled, default_on eller default_off"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "ThreadAutoFollow må være true for å kunne aktivere CollapsedThreads"
   },
@@ -12119,10 +11863,6 @@
     "translation": "Funksjonsflagget AppsEnabled støttes ikke lenger og må deaktiveres."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Funksjonsflagget MoveThreadsEnabled støttes ikke lenger og må deaktiveres."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Ugyldig drivernavn i filinnstillingene. Må være 'local', 'amazons3' eller 'azureblob'."
   },
@@ -12233,10 +11973,6 @@
   {
     "id": "model.config.is_valid.link_metadata_timeout.app_error",
     "translation": "Ugyldig verdi for tidsavbrudd for lenkemetadata. Må være et positivt tall."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Ugyldig lytteadresse i tjenesteinnstillingene. Må være satt."
   },
   {
     "id": "model.config.is_valid.local_mode_socket.app_error",
@@ -12391,10 +12127,6 @@
     "translation": "Ugyldig verdi for tidtaker for frakoblet lagring. Må være mellom {{.Min}} og {{.Max}} timer."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Ugyldig domene i innstillingene for flytting av tråder"
-  },
-  {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
     "translation": "Én eller flere nedlastingslenker for apper er ikke gyldige URL-er."
   },
@@ -12421,10 +12153,6 @@
   {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Minste passordlengde må være et helt tall større enn eller lik {{.MinLength}} og mindre enn eller lik {{.MaxLength}}."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Ugyldig totalt antall vedvarende varsler per innlegg. Må være et positivt tall."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -13177,14 +12905,6 @@
   {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Pluginen for /{{.Command}} fungerer ikke. Kontakt systemadministratoren din"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Ugyldig nøkkel, må være lengre enn {{.Min}} og høyst {{.Max}} tegn lang."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Ugyldig plugin-ID, må være lengre enn {{.Min}} og høyst {{.Max}} tegn lang."
   },
   {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
@@ -14135,10 +13855,6 @@
     "translation": "Ugyldig webhook."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Kunne ikke tolke medietypen for innkommende webhook {{.hook_id}}."
-  },
-  {
     "id": "web.incoming_webhook.parse.app_error",
     "translation": "Kunne ikke tolke innkommende data."
   },
@@ -14765,10 +14481,6 @@
     "translation": "Dette feltet er kilden til egne verdier for den maskerte malen, så skrivenivået for verdien kan ikke være '{{.ValueWrite}}'. Ellers kunne personene malen filtrerer, redigere sine egne verdier og utvide det de kan se."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Endrbarheten «angis ved oppretting» støttes ikke ennå."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Et attributt som synkroniseres fra OpenID Connect, kan ikke også synkroniseres fra AD/LDAP eller SAML."
   },
@@ -14810,7 +14522,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Denne verdien kan bare angis når objektet opprettes."
+    "translation": "{{.FieldName}} kan bare angis når innlegget opprettes."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15186,7 +14898,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Hvis du ser at forespørsler settes i kø på applikasjonssiden, øker du `SqlSettings.MaxOpenConns` basert på overvåket behov (standardverdiene 100/50 er utgangspunktet). Det reelle taket for databasen er `MaxOpenConns` x noder x datakilder, så bekreft at databasens `max_connections` dekker denne summen før du øker den."
+    "translation": "Hvis du ser at forespørsler settes i kø på applikasjonssiden, øker du `SqlSettings.MaxOpenConns` basert på overvåket behov (standardverdiene 100/50 er utgangspunktet). Det reelle taket for databasen er `MaxOpenConns` × noder × datakilder, så bekreft at databasens `max_connections` dekker denne summen før du øker den."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16050,7 +15762,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Foretrekk en identifikator som aldri tildeles på nytt, for eksempel `objectGUID` (AD) eller en uforanderlig ID (Microsoft Entra ID), og gå gjennom IdP-ens regler for gjenbruk av identifikatorer."
+    "translation": "Foretrekk en identifikator som aldri tildeles på nytt, for eksempel `objectGUID` (AD) eller en uforanderlig ID (Microsoft Entra ID), og gå gjennom IdP-ens regler for gjenbruk av identifikatorer. Endring av `IdAttribute` stenger ute eksisterende SAML-brukere: kontoene deres forblir knyttet til den gamle ID-en, og innlogging faller ikke tilbake til e-post. Før du bytter, oppdaterer du autentiseringsdataene for hver bruker med `mmctl user edit authdata`, enten til den nye ID-en eller til e-postadressen med små bokstaver, som erstattes med den nye ID-en ved neste innlogging."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16322,7 +16034,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanaltilgangshandlinger i en tillatelsespolicy kan bare gjelde rollene Systembruker, Systemgjest eller Systemadministrator."
+    "translation": "Kanaltilgangshandlinger i en tillatelsespolicy kan bare gjelde rollene Systembruker, Systemgjest, Systemadministrator eller Botkontoer."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16432,7 +16144,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "En markør angir alternativet som en side fortsetter etter, med både ID-en og opprettelsestidspunktet."
+    "translation": "En sidemarkør må angi både ID-en til alternativet og opprettelsestidspunktet."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16539,7 +16251,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "En side med alternativer må forespørres med en positiv sidestørrelse."
+    "translation": "Sidestørrelsen må være større enn null."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16645,7 +16357,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Kjør Mattermost-tjenesten som en egen bruker som ikke er root, og som eier Mattermost-katalogen, for eksempel med `User=mattermost` i systemd-enheten. Hvis root bare var nødvendig for å binde port `80` eller `443`, legger du til `AmbientCapabilities=CAP_NET_BIND_SERVICE` i systemd-enheten eller kjører `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`. Alternativt kan du sette en omvendt proxy foran Mattermost og binde Mattermost til en høy port, for eksempel `8065`. Det offisielle Docker-imaget kjører som bruker-ID 2000, så root i en container betyr at brukeren er overstyrt. Med rootless Docker eller user namespaces er root i containeren en bruker uten privilegier på verten, og da kan du dempe dette funnet."
+    "translation": "Kjør Mattermost-tjenesten som en egen bruker som ikke er root, og som eier Mattermost-katalogen, for eksempel med `User=mattermost` i systemd-enheten. Hvis root bare var nødvendig for å binde port `80` eller `443`, legger du til `AmbientCapabilities=CAP_NET_BIND_SERVICE` i systemd-enheten eller kjører `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`. Alternativt kan du sette en omvendt proxy foran Mattermost og la Mattermost kjøre på en høy port, for eksempel `8065`. Det offisielle Docker-imaget kjører som bruker-ID 2000, så root i en container betyr at brukeren er overstyrt. Med rootless Docker eller user namespaces er root i containeren en bruker uten privilegier på verten, og da kan du dempe dette funnet."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16653,10 +16365,261 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Visningsnavnet må være på {{.MaxLength}} tegn eller færre."
+    "translation": {
+      "one": "Visningsnavnet må være på {{.MaxLength}} tegn eller færre.",
+      "other": "Visningsnavnet må være på {{.MaxLength}} tegn eller færre."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Innstillingen DefaultMessageEditor må være enten markdown eller rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Kan ikke angi skjemaet for kanalen fordi det oppgitte skjemaet ikke er et kanalskjema."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Koble minst én gruppe til kanalen før du aktiverer group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Denne forespørselen er utenfor sesjonens omfang."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Kunne ikke beregne kontrollsummen for rapportfilen for flaggede innlegg."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin-pakken er for stor. Plugins som installeres fra en URL, er begrenset til 1 GB, eller til «Maksimum filstørrelse» når den er satt høyere."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Du kan ikke liste opp innleggene denne endringen ville påvirke, fordi du ikke kan se alle verdiene deres."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Å liste opp verdier som er utenfor verdibegrensningene, er ikke tilgjengelig på denne serveren."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Forespørselen må angi nøyaktig én foreslått endring: nye regler for et felt, eller en ny verdi."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy og editable kan ikke tømmes med null. For å låse opp feltet sender du i stedet change_policy \"any\" eller setter mutability til \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} lastet ned en eksponeringsrapport for meldingen i karantene.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} genererte en rapport for meldingen i karantene.\n\nFil: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} ble tildelt som gransker av @{{.AssignedByUsername}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Meldingen i karantene ble fjernet av @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Meldingen i karantene ble beholdt av @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "Med kommentar:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Eksporten inneholder brukere som logger inn med {{.Provider}}, men innlogging med {{.Provider}} er ikke aktivert på denne serveren."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Eksporten inneholder AD/LDAP-brukere, men AD/LDAP-innstillingen ID-attributt er ikke angitt på denne serveren, så de kan ikke kobles til katalogkontoene sine."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Ugyldig {{.Field}} for brukeren: verdien må være et temaobjekt i JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Ugyldig innstilling for sync_theme_with_os for brukeren: verdien må være \"true\" eller \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Regelen kan ikke kontrolleres mot verdiene som allerede er lagret."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Verdibegrensninger og låsende endrbarhet kan bare legges til i et felt med en Enterprise Advanced-lisens."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Lagrede verdier som allerede bryter denne regelen (antall: {{.Count}}), for eksempel på {{.Examples}}. Endre disse verdiene først."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy er i strid med endrbarheten (mutability) eller verdibegrensningene (bounds) i samme forespørsel. Send bare mutability og bounds."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Reglene for dette feltet kan ikke uttrykkes med change_policy. Angi mutability og bounds i stedet."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Verdier som viser til et slettet alternativ (antall: {{.Count}}), for eksempel på {{.Examples}}. Rett eller tøm dem før du låser feltet."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Verdier i {{.FieldNames}} som andre verdier kontrolleres mot, inneholder alternativene som slettes. Endre disse verdiene, eller fjern den overordnede regelen som sammenligner med dem, før du sletter disse alternativene."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Verdier i {{.FieldNames}} kan ikke endres og inneholder alternativene som slettes. Fjern låsen på {{.FieldNames}} før du sletter disse alternativene."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Verdier i {{.FieldNames}} kan bare heves eller senkes og inneholder alternativene som slettes. Fjern regelen om bare heving eller bare senking fra {{.FieldNames}} før du sletter disse alternativene."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Hvis disse rangeringene endres, havner lagrede verdier utenfor verdibegrensningene (antall: {{.Count}}), for eksempel på {{.Examples}}. Endre disse verdiene først."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Kan ikke liste opp verdiene som denne endringen ville plassere utenfor verdibegrensningene."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Underliggende verdier ville havne utenfor verdibegrensningene etter denne endringen (antall: {{.Count}}), for eksempel på {{.Examples}}. Endre disse verdiene først."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Innlegg i denne kanalen ville havne utenfor verdibegrensningene etter denne endringen. Endre disse verdiene først."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Kan ikke telle lagrede verdier for dette attributtet."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} kan ikke endres."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} kan bare angis når en kanal opprettes."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Tillatte temaer må inneholde minst ett av denim, sapphire, quartz, indigo eller onyx. La feltet stå tomt for å tillate alle temaer."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Avgrensede sesjoner kan bare opprettes med CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanaler i en avgrenset sesjon må finnes og kan ikke være direktemeldinger eller gruppemeldinger."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Avgrensede sesjoner må utløpe i fremtiden og innen 24 timer etter at de ble opprettet."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Et sesjonsomfang er påkrevd for å opprette en avgrenset sesjon."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Team i en avgrenset sesjon må finnes."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Avgrensede sesjoner kan bare opprettes for aktive lokale brukere."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Kan ikke tilbakekalle avgrensede sesjoner (antall: {{.Count}})."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Vi mottok et svar fra identitetsleverandøren som ikke var utstedt for denne Mattermost-instansen. Kontakt systemadministratoren."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Denne serveren kjører på MySQL. Mattermost v11 og nyere kjører bare på PostgreSQL, så denne serveren kan ikke oppgraderes til v11 eller nyere før dataene er migrert til PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrer databasen til PostgreSQL før du oppgraderer. Migreringen krever planlagt nedetid, så planlegg den snart: denne serverversjonen får ikke lenger sikkerhetsrettinger."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Databasen kjører på MySQL, som Mattermost ikke lenger støtter"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM logger inn via SAML, og AD/LDAP-synkroniseringen overstyrer SAML-bindingsdata med LDAP-ID-attributtet, som er `{{.attribute}}` i stedet for `msDS-aadObjectId`. Hver synkronisering erstatter dermed en brukers SAML-ID med en LDAP-verdi som er forskjellig fra objekt-ID-en i Microsoft Entra ID som Intune bruker til å logge inn brukere, så Intune-innlogging på mobil finner ingen samsvarende konto."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Sett AD/LDAP-ID-attributtet til `msDS-aadObjectId`, attributtet i Microsoft Entra ID Domain Services som lagrer objekt-ID-en i Entra ID. Ikke bruk `objectGUID`: det inneholder en annen verdi og vil ikke samsvare. Alternativt kan du slå av «Overstyr SAML-bindingsdata med AD/LDAP-informasjon», slik at synkroniseringen beholder SAML-ID-en."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP-ID-attributtet samsvarer ikke med objekt-ID-en i Entra ID som Intune MAM bruker"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` er `{{.attribute}}`, som ikke ser ut som kravet (claim) for objektidentifikator i Microsoft Entra ID. Intune MAM logger inn brukere med objekt-ID-en i Microsoft-tokenet deres, så når SAML-kontoer er knyttet til en annen verdi, finner Intune-innlogging på mobil ingen samsvarende konto."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Sett `IdAttribute` til SAML-kravet (claim) som inneholder objekt-ID-en i Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Ikke bruk `objectGUID`: det inneholder en annen verdi og vil ikke samsvare. Hvis det konfigurerte kravet allerede inneholder objekt-ID-en under et annet navn, kan du se bort fra dette funnet. Endring av `IdAttribute` stenger ute eksisterende SAML-brukere: kontoene deres forblir knyttet til den gamle ID-en, og innlogging faller ikke tilbake til e-post. Før du bytter, oppdaterer du autentiseringsdataene for hver bruker med `mmctl user edit authdata`, enten til objekt-ID-en eller til e-postadressen med små bokstaver, som erstattes med objekt-ID-en ved neste innlogging."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute samsvarer kanskje ikke med objekt-ID-en i Entra ID som Intune MAM bruker"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM er satt til å logge inn via SAML, men `IdAttribute` er tom, så serveren holder Intune MAM avslått. Mobilappen tilbyr fortsatt Intune-innlogging, og hvert forsøk avvises."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Sett `IdAttribute` til SAML-kravet (claim) som inneholder objekt-ID-en i Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Ikke bruk `objectGUID`: det inneholder en annen verdi og vil ikke samsvare."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM er av fordi SAML IdAttribute er tom"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Kanal-ID-ene i sesjonsomfanget må være gyldige, og det kan være maksimalt {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Sesjonsomfanget må angi pluginen som opprettet det."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "Bruker-ID-en som sesjonsomfanget handler på vegne av, er ugyldig."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Tillatelsene i sesjonsomfanget må være en ikke-tom liste med lesetillatelser."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Team-ID-ene i sesjonsomfanget må være gyldige, og det kan være maksimalt {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Kan ikke oppdatere innlegget fordi det ikke ble oppgitt noe innlegg."
   }
 ]

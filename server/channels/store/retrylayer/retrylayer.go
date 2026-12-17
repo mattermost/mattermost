@@ -12230,11 +12230,32 @@ func (s *RetryLayerPropertyGroupStore) SetVersion(name string, version int) erro
 
 }
 
-func (s *RetryLayerPropertyValueStore) CountValuesOutsideOptions(groupID string, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
+func (s *RetryLayerPropertyValueStore) CountForField(groupID string, fieldID string) (int64, error) {
 
 	tries := 0
 	for {
-		result, resultVar1, err := s.PropertyValueStore.CountValuesOutsideOptions(groupID, fieldID, optionIDs, scope, examples)
+		result, err := s.PropertyValueStore.CountForField(groupID, fieldID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPropertyValueStore) CountValuesHoldingOptions(groupID string, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
+
+	tries := 0
+	for {
+		result, resultVar1, err := s.PropertyValueStore.CountValuesHoldingOptions(groupID, fieldID, optionIDs, scope, examples)
 		if err == nil {
 			return result, resultVar1, nil
 		}
@@ -12434,6 +12455,27 @@ func (s *RetryLayerPropertyValueStore) GetReferencedOptionIDs(groupID string, fi
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset int, limit int) (map[string]int64, []*model.PropertyValue, error) {
+
+	tries := 0
+	for {
+		result, resultVar1, err := s.PropertyValueStore.ListValuesOutsideOptions(queries, ranks, targetType, offset, limit)
+		if err == nil {
+			return result, resultVar1, nil
+		}
+		if !isRepeatableError(err) {
+			return result, resultVar1, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, resultVar1, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}

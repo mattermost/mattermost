@@ -80,6 +80,8 @@ export default function UserAccountOfflineMenuItem(props: Props) {
                 />
             }
             trailingElements={trailingElement}
+            role='menuitemradio'
+            forceCloseOnSelect={true}
             aria-checked={props.isStatusOffline}
             onClick={handleClick}
         />

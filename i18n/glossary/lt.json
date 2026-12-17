@@ -102,10 +102,6 @@
     "target": "pranešimas",
     "note": "Majority rendering is „pranešimas“ (same word as 'message'); „įrašas“ appears in a few labels („Prisegti įrašai“, „Išsaugoti įrašai“). Prefer „pranešimas“ for consistency."
   },
-  "message": {
-    "target": "pranešimas",
-    "note": "Majority rendering (≈250 occurrences) vs „žinutė“ (≈37). Because 'notification' is also „pranešimas“, use „žinutė“ only where the two collide in one string (e.g. „pranešimai apie žinutes“)."
-  },
   "thread": {
     "target": "gija",
     "note": "Feminine. Plural „gijos“; locative „gijoje“. Sidebar item 'Threads' → „Gijos“."
@@ -193,14 +189,6 @@
     "target": "svečias",
     "note": "Plural „svečiai“; genitive plural „svečių“. 'Guest access' → „svečių prieiga“."
   },
-  "member": {
-    "target": "narys",
-    "note": "Plural „nariai“; genitive „nario“/„narių“. 'channel member' → „kanalo narys“."
-  },
-  "user": {
-    "target": "naudotojas",
-    "note": "Established (≈320 occurrences); avoid „vartotojas“ (3 legacy occurrences). Plural „naudotojai“."
-  },
   "system admin": {
     "target": "sistemos administratorius",
     "note": "Plural „sistemos administratoriai“. Use for 'System Administrator' too."
@@ -222,14 +210,6 @@
   "sign out": {
     "target": "atsijungti",
     "note": "Button „Atsijungti“. Translate 'log out' and 'sign out' identically."
-  },
-  "join": {
-    "target": "prisijungti",
-    "note": "„prisijungti prie kanalo / komandos“; button „Prisijungti“. 'joined the channel' → „prisijungė prie kanalo“."
-  },
-  "leave": {
-    "target": "palikti",
-    "note": "Menu items use „Palikti kanalą“; confirmation dialogs use „išeiti iš kanalo“ — both acceptable, prefer „palikti“ for labels. 'left the channel' → „paliko kanalą“."
   },
   "archive": {
     "target": "archyvuoti",
@@ -254,10 +234,6 @@
   "favorite": {
     "target": "mėgstamiausias",
     "note": "Sidebar category 'Favorites' → „Mėgstamiausi“; verb → „pridėti prie mėgstamiausių“; 'unfavorite' → „pašalinti iš mėgstamiausių“ (the legacy „Nemėgstamas“ is wrong)."
-  },
-  "search": {
-    "target": "paieška",
-    "note": "Noun „paieška“; verb/button „Ieškoti“."
   },
   "integration": {
     "target": "integracija",
@@ -297,7 +273,7 @@
   },
   "permission": {
     "target": "leidimas",
-    "note": "Majority rendering (53 vs 20 for „teisė“). Plural „leidimai“."
+    "note": "Majority rendering (53 vs 20 for „teisė“). Plural „leidimai“. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schema",
@@ -318,20 +294,9 @@
     "target": "darbo sritis",
     "note": "Majority rendering; „darbo erdvė“/„darbo aplinka“ appear once each — prefer „darbo sritis“. Genitive „darbo srities“."
   },
-  "subscription": {
-    "target": "prenumerata"
-  },
   "deactivate": {
     "target": "išaktyvinti",
     "note": "Established („Išaktyvinti naudotojai“, „Paskyra išaktyvinta“); not „deaktyvuoti“."
-  },
-  "invite": {
-    "target": "pakviesti",
-    "note": "Verb „pakviesti“; button „Pakviesti“; noun uses „kvietimas“."
-  },
-  "invitation": {
-    "target": "kvietimas",
-    "note": "Majority rendering (23 vs 3 for „pakvietimas“). Plural „kvietimai“."
   },
   "sidebar": {
     "target": "šoninė juosta",
@@ -340,10 +305,6 @@
   "unread": {
     "target": "neskaitytas",
     "note": "Adjective, agrees in gender/number („neskaitytas pranešimas“, „neskaityti kanalai“). Filter label 'Unreads' → „Neskaityti“."
-  },
-  "attachment": {
-    "target": "priedas",
-    "note": "Plural „priedai“."
   },
   "public channel": {
     "target": "viešasis kanalas",
@@ -406,10 +367,6 @@
   "channel banner": {
     "target": "kanalo reklamjuostė"
   },
-  "keyword": {
-    "target": "raktažodis",
-    "note": "Plural „raktažodžiai“; avoid „raktinis žodis“."
-  },
   "user group": {
     "target": "naudotojų grupė",
     "note": "Plain 'group' in this sense is „grupė“."
@@ -467,14 +424,6 @@
   "Off-Topic": {
     "target": "Ne į temą",
     "note": "As created by the server catalog."
-  },
-  "read-only": {
-    "target": "tik skaitomas",
-    "note": "Adjective; „tik skaitomas kanalas“. 'Read only' access → „tik skaitymui“."
-  },
-  "server": {
-    "target": "serveris",
-    "note": "Genitive „serverio“; locative „serveryje“."
   },
   "health dashboard": {
     "target": "Svetainės būklės skydelis",
@@ -576,5 +525,21 @@
   },
   "LaTeX": {
     "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "ribotos aprėpties seansas",
+    "note": "No precedent for the term; built from its parts. „seansas“ as in the session term and app.session.get.app_error, app.session.remove.app_error and user.settings.security.logoutActiveSessions; „aprėptis“ for scope as in model.access_policy.is_valid.scope.app_error, model.authorize.is_valid.scope.app_error, api.property_field.get.scope_required.app_error and model.config.is_valid.sso_additional_scopes.app_error, which all agree. Genitive „ribotos aprėpties seanso“, plural „ribotos aprėpties seansai“. Keep distinct from an ordinary login „seansas“."
+  },
+  "session scope": {
+    "target": "seanso aprėptis",
+    "note": "No precedent for the term; built from its parts. „aprėptis“ as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.import.validate_scheme_import_data.null_scope.error („Schemos aprėptis“) and app.team.access_policies.reconcile_scope.app_error; „seansas“ as in the session term. Genitive „seanso aprėpties“, e.g. „už seanso aprėpties ribų“."
+  },
+  "server classification level": {
+    "target": "serverio klasifikacijos lygis",
+    "note": "„klasifikacijos lygis“ as in admin.classification_markings.levels.title, admin.classification_markings.error.duplicate_name, admin.classification_markings.levels.table.text.input and channel_settings.classification.level_label; „serverio“ the catalogs' word for server. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say „visuotinis klasifikacijos lygis“ or only mention the global banner: follow their „klasifikacijos lygis“, not „visuotinis“. Genitive „serverio klasifikacijos lygio“."
+  },
+  "server level": {
+    "target": "serverio lygis",
+    "note": "No precedent for the term; built from its parts. „serverio“ the catalogs' word for server, and „lygis“ as in admin.classification_markings.global_banner.level.missing_error and „klasifikacijos lygis“ (admin.classification_markings.levels.title). Genitive „serverio lygio“, e.g. „aukščiau serverio lygio“. Short for „serverio klasifikacijos lygis“ on the classification attribute."
   }
 }

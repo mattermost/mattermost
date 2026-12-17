@@ -21,19 +21,19 @@
 
     &.console {
         width: 100%;
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         border-radius: 2px;
         margin-bottom: 20px;
-        background-color: var(--sys-center-channel-bg);
+        background-color: var(--center-channel-bg);
         box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
 
         .Card__header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding: 28px 32px 24px 32px;
-            border-bottom: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
 
             .text-top {
                 font-size: 16px;
@@ -59,8 +59,8 @@
                 white-space: nowrap;
 
                 &.primary {
-                    background: var(--sys-button-bg);
-                    color: var(--sys-button-color);
+                    background: var(--button-bg);
+                    color: var(--button-color);
                 }
             }
 
