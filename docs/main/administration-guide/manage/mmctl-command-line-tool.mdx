@@ -2361,10 +2361,12 @@ Configuration settings.
 > - [mmctl config edit](#mmctl-config-edit) - Edit the configuration settings
 > - [mmctl config export](#mmctl-config-export) - Export the server configuration
 > - [mmctl config get](#mmctl-config-get) - Get the value of a configuration setting
+> - [mmctl config history](#mmctl-config-history) - List saved configurations
 > - [mmctl config migrate](#mmctl-config-migrate) - Migrate existing configuration between backends
 > - [mmctl config patch](#mmctl-config-patch) - Patch the configuration
 > - [mmctl config reload](#mmctl-config-reload) - Reload the server configuration
 > - [mmctl config reset](#mmctl-config-reset) - Reset the configuration
+> - [mmctl config rollback](#mmctl-config-rollback) - Roll back to a saved configuration
 > - [mmctl config set](#mmctl-config-set) - Set the value of a configuration
 > - [mmctl config show](#mmctl-config-show) - Write the server configuration to STDOUT
 > - [mmctl config subpath](#mmctl-config-subpath) - Update client asset loading to use the configured subpath
@@ -2476,6 +2478,53 @@ mmctl config get FeatureFlags.HealthDashboard
 
 ``` sh
 -h, --help   help for get
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
+### mmctl config history
+
+**Description**
+
+From Mattermost v12.3, list the configurations saved by the server, newest first, with the settings that changed in each one. Each entry shows its configuration ID, which you can pass to [mmctl config rollback](#mmctl-config-rollback), and the active configuration is marked `(active)`. Use `--detailed` to show the old and new value of each changed setting.
+
+The server keeps this history only when its [configuration is stored in the database](/administration-guide/configure/configuration-in-your-database). With a `config.json` file, this command fails with the error "Configuration history is only available when the configuration is stored in the database." Old entries are removed only when [Clean up outdated database entries](/administration-guide/configure/experimental-configuration-settings#clean-up-outdated-database-entries) is set.
+
+Only settings you have permission to read are listed, and sensitive values, such as passwords and keys, are always shown as `[redacted]`, even in [local mode](#local-mode). An entry the server can't read is marked `(can't be read)`.
+
+**Format**
+
+``` sh
+mmctl config history [flags]
+```
+
+**Examples**
+
+``` sh
+mmctl config history
+mmctl config history --detailed
+mmctl config history --page 1 --per-page 20
+```
+
+**Options**
+
+``` sh
+    --detailed       Show the old and new value of each changed setting
+-h, --help           help for history
+    --page int       Page number to fetch for the list of saved configurations
+    --per-page int   Number of saved configurations to be fetched (default 10)
 ```
 
 **Options inherited from parent commands**
@@ -2641,6 +2690,52 @@ mmctl config reset SqlSettings.DriverName LogSettings
 ``` sh
 --confirm   Confirm you really want to reset all configuration settings to the default value
 -h, --help  help for reset
+```
+
+**Options inherited from parent commands**
+
+``` sh
+--config string                path to the configuration file (default "$XDG_CONFIG_HOME/mmctl/config")
+--disable-pager                disables paged output
+--insecure-sha1-intermediate   allows to use insecure TLS protocols, such as SHA-1
+--insecure-tls-version         allows to use TLS versions 1.0 and 1.1
+--json                         the output format will be in json format
+--local                        allows communicating with the server through a unix socket
+--quiet                        prevent mmctl to generate output for the commands
+--strict                       will only run commands if the mmctl version matches the server one
+--suppress-warnings            disables printing warning messages
+```
+
+### mmctl config rollback
+
+**Description**
+
+From Mattermost v12.3, replace the server configuration with a saved configuration from [mmctl config history](#mmctl-config-history). The configuration it replaces stays in the history, so you can roll back again to undo a rollback.
+
+The command first lists the settings that rolling back would change and asks for confirmation. Use `--dry-run` to only list them, or `--confirm` to roll back without asking.
+
+Settings set through environment variables keep the values set there. Without `--local`, settings that can't be changed through the API, and settings you don't have permission to change, also keep their current values. In [local mode](#local-mode), those settings are restored too.
+
+**Format**
+
+``` sh
+mmctl config rollback <config-id> [flags]
+```
+
+**Examples**
+
+``` sh
+mmctl config rollback hpgt7dw7si8odbc9gg938iqjhr --dry-run
+mmctl config rollback hpgt7dw7si8odbc9gg938iqjhr
+mmctl config rollback hpgt7dw7si8odbc9gg938iqjhr --confirm
+```
+
+**Options**
+
+``` sh
+    --confirm   roll back without listing the settings that would change and asking for confirmation
+    --dry-run   list the settings that would change without rolling back
+-h, --help      help for rollback
 ```
 
 **Options inherited from parent commands**
