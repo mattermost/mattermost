@@ -3,14 +3,17 @@
 
 import React, {useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import {Combobox} from '@mattermost/compass-ui/components/combobox';
 import type {ComboboxOption} from '@mattermost/compass-ui/components/combobox';
 import {Select} from '@mattermost/compass-ui/components/select';
 import type {SelectOption} from '@mattermost/compass-ui/components/select';
 import type {AdminConfig} from '@mattermost/types/config';
+import type {GlobalState} from '@mattermost/types/store';
 
 import {Preferences} from 'mattermost-redux/constants';
+import {getEnvironmentConfig} from 'mattermost-redux/selectors/entities/admin';
 import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
 
 import {ALL_THEME_KEYS, DARK_THEME_KEYS, LIGHT_THEME_KEYS, allowedFromValue, asThemeKey, clearThemeSettings, publishThemeSettings, useLiveThemeSettings} from './allowed_themes_store';
@@ -229,7 +232,9 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
         light: asThemeKey(value as string | undefined, LIGHT_THEME_KEYS) ?? AUTOMATIC,
         dark: asThemeKey(config.ThemeSettings?.DefaultDarkTheme, DARK_THEME_KEYS) ?? AUTOMATIC,
     }));
-    const isDisabled = disabled || setByEnv;
+
+    // The System Console passes setByEnv for this setting's own key, DefaultLightTheme, only.
+    const darkSetByEnv = useSelector((state: GlobalState) => Boolean(getEnvironmentConfig(state)?.ThemeSettings?.DefaultDarkTheme));
 
     const lightChoices = allowed.filter((key) => LIGHT_THEME_KEYS.includes(key));
     const darkChoices = allowed.filter((key) => DARK_THEME_KEYS.includes(key));
@@ -273,7 +278,7 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
                 note={lightNote}
                 value={toOption(themes.light)}
                 options={options(lightChoices, LIGHT_THEME_KEYS, 'denim', themes.light)}
-                disabled={isDisabled || !lightChoices.length}
+                disabled={disabled || setByEnv || !lightChoices.length}
                 onChange={(light) => {
                     clearLightNote();
                     setLight(fromOption(light));
@@ -290,7 +295,7 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
                 note={darkNote}
                 value={toOption(themes.dark)}
                 options={options(darkChoices, DARK_THEME_KEYS, 'onyx', themes.dark)}
-                disabled={isDisabled || !darkChoices.length}
+                disabled={disabled || darkSetByEnv || !darkChoices.length}
                 onChange={(dark) => {
                     clearDarkNote();
                     setDark(fromOption(dark));

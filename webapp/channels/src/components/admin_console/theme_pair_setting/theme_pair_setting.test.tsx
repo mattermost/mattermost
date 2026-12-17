@@ -101,6 +101,30 @@ describe('SyncThemesSetting Automatic option', () => {
     });
 });
 
+describe('SyncThemesSetting environment overrides', () => {
+    afterEach(clearThemeSettings);
+
+    test.each([
+        ['dark', {DefaultDarkTheme: true}, false, true],
+        ['light', {}, true, false],
+    ])('locks only the %s picker when its default is set by an environment variable', (_, environmentThemeSettings, setByEnv, darkDisabled) => {
+        renderWithContext(
+            <SyncThemesSetting
+                id='ThemeSettings.DefaultLightTheme'
+                value=''
+                setByEnv={setByEnv}
+                config={configWith({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: ''})}
+                onChange={jest.fn()}
+            />,
+            {entities: {admin: {environmentConfig: {ThemeSettings: environmentThemeSettings}}}},
+        );
+
+        const [light, dark] = screen.getAllByRole('combobox');
+        expect(light.hasAttribute('disabled') || light.getAttribute('aria-disabled') === 'true').toBe(setByEnv);
+        expect(dark.hasAttribute('disabled') || dark.getAttribute('aria-disabled') === 'true').toBe(darkDisabled);
+    });
+});
+
 describe('DefaultThemeSetting', () => {
     afterEach(clearThemeSettings);
 
