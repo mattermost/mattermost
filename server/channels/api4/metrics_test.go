@@ -121,7 +121,49 @@ func TestSubmitMetrics(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
+		metricsMock.AssertCalled(t, "IncrementClientLongTasks", mock.Anything, mock.Anything, mock.Anything, float64(1))
 	})
+
+	licenseWithoutMetrics := model.NewTestLicense()
+	licenseWithoutMetrics.Features.Metrics = model.NewPointer(false)
+
+	for name, license := range map[string]*model.License{
+		"no license":              nil,
+		"license without metrics": licenseWithoutMetrics,
+	} {
+		t.Run("client metrics enabled but "+name, func(t *testing.T) {
+			metricsMock := setupMetricsMock()
+
+			platform.RegisterMetricsInterface(func(_ *platform.PlatformService, _, _ string) einterfaces.MetricsInterface {
+				return metricsMock
+			})
+			t.Cleanup(func() {
+				platform.RegisterMetricsInterface(func(_ *platform.PlatformService, _, _ string) einterfaces.MetricsInterface {
+					return nil
+				})
+			})
+
+			th := SetupEnterpriseWithServerOptions(t, []app.Option{app.StartMetrics})
+
+			th.App.Srv().SetLicense(license)
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.MetricsSettings.Enable = true })
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.MetricsSettings.EnableClientMetrics = true })
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.MetricsSettings.ListenAddress = ":0" })
+
+			resp, err := th.Client.SubmitClientMetrics(th.Context.Context(), &model.PerformanceReport{
+				Version: "0.1",
+				Start:   float64(time.Now().Add(-1 * time.Minute).UnixMilli()),
+				End:     float64(time.Now().UnixMilli()),
+				Counters: []*model.MetricSample{
+					{Metric: model.ClientLongTasks, Value: 1},
+				},
+			})
+
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			metricsMock.AssertNotCalled(t, "IncrementClientLongTasks", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+		})
+	}
 
 	t.Run("metrics enabled but client metrics are disabled", func(t *testing.T) {
 		metricsMock := setupMetricsMock()
