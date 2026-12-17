@@ -15027,8 +15027,8 @@
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
-    "translation": "We received a response from the Identity Provider that was not issued for this Mattermost instance. Please contact your System Administrator.",
-    "description": "SAML login error shown to end users on the login error page when the audience in the Identity Provider response does not match this Mattermost server's Service Provider Identifier, Site URL, or Service Provider Login URL."
+    "translation": "",
+    "description": ""
   },
   {
     "id": "ent.saml.do_login.invalid_signature.app_error",
@@ -17474,8 +17474,13 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.permission_type.app_error",
-    "translation": "Permission action rules are only allowed on channel policies.",
-    "description": "Validation error for an access control policy; permission-action rules are only valid on channel-scoped policies."
+    "translation": "Permission action rules are only allowed on channel and team policies.",
+    "description": "Validation error for an access control policy; permission-action rules are only valid on channel and team policies."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.team_permission_action.app_error",
+    "translation": "This action is not allowed on a team policy.",
+    "description": "API validation error when a team access policy rule uses an action outside the channel permission actions (read, write, manage channel, upload files, download files, burn-on-read messages)."
   },
   {
     "id": "model.access_policy.is_valid.id.app_error",
@@ -17491,6 +17496,16 @@
     "id": "model.access_policy.is_valid.name.app_error",
     "translation": "Invalid name for the policy.",
     "description": "Validation error when an access control policy's name is missing or invalid."
+  },
+  {
+    "id": "model.access_policy.is_valid.permission_scope.app_error",
+    "translation": "A system permission policy can't be limited to a team.",
+    "description": "API validation error when a system-wide permission policy is saved with a team scope; team restrictions go on the team's own policy instead."
+  },
+  {
+    "id": "model.access_policy.is_valid.permission_team_role.app_error",
+    "translation": "A system permission policy can't target a team role.",
+    "description": "API validation error when a system-wide permission policy targets a team role such as team_user; system permission policies target system roles only."
   },
   {
     "id": "model.access_policy.is_valid.plugin_type.app_error",
