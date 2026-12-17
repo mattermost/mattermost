@@ -3261,7 +3261,7 @@
   },
   "admin.classification_markings.global_banner.section_description": {
     "defaultMessage": "Set the server classification level and configure the global classification banner.",
-    "description": "Subtitle under the 'Global Classification Indicators' section heading on the Classification Markings admin page."
+    "description": "Subtitle under the 'Global Classification Indicators' section heading on the System Console Classification Markings page; 'server classification level' refers to the Server classification level setting in that section."
   },
   "admin.classification_markings.global_banner.section_title": {
     "defaultMessage": "Global Classification Indicators",
@@ -3805,7 +3805,7 @@
   },
   "admin.connectionSecurityStartDescription": {
     "defaultMessage": "Upgrades an existing insecure connection to TLS. The connection fails if the server doesn't support STARTTLS.",
-    "description": "Description of the 'STARTTLS' option in the Connection Security dropdown used by System Console settings such as SMTP and LDAP."
+    "description": "Description of the 'STARTTLS' option in the Connection Security dropdown used by System Console settings such as SMTP and AD/LDAP; 'the server' is the mail or AD/LDAP server Mattermost connects to, not the Mattermost server. STARTTLS and TLS are protocol names."
   },
   "admin.connectionSecurityTitle": {
     "defaultMessage": "Connection Security:",
@@ -4709,7 +4709,7 @@
   },
   "admin.elasticsearch.bulkIndexingTitle": {
     "defaultMessage": "Bulk Indexing:",
-    "description": "Label of the jobs table section on the Elasticsearch admin page listing bulk indexing jobs; ends with a colon."
+    "description": "Label of the jobs table listing bulk indexing jobs, in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.caDescription": {
     "defaultMessage": "(Optional) Custom Certificate Authority certificates for the search server. Leave this empty to use the default CAs from the operating system.",
@@ -4721,11 +4721,11 @@
   },
   "admin.elasticsearch.caTitle": {
     "defaultMessage": "CA path:",
-    "description": "Field label on the Elasticsearch admin page for the Certificate Authority file path; 'CA' abbreviation, ends with a colon."
+    "description": "Field label for the Certificate Authority file path used to connect to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; 'CA' is an abbreviation; ends with a colon."
   },
   "admin.elasticsearch.channelIndexRebuildJobTitle": {
     "defaultMessage": "Channels index rebuild job.",
-    "description": "Label of the jobs table on the Elasticsearch admin page listing channel index rebuild jobs."
+    "description": "Text added to a row of the bulk indexing jobs table on the System Console Search page when the job is a rebuild of the channels index; a period and a space precede it."
   },
   "admin.elasticsearch.clientCertDescription": {
     "defaultMessage": "(Optional) The client certificate for the connection to the search server in the PEM format.",
@@ -4737,11 +4737,11 @@
   },
   "admin.elasticsearch.clientCertTitle": {
     "defaultMessage": "Client Certificate path:",
-    "description": "Field label on the Elasticsearch admin page for the client certificate file path; ends with a colon."
+    "description": "Field label for the client certificate file path used to connect to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.clientKeyDescription": {
     "defaultMessage": "(Optional) The key for the client certificate in the PEM format.",
-    "description": "Admin console help text for the optional client certificate key path field on the Elasticsearch settings page; PEM is a file format."
+    "description": "Help text for the optional client certificate key path field in the External search server section of the System Console Search page; PEM is a file format."
   },
   "admin.elasticsearch.clientKeyExample": {
     "defaultMessage": "E.g.: \"./elasticsearch/client-key.pem\"",
@@ -4749,7 +4749,7 @@
   },
   "admin.elasticsearch.clientKeyTitle": {
     "defaultMessage": "Client Certificate Key path:",
-    "description": "Field label on the Elasticsearch admin page for the client certificate key file path; ends with a colon."
+    "description": "Field label for the client certificate key file path used to connect to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.connectionUrlDescription": {
     "defaultMessage": "The address of the search server. <link>Please see documentation with server setup instructions.</link>",
@@ -4761,7 +4761,7 @@
   },
   "admin.elasticsearch.connectionUrlTitle": {
     "defaultMessage": "Server Connection Address:",
-    "description": "Field label on the Elasticsearch admin page for the server URL; ends with a colon."
+    "description": "Field label for the address (URL) of the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.createJob.help": {
     "defaultMessage": "All users, channels and posts in the database will be indexed from oldest to newest. The search server is available during indexing but search results may be incomplete until the indexing job is complete.",
@@ -4769,11 +4769,11 @@
   },
   "admin.elasticsearch.createJob.title": {
     "defaultMessage": "Index Now",
-    "description": "Button label on the Elasticsearch admin page that starts a bulk indexing job immediately."
+    "description": "Button label above the bulk indexing jobs table, in the External search server section of the System Console Search page, that starts a bulk indexing job on the search server immediately."
   },
   "admin.elasticsearch.elasticsearch_test_button": {
     "defaultMessage": "Test Connection",
-    "description": "Button label on the Elasticsearch admin page that tests connectivity to the Elasticsearch server."
+    "description": "Button label in the External search server section of the System Console Search page that tests the connection to the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.enableAutocompleteDescription": {
     "defaultMessage": "Requires a successful connection to the search server. When true, the search server will be used for all autocompletion queries on users and channels using the latest index. Autocompletion results may be incomplete until a bulk index of the existing users and channels database is finished. When false, database autocomplete is used.",
@@ -4785,11 +4785,11 @@
   },
   "admin.elasticsearch.enableFileIndexingDescription": {
     "defaultMessage": "When false, new or updated file attachments are not indexed. File search continues to return previously indexed files, but files uploaded while this setting is false are not searchable until a bulk index is run after re-enabling it.",
-    "description": "Help text under the file indexing toggle on the Elasticsearch admin page, explaining that turning it off stops indexing new or updated file attachments while file search keeps returning previously indexed files."
+    "description": "Help text under the Enable file indexing toggle in the External search server section of the System Console Search page, explaining that turning it off stops indexing new or updated file attachments while file search keeps returning previously indexed files."
   },
   "admin.elasticsearch.enableFileIndexingTitle": {
     "defaultMessage": "Enable file indexing:",
-    "description": "Toggle setting name on the Elasticsearch admin page for indexing file attachments; ends with a colon."
+    "description": "Toggle setting name for indexing file attachments on the search server, in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.enableIndexingDescription": {
     "defaultMessage": "When true, indexing of new posts occurs automatically. Search queries will use database search until \"Enable for search queries\" is enabled. <link>Learn more about search servers in our documentation.</link>",
@@ -4813,15 +4813,15 @@
   },
   "admin.elasticsearch.enableSearchPublicChannelsWithoutMembershipTitle": {
     "defaultMessage": "Allow searching public channels without membership:",
-    "description": "Toggle setting name on the Elasticsearch admin page; ends with a colon."
+    "description": "Toggle setting name in the External search server section of the System Console Search page that lets users find messages in public channels they have not joined; ends with a colon."
   },
   "admin.elasticsearch.ignoredPurgeIndexes": {
     "defaultMessage": "Indexes to skip while purging:",
-    "description": "Field label on the Elasticsearch admin page for a list of index names excluded from the Purge Indexes action; ends with a colon."
+    "description": "Field label for a list of index names excluded from the Purge Indexes action, in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.ignoredPurgeIndexesDescription": {
     "defaultMessage": "When filled in, these indexes will be ignored during the purge, separated by commas.",
-    "description": "Help text for the Elasticsearch setting listing indexes to skip when purging, on the System Console Elasticsearch page."
+    "description": "Help text for the 'Indexes to skip while purging' field in the External search server section of the System Console Search page; the indexes are on the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.ignoredPurgeIndexesDescription.example": {
     "defaultMessage": "E.g.: .opendistro*,.security*",
@@ -4829,7 +4829,7 @@
   },
   "admin.elasticsearch.password": {
     "defaultMessage": "E.g.: \"yourpassword\"",
-    "description": "Placeholder in the Elasticsearch server password input showing an example value."
+    "description": "Placeholder in the Server Password input in the External search server section of the System Console Search page, showing an example value."
   },
   "admin.elasticsearch.passwordDescription": {
     "defaultMessage": "(Optional) The password to authenticate to the search server.",
@@ -4837,27 +4837,27 @@
   },
   "admin.elasticsearch.passwordTitle": {
     "defaultMessage": "Server Password:",
-    "description": "Setting label (ends with a colon) for the Elasticsearch server password field in the System Console."
+    "description": "Field label for the password used to authenticate to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.percentComplete": {
     "defaultMessage": "{percent}% Complete",
-    "description": "Progress label for a running indexing job in the Elasticsearch jobs table; {percent} is a number 0-100. Compact space."
+    "description": "Progress label for a running job in the bulk indexing jobs table on the System Console Search page; {percent} is a number 0-100. Compact space."
   },
   "admin.elasticsearch.purgeIndexesButton": {
     "defaultMessage": "Purge Indexes",
-    "description": "Button label on the Elasticsearch admin page that deletes all indexes from the Elasticsearch server."
+    "description": "Button label in the External search server section of the System Console Search page that deletes all indexes from the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.purgeIndexesButton.error": {
     "defaultMessage": "Failed to purge indexes: {error}",
-    "description": "Error message shown when the Purge Indexes action on the Elasticsearch admin page fails; {error} is the server error detail."
+    "description": "Error message shown when the Purge Indexes action on the System Console Search page fails; {error} is the server error detail."
   },
   "admin.elasticsearch.purgeIndexesButton.label": {
     "defaultMessage": "Purge Indexes:",
-    "description": "Setting label (ends with a colon) next to the button that purges Elasticsearch indexes in the System Console."
+    "description": "Setting label (ends with a colon) next to the Purge Indexes button in the External search server section of the System Console Search page, which deletes the indexes on the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.purgeIndexesButton.success": {
     "defaultMessage": "Indexes purged successfully.",
-    "description": "Success message shown after the Purge Indexes action on the Elasticsearch admin page completes."
+    "description": "Success message shown after the Purge Indexes action on the System Console Search page completes."
   },
   "admin.elasticsearch.purgeIndexesHelpText": {
     "defaultMessage": "Purging will entirely remove the indexes on the search server. Search results may be incomplete until a bulk index of the existing database is rebuilt.",
@@ -4869,11 +4869,11 @@
   },
   "admin.elasticsearch.rebuildChannelsIndex.title": {
     "defaultMessage": "Rebuild Channels Index",
-    "description": "Button label on the Elasticsearch admin page that purges and re-indexes all channels."
+    "description": "Button label, and the setting label beside it, in the External search server section of the System Console Search page; the button purges and re-indexes all channels on the search server."
   },
   "admin.elasticsearch.rebuildChannelsIndexTitle": {
     "defaultMessage": "Rebuild Channels Index",
-    "description": "Section title for the Rebuild Channels Index control on the Elasticsearch admin page."
+    "description": "Section title for the Rebuild Channels Index control in the External search server section of the System Console Search page."
   },
   "admin.elasticsearch.rebuildIndexSuccessfully.error": {
     "defaultMessage": "Failed to trigger channels index rebuild job: {error}",
@@ -4889,7 +4889,7 @@
   },
   "admin.elasticsearch.skipTLSVerificationTitle": {
     "defaultMessage": "Skip TLS Verification:",
-    "description": "Toggle setting name on the Elasticsearch admin page; ends with a colon."
+    "description": "Toggle setting name in the External search server section of the System Console Search page; when true, the certificate of the search server (Elasticsearch or OpenSearch) is not verified; ends with a colon."
   },
   "admin.elasticsearch.sniffDescription": {
     "defaultMessage": "When true, sniffing finds and connects to all data nodes in your cluster automatically.",
@@ -4897,7 +4897,7 @@
   },
   "admin.elasticsearch.sniffTitle": {
     "defaultMessage": "Enable Cluster Sniffing:",
-    "description": "Toggle setting name on the Elasticsearch admin page for cluster sniffing (automatic node discovery); ends with a colon."
+    "description": "Toggle setting name for cluster sniffing (automatic discovery of the search cluster's data nodes), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.sniffWarning": {
     "defaultMessage": "Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.",
@@ -4905,7 +4905,7 @@
   },
   "admin.elasticsearch.testConfigSuccess": {
     "defaultMessage": "Test successful. Configuration saved.",
-    "description": "Success message shown after the Test Connection button on the Elasticsearch admin page succeeds and the config is saved."
+    "description": "Success message shown after the Test Connection button on the System Console Search page succeeds and the config is saved."
   },
   "admin.elasticsearch.testHelpText": {
     "defaultMessage": "Tests if the Mattermost server can connect to the search server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started the search server after starting Mattermost. But this will not restart the workers. To do that, please toggle \"Enable indexing\".",
@@ -4921,7 +4921,7 @@
   },
   "admin.elasticsearch.usernameTitle": {
     "defaultMessage": "Server Username:",
-    "description": "Field label on the Elasticsearch admin page for the server authentication username; ends with a colon."
+    "description": "Field label for the username used to authenticate to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.email.agreeHPNS": {
     "defaultMessage": " I understand and accept the Mattermost Hosted Push Notification Service <linkTerms>Terms of Service</linkTerms> and <linkPrivacy>Privacy Policy</linkPrivacy>.",
@@ -9385,7 +9385,7 @@
   },
   "admin.ldap.syncNowHelpText": {
     "defaultMessage": "Initiates an AD/LDAP synchronization immediately. See the table below for status of each synchronization. Please review \"System Console > Reporting > Server Logs\" and <link>documentation</link> to troubleshoot errors.",
-    "description": "Help text for the 'AD/LDAP Synchronize Now' button; <link></link> wraps the word for the documentation hyperlink."
+    "description": "Help text for the 'AD/LDAP Synchronize Now' button on the System Console AD/LDAP page; \"System Console > Reporting > Server Logs\" is the path through the System Console sidebar to the Server Logs page, so each step should match that label; <link></link> wraps the word for the documentation hyperlink."
   },
   "admin.ldap.testAttributesFailure": {
     "defaultMessage": "We failed to find some attributes: {error}",
@@ -9453,7 +9453,7 @@
   },
   "admin.ldap.testHelpText": {
     "defaultMessage": "Tests if the Mattermost server can connect to the AD/LDAP server specified. Please review \"System Console > Reporting > Server Logs\" and <link>documentation</link> to troubleshoot errors.",
-    "description": "Help text for the Test Connection button on the AD/LDAP settings page; <link></link> wraps the word for the documentation hyperlink."
+    "description": "Help text for the Test Connection button on the System Console AD/LDAP page; \"System Console > Reporting > Server Logs\" is the path through the System Console sidebar to the Server Logs page, so each step should match that label; <link></link> wraps the word for the documentation hyperlink."
   },
   "admin.ldap.uploading.certificate": {
     "defaultMessage": "Uploading Certificate...",
@@ -15585,11 +15585,11 @@
   },
   "admin.service.useLetsEncryptDescription": {
     "defaultMessage": "Enable the automatic retrieval of certificates from Let's Encrypt. A certificate will only be retrieved for the hostname of the Site URL.",
-    "description": "Help text for the Use Let's Encrypt setting on the System Console Web Server page; Let's Encrypt is a certificate authority (keep name)."
+    "description": "Help text for the Use Let's Encrypt setting on the System Console Web Server page; Let's Encrypt is a certificate authority (keep name); 'Site URL' is the setting of that name on the same page."
   },
   "admin.service.useLetsEncryptDescription.disabled": {
     "defaultMessage": "Enable the automatic retrieval of certificates from Let's Encrypt. A certificate will only be retrieved for the hostname of the Site URL.\n \nThis setting cannot be enabled unless the [Forward port 80 to 443](#ServiceSettings.Forward80To443) setting is set to true.",
-    "description": "Help text variant for the Use Let's Encrypt setting shown when it cannot be enabled; contains a markdown link [Forward port 80 to 443](#...) — keep the link target unchanged."
+    "description": "Help text variant for the Use Let's Encrypt setting on the System Console Web Server page, shown when it cannot be enabled; 'Site URL' is the setting of that name on the same page; contains a markdown link [Forward port 80 to 443](#...) — keep the link target unchanged."
   },
   "admin.service.userAccessTokensDescription": {
     "defaultMessage": "When true, users can create <link>personal access tokens</link> for integrations in <strong>Profile > Security</strong>. They can be used to authenticate against the API and give full access to the account.\n\nTo manage who can create personal access tokens or to search users by token ID, go to <strong>System Console > User Management > Users</strong>.",
@@ -17777,7 +17777,7 @@
   },
   "admin.team.enableJoinLeaveMessageDescription": {
     "defaultMessage": "Choose the default configuration of system messages displayed when users join or leave channels. Users can override this default by configuring Join/Leave messages in Settings > Advanced.",
-    "description": "Admin console help text for the default join/leave system message setting; join/leave messages announce when users enter or exit channels."
+    "description": "Help text for the 'Enable join/leave messages by default' setting on the System Console Users and Teams page; join/leave messages announce when users enter or exit channels. 'Settings > Advanced' is the path to the Advanced tab of each user's Settings, so each step should match that label."
   },
   "admin.team.enableJoinLeaveMessageTitle": {
     "defaultMessage": "Enable join/leave messages by default:",
@@ -31589,11 +31589,11 @@
   },
   "search_bar.search_files": {
     "defaultMessage": "Search files by keyword",
-    "description": "Label for the file search mode/option in the search box."
+    "description": "Placeholder and screen-reader label of the search box input when the search type is files."
   },
   "search_bar.search_messages": {
     "defaultMessage": "Search messages by keyword",
-    "description": "Label for the message search mode/option in the search box."
+    "description": "Placeholder and screen-reader label of the search box input when the search type is messages, the default."
   },
   "search_bar.search_types.files": {
     "defaultMessage": "FILES",
