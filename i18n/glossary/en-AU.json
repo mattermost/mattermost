@@ -437,5 +437,13 @@
   "server level": {
     "target": "server level",
     "note": "Localisation, not translation: the English term, with no Australian spelling to change. No precedent in the catalogs: neither en-AU catalog has a server-level string yet."
+  },
+  "exposure report": {
+    "target": "exposure report",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change, as both en-AU catalogs already have it in `data_spillage_report.row.exposure_report.label` and `app.data_spillage.exposure.unsupported_channel_type.app_error`."
+  },
+  "Identity Provider": {
+    "target": "Identity Provider",
+    "note": "Localisation, not translation: the English term, with no Australian spelling to change, as both en-AU catalogs have it, for example in `admin.saml.idpDescriptorUrlTitle` and `ent.saml.do_login.empty_response.app_error`."
   }
 }

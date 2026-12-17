@@ -522,5 +522,13 @@
   "server level": {
     "target": "Serverstufe",
     "note": "Feminine: die Serverstufe. Short form of Server-Klassifizierungsstufe: level = Stufe as in `admin.classification_markings.global_banner.level.missing_error`, short Server compound written solid like `admin.logs.title` (Serverprotokoll). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
+  },
+  "exposure report": {
+    "target": "Offenlegungsbericht",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more. Masculine: der Offenlegungsbericht."
+  },
+  "Identity Provider": {
+    "target": "Identitätsanbieter",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 21 more. Departs from 'Identitätsprovider' in `ent.saml.do_login.empty_response.app_error` and `model.config.is_valid.saml_idp_descriptor_url.app_error`, the minority rendering. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 6 more. Masculine: der Identitätsanbieter."
   }
 }
