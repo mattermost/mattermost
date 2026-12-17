@@ -339,6 +339,38 @@ func TestAnnouncementSettingsIsValid(t *testing.T) {
 	})
 }
 
+func TestThemeSettingsIsValid(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		light string
+		dark  string
+		errID string
+	}{
+		{"unset", "", "", ""},
+		{"light and dark presets", "quartz", "indigo", ""},
+		{"names are case-insensitive", " Sapphire ", "ONYX", ""},
+		{"dark preset as the light default", "indigo", "onyx", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
+		{"unknown light theme", "default", "", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
+		{"light preset as the dark default", "denim", "quartz", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
+		{"unknown dark theme", "", "mattermost dark", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &Config{}
+			cfg.SetDefaults()
+			cfg.ThemeSettings.DefaultLightTheme = NewPointer(tc.light)
+			cfg.ThemeSettings.DefaultDarkTheme = NewPointer(tc.dark)
+
+			appErr := cfg.IsValid()
+			if tc.errID == "" {
+				require.Nil(t, appErr)
+				return
+			}
+			require.NotNil(t, appErr)
+			require.Equal(t, tc.errID, appErr.Id)
+		})
+	}
+}
+
 func TestFeatureFlagsIsValid(t *testing.T) {
 	t.Run("defaults are valid", func(t *testing.T) {
 		f := &FeatureFlags{}
@@ -5642,6 +5674,16 @@ func TestConfigAccessTagsMapToValidPermissions(t *testing.T) {
 	}
 
 	checkStruct(t, reflect.TypeFor[Config](), "Config")
+}
+
+func TestPasskeySettingsDefaults(t *testing.T) {
+	c := Config{}
+	c.SetDefaults()
+
+	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollment)
+	require.False(t, *c.ServiceSettings.EnablePasskeyEnrollment)
+	require.NotNil(t, c.ServiceSettings.EnablePasskeyLogin)
+	require.False(t, *c.ServiceSettings.EnablePasskeyLogin)
 }
 
 func TestMobileEphemeralModeSettingsDefaults(t *testing.T) {

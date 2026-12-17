@@ -120,8 +120,8 @@ func (a *App) CommandsForTeam(teamID string) []*model.Command {
 // tryExecutePluginCommand attempts to run a command provided by a plugin based on the given arguments. If no such
 // command can be found, returns nil for all arguments.
 func (a *App) tryExecutePluginCommand(rctx request.CTX, args *model.CommandArgs) (*model.Command, *model.CommandResponse, *model.AppError) {
-	parts := strings.Split(args.Command, " ")
-	trigger := parts[0][1:]
+	firstWord, _, _ := strings.Cut(args.Command, " ")
+	trigger := firstWord[1:]
 	trigger = strings.ToLower(trigger)
 
 	var matched *PluginCommand

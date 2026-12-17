@@ -3,7 +3,7 @@
 
 import deepFreezeAndThrowOnMutation from 'mattermost-redux/utils/deep_freeze';
 
-import {getAllCommands, getAutocompleteCommandsList, getFilteredIncomingHooks, getOutgoingHooksInCurrentTeam} from './integrations';
+import {getAllCommands, getAutocompleteCommandsList, getCommandsInCurrentTeam, getFilteredIncomingHooks, getOutgoingHooksInCurrentTeam} from './integrations';
 
 import TestHelper from '../../../test/test_helper';
 
@@ -68,6 +68,17 @@ describe('Selectors.Integrations', () => {
 
         const otherTeam = {...testState, entities: {...testState.entities, teams: {currentTeamId: team2.id}}};
         expect(getFilteredIncomingHooks(otherTeam)).toEqual([incomingHook2]);
+    });
+
+    it('should return the same custom commands array until the commands or the current team change', () => {
+        const commandsInTeam1 = getCommandsInCurrentTeam(testState);
+        expect(commandsInTeam1).toEqual([command1]);
+
+        const unrelatedChange = {...testState, entities: {...testState.entities, integrations: {...testState.entities.integrations, outgoingHooks: {}}}};
+        expect(getCommandsInCurrentTeam(unrelatedChange)).toBe(commandsInTeam1);
+
+        const otherTeam = {...testState, entities: {...testState.entities, teams: {currentTeamId: team2.id}}};
+        expect(getCommandsInCurrentTeam(otherTeam)).toEqual([command2]);
     });
 
     it('should get all commands', () => {

@@ -230,6 +230,17 @@ describe('actions/integration_actions', () => {
 
             expect(IntegrationActions.getCustomTeamCommands).toHaveBeenCalledWith('team_id1');
         });
+
+        test('should return the error when the request fails', async () => {
+            const error = {message: 'request failed'};
+            jest.mocked(IntegrationActions.getCustomTeamCommands).mockReturnValueOnce({type: 'MOCK_GET_COMMANDS', error} as unknown as ReturnType<typeof IntegrationActions.getCustomTeamCommands>);
+
+            const testStore = mockStore(initialState);
+            const result = await testStore.dispatch(Actions.loadCommandsAndProfilesForTeam('team_id1'));
+
+            expect(result).toEqual({data: undefined, error});
+            expect(getProfilesByIds).not.toHaveBeenCalled();
+        });
     });
 
     describe('loadOAuthAppsAndProfiles', () => {
@@ -258,16 +269,27 @@ describe('actions/integration_actions', () => {
     describe('loadOutgoingOAuthConnectionsAndProfiles', () => {
         test('should load outgoing OAuth connections', async () => {
             const testStore = mockStore(initialState);
-            await testStore.dispatch(Actions.loadOutgoingOAuthConnectionsAndProfiles('team_id1', 1, 50));
+            await testStore.dispatch(Actions.loadOutgoingOAuthConnectionsAndProfiles('team_id1', 'connection_id1', 50));
 
-            expect(IntegrationActions.getOutgoingOAuthConnections).toHaveBeenCalledWith('team_id1', 1, 50);
+            expect(IntegrationActions.getOutgoingOAuthConnections).toHaveBeenCalledWith('team_id1', 'connection_id1', 50);
         });
 
         test('should use default connection parameters', async () => {
             const testStore = mockStore(initialState);
             await testStore.dispatch(Actions.loadOutgoingOAuthConnectionsAndProfiles('team_id1'));
 
-            expect(IntegrationActions.getOutgoingOAuthConnections).toHaveBeenCalledWith('team_id1', 0, 100);
+            expect(IntegrationActions.getOutgoingOAuthConnections).toHaveBeenCalledWith('team_id1', '', 100);
+        });
+
+        test('should return the error when the request fails', async () => {
+            const error = {message: 'request failed'};
+            jest.mocked(IntegrationActions.getOutgoingOAuthConnections).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_OAUTH_CONNECTIONS', error} as unknown as ReturnType<typeof IntegrationActions.getOutgoingOAuthConnections>);
+
+            const testStore = mockStore(initialState);
+            const result = await testStore.dispatch(Actions.loadOutgoingOAuthConnectionsAndProfiles('team_id1', 'connection_id1', 100));
+
+            expect(result).toEqual({data: undefined, error});
+            expect(getProfilesByIds).not.toHaveBeenCalled();
         });
     });
 

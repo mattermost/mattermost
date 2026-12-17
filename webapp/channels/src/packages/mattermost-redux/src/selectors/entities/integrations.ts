@@ -75,6 +75,15 @@ export const getOutgoingHooksInCurrentTeam: (state: GlobalState) => OutgoingWebh
     },
 );
 
+export const getCommandsInCurrentTeam: (state: GlobalState) => Command[] = createSelector(
+    'getCommandsInCurrentTeam',
+    getCurrentTeamId,
+    getCommands,
+    (teamId, commands) => {
+        return Object.values(commands).filter((command) => command.team_id === teamId);
+    },
+);
+
 export const getAllCommands: (state: GlobalState) => IDMappedObjects<Command> = createSelector(
     'getAllCommands',
     getCommands,

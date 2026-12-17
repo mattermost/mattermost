@@ -324,7 +324,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			session, err := c.App.GetRemoteClusterSession(token, remoteId)
 			if err != nil {
 				c.Logger.Warn("Invalid remote cluster token", mlog.String("error", strings.ReplaceAll(err.Error(), token, tokenDigest(token))))
-				c.Err = err
+				c.SetError(err)
 			} else {
 				c.AppContext = c.AppContext.WithSession(session)
 			}

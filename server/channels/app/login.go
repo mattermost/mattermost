@@ -302,7 +302,7 @@ func (a *App) AttachCloudSessionCookie(rctx request.CTX, w http.ResponseWriter, 
 		if len(strings.Split(domain, ".")) != 4 {
 			return
 		}
-		workspaceName = strings.SplitN(domain, ".", 2)[0]
+		workspaceName, _, _ = strings.Cut(domain, ".")
 		domain = strings.SplitN(domain, ".", 3)[2]
 		domain = "." + domain
 	}

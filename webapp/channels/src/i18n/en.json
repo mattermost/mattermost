@@ -2259,6 +2259,10 @@
     "defaultMessage": "OpenID Connect",
     "description": "Page name for Authentication > OpenID Connect in the System Console sidebar; OpenID Connect is a protocol name."
   },
+  "admin.authentication.passkeys": {
+    "defaultMessage": "Passkeys",
+    "description": "Page name for Authentication > Passkeys in the System Console."
+  },
   "admin.authentication.saml": {
     "defaultMessage": "SAML 2.0",
     "description": "Page name for Authentication > SAML 2.0 in the System Console sidebar; SAML 2.0 is a protocol name."
@@ -3836,19 +3840,31 @@
     "description": "Help text under the 'Allow Custom Themes' toggle in System Console > Site Configuration > Customization. Markdown; **Display > Theme > Custom Theme** is a navigation path in the end user's Settings dialog and should be translated the same way those UI labels are."
   },
   "admin.customization.allowCustomThemesTitle": {
-    "defaultMessage": "Allow Custom Themes:",
+    "defaultMessage": "Allow custom themes:",
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
-  "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.",
-    "description": "Help text under the 'Allowed Themes' field in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog, and the backticked theme names (denim, sapphire, quartz, indigo, onyx) are literal config values that must not be translated."
+  "admin.customization.allowedThemes.noDark": {
+    "defaultMessage": "Add a dark theme. Users who sync with their OS need one, so they get Onyx until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Onyx is a theme brand name, which stays in English."
   },
-  "admin.customization.allowedThemesPlaceholder": {
-    "defaultMessage": "E.g.: \"denim,onyx\"",
-    "description": "Placeholder text in the 'Allowed Themes' input in System Console > Site Configuration > Customization. 'E.g.:' introduces a sample value; the theme names inside the quotes are literal and stay in English."
+  "admin.customization.allowedThemes.noLight": {
+    "defaultMessage": "Add a light theme. Users who sync with their OS need one, so they get Denim until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Denim is a theme brand name, which stays in English."
+  },
+  "admin.customization.allowedThemes.placeholder": {
+    "defaultMessage": "All themes are allowed",
+    "description": "Placeholder in the 'Allowed themes' field in System Console > Site Configuration > Customization when no theme is picked, which allows every theme."
+  },
+  "admin.customization.allowedThemes.selections": {
+    "defaultMessage": "Allowed themes",
+    "description": "Accessible name for the group of chips in the 'Allowed themes' field in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.allowedThemesDesc": {
+    "defaultMessage": "The themes users can choose from.",
+    "description": "Help text for the 'Allowed themes' setting in System Console > Site Configuration > Customization, addressed to a system admin. Settings > Display > Theme is the theme tab in user Settings."
   },
   "admin.customization.allowedThemesTitle": {
-    "defaultMessage": "Allowed Themes:",
+    "defaultMessage": "Allowed themes:",
     "description": "Label of the comma-separated theme list field in System Console > Site Configuration > Customization. Keep the trailing colon."
   },
   "admin.customization.allowSyncedDrafts": {
@@ -3931,33 +3947,33 @@
     "defaultMessage": "E.g.: \"git,smtp\"",
     "description": "Placeholder example for the Custom URL Schemes input, showing the comma-separated format."
   },
-  "admin.customization.defaultTheme.options.denim": {
-    "defaultMessage": "Denim",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultDarkThemeTitle": {
+    "defaultMessage": "Default Dark Theme:",
+    "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the dark theme used by default for users who sync their theme with their operating system's appearance."
   },
-  "admin.customization.defaultTheme.options.indigo": {
-    "defaultMessage": "Indigo",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultFollowOSAppearanceDesc": {
+    "defaultMessage": "When true, new accounts automatically switch between the light and dark themes below. Existing accounts keep their setting.",
+    "description": "Help text for the 'Follow OS Appearance by Default' true/false setting in System Console > Site Configuration > Customization. 'Sync with OS appearance' is the option in user Settings > Display > Theme."
   },
-  "admin.customization.defaultTheme.options.onyx": {
-    "defaultMessage": "Onyx",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultFollowOSAppearanceTitle": {
+    "defaultMessage": "Sync with OS appearance for new accounts:",
+    "description": "Label for the true/false setting in System Console > Site Configuration > Customization that decides whether new users start with their theme following their operating system's light or dark appearance."
   },
-  "admin.customization.defaultTheme.options.quartz": {
-    "defaultMessage": "Quartz",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultSyncThemesDesc": {
+    "defaultMessage": "Users who sync with their OS switch between these two.",
+    "description": "Help text for the 'Default Themes for users who sync with their OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
-  "admin.customization.defaultTheme.options.sapphire": {
-    "defaultMessage": "Sapphire",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultSyncThemesTitle": {
+    "defaultMessage": "Default themes when syncing:",
+    "description": "Label for the light and dark theme pickers in System Console > Site Configuration > Customization that set the themes used by users who sync their theme with their operating system's appearance."
   },
   "admin.customization.defaultThemeDesc": {
-    "defaultMessage": "Set a default theme that applies to all new users on the system.",
-    "description": "Help text under the 'Default Theme' dropdown in System Console > Site Configuration > Customization. Addressed to a system admin; 'Set' is an imperative verb."
+    "defaultMessage": "Used by users who don't sync with their OS, and by the mobile apps.",
+    "description": "Help text for the 'Default theme for users that don't sync with OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
   "admin.customization.defaultThemeTitle": {
-    "defaultMessage": "Default Theme:",
-    "description": "Label of the theme dropdown in System Console > Site Configuration > Customization. Keep the trailing colon."
+    "defaultMessage": "Default theme when not syncing:",
+    "description": "Label for the theme picker in System Console > Site Configuration > Customization that sets the theme for users who don't sync their theme with their operating system's appearance."
   },
   "admin.customization.enableCustomEmojiDesc": {
     "defaultMessage": "Enable users to create custom emoji for use in messages. When enabled, custom emoji settings can be accessed in Channels through the emoji picker.",
@@ -4044,7 +4060,7 @@
     "description": "Help text under the 'Enable Theme Selection' toggle in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog."
   },
   "admin.customization.enableThemeSelectionTitle": {
-    "defaultMessage": "Enable Theme Selection:",
+    "defaultMessage": "Enable theme selection:",
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon."
   },
   "admin.customization.enableTutorialDesc": {
@@ -4106,6 +4122,62 @@
   "admin.customization.restrictLinkPreviewsTitle": {
     "defaultMessage": "Disable website link previews from these domains:",
     "description": "Admin console field label on the Posts page for domains whose links should not generate previews."
+  },
+  "admin.customization.sections.apps.description": {
+    "defaultMessage": "Where users download the apps, and which desktop app versions can connect.",
+    "description": "Description under the 'Desktop and mobile apps' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.apps.title": {
+    "defaultMessage": "Desktop and mobile apps",
+    "description": "Title of the 'Desktop and mobile apps' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.branding.description": {
+    "defaultMessage": "Your site's name and description, and the custom branding shown on the sign-in page.",
+    "description": "Description under the 'Branding' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.branding.title": {
+    "defaultMessage": "Branding",
+    "description": "Title of the 'Branding' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.onboarding.description": {
+    "defaultMessage": "What new users see when they first sign in.",
+    "description": "Description under the 'Onboarding' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.onboarding.title": {
+    "defaultMessage": "Onboarding",
+    "description": "Title of the 'Onboarding' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.support.description": {
+    "defaultMessage": "Where users go for help, and the documents they agree to.",
+    "description": "Description under the 'Help and support' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.support.title": {
+    "defaultMessage": "Help and support",
+    "description": "Title of the 'Help and support' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.themes.description": {
+    "defaultMessage": "The themes users can choose from, and the themes they start with.",
+    "description": "Description under the 'Themes' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.themes.title": {
+    "defaultMessage": "Themes",
+    "description": "Title of the 'Themes' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.automatic": {
+    "defaultMessage": "Automatic ({theme})",
+    "description": "Option in the Light and Dark default theme pickers in System Console > Site Configuration > Customization. Choosing it leaves the setting unset, so it follows the Default Theme. {theme} is the theme it currently resolves to, a brand name such as Quartz that stays in English."
+  },
+  "admin.customization.themePair.dark": {
+    "defaultMessage": "Dark",
+    "description": "Caption above the dark theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.light": {
+    "defaultMessage": "Light",
+    "description": "Caption above the light theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.switched": {
+    "defaultMessage": "{previous} isn't allowed any more, so this is now {theme}.",
+    "description": "Note under a default theme picker in System Console > Site Configuration > Customization after the admin removed its theme from Allowed themes. {previous} and {theme} are theme brand names such as Onyx, which stay in English."
   },
   "admin.customization.uniqueEmojiReactionLimitPerPost": {
     "defaultMessage": "Unique Emoji Reaction Limit:",
@@ -11051,6 +11123,26 @@
     "defaultMessage": "Settings",
     "description": "Fallback heading of a System Console settings panel, used only when the panel was given neither a title nor a subtitle, so the heading is never empty. Noun (a generic name for a group of settings)."
   },
+  "admin.passkeys.enrollmentDesc": {
+    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after signing in. A passkey lets them sign in when their usual sign-in method, for example the identity provider, is unavailable.",
+    "description": "Admin console help text for the 'Enable passkey enrollment' toggle."
+  },
+  "admin.passkeys.enrollmentTitle": {
+    "defaultMessage": "Enable passkey enrollment:",
+    "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
+  },
+  "admin.passkeys.loginDesc": {
+    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not sign out users who already signed in with a passkey.",
+    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Sign in with passkey' is the name of a button on the login page and must be translated the same way as that button."
+  },
+  "admin.passkeys.loginTitle": {
+    "defaultMessage": "Enable passkey login:",
+    "description": "Admin console label for a true/false setting letting users sign in with a passkey; ends with a colon before the radio buttons."
+  },
+  "admin.passkeys.siteUrlBanner": {
+    "defaultMessage": "Passkeys are unavailable: the Site URL must use HTTPS and a domain name, not an IP address or a single-word host name. localhost is allowed for development.",
+    "description": "Warning banner at the top of the Authentication > Passkeys admin page, shown only when the saved Site URL cannot support passkeys. 'Site URL' is the name of a System Console setting; 'HTTPS' and 'localhost' are technical terms to leave untranslated."
+  },
   "admin.password.enableForgotLink.description": {
     "defaultMessage": "When true, “Forgot password” link appears on the Mattermost login page, which allows users to reset their password. When false, the link is hidden from users. This link can be customized to redirect to a URL of your choice from <a>Site Configuration > Customization.</a>",
     "description": "Admin console help text for the Enable Forgot Password Link toggle; <a></a> wraps a link to the Site Configuration > Customization page."
@@ -12598,6 +12690,10 @@
   "admin.permissions.sysconsole_section_authentication_openid.name": {
     "defaultMessage": "OpenID Connect",
     "description": "Name of the OpenID Connect authentication subsection in the admin role privileges list; OpenID Connect is a protocol name, usually left untranslated."
+  },
+  "admin.permissions.sysconsole_section_authentication_passkeys.name": {
+    "defaultMessage": "Passkeys",
+    "description": "Name of the passkey settings subsection in the admin role privileges list; a passkey is a sign-in credential stored on the user's device."
   },
   "admin.permissions.sysconsole_section_authentication_password.name": {
     "defaultMessage": "Password",
@@ -15379,6 +15475,10 @@
     "defaultMessage": "E.g.: \"http://example.com:8065\"",
     "description": "Placeholder example value for the Site URL input on the System Console Web Server page."
   },
+  "admin.service.siteURLPasskeyWarning": {
+    "defaultMessage": "Changing the Site URL's host name will stop existing passkeys from working. Users will need to add new passkeys.",
+    "description": "Warning banner shown under the Site URL setting on the Environment > Web Server page while the admin is editing it to a different host name."
+  },
   "admin.service.ssoSessionHours": {
     "defaultMessage": "Session Length SSO (hours):",
     "description": "Label of a numeric input in the System Console > Session Lengths page; SSO refers to single sign-on authentication (SAML, GitLab, OAuth)."
@@ -15862,6 +15962,10 @@
   "admin.sidebar.openid": {
     "defaultMessage": "OpenID Connect",
     "description": "Navigation item in the System Console sidebar under Authentication; 'OpenID Connect' is a protocol name, should not be translated; compact space."
+  },
+  "admin.sidebar.passkeys": {
+    "defaultMessage": "Passkeys",
+    "description": "Navigation item under Authentication in the System Console sidebar. A passkey is a WebAuthn sign-in credential stored on the user's device or password manager."
   },
   "admin.sidebar.password": {
     "defaultMessage": "Password",
@@ -26135,6 +26239,10 @@
     "defaultMessage": "Build Your Own",
     "description": "Link text pointing to developer docs for building custom integrations, on the installed slash commands page."
   },
+  "installed_commands.load_error.full": {
+    "defaultMessage": "Slash commands could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Slash Commands list page when no commands could be loaded."
+  },
   "installed_commands.search": {
     "defaultMessage": "Search Slash Commands",
     "description": "Placeholder text of the search box on the Slash Commands list page."
@@ -26434,6 +26542,14 @@
   "installed_outgoing_oauth_connections.help.outgoingOauthConnections": {
     "defaultMessage": "Outgoing OAuth Connections",
     "description": "Link text pointing to documentation about outgoing OAuth connections, in that integrations page's help sentence."
+  },
+  "installed_outgoing_oauth_connections.load_error.full": {
+    "defaultMessage": "Outgoing OAuth connections could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Outgoing OAuth Connections list page when no connections could be loaded."
+  },
+  "installed_outgoing_oauth_connections.load_error.partial": {
+    "defaultMessage": "Some outgoing OAuth connections could not be loaded, so this list may be incomplete. Refresh the page to try again.",
+    "description": "Warning banner on the Outgoing OAuth Connections list page when some, but not all, connections failed to load."
   },
   "installed_outgoing_oauth_connections.password": {
     "defaultMessage": "Password: ********",
