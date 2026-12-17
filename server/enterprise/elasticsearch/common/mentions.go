@@ -45,7 +45,7 @@ func isMentionWordChar(c rune) bool {
 // punctuation such as "@job." it also returns each form with that punctuation trimmed.
 func ExtractMentions(texts []string) []string {
 	var mentions []string
-	seen := make(map[string]struct{})
+	var seen map[string]struct{}
 	add := func(word string) {
 		name, ok := strings.CutPrefix(word, "@")
 		if !ok {
@@ -54,6 +54,9 @@ func ExtractMentions(texts []string) []string {
 		name = strings.ToLower(name)
 		for name != "" {
 			if _, dup := seen[name]; !dup && len(name) <= maxMentionLength {
+				if seen == nil {
+					seen = make(map[string]struct{})
+				}
 				seen[name] = struct{}{}
 				mentions = append(mentions, name)
 			}
@@ -65,7 +68,12 @@ func ExtractMentions(texts []string) []string {
 	}
 
 	for _, text := range texts {
-		for _, word := range strings.FieldsFunc(text, func(c rune) bool { return !isMentionWordChar(c) }) {
+		// Most posts mention no one: skip the word split for them.
+		if !strings.Contains(text, "@") {
+			continue
+		}
+
+		for word := range strings.FieldsFuncSeq(text, func(c rune) bool { return !isMentionWordChar(c) }) {
 			word = strings.TrimLeft(word, mentionTrailingPunctuation)
 			if strings.HasPrefix(word, "@") {
 				add(word)

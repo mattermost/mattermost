@@ -111,7 +111,7 @@ type ESPost struct {
 	Attachments string   `json:"attachments"`
 	URLs        []string `json:"urls"`
 	ChannelType string   `json:"channel_type"`
-	Mentions    []string `json:"mentions"`
+	Mentions    []string `json:"mentions,omitempty"`
 	// MentionsIndexed tells @-mention search that Mentions is populated, so it
 	// doesn't fall back to matching the message text.
 	MentionsIndexed bool `json:"mentions_indexed"`
