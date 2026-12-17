@@ -598,7 +598,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         });
 
         test('does not ask for required attributes when an archived channel becomes private', async () => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1')], cannotSet: [], enabled: true, loading: false});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1')], cannotSet: [], createOnly: [], enabled: true, loading: false});
             const {updateChannelPrivacy} = renderDetails({...testChannel, delete_at: 1});
 
             await startConversion();
@@ -609,7 +609,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         });
 
         test('asks for required attributes before a conversion saved together with archiving', async () => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field2')], cannotSet: [], enabled: true, loading: false});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field2')], cannotSet: [], createOnly: [], enabled: true, loading: false});
             const {updateChannelPrivacy, deleteChannel} = renderDetails();
 
             await userEvent.click(screen.getByRole('button', {name: /private/i}));
