@@ -138,6 +138,9 @@ const (
 	ServiceSettingsDefaultReadTimeout            = 300
 	ServiceSettingsDefaultWriteTimeout           = 300
 	ServiceSettingsDefaultIdleTimeout            = 60
+	ServiceSettingsDefaultShutdownDelaySeconds   = 0
+	ServiceSettingsDefaultWebSocketDrainSeconds  = 0
+	ServiceSettingsDefaultShutdownTimeoutSeconds = 1
 	ServiceSettingsDefaultMaxLoginAttempts       = 10
 	ServiceSettingsDefaultAllowCorsFrom          = ""
 	ServiceSettingsDefaultListenAndAddress       = ":8065"
@@ -421,6 +424,9 @@ type ServiceSettings struct {
 	ReadTimeout                            *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	WriteTimeout                           *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	IdleTimeout                            *int     `access:"write_restrictable,cloud_restrictable"`
+	ShutdownDelaySeconds                   *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
+	WebSocketDrainSeconds                  *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
+	ShutdownTimeoutSeconds                 *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	MaximumLoginAttempts                   *int     `access:"authentication_password,write_restrictable,cloud_restrictable"`
 	GoroutineHealthThreshold               *int     `access:"write_restrictable,cloud_restrictable"` // telemetry: none
 	EnableOAuthServiceProvider             *bool    `access:"integrations_integration_management"`
@@ -740,6 +746,18 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.IdleTimeout == nil {
 		s.IdleTimeout = new(ServiceSettingsDefaultIdleTimeout)
+	}
+
+	if s.ShutdownDelaySeconds == nil {
+		s.ShutdownDelaySeconds = new(ServiceSettingsDefaultShutdownDelaySeconds)
+	}
+
+	if s.WebSocketDrainSeconds == nil {
+		s.WebSocketDrainSeconds = new(ServiceSettingsDefaultWebSocketDrainSeconds)
+	}
+
+	if s.ShutdownTimeoutSeconds == nil {
+		s.ShutdownTimeoutSeconds = new(ServiceSettingsDefaultShutdownTimeoutSeconds)
 	}
 
 	if s.MaximumLoginAttempts == nil {
@@ -5346,6 +5364,18 @@ func (s *ServiceSettings) isValid() *AppError {
 	}
 
 	if appErr := validatePositiveNumber(*s.IdleTimeout, "ServiceSettings.IdleTimeout"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validateNonNegativeNumber(*s.ShutdownDelaySeconds, "ServiceSettings.ShutdownDelaySeconds"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validateNonNegativeNumber(*s.WebSocketDrainSeconds, "ServiceSettings.WebSocketDrainSeconds"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validatePositiveNumber(*s.ShutdownTimeoutSeconds, "ServiceSettings.ShutdownTimeoutSeconds"); appErr != nil {
 		return appErr
 	}
 

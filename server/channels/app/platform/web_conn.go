@@ -361,6 +361,16 @@ func (wc *WebConn) Close() {
 	<-wc.pumpFinished
 }
 
+// CloseWithGoingAway sends a WebSocket close frame with status 1001 (Going Away)
+// before closing the connection.
+func (wc *WebConn) CloseWithGoingAway() {
+	msg := websocket.FormatCloseMessage(websocket.CloseGoingAway, "")
+	if err := wc.WebSocket.WriteControl(websocket.CloseMessage, msg, time.Now().Add(time.Second)); err != nil {
+		wc.logSocketErr("websocket.WriteControl", err)
+	}
+	wc.Close()
+}
+
 // GetSessionExpiresAt returns the time at which the session expires.
 func (wc *WebConn) GetSessionExpiresAt() int64 {
 	return atomic.LoadInt64(&wc.sessionExpiresAt)
