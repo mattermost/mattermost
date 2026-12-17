@@ -82,8 +82,10 @@ async function fetchAllPages<T>(fetchPage: FetchPage<T>, pageSize: number, isCan
             return 'none';
         }
 
+        const previous = previousPage;
+
         // eslint-disable-next-line no-await-in-loop
-        const result = await settle(() => fetchPage(page, pageSize, previousPage));
+        const result = await settle(() => fetchPage(page, pageSize, previous));
         if (result.error) {
             return page > 0 ? 'partial' : 'full';
         }
