@@ -408,18 +408,14 @@ func featureFlagsPathError(path []string) error {
 	return fmt.Errorf("feature flags are read-only through the config API; set MM_FEATUREFLAGS_%s on the server and restart it. Use `mmctl config get %s` to check the current value", strings.ToUpper(path[1]), strings.Join(path, "."))
 }
 
-func hasFeatureFlagsSection(configBytes []byte) bool {
-	var sections map[string]json.RawMessage
-	if err := json.Unmarshal(configBytes, &sections); err != nil {
-		return false
+// copyFeatureFlags returns a copy of cfg's FeatureFlags section, to tell afterwards whether a
+// JSON document decoded into cfg changed it. FeatureFlags holds only plain values.
+func copyFeatureFlags(cfg *model.Config) *model.FeatureFlags {
+	if cfg.FeatureFlags == nil {
+		return nil
 	}
-	for name := range sections {
-		// encoding/json matches field names case-insensitively
-		if strings.EqualFold(name, featureFlagsSection) {
-			return true
-		}
-	}
-	return false
+	ff := *cfg.FeatureFlags
+	return &ff
 }
 
 func configGetCmdF(c client.Client, _ *cobra.Command, args []string) error {
@@ -496,6 +492,7 @@ func configPatchCmdF(c client.Client, _ *cobra.Command, args []string) error {
 	}
 
 	// apply path onto the existing config
+	originalFeatureFlags := copyFeatureFlags(config)
 	if jErr := json.Unmarshal(configBytes, config); jErr != nil {
 		return jErr
 	}
@@ -509,7 +506,7 @@ func configPatchCmdF(c client.Client, _ *cobra.Command, args []string) error {
 		return err
 	}
 
-	if hasFeatureFlagsSection(configBytes) {
+	if !reflect.DeepEqual(originalFeatureFlags, config.FeatureFlags) {
 		printer.PrintWarning(featureFlagsIgnoredWarning)
 	}
 	printer.PrintT("Config patched successfully", newConfig)
@@ -555,7 +552,7 @@ func configEditCmdF(c client.Client, _ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	originalFeatureFlags := config.Clone().FeatureFlags
+	originalFeatureFlags := copyFeatureFlags(config)
 	if jErr := json.Unmarshal(newConfigBytes, config); jErr != nil {
 		return jErr
 	}
@@ -565,7 +562,6 @@ func configEditCmdF(c client.Client, _ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	// The editor starts with the whole config, FeatureFlags included, so warn only if they were changed.
 	if !reflect.DeepEqual(originalFeatureFlags, config.FeatureFlags) {
 		printer.PrintWarning(featureFlagsIgnoredWarning)
 	}
