@@ -1206,14 +1206,10 @@ func (s *Server) letsEncryptHostPolicy(ctx context.Context, host string) error {
 func (s *Server) Start() error {
 	// Bind the dedicated probe listener before slow startup steps (plugins,
 	// cluster join, file storage checks) so /startupz serves 503 "starting"
-	// while the server initializes. Log and continue on bind failure rather
-	// than aborting startup and triggering a delayed shutdown.
+	// while the server initializes.
 	if s.probeListenAddr != "" {
 		if err := s.startProbeServer(s.probeListenAddr); err != nil {
-			s.Log().Error("Failed to start probe server; continuing without dedicated probe listener",
-				mlog.String("address", s.probeListenAddr),
-				mlog.Err(err),
-			)
+			return errors.Wrap(err, "failed to start probe server")
 		}
 	}
 

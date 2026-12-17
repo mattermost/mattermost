@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -424,4 +425,22 @@ func TestProbeMuxServesStartingBeforeStartCompletes(t *testing.T) {
 		assert.Equal(t, http.StatusOK, code, "expected 200 for %s after Start completes", p)
 		assert.Equal(t, model.StatusOk, body.Status)
 	}
+}
+
+func TestStartFailsOnProbeBindError(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_ = ln.Close()
+	})
+
+	srv := &Server{
+		probeListenAddr: ln.Addr().String(),
+	}
+
+	err = srv.Start()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "failed to start probe server")
+	assert.Nil(t, srv.ProbeListenAddr)
+	assert.False(t, srv.IsStarted())
 }
