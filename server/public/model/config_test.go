@@ -340,23 +340,53 @@ func TestAnnouncementSettingsIsValid(t *testing.T) {
 }
 
 func TestThemeSettingsIsValid(t *testing.T) {
+	const (
+		lightCustom = `{"type":"custom","sidebarBg":"#1e325c","centerChannelBg":"#fafafa","buttonBg":"#e04B1c"}`
+		darkCustom  = `{"type":"custom","sidebarBg":"#000000","centerChannelBg":"#1f1f1f","codeTheme":"monokai"}`
+		lightErr    = "model.config.is_valid.theme_settings.default_light_theme.app_error"
+		darkErr     = "model.config.is_valid.theme_settings.default_dark_theme.app_error"
+		defaultErr  = "model.config.is_valid.theme_settings.default_theme.app_error"
+	)
+	tooLong := `{"type":"custom","image":"` + strings.Repeat("a", MaxPreferenceValueLength) + `"}`
+
 	for _, tc := range []struct {
-		name  string
-		light string
-		dark  string
-		errID string
+		name         string
+		defaultTheme string
+		light        string
+		dark         string
+		errID        string
 	}{
-		{"unset", "", "", ""},
-		{"light and dark presets", "quartz", "indigo", ""},
-		{"names are case-insensitive", " Sapphire ", "ONYX", ""},
-		{"dark preset as the light default", "indigo", "onyx", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
-		{"unknown light theme", "default", "", "model.config.is_valid.theme_settings.default_light_theme.app_error"},
-		{"light preset as the dark default", "denim", "quartz", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
-		{"unknown dark theme", "", "mattermost dark", "model.config.is_valid.theme_settings.default_dark_theme.app_error"},
+		{"unset", "", "", "", ""},
+		{"light and dark presets", "", "quartz", "indigo", ""},
+		{"names are case-insensitive", "", " Sapphire ", "ONYX", ""},
+		{"dark preset as the light default", "", "indigo", "onyx", lightErr},
+		{"unknown light theme", "", "default", "", lightErr},
+		{"light preset as the dark default", "", "denim", "quartz", darkErr},
+		{"unknown dark theme", "", "", "mattermost dark", darkErr},
+		{"unknown default theme name falls back in clients", "mattermost", "", "", ""},
+		{"custom default theme", lightCustom, "", "", ""},
+		{"custom dark default theme", darkCustom, "", "", ""},
+		{"custom default theme with surrounding whitespace", " " + darkCustom + "\n", "", "", ""},
+		{"empty custom default theme", "{}", "", "", ""},
+		{"custom default theme that isn't JSON", "{sidebarBg: red}", "", "", defaultErr},
+		{"custom default theme with a non-string value", `{"sidebarBg":1}`, "", "", defaultErr},
+		{"custom default theme with an invalid color", `{"sidebarBg":"red"}`, "", "", defaultErr},
+		{"custom default theme that is too long", tooLong, "", "", defaultErr},
+		{"custom light and dark themes", "", lightCustom, darkCustom, ""},
+		{"short hex colors", "", `{"centerChannelBg":"#FFF"}`, `{"centerChannelBg":"#123"}`, ""},
+		{"custom light theme without a center channel background is light", "", `{"sidebarBg":"#000000"}`, "", ""},
+		{"dark custom theme as the light default", "", darkCustom, "", lightErr},
+		{"light custom theme as the dark default", "", "", lightCustom, darkErr},
+		{"custom light theme with an invalid color", "", `{"centerChannelBg":"#fafafa","linkColor":"blue"}`, "", lightErr},
+		{"custom dark theme that is null", "", "", "null", darkErr},
+		{"custom dark theme that is too long", "", "", tooLong, darkErr},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := &Config{}
 			cfg.SetDefaults()
+			if tc.defaultTheme != "" {
+				cfg.ThemeSettings.DefaultTheme = NewPointer(tc.defaultTheme)
+			}
 			cfg.ThemeSettings.DefaultLightTheme = NewPointer(tc.light)
 			cfg.ThemeSettings.DefaultDarkTheme = NewPointer(tc.dark)
 

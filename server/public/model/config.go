@@ -2709,6 +2709,7 @@ func (s *AnnouncementSettings) isValid() *AppError {
 // DefaultFollowOSAppearance decides whether new accounts start synced with the OS appearance.
 // DefaultLightTheme and DefaultDarkTheme apply to users who sync their theme with the OS. When empty,
 // clients use DefaultTheme if it has the matching scheme, or else Denim (light) or Onyx (dark).
+// DefaultTheme, DefaultLightTheme and DefaultDarkTheme hold a preset name or a custom theme as JSON.
 type ThemeSettings struct {
 	EnableThemeSelection      *bool    `access:"site_customization"`
 	DefaultTheme              *string  `access:"site_customization"`
@@ -2756,21 +2757,55 @@ var (
 )
 
 func (s *ThemeSettings) isValid() *AppError {
-	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, LightThemePresets) {
+	// Clients fall back to Denim for an unknown preset name, so only a custom theme is checked.
+	if s.DefaultTheme != nil && isThemeJSON(*s.DefaultTheme) {
+		if _, err := DecodeCustomTheme(strings.TrimSpace(*s.DefaultTheme)); err != nil {
+			return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_theme.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
+	}
+	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, LightThemePresets, false) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_light_theme.app_error", nil, "", http.StatusBadRequest)
 	}
-	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, DarkThemePresets) {
+	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, DarkThemePresets, true) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_dark_theme.app_error", nil, "", http.StatusBadRequest)
 	}
 	return nil
 }
 
-func isSchemeThemeOrEmpty(theme *string, presets []string) bool {
+func isThemeJSON(value string) bool {
+	return strings.HasPrefix(strings.TrimSpace(value), "{")
+}
+
+func isSchemeThemeOrEmpty(theme *string, presets []string, dark bool) bool {
 	if theme == nil {
 		return true
 	}
-	key := strings.ToLower(strings.TrimSpace(*theme))
-	return key == "" || slices.Contains(presets, key)
+	value := strings.TrimSpace(*theme)
+	key := strings.ToLower(value)
+	if key == "" || slices.Contains(presets, key) {
+		return true
+	}
+	props, err := DecodeCustomTheme(value)
+	return err == nil && isDarkCustomTheme(props) == dark
+}
+
+// isDarkCustomTheme tells light themes from dark ones as the webapp's isDarkTheme does, by the brightness
+// of the center channel background. DecodeCustomTheme has checked that it is a hex color, and clients fill
+// a missing one with Denim's white.
+func isDarkCustomTheme(theme map[string]string) bool {
+	hex := strings.TrimPrefix(theme["centerChannelBg"], "#")
+	if len(hex) == 3 {
+		hex = string([]byte{hex[0], hex[0], hex[1], hex[1], hex[2], hex[2]})
+	}
+	if len(hex) != 6 {
+		return false
+	}
+	rgb, err := strconv.ParseUint(hex, 16, 32)
+	if err != nil {
+		return false
+	}
+	red, green, blue := float64(rgb>>16&0xff), float64(rgb>>8&0xff), float64(rgb&0xff)
+	return (0.299*red+0.587*green+0.114*blue)/255 < 0.5
 }
 
 type TeamSettings struct {
