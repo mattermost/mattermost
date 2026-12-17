@@ -1353,11 +1353,10 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 	})
 }
 
-func TestPluginAPIHasPermissionToChannelActionRefusesPasskeySessionsWhilePasskeyLoginIsOff(t *testing.T) {
+func TestPluginAPIHasPermissionToChannelActionAllowsPasskeySessionsAfterPasskeyLoginIsTurnedOff(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	api := th.SetupPluginAPI()
-	// Off before the session exists, so the config listener never revokes it.
-	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
 
 	session, appErr := th.App.CreateSession(th.Context, &model.Session{
 		UserId: th.BasicUser.Id,
@@ -1369,9 +1368,9 @@ func TestPluginAPIHasPermissionToChannelActionRefusesPasskeySessionsWhilePasskey
 		return api.HasPermissionToChannelAction(session.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment)
 	}
 
-	assert.False(t, allowed())
+	assert.True(t, allowed())
 
-	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
 	assert.True(t, allowed())
 }
 

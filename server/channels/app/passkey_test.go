@@ -888,7 +888,9 @@ func TestFinishPasskeyRegistration(t *testing.T) {
 		session := recentSession(user.Id)
 		opts := begin(t, session)
 		mockSvc := mockEmail(t)
-		mockSvc.On("SendPasskeyAddedEmail", user.Email, user.Locale, th.App.GetSiteURL(), "My laptop").Return(nil).Once()
+		mockSvc.On("SendPasskeyAddedEmail", user.Email, user.Locale, th.App.GetSiteURL(), "My laptop").
+			Run(func(mock.Arguments) { require.Len(t, stored(t, user.Id), 1) }).
+			Return(nil).Once()
 
 		pk, appErr := th.App.FinishPasskeyRegistration(th.Context, session, opts.CeremonyId, "My laptop", chromeOnMac, respond(t, newAuthenticator(t), opts, origin))
 		require.NoError(t, appErr)
