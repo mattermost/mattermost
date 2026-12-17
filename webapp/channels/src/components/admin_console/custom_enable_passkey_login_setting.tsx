@@ -50,7 +50,8 @@ const CustomEnablePasskeyLoginSetting = ({
     const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
     const revokeOnSave = useRef(false);
 
-    // Remounts the turn-off modal after it closes, so its checkbox starts unticked each time.
+    // ConfirmModal keeps its checkbox state while mounted, so the turn-off modal is remounted after
+    // it closes; otherwise a later turn-off would open with logging everyone out already ticked.
     const [offConfirmKey, setOffConfirmKey] = useState(0);
 
     useEffect(() => {
