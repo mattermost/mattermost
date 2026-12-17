@@ -185,6 +185,10 @@ type Server struct {
 	started     atomic.Bool
 	draining    atomic.Bool
 	dbReadiness *dbReadinessChecker
+
+	shutdownDrainMu       sync.Mutex
+	shutdownDrainCancel   context.CancelFunc
+	shutdownDrainCanceled bool
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -936,9 +940,45 @@ func (s *Server) startInterClusterServices(license *model.License) error {
 
 const TimeToWaitForConnectionsToCloseOnServerShutdown = time.Second
 
+// CancelShutdownDrain cancels any in-progress shutdown delay or WebSocket drain,
+// allowing Shutdown() to proceed immediately to stopping HTTP and exiting.
+func (s *Server) CancelShutdownDrain() {
+	s.shutdownDrainMu.Lock()
+	s.shutdownDrainCanceled = true
+	cancel := s.shutdownDrainCancel
+	s.shutdownDrainMu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (s *Server) getShutdownDrainContext() (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(context.Background())
+
+	s.shutdownDrainMu.Lock()
+	alreadyCanceled := s.shutdownDrainCanceled
+	s.shutdownDrainCancel = cancel
+	s.shutdownDrainMu.Unlock()
+
+	if alreadyCanceled {
+		cancel()
+	}
+	return ctx, cancel
+}
+
+func (s *Server) shutdownTimeout() time.Duration {
+	if s.platform != nil && s.platform.Config() != nil {
+		if secs := model.SafeDereference(s.platform.Config().ServiceSettings.ShutdownTimeoutSeconds); secs > 0 {
+			return time.Duration(secs) * time.Second
+		}
+	}
+	return TimeToWaitForConnectionsToCloseOnServerShutdown
+}
+
 func (s *Server) StopHTTPServer() {
 	if s.Server != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
+		ctx, cancel := context.WithTimeout(context.Background(), s.shutdownTimeout())
 		defer cancel()
 		didShutdown := false
 		for s.didFinishListen != nil && !didShutdown {
@@ -961,6 +1001,31 @@ func (s *Server) StopHTTPServer() {
 func (s *Server) Shutdown() {
 	s.Log().Info("Stopping Server...")
 	s.SetDraining(true)
+
+	if s.Server != nil {
+		s.Server.SetKeepAlivesEnabled(false)
+	}
+
+	drainCtx, drainCancel := s.getShutdownDrainContext()
+	defer drainCancel()
+
+	if s.platform != nil && s.platform.Config() != nil {
+		shutdownDelay := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.ShutdownDelaySeconds)) * time.Second
+		if shutdownDelay > 0 {
+			s.Log().Info("Waiting for shutdown delay before draining connections", mlog.Duration("delay", shutdownDelay))
+			timer := time.NewTimer(shutdownDelay)
+			select {
+			case <-drainCtx.Done():
+			case <-timer.C:
+			}
+			timer.Stop()
+		}
+
+		wsDrain := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.WebSocketDrainSeconds)) * time.Second
+		if wsDrain > 0 && drainCtx.Err() == nil {
+			s.platform.HubDrain(drainCtx, wsDrain)
+		}
+	}
 
 	defer sentry.Flush(2 * time.Second)
 
