@@ -4,6 +4,15 @@ Explicitly import subdirectory instruction files that must always be in context:
 @server/AGENTS.md
 @e2e-tests/playwright/AGENTS.md
 
+## Agent instruction files
+
+This repo keeps agent instructions in `AGENTS.md` files, never in `CLAUDE.md`.
+To add instructions for a directory, create or edit the `AGENTS.md` there. Do
+not commit a `CLAUDE.md`: Claude Code reads `AGENTS.md` natively, and a
+`CLAUDE.md` in the same directory would stop it from loading the `AGENTS.md`.
+If you keep a personal, gitignored `CLAUDE.local.md`, set **Project
+instructions** to `claude-md-and-agents-md` in `/config` so both are read.
+
 ## Translations
 
 Never edit a non-English catalog (`server/i18n/*.json` or
