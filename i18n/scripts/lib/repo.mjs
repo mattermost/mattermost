@@ -41,14 +41,29 @@ export function revParse(root, rev) {
     return sha ? sha.trim() : null;
 }
 
+/** The full ref name rev spells, such as refs/remotes/origin/master, or rev itself when it names no ref. */
+export function refName(root, rev) {
+    const name = tryGit(root, 'rev-parse', '--symbolic-full-name', rev);
+    return name?.trim() || rev;
+}
+
 export function mergeBase(root, a, b) {
     const sha = tryGit(root, 'merge-base', a, b);
     return sha ? sha.trim() : null;
 }
 
-/** The files the working tree changes since rev, committed or not. */
+/** The branch HEAD is on, or null when it is detached. */
+export function currentBranch(root) {
+    const name = tryGit(root, 'symbolic-ref', '--short', '-q', 'HEAD');
+    return name ? name.trim() : null;
+}
+
+/**
+ * The files the working tree changes since rev, committed or not. A rename is
+ * both of its paths, so moving a file away counts as changing it.
+ */
 export function changedFiles(root, rev) {
-    return git(root, 'diff', '--name-only', rev).split('\n').filter(Boolean);
+    return git(root, 'diff', '--name-only', '--no-renames', rev).split('\n').filter(Boolean);
 }
 
 export function isAncestor(root, ancestor, descendant) {

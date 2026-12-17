@@ -97,10 +97,6 @@
     "target": "postare",
     "note": "Noun; plural 'postări'. Verb: 'a posta'. Avoid the calque 'post/posturi' seen in a few legacy strings ('posturi fixate')."
   },
-  "message": {
-    "target": "mesaj",
-    "note": "Plural: 'mesaje'."
-  },
   "thread": {
     "target": "fir",
     "note": "Majority rendering in webapp/server ('firul', 'fir de discuție'). Inconsistencies observed: 'subiect' and 'Detalii Mesaj' for the Thread panel title — prefer 'fir' everywhere. Plural: 'fire'."
@@ -186,14 +182,6 @@
     "target": "oaspete",
     "note": "Plural: 'oaspeți'. Webapp mixes 'oaspete' and 'invitat'; prefer 'oaspete' — 'invitat' collides with 'invited' and produces ambiguities like 'Invitați invitați'."
   },
-  "member": {
-    "target": "membru",
-    "note": "Plural: 'membri' (not 'membrii' unless definite)."
-  },
-  "user": {
-    "target": "utilizator",
-    "note": "Plural: 'utilizatori'."
-  },
   "system admin": {
     "target": "administrator de sistem"
   },
@@ -215,14 +203,6 @@
     "target": "a se deconecta",
     "note": "Button/menu label: 'Deconectare' (established in webapp)."
   },
-  "join": {
-    "target": "a se alătura",
-    "note": "'Alăturați-vă canalului'. For join messages, webapp also uses 'intrare' — prefer 'a se alătura' in UI actions."
-  },
-  "leave": {
-    "target": "a părăsi",
-    "note": "'Părăsiți canalul/echipa'."
-  },
   "archive": {
     "target": "a arhiva",
     "note": "'Arhivați canalul'; adjective 'arhivat'."
@@ -233,7 +213,7 @@
   },
   "mute": {
     "target": "a pune pe silențios",
-    "note": "Channel notification muting. Existing renderings are inconsistent and poor ('Canal mut', 'muțește') — prefer 'a pune pe silențios' / 'silențios'. Distinct from muting a microphone in Calls ('a dezactiva microfonul')."
+    "note": "Channel notification muting. Existing renderings are inconsistent and poor ('Canal mut', 'muțește') — prefer 'a pune pe silențios' / 'silențios'. Distinct from muting a microphone in Calls ('a dezactiva microfonul'). For a Site health finding the dashboard says 'Ignorați' ('ignorați această constatare'); muted = 'ignorată'; unmute = 'Anulați ignorarea'. Not 'a pune pe silențios'."
   },
   "follow": {
     "target": "a urmări",
@@ -246,10 +226,6 @@
   "favorite": {
     "target": "favorit",
     "note": "Noun/adjective; plural 'favorite'. Verb: 'a adăuga la favorite'; unfavorite: 'a elimina din favorite'."
-  },
-  "search": {
-    "target": "căutare",
-    "note": "Noun; verb 'a căuta' (button: 'Caută'/'Căutați')."
   },
   "integration": {
     "target": "integrare",
@@ -289,7 +265,7 @@
   },
   "permission": {
     "target": "permisiune",
-    "note": "Plural: 'permisiuni'. One legacy string uses 'autorizare' — prefer 'permisiune'."
+    "note": "Plural: 'permisiuni'. One legacy string uses 'autorizare' — prefer 'permisiune'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schemă",
@@ -311,20 +287,9 @@
     "target": "spațiu de lucru",
     "note": "Established in mobile ro.json. Plural: 'spații de lucru'."
   },
-  "subscription": {
-    "target": "abonament"
-  },
   "deactivate": {
     "target": "a dezactiva",
     "note": "'Dezactivat' for the deactivated state."
-  },
-  "invite": {
-    "target": "a invita",
-    "note": "Noun sense: 'invitație'. Button: 'Invitați'."
-  },
-  "invitation": {
-    "target": "invitație",
-    "note": "Plural: 'invitații'."
   },
   "sidebar": {
     "target": "bară laterală",
@@ -333,10 +298,6 @@
   "unread": {
     "target": "necitit",
     "note": "Feminine/plural: 'necitită/necitite'. 'Unreads' = 'mesaje necitite'."
-  },
-  "attachment": {
-    "target": "atașament",
-    "note": "Plural: 'atașamente'."
   },
   "public channel": {
     "target": "canal public",
@@ -400,10 +361,6 @@
   "channel banner": {
     "target": "banner de canal"
   },
-  "keyword": {
-    "target": "cuvânt-cheie",
-    "note": "Plural: 'cuvinte-cheie'."
-  },
   "user group": {
     "target": "grup de utilizatori",
     "note": "Standalone 'group' = 'grup'."
@@ -463,14 +420,6 @@
     "target": "În afara subiectului",
     "note": "Server ro.json has 'In afara topicului' (missing diacritic, calqued 'topic'); prefer the corrected 'În afara subiectului' but note the existing channel name users may already see."
   },
-  "read-only": {
-    "target": "doar în citire",
-    "note": "Existing renderings vary ('numai în citire', 'doar-în-citire', 'doar pentru citire'); standardize on 'doar în citire'."
-  },
-  "server": {
-    "target": "server",
-    "note": "Plural: 'servere'."
-  },
   "health dashboard": {
     "target": "Sănătatea site-ului",
     "note": "Same as the page title ('Site health'); refer to it as pagina „Sănătatea site-ului”."
@@ -493,5 +442,98 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "panou",
+    "note": "Plural: 'panouri'; articulated 'panoul'. Most strings say 'panou' ('canal de tip panou'); a few server strings leave 'board' in English ('canalul de board') and should not be copied. The product name Boards stays in English."
+  },
+  "post attribute": {
+    "target": "atribut de postare",
+    "note": "No precedent; built from this glossary's 'atribut' and 'postare'. Plural 'atribute de postare', articulated 'atributul de postare'. Keep it distinct from user profile attributes ('atribute de utilizator')."
+  },
+  "holdings": {
+    "target": "valori deținute",
+    "note": "No precedent. Always plural; with the owner: 'valorile deținute de utilizator' or 'valorile pe care le deține'. The field is 'câmp de proprietate', as in the server catalog."
+  },
+  "Manage Channel": {
+    "target": "Gestionare canal",
+    "note": "Name of a policy action, so a noun, not the imperative 'Gestionați ...' of ordinary permission names. Same rendering for Title Case and sentence case. The verb phrase 'Manage channel settings' stays 'Gestionați setările canalului'."
+  },
+  "Channel Read Access": {
+    "target": "Acces de citire la canal",
+    "note": "'acces de citire' follows the catalog's 'acces de citire și/sau de scriere'. Same rendering in the System Console, Channel Settings and server errors; quote it as „Acces de citire la canal”."
+  },
+  "Channel Write Access": {
+    "target": "Acces de scriere la canal",
+    "note": "Parallel to 'Acces de citire la canal'; the catalog mostly uses 'acces de scriere' (avoid 'acces la scriere', seen in some upgrade errors)."
+  },
+  "Extended Support Release": {
+    "target": "Versiune cu suport extins",
+    "note": "No precedent; 'release' is 'versiune' in the catalog ('o versiune viitoare'). Articulated 'versiunea cu suport extins'. The acronym ESR stays as is."
+  },
+  "release line": {
+    "target": "serie de versiuni",
+    "note": "No precedent. Plural 'serii de versiuni', articulated 'seria de versiuni' (e.g. 'seria de versiuni 10.5')."
+  },
+  "bounds": {
+    "target": "limite",
+    "note": "No precedent; 'limite' is the catalog's usual word for limits. Always plural; articulated 'limitele'. A single bounds rule is 'regulă de limitare' (plural 'reguli de limitare')."
+  },
+  "mutability": {
+    "target": "modificabilitate",
+    "note": "No precedent. Articulated 'modificabilitatea'. In the System Console the same setting is labeled 'Modificarea valorii'; keep that label where the UI names the setting."
+  },
+  "parent rule": {
+    "target": "regulă părinte",
+    "note": "Follows 'politică părinte' for parent policy. Plural 'reguli părinte', articulated 'regula părinte'."
+  },
+  "app node": {
+    "target": "nod al aplicației",
+    "note": "Neuter; plural \"noduri ale aplicației\", articulated \"nodul aplicației\" / \"nodurile aplicației\". Six of the eight server ro.json strings that name an app node use this form; the other two (cluster_not_enabled remediation) say \"noduri de aplicație\". Follow the majority."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opțiuni pentru mesaj",
+    "note": "Feminine plural; as a label \"Opțiuni pentru mesaj\", articulated \"opțiunile pentru mesaj\". No precedent; built like the catalog's \"Acțiuni pentru mesaj\" (message actions) with its \"opțiuni\". Keep the two menus distinct: this one is the composer + menu."
+  },
+  "Support Packet": {
+    "target": "pachet de asistență"
+  },
+  "revoke": {
+    "target": "a revoca",
+    "note": "Button 'Revocă'. Not 'Anulează' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sesiune cu domeniu limitat",
+    "note": "Feminine; plural \"sesiuni cu domeniu limitat\", articulated \"sesiunea cu domeniu limitat\". No translated string uses the term yet. \"sesiune\" as for a login session in api.context.invalid_session.error, app.session.remove.app_error and api.push_notifications.session.expired; \"cu domeniu\" for scoped as in api.property_field.create.target_id_required.app_error (\"cu domeniu de canal sau de echipă\"), with the \"domeniu\" of session scope. Keep distinct from an ordinary session."
+  },
+  "session scope": {
+    "target": "domeniu al sesiunii",
+    "note": "Neuter; articulated \"domeniul sesiunii\". No translated string uses the term yet. \"domeniu\" as in admin.access_control.simulate_access.subtitle, admin.access_control.simulate_access.details.multi_policy_explainer_mixed, admin.openid.additionalScopesTitle and api.property_field.create.target_id_required.app_error; model.access_policy.is_valid.scope_id.app_error, model.access_policy.is_valid.scope_id_without_scope.app_error and app.import.validate_scheme_import_data.unknown_scheme.error say the longer \"domeniu de aplicare\", the same word. \"sesiune\" as in api.context.invalid_session.error. Departs from \"scop\" in model.authorize.is_valid.scope.app_error and app.import.validate_scheme_import_data.null_scope.error: \"scop\" means purpose, and the glossary already uses it for channel purpose."
+  },
+  "server classification level": {
+    "target": "nivel de clasificare al serverului",
+    "note": "Neuter; articulated \"nivelul de clasificare al serverului\". \"nivel de clasificare\" as in admin.classification_markings.global_banner.level.title, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.levels.title, admin.classification_markings.error.no_levels and channel_modal.classification.level_label; \"server\" as in admin.environment.webServer, with the genitive built like \"nod al aplicației\". The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from \"Global classification level\" and say \"nivel de clasificare global\" or \"banner global\": do not follow their \"global\"."
+  },
+  "server level": {
+    "target": "nivel al serverului",
+    "note": "Neuter; articulated \"nivelul serverului\". No translated string uses the term yet. Short form of the server classification level: \"nivel\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Nivel de clasificare\"); \"server\" as in admin.environment.webServer. Not \"nivel global\"."
   }
 }

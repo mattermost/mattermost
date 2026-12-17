@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"path"
+	"runtime"
 	"strings"
 	"sync"
 
@@ -62,6 +63,13 @@ func (a *App) IsPasswordValid(rctx request.CTX, password string) error {
 }
 
 func (a *App) checkUserPassword(user *model.User, password string) error {
+	return a.verifyUserPassword(user, password, true)
+}
+
+// verifyUserPassword compares password with the stored hash. When migrate is
+// set, a hash made by an outdated hasher is replaced with one from the latest
+// hasher, which also resets the user's failed login attempts.
+func (a *App) verifyUserPassword(user *model.User, password string, migrate bool) error {
 	if user.Password == "" || password == "" {
 		if password != "" {
 			checkDecoyPassword(a.Log(), password)
@@ -76,7 +84,9 @@ func (a *App) checkUserPassword(user *model.User, password string) error {
 	}
 
 	// Compare the password using the hasher that generated it
-	err = hasher.CompareHashAndPassword(phc, password)
+	passwordCheckSlots.run(func() {
+		err = hasher.CompareHashAndPassword(phc, password)
+	})
 	if err != nil && errors.Is(err, hashers.ErrMismatchedHashAndPassword) {
 		return model.NewAppError("checkUserPassword", "api.user.check_user_password.invalid.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized).Wrap(err)
 	} else if err != nil {
@@ -84,7 +94,7 @@ func (a *App) checkUserPassword(user *model.User, password string) error {
 	}
 
 	// Migrate the password if needed
-	if !hashers.IsLatestHasher(hasher) {
+	if migrate && !hashers.IsLatestHasher(hasher) {
 		if err := a.migratePassword(user, password); err != nil {
 			return err
 		}
@@ -142,21 +152,44 @@ func getDecoyPasswordHash() (phcparser.PHC, error) {
 	return phc, nil
 }
 
+type passwordCheckLimiter chan struct{}
+
+// run waits for a free slot, then runs fn.
+func (l passwordCheckLimiter) run(fn func()) {
+	l <- struct{}{}
+	defer func() { <-l }()
+
+	fn()
+}
+
+var passwordCheckSlots = make(passwordCheckLimiter, max(2, runtime.NumCPU()/2))
+
 // checkDecoyPassword compares password against a decoy hash so that login
 // attempts that fail without checking a stored password hash (unknown accounts,
 // accounts without a usable password) cost as much as wrong-password attempts.
 // The result is meaningless and discarded.
 func checkDecoyPassword(logger mlog.LoggerIFace, password string) {
-	phc, err := getDecoyPasswordHash()
-	if err != nil {
-		logger.Warn("Failed to generate decoy password hash", mlog.Err(err))
-		return
-	}
+	passwordCheckSlots.run(func() {
+		phc, err := getDecoyPasswordHash()
+		if err != nil {
+			logger.Warn("Failed to generate decoy password hash", mlog.Err(err))
+			return
+		}
 
-	_ = hashers.GetLatestHasher().CompareHashAndPassword(phc, password)
+		_ = hashers.GetLatestHasher().CompareHashAndPassword(phc, password)
+	})
 }
 
 func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string) *model.AppError {
+	return model.AsAppError(a.checkPasswordAndAllCriteria(rctx, userID, password, mfaToken, false))
+}
+
+// checkPasswordAndAllCriteria validates the user's password and login criteria.
+// With keepAttemptSlot set, the failed-attempt slot claimed for this check is
+// left in place on success, so the caller can count a follow-up credential
+// check against the same user and must reset or refund the slot itself. Password
+// hash migration is skipped in that mode because it resets the failed attempts.
+func (a *App) checkPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string, keepAttemptSlot bool) error {
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {
 		if err.Id != MissingAccountError {
@@ -180,7 +213,7 @@ func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, passw
 		return model.NewAppError("checkUserLoginAttempts", "api.user.check_user_login_attempts.too_many.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized)
 	}
 
-	if err := a.checkUserPassword(user, password); err != nil {
+	if err := a.verifyUserPassword(user, password, !keepAttemptSlot); err != nil {
 		// Only keep the claimed slot when the failure is an actual
 		// credential mismatch; backend errors (hasher failures, migration
 		// failures, malformed stored hash) must not consume a slot or a
@@ -207,15 +240,26 @@ func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, passw
 		return model.AsAppError(err)
 	}
 
-	if passErr := a.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0); passErr != nil {
-		return model.NewAppError("CheckPasswordAndAllCriteria", "app.user.update_failed_pwd_attempts.app_error", nil, "", http.StatusInternalServerError).Wrap(passErr)
+	if !keepAttemptSlot {
+		if passErr := a.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0); passErr != nil {
+			return model.NewAppError("CheckPasswordAndAllCriteria", "app.user.update_failed_pwd_attempts.app_error", nil, "", http.StatusInternalServerError).Wrap(passErr)
+		}
 	}
 
 	if err := a.CheckUserPostflightAuthenticationCriteria(rctx, user); err != nil {
+		if keepAttemptSlot {
+			a.refundFailedPasswordAttempt(rctx, user.Id)
+		}
 		return model.AsAppError(err)
 	}
 
 	return nil
+}
+
+func (a *App) refundFailedPasswordAttempt(rctx request.CTX, userID string) {
+	if err := a.Srv().Store().User().DecrementFailedPasswordAttempts(userID); err != nil {
+		rctx.Logger().Warn("failed to refund login attempt slot", mlog.String("user_id", userID), mlog.Err(err))
+	}
 }
 
 // This to be used for places we check the users password when they are already logged in
@@ -368,13 +412,13 @@ func (a *App) checkLdapUserPasswordAndAllCriteria(rctx request.CTX, user *model.
 	return ldapUser, nil
 }
 
-func (a *App) CheckUserAllAuthenticationCriteria(rctx request.CTX, user *model.User, mfaToken string) *model.AppError {
+func (a *App) CheckUserAllAuthenticationCriteria(rctx request.CTX, user *model.User, mfaToken string) error {
 	if err := a.CheckUserPreflightAuthenticationCriteria(rctx, user, mfaToken); err != nil {
-		return model.AsAppError(err)
+		return err
 	}
 
 	if err := a.CheckUserPostflightAuthenticationCriteria(rctx, user); err != nil {
-		return model.AsAppError(err)
+		return err
 	}
 
 	return nil

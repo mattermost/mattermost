@@ -107,20 +107,20 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
                 id: 'total_playbooks',
                 icon: 'fa-book',
                 name:
-    <FormattedMessage
-        id='total_playbooks'
-        defaultMessage='Total Playbooks'
-    />,
+                    <FormattedMessage
+                        id='total_playbooks'
+                        defaultMessage='Total Playbooks'
+                    />,
                 value: 45,
             },
             playbook_run_count: {
                 id: 'total_runs',
                 icon: 'fa-list-alt',
                 name:
-    <FormattedMessage
-        id='total_playbook_runs'
-        defaultMessage='Total Runs'
-    />,
+                    <FormattedMessage
+                        id='total_playbook_runs'
+                        defaultMessage='Total Runs'
+                    />,
                 value: 45,
             },
         };

@@ -107,7 +107,7 @@ func newDoJobTestWorker(t *testing.T, app AppIface) (*ResendInvitationEmailWorke
 	mockStore := &storetest.Store{}
 	t.Cleanup(func() { mockStore.AssertExpectations(t) })
 
-	jobServer := jobs.NewJobServer(&testutils.StaticConfigService{}, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil)
+	jobServer := jobs.NewJobServer(&testutils.StaticConfigService{}, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil, nil)
 	return MakeWorker(jobServer, app, mockStore), mockStore
 }
 

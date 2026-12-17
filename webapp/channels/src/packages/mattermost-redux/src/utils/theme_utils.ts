@@ -55,6 +55,12 @@ export function getComponents(inColor: string): {red: number; green: number; blu
     };
 }
 
+// isDarkTheme tells light themes from dark ones by the brightness of the center channel background.
+export function isDarkTheme(theme: Theme): boolean {
+    const {red, green, blue} = getComponents(theme.centerChannelBg);
+    return ((0.299 * red) + (0.587 * green) + (0.114 * blue)) / 255 < 0.5;
+}
+
 export function changeOpacity(oldColor: string, opacity: number): string {
     const {
         red,

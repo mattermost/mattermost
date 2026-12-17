@@ -33,6 +33,7 @@ describe('Settings > Display > Theme', () => {
             scrollIntoView().
             should('be.visible').
             click();
+        cy.get('#syncWithOSAppearance').uncheck({force: true});
 
         // Compass Radio hides the native input; interact via the label.
         cy.get('#customThemes').closest('label').should('be.visible').click();

@@ -133,6 +133,36 @@ func (_m *ChannelStore) Autocomplete(rctx request.CTX, userID string, term strin
 	return r0, r1
 }
 
+// AutocompleteInSessionScope provides a mock function with given fields: teamID, term, resources, opts
+func (_m *ChannelStore) AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error) {
+	ret := _m.Called(teamID, term, resources, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AutocompleteInSessionScope")
+	}
+
+	var r0 model.ChannelListWithTeamData
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string, *model.SessionScopeResources, *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error)); ok {
+		return rf(teamID, term, resources, opts)
+	}
+	if rf, ok := ret.Get(0).(func(string, string, *model.SessionScopeResources, *model.ChannelSearchOpts) model.ChannelListWithTeamData); ok {
+		r0 = rf(teamID, term, resources, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(model.ChannelListWithTeamData)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string, *model.SessionScopeResources, *model.ChannelSearchOpts) error); ok {
+		r1 = rf(teamID, term, resources, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // AutocompleteInTeam provides a mock function with given fields: rctx, teamID, userID, term, includeDeleted, isGuest
 func (_m *ChannelStore) AutocompleteInTeam(rctx request.CTX, teamID string, userID string, term string, includeDeleted bool, isGuest bool) (model.ChannelList, error) {
 	ret := _m.Called(rctx, teamID, userID, term, includeDeleted, isGuest)
@@ -862,36 +892,6 @@ func (_m *ChannelStore) GetAllDirectChannelsForExportAfter(limit int, afterID st
 	return r0, r1
 }
 
-// GetBoardChannel provides a mock function with given fields: id
-func (_m *ChannelStore) GetBoardChannel(id string) (*model.Channel, error) {
-	ret := _m.Called(id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetBoardChannel")
-	}
-
-	var r0 *model.Channel
-	var r1 error
-	if rf, ok := ret.Get(0).(func(string) (*model.Channel, error)); ok {
-		return rf(id)
-	}
-	if rf, ok := ret.Get(0).(func(string) *model.Channel); ok {
-		r0 = rf(id)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.Channel)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(string) error); ok {
-		r1 = rf(id)
-	} else {
-		r1 = ret.Error(1)
-	}
-
-	return r0, r1
-}
-
 // GetByName provides a mock function with given fields: teamID, name, allowFromCache
 func (_m *ChannelStore) GetByName(teamID string, name string, allowFromCache bool) (*model.Channel, error) {
 	ret := _m.Called(teamID, name, allowFromCache)
@@ -1065,6 +1065,36 @@ func (_m *ChannelStore) GetChannelAdminsInfoByChannelIds(channelIDs []string) (m
 
 	if rf, ok := ret.Get(1).(func([]string) error); ok {
 		r1 = rf(channelIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// GetChannelIDsInSessionScope provides a mock function with given fields: teamID, resources, publicOnly
+func (_m *ChannelStore) GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error) {
+	ret := _m.Called(teamID, resources, publicOnly)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetChannelIDsInSessionScope")
+	}
+
+	var r0 []string
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, *model.SessionScopeResources, bool) ([]string, error)); ok {
+		return rf(teamID, resources, publicOnly)
+	}
+	if rf, ok := ret.Get(0).(func(string, *model.SessionScopeResources, bool) []string); ok {
+		r0 = rf(teamID, resources, publicOnly)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, *model.SessionScopeResources, bool) error); ok {
+		r1 = rf(teamID, resources, publicOnly)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2286,6 +2316,36 @@ func (_m *ChannelStore) GetPublicChannelsForTeam(teamID string, offset int, limi
 	return r0, r1
 }
 
+// GetPublicChannelsForTeamInSessionScope provides a mock function with given fields: teamID, resources, offset, limit
+func (_m *ChannelStore) GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error) {
+	ret := _m.Called(teamID, resources, offset, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublicChannelsForTeamInSessionScope")
+	}
+
+	var r0 model.ChannelList
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, *model.SessionScopeResources, int, int) (model.ChannelList, error)); ok {
+		return rf(teamID, resources, offset, limit)
+	}
+	if rf, ok := ret.Get(0).(func(string, *model.SessionScopeResources, int, int) model.ChannelList); ok {
+		r0 = rf(teamID, resources, offset, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(model.ChannelList)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, *model.SessionScopeResources, int, int) error); ok {
+		r1 = rf(teamID, resources, offset, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetSidebarCategories provides a mock function with given fields: userID, teamID
 func (_m *ChannelStore) GetSidebarCategories(userID string, teamID string) (*model.OrderedSidebarCategories, error) {
 	ret := _m.Called(userID, teamID)
@@ -3048,45 +3108,6 @@ func (_m *ChannelStore) Save(rctx request.CTX, channel *model.Channel, maxChanne
 	return r0, r1
 }
 
-// SaveBoardChannel provides a mock function with given fields: rctx, channel, maxChannelsPerTeam, view
-func (_m *ChannelStore) SaveBoardChannel(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, view *model.View) (*model.Channel, *model.View, error) {
-	ret := _m.Called(rctx, channel, maxChannelsPerTeam, view)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SaveBoardChannel")
-	}
-
-	var r0 *model.Channel
-	var r1 *model.View
-	var r2 error
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel, int64, *model.View) (*model.Channel, *model.View, error)); ok {
-		return rf(rctx, channel, maxChannelsPerTeam, view)
-	}
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel, int64, *model.View) *model.Channel); ok {
-		r0 = rf(rctx, channel, maxChannelsPerTeam, view)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.Channel)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(request.CTX, *model.Channel, int64, *model.View) *model.View); ok {
-		r1 = rf(rctx, channel, maxChannelsPerTeam, view)
-	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*model.View)
-		}
-	}
-
-	if rf, ok := ret.Get(2).(func(request.CTX, *model.Channel, int64, *model.View) error); ok {
-		r2 = rf(rctx, channel, maxChannelsPerTeam, view)
-	} else {
-		r2 = ret.Error(2)
-	}
-
-	return r0, r1, r2
-}
-
 // SaveDirectChannel provides a mock function with given fields: rctx, channel, member1, member2
 func (_m *ChannelStore) SaveDirectChannel(rctx request.CTX, channel *model.Channel, member1 *model.ChannelMember, member2 *model.ChannelMember) (*model.Channel, error) {
 	ret := _m.Called(rctx, channel, member1, member2)
@@ -3297,6 +3318,36 @@ func (_m *ChannelStore) SearchInTeam(teamID string, term string, includeDeleted 
 
 	if rf, ok := ret.Get(1).(func(string, string, bool) error); ok {
 		r1 = rf(teamID, term, includeDeleted)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// SearchInTeamInSessionScope provides a mock function with given fields: teamID, term, resources
+func (_m *ChannelStore) SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error) {
+	ret := _m.Called(teamID, term, resources)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SearchInTeamInSessionScope")
+	}
+
+	var r0 model.ChannelList
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string, *model.SessionScopeResources) (model.ChannelList, error)); ok {
+		return rf(teamID, term, resources)
+	}
+	if rf, ok := ret.Get(0).(func(string, string, *model.SessionScopeResources) model.ChannelList); ok {
+		r0 = rf(teamID, term, resources)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(model.ChannelList)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string, *model.SessionScopeResources) error); ok {
+		r1 = rf(teamID, term, resources)
 	} else {
 		r1 = ret.Error(1)
 	}

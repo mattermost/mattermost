@@ -11,6 +11,17 @@ import ListItem from './list_item';
 
 const atBottomMargin = 10;
 
+// After a "center" scroll request (e.g. opening a permalink) the requested item is kept centered
+// while rows above it finish measuring (images, link previews, attachments). The hold ends on user
+// input or after this time.
+const centeredItemHoldMs = 30000;
+
+// Wait for the burst of row measurements (and any pending relative scroll correction) to settle
+// before re-centering.
+const recenterDebounceMs = 80;
+
+const userInteractionEvents = ['wheel', 'touchstart', 'mousedown', 'keydown'] as const;
+
 export type InitialScrollIndex = {
     index: number;
     position: 'start' | 'center' | 'end';
@@ -59,6 +70,15 @@ export interface DynamicVirtualizedListProps {
     correctScrollToBottom?: boolean;
     innerListStyle?: React.CSSProperties;
     loaderId?: string;
+}
+
+// The item that was last requested with align 'center' and is kept centered, see _recenterHeldItem.
+interface HeldItem {
+    id: string;
+    index: number;
+    offset: number;
+    since: number;
+    newestId: string;
 }
 
 interface State {
@@ -114,6 +134,8 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     private _resizeCorrectionRemainder = 0;
     private _mountingCorrections = 0;
     private _correctedInstances = 0;
+    private _heldItem: HeldItem | null = null;
+    private _recenterTimer: ReturnType<typeof setTimeout> | null = null;
 
     static defaultProps = {
         itemData: undefined,
@@ -153,6 +175,16 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     };
 
     public scrollTo(scrollOffset: number, scrollByValue?: number, useAnimationFrame = false) {
+        this._syncHeldItem();
+
+        if (scrollByValue !== undefined && this._isCenteredItemHeld()) {
+            // A relative correction (e.g. for rows that were added above, requested by this list or by
+            // its parent) is applied in an animation frame, i.e. after the held item has been re-centered,
+            // and would move the list away from it again. The held item is re-centered instead.
+            this._recenterHeldItem();
+            return;
+        }
+
         this._scrollCorrectionInProgress = true;
         this.setState(
             (prevState) => ({
@@ -181,6 +213,12 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     }
 
     scrollToItem(index: number, align: string, offset = 0) {
+        this._scrollToItem(index, align, offset, false);
+    }
+
+    // Requests made by the list itself to keep the bottom (see _scrollToBottom) are internal. Unlike the
+    // requests made by the owner of the list, they do not end the hold of a centered item.
+    _scrollToItem(index: number, align: string, offset: number, internal: boolean) {
         const {scrollOffset} = this.state;
 
         //Ideally the below scrollTo works fine but firefox has 6px issue and stays 6px from bottom when corrected
@@ -188,6 +226,14 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         const element = this._outerRef;
         if (!element) {
             return;
+        }
+
+        if (align === 'center' && index >= 0) {
+            this._heldItem = {id: this.props.itemData[index], index, offset, since: Date.now(), newestId: this.props.itemData[0]};
+        } else if (!(internal && align === 'end')) {
+            // A newer request from the owner replaces the centered one. The list itself requests 'end'
+            // whenever it measures that it is at the bottom, which must not end the hold.
+            this._releaseCenteredItem();
         }
 
         if (index === 0 && align === 'end') {
@@ -215,6 +261,10 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     }
 
     componentDidMount() {
+        userInteractionEvents.forEach((eventName) => {
+            this._outerRef?.addEventListener(eventName, this._markUserInteracted, {passive: true});
+        });
+
         this._commitHook();
     }
 
@@ -288,6 +338,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
                 this._applyResizesFromDataChange(snapshot.renderedRows, snapshot.wasAtBottom);
             }
             this._dataChange();
+            this._syncHeldItem();
         }
 
         if (prevProps.height !== this.props.height) {
@@ -323,6 +374,15 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         if (this._scrollByCorrection) {
             window.cancelAnimationFrame(this._scrollByCorrection);
         }
+
+        if (this._recenterTimer) {
+            clearTimeout(this._recenterTimer);
+            this._recenterTimer = null;
+        }
+
+        userInteractionEvents.forEach((eventName) => {
+            this._outerRef?.removeEventListener(eventName, this._markUserInteracted);
+        });
     }
 
     _callOnItemsRendered = memoizeOne((overscanStartIndex, overscanStopIndex, visibleStartIndex, visibleStopIndex) =>
@@ -518,9 +578,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             prevOffset + prevHeight >=
             this._listMetaData.totalMeasuredSize - atBottomMargin;
 
-        if (wasAtBottom) {
-            this.scrollToItem(0, 'end');
-        }
+        this._keepBottomOrHeldItem(wasAtBottom);
     };
 
     _widthChange = (prevHeight: number, prevOffset: number) => {
@@ -528,9 +586,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             prevOffset + prevHeight >=
             this._listMetaData.totalMeasuredSize - atBottomMargin;
 
-        if (wasAtBottom) {
-            this.scrollToItem(0, 'end');
-        }
+        this._keepBottomOrHeldItem(wasAtBottom);
     };
 
     // Lazily create and cache item styles while scrolling,
@@ -670,6 +726,17 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         }
 
         const previousScrollTop = this._getScrollTopBeforeResize(element);
+
+        // This also releases the hold when the row that is measured is a new message below the held item.
+        this._syncHeldItem();
+        if (this._isCenteredItemHeld()) {
+            // A "center" request is still being honored: keep the item centered instead of
+            // applying the keep-at-bottom or relative corrections below.
+            this._generateOffsetMeasurements();
+            this._recenterHeldItem();
+            return;
+        }
+
         const wasAtBottom =
             this.props.height + previousScrollTop >=
             this._listMetaData.totalMeasuredSize - atBottomMargin;
@@ -679,7 +746,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             this.props.correctScrollToBottom
         ) {
             this._generateOffsetMeasurements();
-            this.scrollToItem(0, 'end');
+            this._scrollToBottom();
 
             // scrollToItem only scrolls once the state update is applied, which some browsers (e.g. Safari) do after
             // the next frame. Rows resizing before that must still see the list at the bottom, otherwise they're
@@ -763,6 +830,133 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         return element.scrollTop;
     };
 
+    _markUserInteracted = () => {
+        this._releaseCenteredItem();
+    };
+
+    _scrollToBottom = () => {
+        this._scrollToItem(0, 'end', 0, true);
+    };
+
+    // All the state of the held item lives in _heldItem, and clearing it also cancels the pending re-center.
+    _releaseCenteredItem = () => {
+        this._heldItem = null;
+
+        if (this._recenterTimer) {
+            clearTimeout(this._recenterTimer);
+            this._recenterTimer = null;
+        }
+    };
+
+    // Called once at each entry point (scrollTo, measurements, size and data changes) before the hold is read:
+    // refreshes the remembered index and releases the hold if it has expired, if the item is no longer in the
+    // list, or if a new message arrived and the item is too close to the bottom to be centered anyway.
+    // The other helpers only read the hold.
+    _syncHeldItem = () => {
+        const held = this._heldItem;
+        if (!held) {
+            return;
+        }
+
+        if ((Date.now() - held.since) >= centeredItemHoldMs) {
+            this._releaseCenteredItem();
+            return;
+        }
+
+        // The remembered index is checked first so that the list is only searched when rows were added or removed.
+        const {itemData} = this.props;
+        if (itemData[held.index] !== held.id) {
+            held.index = itemData.indexOf(held.id);
+            if (held.index < 0) {
+                this._releaseCenteredItem();
+                return;
+            }
+        }
+
+        // Only a change of the newest message is looked at. It is remembered after each check, so the next
+        // check is only triggered by the next new message. A row that is not measured yet is waited for: new
+        // rows are measured from the oldest to the newest, so once the newest is measured all of them are.
+        const newestId = itemData[0];
+        if (newestId === held.newestId || !this._listMetaData.itemSizeMap[newestId]) {
+            return;
+        }
+
+        // The previous newest message must still be in the list below the new one. If it was removed, nothing
+        // new arrived below the held item.
+        if (itemData.indexOf(held.newestId) > 0 && this._isHeldItemNearBottom()) {
+            this._releaseCenteredItem();
+            return;
+        }
+
+        held.newestId = newestId;
+    };
+
+    _isCenteredItemHeld = () => {
+        return this._heldItem !== null;
+    };
+
+    // True if the held item can no longer be centered: less than (list height - item height) / 2 is below it.
+    // The size below is summed from the measured row sizes instead of totalMeasuredSize, because that total
+    // does not include a new row until the offsets are generated again.
+    _isHeldItemNearBottom = () => {
+        const held = this._heldItem;
+        if (!held) {
+            return false;
+        }
+
+        const {itemSizeMap} = this._listMetaData;
+        const {itemData, height} = this.props;
+
+        let sizeBelow = 0;
+        for (let i = 0; i < held.index; i++) {
+            sizeBelow += itemSizeMap[itemData[i]] || 0;
+        }
+
+        return sizeBelow < ((height - (itemSizeMap[held.id] || 0)) / 2) + held.offset;
+    };
+
+    // The one place that decides between keeping the held item centered and keeping the bottom.
+    _keepBottomOrHeldItem = (atBottom: boolean) => {
+        this._syncHeldItem();
+
+        if (this._isCenteredItemHeld()) {
+            this._recenterHeldItem();
+        } else if (atBottom) {
+            this._scrollToBottom();
+        }
+    };
+
+    // Re-centers the held item once the measurements have settled.
+    // This intentionally writes the absolute offset to scrollTop instead of going through scrollTo():
+    // scrollTo() is also used for relative corrections (scrollBy), and several queued calls would
+    // be applied on top of each other.
+    _recenterHeldItem = () => {
+        if (!this._isCenteredItemHeld()) {
+            return;
+        }
+
+        if (this._recenterTimer) {
+            clearTimeout(this._recenterTimer);
+        }
+
+        this._recenterTimer = setTimeout(() => {
+            this._recenterTimer = null;
+
+            this._syncHeldItem();
+
+            const element = this._outerRef;
+            const held = this._heldItem;
+            if (!element || !held) {
+                return;
+            }
+
+            const offset = getOffsetForIndexAndAlignment(this.props, held.index, 'center', element.scrollTop, this._listMetaData) + held.offset;
+            if (Number.isFinite(offset) && Math.abs(element.scrollTop - offset) > 1) {
+                element.scrollTop = offset;
+            }
+        }, recenterDebounceMs);
+    };
+
     _onItemRowUnmount = (itemId: string, index: number) => {
         const {props} = this;
         if (props.itemData[index] === itemId) {
@@ -784,9 +978,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
             this._generateOffsetMeasurements();
 
-            if (atBottom) {
-                this.scrollToItem(0, 'end');
-            }
+            this._keepBottomOrHeldItem(atBottom);
 
             this.forceUpdate();
         }

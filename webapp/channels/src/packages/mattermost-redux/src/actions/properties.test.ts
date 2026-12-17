@@ -6,7 +6,7 @@ import nock from 'nock';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {GlobalState} from '@mattermost/types/store';
 
-import {fetchPropertyFields, fetchPropertyValues, patchPropertyField, patchPropertyValues} from 'mattermost-redux/actions/properties';
+import {fetchPropertyFields, fetchPropertyValues, fetchSystemPropertyValues, patchPropertyField, patchPropertyValues} from 'mattermost-redux/actions/properties';
 import {Client4} from 'mattermost-redux/client';
 
 import TestHelper from 'packages/mattermost-redux/test/test_helper';
@@ -169,6 +169,37 @@ describe('Actions.fetchPropertyFields', () => {
         state = store.getState() as GlobalState;
         expect(state.entities.properties.fields.byObjectType[OBJECT_TYPE]?.[GROUP_UUID]).toBeUndefined();
     });
+
+    it('carries a superseded fetch\'s scope replace into the merging fetch that superseded it', async () => {
+        const store = configureStore();
+        const kept = makeField('field-a', {enabled: true});
+        kept.group_id = GROUP_UUID;
+        const deleted = makeField('field-x', {enabled: true});
+        deleted.group_id = GROUP_UUID;
+
+        getPropertyFields.mockResolvedValueOnce([kept, deleted]).mockResolvedValueOnce([]);
+        await store.dispatch(fetchPropertyFields(GROUP, OBJECT_TYPE, {targetType: TARGET_TYPE}));
+
+        let resolveReplacingPage: (fields: PropertyField[]) => void = () => {};
+
+        getPropertyFields.
+            mockImplementationOnce(() => new Promise((resolve) => {
+                resolveReplacingPage = resolve;
+            })).
+            mockResolvedValueOnce([kept]). // merging fetch's only page: field-x is gone
+            mockResolvedValueOnce([]). // merging fetch's terminating page
+            mockResolvedValueOnce([]); // replacing fetch's terminating page
+
+        const replacingFetch = store.dispatch(fetchPropertyFields(GROUP, OBJECT_TYPE, {targetType: TARGET_TYPE}));
+        await store.dispatch(fetchPropertyFields(GROUP, OBJECT_TYPE, {targetType: TARGET_TYPE}, {replaceScope: false}));
+
+        resolveReplacingPage([kept]);
+        await replacingFetch;
+
+        const state = store.getState() as GlobalState;
+        expect(Object.keys(state.entities.properties.fields.byObjectType[OBJECT_TYPE]?.[GROUP_UUID] ?? {})).toEqual(['field-a']);
+        expect(state.entities.properties.fields.byId['field-x']).toBeUndefined();
+    });
 });
 
 describe('Actions.patchPropertyValues', () => {
@@ -321,5 +352,40 @@ describe('Actions.fetchPropertyValues', () => {
 
         const state = store.getState() as GlobalState;
         expect(state.entities.properties.loadedValueTargets[TARGET]).toBeUndefined();
+    });
+});
+
+describe('Actions.fetchSystemPropertyValues', () => {
+    const ROUTE = `/properties/groups/${GROUP}/system/values`;
+
+    beforeAll(() => {
+        TestHelper.initBasic(Client4);
+    });
+
+    afterAll(() => {
+        TestHelper.tearDown();
+    });
+
+    it('marks the system target loaded for an empty list', async () => {
+        const store = configureStore();
+
+        nock(Client4.getBaseRoute()).get(ROUTE).query({per_page: 200}).reply(200, []);
+
+        await store.dispatch(fetchSystemPropertyValues(GROUP));
+
+        const state = store.getState() as GlobalState;
+        expect(state.entities.properties.values.byTargetId.system).toBeUndefined();
+        expect(state.entities.properties.loadedValueTargets.system).toBe(true);
+    });
+
+    it('does not mark the system target loaded when the fetch fails', async () => {
+        const store = configureStore();
+
+        nock(Client4.getBaseRoute()).get(ROUTE).query({per_page: 200}).reply(500, {message: 'boom'});
+
+        await expect(store.dispatch(fetchSystemPropertyValues(GROUP))).rejects.toBeDefined();
+
+        const state = store.getState() as GlobalState;
+        expect(state.entities.properties.loadedValueTargets.system).toBeUndefined();
     });
 });

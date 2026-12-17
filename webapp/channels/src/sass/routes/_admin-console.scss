@@ -47,12 +47,37 @@
     }
 }
 
+// Unstyled fields would otherwise keep the browser's white background in dark themes. :where() keeps these defaults
+// below any component's own rules.
+:where(.admin-console) :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
+    background-color: var(--center-channel-bg);
+    color: var(--center-channel-color);
+}
+
+// On the body so that the console's modals and menus, which render outside .admin-console, get it too
+:where(.console__body) {
+    accent-color: var(--button-bg);
+    color-scheme: var(--admin-color-scheme, light);
+}
+
 .admin-console {
     overflow: auto;
     height: 100%;
     color: functions.v(center-channel-color);
     grid-area: center;
     scroll-behavior: smooth;
+
+    // Bootstrap gives these fixed light grey borders (#eee and #ddd)
+    hr {
+        border-top-color: rgba(var(--center-channel-color-rgb), 0.12);
+    }
+
+    .table th,
+    .table td,
+    .table > tbody + tbody,
+    .table-bordered {
+        border-color: rgba(var(--center-channel-color-rgb), 0.16);
+    }
 
     > div {
         width: 100%;
@@ -85,7 +110,7 @@
         }
 
         .admin-console__container {
-            background-color: var(--sys-center-channel-bg);
+            background-color: var(--center-channel-bg);
             box-shadow: 0 2px 3px 0 functions.alpha-color(variables.$black, 0.08);
         }
     }
@@ -116,7 +141,8 @@
 
     mark {
         border-radius: 5%;
-        background-color: variables.$highlight-color;
+        background-color: var(--mention-highlight-bg);
+        color: var(--mention-highlight-link);
     }
 
     .btn {
@@ -162,10 +188,10 @@
     }
 
     .dropdown-menu {
-        background: var(--sys-center-channel-bg);
+        background: var(--center-channel-bg);
 
         > li > button:hover {
-            background: rgba(var(--sys-center-channel-color-rgb), 0.1);
+            background: rgba(var(--center-channel-color-rgb), 0.1);
         }
 
         .divider {
@@ -202,22 +228,23 @@
     }
 
     .form-control {
-        border: 1px solid variables.$light-gray;
-        background-color: variables.$white;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        background-color: var(--center-channel-bg);
+        color: var(--center-channel-color);
 
         &:focus:not(.Input) {
-            border-color: #66afe9;
+            border-color: var(--button-bg);
             box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075),
-                0 0 8px rgba(102, 175, 233, 0.75);
+                0 0 8px rgba(var(--button-bg-rgb), 0.75);
             outline: 0;
         }
 
         &.disabled {
-            background-color: variables.$bg--gray;
+            background-color: var(--admin-console-bg);
         }
 
         .placeholder-text {
-            color: variables.$gray;
+            color: rgba(var(--center-channel-color-rgb), 0.56);
         }
 
         &.Input {
@@ -236,7 +263,7 @@
         height: 100%;
         min-height: 600px;
         padding: 0 40px 20px;
-        background-color: #f1f1f1;
+        background-color: var(--admin-console-bg);
     }
 
     // Align SettingSet legend with radio controls.
@@ -307,11 +334,11 @@
                 padding: 12px 14px;
                 border: variables.$border-gray;
                 margin: 0;
-                background: variables.$white;
+                background: var(--center-channel-bg);
             }
 
             hr {
-                border-color: #ddd;
+                border-color: rgba(var(--center-channel-color-rgb), 0.12);
                 margin: 0.8em 0;
             }
 
@@ -329,7 +356,7 @@
         padding: 0.8em 1.5rem;
         border: variables.$border-gray;
         margin: 4px 0 2em;
-        background: variables.$white;
+        background: var(--center-channel-bg);
         font-size: 0.95em;
 
         &.banner--url {
@@ -337,7 +364,7 @@
         }
 
         code {
-            background: variables.$bg--gray;
+            background: var(--admin-console-bg);
         }
 
         p {
@@ -349,7 +376,7 @@
         .banner__url {
             padding: 0.7em 1em;
             border-radius: 2px;
-            background: functions.alpha-color(variables.$black, 0.07);
+            background: rgba(var(--center-channel-color-rgb), 0.07);
             word-break: break-all;
         }
 
@@ -363,9 +390,8 @@
         }
 
         &.warning {
-            border-color: #faebcc;
-            background: #fcf8e3;
-            color: #8a6d3b;
+            border-color: rgba(var(--away-indicator-rgb), 0.24);
+            background: rgba(var(--away-indicator-rgb), 0.08);
         }
     }
 
@@ -417,7 +443,7 @@
 
             .fa {
                 margin-top: 8px;
-                color: #aaa;
+                color: rgba(var(--center-channel-color-rgb), 0.48);
                 float: right;
                 font-size: 18px;
             }
@@ -443,7 +469,7 @@
     .member-list-holder {
         overflow: visible;
         padding: 5px 0;
-        background: variables.$white;
+        background: var(--center-channel-bg);
 
         .more-modal__list {
             overflow: visible;
@@ -470,8 +496,8 @@
         align-items: center;
         justify-content: space-between;
         padding: 12px 20px;
-        border-bottom: 1px solid functions.alpha-color(variables.$black, 0.1);
-        background: white;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        background: var(--center-channel-bg);
         font-family: Metropolis, sans-serif;
         font-size: 22px;
         font-weight: 600;
@@ -532,8 +558,8 @@
         flex: 0 0 60px;
         align-items: center;
         padding: 0 10px;
-        border-top: 1px solid functions.alpha-color(variables.$black, 0.1);
-        background: white;
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        background: var(--center-channel-bg);
         gap: 8px;
 
         .error-message {
@@ -558,23 +584,23 @@
     }
 
     .status-icon-unknown {
-        color: gray;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
     }
 
     .status-icon-success {
-        color: #69c169;
+        color: var(--online-indicator);
     }
 
     .status-icon-warning {
-        color: #eac262;
+        color: var(--away-indicator);
     }
 
     .status-icon-error {
-        color: #ea6262;
+        color: var(--error-text);
     }
 
     .suggestion--selected {
-        background-color: #e2e2e2;
+        background-color: rgba(var(--center-channel-color-rgb), 0.12);
     }
 
     .trial {
@@ -583,7 +609,7 @@
 
     .trial-error {
         margin-top: 10px;
-        color: variables.$dark-gray;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-weight: 400;
     }
 
@@ -591,7 +617,7 @@
     .upgrade-legal-terms {
         margin-top: 10px;
         margin-bottom: 0;
-        color: variables.$dark-gray;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 12px;
         font-weight: 400;
     }
@@ -606,7 +632,7 @@
     padding: 5px;
     border: variables.$border-gray;
     margin: 20px 0 10px;
-    background-color: variables.$white;
+    background-color: var(--center-channel-bg);
 
     &--full-height {
         max-height: none;
@@ -615,7 +641,7 @@
 
 .admin-console__disabled-text {
     margin: 10px 0 0 15px;
-    color: #777;
+    color: rgba(var(--center-channel-color-rgb), 0.64);
 }
 
 .admin-sidebar {
@@ -626,8 +652,9 @@
     height: 100%;
     min-height: 0;
     flex-direction: column;
-    background: var(--sys-sidebar-bg);
-    color: var(--sys-sidebar-text);
+    border-right: 1px solid rgba(var(--admin-sidebar-text-rgb), 0.08);
+    background: var(--admin-sidebar-bg);
+    color: var(--admin-sidebar-text);
     grid-area: lhs;
 
     .filter-container {
@@ -636,7 +663,7 @@
         flex-shrink: 0;
         padding: 0px 12px;
         margin-top: 8px;
-        box-shadow: 0px 8px 8px 0px rgba(var(--sys-sidebar-bg-rgb), 0.75);
+        box-shadow: 0px 8px 8px 0px rgba(var(--admin-sidebar-bg-rgb), 0.75);
 
         .search__icon {
             position: absolute;
@@ -644,7 +671,7 @@
             left: 22px;
             width: 16px;
             height: 16px;
-            fill: rgba(var(--sys-sidebar-text-rgb), 0.64);
+            fill: rgba(var(--admin-sidebar-text-rgb), 0.64);
         }
 
         .input-wrapper {
@@ -655,26 +682,26 @@
                 padding: 6px 12px 6px 32px;
                 border: none;
                 border-radius: var(--radius-s);
-                background: rgba(var(--sys-sidebar-text-rgb), 0.08);
-                color: var(--sys-sidebar-text);
+                background: rgba(var(--admin-sidebar-text-rgb), 0.08);
+                color: var(--admin-sidebar-text);
                 font-size: 14px;
                 outline: none;
                 transition: background-color 0.2s ease-in-out;
 
                 &::placeholder {
-                    color: rgba(var(--sys-sidebar-text-rgb), 0.64);
+                    color: rgba(var(--admin-sidebar-text-rgb), 0.64);
                     opacity: 1;
                 }
 
                 &:hover {
-                    background: rgba(var(--sys-sidebar-text-rgb), 0.12);
+                    background: rgba(var(--admin-sidebar-text-rgb), 0.12);
                 }
     
                 &:focus,
                 &:focus:hover,
                 &.active {
-                    background: rgba(var(--sys-sidebar-text-rgb), 0.08);
-                    outline: 2px solid var(--sys-button-bg);
+                    background: rgba(var(--admin-sidebar-text-rgb), 0.08);
+                    outline: 2px solid var(--button-bg);
                 }
             }
     
@@ -683,7 +710,7 @@
                     position: absolute;
                     top: 5px;
                     right: 13px;
-                    color: rgba(var(--sys-sidebar-text-rgb), 0.56);
+                    color: rgba(var(--admin-sidebar-text-rgb), 0.56);
                     font-weight: 600;
                 }
             }
@@ -693,17 +720,18 @@
     .Menu {
         .dropdown-menu {
             overflow: auto;
-            background: var(--sys-center-channel-bg);
+            background: var(--center-channel-bg);
 
             .MenuGroup.menu-divider {
-                background: rgba(var(--sys-center-channel-color-rgb), 0.16);
+                background: rgba(var(--center-channel-color-rgb), 0.16);
             }
         }
     }
 
     mark {
         border-radius: 5%;
-        background-color: variables.$highlight-color;
+        background-color: var(--mention-highlight-bg);
+        color: var(--mention-highlight-link);
     }
 
     body.announcement-bar--fixed & {
@@ -753,7 +781,7 @@
                 top: 0;
                 right: 12px;
                 left: 12px;
-                border-top: 1px solid rgba(var(--sys-sidebar-text-rgb), 0.08);
+                border-top: 1px solid rgba(var(--admin-sidebar-text-rgb), 0.08);
                 content: "";
             }
 
@@ -764,7 +792,7 @@
 
         .category-title {
             padding: 4px 12px 4px 22px;
-            color: var(--sys-sidebar-text);
+            color: var(--admin-sidebar-text);
             font-size: 12px;
             font-weight: 600;
             letter-spacing: 0.05em;
@@ -816,8 +844,8 @@
         padding: 0 4px 0 4px;
         border-radius: 4px;
         margin-left: 8px;
-        background-color: rgba(var(--sys-sidebar-text-rgb), 0.75);
-        color: var(--sys-sidebar-bg);
+        background-color: rgba(var(--admin-sidebar-text-rgb), 0.75);
+        color: var(--admin-sidebar-bg);
         font-size: 10px;
         font-weight: 600;
         text-transform: uppercase;
@@ -831,7 +859,7 @@
         height: 100%;
 
         i {
-            color: rgba(var(--sys-sidebar-text-rgb), 0.64);
+            color: rgba(var(--admin-sidebar-text-rgb), 0.64);
             font-size: 14px;
             line-height: 14px;
         }
@@ -844,7 +872,7 @@
         padding: 5px 24px 5px 10px;
         border-radius: var(--radius-s);
         margin: 0 12px;
-        color: rgba(var(--sys-sidebar-text-rgb), 0.75);
+        color: rgba(var(--admin-sidebar-text-rgb), 0.75);
         transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 
         &:focus {
@@ -852,29 +880,29 @@
         }
 
         &:hover {
-            background-color: rgba(var(--sys-sidebar-text-rgb), 0.08);
-            color: var(--sys-sidebar-text);
+            background-color: rgba(var(--admin-sidebar-text-rgb), 0.08);
+            color: var(--admin-sidebar-text);
             text-decoration: none;
         }
 
         &--active {
             padding-left: 8px;
-            border-left: 2px solid var(--sys-sidebar-text-active-border);
-            background: rgba(var(--sys-sidebar-text-rgb), 0.12);
-            color: var(--sys-sidebar-text);
+            border-left: 2px solid var(--admin-sidebar-text-active-border);
+            background: rgba(var(--admin-sidebar-text-rgb), 0.12);
+            color: var(--admin-sidebar-text);
             font-weight: 600;
 
             i {
-                color: var(--sys-sidebar-text);
+                color: var(--admin-sidebar-text);
             }
 
             &:hover,
             &:focus {
-                background: rgba(var(--sys-sidebar-text-rgb), 0.12);
-                color: var(--sys-sidebar-text);
+                background: rgba(var(--admin-sidebar-text-rgb), 0.12);
+                color: var(--admin-sidebar-text);
 
                 i {
-                    color: var(--sys-sidebar-text);
+                    color: var(--admin-sidebar-text);
                 }
             }
         }
@@ -898,7 +926,7 @@
         .fa {
             position: relative;
             right: -2px;
-            color: var(--sys-sidebar-text);
+            color: var(--admin-sidebar-text);
             font-size: 13px;
         }
 
@@ -979,7 +1007,7 @@
 
         .btn-tertiary {
             &.danger {
-                color: #c55151;
+                color: var(--error-text);
             }
         }
 
@@ -1095,7 +1123,7 @@
     .btn-default:focus {
         border: none;
         background-color: transparent;
-        color: variables.$primary-color;
+        color: var(--link-color);
     }
 }
 
@@ -1110,7 +1138,7 @@
         height: 0;
         border-width: 5px 5px 2.5px;
         border-style: solid;
-        border-color: #999 transparent transparent;
+        border-color: rgba(var(--center-channel-color-rgb), 0.56) transparent transparent;
         content: "";
         pointer-events: none;
     }

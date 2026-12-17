@@ -69,20 +69,20 @@ export default class InstalledCommands extends React.PureComponent<Props> {
             filter((command) => command.team_id === this.props.team.id).
             filter((command) => matchesFilter(command, filter)).
             sort(this.commandCompare).map((command) => {
-                const canChange = this.props.canManageOthersSlashCommands || this.props.user.id === command.creator_id;
+            const canChange = this.props.canManageOthersSlashCommands || this.props.user.id === command.creator_id;
 
-                return (
-                    <InstalledCommand
-                        key={command.id}
-                        team={this.props.team}
-                        command={command}
-                        onRegenToken={this.regenCommandToken}
-                        onDelete={this.deleteCommand}
-                        creator={this.props.users[command.creator_id] || {}}
-                        canChange={canChange}
-                    />
-                );
-            });
+            return (
+                <InstalledCommand
+                    key={command.id}
+                    team={this.props.team}
+                    command={command}
+                    onRegenToken={this.regenCommandToken}
+                    onDelete={this.deleteCommand}
+                    creator={this.props.users[command.creator_id] || {}}
+                    canChange={canChange}
+                />
+            );
+        });
 
         return (
             <BackstageList

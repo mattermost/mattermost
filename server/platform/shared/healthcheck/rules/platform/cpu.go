@@ -65,7 +65,7 @@ func nodeCPUDiagnostics(n *healthcheck.NodeSnapshot) (*model.SupportPacketDiagno
 func evalNodeCPUThrottled(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := nodeCPUDiagnostics(n)
 	if !ok {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerCPU)
 	}
 
 	// Nil counters mean cgroup v2 CPU stats do not apply to this process.
@@ -94,7 +94,7 @@ func evalNodeCPUThrottled(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) 
 func evalNodeGOMAXPROCSAboveCPULimit(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := nodeCPUDiagnostics(n)
 	if !ok {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerCPU)
 	}
 
 	goMaxProcs := diag.Server.GoMaxProcs
@@ -119,7 +119,7 @@ func evalNodeGOMAXPROCSAboveCPULimit(_ *healthcheck.Snapshot, n *healthcheck.Nod
 func evalNodeHostLoadHigh(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := nodeCPUDiagnostics(n)
 	if !ok {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerCPU)
 	}
 
 	loadAverage := diag.Server.LoadAverage15m
