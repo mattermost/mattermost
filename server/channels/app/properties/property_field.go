@@ -1139,6 +1139,11 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		// exist names nothing, so its field may be unlinked.
 		if existingIsLinked && !newIsLinked {
 			template, ok := incoming[*existing.LinkedFieldID]
+			// The save backfills a template submitted without Permissions from
+			// its stored row, so that row's masking is what the template keeps.
+			if ok && template.Permissions == nil {
+				template, ok = existingByID[template.ID]
+			}
 			if !ok {
 				var tErr error
 				template, tErr = ps.fieldStore.Get(store.RequestContextWithMaster(rctx), "", *existing.LinkedFieldID)

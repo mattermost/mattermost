@@ -4204,6 +4204,30 @@ func TestMaskHoldingsFieldStaysLinked(t *testing.T) {
 			requireStillLinked(t, template, linked)
 		})
 
+		t.Run("in a call that submits the template without its permissions", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			submitted, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, template.ID)
+			require.NoError(t, err)
+			submitted.Permissions = nil
+			_, _, _, err = th.service.UpdatePropertyFields(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, []*model.PropertyField{submitted, unlinked(t, linked.ID)})
+			requireConflict(t, err, "app.property_field.update.unlink_masked_template.app_error")
+			requireStillLinked(t, template, linked)
+
+			storedTemplate, err := th.service.fieldStore.Get(th.Context, th.CPAGroupID, template.ID)
+			require.NoError(t, err)
+			require.NotNil(t, storedTemplate.Permissions)
+			assert.NotNil(t, storedTemplate.Permissions.Masking)
+		})
+
+		t.Run("but allowed in the call that removes the template's masking", func(t *testing.T) {
+			template, linked := selectScheme(t, masking())
+
+			template.Permissions.Masking = nil
+			_, _, _, err := th.service.UpdatePropertyFields(RequestContextWithCallerID(th.Context, admin), th.CPAGroupID, []*model.PropertyField{template, unlinked(t, linked.ID)})
+			require.NoError(t, err)
+		})
+
 		t.Run("but allowed from a template with no masking", func(t *testing.T) {
 			_, linked := selectScheme(t, nil)
 
