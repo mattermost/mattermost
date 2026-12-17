@@ -196,15 +196,6 @@
       "posts"
     ]
   },
-  "message": {
-    "definition": "Text (and attachments) a user sends in a channel, thread, or direct message.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Message",
-      "messages"
-    ]
-  },
   "thread": {
     "definition": "A set of replies attached to a root message, viewed and followed as one conversation. Not an operating-system thread, as in the Site health findings about GOMAXPROCS, which takes the ordinary technical word.",
     "partOfSpeech": "noun",
@@ -407,24 +398,6 @@
       "guests"
     ]
   },
-  "member": {
-    "definition": "A regular (non-guest, non-admin) user belonging to a team or channel.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Member",
-      "members"
-    ]
-  },
-  "user": {
-    "definition": "Any account on the Mattermost server, including members, guests, admins, and bots.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "User",
-      "users"
-    ]
-  },
   "system admin": {
     "definition": "The highest administrative role, with full access to the System Console and server settings.",
     "partOfSpeech": "noun",
@@ -479,43 +452,6 @@
       "log out",
       "Log Out",
       "logout"
-    ]
-  },
-  "join": {
-    "definition": "To become a member of a channel or team.",
-    "partOfSpeech": "verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Join",
-      "joined"
-    ]
-  },
-  "leave": {
-    "definition": "To remove oneself from a channel or team.",
-    "partOfSpeech": "verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Leave",
-      "left"
-    ],
-    "excludes": [
-      "leave blank",
-      "left blank",
-      "leave empty",
-      "left empty",
-      "leave it blank",
-      "leave it empty",
-      "leave this empty",
-      "leave this field",
-      "left sidebar",
-      "left navigation",
-      "left hand side",
-      "left pane",
-      "left of",
-      "to the left",
-      "left untranslated",
-      "leave the app running",
-      "leave {appName} running"
     ]
   },
   "archive": {
@@ -579,14 +515,6 @@
       "Favorite",
       "Favorites",
       "unfavorite"
-    ]
-  },
-  "search": {
-    "definition": "The feature for finding messages and files across channels using terms and modifiers.",
-    "partOfSpeech": "noun/verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Search"
     ]
   },
   "integration": {
@@ -724,14 +652,6 @@
       "workspaces"
     ]
   },
-  "subscription": {
-    "definition": "A recurring paid plan for Mattermost Cloud or licensed features.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Subscription"
-    ]
-  },
   "deactivate": {
     "definition": "To disable a user account so it can no longer sign in, without deleting its data.",
     "partOfSpeech": "verb",
@@ -740,23 +660,6 @@
       "Deactivate",
       "deactivated",
       "Deactivated"
-    ]
-  },
-  "invite": {
-    "definition": "To ask a person to join a team or channel, typically by email or link; also the request itself.",
-    "partOfSpeech": "noun/verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Invite",
-      "invited"
-    ]
-  },
-  "invitation": {
-    "definition": "The email or link sent when inviting someone to a team or channel.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "invitations"
     ]
   },
   "sidebar": {
@@ -775,15 +678,6 @@
       "Unread",
       "Unreads",
       "unreads"
-    ]
-  },
-  "attachment": {
-    "definition": "A file or media item included with a message.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Attachment",
-      "attachments"
     ]
   },
   "public channel": {
@@ -931,15 +825,6 @@
       "Channel banner"
     ]
   },
-  "keyword": {
-    "definition": "A word or phrase a user configures to trigger mention notifications when posted.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "keywords",
-      "Keywords"
-    ]
-  },
   "user group": {
     "definition": "A named collection of users that can be @-mentioned together and used for membership management.",
     "partOfSpeech": "noun",
@@ -1063,24 +948,6 @@
     "definition": "A default channel for informal conversation created with each team; translate consistently.",
     "partOfSpeech": "noun",
     "doNotTranslate": false
-  },
-  "read-only": {
-    "definition": "Describes a channel where only authorized users can post; others can only read.",
-    "partOfSpeech": "adjective",
-    "doNotTranslate": false,
-    "aliases": [
-      "Read only",
-      "read only"
-    ]
-  },
-  "server": {
-    "definition": "The Mattermost backend instance that hosts teams, channels, and users.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Server",
-      "servers"
-    ]
   },
   "health dashboard": {
     "definition": "System Console page that runs built-in checks against the server's configuration and environment and lists what it finds.",

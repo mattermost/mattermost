@@ -9308,7 +9308,7 @@
     "description": "Field label on the AD/LDAP settings page for the sync interval in minutes; ends with a colon."
   },
   "admin.ldap.syncNowHelpText": {
-    "defaultMessage": "Initiates an AD/LDAP synchronization immediately. See the table below for status of each synchronization. Please review \"System Console > Logs\" and <link>documentation</link> to troubleshoot errors.",
+    "defaultMessage": "Initiates an AD/LDAP synchronization immediately. See the table below for status of each synchronization. Please review \"System Console > Reporting > Server Logs\" and <link>documentation</link> to troubleshoot errors.",
     "description": "Help text for the 'AD/LDAP Synchronize Now' button; <link></link> wraps the word for the documentation hyperlink."
   },
   "admin.ldap.testAttributesFailure": {
@@ -9376,7 +9376,7 @@
     "description": "Button label on the AD/LDAP settings page; runs a test of the configured group attribute mappings."
   },
   "admin.ldap.testHelpText": {
-    "defaultMessage": "Tests if the Mattermost server can connect to the AD/LDAP server specified. Please review \"System Console > Logs\" and <link>documentation</link> to troubleshoot errors.",
+    "defaultMessage": "Tests if the Mattermost server can connect to the AD/LDAP server specified. Please review \"System Console > Reporting > Server Logs\" and <link>documentation</link> to troubleshoot errors.",
     "description": "Help text for the Test Connection button on the AD/LDAP settings page; <link></link> wraps the word for the documentation hyperlink."
   },
   "admin.ldap.uploading.certificate": {
@@ -17640,7 +17640,7 @@
     "description": "Admin console label for a true/false setting letting channel admins pick a default sidebar category for a channel; ends with a colon before the radio buttons."
   },
   "admin.team.enableJoinLeaveMessageDescription": {
-    "defaultMessage": "Choose the default configuration of system messages displayed when users join or leave channels. Users can override this default by configuring Join/Leave messages in Account Settings > Advanced.",
+    "defaultMessage": "Choose the default configuration of system messages displayed when users join or leave channels. Users can override this default by configuring Join/Leave messages in Settings > Advanced.",
     "description": "Admin console help text for the default join/leave system message setting; join/leave messages announce when users enter or exit channels."
   },
   "admin.team.enableJoinLeaveMessageTitle": {
@@ -17796,8 +17796,8 @@
     "description": "Placeholder in the restricted email domains input showing an example comma-separated domain list."
   },
   "admin.team.restrictGuestDescription": {
-    "defaultMessage": "New user accounts are restricted to the above specified email domain (e.g. \"mattermost.com\") or list of comma-separated domains (e.g. \"corp.mattermost.com, mattermost.com\"). New teams can only be created by users from the above domain(s). This setting affects email login for users. For Guest users, please add domains under Signup > Guest Access.",
-    "description": "Admin console help text for the setting restricting account creation to specific email domains; 'Signup > Guest Access' refers to another System Console page."
+    "defaultMessage": "New user accounts are restricted to the above specified email domain (e.g. \"mattermost.com\") or list of comma-separated domains (e.g. \"corp.mattermost.com, mattermost.com\"). New teams can only be created by users from the above domain(s). This setting affects email login for users. For Guest users, please add domains under Authentication > Guest Access.",
+    "description": "Admin console help text for the setting restricting account creation to specific email domains; 'Authentication > Guest Access' refers to another System Console page."
   },
   "admin.team.restrictTitle": {
     "defaultMessage": "Restrict new system and team members to specified email domains:",
@@ -19603,9 +19603,17 @@
     "defaultMessage": "Disable",
     "description": "Link label (verb) on a bot account row; deactivates the bot."
   },
+  "bot.manage.disabled_toast": {
+    "defaultMessage": "Disabled {username}",
+    "description": "Toast shown after a bot account is disabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button."
+  },
   "bot.manage.enable": {
     "defaultMessage": "Enable",
     "description": "Link label (verb) on a disabled bot account row; reactivates the bot."
+  },
+  "bot.manage.enabled_toast": {
+    "defaultMessage": "Enabled {username}",
+    "description": "Toast shown after a bot account is enabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button."
   },
   "bot.remove_profile_picture": {
     "defaultMessage": "Remove Bot Icon",
@@ -19745,7 +19753,7 @@
   },
   "bots.manage.disabled_count": {
     "defaultMessage": "Disabled ({count, number})",
-    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search."
+    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots that match any search, across all pages."
   },
   "bots.manage.edit": {
     "defaultMessage": "Edit",
@@ -19777,7 +19785,7 @@
   },
   "bots.manage.enabled_count": {
     "defaultMessage": "Enabled ({count, number})",
-    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search."
+    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots that match any search, across all pages."
   },
   "bots.manage.header": {
     "defaultMessage": "Bot Accounts",
@@ -26458,6 +26466,14 @@
   "installed_outgoing_webhooks.help.buildYourOwn": {
     "defaultMessage": "Build your own",
     "description": "Link text pointing to developer docs for building custom integrations, on the outgoing webhooks page."
+  },
+  "installed_outgoing_webhooks.load_error.full": {
+    "defaultMessage": "Outgoing webhooks could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Outgoing Webhooks list page when no webhooks could be loaded."
+  },
+  "installed_outgoing_webhooks.load_error.partial": {
+    "defaultMessage": "Some outgoing webhooks could not be loaded, so this list may be incomplete. Refresh the page to try again.",
+    "description": "Warning banner on the Outgoing Webhooks list page when some, but not all, webhooks failed to load."
   },
   "installed_outgoing_webhooks.search": {
     "defaultMessage": "Search Outgoing Webhooks",
