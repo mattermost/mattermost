@@ -926,13 +926,21 @@ func TestRevokePasskeySessions(t *testing.T) {
 			*cfg.ServiceSettings.EnablePasskeyLogin = false
 			*cfg.ServiceSettings.EnablePasskeyEnrollment = false
 		})
-		passkey := sessionClient(t, th, th.BasicUser, model.SessionLoginMethodPasskey)
+		// Read the store, not the API: with login off, authenticating with this
+		// token would be refused and revoked anyway, hiding what the endpoint did.
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Roles:  th.BasicUser.GetRawRoles(),
+			Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+		})
+		require.Nil(t, appErr)
 
 		resp, err := revoke(th.SystemAdminClient)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 
-		assert.False(t, works(t, passkey))
+		_, err = th.Server.Store().Session().Get(th.Context, session.Id)
+		require.Error(t, err)
 	})
 
 	t.Run("a regular user is forbidden and nothing is revoked", func(t *testing.T) {
