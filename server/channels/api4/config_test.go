@@ -1583,6 +1583,59 @@ func TestEnableSecurityFixAlertFollowsSiteNoticesPermissions(t *testing.T) {
 	})
 }
 
+func TestPasskeySettingsFollowPasskeysPermissions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	grant := func(t *testing.T, permissionIDs ...string) {
+		t.Helper()
+		for _, permissionID := range permissionIDs {
+			th.AddPermissionToRole(t, permissionID, model.SystemUserRoleId)
+			t.Cleanup(func() { th.RemovePermissionFromRole(t, permissionID, model.SystemUserRoleId) })
+		}
+	}
+
+	reset := func(t *testing.T) {
+		restore := func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+		}
+		restore()
+		t.Cleanup(restore)
+	}
+
+	enablePasskeyLogin := func(t *testing.T) {
+		t.Helper()
+		_, resp, err := th.Client.PatchConfig(context.Background(), &model.Config{
+			ServiceSettings: model.ServiceSettings{EnablePasskeyLogin: new(true)},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	}
+
+	t.Run("MFA permissions neither read nor write it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadAuthenticationMfa.Id, model.PermissionSysconsoleWriteAuthenticationMfa.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Nil(t, cfg.ServiceSettings.EnablePasskeyLogin)
+
+		enablePasskeyLogin(t)
+		assert.False(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+	})
+
+	t.Run("Passkeys write permission writes it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadAuthenticationPasskeys.Id, model.PermissionSysconsoleWriteAuthenticationPasskeys.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		require.NotNil(t, cfg.ServiceSettings.EnablePasskeyLogin)
+
+		enablePasskeyLogin(t)
+		assert.True(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+	})
+}
+
 func TestSiteHealthAutomaticChecksPermissions(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
