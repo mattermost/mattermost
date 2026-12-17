@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -56,6 +57,14 @@ func TestCreateUpload(t *testing.T) {
 		require.Nil(t, u)
 		CheckErrorID(t, err, "api.upload.create.upload_too_large.app_error")
 		require.Equal(t, http.StatusRequestEntityTooLarge, resp.StatusCode)
+	})
+
+	t.Run("body over the payload size limit", func(t *testing.T) {
+		filename := strings.Repeat("a", int(*th.App.Config().ServiceSettings.MaximumPayloadSizeBytes)+bytes.MinRead)
+		body := `{"channel_id":"` + th.BasicChannel.Id + `","filename":"` + filename + `","file_size":1}`
+		r, err := th.Client.DoAPIPost(context.Background(), "/uploads", body)
+		CheckErrorID(t, err, "api.context.request_body_too_large.app_error")
+		CheckRequestEntityTooLargeStatus(t, model.BuildResponse(r))
 	})
 
 	t.Run("not allowed in cloud", func(t *testing.T) {
