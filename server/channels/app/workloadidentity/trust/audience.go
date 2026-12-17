@@ -150,6 +150,6 @@ func (r AudienceRule) ApplyTo(cfg *model.WorkloadOIDCMethodConfig) {
 }
 
 func isWildcardOnly(pattern string) bool {
-	stripped := strings.Trim(pattern, "*?")
+	stripped := strings.Trim(pattern, "*?/:.-")
 	return stripped == ""
 }

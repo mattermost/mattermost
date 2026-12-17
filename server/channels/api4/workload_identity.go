@@ -154,11 +154,6 @@ func wiCanManageIdentity(c *Context, identity *model.WorkloadIdentity) bool {
 		return true
 	}
 	sess := *c.AppContext.Session()
-	// If the identity is bound to a bot, require permission to manage that bot so a
-	// non-admin co-owner cannot mint credentials acting as a higher-privileged bot.
-	if identity.BotUserID != "" {
-		return c.App.SessionHasPermissionToManageBot(c.AppContext, sess, identity.BotUserID) == nil
-	}
 	owners, err := c.App.Srv().Store().WorkloadIdentity().ListOwners(c.AppContext, identity.ID)
 	if err == nil {
 		for _, o := range owners {
@@ -167,8 +162,8 @@ func wiCanManageIdentity(c *Context, identity *model.WorkloadIdentity) bool {
 			}
 		}
 	}
-	if identity.CreatedBy == sess.UserId && wiHasAnyIntegrationsPerm(c) {
-		return true
+	if identity.BotUserID != "" {
+		return c.App.SessionHasPermissionToManageBot(c.AppContext, sess, identity.BotUserID) == nil
 	}
 	return c.App.SessionHasPermissionTo(sess, model.PermissionManageOthersIncomingWebhooks)
 }
@@ -227,7 +222,11 @@ func writeWIStoreErr(w http.ResponseWriter, err error, notFound string) {
 		writeWIErr(w, http.StatusNotFound, notFound)
 		return
 	}
-	writeWIErr(w, http.StatusInternalServerError, err.Error())
+	if _, ok := errors.AsType[*store.ErrConflict](err); ok {
+		writeWIErr(w, http.StatusConflict, "resource already exists")
+		return
+	}
+	writeWIErr(w, http.StatusInternalServerError, "internal server error")
 }
 
 func writeOpaqueInvalidGrant(w http.ResponseWriter) {

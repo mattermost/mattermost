@@ -1541,3 +1541,74 @@ func TestWorkloadIdentitiesUnifiedCredentialsAndPhase3Guardrails(t *testing.T) {
 	require.Error(t, hookErr)
 	assert.Equal(t, http.StatusForbidden, hookResp.StatusCode)
 }
+
+func TestWorkloadIdentityFableNeonRegressions(t *testing.T) {
+	w := newWITestHelper(t, true)
+
+	// 1. Mass-assignment regression: POST /users/{bot_id}/tokens with forged workload_identity_id is rejected on enforced bots.
+	st, raw := w.admin(http.MethodPost, "/identities", map[string]any{
+		"name":       "Enforced Bot Identity",
+		"create_bot": map[string]any{"username": "enforced-" + model.NewId()[:6], "display_name": "Enforced"},
+	})
+	require.Equal(t, http.StatusCreated, st, string(raw))
+	var created struct {
+		ID        string `json:"id"`
+		BotUserID string `json:"bot_user_id"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &created))
+
+	forgedBody, _ := json.Marshal(map[string]any{
+		"description":          "forged pat",
+		"workload_identity_id": created.ID,
+	})
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, w.baseURL()+"/api/v4/users/"+created.BotUserID+"/tokens", bytes.NewReader(forgedBody))
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+w.th.SystemAdminClient.AuthToken)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := w.client.Do(req)
+	require.NoError(t, err)
+	resp.Body.Close()
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+
+	// 2. Failed creation with invalid owner rolls back inline-created bot (no active orphan bot).
+	orphanUsername := "orphan-" + model.NewId()[:6]
+	st, _ = w.admin(http.MethodPost, "/identities", map[string]any{
+		"name":       "Orphan Test",
+		"owner_ids":  []string{"nonexistent-user-id-123456"},
+		"create_bot": map[string]any{"username": orphanUsername, "display_name": "Orphan"},
+	})
+	assert.Equal(t, http.StatusBadRequest, st)
+	if u, uErr := w.th.App.GetUserByUsername(orphanUsername); uErr == nil && u != nil {
+		assert.NotZero(t, u.DeleteAt, "inline bot must be deactivated on rollback")
+	}
+
+	// 3. Policy reordering via PUT /policies/{id} persists new position.
+	st, raw = w.admin(http.MethodPost, "/policies", map[string]any{
+		"name":                 "Reorderable Policy",
+		"mode":                 "report_only",
+		"applies_to":           map[string]any{"labels": []string{"reorder"}},
+		"allowed_method_types": []string{"oidc_federation"},
+		"allowed_target_kinds": []string{"bot_login"},
+		"token_rules":          map[string]any{"default_lifetime_secs": 900, "max_lifetime_secs": 3600},
+		"owner_rules":          map[string]any{"min_owners": 1, "grace_period_days": 14},
+	})
+	require.Equal(t, http.StatusCreated, st, string(raw))
+	var pol model.WorkloadPolicy
+	require.NoError(t, json.Unmarshal(raw, &pol))
+	pol.Position = 42
+	st, raw = w.admin(http.MethodPut, "/policies/"+pol.ID, pol)
+	require.Equal(t, http.StatusOK, st, string(raw))
+	var updatedPol model.WorkloadPolicy
+	require.NoError(t, json.Unmarshal(raw, &updatedPol))
+	assert.Equal(t, 42, updatedPol.Position)
+
+	// 4. Plaintext http:// JWKSURL is rejected on issuer validation.
+	st, raw = w.admin(http.MethodPost, "/issuers", map[string]any{
+		"name":            "Bad JWKS",
+		"issuer_url":      "https://idp.example.com",
+		"key_source_type": "jwks_url",
+		"jwks_url":        "http://idp.example.com/jwks.json",
+		"allowed_algs":    []string{"RS256"},
+	})
+	assert.Equal(t, http.StatusBadRequest, st, string(raw))
+}

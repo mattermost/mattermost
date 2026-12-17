@@ -35,13 +35,17 @@ export const PoliciesPage: React.FC = () => {
         if (p.applies_to.all) {
             return t('wi.policies.applies_all');
         }
+        const parts: string[] = [];
         if (p.applies_to.labels?.length) {
-            return t('wi.policies.applies_labels', {values: p.applies_to.labels.join(', ')});
+            parts.push(t('wi.policies.applies_labels', {values: p.applies_to.labels.join(', ')}));
         }
         if (p.applies_to.owner_groups?.length) {
-            return t('wi.policies.applies_groups', {values: p.applies_to.owner_groups.join(', ')});
+            parts.push(t('wi.policies.applies_groups', {values: p.applies_to.owner_groups.join(', ')}));
         }
-        return '—';
+        if (p.applies_to.target_kinds?.length) {
+            parts.push(p.applies_to.target_kinds.join(', '));
+        }
+        return parts.length > 0 ? parts.join(' · ') : '—';
     };
 
     if (view.name === 'editor') {

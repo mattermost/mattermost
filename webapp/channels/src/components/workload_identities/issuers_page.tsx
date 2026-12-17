@@ -370,10 +370,14 @@ const IssuerForm: React.FC<{issuer?: Issuer; templates: TemplateInfo[]; onDone: 
                                                 onKeyDown={(e) => {
                                                     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
                                                         e.preventDefault();
-                                                        selectTemplate(templates[(idx + 1) % templates.length].id);
+                                                        const next = templates[(idx + 1) % templates.length].id;
+                                                        selectTemplate(next);
+                                                        (e.currentTarget.parentElement?.querySelector(`[data-testid="wi-template-${next}"]`) as HTMLElement | null)?.focus();
                                                     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
                                                         e.preventDefault();
-                                                        selectTemplate(templates[((idx - 1) + templates.length) % templates.length].id);
+                                                        const prev = templates[((idx - 1) + templates.length) % templates.length].id;
+                                                        selectTemplate(prev);
+                                                        (e.currentTarget.parentElement?.querySelector(`[data-testid="wi-template-${prev}"]`) as HTMLElement | null)?.focus();
                                                     }
                                                 }}
                                             >

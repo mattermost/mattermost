@@ -38,15 +38,12 @@ test('manages trusted issuers, inline bot identities, federated methods, and ado
 
     const {page} = await pw.testBrowser.login(adminUser);
 
-    // 1. Add (or verify existing) trusted issuer in System Console > Integrations > Trusted Issuers
-    const hasGitHubIssuer = (existingIssuers || []).some((iss) => iss.issuer_url === 'https://token.actions.githubusercontent.com');
+    // 1. Add trusted issuer in System Console > Integrations > Trusted Issuers
     await page.goto('/admin_console/integrations/workload_issuers');
-    if (!hasGitHubIssuer) {
-        await page.getByTestId('wi-add-issuer').click();
-        await page.getByTestId('wi-template-github_actions').click();
-        await page.getByTestId('wi-issuer-name').fill('GitHub Actions E2E');
-        await page.getByTestId('wi-issuer-save').click();
-    }
+    await page.getByTestId('wi-add-issuer').click();
+    await page.getByTestId('wi-template-github_actions').click();
+    await page.getByTestId('wi-issuer-name').fill('GitHub Actions E2E');
+    await page.getByTestId('wi-issuer-save').click();
     await expect(page.getByTestId('wi-issuers-table')).toContainText('https://token.actions.githubusercontent.com');
 
     // 2. Open Integrations > Workload Identities and create an identity with a new bot inline
@@ -91,6 +88,7 @@ test('manages trusted issuers, inline bot identities, federated methods, and ado
         // 5. Rotate the adopted webhook to disable the legacy /hooks/{id} URL
         const rotateBtn = page.locator('[data-testid^="wi-rotate-binding-"]').first();
         await rotateBtn.click();
+        await page.locator('#confirmModalButton').click();
         await expect(page.getByTestId('wi-bindings-table')).toContainText('Legacy URL disabled');
     } finally {
         if (createdIdentityId) {
@@ -408,7 +406,12 @@ test('inline tester accepts a validly signed JWT and rejects a tampered one', {t
         await page.getByTestId('wi-identity-name').fill(`Signed JWT ${suffix}`);
         await page.getByTestId('wi-bot-username').fill(`wi-jwt-${suffix}`);
         await page.getByRole('radio', {name: 'Federated (OIDC)'}).click();
-        await page.getByTestId(`wi-oidc-issuer-card-${issuer.id}`).click();
+        const issuerCard = page.getByTestId(`wi-oidc-issuer-card-${issuer.id}`);
+        if (await issuerCard.count()) {
+            await issuerCard.click();
+        } else {
+            await page.getByTestId('wi-method-issuer').selectOption(issuer.id);
+        }
         await page.getByRole('textbox', {name: 'Subject', exact: true}).fill(subject);
 
         // Default audience is the site URL (the browser origin in this environment)

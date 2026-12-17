@@ -181,6 +181,10 @@ describe('Workload Identities UI', () => {
         expect(document.body.textContent).not.toContain('/hooks/secret');
 
         fireEvent.click(screen.getByTestId('wi-rotate-binding-bind1'));
+
+        // Rotate must require confirmation before disabling the legacy webhook URL.
+        expect(mockPost).not.toHaveBeenCalledWith('/identities/id1/bindings/bind1/rotate');
+        fireEvent.click(document.getElementById('confirmModalButton')!);
         await waitFor(() => {
             expect(mockPost).toHaveBeenCalledWith('/identities/id1/bindings/bind1/rotate');
         });

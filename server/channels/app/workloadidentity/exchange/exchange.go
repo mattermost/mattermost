@@ -132,17 +132,15 @@ func (s *Service) Exchange(ctx context.Context, req Request) (*Response, error) 
 		return s.exchangeClientCredentials(ctx, req)
 	}
 
-	a := s.newAttempt(model.TargetKindBotLogin, req.ClientID, req.RemoteAddress, false)
+	// Reject malformed/unattributed token requests without writing unauthenticated rows to wi_activity_events.
+	if req.GrantType != GrantTypeTokenExchange || req.SubjectTokenType != TokenTypeJWT || req.ClientID == "" || req.SubjectToken == "" {
+		return nil, ErrInvalidGrant
+	}
+	if _, err := s.identities.GetIdentity(ctx, req.ClientID); err != nil {
+		return nil, ErrInvalidGrant
+	}
 
-	if req.GrantType != GrantTypeTokenExchange {
-		return nil, a.refuse(ctx, refusal{reason: "Unsupported grant_type"})
-	}
-	if req.SubjectTokenType != TokenTypeJWT {
-		return nil, a.refuse(ctx, refusal{reason: "Unsupported subject_token_type"})
-	}
-	if req.ClientID == "" || req.SubjectToken == "" {
-		return nil, a.refuse(ctx, refusal{reason: "Missing client_id or subject_token"})
-	}
+	a := s.newAttempt(model.TargetKindBotLogin, req.ClientID, req.RemoteAddress, false)
 
 	adm, ref := s.admit(ctx, a, req.ClientID, model.TargetKindBotLogin)
 	if ref != nil {
@@ -213,10 +211,8 @@ func (s *Service) Exchange(ctx context.Context, req Request) (*Response, error) 
 }
 
 func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*Response, error) {
-	a := s.newAttempt(model.TargetKindBotLogin, req.ClientID, req.RemoteAddress, false)
-
 	if req.ClientID == "" || req.ClientSecret == "" {
-		return nil, a.refuse(ctx, refusal{reason: "Missing client_id or client_secret"})
+		return nil, ErrInvalidGrant
 	}
 
 	method, err := s.methods.GetMethodByClientID(ctx, req.ClientID)
@@ -224,6 +220,7 @@ func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*
 		// Do not persist unauthenticated unknown client_id rows into wi_activity_events.
 		return nil, ErrInvalidGrant
 	}
+	a := s.newAttempt(model.TargetKindBotLogin, method.IdentityID, req.RemoteAddress, false)
 	a.event.MethodID = method.ID
 	a.event.MethodName = method.Name
 	a.event.IdentityID = method.IdentityID
@@ -262,28 +259,44 @@ func (s *Service) exchangeClientCredentials(ctx context.Context, req Request) (*
 	a.event.TargetRef = botBinding.TargetRef
 	a.event.SubjectTruncated = model.TruncateWorkloadSubject("client:" + req.ClientID)
 
-	activeTokensCount := 0
-	if live, lerr := s.tokens.ListActiveTokensByIdentity(ctx, identity.ID, a.nowMs()); lerr == nil {
-		activeTokensCount = len(live)
+	live, lerr := s.tokens.ListActiveTokensByIdentity(ctx, identity.ID, a.nowMs())
+	if lerr != nil {
+		return nil, a.refuse(ctx, refusal{reason: "Failed to count live tokens", methodID: method.ID})
 	}
+	activeTokensCount := len(live)
 
-	if adm.policy != nil {
-		a.event.PolicyID = adm.policy.ID
-		a.event.PolicyName = adm.policy.Name
-		dec := policy.Evaluate(adm.policy, policy.Subject{
-			Identity:                  identity,
-			Method:                    method,
-			TargetKind:                model.TargetKindBotLogin,
-			Address:                   req.RemoteAddress,
-			NowMillis:                 a.nowMs(),
-			ActiveTokens:              activeTokensCount,
-			StaticCredentialCreatedAt: method.CreatedAt,
-		})
-		if dec.ReportOnlyRefusal() {
+	credCreatedAt := method.CreatedAt
+	if cfg.PreviousSecretHash != "" && method.UpdatedAt > credCreatedAt {
+		credCreatedAt = method.UpdatedAt
+	}
+	subj := policy.Subject{
+		Identity:                  identity,
+		Method:                    method,
+		TargetKind:                model.TargetKindBotLogin,
+		Address:                   req.RemoteAddress,
+		NowMillis:                 a.nowMs(),
+		ActiveTokens:              activeTokensCount,
+		StaticCredentialCreatedAt: credCreatedAt,
+	}
+	for _, rp := range adm.reportPolicies {
+		rdec := policy.Evaluate(rp, subj)
+		if rdec.ReportOnlyRefusal() {
+			a.event.PolicyID = rdec.PolicyID
+			a.event.PolicyName = rdec.PolicyName
 			a.event.ReportOnlyResult = "would_refuse"
-			a.event.ReportOnlyReason = dec.Reason()
+			a.event.ReportOnlyReason = rdec.Reason()
+			break
+		}
+	}
+	if adm.policy != nil {
+		dec := policy.Evaluate(adm.policy, subj)
+		if a.event.ReportOnlyResult == "" {
+			a.event.PolicyID = dec.PolicyID
+			a.event.PolicyName = dec.PolicyName
 		}
 		if dec.Enforced() {
+			a.event.PolicyID = dec.PolicyID
+			a.event.PolicyName = dec.PolicyName
 			return nil, a.refuse(ctx, refusal{reason: dec.Reason(), methodID: method.ID})
 		}
 	}

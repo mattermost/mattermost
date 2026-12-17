@@ -33,7 +33,7 @@ type StatusNotifier interface {
 // Becoming suspended revokes all of the identity's credentials.
 func (s *Service) Reconcile(ctx context.Context, identity *model.WorkloadIdentity) error {
 	target := s.primaryTargetKind(ctx, identity)
-	_, err := s.reconcileWithPolicy(ctx, identity, target)
+	_, _, err := s.reconcileWithPolicy(ctx, identity, target)
 	return err
 }
 
@@ -62,10 +62,10 @@ func (s *Service) primaryTargetKind(ctx context.Context, identity *model.Workloa
 	return model.TargetKindBotLogin
 }
 
-func (s *Service) reconcileWithPolicy(ctx context.Context, identity *model.WorkloadIdentity, target model.TargetKind) (*model.WorkloadPolicy, error) {
+func (s *Service) reconcileWithPolicy(ctx context.Context, identity *model.WorkloadIdentity, target model.TargetKind) (*model.WorkloadPolicy, []*model.WorkloadPolicy, error) {
 	policies, err := s.policies.ListPolicies(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load policies: %w", err)
+		return nil, nil, fmt.Errorf("failed to load policies: %w", err)
 	}
 	var active, total int
 	var groups []string
@@ -76,12 +76,12 @@ func (s *Service) reconcileWithPolicy(ctx context.Context, identity *model.Workl
 		total = active
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to load owners: %w", err)
+		return nil, nil, fmt.Errorf("failed to load owners: %w", err)
 	}
-	selected := policy.Select(policies, policy.Subject{Identity: identity, OwnerGroups: groups, TargetKind: target})
+	enforcePolicy, reportPolicies := policy.SelectEffective(policies, policy.Subject{Identity: identity, OwnerGroups: groups, TargetKind: target})
 	rules := model.WorkloadOwnerRules{MinOwners: 1}
-	if selected != nil {
-		rules = selected.OwnerRules
+	if enforcePolicy != nil {
+		rules = enforcePolicy.OwnerRules
 	}
 
 	now := s.clock.Now().UnixMilli()
@@ -96,7 +96,7 @@ func (s *Service) reconcileWithPolicy(ctx context.Context, identity *model.Workl
 		NowMillis:        now,
 	})
 	if res.Status == identity.Status && res.Reason == identity.StatusReason && res.DegradedSince == identity.DegradedSince {
-		return selected, nil
+		return enforcePolicy, reportPolicies, nil
 	}
 
 	prevStatus := identity.Status
@@ -107,20 +107,20 @@ func (s *Service) reconcileWithPolicy(ctx context.Context, identity *model.Workl
 	identity.UpdatedAt = now
 	if pu, ok := s.identities.(identityPartialUpdater); ok {
 		if err := pu.UpdateIdentityStatus(ctx, identity.ID, res.Status, res.Reason, res.DegradedSince, now); err != nil {
-			return nil, fmt.Errorf("failed to update identity status: %w", err)
+			return nil, nil, fmt.Errorf("failed to update identity status: %w", err)
 		}
 	} else if err := s.identities.UpdateIdentity(ctx, identity); err != nil {
-		return nil, fmt.Errorf("failed to update identity status: %w", err)
+		return nil, nil, fmt.Errorf("failed to update identity status: %w", err)
 	}
 	if res.Status == model.WorkloadIdentityStatusSuspended && !wasSuspended {
 		if err := s.RevokeIdentityTokens(ctx, identity.ID); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	if s.notifier != nil && prevStatus != res.Status {
 		s.notifier.OnStatusChange(ctx, identity, prevStatus, res.Status, res.Reason, active, total)
 	}
-	return selected, nil
+	return enforcePolicy, reportPolicies, nil
 }
 
 // RevokeIdentityTokens revokes every credential for an identity: exchange-issued bot tokens,

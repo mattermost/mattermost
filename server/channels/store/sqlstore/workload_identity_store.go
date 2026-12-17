@@ -588,7 +588,7 @@ func (s *SqlWorkloadIdentityStore) GetMethod(_ request.CTX, id string) (*model.W
 func (s *SqlWorkloadIdentityStore) GetMethodByClientID(_ request.CTX, clientID string) (*model.WorkloadAuthMethod, error) {
 	q := s.getQueryBuilder().Select(wiSplitColumns(wiMethodColumns)...).
 		From("wi_auth_methods").
-		Where(sq.Eq{"type": string(model.WorkloadAuthMethodClientCredentials)}).
+		Where("type = 'client_credentials'").
 		Where(sq.Expr("config->>'client_id' = ?", clientID)).
 		Limit(1)
 	var row wiMethodRow
@@ -1227,8 +1227,19 @@ func (s *SqlWorkloadIdentityStore) LastUsedByToken(_ request.CTX, tokenIDs []str
 	if len(tokenIDs) == 0 {
 		return out, nil
 	}
+	var userIDs []string
+	uq := s.getQueryBuilder().Select("DISTINCT userid").
+		From("UserAccessTokens").
+		Where(sq.Eq{"id": tokenIDs})
+	if err := s.GetReplica().SelectBuilder(&userIDs, uq); err != nil {
+		return nil, errors.Wrap(err, "failed to resolve token owners for last-used query")
+	}
+	if len(userIDs) == 0 {
+		return out, nil
+	}
 	q := s.getQueryBuilder().Select("props->>'user_access_token_id' AS token_id", "MAX(lastactivityat) AS last_used").
 		From("Sessions").
+		Where(sq.Eq{"userid": userIDs}).
 		Where(sq.Eq{"props->>'user_access_token_id'": tokenIDs}).
 		GroupBy("token_id")
 	var rows []struct {

@@ -155,9 +155,14 @@ func (a *App) GetSessionWithContext(rctx request.CTX, token string) (*model.Sess
 		return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session is either nil or expired, session_id="+session.Id, http.StatusUnauthorized)
 	}
 
-	if session.Props[model.SessionPropWorkloadIdentityId] != "" && rctx.IPAddress() != "" && a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
-		if cidrErr := a.CheckWorkloadSessionCIDR(rctx, session); cidrErr != nil {
-			return nil, cidrErr
+	if session.Props[model.SessionPropWorkloadIdentityId] != "" {
+		if !a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
+			return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "workload identities feature disabled", http.StatusUnauthorized)
+		}
+		if rctx.IPAddress() != "" {
+			if cidrErr := a.CheckWorkloadSessionCIDR(rctx, session); cidrErr != nil {
+				return nil, cidrErr
+			}
 		}
 	}
 

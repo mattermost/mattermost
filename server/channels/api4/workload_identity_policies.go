@@ -248,7 +248,9 @@ func updateWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	in.ID = existing.ID
 	in.BuiltIn = existing.BuiltIn
-	in.Position = existing.Position
+	if existing.BuiltIn || in.Position <= 0 {
+		in.Position = existing.Position
+	}
 	in.CreatedBy = existing.CreatedBy
 	in.CreatedAt = existing.CreatedAt
 	in.UpdatedAt = model.GetMillis()

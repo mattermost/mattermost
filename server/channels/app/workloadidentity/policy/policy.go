@@ -61,18 +61,40 @@ func (d Decision) Reason() string {
 }
 
 // Select returns the first enabled policy, in position order, whose selector matches the subject.
+// Enforce policies take precedence over report-only policies so a report-only policy cannot shadow an enforce policy.
 func Select(policies []*model.WorkloadPolicy, s Subject) *model.WorkloadPolicy {
+	enforce, reportOnly := SelectEffective(policies, s)
+	if enforce != nil {
+		return enforce
+	}
+	if len(reportOnly) > 0 {
+		return reportOnly[0]
+	}
+	return nil
+}
+
+// SelectEffective returns the highest-priority matching enforce policy (if any) and all matching
+// report-only policies in position order. Report-only policies never shadow enforce policies.
+func SelectEffective(policies []*model.WorkloadPolicy, s Subject) (enforce *model.WorkloadPolicy, reportOnly []*model.WorkloadPolicy) {
 	sorted := slices.Clone(policies)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Position < sorted[j].Position })
 	for _, p := range sorted {
 		if p.Mode == model.WorkloadPolicyModeOff {
 			continue
 		}
-		if applies(p.AppliesTo, s) {
-			return p
+		if !applies(p.AppliesTo, s) {
+			continue
+		}
+		switch p.Mode {
+		case model.WorkloadPolicyModeEnforce:
+			if enforce == nil {
+				enforce = p
+			}
+		case model.WorkloadPolicyModeReportOnly:
+			reportOnly = append(reportOnly, p)
 		}
 	}
-	return nil
+	return enforce, reportOnly
 }
 
 // Evaluate checks the subject against one policy's rules and returns every violation it finds.
@@ -111,7 +133,7 @@ func Evaluate(p *model.WorkloadPolicy, s Subject) Decision {
 			d.Violations = append(d.Violations, fmt.Sprintf("Static credential is older than %d days under policy %q", p.StaticRules.MaxAgeDays, p.Name))
 		}
 	}
-	if p.TokenRules.MaxConcurrentTokens > 0 && s.ActiveTokens >= p.TokenRules.MaxConcurrentTokens {
+	if p.TokenRules.MaxConcurrentTokens > 0 && s.TargetKind != model.TargetKindIncomingWebhook && s.ActiveTokens >= p.TokenRules.MaxConcurrentTokens {
 		d.Violations = append(d.Violations, fmt.Sprintf("Too many live tokens for policy %q (limit %d)", p.Name, p.TokenRules.MaxConcurrentTokens))
 	}
 	if p.TokenRules.ExchangeRequired && s.TargetKind != model.TargetKindBotLogin && s.TargetKind != "" {
@@ -136,21 +158,40 @@ func applies(sel model.WorkloadPolicySelector, s Subject) bool {
 	if sel.All {
 		return true
 	}
-	if len(sel.Labels) > 0 && s.Identity != nil {
+	if len(sel.Labels) == 0 && len(sel.OwnerGroups) == 0 && len(sel.TargetKinds) == 0 {
+		return false
+	}
+	if len(sel.Labels) > 0 {
+		if s.Identity == nil {
+			return false
+		}
+		matched := false
 		for _, l := range s.Identity.Labels {
 			if slices.Contains(sel.Labels, l) {
-				return true
+				matched = true
+				break
 			}
+		}
+		if !matched {
+			return false
 		}
 	}
 	if len(sel.OwnerGroups) > 0 {
+		matched := false
 		for _, g := range s.OwnerGroups {
 			if slices.Contains(sel.OwnerGroups, g) {
-				return true
+				matched = true
+				break
 			}
 		}
+		if !matched {
+			return false
+		}
 	}
-	return len(sel.TargetKinds) > 0 && slices.Contains(sel.TargetKinds, s.TargetKind)
+	if len(sel.TargetKinds) > 0 && !slices.Contains(sel.TargetKinds, s.TargetKind) {
+		return false
+	}
+	return true
 }
 
 // AddressAllowed reports whether address falls within at least one valid CIDR range.

@@ -517,6 +517,8 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                                             typeLabel = t('wi.methods.type_oidc');
                                         } else if (m.type === 'client_credentials') {
                                             typeLabel = t('wi.methods.type_client_credentials');
+                                        } else if (m.type === 'webhook_secret') {
+                                            typeLabel = t('wi.targets.kind_webhook');
                                         }
                                         return (
                                             <tr key={m.id}>
@@ -663,7 +665,12 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                                                                 emphasis='quaternary'
                                                                 size='small'
                                                                 compact={true}
-                                                                onClick={() => runAction(() => post(`/identities/${identityId}/bindings/${b.id}/rotate`), t('wi.targets.rotated'))}
+                                                                onClick={() => setConfirmAction({
+                                                                    title: t('wi.targets.rotate'),
+                                                                    message: t('wi.targets.rotated'),
+                                                                    confirmLabel: t('wi.targets.rotate'),
+                                                                    run: () => runAction(() => post(`/identities/${identityId}/bindings/${b.id}/rotate`), t('wi.targets.rotated')),
+                                                                })}
                                                                 data-testid={`wi-rotate-binding-${b.id}`}
                                                             >
                                                                 {t('wi.targets.rotate')}
@@ -674,7 +681,15 @@ export const IdentityDetail: React.FC<Props> = ({identityId, teamId, initialCred
                                                             size='small'
                                                             compact={true}
                                                             destructive={true}
-                                                            onClick={() => runAction(() => del(`/identities/${identityId}/bindings/${b.id}${b.kind === 'incoming_webhook' && !b.legacy_url_active ? '?delete_webhook=true' : ''}`))}
+                                                            onClick={() => {
+                                                                const deletesHook = b.kind === 'incoming_webhook' && !b.legacy_url_active;
+                                                                setConfirmAction({
+                                                                    title: t('wi.common.remove'),
+                                                                    message: deletesHook ? t('wi.targets.legacy_url_disabled') : t('wi.common.remove'),
+                                                                    confirmLabel: t('wi.common.remove'),
+                                                                    run: () => runAction(() => del(`/identities/${identityId}/bindings/${b.id}${deletesHook ? '?delete_webhook=true' : ''}`)),
+                                                                });
+                                                            }}
                                                         >
                                                             {t('wi.common.remove')}
                                                         </Button>

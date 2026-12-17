@@ -43,20 +43,19 @@ func Evaluate(in Input) Result {
 	if in.SuspendedByAdmin {
 		return Result{Status: model.WorkloadIdentityStatusSuspended, Reason: "Suspended by an administrator"}
 	}
+	if in.Status == model.WorkloadIdentityStatusSuspended && in.StatusReason == "Suspended by an owner" {
+		return Result{Status: model.WorkloadIdentityStatusSuspended, Reason: in.StatusReason}
+	}
 	if in.ActiveOwners <= 0 {
 		return Result{Status: model.WorkloadIdentityStatusSuspended, Reason: "No active owner"}
 	}
 	minOwners := max(in.Rules.MinOwners, 1)
 	if in.ActiveOwners >= minOwners {
 		if in.TotalOwners > in.ActiveOwners {
-			since := in.DegradedSince
-			if since == 0 {
-				since = in.NowMillis
-			}
 			return Result{
 				Status:        model.WorkloadIdentityStatusDegraded,
 				Reason:        fmt.Sprintf("%d of %d owners active (owner deactivated)", in.ActiveOwners, in.TotalOwners),
-				DegradedSince: since,
+				DegradedSince: 0,
 			}
 		}
 		return Result{Status: model.WorkloadIdentityStatusActive}

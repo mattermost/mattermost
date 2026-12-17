@@ -55,6 +55,5 @@ export const defaultFeatureFlags: Record<string, string> = {
     TestBoolFeature: 'false',
     TestFeature: 'off',
     WorkloadIdentities: 'false',
-    WysiwygEditor: 'false',
     WebSocketFrameLimits: 'true',
 };

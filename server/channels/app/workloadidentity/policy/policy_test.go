@@ -134,3 +134,36 @@ func TestValidateCIDRs(t *testing.T) {
 	assert.NoError(t, ValidateCIDRs([]string{"10.0.0.0/8", " 192.168.0.0/16 "}))
 	assert.Error(t, ValidateCIDRs([]string{"not-a-range"}))
 }
+
+func TestReportOnlyDoesNotShadowEnforceAndSelectorUsesAND(t *testing.T) {
+	report := basePolicy("report", 1)
+	report.Mode = model.WorkloadPolicyModeReportOnly
+	enforce := basePolicy("enforce", 2)
+	enforce.Mode = model.WorkloadPolicyModeEnforce
+
+	ident := &model.WorkloadIdentity{ID: "i1", Labels: []string{"prod"}}
+	subj := Subject{Identity: ident, TargetKind: model.TargetKindIncomingWebhook}
+
+	// Report-only at position 1 must not shadow enforce at position 2.
+	selectedEnforce, reportPolicies := SelectEffective([]*model.WorkloadPolicy{report, enforce}, subj)
+	assert.Equal(t, "enforce", selectedEnforce.ID)
+	assert.Len(t, reportPolicies, 1)
+	assert.Equal(t, "report", reportPolicies[0].ID)
+	assert.Equal(t, "enforce", Select([]*model.WorkloadPolicy{report, enforce}, subj).ID)
+
+	// Selector with both Labels and TargetKinds requires BOTH (AND semantics).
+	scoped := basePolicy("scoped", 1)
+	scoped.AppliesTo = model.WorkloadPolicySelector{
+		Labels:      []string{"prod"},
+		TargetKinds: []model.TargetKind{model.TargetKindIncomingWebhook},
+	}
+	assert.NotNil(t, Select([]*model.WorkloadPolicy{scoped}, subj))
+	assert.Nil(t, Select([]*model.WorkloadPolicy{scoped}, Subject{Identity: ident, TargetKind: model.TargetKindBotLogin}))
+	assert.Nil(t, Select([]*model.WorkloadPolicy{scoped}, Subject{Identity: &model.WorkloadIdentity{ID: "i2", Labels: []string{"dev"}}, TargetKind: model.TargetKindIncomingWebhook}))
+
+	// MaxConcurrentTokens must not block direct incoming webhook presentations.
+	limitPol := basePolicy("limit", 1)
+	limitPol.TokenRules.MaxConcurrentTokens = 1
+	assert.False(t, Evaluate(limitPol, Subject{TargetKind: model.TargetKindIncomingWebhook, ActiveTokens: 5}).Refused())
+	assert.True(t, Evaluate(limitPol, Subject{TargetKind: model.TargetKindBotLogin, ActiveTokens: 1}).Refused())
+}

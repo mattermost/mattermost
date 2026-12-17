@@ -395,12 +395,16 @@ func (a *App) CheckIncomingWebhookWorkloadAuth(rctx request.CTX, hookID string, 
 	if !hook.UseWorkloadIdentity {
 		if a.Config().FeatureFlags.IsWorkloadIdentitiesEnabled() {
 			if binding, err := a.Srv().Store().WorkloadIdentity().GetBindingByTargetRef(rctx, model.TargetKindIncomingWebhook, hook.Id); err == nil && binding != nil {
+				now := model.GetMillis()
+				if !binding.Enabled {
+					return true, model.NewAppError("CheckIncomingWebhookWorkloadAuth", "api.workload_identity.unauthorized.app_error", nil, "", http.StatusUnauthorized)
+				}
 				if ident, iErr := a.Srv().Store().WorkloadIdentity().GetIdentity(rctx, binding.IdentityID); iErr == nil && ident != nil {
-					if ident.Status == model.WorkloadIdentityStatusSuspended || ident.Status == model.WorkloadIdentityStatusDisabled {
-						return true, model.NewAppError("CheckIncomingWebhookWorkloadAuth", "api.workload_identity.unauthorized.app_error", nil, "workload_identity_suspended", http.StatusUnauthorized)
+					if ident.Status == model.WorkloadIdentityStatusSuspended || ident.Status == model.WorkloadIdentityStatusDisabled || (ident.ExpiresAt > 0 && now >= ident.ExpiresAt) {
+						return true, model.NewAppError("CheckIncomingWebhookWorkloadAuth", "api.workload_identity.unauthorized.app_error", nil, "", http.StatusUnauthorized)
 					}
 				}
-				_ = a.Srv().Store().WorkloadIdentity().RecordBindingUse(rctx, binding.ID, true, model.GetMillis())
+				_ = a.Srv().Store().WorkloadIdentity().RecordBindingUse(rctx, binding.ID, true, now)
 			}
 		}
 		return false, nil
@@ -671,7 +675,22 @@ func (a *App) isActiveGovernedStaticBotToken(rctx request.CTX, ident *model.Work
 	if ident.TokensRevokedBefore > 0 && token.CreateAt <= ident.TokensRevokedBefore {
 		return "", false
 	}
-	methods, err := a.Srv().Store().WorkloadIdentity().ListMethodsByIdentity(rctx, ident.ID)
+	ws := a.Srv().Store().WorkloadIdentity()
+	// Verify an enabled bot_login binding exists and allows static_token if constrained.
+	if bindings, bErr := ws.ListBindingsByIdentity(rctx, ident.ID); bErr == nil {
+		for _, b := range bindings {
+			if b.Kind != model.TargetKindBotLogin {
+				continue
+			}
+			if !b.Enabled {
+				return "", false
+			}
+			if len(b.Constraints.AllowedMethodTypes) > 0 && !slices.Contains(b.Constraints.AllowedMethodTypes, model.WorkloadAuthMethodStaticToken) {
+				return "", false
+			}
+		}
+	}
+	methods, err := ws.ListMethodsByIdentity(rctx, ident.ID)
 	if err != nil {
 		return "", false
 	}
@@ -687,10 +706,48 @@ func (a *App) isActiveGovernedStaticBotToken(rctx request.CTX, ident *model.Work
 			return "", false
 		}
 		_, decision, evalErr := a.EvaluateStaticTokenCompliance(rctx, ident, m, false)
-		if evalErr != nil || decision.Enforced() {
+		if evalErr != nil {
 			return "", false
 		}
-		_ = a.Srv().Store().WorkloadIdentity().RecordMethodUse(rctx, m.ID, now, rctx.IPAddress())
+		if decision.ReportOnlyRefusal() {
+			_ = ws.RecordActivityGrouped(rctx, &model.WorkloadActivityEvent{
+				ID:               model.NewId(),
+				Timestamp:        now,
+				IdentityID:       ident.ID,
+				IdentityName:     ident.Name,
+				MethodID:         m.ID,
+				MethodName:       m.Name,
+				TargetKind:       model.TargetKindBotLogin,
+				TargetRef:        ident.BotUserID,
+				Result:           model.WorkloadActivityResultAllowed,
+				PolicyID:         decision.PolicyID,
+				PolicyName:       decision.PolicyName,
+				ReportOnlyResult: "would_refuse",
+				ReportOnlyReason: decision.Reason(),
+				Address:          rctx.IPAddress(),
+				Count:            1,
+			}, exchange.ActivityGroupWindow.Milliseconds())
+		}
+		if decision.Enforced() {
+			_ = ws.RecordActivityGrouped(rctx, &model.WorkloadActivityEvent{
+				ID:           model.NewId(),
+				Timestamp:    now,
+				IdentityID:   ident.ID,
+				IdentityName: ident.Name,
+				MethodID:     m.ID,
+				MethodName:   m.Name,
+				TargetKind:   model.TargetKindBotLogin,
+				TargetRef:    ident.BotUserID,
+				Result:       model.WorkloadActivityResultRefused,
+				Reason:       decision.Reason(),
+				PolicyID:     decision.PolicyID,
+				PolicyName:   decision.PolicyName,
+				Address:      rctx.IPAddress(),
+				Count:        1,
+			}, exchange.ActivityGroupWindow.Milliseconds())
+			return "", false
+		}
+		_ = ws.RecordMethodUse(rctx, m.ID, now, rctx.IPAddress())
 		return m.ID, true
 	}
 	return "", false
@@ -757,12 +814,30 @@ func (a *App) WorkloadIdentitySetBotEnforcement(rctx request.CTX, identityID str
 		return nil, model.NewAppError("WorkloadIdentitySetBotEnforcement", "app.bot.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	if enforce {
-		toks, tErr := a.Srv().Store().UserAccessToken().GetByUser(ident.BotUserID, 0, 500)
-		if tErr == nil {
+		// Preserve PATs governed by an enabled static_token auth method on this identity.
+		governedTokenIDs := make(map[string]struct{})
+		if methods, mErr := ws.ListMethodsByIdentity(rctx, ident.ID); mErr == nil {
+			for _, m := range methods {
+				if m.Type == model.WorkloadAuthMethodStaticToken && m.Enabled && m.StaticConfig != nil && m.StaticConfig.TokenID != "" {
+					governedTokenIDs[m.StaticConfig.TokenID] = struct{}{}
+				}
+			}
+		}
+		for page := 0; ; page++ {
+			toks, tErr := a.Srv().Store().UserAccessToken().GetByUser(ident.BotUserID, page, 200)
+			if tErr != nil || len(toks) == 0 {
+				break
+			}
 			for _, tok := range toks {
 				if tok.WorkloadIdentityId == "" {
+					if _, governed := governedTokenIDs[tok.Id]; governed {
+						continue
+					}
 					_ = a.RevokeUserAccessToken(rctx, tok)
 				}
+			}
+			if len(toks) < 200 {
+				break
 			}
 		}
 		_ = a.RevokeAllSessions(rctx, ident.BotUserID)
@@ -904,7 +979,7 @@ func (a *App) CheckLegacyCreationWorkloadPolicy(rctx request.CTX, targetKind mod
 	ws := a.Srv().Store().WorkloadIdentity()
 	policies, err := ws.ListPolicies(rctx)
 	if err != nil {
-		return nil
+		return model.NewAppError("CheckLegacyCreationWorkloadPolicy", "api.workload_identity.policy_error.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	syntheticIdent := &model.WorkloadIdentity{ID: "", Name: "legacy-create"}
 	var ownerGroups []string
@@ -1023,10 +1098,9 @@ func (a *App) WorkloadIdentityHandleVerifiedWebhook(rctx request.CTX, binding *m
 
 // WorkloadIdentityAudit logs an administrative workload identity audit record.
 func (a *App) WorkloadIdentityAudit(rctx request.CTX, eventName, actorID string, meta map[string]any) {
-	rec := &model.AuditRecord{
-		EventName: eventName,
-		Status:    model.AuditStatusSuccess,
-		Meta:      map[string]any{"actor_id": actorID},
+	rec := a.MakeAuditRecord(rctx, eventName, model.AuditStatusSuccess)
+	if actorID != "" {
+		rec.AddMeta("actor_id", actorID)
 	}
 	for k, v := range meta {
 		rec.AddMeta(k, v)
@@ -1402,8 +1476,8 @@ func (n *wiStatusNotifier) OnStatusChange(_ context.Context, identity *model.Wor
 
 	if newStatus == model.WorkloadIdentityStatusDegraded {
 		msg := fmt.Sprintf(
-			":warning: **Workload Identity Warning:** `%s` is now in a **warning (degraded)** state (%s). Please review its owners and assign a replacement owner so it is not suspended.\n\nManage identities: %s",
-			identity.Name, reason, consoleLink,
+			":warning: **Workload Identity Warning:** `%s` is now in a **warning (degraded)** state (%s). Please review its owners in Integrations → Workload Identities and assign a replacement owner so it is not suspended.",
+			identity.Name, reason,
 		)
 		for _, o := range owners {
 			if u, uErr := n.app.Srv().Store().User().Get(n.rctx, o.UserID); uErr == nil && u != nil && u.DeleteAt == 0 {
@@ -1414,18 +1488,22 @@ func (n *wiStatusNotifier) OnStatusChange(_ context.Context, identity *model.Wor
 	}
 
 	// Suspended due to owner liveness (e.g. all owners deactivated or grace period expired).
-	msg := fmt.Sprintf(
-		":no_entry: **Workload Identity Suspended:** `%s` has been automatically **suspended** (%s) and its active credentials have been revoked. Assign an active owner in the System Console to restore it.\n\nManage identities: %s",
-		identity.Name, reason, consoleLink,
+	ownerMsg := fmt.Sprintf(
+		":no_entry: **Workload Identity Suspended:** `%s` has been automatically **suspended** (%s) and its active credentials have been revoked. Assign an active owner in Integrations → Workload Identities to restore it.",
+		identity.Name, reason,
 	)
 	for _, o := range owners {
 		if u, uErr := n.app.Srv().Store().User().Get(n.rctx, o.UserID); uErr == nil && u != nil && u.DeleteAt == 0 {
-			sendDM(u.Id, msg)
+			sendDM(u.Id, ownerMsg)
 		}
 	}
+	adminMsg := fmt.Sprintf(
+		":no_entry: **Workload Identity Suspended:** `%s` has been automatically **suspended** (%s) and its active credentials have been revoked. Assign an active owner in the System Console to restore it.\n\nManage identities: %s",
+		identity.Name, reason, consoleLink,
+	)
 	if admins, aErr := n.app.Srv().Store().User().GetAllProfiles(&model.UserGetOptions{Role: model.SystemAdminRoleId, Active: true, Page: 0, PerPage: 25}); aErr == nil {
 		for _, admin := range admins {
-			sendDM(admin.Id, msg)
+			sendDM(admin.Id, adminMsg)
 		}
 	}
 }

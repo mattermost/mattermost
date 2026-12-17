@@ -87,10 +87,11 @@ func (a *attempt) record(ctx context.Context) {
 	_ = a.svc.activity.RecordActivity(ctx, a.event)
 }
 
-// admitted is an identity that exists, is usable now, and the policy that governs it for a target.
+// admitted is an identity that exists, is usable now, and the policies that govern it for a target.
 type admitted struct {
-	identity *model.WorkloadIdentity
-	policy   *model.WorkloadPolicy
+	identity       *model.WorkloadIdentity
+	policy         *model.WorkloadPolicy
+	reportPolicies []*model.WorkloadPolicy
 }
 
 // admit loads the identity, recomputes its owner state, and refuses anything that is not usable now.
@@ -100,7 +101,7 @@ func (s *Service) admit(ctx context.Context, a *attempt, identityID string, targ
 		return nil, &refusal{reason: "Workload identity not found"}
 	}
 	a.event.IdentityName = identity.Name
-	selected, err := s.reconcileWithPolicy(ctx, identity, target)
+	enforcePolicy, reportPolicies, err := s.reconcileWithPolicy(ctx, identity, target)
 	if err != nil {
 		return nil, &refusal{reason: "Failed to evaluate owners"}
 	}
@@ -112,7 +113,7 @@ func (s *Service) admit(ctx context.Context, a *attempt, identityID string, targ
 	case identity.ExpiresAt > 0 && a.nowMs() >= identity.ExpiresAt:
 		return nil, &refusal{reason: "Workload identity has expired"}
 	}
-	return &admitted{identity: identity, policy: selected}, nil
+	return &admitted{identity: identity, policy: enforcePolicy, reportPolicies: reportPolicies}, nil
 }
 
 // proof is an external token that verified, matched one of the identity's methods, and passed policy.
@@ -192,26 +193,38 @@ func (s *Service) checkToken(ctx context.Context, a *attempt, adm *admitted, tok
 	if err != nil {
 		return nil, &refusal{reason: "Failed to count live tokens", methodID: matched.ID}
 	}
+	subj := policy.Subject{
+		Identity:     identity,
+		Method:       matched,
+		IssuerID:     issuer.ID,
+		TargetKind:   target,
+		Address:      a.address,
+		NowMillis:    nowMs,
+		ActiveTokens: len(active),
+	}
+	// Evaluate matching report-only policies for telemetry without shadowing enforce policies.
+	for _, rp := range adm.reportPolicies {
+		rdec := policy.Evaluate(rp, subj)
+		if rdec.ReportOnlyRefusal() {
+			a.event.PolicyID = rdec.PolicyID
+			a.event.PolicyName = rdec.PolicyName
+			a.event.ReportOnlyResult = "would_refuse"
+			a.event.ReportOnlyReason = rdec.Reason()
+			break
+		}
+	}
 	var decision policy.Decision
 	if adm.policy != nil {
-		decision = policy.Evaluate(adm.policy, policy.Subject{
-			Identity:     identity,
-			Method:       matched,
-			IssuerID:     issuer.ID,
-			TargetKind:   target,
-			Address:      a.address,
-			NowMillis:    nowMs,
-			ActiveTokens: len(active),
-		})
-		a.event.PolicyID = decision.PolicyID
-		a.event.PolicyName = decision.PolicyName
+		decision = policy.Evaluate(adm.policy, subj)
+		if a.event.ReportOnlyResult == "" {
+			a.event.PolicyID = decision.PolicyID
+			a.event.PolicyName = decision.PolicyName
+		}
 	}
 	if decision.Enforced() {
+		a.event.PolicyID = decision.PolicyID
+		a.event.PolicyName = decision.PolicyName
 		return nil, &refusal{reason: decision.Reason(), methodID: matched.ID}
-	}
-	if decision.ReportOnlyRefusal() {
-		a.event.ReportOnlyResult = "would_refuse"
-		a.event.ReportOnlyReason = decision.Reason()
 	}
 
 	return &proof{issuer: issuer, method: matched, verified: verified, newPins: newPins, decision: decision, nowMs: nowMs}, nil

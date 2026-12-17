@@ -58,6 +58,10 @@ func validateWorkloadIssuer(i *model.WorkloadIssuer) error {
 		if strings.TrimSpace(i.JWKSURL) == "" {
 			return fmt.Errorf("JWKS URL is required for this key source")
 		}
+		ju, jErr := url.Parse(i.JWKSURL)
+		if jErr != nil || ju.Host == "" || (ju.Scheme != "https" && !(ju.Scheme == "http" && isLoopbackHost(ju.Hostname()))) {
+			return fmt.Errorf("JWKS URL must use https (http is only allowed for localhost)")
+		}
 	case model.WorkloadKeySourceUploaded:
 		if strings.TrimSpace(i.UploadedJWKS) == "" || !json.Valid([]byte(i.UploadedJWKS)) {
 			return fmt.Errorf("uploaded JWKS must be valid JSON")
@@ -68,6 +72,13 @@ func validateWorkloadIssuer(i *model.WorkloadIssuer) error {
 	}
 	if len(i.AllowedAlgs) == 0 {
 		return fmt.Errorf("at least one signing algorithm is required")
+	}
+	for _, alg := range i.AllowedAlgs {
+		switch alg {
+		case "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512", "EdDSA":
+		default:
+			return fmt.Errorf("unsupported signing algorithm %q", alg)
+		}
 	}
 	if err := trust.ValidateClaimConditions(i.Constraints); err != nil {
 		return err
@@ -228,6 +239,8 @@ func testWorkloadIssuerConfig(c *Context, w http.ResponseWriter, r *http.Request
 	if !decodeWIJSON(w, r, &issuer) {
 		return
 	}
+	// Never trust a caller-supplied ID on a draft test; prevents cache poisoning/growth.
+	issuer.ID = ""
 	if issuer.KeySourceType == "" {
 		issuer.KeySourceType = model.WorkloadKeySourceDiscovery
 	}
