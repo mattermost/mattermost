@@ -674,7 +674,10 @@
       description: >
         Submit a new configuration for the server to use. As of server version
         4.8, the `PluginSettings.EnableUploads` and `PluginSettings.SignaturePublicKeyFiles`
-        settings cannot be modified by this endpoint.
+        settings cannot be modified by this endpoint. The `ImportSettings.Directory`,
+        `PluginSettings.Directory` and `PluginSettings.ClientDirectory` settings
+        also cannot be modified by this endpoint; they can only be changed in the
+        configuration file or in local mode.
 
         Note that the parameters that aren't set in the configuration that you
         provide will be reset to default values. Therefore, if you want to
@@ -816,7 +819,10 @@
       description: >
         Submit configuration to patch. As of server version 4.8, the
         `PluginSettings.EnableUploads` and `PluginSettings.SignaturePublicKeyFiles`
-        settings cannot be modified by this endpoint.
+        settings cannot be modified by this endpoint. The `ImportSettings.Directory`,
+        `PluginSettings.Directory` and `PluginSettings.ClientDirectory` settings
+        also cannot be modified by this endpoint; they can only be changed in the
+        configuration file or in local mode.
 
         ##### Permissions
 
