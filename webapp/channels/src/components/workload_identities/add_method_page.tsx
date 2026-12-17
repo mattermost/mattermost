@@ -132,19 +132,17 @@ export const AddMethodPage: React.FC<Props> = ({identityId, hasBot, expiryRequir
                 <Panel title={t('wi.methods.form_title')}>
                     <div className='wi-form'>
                         <Stack gap='xxl'>
-                            {hasBot && (
-                                <SegmentedControl
-                                    role='radiogroup'
-                                    aria-label={t('wi.methods.form_title')}
-                                    options={[
-                                        {key: 'oidc_federation', label: t('wi.methods.type_oidc')},
-                                        {key: 'client_credentials', label: t('wi.wizard.cred_client_credentials')},
-                                        {key: 'static_token', label: t('wi.wizard.cred_static_token')},
-                                    ]}
-                                    value={methodType}
-                                    onChange={(key) => setMethodType(key as MethodType)}
-                                />
-                            )}
+                            <SegmentedControl
+                                role='radiogroup'
+                                aria-label={t('wi.methods.form_title')}
+                                options={[
+                                    {key: 'oidc_federation', label: t('wi.methods.type_oidc')},
+                                    {key: 'client_credentials', label: t('wi.wizard.cred_client_credentials')},
+                                    ...(hasBot ? [{key: 'static_token', label: t('wi.wizard.cred_static_token')}] : []),
+                                ]}
+                                value={methodType}
+                                onChange={(key) => setMethodType(key as MethodType)}
+                            />
 
                             <TextInput
                                 label={<RequiredLabel text={t('wi.methods.field_name')}/>}

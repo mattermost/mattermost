@@ -312,7 +312,13 @@ func workloadIdentityWebhookPresent(c *Context, w http.ResponseWriter, r *http.R
 		return
 	}
 
-	binding, err := c.App.WorkloadIdentityPresentWebhook(c.AppContext, bindingID, wiBearerToken(r), c.AppContext.IPAddress())
+	var binding *model.WorkloadTargetBinding
+	var err error
+	if clientID, clientSecret, ok := r.BasicAuth(); ok {
+		binding, err = c.App.WorkloadIdentityPresentWebhookClientCredentials(c.AppContext, bindingID, clientID, clientSecret, c.AppContext.IPAddress())
+	} else {
+		binding, err = c.App.WorkloadIdentityPresentWebhook(c.AppContext, bindingID, wiBearerToken(r), c.AppContext.IPAddress())
+	}
 	if err != nil {
 		writeOpaqueUnauthorized(w)
 		return

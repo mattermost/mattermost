@@ -1612,3 +1612,63 @@ func TestWorkloadIdentityFableNeonRegressions(t *testing.T) {
 	})
 	assert.Equal(t, http.StatusBadRequest, st, string(raw))
 }
+
+func TestWorkloadIdentityWebhookClientCredentialsAndAllowedChannels(t *testing.T) {
+	w := newWITestHelper(t, true)
+	ch1 := w.th.BasicChannel
+	ch2 := w.th.CreatePublicChannel(t)
+	ch3 := w.th.CreatePublicChannel(t)
+
+	// Create a webhook-only identity (no bot) with client_credentials and two approved channels (ch1 + ch2).
+	st, raw := w.admin(http.MethodPost, "/identities", map[string]any{
+		"name": "Webhook Only Multi-Channel",
+		"create_webhooks": []map[string]any{{
+			"channel_id":          ch1.Id,
+			"display_name":        "Alerts Hook",
+			"allowed_channel_ids": []string{ch2.Id},
+		}},
+		"initial_method": map[string]any{
+			"name": "Webhook Client Secret",
+			"type": "client_credentials",
+		},
+	})
+	require.Equal(t, http.StatusCreated, st, string(raw))
+	var created struct {
+		ID               string `json:"id"`
+		BotUserID        string `json:"bot_user_id"`
+		IssuedCredential struct {
+			ClientID     string `json:"client_id"`
+			ClientSecret string `json:"client_secret"`
+		} `json:"issued_credential"`
+		Bindings []struct {
+			ID string `json:"id"`
+		} `json:"bindings"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &created))
+	assert.Empty(t, created.BotUserID)
+	require.NotEmpty(t, created.IssuedCredential.ClientID)
+	require.NotEmpty(t, created.IssuedCredential.ClientSecret)
+	require.Len(t, created.Bindings, 1)
+
+	callHook := func(secret, channelName, text string) int {
+		payload := map[string]any{"text": text}
+		if channelName != "" {
+			payload["channel"] = channelName
+		}
+		b, _ := json.Marshal(payload)
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, w.wiURL("/hooks/"+created.Bindings[0].ID), bytes.NewReader(b))
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		req.SetBasicAuth(created.IssuedCredential.ClientID, secret)
+		resp, err := w.client.Do(req)
+		require.NoError(t, err)
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	// Default channel (ch1) and approved extra channel (ch2) succeed; unapproved channel (ch3) is refused (403); bad secret is 401.
+	assert.Equal(t, http.StatusOK, callHook(created.IssuedCredential.ClientSecret, "", "hello default"))
+	assert.Equal(t, http.StatusOK, callHook(created.IssuedCredential.ClientSecret, ch2.Name, "hello approved ch2"))
+	assert.Equal(t, http.StatusForbidden, callHook(created.IssuedCredential.ClientSecret, ch3.Name, "blocked ch3"))
+	assert.Equal(t, http.StatusUnauthorized, callHook("wrong-secret", "", "blocked bad secret"))
+}

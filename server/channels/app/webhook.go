@@ -979,6 +979,10 @@ func (a *App) HandleIncomingWebhook(rctx request.CTX, hookID string, req *model.
 // posting user in memory (e.g., for Workload Identity ActAsBot or deactivated-creator fallback)
 // without mutating the stored webhook record.
 func (a *App) HandleIncomingWebhookWithUser(rctx request.CTX, hookID string, req *model.IncomingWebhookRequest, overrideUserID string) *model.AppError {
+	return a.HandleIncomingWebhookWithOptions(rctx, hookID, req, overrideUserID, nil)
+}
+
+func (a *App) HandleIncomingWebhookWithOptions(rctx request.CTX, hookID string, req *model.IncomingWebhookRequest, overrideUserID string, allowedChannelIDs []string) *model.AppError {
 	if !*a.Config().ServiceSettings.EnableIncomingWebhooks {
 		return model.NewAppError("HandleIncomingWebhook", "web.incoming_webhook.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
@@ -1109,7 +1113,11 @@ func (a *App) HandleIncomingWebhookWithUser(rctx request.CTX, hookID string, req
 		channel = result2.Data
 	}
 
-	if hook.ChannelLocked && hook.ChannelId != channel.Id {
+	if len(allowedChannelIDs) > 0 {
+		if !slices.Contains(allowedChannelIDs, channel.Id) {
+			return model.NewAppError("HandleIncomingWebhook", "web.incoming_webhook.channel_locked.app_error", map[string]any{"channel_id": channel.Id}, "", http.StatusForbidden)
+		}
+	} else if hook.ChannelLocked && hook.ChannelId != channel.Id {
 		return model.NewAppError("HandleIncomingWebhook", "web.incoming_webhook.channel_locked.app_error", map[string]any{"channel_id": channel.Id}, "", http.StatusForbidden)
 	}
 

@@ -185,6 +185,7 @@ type WorkloadTargetConstraints struct {
 	AllowedMethodTypes   []WorkloadAuthMethodType `json:"allowed_method_types,omitempty"`
 	MaxTokenLifetimeSecs int                      `json:"max_token_lifetime_secs,omitempty"`
 	ActAsBot             bool                     `json:"act_as_bot,omitempty"`
+	AllowedChannelIDs    []string                 `json:"allowed_channel_ids,omitempty"`
 }
 
 func (k TargetKind) Valid() bool {

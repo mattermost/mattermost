@@ -219,14 +219,15 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			PostChannels bool   `json:"post_channels"`
 		} `json:"create_bot"`
 		CreateWebhooks []struct {
-			ChannelID       string `json:"channel_id"`
-			DisplayName     string `json:"display_name"`
-			Description     string `json:"description"`
-			Username        string `json:"username"`
-			IconURL         string `json:"icon_url"`
-			ChannelLocked   bool   `json:"channel_locked"`
-			LegacySecretURL bool   `json:"legacy_secret_url"`
-			ActAsBot        bool   `json:"act_as_bot"`
+			ChannelID         string   `json:"channel_id"`
+			DisplayName       string   `json:"display_name"`
+			Description       string   `json:"description"`
+			Username          string   `json:"username"`
+			IconURL           string   `json:"icon_url"`
+			ChannelLocked     bool     `json:"channel_locked"`
+			AllowedChannelIDs []string `json:"allowed_channel_ids"`
+			LegacySecretURL   bool     `json:"legacy_secret_url"`
+			ActAsBot          bool     `json:"act_as_bot"`
 		} `json:"create_webhooks"`
 		InitialMethod *struct {
 			Name           string                          `json:"name"`
@@ -516,9 +517,30 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			c.SetPermissionError(model.PermissionReadChannelContent)
 			return
 		}
-		channelLocked := wh.ChannelLocked
-		if !c.App.SessionHasPermissionToTeam(sess, ch.TeamId, model.PermissionBypassIncomingWebhookChannelLock) {
-			channelLocked = true
+		// Workload-identity webhooks are always channel-locked to their default channel plus any approved allowed_channel_ids.
+		allowedChannelIDs := []string{ch.Id}
+		for _, extraID := range wh.AllowedChannelIDs {
+			extraID = strings.TrimSpace(extraID)
+			if extraID == "" || slices.Contains(allowedChannelIDs, extraID) {
+				continue
+			}
+			extraCh, extraErr := c.App.GetChannel(c.AppContext, extraID)
+			if extraErr != nil || extraCh == nil {
+				rollback()
+				writeWIErr(w, http.StatusBadRequest, "approved channel not found")
+				return
+			}
+			if !wiHasAdminPerm(c) && !c.App.SessionHasPermissionToTeam(sess, extraCh.TeamId, model.PermissionManageOwnIncomingWebhooks) {
+				rollback()
+				c.SetPermissionError(model.PermissionManageOwnIncomingWebhooks)
+				return
+			}
+			if ok, _ := c.App.SessionHasPermissionToReadChannelRBACOnly(c.AppContext, sess, extraCh); !ok {
+				rollback()
+				c.SetPermissionError(model.PermissionReadChannelContent)
+				return
+			}
+			allowedChannelIDs = append(allowedChannelIDs, extraCh.Id)
 		}
 		hook, hErr := c.App.WorkloadIdentityInlineCreateWebhook(c.AppContext, actor, app.WorkloadIdentityWebhookOptions{
 			ChannelID:       ch.Id,
@@ -526,7 +548,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			Description:     wh.Description,
 			Username:        wh.Username,
 			IconURL:         wh.IconURL,
-			ChannelLocked:   channelLocked,
+			ChannelLocked:   true,
 			LegacySecretURL: wh.LegacySecretURL,
 		})
 		if hErr != nil {
@@ -542,10 +564,13 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			TargetRef:   hook.Id,
 			DisplayName: hook.DisplayName,
 			Enabled:     true,
-			Constraints: model.WorkloadTargetConstraints{ActAsBot: wh.ActAsBot},
-			CreatedBy:   actor,
-			CreatedAt:   now,
-			UpdatedAt:   now,
+			Constraints: model.WorkloadTargetConstraints{
+				ActAsBot:          wh.ActAsBot,
+				AllowedChannelIDs: allowedChannelIDs,
+			},
+			CreatedBy: actor,
+			CreatedAt: now,
+			UpdatedAt: now,
 		}
 		if err := ws.CreateBinding(c.AppContext, b); err != nil {
 			rollback()
@@ -846,9 +871,6 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 
 	switch in.Type {
 	case model.WorkloadAuthMethodClientCredentials:
-		if identity.BotUserID == "" {
-			return nil, http.StatusBadRequest, "client credentials require a bot account on this identity"
-		}
 		secret, prefix, hash, err := app.WorkloadIdentityGenerateClientSecret()
 		if err != nil {
 			return nil, http.StatusInternalServerError, "failed to generate client secret"
@@ -1476,17 +1498,14 @@ func createWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 				c.SetPermissionError(model.PermissionReadChannelContent)
 				return
 			}
-			channelLocked := req.CreateWebhook.ChannelLocked
-			if !c.App.SessionHasPermissionToTeam(sess, ch.TeamId, model.PermissionBypassIncomingWebhookChannelLock) {
-				channelLocked = true
-			}
+			// Workload-identity webhooks are always channel-locked to their default channel plus any approved allowed_channel_ids.
 			hook, hErr := c.App.WorkloadIdentityInlineCreateWebhook(c.AppContext, actor, app.WorkloadIdentityWebhookOptions{
 				ChannelID:       ch.Id,
 				DisplayName:     req.CreateWebhook.DisplayName,
 				Description:     req.CreateWebhook.Description,
 				Username:        req.CreateWebhook.Username,
 				IconURL:         req.CreateWebhook.IconURL,
-				ChannelLocked:   channelLocked,
+				ChannelLocked:   true,
 				LegacySecretURL: req.CreateWebhook.LegacySecretURL,
 			})
 			if hErr != nil {

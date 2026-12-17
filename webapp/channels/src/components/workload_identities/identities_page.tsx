@@ -479,7 +479,6 @@ const AddIdentity: React.FC<AddIdentityProps> = ({teamId, unmanaged, initialBotU
     const createWebhook = Boolean(teamId) && webhookMode === 'enabled';
     const [webhookChannelId, setWebhookChannelId] = useState('');
     const [webhookDisplayName, setWebhookDisplayName] = useState('');
-    const [webhookLocked, setWebhookLocked] = useState(false);
     const [webhookActAsBot, setWebhookActAsBot] = useState(false);
 
     // Authentication
@@ -494,8 +493,8 @@ const AddIdentity: React.FC<AddIdentityProps> = ({teamId, unmanaged, initialBotU
     const credOptions = [
         {key: 'none', label: t('wi.wizard.cred_none')},
         {key: 'oidc_federation', label: t('wi.wizard.cred_oidc')},
+        {key: 'client_credentials', label: t('wi.wizard.cred_client_credentials')},
         ...(hasBot ? [
-            {key: 'client_credentials', label: t('wi.wizard.cred_client_credentials')},
             {key: 'static_token', label: t('wi.wizard.cred_static_token')},
         ] : []),
     ];
@@ -537,7 +536,7 @@ const AddIdentity: React.FC<AddIdentityProps> = ({teamId, unmanaged, initialBotU
                 body.create_webhooks = [{
                     channel_id: chosenChannel,
                     display_name: webhookDisplayName.trim() || name.trim(),
-                    channel_locked: webhookLocked,
+                    channel_locked: true,
                     legacy_secret_url: false,
                     act_as_bot: hasBot && webhookActAsBot,
                 }];
@@ -549,7 +548,7 @@ const AddIdentity: React.FC<AddIdentityProps> = ({teamId, unmanaged, initialBotU
                     type: 'oidc_federation',
                     ...oidcDraftToBody(oidcDraft),
                 };
-            } else if (effectiveCredMode === 'client_credentials' && hasBot) {
+            } else if (effectiveCredMode === 'client_credentials') {
                 body.initial_method = {
                     name: `${name.trim()} client credentials`,
                     type: 'client_credentials',
@@ -792,22 +791,16 @@ const AddIdentity: React.FC<AddIdentityProps> = ({teamId, unmanaged, initialBotU
                                             value={webhookDisplayName}
                                             onChange={(e) => setWebhookDisplayName(e.target.value)}
                                         />
-                                        <div className='wi-checkbox-group'>
-                                            <Checkbox
-                                                checked={webhookLocked}
-                                                onChange={(e) => setWebhookLocked(e.target.checked)}
-                                            >
-                                                {t('wi.wizard.cap_webhook_locked')}
-                                            </Checkbox>
-                                            {hasBot && (
+                                        {hasBot && (
+                                            <div className='wi-checkbox-group'>
                                                 <Checkbox
                                                     checked={webhookActAsBot}
                                                     onChange={(e) => setWebhookActAsBot(e.target.checked)}
                                                 >
                                                     {t('wi.wizard.cap_webhook_act_as_bot')}
                                                 </Checkbox>
-                                            )}
-                                        </div>
+                                            </div>
+                                        )}
                                     </>
                                 )}
                             </Stack>

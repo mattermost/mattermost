@@ -382,6 +382,18 @@ func (a *App) WorkloadIdentityPresentWebhook(rctx request.CTX, bindingID, token,
 	})
 }
 
+func (a *App) WorkloadIdentityPresentWebhookClientCredentials(rctx request.CTX, bindingID, clientID, clientSecret, remoteAddr string) (*model.WorkloadTargetBinding, error) {
+	if err := a.EnsureWorkloadIdentityDefaultPolicy(rctx); err != nil {
+		return nil, exchange.ErrInvalidGrant
+	}
+	return a.WorkloadIdentityExchangeService(rctx).Present(rctx.Context(), exchange.PresentRequest{
+		BindingID:     bindingID,
+		ClientID:      clientID,
+		ClientSecret:  clientSecret,
+		RemoteAddress: remoteAddr,
+	})
+}
+
 // CheckIncomingWebhookWorkloadAuth enforces IncomingWebhook.UseWorkloadIdentity on POST /hooks/{id}.
 // Returns (true, nil) if the webhook requires workload auth and passed, (true, appErr) if it failed
 // with an opaque 401, or (false, nil) if the webhook is a legacy/unmanaged webhook.
@@ -1093,7 +1105,15 @@ func (a *App) WorkloadIdentityHandleVerifiedWebhook(rctx request.CTX, binding *m
 		overrideUserID = postUserID
 	}
 
-	return a.HandleIncomingWebhookWithUser(rctx, binding.TargetRef, req, overrideUserID)
+	allowedChannels := make([]string, 0, 1+len(binding.Constraints.AllowedChannelIDs))
+	allowedChannels = append(allowedChannels, hook.ChannelId)
+	for _, cid := range binding.Constraints.AllowedChannelIDs {
+		if cid != "" && !slices.Contains(allowedChannels, cid) {
+			allowedChannels = append(allowedChannels, cid)
+		}
+	}
+
+	return a.HandleIncomingWebhookWithOptions(rctx, binding.TargetRef, req, overrideUserID, allowedChannels)
 }
 
 // WorkloadIdentityAudit logs an administrative workload identity audit record.
