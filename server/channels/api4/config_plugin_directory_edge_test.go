@@ -53,7 +53,7 @@ func TestPluginDirectoriesConfigEdgeCases(t *testing.T) {
 	readStatus := func(t *testing.T, r *http.Response, err error) int {
 		t.Helper()
 		if r == nil {
-			require.NoError(t, err)
+			t.Fatalf("no response received: %v", err)
 		}
 		defer r.Body.Close()
 		_, _ = io.Copy(io.Discard, r.Body)
