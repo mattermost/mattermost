@@ -2618,6 +2618,34 @@ func TestListenAddressIsValidated(t *testing.T) {
 	}
 }
 
+func TestProbeListenAddressIsValidated(t *testing.T) {
+	for _, addr := range []string{"", "   ", ":8088", "0.0.0.0:8088", "[::]:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		require.Nil(t, ss.isValid(), fmt.Sprintf("expected %q to be valid", addr))
+		require.NotNil(t, ss.ProbeListenAddress)
+	}
+
+	for _, addr := range []string{"8088", "127.0.0.1", "http://127.0.0.1:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		appErr := ss.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to be invalid", addr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+	}
+
+	ss := &ServiceSettings{ListenAddress: new(":8065")}
+	ss.SetDefaults(true)
+	require.Equal(t, "", *ss.ProbeListenAddress)
+	require.Nil(t, ss.isValid())
+}
+
 func TestImageProxySettingsSetDefaults(t *testing.T) {
 	t.Run("default settings", func(t *testing.T) {
 		ips := ImageProxySettings{}

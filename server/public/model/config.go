@@ -5231,6 +5231,24 @@ func (s *SamlSettings) isValid() *AppError {
 	return nil
 }
 
+// isValidListenAddress reports whether addr is a host:port the server can bind.
+// An empty host (":8088") or an IP or domain host is valid. allowEmpty treats a
+// blank address as valid, which is how the optional probe listener stays off.
+func isValidListenAddress(addr string, allowEmpty bool) bool {
+	addr = strings.TrimSpace(addr)
+	if addr == "" {
+		return allowEmpty
+	}
+
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+
+	isValidHost := host == "" || net.ParseIP(host) != nil || isDomainName(host)
+	return isValidHost && isValidPortString(port, true)
+}
+
 func (s *ServiceSettings) isValid() *AppError {
 	if *s.MaxEmailInvitationsPerUserPerHour <= 0 || *s.MaxEmailInvitationsPerUserPerHour > ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit {
 		return NewAppError("Config.IsValid", "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error", map[string]any{"Max": ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit}, "", http.StatusBadRequest)
@@ -5392,14 +5410,7 @@ func (s *ServiceSettings) isValid() *AppError {
 		}
 	}
 
-	host, port, _ := net.SplitHostPort(*s.ListenAddress)
-	var isValidHost bool
-	if host == "" {
-		isValidHost = true
-	} else {
-		isValidHost = (net.ParseIP(host) != nil) || isDomainName(host)
-	}
-	if !isValidHost || !isValidPortString(port, true) {
+	if !isValidListenAddress(*s.ListenAddress, false) || !isValidListenAddress(*s.ProbeListenAddress, true) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.listen_address.app_error", nil, "", http.StatusBadRequest)
 	}
 

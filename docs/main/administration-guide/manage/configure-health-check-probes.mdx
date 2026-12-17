@@ -41,6 +41,9 @@ When `ProbeListenAddress` is set:
 
 - Mattermost starts a dedicated HTTP listener on that address serving `GET /livez`, `GET /readyz`, and `GET /startupz`.
 - Those three probe routes are disabled on the main HTTP listener.
+- Use an empty host (`:8088`) or `0.0.0.0:8088` so the listener binds every interface. Binding `127.0.0.1` keeps the port on loopback, where the kubelet on the node cannot reach it.
+- Do not publish the probe port on a Kubernetes Service or Ingress. The kubelet probes the pod IP directly, and a Service or Ingress would expose the unauthenticated endpoints.
+- If a NetworkPolicy selects the pod for ingress, allow TCP from the node (kubelet) to that port. Without that rule the probes time out and the kubelet restarts the container.
 
 For dedicated job server deployments, pass `--health-address` (for example, `mattermost jobserver --health-address :8067`) to start a separate HTTP listener serving `GET /livez`. See [mattermost jobserver](/administration-guide/manage/command-line-tools#mattermost-jobserver) for details.
 

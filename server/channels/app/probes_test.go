@@ -107,8 +107,16 @@ func TestDBReadinessChecker(t *testing.T) {
 		checker.Stop()
 		checker.Stop() // idempotent
 
+		// Stop does not wait for a ping already in flight, so that call may
+		// still finish. Once it has, the loop must not start another.
+		require.Eventually(t, func() bool {
+			count := calls.Load()
+			time.Sleep(30 * time.Millisecond)
+			return calls.Load() == count
+		}, time.Second, 10*time.Millisecond)
+
 		countAfterStop := calls.Load()
-		time.Sleep(40 * time.Millisecond)
+		time.Sleep(50 * time.Millisecond)
 		assert.Equal(t, countAfterStop, calls.Load(), "background checker must not ping after Stop")
 	})
 
