@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -19,6 +19,12 @@ import type {GlobalState} from 'types/store';
 import BooleanSetting from './boolean_setting';
 
 type SaveAction = () => Promise<{error?: {message?: string}}>;
+
+const logOutFailedNoReason = defineMessage({
+    id: 'admin.passkeys.logOutFailedNoReason',
+    defaultMessage: 'Logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.',
+    description: "Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. The server gave no reason.",
+});
 
 type Props = {
     id: string;
@@ -53,6 +59,7 @@ const CustomEnablePasskeyLoginSetting = ({
     setByEnv,
     showConfirm,
 }: Props) => {
+    const {formatMessage} = useIntl();
     const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
     const revokeOnSave = useRef(false);
 
@@ -81,12 +88,14 @@ const CustomEnablePasskeyLoginSetting = ({
             } catch (err) {
                 const message = err.message ?? '';
                 setRevokeError(message.replace(/\.$/, ''));
-                return {error: {message}};
+
+                // SchemaAdminSettings treats an error with an empty message as a successful save.
+                return {error: {message: message || formatMessage(logOutFailedNoReason)}};
             }
         };
         registerSaveAction(saveAction);
         return () => unRegisterSaveAction(saveAction);
-    }, [registerSaveAction, unRegisterSaveAction]);
+    }, [registerSaveAction, unRegisterSaveAction, formatMessage]);
 
     const handleChange = useCallback((targetId: string, newValue: boolean) => {
         onChange(targetId, newValue, newValue !== savedValue);
@@ -120,11 +129,7 @@ const CustomEnablePasskeyLoginSetting = ({
                     values={{error: revokeError}}
                 />
             ) : (
-                <FormattedMessage
-                    id='admin.passkeys.logOutFailedNoReason'
-                    defaultMessage='Logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.'
-                    description="Shown in the System Console after saving 'Enable passkey login' as false with the log-out option ticked, when ending the passkey sessions failed; it says nothing about whether the setting itself was saved. The server gave no reason."
-                />
+                <FormattedMessage {...logOutFailedNoReason}/>
             )}
         />
     );
