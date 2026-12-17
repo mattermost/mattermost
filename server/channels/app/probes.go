@@ -193,15 +193,10 @@ func (s *Server) RunDBReadinessCheckForTest(ctx context.Context) {
 }
 
 func (s *Server) pingMasterDB(ctx context.Context) error {
-	st := s.Store()
-	if st == nil {
-		return errors.New("store is not initialized")
+	if s.platform == nil {
+		return errors.New("platform is not initialized")
 	}
-	db := st.GetInternalMasterDB()
-	if db == nil {
-		return nil
-	}
-	return db.PingContext(ctx)
+	return s.platform.PingMasterDB(ctx)
 }
 
 func writeProbeResponse(w http.ResponseWriter, statusCode int, status, reason string) {
