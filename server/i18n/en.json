@@ -18993,6 +18993,11 @@
     "description": "Config validation error shown to system admins for the timeout applied to outgoing integration (webhook/slash command) HTTP requests; must be a positive number."
   },
   {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt setting must be either after_login or never.",
+    "description": "Config validation error shown to system admins; 'PasskeyEnrollmentPrompt' is the config setting name and 'after_login'/'never' are literal option values."
+  },
+  {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Minimum password length must be a whole number greater than or equal to {{.MinLength}} and less than or equal to {{.MaxLength}}.",
     "description": "Config validation error shown to system admins for the minimum password length setting; {{.MinLength}} and {{.MaxLength}} are the allowed bounds for that setting's value."

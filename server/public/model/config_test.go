@@ -455,6 +455,24 @@ func TestServiceSettingsIsValid(t *testing.T) {
 			},
 			ExpectError: true,
 		},
+		"PasskeyEnrollmentPrompt is after_login": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptAfterLogin),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is never": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptNever),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is invalid": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new("sometimes"),
+			},
+			ExpectError: true,
+		},
 		"FeatureFlagSyncIntervalSeconds is zero": {
 			ServiceSettings: ServiceSettings{
 				FeatureFlagSyncIntervalSeconds: new(0),
@@ -5650,8 +5668,8 @@ func TestPasskeySettingsDefaults(t *testing.T) {
 
 	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollment)
 	require.False(t, *c.ServiceSettings.EnablePasskeyEnrollment)
-	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollmentPrompt)
-	require.True(t, *c.ServiceSettings.EnablePasskeyEnrollmentPrompt)
+	require.NotNil(t, c.ServiceSettings.PasskeyEnrollmentPrompt)
+	require.Equal(t, PasskeyEnrollmentPromptAfterLogin, *c.ServiceSettings.PasskeyEnrollmentPrompt)
 	require.NotNil(t, c.ServiceSettings.EnablePasskeyLogin)
 	require.False(t, *c.ServiceSettings.EnablePasskeyLogin)
 }

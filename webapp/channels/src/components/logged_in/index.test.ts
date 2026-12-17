@@ -130,11 +130,11 @@ describe('LoggedIn mapStateToProps', () => {
         });
 
         it.each([
-            ['enrollment and the prompt are on', 'true', 'true', true],
-            ['enrollment is on but the prompt is off', 'true', 'false', false],
+            ['the prompt is after_login', 'true', 'after_login', true],
+            ['the prompt is never', 'true', 'never', false],
         ] as const)('should send users to the enrollment page only when %s', (_name, enrollment, prompt, want) => {
             const state = mergeObjects(baseState, {
-                entities: {general: {config: {PasskeyEnrollmentEnabled: enrollment, PasskeyEnrollmentPromptEnabled: prompt}}},
+                entities: {general: {config: {PasskeyEnrollmentEnabled: enrollment, PasskeyEnrollmentPrompt: prompt}}},
             });
 
             expect(mapStateToProps(state, baseProps).passkeyEnrollmentPromptEnabled).toBe(want);

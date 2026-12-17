@@ -57,7 +57,7 @@ async function setupPasskeys(pw: PlaywrightExtended) {
     await setup.adminClient.patchConfig({
         ServiceSettings: {
             EnablePasskeyEnrollment: true,
-            EnablePasskeyEnrollmentPrompt: true,
+            PasskeyEnrollmentPrompt: 'after_login',
             EnablePasskeyLogin: false,
         },
     });
@@ -65,7 +65,7 @@ async function setupPasskeys(pw: PlaywrightExtended) {
         setup.adminClient.patchConfig({
             ServiceSettings: {
                 EnablePasskeyEnrollment: found.EnablePasskeyEnrollment,
-                EnablePasskeyEnrollmentPrompt: found.EnablePasskeyEnrollmentPrompt,
+                PasskeyEnrollmentPrompt: found.PasskeyEnrollmentPrompt,
                 EnablePasskeyLogin: found.EnablePasskeyLogin,
             },
         });

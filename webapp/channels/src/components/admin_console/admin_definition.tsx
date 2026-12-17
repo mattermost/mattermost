@@ -4734,10 +4734,21 @@ const AdminDefinition: AdminDefinitionType = {
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                         },
                         {
-                            type: 'bool',
-                            key: 'ServiceSettings.EnablePasskeyEnrollmentPrompt',
-                            label: defineMessage({id: 'admin.passkeys.enrollmentPromptTitle', defaultMessage: 'Ask users to add a passkey after logging in:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.enrollmentPromptDesc', defaultMessage: 'When true, users who log in without a passkey are shown a page inviting them to add one. When false, users can still add a passkey in Profile > Security.'}),
+                            type: 'dropdown',
+                            key: 'ServiceSettings.PasskeyEnrollmentPrompt',
+                            label: defineMessage({id: 'admin.passkeys.enrollmentPromptTitle', defaultMessage: 'Ask users to add a passkey:'}),
+                            help_text: defineMessage({id: 'admin.passkeys.enrollmentPromptDesc', defaultMessage: 'Choose when users are shown a page inviting them to add a passkey. Users can also add one in Profile > Security.'}),
+                            help_text_markdown: false,
+                            options: [
+                                {
+                                    value: 'after_login',
+                                    display_name: defineMessage({id: 'admin.passkeys.enrollmentPromptAfterLogin', defaultMessage: "After every login that doesn't use a passkey"}),
+                                },
+                                {
+                                    value: 'never',
+                                    display_name: defineMessage({id: 'admin.passkeys.enrollmentPromptNever', defaultMessage: 'Never'}),
+                                },
+                            ],
                             isDisabled: it.any(
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                                 it.stateIsFalse('ServiceSettings.EnablePasskeyEnrollment'),

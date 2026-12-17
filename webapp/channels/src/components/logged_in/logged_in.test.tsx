@@ -296,8 +296,8 @@ describe('components/logged_in/LoggedIn', () => {
         });
 
         it.each([
-            ['sends', 'true', 1],
-            ['does not send', 'false', 0],
+            ['sends', 'after_login', 1],
+            ['does not send', 'never', 0],
         ] as const)('%s a password login to the page when enrollment is on and the prompt setting is %s', (_name, prompt, redirects) => {
             renderWithContext(
                 <ConnectedLoggedIn
@@ -308,7 +308,7 @@ describe('components/logged_in/LoggedIn', () => {
                 </ConnectedLoggedIn>,
                 {
                     entities: {
-                        general: {config: {PasskeyEnrollmentEnabled: 'true', PasskeyEnrollmentPromptEnabled: prompt}},
+                        general: {config: {PasskeyEnrollmentEnabled: 'true', PasskeyEnrollmentPrompt: prompt}},
                         users: {currentUserId: 'user1', profiles: {user1: {id: 'user1', roles: 'system_user'}}},
                     },
                 },
