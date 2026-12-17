@@ -41,6 +41,20 @@
     margin-block: var(--spacing-xxs);
 }
 
+// In search results, and in pinned and saved messages, the header keeps 70px
+// on its right for the post menu, 105px while the post is hovered. The menu is
+// on the name's line, so the chips on the line under it take that space too,
+// and the line is as wide whether the post is hovered or not.
+.search-item__container .post:not(.post--compact) .post__header > .PostAttributesChipsFrame {
+    flex-basis: calc(100% + 70px);
+    margin-inline-end: -70px;
+}
+
+.search-item__container .post:not(.post--compact):hover .post__header > .PostAttributesChipsFrame {
+    flex-basis: calc(100% + 105px);
+    margin-inline-end: -105px;
+}
+
 // A consecutive post has no name in its header and its time sits outside the
 // row, so the header, which has no height there, takes the height of the line
 // the chips are on. The chips stay on a line of their own above the message at
@@ -121,13 +135,12 @@
 
 .PostAttributesChips__unavailable {
     display: inline-flex;
-    height: 20px;
+    height: 18px;
     align-items: center;
     border-radius: var(--radius-s);
     background: rgba(var(--center-channel-color-rgb), 0.08);
     color: rgba(var(--center-channel-color-rgb), 0.64);
     font-size: var(--font-size-50);
     font-weight: var(--font-weight-semibold);
-    margin-block: var(--spacing-xxxs);
     padding-inline: var(--spacing-xs);
 }

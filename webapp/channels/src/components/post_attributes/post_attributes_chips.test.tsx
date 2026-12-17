@@ -144,22 +144,40 @@ const originalResizeObserver = global.ResizeObserver;
 
 // Stands in for the browser: an observer hears about a resize only when one of the
 // elements it observes has changed width since it last heard.
-function resize() {
-    act(() => {
-        resizeObservers.forEach((observer) => {
-            let changed = false;
-            observer.widths.forEach((width, target) => {
-                const now = target.getBoundingClientRect().width;
-                if (now !== width) {
-                    observer.widths.set(target, now);
-                    changed = true;
-                }
-            });
-            if (changed) {
-                observer.callback([]);
+function notifyObservers() {
+    resizeObservers.forEach((observer) => {
+        let changed = false;
+        observer.widths.forEach((width, target) => {
+            const now = target.getBoundingClientRect().width;
+            if (now !== width) {
+                observer.widths.set(target, now);
+                changed = true;
             }
         });
+        if (changed) {
+            observer.callback([]);
+        }
     });
+}
+
+function resize() {
+    act(() => {
+        notifyObservers();
+    });
+}
+
+// The browser calls the observers after layout and before it paints. Outside
+// `act`, as in the browser, the DOM right after the call is what that paint would
+// show: only what the callback committed synchronously is in it.
+function resizeBeforePaint() {
+    const reactGlobal = globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean};
+    const wasActEnvironment = reactGlobal.IS_REACT_ACT_ENVIRONMENT;
+    reactGlobal.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+        notifyObservers();
+    } finally {
+        reactGlobal.IS_REACT_ACT_ENVIRONMENT = wasActEnvironment;
+    }
 }
 
 describe('PostAttributesChips', () => {
@@ -886,6 +904,9 @@ describe('PostAttributesChips', () => {
 
             expect(screen.getByTestId('post-attributes-unavailable')).toBeInTheDocument();
             expect(screen.getByText('Attributes unavailable')).toBeInTheDocument();
+
+            // The label takes the chips' line, without the margins of a row of its own.
+            expect(screen.getByTestId('post-attributes-chips-unavailable')).toHaveClass('PostAttributesChips--fit');
             expect(screen.queryByText('SECRET')).not.toBeInTheDocument();
         });
 
@@ -1208,6 +1229,20 @@ describe('PostAttributesChips', () => {
             expect(badge()).toHaveTextContent('+4');
         });
 
+        // Something outside the chips, such as a custom status widening the name
+        // before them, takes room from the line without rendering the chips again.
+        test('fits the chips to a narrower line before the browser paints it', () => {
+            layout.frame = 150;
+            renderFive();
+            expect(chipCount()).toBe(2);
+
+            layout.frame = 100;
+            resizeBeforePaint();
+
+            expect(chipCount()).toBe(1);
+            expect(badge()).toHaveTextContent('+4');
+        });
+
         test('shows only +N when the line is narrower than the badge plus a minimum chip', () => {
             layout.frame = 50;
             renderFive();
@@ -1306,6 +1341,21 @@ describe('PostAttributesChips', () => {
                 resize();
                 expect(chipCount()).toBe(2);
                 expect(badge()).toHaveTextContent('+3');
+            });
+
+            // In search results the frame reaches into the header's right padding,
+            // which only keeps the name's line clear of the post menu.
+            test('has the room to the frame\'s own end when it reaches past the header\'s content', () => {
+                // The header's content ends 120px after the frame's left edge, the
+                // frame 300px after it.
+                layout.frame = 300;
+                layout.frameLeft = 100;
+                layout.headerRight = 220;
+                layout.columnRight = 5000;
+                renderFiveInHeader();
+
+                expect(chipCount()).toBe(3);
+                expect(badge()).toHaveTextContent('+2');
             });
 
             test('has only the frame\'s width outside a header', () => {

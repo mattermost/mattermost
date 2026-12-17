@@ -45,11 +45,13 @@ function contentRight(element: Element): number {
 
 /**
  * The room the chips have: from the frame's left edge to where the content of
- * the header that holds it ends. Where the header gives the frame the rest of
- * its own width, that is the frame's width. In compact display the header is
- * floated, so it (and the frame in it) is only as wide as its chips and says
- * nothing about the room: there the room runs to the end of the content of the
- * column that holds the header, and the message text flows after the chips.
+ * the header that holds it ends, or to the frame's own end when the frame
+ * reaches past it into the header's padding. Where the header gives the
+ * frame the rest of its own width, that is the frame's width. In compact
+ * display the header is floated, so it (and the frame in it) is only as wide
+ * as its chips and says nothing about the room: there the room runs to the
+ * end of the content of the column that holds the header, and the message
+ * text flows after the chips.
  * Outside a post's header the frame's width is the room.
  */
 function roomOf(frame: HTMLElement): number {
@@ -60,9 +62,15 @@ function roomOf(frame: HTMLElement): number {
 
     const {float} = window.getComputedStyle(header);
     const floated = float === 'left' || float === 'right';
-    const edge = floated && column ? column : header;
+    const {left, right} = frame.getBoundingClientRect();
+    if (floated) {
+        return Math.max(0, contentRight(column ?? header) - left);
+    }
 
-    return Math.max(0, contentRight(edge) - frame.getBoundingClientRect().left);
+    // A frame on a line of its own may reach into the header's padding, as in
+    // search results, where the padding keeps the name's line clear of the post
+    // menu: then the room runs to the frame's own end.
+    return Math.max(0, Math.max(contentRight(header), right) - left);
 }
 
 function chipsOf(row: HTMLElement): {chips: HTMLElement[]; badge?: HTMLElement} {
@@ -106,7 +114,7 @@ export function useChipFit(total: number, contentKey: string) {
     const measureKey = `${pass}:${contentKey}`;
     const measuring = measured?.key !== measureKey;
 
-    const latest = useLatest({measured, measureKey});
+    const latest = useLatest({measured, measureKey, available});
 
     // Layout effect: the widths are read, and the state set, before the browser
     // paints the measuring frame.
@@ -132,22 +140,31 @@ export function useChipFit(total: number, contentKey: string) {
             return undefined;
         }
 
+        // The callback runs after layout and before paint. Whatever it changes is
+        // committed synchronously, so the browser never paints a line fitted to the
+        // old room, for instance when the name before the chips widens.
         const observer = new ResizeObserver(() => {
-            setAvailable(roomOf(frame));
+            const {measured: stored, measureKey: key, available: previous} = latest.current;
+            const room = roomOf(frame);
 
             // A chip that is wider than it was measured, such as a name that has
-            // just loaded, needs a new measuring pass. Done synchronously so the
-            // measuring frame is not painted.
-            const {measured: stored, measureKey: key} = latest.current;
+            // just loaded, needs a new measuring pass.
             const row = rowRef.current;
-            if (!stored || stored.key !== key || !row) {
+            let grown = false;
+            if (stored && stored.key === key && row) {
+                grown = chipsOf(row).chips.some((chip, index) => widthOf(chip) > (stored.chips[index] ?? 0) + GROWTH_TOLERANCE);
+            }
+
+            if (room === previous && !grown) {
                 return;
             }
 
-            const {chips} = chipsOf(row);
-            if (chips.some((chip, index) => widthOf(chip) > (stored.chips[index] ?? 0) + GROWTH_TOLERANCE)) {
-                flushSync(() => setPass((value) => value + 1));
-            }
+            flushSync(() => {
+                setAvailable(room);
+                if (grown) {
+                    setPass((value) => value + 1);
+                }
+            });
         });
 
         observer.observe(frame);

@@ -150,7 +150,7 @@ function PostAttributesChips({post, channel}: Props) {
         return (
             <div className='PostAttributesChipsFrame'>
                 <div
-                    className='PostAttributesChips'
+                    className='PostAttributesChips PostAttributesChips--fit'
                     data-testid='post-attributes-chips-unavailable'
                 >
                     <span
