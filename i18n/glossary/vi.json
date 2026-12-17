@@ -515,10 +515,10 @@
   },
   "exposure report": {
     "target": "báo cáo mức độ lộ lọt",
-    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
   },
   "Identity Provider": {
     "target": "nhà cung cấp danh tính",
-    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 26 more. Departs from 'nhà cung cấp (dịch vụ) nhận dạng' in `admin.saml.idpDescriptorUrlTitle`, `ent.saml.configure.not_encrypted_response.app_error` and `model.config.is_valid.saml_idp_cert.app_error`, the minority rendering."
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 27 more. Departs from 'nhà cung cấp (dịch vụ) nhận dạng' in `admin.saml.idpDescriptorUrlTitle`, `ent.saml.configure.not_encrypted_response.app_error` and 1 more, the minority rendering."
   }
 }

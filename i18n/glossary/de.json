@@ -525,10 +525,10 @@
   },
   "exposure report": {
     "target": "Offenlegungsbericht",
-    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more. Masculine: der Offenlegungsbericht."
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more. Masculine: der Offenlegungsbericht."
   },
   "Identity Provider": {
     "target": "Identitätsanbieter",
-    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 20 more. Departs from 'Identitätsprovider' in `ent.saml.do_login.empty_response.app_error` and `model.config.is_valid.saml_idp_descriptor_url.app_error`, the minority rendering. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error`, `ent.saml.configure.not_encrypted_response.app_error`, `ent.saml.do_login.invalid_audience.app_error`, `ent.saml.do_login.invalid_signature.app_error`, `ent.saml.do_login.invalid_time.app_error` and 2 more. Masculine: der Identitätsanbieter."
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 21 more. Departs from 'Identitätsprovider' in `ent.saml.do_login.empty_response.app_error` and `model.config.is_valid.saml_idp_descriptor_url.app_error`, the minority rendering. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 6 more. Masculine: der Identitätsanbieter."
   }
 }

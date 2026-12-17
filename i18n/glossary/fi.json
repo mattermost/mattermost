@@ -551,10 +551,10 @@
   },
   "exposure report": {
     "target": "altistumisraportti",
-    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
   },
   "Identity Provider": {
     "target": "identiteetintarjoaja",
-    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 18 more. Departs from the English left in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error`, `ent.saml.configure.not_encrypted_response.app_error` and 5 more."
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 19 more. Departs from the English left in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and 9 more."
   }
 }

@@ -528,10 +528,10 @@
   },
   "exposure report": {
     "target": "отчет за разкриване",
-    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
   },
   "Identity Provider": {
     "target": "доставчик на идентичност",
-    "note": "As in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpMetadataUrlTitle`, `admin.saml.privateKeyFileFileDesc` and 20 more. Departs from 'доставчик на самоличност' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle`, `admin.saml.idpDescriptorUrlTitle`, `admin.saml.remove.idp_certificate`, `ent.saml.do_login.empty_response.app_error` and 1 more, the minority rendering. Other renderings, in `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, are one-offs."
+    "note": "As in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpMetadataUrlTitle` and 21 more. Departs from 'доставчик на самоличност' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 5 more, the minority rendering. Other renderings, in `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, are one-offs."
   }
 }

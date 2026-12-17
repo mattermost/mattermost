@@ -547,10 +547,10 @@
   },
   "exposure report": {
     "target": "report o expozici",
-    "note": "As in `api.data_spillage.exposure.write.app_error`, `app.data_spillage.exposure.checksum_notification`, `app.data_spillage.exposure.edit_history_post.app_error` and 2 more. Departs from 'zpráva o vystavení' in `data_spillage_report.exposure_report.button_text` and `data_spillage_report.row.exposure_report.label`: 'zpráva' is also this catalog's word for the quarantined message itself ('zprávu v karanténě' in `app.data_spillage.exposure.checksum_notification`), and the server strings call the feature's other reports 'report' too (`app.data_spillage.report.title`)."
+    "note": "As in `api.data_spillage.exposure.write.app_error`, `app.data_spillage.exposure.checksum_notification` and 3 more. Departs from 'zpráva o vystavení' in `data_spillage_report.exposure_report.button_text` and `data_spillage_report.row.exposure_report.label`: 'zpráva' is also this catalog's word for the quarantined message itself ('zprávu v karanténě' in `app.data_spillage.exposure.checksum_notification`), and the server strings call the feature's other reports 'report' too (`app.data_spillage.report.title`)."
   },
   "Identity Provider": {
     "target": "poskytovatel identity",
-    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpDescriptorUrlDesc` and 24 more. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.do_login.empty_response.app_error` and `model.config.is_valid.saml_idp_cert.app_error`. Departs from 'poskytovatel služeb identity' in `admin.saml.idpCertificateFileTitle`. Other renderings, in `ent.saml.configure.not_encrypted_response.app_error`, are one-offs."
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 25 more. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.do_login.empty_response.app_error` and 1 more. Departs from 'poskytovatel služeb identity' in `admin.saml.idpCertificateFileTitle`. Other renderings, in `ent.saml.configure.not_encrypted_response.app_error`, are one-offs."
   }
 }

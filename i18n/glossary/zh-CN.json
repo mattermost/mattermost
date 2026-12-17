@@ -496,10 +496,10 @@
   },
   "exposure report": {
     "target": "暴露范围报告",
-    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
   },
   "Identity Provider": {
     "target": "身份提供者",
-    "note": "As in `admin.saml.idpDescriptorUrlTitle`, `admin.saml.idpMetadataUrlTitle`, `admin.saml.publicCertificateFileDesc` and 19 more. Departs from '身份提供商' in `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpDescriptorUrlDesc`, `admin.saml.remove.idp_certificate`, `health.rule.ldap_recommended_at_scale.remediation` and `health.rule.saml_signature_sha1.message`, the minority rendering. Departs from '身份认证商' and other one-offs in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileTitle`, `admin.saml.privateKeyFileFileDesc`, `admin.saml.privateKeyFileFileRemoveDesc`, `ent.saml.configure.certificate_parse_error.app_error` and `model.config.is_valid.saml_idp_cert.app_error`."
+    "note": "As in `admin.saml.idpDescriptorUrlTitle`, `admin.saml.idpMetadataUrlTitle` and 20 more. Departs from '身份提供商' in `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpDescriptorUrlDesc` and 3 more, the minority rendering. Departs from '身份认证商' and other one-offs in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileTitle` and 4 more."
   }
 }

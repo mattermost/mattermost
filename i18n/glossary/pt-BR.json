@@ -511,10 +511,10 @@
   },
   "exposure report": {
     "target": "relatório de exposição",
-    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
   },
   "Identity Provider": {
     "target": "provedor de identidade",
-    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle` and 28 more. Departs from 'Provedor Identidade', missing 'de', in `admin.saml.idpDescriptorUrlTitle`. Departs from `admin.saml.remove.idp_certificate`, which says 'Provedor de Serviço', the service provider, by mistake."
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more. Departs from 'Provedor Identidade', missing 'de', in `admin.saml.idpDescriptorUrlTitle`. Departs from `admin.saml.remove.idp_certificate`, which says 'Provedor de Serviço', the service provider, by mistake."
   }
 }

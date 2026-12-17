@@ -535,10 +535,10 @@
   },
   "exposure report": {
     "target": "raport ekspozycji",
-    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label`, `api.data_spillage.exposure.write.app_error` and 4 more."
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
   },
   "Identity Provider": {
     "target": "dostawca tożsamości",
-    "note": "As in `admin.saml.idpMetadataUrlTitle`, `admin.saml.publicCertificateFileDesc`, `admin.saml.publicCertificateFileRemoveDesc` and 14 more. Departs from 'zarządca tożsamości' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.idpCertificateFileTitle`, `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpDescriptorUrlTitle`, `admin.saml.privateKeyFileFileDesc` and 3 more: 'zarządca' is an administrator, not the provider that issues identities. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error`, `ent.saml.configure.not_encrypted_response.app_error` and `model.config.is_valid.saml_idp_cert.app_error`."
+    "note": "As in `admin.saml.idpMetadataUrlTitle`, `admin.saml.publicCertificateFileDesc` and 15 more. Departs from 'zarządca tożsamości' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 7 more: 'zarządca' is an administrator, not the provider that issues identities. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 2 more."
   }
 }

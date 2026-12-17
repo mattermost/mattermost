@@ -57,7 +57,7 @@
     ]
   },
   "Channels": {
-    "definition": "Product name of the Mattermost messaging product; as a product name it stays in English, unlike the common noun 'channel'. Not the product where it labels the Channels row of an attribute in System Console > Attributes, the limit on the values channels may take, as in admin.classification_markings.global_banner.level.description: that is the ordinary plural noun and is translated.",
+    "definition": "Product name of the Mattermost messaging product; as a product name it stays in English, unlike the common noun 'channel'. Where a setting applies to channels, as an attribute's Channels limit does, it is the ordinary plural noun and is translated.",
     "partOfSpeech": "noun",
     "doNotTranslate": true,
     "commonWord": true
@@ -343,17 +343,9 @@
       "Status"
     ],
     "excludes": [
-      "status of each",
       "status code",
       "job status",
       "connection status",
-      "network status",
-      "active status",
-      "completion status",
-      "cooldown status",
-      "join request status",
-      "status of features",
-      "flagged post status",
       "plugin status"
     ]
   },
@@ -515,10 +507,7 @@
     ],
     "excludes": [
       "the following",
-      "followed by",
-      "follow this retention policy",
-      "follow the server-configured",
-      "Follow provider directions"
+      "followed by"
     ]
   },
   "unfollow": {
@@ -866,7 +855,6 @@
       "group_constrained",
       "group constraints",
       "linked group",
-      "at least one group",
       "group attribute",
       "group filter",
       "group ID attribute",
@@ -1072,7 +1060,7 @@
     ]
   },
   "bounds": {
-    "definition": "The rules on a property field that limit which values its property values may take or how they may change, such as raise-only, lower-only or a parent rule that compares against a linked field. A write that breaks them is refused. Distinct from mutability, which controls whether a value can be changed at all. Where an API error names the field as written, `bounds`, it is the literal field name and stays in English, as do `mutability` and `change_policy`.",
+    "definition": "The rules on a property field that limit which values its property values may take or how they may change, such as raise-only, lower-only or a parent rule that compares against a linked field. A write that breaks them is refused. Distinct from mutability, which controls whether a value can be changed at all. Where a string names the API field `bounds` as written, it is a field name and stays in English.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -1082,7 +1070,7 @@
     ]
   },
   "mutability": {
-    "definition": "The setting on a property field that controls whether and when its values can be changed: mutable (any time), write once (locked once set) or set on create (only when the object is created). The System Console shows it as the 'Changing the value' setting of an attribute. Where an API error names the field as written, `mutability`, it is the literal field name and stays in English, as do `bounds` and `change_policy`.",
+    "definition": "The setting on a property field that controls whether and when its values can be changed: mutable (any time), write once (locked once set) or set on create (only when the object is created). The System Console shows it as the 'Changing the value' setting of an attribute. Where a string names the API field `mutability` as written, it is a field name and stays in English.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -1169,7 +1157,7 @@
     "doNotTranslate": true
   },
   "scoped session": {
-    "definition": "A short-lived, restricted session a plugin creates for a user with CreateScopedSession: it expires within 24 hours, carries only read permissions, and reaches only the channels and teams in its session scope. Distinct from an ordinary login session. A bare \"scope\" in a scoped-session string, as in \"A scope is required to create a scoped session\", is its session scope.",
+    "definition": "A short-lived, restricted session a plugin creates for a user with CreateScopedSession: it expires within 24 hours, carries only read permissions, and reaches only the channels and teams in its session scope. Distinct from an ordinary login session. A bare \"scope\" in a string about a scoped session is its session scope.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [

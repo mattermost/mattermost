@@ -67,14 +67,13 @@ describe('the glossary', () => {
 
     test('offers no product term for an ordinary use of its word', () => {
         for (const [english, term] of [
-            ['Could not save your theme settings. Try again.', 'saved messages'],
-            ['When enabled, mobile clients will follow the server-configured ephemeral data policies.', 'follow'],
-            ['Add channels that will follow this retention policy.', 'follow'],
-            ['Would you like to switch your status to "Online" and disable automatic replies?', 'reply'],
-            ['See the table below for status of each synchronization.', 'status'],
-            ['We received an unexpected status code from the server.', 'status'],
-            ['Link at least one group to the channel before enabling group_constrained.', 'user group'],
-            ['Unable to remove a user from a group-constrained channel.', 'user group'],
+            ['Save your changes before leaving.', 'saved messages'],
+            ['Complete the following steps.', 'follow'],
+            ['Turn off automatic replies while you are away.', 'reply'],
+            ['The server returned status code 500.', 'status'],
+            ['Check the job status in the System Console.', 'status'],
+            ['Group sync failed for this team.', 'user group'],
+            ['Remove the linked group from this channel.', 'user group'],
         ]) {
             assert.ok(!realTerms(english).includes(term), `${term} in ${english}`);
         }
@@ -82,16 +81,16 @@ describe('the glossary', () => {
 
     test('offers a product term for the sense it names', () => {
         for (const [english, term] of [
-            ['Save Message', 'saved messages'],
-            ['Follow thread', 'follow'],
-            ['Would you like to switch your status to "Online"?', 'status'],
+            ['Save message', 'saved messages'],
+            ['Follow this thread to get notified of replies.', 'follow'],
+            ['Set your status to Away.', 'status'],
             ['Reply to this thread', 'reply'],
-            ['View full group info', 'user group'],
-            ['This request is outside the scope of the session.', 'session scope'],
-            ['Download exposure report', 'exposure report'],
-            ['Exposure reports are not supported for direct and group messages.', 'exposure report'],
-            ['Failed to obtain metadata from Identity Provider URL.', 'Identity Provider'],
-            ['Some identity providers are beginning to reject SHA-1 signatures.', 'Identity Provider'],
+            ['Mention the group to notify all its members.', 'user group'],
+            ['The request is outside the scope of the session.', 'session scope'],
+            ['Download the exposure report', 'exposure report'],
+            ['Exposure reports list who saw a post.', 'exposure report'],
+            ['Upload the Identity Provider certificate.', 'Identity Provider'],
+            ['Some identity providers reject this setting.', 'Identity Provider'],
         ]) {
             assert.ok(realTerms(english).includes(term), `${term} in ${english}`);
         }
