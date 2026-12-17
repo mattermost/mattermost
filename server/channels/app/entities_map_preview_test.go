@@ -48,6 +48,7 @@ func TestEntityMapPreviewsProp(t *testing.T) {
 		})
 		require.Nil(t, err)
 		require.Equal(t, 1, previewCount(created))
+		assert.IsType(t, []any{}, created.GetProp(model.PostPropsEntityMapPreviews), "plugins cannot decode the typed slice")
 
 		withMeta := created
 		var found bool
@@ -97,6 +98,7 @@ func TestEntityMapPreviewsProp(t *testing.T) {
 		updated, _, err := th.App.UpdatePost(th.Context, replace, &model.UpdatePostOptions{AllowEntityMapPreviewsUpdate: true})
 		require.Nil(t, err)
 		require.Equal(t, 1, previewCount(updated))
+		assert.IsType(t, []any{}, updated.GetProp(model.PostPropsEntityMapPreviews), "plugins cannot decode the typed slice")
 		assert.Equal(t, "Track v2", model.ParsePostEntityMapPreviews(updated.GetProp(model.PostPropsEntityMapPreviews), updated.Id)[0].Title)
 
 		cleared := updated.Clone()

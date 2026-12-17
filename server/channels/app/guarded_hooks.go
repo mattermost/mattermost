@@ -147,6 +147,7 @@ func (a *App) runGuardedMessageWillBePosted(rctx request.CTX, post *model.Post) 
 		if replacementPost != nil {
 			post = replacementPost
 			restorePriorityAndValues(post, metadata)
+			normalizeEntityMapPreviews(post)
 		}
 		return true
 	}, plugin.MessageWillBePostedID)
@@ -175,6 +176,7 @@ func (a *App) runGuardedMessageWillBePosted(rctx request.CTX, post *model.Post) 
 		if replacement != nil {
 			post = replacement
 			restorePriorityAndValues(post, metadata)
+			normalizeEntityMapPreviews(post)
 		}
 		if trackPluginDelivery {
 			deliveredPluginIDs = append(deliveredPluginIDs, g.PluginId)
@@ -182,6 +184,19 @@ func (a *App) runGuardedMessageWillBePosted(rctx request.CTX, post *model.Post) 
 	}
 
 	return post, deliveredPluginIDs, nil
+}
+
+// normalizeEntityMapPreviews rewrites the previews on a plugin's replacement post as plain JSON
+// values. A plugin built against a newer server/public returns them typed, and the plugins that run
+// after it, and every MessageHasBeenPosted receiver, cannot decode a type they do not register.
+func normalizeEntityMapPreviews(post *model.Post) {
+	previews := post.GetProp(model.PostPropsEntityMapPreviews)
+	if previews == nil {
+		return
+	}
+	if normalized := model.NormalizeEntityMapPreviewsProp(previews); normalized != nil {
+		post.AddProp(model.PostPropsEntityMapPreviews, normalized)
+	}
 }
 
 // restorePriorityAndValues puts the original post's priority and property values back on a
@@ -230,6 +245,9 @@ func (a *App) runGuardedMessageWillBeUpdated(rctx request.CTX, newPost, oldPost 
 	pCtx := pluginContext(rctx)
 	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, manifest *model.Manifest) bool {
 		newPost, rejectionReason = hooks.MessageWillBeUpdated(pCtx, newPost.ForPlugin(), oldPost.ForPlugin())
+		if newPost != nil {
+			normalizeEntityMapPreviews(newPost)
+		}
 		if newPost != nil && trackPluginDelivery && manifest != nil {
 			deliveredPluginIDs = append(deliveredPluginIDs, manifest.Id)
 		}
@@ -257,6 +275,7 @@ func (a *App) runGuardedMessageWillBeUpdated(rctx request.CTX, newPost, oldPost 
 		// (did not implement the hook). Do not treat as rejection — continue iterating.
 		if replacement != nil {
 			newPost = replacement
+			normalizeEntityMapPreviews(newPost)
 		}
 		// Only record delivery for claimants that actually implemented the hook and received
 		// the post content. A (nil, "", nil) result means nothing was delivered to them.

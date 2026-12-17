@@ -7161,3 +7161,46 @@ func main() {
 	assert.Equal(t, "app.channel.update_channel.plugin_type_mutation.app_error", appErr.Id)
 	assert.Equal(t, 400, appErr.StatusCode)
 }
+
+func TestHookMessageWillBePostedReplacementKeepsMapPreviewsDecodable(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	pluginCode := `
+		package main
+
+		import (
+			"github.com/mattermost/mattermost/server/public/plugin"
+			"github.com/mattermost/mattermost/server/public/model"
+		)
+
+		type MyPlugin struct {
+			plugin.MattermostPlugin
+		}
+
+		func (p *MyPlugin) MessageWillBePosted(c *plugin.Context, post *model.Post) (*model.Post, string) {
+			if _, typed := post.GetProp(model.PostPropsEntityMapPreviews).([]model.MapPreviewEmbedData); typed {
+				return nil, "typed previews reached a later plugin"
+			}
+			post.AddProp(model.PostPropsEntityMapPreviews, []model.MapPreviewEmbedData{{
+				Title: "Track", Kind: "cot", EntityTypeID: "cot", EntityValue: "uid-1",
+			}})
+			return post, ""
+		}
+
+		func main() {
+			plugin.ClientMain(&MyPlugin{})
+		}
+	`
+	tearDown, _, _ := SetAppEnvironmentWithPlugins(t, []string{pluginCode, pluginCode}, th.App, th.NewPluginAPI)
+	defer tearDown()
+
+	created, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+		UserId:    th.BasicUser.Id,
+		ChannelId: th.BasicChannel.Id,
+		Message:   "track " + model.NewId(),
+	}, th.BasicChannel, model.CreatePostFlags{SetOnline: true})
+	require.Nil(t, appErr)
+	assert.IsType(t, []any{}, created.GetProp(model.PostPropsEntityMapPreviews))
+	require.Len(t, model.ParsePostEntityMapPreviews(created.GetProp(model.PostPropsEntityMapPreviews), created.Id), 1)
+}

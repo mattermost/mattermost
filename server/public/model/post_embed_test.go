@@ -4,6 +4,8 @@
 package model
 
 import (
+	"bytes"
+	"encoding/gob"
 	"encoding/json"
 	"testing"
 
@@ -25,6 +27,10 @@ func TestParsePostEntityMapPreviews(t *testing.T) {
 			{{Lat: 0, Lon: 0}, {Lat: 0, Lon: 1}, {Lat: 1, Lon: 1}},
 			{{Lat: 0, Lon: 0}},
 		},
+		Lines: [][]EntityCardPin{
+			{{Lat: 2, Lon: 2}, {Lat: 3, Lon: 3}},
+			{{Lat: 2, Lon: 2}},
+		},
 	}
 
 	t.Run("normalizes and pins the post id", func(t *testing.T) {
@@ -34,6 +40,7 @@ func TestParsePostEntityMapPreviews(t *testing.T) {
 		assert.Empty(t, out[0].StaticImageURL)
 		require.Len(t, out[0].Points, 1)
 		require.Len(t, out[0].Rings, 1)
+		require.Len(t, out[0].Lines, 1)
 		assert.NotNil(t, out[0].Bounds)
 	})
 
@@ -80,4 +87,34 @@ func TestEntityMapPreviewsPropIsCoreProtected(t *testing.T) {
 
 	flagged := &Post{Message: "m", Props: StringInterface{PostPropsEntityMapPreviews: forged}}
 	assert.Contains(t, flagged.ContainsIntegrationsReservedProps(), PostPropsEntityMapPreviews)
+}
+
+func TestNormalizeEntityMapPreviewsPropIsDecodableByPluginsWithoutThePreviewTypes(t *testing.T) {
+	gob.Register([]any{})
+	gob.Register(map[string]any{})
+
+	typed := []MapPreviewEmbedData{{
+		Title:        "Track Alpha",
+		Kind:         "cot",
+		EntityTypeID: "cot",
+		EntityValue:  "uid-1",
+		Bounds:       &[4]float64{-1, -1, 1, 1},
+		Points:       []EntityCardPin{{Lat: 1, Lon: 2}},
+	}}
+	encodeProps := func(value any) error {
+		return gob.NewEncoder(&bytes.Buffer{}).Encode(StringInterface{PostPropsEntityMapPreviews: value})
+	}
+
+	require.Error(t, encodeProps(typed), "a typed slice needs the preview types registered on the receiving side")
+
+	normalized := NormalizeEntityMapPreviewsProp(typed)
+	require.NoError(t, encodeProps(normalized))
+
+	parsed := ParsePostEntityMapPreviews(normalized, "postid00000000000000000000")
+	require.Len(t, parsed, 1)
+	assert.Equal(t, "Track Alpha", parsed[0].Title)
+	assert.Equal(t, &[4]float64{-1, -1, 1, 1}, parsed[0].Bounds)
+	assert.Equal(t, []EntityCardPin{{Lat: 1, Lon: 2}}, parsed[0].Points)
+
+	assert.Nil(t, NormalizeEntityMapPreviewsProp(nil))
 }

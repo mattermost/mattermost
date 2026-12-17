@@ -298,8 +298,8 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 
 	if flags.FromPlugin {
 		post.AddProp(model.PostPropsFromPlugin, "true")
-		if flags.EntityMapPreviews != nil {
-			post.AddProp(model.PostPropsEntityMapPreviews, flags.EntityMapPreviews)
+		if previews := model.NormalizeEntityMapPreviewsProp(flags.EntityMapPreviews); previews != nil {
+			post.AddProp(model.PostPropsEntityMapPreviews, previews)
 		}
 	}
 
@@ -1161,7 +1161,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 
 		if updatePostOptions.AllowEntityMapPreviewsUpdate {
 			if hasIncomingEntityMapPreviews {
-				newPost.AddProp(model.PostPropsEntityMapPreviews, incomingEntityMapPreviews)
+				newPost.AddProp(model.PostPropsEntityMapPreviews, model.NormalizeEntityMapPreviewsProp(incomingEntityMapPreviews))
 			} else {
 				newPost.DelProp(model.PostPropsEntityMapPreviews)
 			}

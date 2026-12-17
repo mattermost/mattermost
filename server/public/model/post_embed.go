@@ -51,8 +51,27 @@ type MapPreviewEmbedData struct {
 	Bounds         *[4]float64       `json:"bounds,omitempty"`
 	Points         []EntityCardPin   `json:"points,omitempty"`
 	Rings          [][]EntityCardPin `json:"rings,omitempty"`
+	Lines          [][]EntityCardPin `json:"lines,omitempty"`
 	Summary        string            `json:"summary,omitempty"`
 	FeatureCount   int               `json:"feature_count,omitempty"`
+}
+
+// NormalizeEntityMapPreviewsProp rewrites previews as plain JSON values, the form the prop has
+// once stored. A typed slice in an in-flight post cannot be decoded by a plugin built against a
+// server/public that does not register the preview types, which breaks its RPC connection.
+func NormalizeEntityMapPreviewsProp(raw any) any {
+	if raw == nil {
+		return nil
+	}
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return nil
+	}
+	var out any
+	if err := json.Unmarshal(encoded, &out); err != nil {
+		return nil
+	}
+	return out
 }
 
 // ParsePostEntityMapPreviews normalizes the core-protected entity_map_previews prop into
@@ -108,6 +127,30 @@ func ParsePostEntityMapPreviews(raw any, postID string) []*MapPreviewEmbedData {
 	return out
 }
 
+// normalizeMapPreviewPaths keeps at most maxPostMapPreviewRings paths of at most
+// maxPostMapPreviewRingPts valid positions each, and drops paths under two positions.
+func normalizeMapPreviewPaths(raw [][]EntityCardPin) [][]EntityCardPin {
+	var paths [][]EntityCardPin
+	for _, rawPath := range raw {
+		if len(paths) >= maxPostMapPreviewRings {
+			break
+		}
+		path := make([]EntityCardPin, 0, min(len(rawPath), maxPostMapPreviewRingPts))
+		for _, rp := range rawPath {
+			if len(path) >= maxPostMapPreviewRingPts {
+				break
+			}
+			if p, ok := normalizeEntityCardPin(rp); ok {
+				path = append(path, p)
+			}
+		}
+		if len(path) >= 2 {
+			paths = append(paths, path)
+		}
+	}
+	return paths
+}
+
 func normalizeMapPreviewEmbedData(raw MapPreviewEmbedData, postID string) *MapPreviewEmbedData {
 	switch raw.Kind {
 	case "cot", "geojson", "route", "tfr", "location", "airfield":
@@ -156,29 +199,8 @@ func normalizeMapPreviewEmbedData(raw MapPreviewEmbedData, postID string) *MapPr
 			out.Points = pts
 		}
 	}
-	if len(raw.Rings) > 0 {
-		rings := make([][]EntityCardPin, 0, min(len(raw.Rings), maxPostMapPreviewRings))
-		for _, rawRing := range raw.Rings {
-			if len(rings) >= maxPostMapPreviewRings {
-				break
-			}
-			ring := make([]EntityCardPin, 0, min(len(rawRing), maxPostMapPreviewRingPts))
-			for _, rp := range rawRing {
-				if len(ring) >= maxPostMapPreviewRingPts {
-					break
-				}
-				if p, ok := normalizeEntityCardPin(rp); ok {
-					ring = append(ring, p)
-				}
-			}
-			if len(ring) >= 2 {
-				rings = append(rings, ring)
-			}
-		}
-		if len(rings) > 0 {
-			out.Rings = rings
-		}
-	}
+	out.Rings = normalizeMapPreviewPaths(raw.Rings)
+	out.Lines = normalizeMapPreviewPaths(raw.Lines)
 	return out
 }
 
