@@ -63,6 +63,7 @@ jobs:
       HAS_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
       HAS_APP: ${{ vars.DOCS_AI_APP_CLIENT_ID != '' && secrets.DOCS_AI_APP_PRIVATE_KEY != '' }}
       WORKDIR: ${{ github.workspace }}/../i18n-descriptions
+      TOOLS: ${{ github.workspace }}/.i18n-descriptions-tools
     steps:
       - name: Resolve PR
         id: pr
@@ -125,6 +126,19 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
+      # The scripts this check runs, from the workflow's own revision: a head
+      # branched before they landed has none. The catalogs, the diff and
+      # check_changes.mjs stay the head's.
+      - name: Checkout tooling
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          path: .i18n-descriptions-tools
+          sparse-checkout: |
+            i18n/scripts
+            .github/scripts/docs-ai
+            .github/prompts
+
       - name: Gate
         id: gate
         env:
@@ -152,7 +166,7 @@ jobs:
 
       - name: Install docs-ai dependencies
         if: steps.gate.outputs.run == 'true'
-        working-directory: .github/scripts/docs-ai
+        working-directory: .i18n-descriptions-tools/.github/scripts/docs-ai
         run: |
           npm ci --ignore-scripts
           npm test
@@ -161,7 +175,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         env:
           BASE_REF: ${{ steps.pr.outputs.base_ref }}
-        run: node i18n/scripts/find_stale_descriptions.mjs "$WORKDIR" --upstream "origin/${BASE_REF}"
+        run: node "$TOOLS/i18n/scripts/find_stale_descriptions.mjs" "$WORKDIR" --upstream "origin/${BASE_REF}"
 
       - name: Review descriptions
         if: steps.gate.outputs.run == 'true'
@@ -169,7 +183,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           I18N_DESCRIPTIONS_MODEL: ${{ vars.I18N_DESCRIPTIONS_MODEL }}
         run: |
-          node .github/scripts/docs-ai/i18n-descriptions/review.mjs --workdir "$WORKDIR" \
+          node "$TOOLS/.github/scripts/docs-ai/i18n-descriptions/review.mjs" --workdir "$WORKDIR" \
             --pr-title-file "$WORKDIR/pr-title.txt" --pr-body-file "$WORKDIR/pr-body.txt"
 
       - name: Write corrections
@@ -184,7 +198,7 @@ jobs:
           set -euo pipefail
           BEFORE=0
           node i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}" > /dev/null 2>&1 || BEFORE=$?
-          node i18n/scripts/fix_stale_descriptions.mjs "$WORKDIR"
+          node "$TOOLS/i18n/scripts/fix_stale_descriptions.mjs" "$WORKDIR"
           AFTER=0
           node i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}" || AFTER=$?
           if [ "$BEFORE" -eq 0 ] && [ "$AFTER" -ne 0 ]; then
@@ -227,8 +241,10 @@ jobs:
           git push origin "HEAD:refs/heads/${HEAD_REF}"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      # Still runs if the run is cancelled after the push, which can start a
+      # run in the same concurrency group.
       - name: Report
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && (success() || (cancelled() && steps.push.outcome == 'success'))
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
@@ -246,4 +262,4 @@ jobs:
           if [ "$MODE" = "dry-run" ]; then
             ARGS+=(--dry-run)
           fi
-          node .github/scripts/docs-ai/i18n-descriptions/report.mjs "${ARGS[@]}"
+          node "$TOOLS/.github/scripts/docs-ai/i18n-descriptions/report.mjs" "${ARGS[@]}"
