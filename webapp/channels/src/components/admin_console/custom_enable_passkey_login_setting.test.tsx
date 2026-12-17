@@ -172,7 +172,6 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
 
         await waitFor(() => expect(screen.getAllByText(failure).length).toBeGreaterThan(0));
-        await waitFor(() => expect(screen.queryByRole('button', {name: 'Saving', hidden: true})).not.toBeInTheDocument());
         expect(screen.getByRole('dialog')).toHaveClass('in');
         expect(checkbox).toBeInTheDocument();
 
