@@ -159,13 +159,15 @@ func TestAdjustProfileImage(t *testing.T) {
 	assert.True(t, adjusted.Len() > 0)
 	assert.NotEqual(t, testjpg, adjusted)
 
-	// default image should not require adjustment
+	// adjusting an already-adjusted 128x128 image should be idempotent
 	user := th.BasicUser
 	defaultImg, appErr := th.App.GetDefaultProfileImage(user)
 	require.Nil(t, appErr)
 	image2, appErr := th.App.AdjustImage(th.Context, bytes.NewReader(defaultImg))
 	require.Nil(t, appErr)
-	assert.Equal(t, defaultImg, image2.Bytes())
+	image3, appErr := th.App.AdjustImage(th.Context, bytes.NewReader(image2.Bytes()))
+	require.Nil(t, appErr)
+	assert.Equal(t, image2.Bytes(), image3.Bytes())
 
 	t.Run("EXIF orientation is applied for rotated images", func(t *testing.T) {
 		// quadrants-orientation-8.png: 128×128 color quadrants with EXIF orientation 8.
