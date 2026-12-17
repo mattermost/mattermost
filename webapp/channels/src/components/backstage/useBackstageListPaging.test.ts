@@ -35,7 +35,22 @@ describe('useBackstageListPaging', () => {
             expect(result.current.loading).toBe(true);
             await waitFor(() => expect(result.current.loading).toBe(false));
 
-            expect(fetchPage.mock.calls).toEqual([[0, SERVER_PAGE_SIZE], [1, SERVER_PAGE_SIZE], [2, SERVER_PAGE_SIZE]]);
+            const all = makeItems(450);
+            expect(fetchPage.mock.calls).toEqual([
+                [0, SERVER_PAGE_SIZE, []],
+                [1, SERVER_PAGE_SIZE, all.slice(0, 200)],
+                [2, SERVER_PAGE_SIZE, all.slice(200, 400)],
+            ]);
+            expect(result.current.loadError).toBe('none');
+        });
+
+        test('fetches server pages of serverPageSize when given, so a full page of that size is not taken as the last', async () => {
+            const fetchPage = serverPages(250);
+            const {result} = renderHook(() => useBackstageListPaging({fetchPage, serverPageSize: 100, items: [], matches}));
+
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(fetchPage.mock.calls.map(([page, perPage]) => [page, perPage])).toEqual([[0, 100], [1, 100], [2, 100]]);
             expect(result.current.loadError).toBe('none');
         });
 
