@@ -15,13 +15,13 @@ Before you begin, you should have a running Mattermost server. If you don't, you
 
 You can perform a health check with the following 3 methods:
 
-- [use the dedicated Kubernetes health, readiness, and startup probes](#kubernetes-health-readiness-and-startup-probes)
+- [use the dedicated health, readiness, and startup probes](#health-readiness-and-startup-probes)
 - [ping the APIv4 endpoint](#ping-the-apiv4-endpoint)
 - [ping the Mattermost server](#ping-the-mattermost-server)
 
-## Kubernetes health, readiness, and startup probes
+## Health, readiness, and startup probes
 
-The Mattermost server exposes three unauthenticated `GET` endpoints for Kubernetes probes. By default (`ServiceSettings.ProbeListenAddress` empty), they are served directly on the main HTTP listener at the root path (outside `/api/v4`, unaffected by a `SiteURL` subpath, and exempt from rate limiting):
+The Mattermost server exposes three unauthenticated plain-HTTP `GET` endpoints for health checks. They work for Kubernetes kubelet probes as well as external monitors (such as Nagios, load balancers, or other HTTP health checkers). By default (`ServiceSettings.ProbeListenAddress` empty), they are served directly on the main HTTP listener at the root path (outside `/api/v4`, unaffected by a `SiteURL` subpath, and exempt from rate limiting):
 
 | Endpoint | Purpose | `200 OK` condition | `503 Service Unavailable` condition |
 | --- | --- | --- | --- |
@@ -45,6 +45,7 @@ When `ProbeListenAddress` is set:
 - Those three probe routes are disabled on the main HTTP listener.
 - Use an empty host (`:8088`) or `0.0.0.0:8088` so the listener binds every interface. Binding `127.0.0.1` keeps the port on loopback, where the kubelet on the node cannot reach it.
 - Do not publish the probe port on a Kubernetes Service or Ingress. The kubelet probes the pod IP directly, and a Service or Ingress would expose the unauthenticated endpoints.
+- The same rules apply when using external monitors (such as Nagios or load balancers): keep the dedicated probe port off Services and Ingress, and do not expose it publicly.
 - If a NetworkPolicy selects the pod for ingress, allow TCP from the node (kubelet) to that port. Without that rule the probes time out and the kubelet restarts the container.
 
 For dedicated job server deployments, pass `--health-address` (for example, `mattermost jobserver --health-address :8068`) to start a separate HTTP listener serving `GET /livez`. The probe port must differ from the metrics listener port (default `:8067`). See [mattermost jobserver](/administration-guide/manage/command-line-tools#mattermost-jobserver) for details.
