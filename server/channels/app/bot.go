@@ -656,6 +656,7 @@ func (a *App) getDisableBotSysadminMessage(user *model.User, userBots model.BotL
 		map[string]any{
 			"UserName":           user.Username,
 			"NumBots":            len(userBots),
+			"Count":              len(userBots),
 			"BotNames":           botList,
 			"disableBotsSetting": disableBotsSetting,
 			"printAllBots":       printAllBots,
