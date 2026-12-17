@@ -268,6 +268,25 @@ func TestDeletePasskey(t *testing.T) {
 		assert.Equal(t, pk.Id, passkeys[0].Id)
 	})
 
+	t.Run("a system admin's OAuth app session cannot delete another user's passkey", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		session, appErr := th.App.GetSession(th.SystemAdminClient.AuthToken)
+		require.Nil(t, appErr)
+		session.IsOAuth = true
+		th.App.AddSessionToCache(session)
+
+		resp, err := th.SystemAdminClient.DeletePasskey(context.Background(), th.BasicUser2.Id, theirs.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, err)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, theirs.Id, passkeys[0].Id)
+	})
+
 	t.Run("malformed passkey id", func(t *testing.T) {
 		th := setupPasskeys(t, true)
 
