@@ -23,13 +23,13 @@ describe('Profile > Profile Settings > Profile Picture', () => {
     });
 
     it('MM-T2080 Can remove profile pic', () => {
-        const customImageMatch = 'image?_=';
+        const customImageMatch = /image\?_=\d+/;
 
         // * Verify the default profile image is shown first
         cy.uiGetProfileHeader().
             find('.Avatar').
             should('have.attr', 'src').
-            and('not.include', customImageMatch);
+            and('not.match', customImageMatch);
 
         // # Go to Profile
         cy.uiOpenProfileModal('Profile Settings');
@@ -48,7 +48,7 @@ describe('Profile > Profile Settings > Profile Picture', () => {
         cy.uiGetProfileHeader().
             find('.Avatar').
             should('have.attr', 'src').
-            and('include', customImageMatch);
+            and('match', customImageMatch);
 
         // # Go to Profile
         cy.uiOpenProfileModal('Profile Settings');
@@ -70,7 +70,7 @@ describe('Profile > Profile Settings > Profile Picture', () => {
         cy.uiGetProfileHeader().
             find('.Avatar').
             should('have.attr', 'src').
-            and('not.include', customImageMatch);
+            and('not.match', customImageMatch);
     });
 
     it('MM-T2077 Profile picture: non image file shows error', () => {
