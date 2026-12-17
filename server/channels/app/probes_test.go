@@ -155,7 +155,7 @@ func TestDBReadinessChecker(t *testing.T) {
 		select {
 		case <-stopDone:
 		case <-time.After(time.Second):
-			t.Fatal("Stop() blocked on hung ping")
+			require.Fail(t, "Stop() blocked on hung ping")
 		}
 
 		// Releasing the hung ping allows a subsequent check to run and recover.
