@@ -119,7 +119,9 @@ func TestExtractEmptiesDescriptionsOfRewordedStrings(t *testing.T) {
 
 	got := readDescriptions(t, dir)
 	for i, c := range cases {
-		assert.Equal(t, c.want, got[fmt.Sprintf("id.%02d", i)], c.name)
+		gotDescription, ok := got[fmt.Sprintf("id.%02d", i)]
+		require.True(t, ok, c.name)
+		assert.Equal(t, c.want, gotDescription, c.name)
 	}
 	assert.Equal(t, "Written for a new string.", got["added.id"])
 
