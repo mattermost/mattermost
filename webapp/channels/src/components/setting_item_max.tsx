@@ -276,6 +276,7 @@ const SettingItemMax = ({
     }
 
     return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only filters keys bubbling from the section's own controls
         <section
             className={`section-max form-horizontal ${containerStyle}`}
             ref={settingList}
