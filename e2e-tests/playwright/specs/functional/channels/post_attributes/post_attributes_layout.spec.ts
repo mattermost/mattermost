@@ -246,6 +246,10 @@ test(
 
             // * Verify the chips have no tooltip of their own while the card has the rest
             await chips.first().hover();
+
+            // # Rest on the chip longer than a tooltip takes to open, so a tooltip that
+            // should not be there has had its chance to appear
+            await page.waitForTimeout(1000);
             await expect(page.getByRole('tooltip')).toHaveCount(0);
 
             // # Hover the row

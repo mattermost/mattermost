@@ -16,8 +16,9 @@ import {
     useInteractions,
     useMergeRefs,
 } from '@floating-ui/react';
+import type {OpenChangeReason} from '@floating-ui/react';
 import classNames from 'classnames';
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
@@ -88,9 +89,21 @@ function PostAttributesChips({post, channel}: Props) {
         }));
     }, [dispatch, post]);
 
+    const cardRef = useRef<HTMLDivElement | null>(null);
+
+    // The card does not hand focus back when it closes, so that Edit can move it into
+    // the modal. Escape from inside the card would then leave focus on nothing, so it
+    // goes back to the row; focusing the row after an Escape does not reopen the card.
+    const handleOpenChange = useCallback((nextOpen: boolean, _event?: Event, reason?: OpenChangeReason) => {
+        setOpen(nextOpen);
+        if (!nextOpen && reason === 'escape-key' && cardRef.current?.contains(document.activeElement)) {
+            rowRef.current?.focus();
+        }
+    }, [rowRef]);
+
     const {refs, floatingStyles, context} = useFloating({
         open,
-        onOpenChange: setOpen,
+        onOpenChange: handleOpenChange,
         placement: 'bottom-start',
         whileElementsMounted: autoUpdate,
         middleware: [
@@ -125,6 +138,7 @@ function PostAttributesChips({post, channel}: Props) {
     ]);
 
     const rowRefs = useMergeRefs([refs.setReference, rowRef]);
+    const cardRefs = useMergeRefs([refs.setFloating, cardRef]);
 
     // Ahead of every other check, including the one for fields. The server sets this
     // only when it was asked for a post's values and could not read them, and it never
@@ -225,7 +239,7 @@ function PostAttributesChips({post, channel}: Props) {
                         returnFocus={false}
                     >
                         <div
-                            ref={refs.setFloating}
+                            ref={cardRefs}
                             className='PostAttributesHoverCard__anchor'
                             style={floatingStyles}
                             data-testid='post-attributes-card'

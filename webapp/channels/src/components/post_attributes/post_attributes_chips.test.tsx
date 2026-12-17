@@ -132,25 +132,48 @@ type Layout = {
 };
 
 let layout: Layout;
-let resizeCallbacks: Set<(entries: unknown[]) => void>;
+
+// Each observer, the elements it observes and the width each had when the observer
+// last heard about it.
+type MockObserver = {
+    callback: (entries: unknown[]) => void;
+    widths: Map<Element, number>;
+};
+let resizeObservers: Set<MockObserver>;
 const originalResizeObserver = global.ResizeObserver;
 
-// Stands in for the browser telling every observer that something was resized.
+// Stands in for the browser: an observer hears about a resize only when one of the
+// elements it observes has changed width since it last heard.
 function resize() {
     act(() => {
-        resizeCallbacks.forEach((callback) => callback([]));
+        resizeObservers.forEach((observer) => {
+            let changed = false;
+            observer.widths.forEach((width, target) => {
+                const now = target.getBoundingClientRect().width;
+                if (now !== width) {
+                    observer.widths.set(target, now);
+                    changed = true;
+                }
+            });
+            if (changed) {
+                observer.callback([]);
+            }
+        });
     });
 }
 
 describe('PostAttributesChips', () => {
     beforeEach(() => {
         layout = {frame: 150, chip: () => 60, badge: 30};
-        resizeCallbacks = new Set();
+        resizeObservers = new Set();
 
         jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
             let width = 0;
             let left = 0;
-            if (this.getAttribute('data-testid') === 'header-column') {
+            if (this.classList.contains('PostAttributesChips')) {
+                // The row is `fit-content`: as wide as the chips and the badge in it.
+                width = Array.from(this.children).reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
+            } else if (this.getAttribute('data-testid') === 'header-column') {
                 width = layout.columnRight ?? 0;
             } else if (this.classList.contains('post__header')) {
                 width = layout.headerRight ?? 0;
@@ -167,15 +190,19 @@ describe('PostAttributesChips', () => {
         });
 
         global.ResizeObserver = class {
-            private callback: (entries: unknown[]) => void;
+            private observer: MockObserver;
             constructor(callback: (entries: unknown[]) => void) {
-                this.callback = callback;
-                resizeCallbacks.add(callback);
+                this.observer = {callback, widths: new Map()};
+                resizeObservers.add(this.observer);
             }
-            observe() {}
-            unobserve() {}
+            observe(target: Element) {
+                this.observer.widths.set(target, target.getBoundingClientRect().width);
+            }
+            unobserve(target: Element) {
+                this.observer.widths.delete(target);
+            }
             disconnect() {
-                resizeCallbacks.delete(this.callback);
+                resizeObservers.delete(this.observer);
             }
         } as unknown as typeof ResizeObserver;
     });
@@ -1443,6 +1470,21 @@ describe('PostAttributesChips', () => {
                 expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
             });
 
+            test('puts focus back on the row when Escape closes the card from its Edit button', async () => {
+                renderThree();
+
+                await user().tab();
+                expect(screen.getByTestId('post-attributes-card')).toBeInTheDocument();
+
+                await user().tab();
+                expect(screen.getByRole('button', {name: 'Edit'})).toHaveFocus();
+
+                await user().keyboard('{Escape}');
+
+                expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
+                expect(screen.getByTestId('post-attributes-chips')).toHaveFocus();
+            });
+
             test('makes the row a tab stop', () => {
                 renderThree();
 
@@ -1524,7 +1566,7 @@ describe('PostAttributesChips', () => {
 
             test('names the attribute by its label, not its field name, when it has a display name', async () => {
                 layout.frame = 1000;
-                const field = makeField({name: 'caveat', attrs: {options: [{id: 'opt_noforn', name: 'NOFORN'}]}});
+                const field = makeField({name: 'caveat', attrs: {display_name: 'Handling caveat', options: [{id: 'opt_noforn', name: 'NOFORN'}]}});
 
                 renderWithContext(
                     <PostAttributesChips
@@ -1537,7 +1579,8 @@ describe('PostAttributesChips', () => {
                 await user().hover(screen.getByTestId('select-property'));
                 rest();
 
-                expect(screen.getByRole('tooltip')).toHaveTextContent('caveat: NOFORN');
+                // The whole text, so the field name alone ("caveat: NOFORN") does not pass.
+                expect(screen.getByRole('tooltip')).toHaveTextContent(/^Handling caveat: NOFORN$/);
             });
 
             test('lists everyone in a people chip\'s tooltip', async () => {
