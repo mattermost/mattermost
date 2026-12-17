@@ -1047,3 +1047,104 @@ func TestChannelReadAccessUnreadCountsExcludeDeniedChannels(t *testing.T) {
 		require.Zero(t, unread.MsgCount)
 	})
 }
+
+// The threads list is filled past denied threads, but only for a bounded number of
+// reads. Followed threads in a denied channel that are newer than every readable one
+// used to use up those reads, so the page came back empty and the client stopped
+// paging before it reached the readable threads. The list query leaves denied channels
+// out, archived ones included, so the readable threads come back in order.
+func TestChannelReadAccessThreadsListPagesPastDeniedChannels(t *testing.T) {
+	const (
+		readable = 3
+		// More than the fill's 10 reads of one row each at PageSize 1.
+		denied = 12
+	)
+
+	for _, archived := range []bool{false, true} {
+		t.Run(fmt.Sprintf("archived %t", archived), func(t *testing.T) {
+			th := SetupConfig(t, func(cfg *model.Config) {
+				cfg.FeatureFlags.PermissionPolicies = true
+				cfg.FeatureFlags.ChannelPermissionActions = true
+			}).InitBasic(t)
+			th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+				*cfg.ServiceSettings.ThreadAutoFollow = true
+				*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+			})
+			ctx := context.Background()
+			user := th.BasicUser2
+			client := th.CreateClient()
+			th.LoginBasic2WithClient(t, client)
+			deniedChannel := th.BasicChannel2
+
+			// The user replies to threads of their own, oldest first: the readable ones,
+			// then newer ones in the denied channel. Every post gets a distinct CreateAt,
+			// since the list's before cursor would skip a thread whose last reply ties.
+			base := model.GetMillis() - 100_000
+			createThread := func(t *testing.T, channel *model.Channel, i int) string {
+				t.Helper()
+				root, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+					UserId: user.Id, ChannelId: channel.Id, Message: "root", CreateAt: base + int64(2*i),
+				}, channel, model.CreatePostFlags{})
+				require.Nil(t, appErr)
+				_, _, appErr = th.App.CreatePost(th.Context, &model.Post{
+					UserId: user.Id, ChannelId: channel.Id, RootId: root.Id, Message: "reply", CreateAt: base + int64(2*i+1),
+				}, channel, model.CreatePostFlags{})
+				require.Nil(t, appErr)
+				return root.Id
+			}
+			var readableRoots []string
+			for i := range readable {
+				// Newest first, the list's order.
+				readableRoots = append([]string{createThread(t, th.BasicChannel, i)}, readableRoots...)
+			}
+			deniedRoots := map[string]bool{}
+			for i := range denied {
+				deniedRoots[createThread(t, deniedChannel, readable+i)] = true
+			}
+
+			if archived {
+				require.Nil(t, th.App.DeleteChannel(th.Context, deniedChannel, th.SystemAdminUser.Id))
+			}
+
+			// Control: before any policy, the user follows every thread.
+			require.Eventually(t, func() bool {
+				threads, _, err := client.GetUserThreads(ctx, user.Id, th.BasicTeam.Id, model.GetUserThreadsOpts{})
+				return err == nil && threads.Total == readable+denied
+			}, 5*time.Second, 100*time.Millisecond)
+
+			mockACS := installMockACS(t, th)
+			mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
+			mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+				return req.Action == model.AccessControlPolicyActionChannelReadAccess && req.Resource.ID == deniedChannel.Id
+			})).Return(model.AccessDecision{Decision: false}, nil)
+			mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+				Return(model.AccessDecision{Decision: true}, nil)
+
+			// The webapp lists with threadsOnly, and asks for totals without it.
+			for _, threadsOnly := range []bool{false, true} {
+				t.Run(fmt.Sprintf("threadsOnly %t", threadsOnly), func(t *testing.T) {
+					var got []string
+					opts := model.GetUserThreadsOpts{PageSize: 1, ThreadsOnly: threadsOnly}
+					for range readable + denied + 1 {
+						threads, _, err := client.GetUserThreads(ctx, user.Id, th.BasicTeam.Id, opts)
+						require.NoError(t, err)
+						if !threadsOnly && opts.Before == "" {
+							require.EqualValues(t, readable, threads.Total, "totals must leave the denied threads out")
+						}
+						if len(threads.Threads) == 0 {
+							break
+						}
+						for _, thread := range threads.Threads {
+							require.False(t, deniedRoots[thread.PostId], "a thread in the denied channel must never be served")
+							got = append(got, thread.PostId)
+						}
+						opts.Before = threads.Threads[len(threads.Threads)-1].PostId
+					}
+					require.Equal(t, readableRoots, got, "every readable thread must come back, newest first")
+				})
+			}
+		})
+	}
+}

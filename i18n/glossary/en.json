@@ -196,15 +196,6 @@
       "posts"
     ]
   },
-  "message": {
-    "definition": "Text (and attachments) a user sends in a channel, thread, or direct message.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Message",
-      "messages"
-    ]
-  },
   "thread": {
     "definition": "A set of replies attached to a root message, viewed and followed as one conversation. Not an operating-system thread, as in the Site health findings about GOMAXPROCS, which takes the ordinary technical word.",
     "partOfSpeech": "noun",
@@ -334,6 +325,9 @@
     "aliases": [
       "reactions",
       "react"
+    ],
+    "excludes": [
+      "React/Redux"
     ]
   },
   "status": {
@@ -404,24 +398,6 @@
       "guests"
     ]
   },
-  "member": {
-    "definition": "A regular (non-guest, non-admin) user belonging to a team or channel.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Member",
-      "members"
-    ]
-  },
-  "user": {
-    "definition": "Any account on the Mattermost server, including members, guests, admins, and bots.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "User",
-      "users"
-    ]
-  },
   "system admin": {
     "definition": "The highest administrative role, with full access to the System Console and server settings.",
     "partOfSpeech": "noun",
@@ -478,24 +454,6 @@
       "logout"
     ]
   },
-  "join": {
-    "definition": "To become a member of a channel or team.",
-    "partOfSpeech": "verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Join",
-      "joined"
-    ]
-  },
-  "leave": {
-    "definition": "To remove oneself from a channel or team.",
-    "partOfSpeech": "verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Leave",
-      "left"
-    ]
-  },
   "archive": {
     "definition": "To close a channel so it becomes read-only and hidden from the sidebar, without deleting its history.",
     "partOfSpeech": "verb",
@@ -535,6 +493,10 @@
       "Follow",
       "following",
       "followed"
+    ],
+    "excludes": [
+      "the following",
+      "followed by"
     ]
   },
   "unfollow": {
@@ -553,14 +515,6 @@
       "Favorite",
       "Favorites",
       "unfavorite"
-    ]
-  },
-  "search": {
-    "definition": "The feature for finding messages and files across channels using terms and modifiers.",
-    "partOfSpeech": "noun/verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Search"
     ]
   },
   "integration": {
@@ -647,7 +601,7 @@
     ]
   },
   "permission": {
-    "definition": "An individual capability (e.g. create channels) that roles grant or deny.",
+    "definition": "An individual capability (e.g. create channels) that roles grant or deny. Not a permission the operating system or browser grants the app, such as camera, microphone, screen sharing or notifications access, as in the desktop app permission dialogs; that sense takes the word the locale note gives.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
@@ -698,14 +652,6 @@
       "workspaces"
     ]
   },
-  "subscription": {
-    "definition": "A recurring paid plan for Mattermost Cloud or licensed features.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Subscription"
-    ]
-  },
   "deactivate": {
     "definition": "To disable a user account so it can no longer sign in, without deleting its data.",
     "partOfSpeech": "verb",
@@ -714,23 +660,6 @@
       "Deactivate",
       "deactivated",
       "Deactivated"
-    ]
-  },
-  "invite": {
-    "definition": "To ask a person to join a team or channel, typically by email or link; also the request itself.",
-    "partOfSpeech": "noun/verb",
-    "doNotTranslate": false,
-    "aliases": [
-      "Invite",
-      "invited"
-    ]
-  },
-  "invitation": {
-    "definition": "The email or link sent when inviting someone to a team or channel.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "invitations"
     ]
   },
   "sidebar": {
@@ -749,15 +678,6 @@
       "Unread",
       "Unreads",
       "unreads"
-    ]
-  },
-  "attachment": {
-    "definition": "A file or media item included with a message.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Attachment",
-      "attachments"
     ]
   },
   "public channel": {
@@ -905,15 +825,6 @@
       "Channel banner"
     ]
   },
-  "keyword": {
-    "definition": "A word or phrase a user configures to trigger mention notifications when posted.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "keywords",
-      "Keywords"
-    ]
-  },
   "user group": {
     "definition": "A named collection of users that can be @-mentioned together and used for membership management.",
     "partOfSpeech": "noun",
@@ -1037,24 +948,6 @@
     "definition": "A default channel for informal conversation created with each team; translate consistently.",
     "partOfSpeech": "noun",
     "doNotTranslate": false
-  },
-  "read-only": {
-    "definition": "Describes a channel where only authorized users can post; others can only read.",
-    "partOfSpeech": "adjective",
-    "doNotTranslate": false,
-    "aliases": [
-      "Read only",
-      "read only"
-    ]
-  },
-  "server": {
-    "definition": "The Mattermost backend instance that hosts teams, channels, and users.",
-    "partOfSpeech": "noun",
-    "doNotTranslate": false,
-    "aliases": [
-      "Server",
-      "servers"
-    ]
   },
   "health dashboard": {
     "definition": "System Console page that runs built-in checks against the server's configuration and environment and lists what it finds.",
@@ -1234,5 +1127,28 @@
     "definition": "The typesetting language Mattermost renders in messages for mathematical notation; a proper name with fixed capitalization.",
     "partOfSpeech": "noun",
     "doNotTranslate": true
+  },
+  "scoped session": {
+    "definition": "A short-lived, restricted session a plugin creates for a user with CreateScopedSession: it expires within 24 hours, carries only read permissions, and reaches only the channels and teams in its session scope. Distinct from an ordinary login session.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "scoped sessions"
+    ]
+  },
+  "session scope": {
+    "definition": "The limits attached to a scoped session: the plugin that created it, the user it acts for, its read permissions, and the channel and team IDs it may access. A request outside them is refused.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
+  },
+  "server classification level": {
+    "definition": "The classification level of the server itself, set on the Classification Markings page in System Console. The global classification banner shows it, and when the Channels limit is on, no channel can be marked above it. Formerly labeled 'Global classification level'.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
+  },
+  "server level": {
+    "definition": "Short name, in System Console > Attributes, for an attribute's single server-wide value: the server classification level for the classification attribute, or the value set in the System row for any other. With the Channels limit on, a channel's value can't be above it.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false
   }
 }

@@ -119,7 +119,7 @@ import type {
 import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostAnalytics, PostInfo, EntityCard} from '@mattermost/types/posts';
 import type {PreferenceType} from '@mattermost/types/preferences';
 import type {ProductNotices} from '@mattermost/types/product_notices';
-import type {ChannelAttributeComplianceSummary, ChannelAttributeNotifyResult, ChannelsMissingAttributeValueList, NameMappedPropertyFields, PropertyField, PropertyFieldOptionPage, PropertyFieldsQuery, PropertyPermissionsPatch, PropertyValue} from '@mattermost/types/properties';
+import type {ChannelAttributeComplianceSummary, ChannelAttributeNotifyResult, ChannelsMissingAttributeValueList, NameMappedPropertyFields, PropertyBoundsBreaches, PropertyBoundsBreachesRequest, PropertyField, PropertyFieldOptionPage, PropertyFieldsQuery, PropertyPermissionsPatch, PropertyValue} from '@mattermost/types/properties';
 import type {UserPropertyField, UserPropertyFieldPatch} from '@mattermost/types/properties_user';
 import type {Reaction} from '@mattermost/types/reactions';
 import type {Recap, CreateRecapRequest, ScheduledRecap, ScheduledRecapInput, RecapLimitStatus} from '@mattermost/types/recaps';
@@ -2387,9 +2387,11 @@ export default class Client4 {
         );
     };
 
+    // The system target holds at most one value per field, so as above, one
+    // page of 200 holds every value the group can have.
     getSystemPropertyValues = <T>(groupName: string) => {
         return this.doFetch<Array<PropertyValue<T>>>(
-            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values`,
+            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values${buildQueryString({per_page: 200})}`,
             {method: 'get'},
         );
     };
@@ -2663,10 +2665,28 @@ export default class Client4 {
         );
     };
 
+    // Live, non-empty values stored for the field across every target.
+    getPropertyFieldValueCount = async (groupName: string, objectType: string, fieldId: string) => {
+        return this.doFetch<{count: number}>(
+            `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}/values/count`,
+            {method: 'GET'},
+        );
+    };
+
     deletePropertyField = async (groupName: string, objectType: string, fieldId: string) => {
         return this.doFetch<StatusOK>(
             `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}`,
             {method: 'DELETE'},
+        );
+    };
+
+    // getPropertyBoundsBreaches lists, a page at a time, the stored values the
+    // proposed change would leave out of bounds. It's a POST only because the
+    // change doesn't fit in a query string; it writes nothing.
+    getPropertyBoundsBreaches = async (groupName: string, request: PropertyBoundsBreachesRequest, targetType: string, page: number, perPage: number) => {
+        return this.doFetch<PropertyBoundsBreaches>(
+            `${this.getBaseRoute()}/properties/groups/${groupName}/bounds/breaches${buildQueryString({target_type: targetType, page, per_page: perPage})}`,
+            {method: 'POST', body: JSON.stringify(request)},
         );
     };
 

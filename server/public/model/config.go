@@ -3175,9 +3175,10 @@ type SamlSettings struct {
 	EnableSyncWithLdapIncludeAuth *bool `access:"authentication_saml"`
 	IgnoreGuestsLdapSync          *bool `access:"authentication_saml"`
 
-	Verify      *bool `access:"authentication_saml"`
-	Encrypt     *bool `access:"authentication_saml"`
-	SignRequest *bool `access:"authentication_saml"`
+	Verify         *bool `access:"authentication_saml"`
+	VerifyAudience *bool `access:"authentication_saml"`
+	Encrypt        *bool `access:"authentication_saml"`
+	SignRequest    *bool `access:"authentication_saml"`
 
 	IdpURL                      *string `access:"authentication_saml"` // telemetry: none
 	IdpDescriptorURL            *string `access:"authentication_saml"` // telemetry: none
@@ -3234,6 +3235,11 @@ func (s *SamlSettings) SetDefaults() {
 
 	if s.Verify == nil {
 		s.Verify = new(true)
+	}
+
+	// Must be manually enabled for existing installations with SAML already enabled.
+	if s.VerifyAudience == nil {
+		s.VerifyAudience = new(!*s.Enable)
 	}
 
 	if s.Encrypt == nil {

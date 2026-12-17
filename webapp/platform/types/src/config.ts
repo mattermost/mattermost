@@ -137,6 +137,8 @@ export type ClientConfig = {
     FeatureFlagChannelAttributes: string;
     FeatureFlagChannelAttributesRequired: string;
     FeatureFlagPropertyFieldRank: string;
+    FeatureFlagPropertyFieldPermissionsV3: string;
+    FeatureFlagPropertyFieldBounds: string;
     FeatureFlagPropertyFieldGraph: string;
     FeatureFlagOpenIdAttributeSync: string;
     FeatureFlagManagedChannelCategories: string;
@@ -803,6 +805,7 @@ export type SamlSettings = {
     EnableSyncWithLdapIncludeAuth: boolean;
     IgnoreGuestsLdapSync: boolean;
     Verify: boolean;
+    VerifyAudience: boolean;
     Encrypt: boolean;
     SignRequest: boolean;
     IdpURL: string;
