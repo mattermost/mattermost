@@ -3,13 +3,14 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
-import {useSelector} from 'react-redux';
+import {useSelector, useStore} from 'react-redux';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig} from '@mattermost/types/config';
 
 import {Client4} from 'mattermost-redux/client';
 import {Permissions} from 'mattermost-redux/constants';
+import {getConfig} from 'mattermost-redux/selectors/entities/admin';
 import {haveISystemPermission} from 'mattermost-redux/selectors/entities/roles';
 
 import ConfirmModal from 'components/confirm_modal';
@@ -60,6 +61,7 @@ const CustomEnablePasskeyLoginSetting = ({
     showConfirm,
 }: Props) => {
     const {formatMessage} = useIntl();
+    const store = useStore<GlobalState>();
     const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
     const revokeOnSave = useRef(false);
 
@@ -80,7 +82,15 @@ const CustomEnablePasskeyLoginSetting = ({
             if (!revokeOnSave.current) {
                 return {};
             }
+
             revokeOnSave.current = false;
+
+            // Save actions run even when patchConfig fails. A successful patchConfig has already put the
+            // saved config in the store, so login still on there means the save failed: drop the log-out,
+            // since SchemaAdminSettings closes the confirmation and the next save wouldn't ask again.
+            if (getConfig(store.getState()).ServiceSettings?.EnablePasskeyLogin) {
+                return {};
+            }
 
             try {
                 await Client4.revokePasskeySessions();
@@ -95,7 +105,7 @@ const CustomEnablePasskeyLoginSetting = ({
         };
         registerSaveAction(saveAction);
         return () => unRegisterSaveAction(saveAction);
-    }, [registerSaveAction, unRegisterSaveAction, formatMessage]);
+    }, [registerSaveAction, unRegisterSaveAction, formatMessage, store]);
 
     const handleChange = useCallback((targetId: string, newValue: boolean) => {
         onChange(targetId, newValue, newValue !== savedValue);
