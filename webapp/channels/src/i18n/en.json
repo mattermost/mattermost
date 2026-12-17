@@ -10651,6 +10651,14 @@
     "defaultMessage": "Membership Policies",
     "description": "Page title of the System Console > Membership Policies page (attribute-based access control policies for channel membership)."
   },
+  "admin.metrics.clientPerformanceMonitoring_feature_discovery.description": {
+    "defaultMessage": "With Mattermost Enterprise, you can collect performance metrics from web and desktop app users, such as page load and channel switch times, and track them alongside your server metrics in Prometheus and Grafana.",
+    "description": "Body text of the upgrade card shown in place of the Client Performance Monitoring settings on the System Console > Environment > Performance Monitoring page when the license does not include metrics."
+  },
+  "admin.metrics.clientPerformanceMonitoring_feature_discovery.title": {
+    "defaultMessage": "Monitor web and desktop app performance with Mattermost Enterprise",
+    "description": "Heading of the upgrade card shown in place of the Client Performance Monitoring settings on the System Console > Environment > Performance Monitoring page when the license does not include metrics."
+  },
   "admin.metrics.enableClientMetricsDescription": {
     "defaultMessage": "When true, Mattermost will enable performance monitoring collection for web and desktop app users. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.",
     "description": "Admin console help text under the Enable Client Performance Monitoring toggle on the Performance Monitoring page; <link> wraps the word documentation."
@@ -10659,10 +10667,6 @@
     "defaultMessage": "Enable Client Performance Monitoring:",
     "description": "Setting label (toggle) on the Environment > Performance Monitoring admin page; client means web and desktop app users. Ends with a colon."
   },
-  "admin.metrics.enableDescription": {
-    "defaultMessage": "When true, Mattermost will enable performance monitoring collection and profiling. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.",
-    "description": "Admin console help text under the Enable Performance Monitoring toggle; <link> wraps the word documentation."
-  },
   "admin.metrics.enableNotificationMetricsDescription": {
     "defaultMessage": "When true, Mattermost will enable notification data collection for web and Desktop App users.",
     "description": "Admin console help text under the Enable Notification Monitoring toggle on the Performance Monitoring page."
@@ -10670,6 +10674,10 @@
   "admin.metrics.enableNotificationMetricsTitle": {
     "defaultMessage": "Enable Notification Monitoring:",
     "description": "Setting label (toggle) on the Performance Monitoring admin page; collects delivery metrics about notifications. Ends with a colon."
+  },
+  "admin.metrics.enablePerformanceMonitoringDescription": {
+    "defaultMessage": "When true, Mattermost will enable performance monitoring collection and profiling. Profiling and plugin metrics are available on all plans. The Prometheus <code>/metrics</code> endpoint requires an Enterprise license. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.",
+    "description": "Admin console help text under the Enable Performance Monitoring toggle; <code> wraps the literal URL path /metrics, which must not be translated, and <link> wraps the word documentation."
   },
   "admin.metrics.enableTitle": {
     "defaultMessage": "Enable Performance Monitoring:",
@@ -10686,6 +10694,18 @@
   "admin.metrics.listenAddressTitle": {
     "defaultMessage": "Listen Address:",
     "description": "Setting label for a text field on the Performance Monitoring admin page; a network listen address (host:port). Ends with a colon."
+  },
+  "admin.metrics.sections.clientPerformanceMonitoring.description": {
+    "defaultMessage": "Collect performance metrics from web and desktop app users.",
+    "description": "Description of the Client Performance Monitoring section on the System Console > Environment > Performance Monitoring page; client means web and desktop app users."
+  },
+  "admin.metrics.sections.clientPerformanceMonitoring.title": {
+    "defaultMessage": "Client Performance Monitoring",
+    "description": "Section heading on the System Console > Environment > Performance Monitoring page for settings that collect metrics from web and desktop app users."
+  },
+  "admin.metrics.sections.performanceMonitoring.title": {
+    "defaultMessage": "Performance Monitoring",
+    "description": "Section heading on the System Console > Environment > Performance Monitoring page for the server performance monitoring settings (enable toggle and listen address)."
   },
   "admin.mfa.bannerDesc": {
     "defaultMessage": "<link>Multi-factor authentication</link> is available for accounts with AD/LDAP or email login. If other login methods are used, MFA should be configured with the authentication provider.",
