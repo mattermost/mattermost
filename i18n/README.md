@@ -31,6 +31,15 @@ recipe they follow for a run.
   correct translation and a plausible one. CI fails a pull request that adds a
   key without one. On the webapp it can go in the message descriptor in source,
   which wins, or in `en.json`; on the server, in `en.json`.
+- **Describe a string again when you change its English.** A description
+  written for the old English may no longer fit, so `npm run i18n-extract` and
+  `make i18n-extract` empty it when the English changes by more than case,
+  punctuation or whitespace, and CI fails until it is written again. Reuse the
+  old text only if it still fits. The server compares with `en.json` where the
+  branch left `origin/master`, so it empties a reused description again each
+  time it runs: write descriptions after extracting. When you rename a page,
+  setting or label, search the descriptions for the old name too, not only the
+  strings: a description that names it is wrong even where the English is not.
 - **Remove a wrong translation rather than rewriting it.** Delete its key from
   that locale's catalog, in a pull request of its own from a `translations/*`
   branch of this repository, such as `translations/master/fix-ru-archive`. The product shows the
@@ -153,8 +162,8 @@ normal month is one slice per language; a large backlog is a dozen or so.
   only `en.json` is checked, since a change to the English may leave the
   translations behind until the next run.
 - **CI checks every pull request** that touches the catalogs with
-  `scripts/check_changes.mjs`: each `en.json` key it adds has a description,
-  and on a `translations/*` branch, each translation it adds or changes passes
+  `scripts/check_changes.mjs`: each `en.json` key it adds, or whose English it
+  changes, has a description, and on a `translations/*` branch, each translation it adds or changes passes
   the same rules. A `translations/*` pull request that moves `baseline.json`
   is a translation run, and CI works out the plan
   again from where it branched and fails it if it does anything else: changes
