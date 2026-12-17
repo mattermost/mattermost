@@ -2216,7 +2216,7 @@ func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
 		assert.False(t, ok, "the attribute holding the dropped option should be gone from the user view")
 	})
 
-	t.Run("a field write by a caller who may change the options but not read them", func(t *testing.T) {
+	t.Run("a caller who may change the options but not read them keeps them by echoing the view and removes the held one with a replacement list", func(t *testing.T) {
 		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
 		field.Permissions = &model.Permissions{Restrictions: &model.Restrictions{
 			Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
@@ -2236,13 +2236,27 @@ func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
 		require.Empty(t, readIDs, "the caller should be shown the field without its options")
 
 		_, _, appErr = th.App.UpdatePropertyFields(caller, groupID, []*model.PropertyField{read}, false, "")
-		require.Nil(t, appErr)
+		require.NotNil(t, appErr, "an echo of the view changes nothing, so it needs field write")
+		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
 
 		stored, err := th.App.Srv().Store().PropertyField().Get(th.Context, groupID, field.ID)
 		require.NoError(t, err)
 		storedIDs, ok := optionIDs(stored)
 		require.True(t, ok)
-		require.Empty(t, storedIDs, "writing back the empty list should have removed the options")
+		require.ElementsMatch(t, ids, storedIDs, "writing back the empty view should have kept the options")
+		value, ok := projected(t, field, user.Id)
+		require.True(t, ok)
+		require.Equal(t, "removed", value)
+
+		read.Attrs[model.PropertyFieldAttributeOptions] = []any{map[string]any{"name": "replacement"}}
+		_, _, appErr = th.App.UpdatePropertyFields(caller, groupID, []*model.PropertyField{read}, false, "")
+		require.Nil(t, appErr)
+
+		stored, err = th.App.Srv().Store().PropertyField().Get(th.Context, groupID, field.ID)
+		require.NoError(t, err)
+		storedIDs, ok = optionIDs(stored)
+		require.True(t, ok)
+		require.NotContains(t, storedIDs, ids[1], "the replacement list should have removed the held option")
 
 		_, ok = projected(t, field, user.Id)
 		assert.False(t, ok, "the attribute holding the removed option should be gone from the user view")
