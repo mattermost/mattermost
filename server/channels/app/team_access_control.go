@@ -12,6 +12,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 const (
@@ -19,9 +20,9 @@ const (
 	teamPoliciesMaxFetch       = 1000
 )
 
-// SearchTeamAccessPolicies returns team-scoped parent policies that the requester
-// satisfies. Fetches all matching policies first, applies self-inclusion filtering,
-// then paginates the result to keep totals accurate.
+// SearchTeamAccessPolicies returns parent policies stored with this team's
+// scope that the requester satisfies. Fetches the matching policies first,
+// applies self-inclusion filtering, then paginates the result to keep totals accurate.
 func (a *App) SearchTeamAccessPolicies(rctx request.CTX, teamID, requesterID string, opts model.AccessControlPolicySearch) ([]*model.AccessControlPolicy, int64, *model.AppError) {
 	requestedCursor := opts.Cursor
 	requestedLimit := opts.Limit
@@ -29,44 +30,23 @@ func (a *App) SearchTeamAccessPolicies(rctx request.CTX, teamID, requesterID str
 		requestedLimit = teamPoliciesDefaultPerPage
 	}
 
-	// Fetch policies matching via channel-inference (TeamID filter)
-	channelOpts := opts
-	channelOpts.TeamID = teamID
-	channelOpts.Type = model.AccessControlPolicyTypeParent
-	channelOpts.IncludeChildren = true
-	channelOpts.Cursor = model.AccessControlPolicyCursor{}
-	channelOpts.Limit = teamPoliciesMaxFetch
-
-	policies, _, appErr := a.SearchAccessControlPolicies(rctx, channelOpts)
-	if appErr != nil {
-		return nil, 0, appErr
-	}
-
-	// Also fetch policies matching via explicit scope (for channelless policies)
+	// Parents listed for a team are those stored with that team's scope,
+	// regardless of where their channels are.
 	scopeOpts := opts
 	scopeOpts.Type = model.AccessControlPolicyTypeParent
 	scopeOpts.Scope = model.AccessControlPolicyScopeTeam
 	scopeOpts.ScopeID = teamID
+	scopeOpts.TeamID = ""
 	scopeOpts.IncludeChildren = true
 	scopeOpts.Cursor = model.AccessControlPolicyCursor{}
 	scopeOpts.Limit = teamPoliciesMaxFetch
 
-	scopePolicies, _, appErr := a.SearchAccessControlPolicies(rctx, scopeOpts)
+	policies, _, appErr := a.SearchAccessControlPolicies(rctx, scopeOpts)
 	if appErr != nil {
 		return nil, 0, appErr
 	}
 
-	// Merge, deduplicating by ID, then sort by ID for stable cursor-based pagination.
-	seen := make(map[string]bool, len(policies))
-	for _, p := range policies {
-		seen[p.ID] = true
-	}
-	for _, p := range scopePolicies {
-		if !seen[p.ID] {
-			policies = append(policies, p)
-			seen[p.ID] = true
-		}
-	}
+	// Sort by ID for stable cursor-based pagination.
 	slices.SortFunc(policies, func(a, b *model.AccessControlPolicy) int {
 		return cmp.Compare(a.ID, b.ID)
 	})
@@ -121,6 +101,16 @@ func (a *App) SearchTeamAccessPolicies(rctx request.CTX, teamID, requesterID str
 	// is not a reason to hide the policy from them.
 	filtered := make([]*model.AccessControlPolicy, 0, len(policies))
 	for _, policy := range policies {
+		otherTeam, otherTeamErr := a.parentAssignedToOtherTeam(rctx, policy.ID, teamID)
+		if otherTeamErr != nil {
+			rctx.Logger().Warn("Failed to check team assignments for policy",
+				mlog.String("policy_id", policy.ID), mlog.Err(otherTeamErr))
+			continue
+		}
+		if otherTeam {
+			continue
+		}
+
 		effectiveRules := policy.EffectiveRules()
 		if len(effectiveRules) > 0 && policyAppliesToPrivateChannel(rctx, policy, idToType, batchLookupFailed) {
 			expression := effectiveRules[0].Expression
@@ -156,15 +146,15 @@ func (a *App) SearchTeamAccessPolicies(rctx request.CTX, teamID, requesterID str
 	return filtered[startIdx:endIdx], total, nil
 }
 
-// ValidateTeamAdminPolicyOwnership checks whether a policy is scoped to a given team.
-// Returns (true, nil) if the policy belongs to the team, (false, nil) if it does not,
-// or (false, err) if an internal error occurred during the check.
-//
-// Checks two mechanisms:
-//  1. Explicit scope: policy has scope=team and scope_id=teamID in Data JSONB
-//  2. Channel inference: all assigned channels belong to this team (pre-scope policies)
+// ValidateTeamAdminPolicyOwnership reports whether a parent policy belongs to teamID.
+// A parent belongs to a team only when both its current stored scope and its
+// first stored revision have scope=team and scope_id equal to that team, and it
+// is not assigned to any other team's team resource.
+// Returns (true, nil) when it does, (false, nil) when it does not,
+// or (false, err) when the lookup fails.
 func (a *App) ValidateTeamAdminPolicyOwnership(rctx request.CTX, teamID, policyID string) (bool, *model.AppError) {
-	// Check explicit scope first
+	// Read from the primary so an assignment or scope change made just before is not missed.
+	rctx = store.RequestContextWithMaster(rctx)
 	scopeResults, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
 		IDs:     []string{policyID},
 		Type:    model.AccessControlPolicyTypeParent,
@@ -177,35 +167,70 @@ func (a *App) ValidateTeamAdminPolicyOwnership(rctx request.CTX, teamID, policyI
 			"app.team.access_policies.ownership_check.app_error",
 			nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	if len(scopeResults) > 0 {
-		return true, nil
+	if len(scopeResults) == 0 {
+		return false, nil
 	}
 
-	// Fall back to channel-inference for pre-scope policies
-	channelResults, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
-		IDs:    []string{policyID},
-		Type:   model.AccessControlPolicyTypeParent,
-		TeamID: teamID,
-		Limit:  1,
+	otherTeam, otherTeamErr := a.parentAssignedToOtherTeam(rctx, policyID, teamID)
+	if otherTeamErr != nil {
+		return false, model.AsAppError(otherTeamErr)
+	}
+	return !otherTeam, nil
+}
+
+// parentAssignedToOtherTeam reports whether a parent policy is assigned to the
+// team resource of any team other than teamID. Team child policies use the team ID as their ID.
+func (a *App) parentAssignedToOtherTeam(rctx request.CTX, policyID, teamID string) (bool, error) {
+	teamChildren, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+		ParentID: policyID,
+		Type:     model.AccessControlPolicyTypeTeam,
+		Limit:    teamPoliciesMaxFetch,
 	})
 	if err != nil {
-		return false, model.NewAppError("ValidateTeamAdminPolicyOwnership",
+		return false, model.NewAppError("parentAssignedToOtherTeam",
 			"app.team.access_policies.ownership_check.app_error",
 			nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	return len(channelResults) > 0, nil
+	for _, child := range teamChildren {
+		if child.ID != teamID {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
-// ReconcilePolicyTeamScope evaluates a parent policy's assigned channels and
-// sets or clears the team scope accordingly:
-//   - All channels belong to a single team → scope = "team", scope_id = that team
-//   - Channels span multiple teams → scope cleared
-//   - No channels remaining → scope unchanged (preserves the team set at creation)
-//
-// This runs after every assign/unassign regardless of the caller's role, so that
-// system admins adding cross-team channels correctly clears the team scope.
+// ReconcilePolicyTeamScope leaves a parent policy's scope unchanged, except when
+// the policy already has scope=team and it is assigned to another team's team
+// resource or a channel's team is not ScopeID. In that case the scope is cleared.
+// An empty scope stays empty, including when every channel is in one team. A team
+// scope stays in place when there are no other assignments, when a channel lookup
+// is short, or when every assignment is in ScopeID.
 func (a *App) ReconcilePolicyTeamScope(rctx request.CTX, policyID string) *model.AppError {
+	// Runs right after an assign or unassign: read the assignments from the primary.
+	rctx = store.RequestContextWithMaster(rctx)
+
+	// Fetch the parent policy directly from the store (not the enterprise layer)
+	// to avoid unnecessary CEL expression normalization — we only need scope fields.
+	policy, storeErr := a.Srv().Store().AccessControlPolicy().Get(rctx, policyID)
+	if storeErr != nil {
+		return model.NewAppError("ReconcilePolicyTeamScope",
+			"app.team.access_policies.reconcile_scope.app_error",
+			nil, "", http.StatusInternalServerError).Wrap(storeErr)
+	}
+
+	if policy.Scope != model.AccessControlPolicyScopeTeam {
+		return nil
+	}
+
+	otherTeam, otherTeamErr := a.parentAssignedToOtherTeam(rctx, policyID, policy.ScopeID)
+	if otherTeamErr != nil {
+		return model.AsAppError(otherTeamErr)
+	}
+	if otherTeam {
+		return model.AsAppError(a.clearPolicyTeamScope(rctx, policy))
+	}
+
 	// Find all child channel policies for this parent.
 	// Limit of 1000 is ok, since In practice a single policy will not have 1000+ channel
 	// private children.
@@ -242,38 +267,18 @@ func (a *App) ReconcilePolicyTeamScope(rctx request.CTX, policyID string) *model
 		return nil
 	}
 
-	// Check if all channels belong to a single team
-	teamIDs := make(map[string]struct{})
 	for _, ch := range channels {
-		teamIDs[ch.TeamId] = struct{}{}
-	}
-
-	// Fetch the parent policy directly from the store (not the enterprise layer)
-	// to avoid unnecessary CEL expression normalization — we only need scope fields.
-	policy, storeErr := a.Srv().Store().AccessControlPolicy().Get(rctx, policyID)
-	if storeErr != nil {
-		return model.NewAppError("ReconcilePolicyTeamScope",
-			"app.team.access_policies.reconcile_scope.app_error",
-			nil, "", http.StatusInternalServerError).Wrap(storeErr)
-	}
-
-	var newScope, newScopeID string
-	if len(teamIDs) == 1 {
-		// All channels belong to one team — set scope
-		for tid := range teamIDs {
-			newScope = model.AccessControlPolicyScopeTeam
-			newScopeID = tid
+		if ch.TeamId != policy.ScopeID {
+			return model.AsAppError(a.clearPolicyTeamScope(rctx, policy))
 		}
 	}
-	// len(teamIDs) > 1: multiple teams — clear scope (newScope/newScopeID stay "")
 
-	// Skip save if nothing changed
-	if policy.Scope == newScope && policy.ScopeID == newScopeID {
-		return nil
-	}
+	return nil
+}
 
-	policy.Scope = newScope
-	policy.ScopeID = newScopeID
+func (a *App) clearPolicyTeamScope(rctx request.CTX, policy *model.AccessControlPolicy) error {
+	policy.Scope = ""
+	policy.ScopeID = ""
 
 	// Save directly via the store — scope is metadata that doesn't require
 	// enterprise-layer CEL normalization. This avoids re-processing expressions
