@@ -25,7 +25,7 @@ const consoleAccess = {
 
 const confirmTitle = 'Save and turn on passkey login?';
 const offConfirmTitle = 'Save and turn off passkey login?';
-const logOutOption = 'Also log out everyone who logged in with a passkey';
+const logOutOption = 'Also log out everyone who logged in with a passkey, including you if you did';
 
 function viewedBy(roles: string) {
     return {

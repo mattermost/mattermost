@@ -191,8 +191,8 @@ const CustomEnablePasskeyLoginSetting = ({
                 checkboxText={
                     <FormattedMessage
                         id='admin.passkeys.loginOffConfirmLogOut'
-                        defaultMessage='Also log out everyone who logged in with a passkey'
-                        description="Checkbox in the confirmation shown before saving 'Enable passkey login' as false. When ticked, saving also ends every session that was started with a passkey, so those users need their usual login (password or SSO) to get back in."
+                        defaultMessage='Also log out everyone who logged in with a passkey, including you if you did'
+                        description="Checkbox in the confirmation shown before saving 'Enable passkey login' as false. When ticked, saving also ends every session that was started with a passkey, including the admin's own if they logged in with a passkey, so those users need their usual login (password or SSO) to get back in."
                     />
                 }
                 confirmButtonText={
