@@ -218,13 +218,14 @@ func (es *ElasticsearchInterfaceImpl) Start(ctx context.Context) *model.AppError
 	}
 
 	// Post indexes created before the mentions mappings joined the template don't
-	// have them. Without them, newly indexed posts would map the fields dynamically.
+	// have them. Without them, newly indexed posts would map mentions dynamically as
+	// analyzed text, which can't be changed later without a reindex, so stop here.
 	_, err = es.client.API.Indices.PutMapping(*es.Platform.Config().ElasticsearchSettings.IndexPrefix + common.IndexBasePosts + "*").
 		AllowNoIndices(true).
 		Properties(common.PostMentionsProperties()).
 		Do(ctx)
 	if err != nil {
-		es.Platform.Log().Warn("Failed to add the mentions mappings to existing post indexes", mlog.Err(wrapElasticsearchTemplateError(err)))
+		return model.NewAppError("Elasticsearch.start", "ent.elasticsearch.start.post_mappings_update_failed", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError).Wrap(wrapElasticsearchTemplateError(err))
 	}
 
 	// Set up channels index template.

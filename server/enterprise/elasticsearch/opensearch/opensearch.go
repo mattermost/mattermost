@@ -195,7 +195,8 @@ func (os *OpensearchInterfaceImpl) Start(ctx context.Context) *model.AppError {
 	}
 
 	// Post indexes created before the mentions mappings joined the template don't
-	// have them. Without them, newly indexed posts would map the fields dynamically.
+	// have them. Without them, newly indexed posts would map mentions dynamically as
+	// analyzed text, which can't be changed later without a reindex, so stop here.
 	mappingBuf, err := json.Marshal(types.TypeMapping{Properties: common.PostMentionsProperties()})
 	if err != nil {
 		return model.NewAppError("Opensearch.start", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -206,7 +207,7 @@ func (os *OpensearchInterfaceImpl) Start(ctx context.Context) *model.AppError {
 		Params:  opensearchapi.MappingPutParams{AllowNoIndices: new(true)},
 	})
 	if err != nil {
-		os.Platform.Log().Warn("Failed to add the mentions mappings to existing post indexes", mlog.Err(err))
+		return model.NewAppError("Opensearch.start", "ent.elasticsearch.start.post_mappings_update_failed", map[string]any{"Backend": model.ElasticsearchSettingsOSBackend}, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	// Set up channels index template.
