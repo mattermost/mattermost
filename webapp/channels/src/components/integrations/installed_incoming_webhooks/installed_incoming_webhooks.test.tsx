@@ -11,6 +11,14 @@ import InstalledIncomingWebhooks from 'components/integrations/installed_incomin
 import {renderWithContext, userEvent} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
+jest.mock('components/integrations/delete_integration_link', () => {
+    const ReactMock = require('react');
+    return {
+        __esModule: true,
+        default: (props: {onDelete: () => void}) => ReactMock.createElement('button', {onClick: props.onDelete}, 'Delete'),
+    };
+});
+
 describe('components/integrations/InstalledIncomingWebhooks', () => {
     const team = TestHelper.getTeamMock({id: 'teamId', name: 'test'});
     const user = TestHelper.getUserMock({id: 'userId'});
@@ -148,6 +156,23 @@ describe('components/integrations/InstalledIncomingWebhooks', () => {
         // Verify DOM order: Town Square (channel fallback) should appear before Zeta Webhook
         const position = townSquareEl.compareDocumentPosition(zetaEl);
         expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('removes the webhook whose Delete is clicked', async () => {
+        const removeIncomingHook = jest.fn();
+        renderWithContext(
+            <InstalledIncomingWebhooks
+                {...defaultProps}
+                actions={{...defaultProps.actions, removeIncomingHook}}
+            />,
+            initialState,
+        );
+
+        await screen.findByText('Alpha Webhook');
+        await userEvent.click(screen.getAllByRole('button', {name: 'Delete'})[1]);
+
+        expect(removeIncomingHook).toHaveBeenCalledTimes(1);
+        expect(removeIncomingHook).toHaveBeenCalledWith(hookBravo.id);
     });
 
     test('shows only the error, not the empty state, when nothing could be loaded', async () => {
