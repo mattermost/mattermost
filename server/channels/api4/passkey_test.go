@@ -126,6 +126,36 @@ func TestGetPasskeys(t *testing.T) {
 		assert.Equal(t, theirs.Id, passkeys[0].Id)
 	})
 
+	t.Run("a system admin's OAuth app session cannot list another user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		session, appErr := th.App.GetSession(th.SystemAdminClient.AuthToken)
+		require.Nil(t, appErr)
+		session.IsOAuth = true
+		th.App.AddSessionToCache(session)
+
+		_, resp, err := th.SystemAdminClient.GetPasskeysForUser(context.Background(), th.BasicUser2.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("an OAuth app session lists its own user's passkeys", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		mine := savePasskey(t, th, th.BasicUser.Id, "laptop")
+
+		session, appErr := th.App.GetSession(th.Client.AuthToken)
+		require.Nil(t, appErr)
+		session.IsOAuth = true
+		th.App.AddSessionToCache(session)
+
+		passkeys, resp, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, mine.Id, passkeys[0].Id)
+	})
+
 	t.Run("a system manager cannot list another user's passkeys", func(t *testing.T) {
 		th := setupPasskeys(t, true)
 		th.LoginSystemManager(t)

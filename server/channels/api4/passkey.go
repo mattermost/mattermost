@@ -54,14 +54,15 @@ func requirePasskeys(c *Context) bool {
 
 // requireOwnPasskeysOrSystemAdmin is requirePasskeys, except that a system admin may also act on
 // another user's passkeys. Only listing and deleting allow that: an admin can remove someone's
-// fallback, never add or rename one.
+// fallback, never add or rename one. The admin override isn't available to OAuth app sessions,
+// which carry the user's roles.
 func requireOwnPasskeysOrSystemAdmin(c *Context) bool {
 	c.RequireUserId()
 	if c.Err != nil {
 		return false
 	}
 
-	if c.Params.UserId != c.AppContext.Session().UserId && !c.IsSystemAdmin() {
+	if c.Params.UserId != c.AppContext.Session().UserId && (c.AppContext.Session().IsOAuth || !c.IsSystemAdmin()) {
 		c.SetPermissionError(model.PermissionManageSystem)
 		return false
 	}
