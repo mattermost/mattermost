@@ -12,8 +12,8 @@
 // where HEAD leaves --upstream, which defaults to the config's upstream. The working tree is compared with the
 // base, so uncommitted changes count.
 //
-// Every branch: each key it adds to either en.json has a description, which
-// every translator of it reads. Each glossary term it adds follows how the
+// Every branch: each key it adds to either en.json, or whose English it
+// changes, has a description, which every translator of it reads. Each glossary term it adds follows how the
 // catalogs at the base render it, or its note says why not, as
 // check_glossary.mjs --upstream checks: an error in a translation run, and a
 // warning anywhere else.
@@ -224,12 +224,20 @@ for (const surface of translationRun ? Object.keys(SURFACES) : []) {
     }
 }
 
-// Every branch: a key it adds to en.json says where it appears.
+// Every branch: a key it adds to en.json, or whose English it changes, says
+// where it appears. Extraction empties the description of a reworded key, so
+// the author, who has the string's code in front of them, writes it again.
 for (const surface of Object.keys(SURFACES)) {
     const before = readSource(then, surface);
-    for (const [k, {description}] of readSource(head, surface)) {
-        if (!before.has(k) && !description.trim()) {
-            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${formatOf(surface) === 'icu' ? 'in its message descriptor or in en.json' : 'in en.json'}; i18n/README.md says how`);
+    const where = formatOf(surface) === 'icu' ? 'in its message descriptor or in en.json' : 'in en.json';
+    for (const [k, {english, description}] of readSource(head, surface)) {
+        if (description.trim()) {
+            continue;
+        }
+        if (!before.has(k)) {
+            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${where}; i18n/README.md says how`);
+        } else if (!same(before.get(k).english, english)) {
+            errors.push(`${sourceDir(surface)}: ${k}: English changed with no description. Write it again for the new English, ${where}, reusing the old text only if it still fits; i18n/README.md says how`);
         }
     }
 }
