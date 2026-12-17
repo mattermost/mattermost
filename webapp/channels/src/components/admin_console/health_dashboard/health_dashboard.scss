@@ -3,30 +3,30 @@
     align-items: flex-start;
     padding: 11px 14px;
     border-radius: var(--radius-m);
-    background: rgba(var(--sys-center-channel-color-rgb), 0.04);
+    background: rgba(var(--center-channel-color-rgb), 0.04);
     gap: 8px;
 
     svg {
         flex-shrink: 0;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.64);
+        color: rgba(var(--center-channel-color-rgb), 0.64);
     }
 }
 
 .HealthDashboard {
-    --health-critical: var(--sys-error-text);
-    --health-critical-rgb: var(--sys-error-text-color-rgb);
-    --health-warning: var(--sys-away-indicator-dark);
-    --health-warning-rgb: var(--sys-away-indicator-rgb);
-    --health-info: var(--sys-button-bg);
-    --health-info-rgb: var(--sys-button-bg-rgb);
+    --health-critical: var(--error-text);
+    --health-critical-rgb: var(--error-text-color-rgb);
+    --health-warning: var(--admin-away-indicator-dark);
+    --health-warning-rgb: var(--away-indicator-rgb);
+    --health-info: var(--button-bg);
+    --health-info-rgb: var(--button-bg-rgb);
     // The online green is under 3:1 on light backgrounds; mixing in the text colour darkens it
     // there and lightens it on dark themes.
-    --health-resolved: color-mix(in srgb, var(--sys-online-indicator), var(--sys-center-channel-color) 35%);
-    --health-resolved-rgb: var(--sys-online-indicator-rgb);
-    --health-unknown: rgba(var(--sys-center-channel-color-rgb), 0.64);
-    --health-unknown-rgb: var(--sys-center-channel-color-rgb);
-    --health-nodeLeft: rgba(var(--sys-center-channel-color-rgb), 0.8);
-    --health-nodeLeft-rgb: var(--sys-center-channel-color-rgb);
+    --health-resolved: color-mix(in srgb, var(--online-indicator), var(--center-channel-color) 35%);
+    --health-resolved-rgb: var(--online-indicator-rgb);
+    --health-unknown: rgba(var(--center-channel-color-rgb), 0.64);
+    --health-unknown-rgb: var(--center-channel-color-rgb);
+    --health-nodeLeft: rgba(var(--center-channel-color-rgb), 0.8);
+    --health-nodeLeft-rgb: var(--center-channel-color-rgb);
 
     .admin-console__content {
         max-width: 1000px;
@@ -52,7 +52,7 @@
 
     &__lastEvaluated {
         margin: 0;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
     }
 
     &__automaticChecksOff,
@@ -92,7 +92,7 @@
         flex-wrap: wrap;
         padding: 3px;
         border-radius: var(--radius-m);
-        background: rgba(var(--sys-center-channel-color-rgb), 0.06);
+        background: rgba(var(--center-channel-color-rgb), 0.06);
         gap: 2px;
     }
 
@@ -105,20 +105,20 @@
         border: none;
         border-radius: var(--radius-s);
         background: none;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.8);
+        color: rgba(var(--center-channel-color-rgb), 0.8);
         font-size: 13px;
         font-weight: 600;
         gap: 6px;
         transition: background 150ms ease, color 150ms ease;
 
         &:hover {
-            color: var(--sys-center-channel-color);
+            color: var(--center-channel-color);
         }
 
         &--active {
-            background: var(--sys-center-channel-bg);
+            background: var(--center-channel-bg);
             box-shadow: var(--elevation-1);
-            color: var(--sys-center-channel-color);
+            color: var(--center-channel-color);
         }
     }
 
@@ -134,7 +134,7 @@
         }
 
         &--empty svg {
-            color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+            color: rgba(var(--center-channel-color-rgb), 0.56);
         }
     }
 
@@ -146,7 +146,7 @@
         justify-content: center;
         padding: 0 5px;
         border-radius: 8px;
-        background: rgba(var(--sys-center-channel-color-rgb), 0.1);
+        background: rgba(var(--center-channel-color-rgb), 0.1);
         font-family: 'Open Sans', sans-serif;
         font-size: 11px;
         font-weight: 600;
@@ -161,32 +161,32 @@
         height: 36px;
         align-items: center;
         padding: 0 14px;
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
         border-radius: var(--radius-s);
         margin-left: auto;
-        background: var(--sys-center-channel-bg);
-        color: rgba(var(--sys-center-channel-color-rgb), 0.8);
+        background: var(--center-channel-bg);
+        color: rgba(var(--center-channel-color-rgb), 0.8);
         font-size: 13px;
         font-weight: 600;
         gap: 6px;
         transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 
         &:hover {
-            background: rgba(var(--sys-center-channel-color-rgb), 0.04);
-            color: var(--sys-center-channel-color);
+            background: rgba(var(--center-channel-color-rgb), 0.04);
+            color: var(--center-channel-color);
         }
 
         &--active,
         &--active:hover {
-            border-color: var(--sys-button-bg);
-            background: rgba(var(--sys-button-bg-rgb), 0.06);
-            color: var(--sys-button-bg);
+            border-color: var(--button-bg);
+            background: rgba(var(--button-bg-rgb), 0.06);
+            color: var(--button-bg);
         }
     }
 
     &__mutedToggle--active &__count {
-        background: rgba(var(--sys-button-bg-rgb), 0.12);
-        color: var(--sys-center-channel-color);
+        background: rgba(var(--button-bg-rgb), 0.12);
+        color: var(--center-channel-color);
     }
 
     &__muteError {
@@ -197,7 +197,7 @@
         @include health-note;
 
         margin: 0 0 14px;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.8);
+        color: rgba(var(--center-channel-color-rgb), 0.8);
         font-size: 13px;
         line-height: 19px;
     }
@@ -209,7 +209,7 @@
     }
 
     &__groupByLabel {
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 12px;
         font-weight: 600;
     }
@@ -218,7 +218,7 @@
     &__empty {
         padding-top: calc(var(--spacing-xxl) + var(--spacing-xs));
         padding-bottom: var(--spacing-xxl);
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         border-radius: var(--radius-m);
         background: var(--center-channel-bg);
         box-shadow: var(--elevation-1);
@@ -255,12 +255,12 @@
         height: 1px;
         flex: 1;
         margin-left: 4px;
-        background: rgba(var(--sys-center-channel-color-rgb), 0.12);
+        background: rgba(var(--center-channel-color-rgb), 0.12);
     }
 
     &__unknownExplanation {
         margin: 0 4px 8px;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 13.5px;
         line-height: 20px;
     }
@@ -276,10 +276,10 @@
 
     &__area {
         overflow: hidden;
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         border-radius: var(--radius-m);
         margin-bottom: 12px;
-        background: var(--sys-center-channel-bg);
+        background: var(--center-channel-bg);
         box-shadow: var(--elevation-1);
     }
 
@@ -308,8 +308,8 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: rgba(var(--sys-center-channel-color-rgb), 0.08);
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
     }
 
     &__areaText {
@@ -325,7 +325,7 @@
     }
 
     &__areaCount {
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 13px;
         font-weight: 400;
     }
@@ -341,7 +341,7 @@
         align-items: center;
         padding: 2px 9px;
         border-radius: 12px;
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
         font-size: 12px;
         font-weight: 600;
         gap: 4px;
@@ -359,7 +359,7 @@
 
     &__areaChevron {
         flex-shrink: 0;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+        color: rgba(var(--center-channel-color-rgb), 0.56);
         transition: transform 150ms ease;
     }
 
@@ -369,15 +369,15 @@
 
     &__areaPanel {
         padding: 16px;
-        border-top: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
     }
 }
 
 .HealthFinding {
-    border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
     border-radius: var(--radius-m);
     border-left: 3px solid var(--health-tone);
-    background: var(--sys-center-channel-bg);
+    background: var(--center-channel-bg);
     box-shadow: var(--elevation-1);
     transition: box-shadow 150ms ease, border-color 150ms ease;
 
@@ -393,7 +393,7 @@
     }
 
     &--muted {
-        border-left-color: rgba(var(--sys-center-channel-color-rgb), 0.24);
+        border-left-color: rgba(var(--center-channel-color-rgb), 0.24);
     }
 
     &--muted &__icon {
@@ -410,9 +410,9 @@
     }
 
     &--expanded {
-        border-color: var(--sys-button-bg);
+        border-color: var(--button-bg);
         border-left-color: var(--health-tone);
-        box-shadow: 0 0 0 1px var(--sys-button-bg), var(--elevation-2);
+        box-shadow: 0 0 0 1px var(--button-bg), var(--elevation-2);
     }
 
     &__summary {
@@ -463,7 +463,7 @@
         display: -webkit-box;
         overflow: hidden;
         -webkit-box-orient: vertical;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 13.5px;
         -webkit-line-clamp: 2;
         line-height: 20px;
@@ -479,7 +479,7 @@
         flex-wrap: wrap;
         align-items: center;
         margin-top: 6px;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 12px;
         gap: 6px 10px;
     }
@@ -488,7 +488,7 @@
         padding: 2px 9px;
         border-radius: 12px;
         background: rgba(var(--health-tone-rgb), 0.1);
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
         font-weight: 600;
     }
 
@@ -500,7 +500,7 @@
 
     // Inline, not flex: react-intl wraps the sentence in a span, so this sits in a line of text.
     &__mutedBy {
-        color: rgba(var(--sys-center-channel-color-rgb), 0.88);
+        color: rgba(var(--center-channel-color-rgb), 0.88);
         font-weight: 600;
 
         .Avatar {
@@ -516,7 +516,7 @@
 
     // The System Console text colour, like the rest of the page; the theme's is too light at 0.72.
     &__action &__muteButton:not(:hover, :focus-visible, :active) {
-        --button-fg: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        --button-fg: rgba(var(--center-channel-color-rgb), 0.72);
     }
 
     &__chevron {
@@ -528,12 +528,12 @@
         border: none;
         margin: 19px 16px 0 8px;
         background: none;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+        color: rgba(var(--center-channel-color-rgb), 0.56);
     }
 
     &__detail {
         padding: 16px 0;
-        border-top: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         margin: 0 16px 0 62px;
     }
 
@@ -550,7 +550,7 @@
     // Doubled up to beat the System Console's .admin-console h4 margin.
     & &__detailTitle {
         margin: 0 0 8px;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 0.6px;
@@ -561,18 +561,18 @@
         display: flex;
         align-items: center;
         padding: 12px 14px;
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
         border-radius: var(--radius-m);
         margin-top: 8px;
-        background: var(--sys-center-channel-bg);
-        color: rgba(var(--sys-center-channel-color-rgb), 0.64);
+        background: var(--center-channel-bg);
+        color: rgba(var(--center-channel-color-rgb), 0.64);
         gap: 10px;
         transition: border-color 150ms ease, background 150ms ease;
 
         &:hover,
         &:focus {
-            border-color: var(--sys-button-bg);
-            background: rgba(var(--sys-button-bg-rgb), 0.04);
+            border-color: var(--button-bg);
+            background: rgba(var(--button-bg-rgb), 0.04);
             text-decoration: none;
         }
     }
@@ -585,13 +585,13 @@
         align-items: center;
         justify-content: center;
         border-radius: var(--radius-s);
-        background: rgba(var(--sys-button-bg-rgb), 0.1);
-        color: var(--sys-button-bg);
+        background: rgba(var(--button-bg-rgb), 0.1);
+        color: var(--button-bg);
     }
 
     &__linkText {
         flex: 1;
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
         font-size: 13.5px;
         font-weight: 600;
     }
@@ -604,11 +604,11 @@
         grid-template-columns: max-content 1fr;
 
         dt {
-            color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             font-weight: 400;
 
             code {
-                color: rgba(var(--sys-center-channel-color-rgb), 0.8);
+                color: rgba(var(--center-channel-color-rgb), 0.8);
             }
         }
 

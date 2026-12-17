@@ -1403,6 +1403,76 @@ func TestConfigOverwriteSignatureAlgorithm(t *testing.T) {
 	require.Equal(t, *c1.SamlSettings.CanonicalAlgorithm, testAlgorithm)
 }
 
+func TestSamlSettingsVerifyAudienceDefaults(t *testing.T) {
+	t.Run("fresh install defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("upgrade without SAML enabled defaults VerifyAudience to true", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.True(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("upgrade with SAML enabled defaults VerifyAudience to false", func(t *testing.T) {
+		cfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable: new(true),
+			},
+		}
+		cfg.SetDefaults()
+		require.NotNil(t, cfg.SamlSettings.VerifyAudience)
+		assert.False(t, *cfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("explicit VerifyAudience is preserved regardless of SAML Enable", func(t *testing.T) {
+		enabledCfg := Config{
+			ServiceSettings: ServiceSettings{
+				SiteURL: new("https://example.com"),
+			},
+			SamlSettings: SamlSettings{
+				Enable:         new(true),
+				VerifyAudience: new(true),
+			},
+		}
+		enabledCfg.SetDefaults()
+		require.NotNil(t, enabledCfg.SamlSettings.VerifyAudience)
+		assert.True(t, *enabledCfg.SamlSettings.VerifyAudience)
+
+		disabledCfg := Config{
+			SamlSettings: SamlSettings{
+				Enable:         new(false),
+				VerifyAudience: new(false),
+			},
+		}
+		disabledCfg.SetDefaults()
+		require.NotNil(t, disabledCfg.SamlSettings.VerifyAudience)
+		assert.False(t, *disabledCfg.SamlSettings.VerifyAudience)
+	})
+
+	t.Run("SamlSettings.SetDefaults keys off Enable", func(t *testing.T) {
+		disabled := SamlSettings{}
+		disabled.SetDefaults()
+		require.NotNil(t, disabled.VerifyAudience)
+		assert.True(t, *disabled.VerifyAudience)
+
+		enabled := SamlSettings{Enable: new(true)}
+		enabled.SetDefaults()
+		require.NotNil(t, enabled.VerifyAudience)
+		assert.False(t, *enabled.VerifyAudience)
+	})
+}
 func TestConfigIsValidDefaultAlgorithms(t *testing.T) {
 	c1 := Config{}
 	c1.SetDefaults()

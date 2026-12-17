@@ -105,10 +105,6 @@
     "target": "objava",
     "note": "Existing permission/moderation strings use 'objava'; in user-facing prose 'poruka' is used interchangeably with message."
   },
-  "message": {
-    "target": "poruka",
-    "note": "Feminine; plural 'poruke', genitive plural 'poruka'."
-  },
   "thread": {
     "target": "nit",
     "note": "Feminine; plural 'niti'. No settled rendering in the existing catalog (threading.* strings are empty); use 'nit' consistently, Threads view = 'Niti'. Avoid 'rasprava' and 'tema'."
@@ -195,14 +191,6 @@
     "target": "gost",
     "note": "Masculine; plural 'gosti'. Guest access = 'pristup za goste'."
   },
-  "member": {
-    "target": "član",
-    "note": "Masculine; plural 'članovi', genitive plural 'članova'."
-  },
-  "user": {
-    "target": "korisnik",
-    "note": "Plural 'korisnici'. Adjective 'korisnički' (korisničko ime)."
-  },
   "system admin": {
     "target": "administrator sustava",
     "note": "Consistent existing rendering; not 'sistemski administrator'."
@@ -224,14 +212,6 @@
   "sign out": {
     "target": "odjavi se",
     "note": "Both 'sign out' and 'log out' = 'odjavi se' (noun 'odjava'). The existing catalog has the typo 'Odajvi se' — do not copy it."
-  },
-  "join": {
-    "target": "pridruži se",
-    "note": "Takes dative: 'pridruži se kanalu', 'pridruži se timu'."
-  },
-  "leave": {
-    "target": "napusti",
-    "note": "'Napusti kanal', 'Napusti tim'."
   },
   "archive": {
     "target": "arhiviraj",
@@ -255,10 +235,6 @@
   "favorite": {
     "target": "favorit",
     "note": "Sidebar category 'Favoriti'. Verb: 'Dodaj u favorite'; unfavorite: 'Ukloni iz favorita' (existing)."
-  },
-  "search": {
-    "target": "pretraga",
-    "note": "Noun 'pretraga' (existing button label); verb 'pretraži'."
   },
   "integration": {
     "target": "integracija"
@@ -295,7 +271,7 @@
   },
   "permission": {
     "target": "dozvola",
-    "note": "Consistent existing rendering ('Dozvole'); not 'dopuštenje' or 'ovlast'."
+    "note": "Consistent existing rendering ('Dozvole'); not 'dopuštenje' or 'ovlast'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "shema",
@@ -317,20 +293,9 @@
     "target": "radni prostor",
     "note": "Masculine; plural 'radni prostori'."
   },
-  "subscription": {
-    "target": "pretplata",
-    "note": "Existing rendering ('Pretplata')."
-  },
   "deactivate": {
     "target": "deaktiviraj",
     "note": "Deactivated account = 'deaktivirani račun'."
-  },
-  "invite": {
-    "target": "pozovi",
-    "note": "Verb (existing 'Pozovi'); as a noun use 'poziv' or 'pozivnica'."
-  },
-  "invitation": {
-    "target": "pozivnica"
   },
   "sidebar": {
     "target": "bočna traka",
@@ -339,10 +304,6 @@
   "unread": {
     "target": "nepročitano",
     "note": "Adjective agrees: 'nepročitani kanali', 'nepročitane poruke'; Unreads view = 'Nepročitano'."
-  },
-  "attachment": {
-    "target": "privitak",
-    "note": "Masculine; plural 'privici'. The catalog mixes 'privitak' and 'prilog'; prefer 'privitak'."
   },
   "public channel": {
     "target": "javni kanal"
@@ -404,10 +365,6 @@
   "channel banner": {
     "target": "baner kanala"
   },
-  "keyword": {
-    "target": "ključna riječ",
-    "note": "Existing rendering ('Ključne riječi')."
-  },
   "user group": {
     "target": "korisnička grupa",
     "note": "Bare 'group' = 'grupa'."
@@ -465,14 +422,6 @@
   "Off-Topic": {
     "target": "Van teme",
     "note": "Established default-channel name in the server catalog."
-  },
-  "read-only": {
-    "target": "samo za čitanje",
-    "note": "'Ovaj kanal je samo za čitanje.'"
-  },
-  "server": {
-    "target": "server",
-    "note": "The existing catalog uses 'server' (not 'poslužitelj'); declined normally ('serveru', 'servera')."
   },
   "health dashboard": {
     "target": "Zdravlje sustava",
@@ -574,5 +523,21 @@
   },
   "LaTeX": {
     "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sesija s ograničenim opsegom",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Croatian translation yet. Built from 'sesija' as in api.context.session_expired.app_error and user.settings.security.logoutActiveSessions, and 'opseg' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error, app.import.validate_scheme_import_data.null_scope.error and model.authorize.is_valid.scope.app_error. Decline only 'sesija' ('sesije s ograničenim opsegom'); keeps it distinct from an ordinary 'sesija'."
+  },
+  "session scope": {
+    "target": "opseg sesije",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Croatian translation yet. Built from 'opseg' as in model.access_policy.is_valid.scope.app_error, app.import.validate_scheme_import_data.null_scope.error ('Opseg sheme') and app.team.access_policies.reconcile_scope.app_error ('opsega tima'), with 'sesije' as in api.context.session_expired.app_error; matches 'sesija s ograničenim opsegom'. Masculine ('opsega sesije')."
+  },
+  "server classification level": {
+    "target": "razina klasifikacije servera",
+    "note": "Follows 'razina klasifikacije' in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with 'servera' as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say 'globalna razina klasifikacije' / 'globalni baner klasifikacije': their translations predate the rename from 'Global classification level', so keep their 'razina klasifikacije' but not 'globalna'. Feminine ('razine klasifikacije servera')."
+  },
+  "server level": {
+    "target": "razina servera",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Croatian translation yet. Short form of 'razina klasifikacije servera', following 'razina' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'servera' in about.serverVersion. Feminine ('iznad razine servera')."
   }
 }

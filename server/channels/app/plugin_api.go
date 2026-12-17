@@ -1548,7 +1548,10 @@ func (api *PluginAPI) PublishWebSocketEvent(event string, payload map[string]any
 }
 
 func (api *PluginAPI) SendToastMessage(userID, connectionID, message string, options model.SendToastMessageOptions) *model.AppError {
-	return api.app.SendToastMessage(userID, connectionID, message, options)
+	if err := api.app.SendToastMessage(userID, connectionID, message, options); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) HasPermissionTo(userID string, permission *model.Permission) bool {
@@ -1632,7 +1635,10 @@ func (api *PluginAPI) EnsureBotUser(bot *model.Bot) (string, error) {
 }
 
 func (api *PluginAPI) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
-	return api.app.PublishUserTyping(userID, channelID, parentId)
+	if err := api.app.PublishUserTyping(userID, channelID, parentId); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) PluginHTTP(request *http.Request) *http.Response {
@@ -2328,11 +2334,11 @@ func (api *PluginAPI) EvaluateAccessControl(userID, resourceType, resourceID, ac
 	return api.app.EvaluatePluginAccessRequest(api.psaPluginContext(), api.id, userID, resourceType, resourceID, action)
 }
 
-func (api *PluginAPI) EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
+func (api *PluginAPI) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
 	// Same attribution as EvaluateAccessControl: the subject build reads
 	// properties on the plugin's behalf.
-	decisions, err := api.app.EvaluatePluginAccessRequestBatch(api.psaPluginContext(), api.id, userID, resourceType, action, resourceIDs)
-	return decisions, model.AsAppError(err)
+	resp, err := api.app.EvaluatePluginAccessEvaluations(api.psaPluginContext(), api.id, req)
+	return resp, model.AsAppError(err)
 }
 
 func (api *PluginAPI) SaveAccessControlPolicy(actingUserID string, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {

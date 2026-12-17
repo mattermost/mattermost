@@ -183,6 +183,7 @@ export class AppliesToChannels extends ChannelResourceSettings {
 
     async addResource() {
         await this.addResourceButton.click();
+        await this.container.page().getByTestId('appliesToAddResource-channel').click();
         await expect(this.row).toBeVisible();
     }
 

@@ -2882,7 +2882,8 @@
 
         Must be authenticated as the user, or have the `manage_system` permission
         to delete another user's passkey. Without it, a `user_id` other than the
-        caller's own or `me` responds with 403.
+        caller's own or `me` responds with 403. Sessions of OAuth apps are
+        refused with 403.
       operationId: DeletePasskey
       parameters:
         - name: user_id

@@ -249,6 +249,25 @@ func TestDeletePasskey(t *testing.T) {
 		assert.Len(t, passkeys, 1)
 	})
 
+	t.Run("OAuth app session is forbidden and the passkey survives", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
+
+		session, appErr := th.App.GetSession(th.Client.AuthToken)
+		require.Nil(t, appErr)
+		session.IsOAuth = true
+		th.App.AddSessionToCache(session)
+
+		resp, err := th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser.Id)
+		require.NoError(t, err)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, pk.Id, passkeys[0].Id)
+	})
+
 	t.Run("malformed passkey id", func(t *testing.T) {
 		th := setupPasskeys(t, true)
 

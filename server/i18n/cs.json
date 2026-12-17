@@ -656,10 +656,6 @@
     "translation": "SAML SSO URL musí být platná URL adresa a začínat na http:// nebo https://."
   },
   {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "Adresa URL pro přihlášení k poskytovateli služeb musí být platná adresa URL a začít http:// nebo https://."
-  },
-  {
     "id": "model.config.is_valid.saml_idp_cert.app_error",
     "translation": "Chybějící veřejný klíč Identity Providera. Zapomněli jste ho nahrát?"
   },
@@ -708,10 +704,6 @@
     "translation": "Úloha exportu zpráv GlobalRelaySettings.EmailAddress musí mít nastavenou platnou emailovou adresu."
   },
   {
-    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
-    "translation": "Export zpráv GlobalRelaySettings.CustomerType musí být nastave na 'A9' nebo 'A10'."
-  },
-  {
     "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
     "translation": "Úloha exportu zpráv ExportFormat je nastavena na 'globalrelay', ale GlobalRelaySettings nejsou nastaveny."
   },
@@ -754,10 +746,6 @@
   {
     "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
     "translation": "Nepodařilo se obnovit vyhledávací indexy"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} není spuštěn"
   },
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
@@ -812,16 +800,8 @@
     "translation": "Nepodařilo se vytvořit {{.Backend}} šablonu pro uživatele"
   },
   {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Nepodařilo se vytvořit {{.Backend}} šablonu pro příspěvky"
-  },
-  {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
     "translation": "Nepodařilo se vytvořit {{.Backend}} šablonu pro kanály"
-  },
-  {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Nastavení {{.Backend}} klienta selhalo"
   },
   {
     "id": "ent.elasticsearch.aggregator_worker.index_job_failed.error",
@@ -1146,10 +1126,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Neplatné role uživatele pro členství v týmech."
-  },
-  {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Chybějící povinná vlastnost uživatele: uživatelské jméno."
   },
   {
     "id": "app.import.validate_user_import_data.username_invalid.error",
@@ -1584,10 +1560,6 @@
     "translation": "Nepodařilo se získat bota."
   },
   {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}Uživatel {{.UserName}} byl zneplatněn. Uživatel spravoval následující účty robotů, které byly nyní též zneplatněny.\n\n{{.BotNames}}{{else}}Uživatel {{.UserName}} byl zneplatněn. Uživatel spravoval určitý počet ({{.NumBots}}) účty robotů, které byly nyní též zneplatněny. Jsou to také tyto:\n\n{{.BotNames}}{{end}}Můžeš převzít vlastnictví každého robota tím, že to povolíš v nabídce **Integrace > Účty robotů** a vytvoříš nového peška pro robota.\n\nPro více informací, viz naše [dokumentace](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}Uživatel {{.UserName}} byl zneplatněn. Uživatel spravoval následující účty robotů, které jsou stále zplatněny.\n\n{{.BotNames}}\n{{else}}Uživatel {{.UserName}} byl zneplatněn. Uživatel spravoval určitý počet ({{.NumBots}}) účty robotů, , které jsou stále zplatněny. Jsou to také tyto:\n\n{{.BotNames}}{{end}}Silně doporučujeme převzít vlastiství nad těmito roboty tím, že je povolíš v nabídce **Integrace > Účty robotů** a vytvoříš nového peška pro robota.\n\nPro více informací, viz naše [dokumentace](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nPokud chceš, aby se účty robotů automaticky zneplatniIy po zneplatnění uživatele, nastav na hodnotu \"pravda\" položku \"Zneplatnit účty robotů po zneplatnění uživatele\" v nabídce **Konzola Systému > Integrace > Účty robotů**.{{end}}"
-  },
-  {
     "id": "app.bot.createbot.internal_error",
     "translation": "Nepodařilo se uložit bota."
   },
@@ -1812,10 +1784,6 @@
     "translation": "Token pro obnovení hesla není platný."
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Hosta nelze převést na běžného uživatele, protože už není host."
-  },
-  {
     "id": "api.user.oauth_to_email.not_available.app_error",
     "translation": "Autentizační přenos není na tomto serveru dostupný nebo nakonfigurovaný."
   },
@@ -1848,20 +1816,12 @@
     "translation": "AD/LDAP pole \"BaseDN\" je povinné."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Neplatný typ proxy. Musí být 'local' nebo 'atmos/camo'."
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Invalid group unread channels for service settings. Musí být 'disabled', 'default_on', nebo 'default_off'."
   },
   {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Nevalidní veřejný link pro nastavení souboru. Musí mít 32 znaků nebo více."
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Neplatný název ovladače. Musí být 'local' nebo 'amazons3'."
   },
   {
     "id": "model.config.is_valid.email_security.app_error",
@@ -1906,14 +1866,6 @@
   {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "Vlastní schéma URL {{.Scheme}} je neplatné. Schémata vlastních URL musí začínat písmenem a obsahovat pouze písmena, čísla, plus (+), tečku (.) a spojovník (-)."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "Zprávy je nutno uchovávat minimálně jeden den."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "Soubor je nutno uchovávat minimálně jeden den."
   },
   {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
@@ -2240,10 +2192,6 @@
     "translation": "Nepodařilo se podepsat generované ID triggeru pro interaktivní dialog."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Ověření podpisu selhalo ID triggeru pro interaktivní dialog."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Nepodařilo se dekódovat base64 podpis ID triggeru pro interaktivní dialog."
   },
@@ -2412,10 +2360,6 @@
     "translation": "Nepodařilo se připojit k AD/LDAP serveru. Zkontrolujte BindUsername a BindPassword."
   },
   {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "Služba AD / LDAP zakázaná nebo licence nepodporuje službu AD/LDAP."
-  },
-  {
     "id": "ent.ldap.create_fail",
     "translation": "Nelze vytvořit LDAP uživatele."
   },
@@ -2476,10 +2420,6 @@
     "translation": "Zadejte platný e-mail nebo heslo"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Přihlášení se nezdařilo, protože váš účet byl deaktivován.  Kontaktujte správce."
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "Vaše licence nepodporuje účty typu host"
   },
@@ -2516,10 +2456,6 @@
     "translation": "Funkce AD/LDAP je na tomto serveru nedostupná."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Uživatele se nepodařilo změnit na hosta, protože už hostem je."
-  },
-  {
     "id": "api.user.create_user.signup_link_invalid.app_error",
     "translation": "Tento registrační odkaz není platný."
   },
@@ -2530,10 +2466,6 @@
   {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Registrace e-mailem není povolena."
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Tento server neumožňuje otevřené registrace.   Chcete-li dostat pozvání, obraťte se na správce."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -2836,10 +2768,6 @@
     "translation": "Nelze načíst soubor s ikonou týmu."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Neplatný název ovladače pro nastavení souboru.  Musí být 'local' nebo 'amazons3'."
-  },
-  {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Pozvánka je neplatná, protože tento tým není otevřený."
   },
@@ -2866,10 +2794,6 @@
   {
     "id": "api.team.add_user_to_team.added",
     "translation": "%v byl přidán do týmu uživatelem %v."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Tento tým je spravován skupinami. Tento uživatel není členem skupiny, která je připojena k tomuto týmu."
   },
   {
     "id": "api.team.add_members.error",
@@ -2904,20 +2828,12 @@
     "translation": "Nutno aktivovat Forward80To443 při použití LetsEncrypt"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Vaše licence nepodporuje schémata oprávnění k aktualizaci"
-  },
-  {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Nelze získat týmy do schématu, protože toto schéma není schéma týmu."
   },
   {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Nelze získat kanály pro schéma, protože dodané schéma není schéma kanálu."
-  },
-  {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Vaše licence nepodporuje mazání schémat oprávnění"
   },
   {
     "id": "api.scheme.create_scheme.license.error",
@@ -3000,10 +2916,6 @@
     "translation": "{{.PostId}} byl již smazán."
   },
   {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Není možné upravovat zprávu ve smazaném kanálu."
-  },
-  {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "Vám poslal zprávu."
   },
@@ -3030,10 +2942,6 @@
   {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
     "translation": " upozornil/a kanál."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Nepodařilo se upravit zprávu ve smazaném kanálu."
   },
   {
     "id": "api.post.get_message_for_notification.images_sent",
@@ -3074,10 +2982,6 @@
     "translation": "Oznámení @all jsou zakázána v kanálech s více než {{.Users}} uživateli. Pro více informací kontaktujte svého systémového administrátora."
   },
   {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Není možné smazat zprávu ve smazaném kanálu."
-  },
-  {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "Odeslání bylo odmítnuto, protože jiný klient provedl stejný požadavek."
   },
@@ -3096,10 +3000,6 @@
   {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Neplatný ChannelId pro parametr RootId."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Nelze zaslat příspěvek do smazaného kanálu."
   },
   {
     "id": "api.post.check_for_out_of_channel_mentions.message.one",
@@ -3176,10 +3076,6 @@
   {
     "id": "model.config.is_valid.login_attempts.app_error",
     "translation": "Neplatná hodnota pro maximální počet pokusů o přihlášení. Musí být kladné číslo."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Neplatné nastavení adresy pro umístění služby. musí být nastavena."
   },
   {
     "id": "model.config.is_valid.ldap_username",
@@ -3992,10 +3888,6 @@
     "translation": "Nelze najít kanál {{.Channel}}. Použijte prosím [channel handle](https://about.mattermost.com/default-channel-handle-documentation) k identifikaci kanálů."
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Chyba při získávání aktuálního kanálu."
-  },
-  {
     "id": "api.command_help.name",
     "translation": "nápověda"
   },
@@ -4273,10 +4165,6 @@
     "translation": "Zobrazení textu jako bloku kódu"
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Chyba při aktualizaci aktuálního kanálu."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Název kanálu musí mít {{.Length}} nebo více znaků."
   },
@@ -4309,10 +4197,6 @@
     "translation": "Přejmenovat kanál"
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Chyba při načítání aktuálního kanálu."
-  },
-  {
     "id": "api.command_channel_remove.channel.app_error",
     "translation": "Nepodařilo se načíst aktuální kanál."
   },
@@ -4343,10 +4227,6 @@
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "Upravit účel kanálu"
-  },
-  {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Chyba při načítání aktuálního kanálu."
   },
   {
     "id": "api.command_channel_header.update_channel.app_error",
@@ -4529,10 +4409,6 @@
     "translation": "Kanál přímých zpráv nelze přejmenovat."
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Nelze odebrat uživatele z kanálu tohoto typu."
-  },
-  {
     "id": "api.channel.remove_members.denied",
     "translation": "Odebrání členství v kanálu bylo odepřeno následujícím uživatelům z důvodu skupinových omezení: {{ .UserIDs }}"
   },
@@ -4683,10 +4559,6 @@
   {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Tento kanál byl převeden na veřejný a připojit se může jakýkoli člen."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Nelze přidat uživatele do kanálu tohoto typu."
   },
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
@@ -4917,10 +4789,6 @@
     "translation": "@{{.GroupName}} nemá žádné členy v tomto týmu"
   },
   {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Nelze získat zkušební licenci, prosím zkuste to znovu nebo kontaktujte support@mattermost.com."
-  },
-  {
     "id": "api.license.request-trial.bad-request.terms-not-accepted",
     "translation": "Chcete-li požádat o licenci, musíte odsouhlasit Dohodu o vyhodnocování softwaru Mattermost a Zásady ochrany osobních údajů."
   },
@@ -5019,18 +4887,6 @@
   {
     "id": "web.error.unsupported_browser.open_system_browser.edge",
     "translation": "Open Edge"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 8.1+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 12+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Verze 17.4+"
   },
   {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
@@ -5345,10 +5201,6 @@
     "translation": "Nelze získat uživatele, chybná řídící kritéria."
   },
   {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Chybné ID zásuvného modulu, musí být dlouhé minimálně {{.Min}} a maximálně {{.Max}} znaků."
-  },
-  {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Zásuvný modul pro /{{.Command}} nefunguje. Prosím kontaktujte správce"
   },
@@ -5459,10 +5311,6 @@
   {
     "id": "model.plugin_command.error.app_error",
     "translation": "Při provádění tohoto příkazu nastala chyba."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Chybný klíč, jeho délka musí být minimálně {{.Min}} a maximálně {{.Max}} znaků."
   },
   {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
@@ -5653,10 +5501,6 @@
     "translation": "Neplatná hodnota pro Directory."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Nastavení CollapsedThreads musí být buď disabled,default_on nebo default_off"
-  },
-  {
     "id": "import_process.worker.do_job.open_file",
     "translation": "Nepodařilo se zpracovat import: selhalo otevření souboru."
   },
@@ -5667,10 +5511,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Nepodařilo se zpracovat import: parametr import_file chybí."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Nepodařilo se zpracovat import: soubor neexistuje."
   },
   {
     "id": "app.user.verify_email.app_error",
@@ -5771,10 +5611,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "Při zjišťování nových uživatelů se vyskytla chyba."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Nelze získat seznam uživatelů z databáze."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -6003,10 +5839,6 @@
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
     "translation": "Nelze vytvořit výchozí členství v týmech, nelze přidat dalšího člena do daného týmu"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Nelze vytvořit výchozí členství v týmech, protože již existují"
   },
   {
     "id": "app.create_basic_user.save_member.app_error",
@@ -6581,10 +6413,6 @@
     "translation": "[job-id|názevsouboru zip|{{.LatestMsg}}"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "URL webu není nastavena. Nastavte ji v System Console > Environment > Web Server."
-  },
-  {
     "id": "api.command_invite.user_not_in_team.messageOverflow",
     "translation": "Můžete přidat {{.FirstUser}} a {{.Others}} ostatní do tohoto kanálu, jakmile budou členy týmu {{.Team}}."
   },
@@ -6595,10 +6423,6 @@
   {
     "id": "api.command_remote.remove_remote.error",
     "translation": "Nelze odstranit zabezpečené připojení: {{.Error}}"
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Vygenerujte odkaz pro stažení exportu."
   },
   {
     "id": "api.command_exportlink.empty.app_error",
@@ -6629,10 +6453,6 @@
     "translation": "Nelze vygenerovat předběžnou adresu URL."
   },
   {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Tento kanál je spravován skupinami.  Tento uživatel není součástí skupiny, která je synchronizována s tímto kanálem."
-  },
-  {
     "id": "api.command_invite.successOverflow",
     "translation": "{{.FirstUser}} a {{.Others}} přidáni do kanálu {{.Channel}}."
   },
@@ -6653,36 +6473,12 @@
     "translation": "Služba zabezpečeného připojení není povolena."
   },
   {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Zpráva byla přesunuta do soukromé/skupinové konverzace\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Vlákno nelze odebrat"
-  },
-  {
     "id": "app.post.save.app_error",
     "translation": "Nelze uložit příspěvek."
   },
   {
     "id": "app.post.save.existing.app_error",
     "translation": "Nemůžete aktualizovat existující příspěvek."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Toto vlákno bylo přesunuto z jiného kanálu"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Vlákno s {{.NumMessages}} zprávami bylo přesunuto: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Zpráva byla přesunuta: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Vlákno s {{.NumMessages}} zprávami bylo přesunuto do soukromé/skupinové konverzace\n"
   },
   {
     "id": "api.command_share.channel_not_shared.error",
@@ -6810,7 +6606,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Velikost nahraného pluginu překračuje limit. Tento limit lze změnit v systémové konzoli pod položkou Úložiště souborů > Maximální velikost souboru"
+    "translation": "Nahraný plugin je příliš velký. Nahrávání pluginů je omezeno na 1 GB, nebo na hodnotu Maximální velikost souboru, je-li nastavena výše."
   },
   {
     "id": "api.channel.bookmark.channel_bookmark.license.error",
@@ -6863,10 +6659,6 @@
   {
     "id": "api.channel.bookmark.update_channel_bookmark_sort_order.forbidden.app_error",
     "translation": "Nepodařilo se upravit pořadí záložky kanálu."
-  },
-  {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' nebo 'N'. Výchozí hodnota je 'N'"
   },
   {
     "id": "api.command_share.shared_channel_unavailable",
@@ -7117,10 +6909,6 @@
     "translation": "{{ .SenderName }} vás pozval(a) k připojení k {{ .ChannelsLen }} kanálům v týmu {{ .TeamDisplayName }}"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Přesouvání vláken je deaktivováno"
-  },
-  {
     "id": "api.remote_cluster.save.app_error",
     "translation": "Při ukládání zabezpečeného připojení došlo k chybě."
   },
@@ -7169,10 +6957,6 @@
     "translation": "Odchozí OAuth připojení nejsou na tomto serveru k dispozici."
   },
   {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Nemáte oprávnění k přesunutí tohoto vlákna."
-  },
-  {
     "id": "api.post.post_priority.max_recipients_persistent_notification_post.request_error",
     "translation": "Trvalé oznámení může mít maximálně {{.MaxRecipients}} příjemců."
   },
@@ -7187,10 +6971,6 @@
   {
     "id": "api.context.ip_filtering.apply_ip_filters.app_error",
     "translation": "Při aplikaci filtrů IP došlo k chybě"
-  },
-  {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "Nepodařilo se použít novou zkušební licenci. Na této instanci Mattermostu již byla dříve aplikována zkušební licence. Pokud si přejete prodloužit zkušební období, prosím kontaktujte náš obchodní tým."
   },
   {
     "id": "api.remote_cluster.invalid_topic.app_error",
@@ -7269,10 +7049,6 @@
     "translation": "Odpověď SAML je příliš dlouhá"
   },
   {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Vaše předplatné služby Mattermost čeká na obnovení"
-  },
-  {
     "id": "api.templates.questions_footer.title",
     "translation": "Otázky?"
   },
@@ -7331,10 +7107,6 @@
   {
     "id": "api.user.get_profile_image_path.app_error",
     "translation": "Chyba při ověřování, zda má uživatel vlastní profilový obrázek."
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Přihlášení se nezdařilo, protože vzdálení uživatelé nemají povoleno se přihlásit."
   },
   {
     "id": "api.user.get_users.validation.app_error",
@@ -7425,10 +7197,6 @@
     "translation": "Nepodařilo se seřadit záložku. Vstup je neplatný."
   },
   {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "Nastavení e-mailu obsahuje nevyplněné hodnoty."
-  },
-  {
     "id": "api.context.remote_id_invalid.app_error",
     "translation": "Nelze najít zabezpečené connectionID {{.RemoteId}}."
   },
@@ -7463,10 +7231,6 @@
   {
     "id": "api.context.outgoing_oauth_connection.update_connection.input_error",
     "translation": "Neplatné vstupní parametry."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Koncept není možné uložit do smazaného kanálu"
   },
   {
     "id": "api.drafts.disabled.app_error",
@@ -7507,10 +7271,6 @@
   {
     "id": "api.team.set_team_icon.check_image_limits.app_error",
     "translation": "Překročen limit při kontrole obrázku. Rozlišení je příliš velké."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Neplatná aktualizace člena týmu: Host nemůže být přidělen jako člen týmu nebo administrátor týmu, nejprve jej prosím povyšte na uživatele."
   },
   {
     "id": "api.templates.cloud_welcome_email.info2",
@@ -7725,10 +7485,6 @@
     "translation": "Chyba při pokusu o uložení dokončení nastavení prvního administrátora do obchodu."
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Typy úloh, které se pokoušíte získat, neobsahují oprávnění"
-  },
-  {
     "id": "api.templates.cloud_welcome_email.app_market_place",
     "translation": "marketplace aplikací."
   },
@@ -7939,14 +7695,6 @@
   {
     "id": "app.draft.feature_disabled",
     "translation": "Funkce konceptů je zakázaná."
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Nelze získat všechny úkoly podle typu a stavu."
-  },
-  {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Nelze získat příspěvek, protože přesáhl limit plánu cloudu."
   },
   {
     "id": "api.templates.cloud_welcome_email.invite_info",
@@ -8327,10 +8075,6 @@
   {
     "id": "app.report.date_range.last_6_months",
     "translation": "posledních 6 měsíců"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Verzi předinstalovaného pluginu se nepodařilo analyzovat."
   },
   {
     "id": "app.preference.save.updating.app_error",
@@ -8735,10 +8479,6 @@
     "translation": " připojil soubor."
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Nejstarší entita (uživatel, kanál nebo příspěvek) se nepodařila načíst z databáze"
-  },
-  {
     "id": "ent.outgoing_oauth_connections.get_connection.app_error",
     "translation": "Při získávání odchozího OAuth připojení došlo k chybě."
   },
@@ -8789,10 +8529,6 @@
   {
     "id": "app.user_terms_of_service.get_by_user.app_error",
     "translation": "Nelze načíst podmínky služby."
-  },
-  {
-    "id": "common.parse_error_int64",
-    "translation": "Nepodařilo se zpracovat hodnotu: {{.Value}} na int64"
   },
   {
     "id": "model.config.is_valid.image_decoder_concurrency.app_error",
@@ -8949,10 +8685,6 @@
   {
     "id": "model.config.is_valid.data_retention.message_retention_both_zero.app_error",
     "translation": "Dny uchovávání zpráv a hodiny uchovávání zpráv nemohou být oba nastaveny na 0."
-  },
-  {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Neplatná doména pro nastavení přesunu vlákna"
   },
   {
     "id": "app.upload.upload_data.large_image.app_error",
@@ -9511,10 +9243,6 @@
     "translation": "Poskytnutý sloupec pro řazení není platný."
   },
   {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Neplatný celkový počet trvalých oznámení na příspěvek. Musí to být kladné číslo."
-  },
-  {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
     "translation": "Neplatná frekvence trvalých oznámení. Musí být alespoň dvě minuty."
   },
@@ -9633,10 +9361,6 @@
   {
     "id": "web.incoming_webhook.general.app_error",
     "translation": "Nepodařilo se zpracovat payload typu média {{.media_type}} pro příchozí webhook {{.hook_id}}."
-  },
-  {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Nepodařilo se analyzovat médium příchozího webhooku {{.hook_id}}."
   },
   {
     "id": "model.websocket_client.connect_fail.app_error",
@@ -9763,10 +9487,6 @@
     "translation": "Nelze získat čtečku souborů ZIP."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Nelze spustit příkaz v odstraněném kanálu."
-  },
-  {
     "id": "api.channel.bookmark.create_channel_bookmark.deleted_channel.forbidden.app_error",
     "translation": "Nepodařilo se vytvořit záložku kanálu."
   },
@@ -9855,10 +9575,6 @@
     "translation": "Nepodařilo se zresetovat pokusy o přihlášení uživatele."
   },
   {
-    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
-    "translation": "Nelze převést pole vlastnosti na pole vlastního atributu profilu"
-  },
-  {
     "id": "ent.saml.update_cpa.empty_attribute_statement",
     "translation": "Příkaz atributu výrazu SAML je neplatný"
   },
@@ -9917,10 +9633,6 @@
   {
     "id": "model.access_policy.is_valid.id.app_error",
     "translation": "Neplatné ID zásady."
-  },
-  {
-    "id": "api.custom_profile_attributes.invalid_field_patch",
-    "translation": "neplatná oprava pole atributu vlastního profilu"
   },
   {
     "id": "model.access_policy.is_valid.version.app_error",
@@ -10005,10 +9717,6 @@
   {
     "id": "api.remote_cluster.import_not_allowed.app_error",
     "translation": "Import vzdáleného clusteru není povolen"
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Pozvání hostů do tohoto kanálu není umožněno, protože má nastavené omezení na základě uživatelských vlastností."
   },
   {
     "id": "api.team.update_team_member_roles.unset_user_scheme.app_error",
@@ -10163,10 +9871,6 @@
     "translation": "Nelze odstranit pravidlo řízení přístupu."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Nepodařilo se vygenerovat vizuální AST z výrazu."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Nepodařilo se získat automatické doplňování pro řízení přístupu."
   },
@@ -10221,10 +9925,6 @@
   {
     "id": "app.pap.unassign_access_control_policy_from_channels.app_error",
     "translation": "Nepodařilo se odebrat přiřazení pravidla řízení přístupu z kanálů."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Nepodařilo se vyhodnotit pravidlo řízení přístupu."
   },
   {
     "id": "app.user.check_user_password.failed_migration",
@@ -10361,10 +10061,6 @@
   {
     "id": "api.reaction.save.restricted_dm.error",
     "translation": "Nelze reagovat v chráněných přímých zprávách"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Chyba při získávání společných týmů pro kanál"
   },
   {
     "id": "api.encoding_error",
@@ -11993,18 +11689,6 @@
     "translation": "Nepodařilo se vyhledat hodnoty vlastností nahlášeného příspěvku."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Nepodařilo se vyhledat zadaný výraz mezi kontrolory z řad správců systému."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Nepodařilo se vyhledat zadaný výraz mezi kontrolory z řad správců týmu."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Nepodařilo se vyhledat zadaný výraz mezi kontrolory týmu."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Nepodařilo se nastavit hodnoty vlastností u odpovědí ve vláknu nahlášeného příspěvku."
   },
@@ -12134,11 +11818,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "V importovaných datech uživatele SSO chybí povinná pole (uživatelské jméno nebo e-mail)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Poskytovatel ověřování {{.Service}} není na tomto serveru nakonfigurován: {{.Detail}}"
+    "translation": "V importovaných datech uživatele SSO chybí povinná pole (username, email, auth_service nebo auth_data)."
   },
   {
     "id": "app.import.validate_user_import_data.channel_guest_missing_system_guest_role.error",
@@ -12285,10 +11965,6 @@
     "translation": "Toto pravidlo přístupu používá atributy kanálu, které týmy nemají. Před uložením odeberte týmy přiřazené k této zásadě."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Nepodařilo se inicializovat překladač atributů pro uložení zásady."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Pravidla přístupu na tomto serveru nemohou používat atributy kanálu. Tato funkce není povolena."
   },
@@ -12339,10 +12015,6 @@
   {
     "id": "app.pap.simulate.missing_users",
     "translation": "Pro simulaci je vyžadován alespoň jeden uživatel."
-  },
-  {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Nepodařilo se inicializovat překladač atributů pro simulaci zásady."
   },
   {
     "id": "app.pap.simulate.too_many_users",
@@ -12675,18 +12347,6 @@
   {
     "id": "app.property_group.register.app_error",
     "translation": "Nelze zaregistrovat skupinu vlastností."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Tento atribut lze pouze snižovat, nikdy zvyšovat."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Tento atribut nelze po nastavení změnit."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Tento atribut lze pouze zvyšovat, nikdy snižovat."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -13241,10 +12901,6 @@
     "translation": "Úloha indexování byla dokončena, ale vyhledávací backend odmítl {{.NumFailed}} dokument(ů), které nebyly zaindexovány"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Indexovacímu workeru se nepodařilo inicializovat bulk processor"
-  },
-  {
     "id": "ent.elasticsearch.update_posts_channel_type.error",
     "translation": "{{.Backend}} se nepodařilo aktualizovat typ kanálu u příspěvků"
   },
@@ -13695,10 +13351,6 @@
   {
     "id": "model.config.is_valid.feature_flags.apps_enabled.app_error",
     "translation": "Příznak funkce AppsEnabled již není podporován a musí být zakázán."
-  },
-  {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Příznak funkce MoveThreadsEnabled již není podporován a musí být zakázán."
   },
   {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
@@ -14787,10 +14439,6 @@
     "translation": "Toto pole je zdrojem vlastních hodnot pro svou maskovanou šablonu, a proto jeho úroveň zápisu hodnot nemůže být '{{.ValueWrite}}'. Uživatelé filtrovaní šablonou by jinak mohli upravovat své vlastní hodnoty a rozšířit si tak, co mohou vidět."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Měnitelnost „nastavit při vytvoření“ zatím není podporována."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Atribut synchronizovaný z OpenID Connect nemůže být zároveň synchronizován z AD/LDAP nebo SAML."
   },
@@ -14832,7 +14480,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Tuto hodnotu lze nastavit pouze při vytvoření objektu."
+    "translation": "{{.FieldName}} lze nastavit pouze při vytvoření příspěvku."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15212,7 +14860,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Pokud pozorujete řazení požadavků do fronty na straně aplikace, zvyšte `SqlSettings.MaxOpenConns` podle sledované potřeby (výchozí hodnoty 100/50 jsou základem). Skutečný strop databáze je `MaxOpenConns` x uzly x zdroje dat, proto před zvýšením ověřte, že `max_connections` databáze tento součet pokrývá."
+    "translation": "Pokud pozorujete řazení požadavků do fronty na straně aplikace, zvyšte `SqlSettings.MaxOpenConns` podle sledované potřeby (výchozí hodnoty 100/50 jsou základem). Skutečný strop databáze je `MaxOpenConns` × uzly × zdroje dat, proto před zvýšením ověřte, že `max_connections` databáze tento součet pokrývá."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16076,7 +15724,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Upřednostněte identifikátor, který se nikdy znovu nepřiděluje, například `objectGUID` (AD) nebo neměnné ID (Microsoft Entra ID), a zkontrolujte zásady IdP pro opětovné použití identifikátorů."
+    "translation": "Upřednostněte identifikátor, který se nikdy znovu nepřiděluje, například `objectGUID` (AD) nebo neměnné ID (Microsoft Entra ID), a zkontrolujte zásady IdP pro opětovné použití identifikátorů. Změna `IdAttribute` zablokuje stávající uživatele SAML: jejich účty zůstanou identifikovány starým ID a přihlášení se nevrátí k e-mailu. Před přepnutím aktualizujte ověřovací data každého uživatele pomocí `mmctl user edit authdata`, a to buď na jeho nové ID, nebo na jeho e-mailovou adresu malými písmeny, kterou jeho příští přihlášení nahradí novým ID."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16348,7 +15996,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Akce přístupu ke kanálu v zásadě oprávnění se mohou vztahovat pouze na roli Systémový uživatel, Systémový host nebo Správce systému."
+    "translation": "Akce přístupu ke kanálu v zásadě oprávnění se mohou vztahovat pouze na roli Systémový uživatel, Systémový host, Správce systému nebo Účty botů."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16462,7 +16110,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Kurzor musí určovat možnost, po které stránka pokračuje, jejím identifikátorem i časem vytvoření."
+    "translation": "Kurzor stránky musí uvádět ID možnosti i čas jejího vytvoření."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16571,7 +16219,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Stránku možností je nutné požadovat s kladnou velikostí stránky."
+    "translation": "Velikost stránky musí být větší než nula."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16681,7 +16329,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Spouštějte službu Mattermost pod vyhrazeným uživatelem, který není root a vlastní adresář Mattermost, například pomocí `User=mattermost` v jednotce systemd. Pokud byl root potřeba pouze k navázání na port `80` nebo `443`, přidejte do jednotky systemd `AmbientCapabilities=CAP_NET_BIND_SERVICE` nebo spusťte `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, případně před Mattermost umístěte reverzní proxy a Mattermost navažte na vysoký port, například `8065`. Oficiální obraz Dockeru běží pod uživatelem s ID 2000, takže root v kontejneru znamená, že byl uživatel změněn. U Dockeru v režimu rootless nebo s uživatelskými jmennými prostory (user namespaces) je root v kontejneru na hostiteli neprivilegovaným uživatelem a toto zjištění můžete ztlumit."
+    "translation": "Spouštějte službu Mattermost pod vyhrazeným uživatelem, který není root a vlastní adresář Mattermost, například pomocí `User=mattermost` v jednotce systemd. Pokud byl root potřeba pouze k navázání na port `80` nebo `443`, přidejte do jednotky systemd `AmbientCapabilities=CAP_NET_BIND_SERVICE` nebo spusťte `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, případně před Mattermost umístěte reverzní proxy a Mattermost ponechte na vysokém portu, například `8065`. Oficiální obraz Dockeru běží pod uživatelem s ID 2000, takže root v kontejneru znamená, že byl uživatel změněn. U Dockeru v režimu rootless nebo s uživatelskými jmennými prostory (user namespaces) je root v kontejneru na hostiteli neprivilegovaným uživatelem a toto zjištění můžete ztlumit."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16689,10 +16337,275 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Zobrazovaný název smí mít nejvýše {{.MaxLength}} znaků."
+    "translation": {
+      "one": "Zobrazovaný název smí mít nejvýše {{.MaxLength}} znak.",
+      "few": "Zobrazovaný název smí mít nejvýše {{.MaxLength}} znaky.",
+      "many": "Zobrazovaný název smí mít nejvýše {{.MaxLength}} znaku.",
+      "other": "Zobrazovaný název smí mít nejvýše {{.MaxLength}} znaků."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Nastavení DefaultMessageEditor musí mít hodnotu markdown nebo rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Schéma nelze pro kanál nastavit, protože zadané schéma není schématem kanálu."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Před povolením group_constrained propojte s kanálem alespoň jednu skupinu."
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "URL stránky není nastavena. Nastavte ji v Systémové konzoli > Prostředí > Webový server."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Tento požadavek je mimo rozsah relace."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Nepodařilo se vypočítat kontrolní součet souboru reportu o nahlášeném příspěvku."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Balíček pluginu je příliš velký. Pluginy instalované z adresy URL jsou omezeny na 1 GB, nebo na hodnotu Maximální velikost souboru, je-li nastavena výše."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Příspěvky, kterých by se tato změna dotkla, nemůžete vypsat, protože nevidíte všechny jejich hodnoty."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Výpis hodnot, které porušují omezení hodnot, není na tomto serveru k dispozici."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Požadavek musí uvádět právě jednu navrhovanou změnu: nová pravidla pole, nebo novou hodnotu."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy a editable nelze vymazat hodnotou null. Chcete-li pole odemknout, odešlete místo toho change_policy \"any\" nebo nastavte mutability na \"mutable\"."
+  },
+  {
+    "id": "app.bot.get_disable_bot_sysadmin_message",
+    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}Uživatel {{.UserName}} byl deaktivován. Následující účty botů, které spravoval, byly nyní zakázány.\n\n{{.BotNames}}{{else}}Uživatel {{.UserName}} byl deaktivován. Účty botů, které spravoval (celkem {{.NumBots}}), byly nyní zakázány, mimo jiné tyto:\n\n{{.BotNames}}{{end}}Vlastnictví každého bota můžete převzít tak, že ho povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}Uživatel {{.UserName}} byl deaktivován. Následující účty botů, které spravoval, jsou stále povoleny.\n\n{{.BotNames}}\n{{else}}Uživatel {{.UserName}} byl deaktivován. Účty botů, které spravoval (celkem {{.NumBots}}), jsou stále povoleny, mimo jiné tyto:\n\n{{.BotNames}}{{end}}Důrazně doporučujeme převzít vlastnictví každého bota tak, že ho znovu povolíte v **Integrace > Účty botů** a vytvoříte pro něj nové tokeny.\n\nDalší informace najdete v naší [dokumentaci](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nPokud chcete, aby se účty botů po deaktivaci vlastníka zakázaly automaticky, nastavte „Deaktivovat účty botů, když je vlastník deaktivován“ v **Systémová konzole > Integrace > Účty botů** na true.{{end}}"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "Uživatel @{{.Username}} stáhl report o expozici pro zprávu v karanténě.\n\nSoubor: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "Uživatel @{{.Username}} vygeneroval report pro zprávu v karanténě.\n\nSoubor: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "Uživatel @{{.AssignedByUsername}} přiřadil uživatele @{{.ReviewerUsername}} jako kontrolora"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Zprávu v karanténě odstranil uživatel @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Zprávu v karanténě ponechal uživatel @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "S komentářem:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Export obsahuje uživatele {{.Provider}}, ale přihlašování přes {{.Provider}} není na tomto serveru povoleno."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Export obsahuje uživatele AD/LDAP, ale na tomto serveru není nastaven Atribut ID pro AD/LDAP, takže je nelze spárovat s jejich účty v adresáři."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Neplatné pole {{.Field}} pro uživatele: hodnota musí být objekt motivu ve formátu JSON."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Neplatné nastavení sync_theme_with_os pro uživatele: hodnota musí být \"true\" nebo \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Pravidlo nelze ověřit vůči již uloženým hodnotám."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Omezení hodnot a uzamykající měnitelnost lze k poli přidat pouze s licencí Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Toto pravidlo již porušují uložené hodnoty (počet: {{.Count}}), například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy je v rozporu s měnitelností nebo omezením hodnot ve stejném požadavku. Odešlete pouze měnitelnost a omezení hodnot."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Pravidla tohoto pole nelze vyjádřit pomocí change_policy. Nastavte místo toho měnitelnost a omezení hodnot."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Hodnoty (počet: {{.Count}}) odkazují na smazanou možnost, například u {{.Examples}}. Před uzamčením pole je opravte nebo vymažte."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Hodnoty {{.FieldNames}}, se kterými se porovnávají jiné hodnoty, obsahují mazané možnosti. Před smazáním těchto možností tyto hodnoty změňte, nebo odeberte nadřazené pravidlo, které se s nimi porovnává."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Hodnoty {{.FieldNames}} nelze změnit a obsahují mazané možnosti. Před smazáním těchto možností umožněte změnu hodnot {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Hodnoty {{.FieldNames}} lze pouze zvyšovat nebo snižovat a obsahují mazané možnosti. Před smazáním těchto možností odeberte z {{.FieldNames}} pravidlo pouze zvýšení nebo pouze snížení."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Změna tohoto pořadí by způsobila, že uložené hodnoty (počet: {{.Count}}) poruší omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Nelze vypsat hodnoty, které by po této změně porušovaly omezení hodnot."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Podřízené hodnoty (počet: {{.Count}}) by po této změně porušovaly omezení hodnot, například u {{.Examples}}. Nejprve tyto hodnoty změňte."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Příspěvky v tomto kanálu by po této změně porušovaly omezení hodnot. Nejprve tyto hodnoty změňte."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Nelze spočítat uložené hodnoty tohoto atributu."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} nelze změnit."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} lze nastavit pouze při vytvoření kanálu."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Povolené motivy musí obsahovat alespoň jeden z motivů denim, sapphire, quartz, indigo nebo onyx. Chcete-li povolit všechny motivy, ponechte pole prázdné."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Relace s omezeným rozsahem lze vytvářet pouze pomocí CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanály relace s omezeným rozsahem musí existovat a nesmí jít o přímé ani skupinové zprávy."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Platnost relace s omezeným rozsahem musí vypršet v budoucnosti, a to nejpozději 24 hodin od jejího vytvoření."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "K vytvoření relace s omezeným rozsahem je vyžadován rozsah."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Týmy relace s omezeným rozsahem musí existovat."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Relace s omezeným rozsahem lze vytvářet pouze pro aktivní místní uživatele."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Nelze odvolat relace s omezeným rozsahem (počet: {{.Count}})."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Od poskytovatele identity jsme obdrželi odpověď, která nebyla vydána pro tuto instanci Mattermost. Obraťte se na správce systému."
+  },
+  {
+    "id": "health.rule.compliance_no_dir.remediation",
+    "translation": "Nastavte Adresář zpráv o shodě v Systémové konzoli > Shody > Monitoring souladu s pravidly (`ComplianceSettings.Directory`) na trvalou cestu s možností zápisu."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Tento server běží na MySQL. Mattermost v11 a novější běží pouze na PostgreSQL, takže tento server nelze aktualizovat na v11 nebo novější, dokud jeho data nebudou migrována do PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Před aktualizací migrujte databázi do PostgreSQL. Migrace vyžaduje plánovanou odstávku, proto ji naplánujte brzy: tato verze serveru již nedostává bezpečnostní opravy."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Databáze běží na MySQL, které Mattermost již nepodporuje"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM se přihlašuje přes SAML a synchronizace AD/LDAP přepisuje data vazby SAML atributem LDAP ID, kterým je `{{.attribute}}` místo `msDS-aadObjectId`. Každá synchronizace pak nahradí SAML ID uživatele hodnotou z LDAP, která se liší od ID objektu Microsoft Entra ID, pod kterým Intune uživatele přihlašuje, takže přihlášení přes Intune v mobilu nenajde odpovídající účet."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Nastavte atribut AD/LDAP ID na `msDS-aadObjectId`, atribut služby Microsoft Entra ID Domain Services, který ukládá ID objektu Entra ID. Nepoužívejte `objectGUID`: obsahuje jinou hodnotu a nebude se shodovat. Případně vypněte nastavení Přepsat data vazby SAML informacemi z AD/LDAP, aby synchronizace zachovala SAML ID."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "Atribut AD/LDAP ID neodpovídá ID objektu Entra ID, které používá Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` je `{{.attribute}}`, což nevypadá jako deklarace identifikátoru objektu Microsoft Entra ID. Intune MAM přihlašuje uživatele podle ID objektu v jejich tokenu Microsoft, takže pokud jsou účty SAML identifikovány jinou hodnotou, přihlášení přes Intune v mobilu nenajde odpovídající účet."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Nastavte `IdAttribute` na deklaraci SAML, která obsahuje ID objektu Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nepoužívejte `objectGUID`: obsahuje jinou hodnotu a nebude se shodovat. Pokud nakonfigurovaná deklarace již obsahuje ID objektu pod jiným názvem, toto zjištění ignorujte. Změna `IdAttribute` zablokuje stávající uživatele SAML: jejich účty zůstanou identifikovány starým ID a přihlášení se nevrátí k e-mailu. Před přepnutím aktualizujte ověřovací data každého uživatele pomocí `mmctl user edit authdata`, a to buď na jeho ID objektu, nebo na jeho e-mailovou adresu malými písmeny, kterou jeho příští přihlášení nahradí ID objektu."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute nemusí odpovídat ID objektu Entra ID, které používá Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM je nastaveno na přihlašování přes SAML, ale `IdAttribute` je prázdné, proto server ponechává Intune MAM vypnuté. Mobilní aplikace přesto nabízí přihlášení přes Intune a každý pokus je odmítnut."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Nastavte `IdAttribute` na deklaraci SAML, která obsahuje ID objektu Microsoft Entra ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nepoužívejte `objectGUID`: obsahuje jinou hodnotu a nebude se shodovat."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM je vypnuté, protože SAML IdAttribute je prázdné"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "Rozsah relace musí obsahovat platná ID kanálů, nejvýše {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Rozsah relace musí uvádět plugin, který relaci vytvořil."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "ID uživatele, jehož jménem relace jedná, je v rozsahu relace neplatné."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Oprávnění v rozsahu relace musí tvořit neprázdný seznam oprávnění ke čtení."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "Rozsah relace musí obsahovat platná ID týmů, nejvýše {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Příspěvek nelze aktualizovat, protože nebyl zadán žádný příspěvek."
   }
 ]
