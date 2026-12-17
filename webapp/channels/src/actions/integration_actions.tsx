@@ -53,11 +53,11 @@ export function loadProfilesForIncomingHooks(hooks: IncomingWebhook[]): ActionFu
 
 export function loadOutgoingHooksAndProfilesForTeam(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<OutgoingWebhook[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getOutgoingHooks('', teamId, page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOutgoingHooks('', teamId, page, perPage));
         if (data) {
             dispatch(loadProfilesForOutgoingHooks(data));
         }
-        return {data};
+        return {data, error};
     };
 }
 
@@ -82,13 +82,13 @@ export function loadProfilesForOutgoingHooks(hooks: OutgoingWebhook[]): ActionFu
     };
 }
 
-export function loadCommandsAndProfilesForTeam(teamId: string): ActionFuncAsync {
+export function loadCommandsAndProfilesForTeam(teamId: string): ActionFuncAsync<Command[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getCustomTeamCommands(teamId));
+        const {data, error} = await dispatch(IntegrationActions.getCustomTeamCommands(teamId));
         if (data) {
             dispatch(loadProfilesForCommands(data));
         }
-        return {data};
+        return {data, error};
     };
 }
 
@@ -147,13 +147,13 @@ export function loadProfilesForOAuthApps(apps: OAuthApp[]): ActionFuncAsync {
     };
 }
 
-export function loadOutgoingOAuthConnectionsAndProfiles(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<null> {
+export function loadOutgoingOAuthConnectionsAndProfiles(teamId: string, fromId = '', limit = DEFAULT_PAGE_SIZE): ActionFuncAsync<OutgoingOAuthConnection[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getOutgoingOAuthConnections(teamId, page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOutgoingOAuthConnections(teamId, fromId, limit));
         if (data) {
             dispatch(loadProfilesForOutgoingOAuthConnections(data));
         }
-        return {data: null};
+        return {data, error};
     };
 }
 
