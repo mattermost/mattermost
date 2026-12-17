@@ -6863,6 +6863,11 @@
     "description": "API error when the data inside an email verification token cannot be parsed."
   },
   {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Server is shutting down and not accepting new WebSocket connections.",
+    "description": "WebSocket connection error when the server is draining for graceful shutdown and rejects new upgrade requests with 503."
+  },
+  {
     "id": "api.web_socket.connect.upgrade.app_error",
     "translation": "URL Blocked because of CORS. Url: {{.BlockedOrigin}}",
     "description": "WebSocket connection error when the request's origin is rejected by CORS policy; {{.BlockedOrigin}} is the blocked origin URL; developer/admin-facing."
