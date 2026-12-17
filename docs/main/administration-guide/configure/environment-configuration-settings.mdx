@@ -14,7 +14,7 @@ Review and manage the following environmental configuration options in the Syste
 
 - [Web server](#web-server)
 - [Database](#database)
-- [Enterprise search](#enterprise-search)
+- [Search](#enterprise-search)
 - [File storage](#file-storage)
 - [Image proxy](#image-proxy)
 - [SMTP](#smtp)
@@ -102,6 +102,21 @@ With self-hosted deployments, you can configure the network environment in which
 Web server uses `address:port` (e.g., `":8065"`), while [Metrics](/administration-guide/configure/environment-configuration-settings#listen-address) uses a port number only (e.g., `8067`).
 
 </Note>
+
+### Health probe listen address
+
+<table>
+<colgroup>
+<col style={{width: '48%'}} />
+<col style={{width: '51%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Optional dedicated address and port (for example, <code>:8088</code>) for Kubernetes health probe endpoints (<code>GET /livez</code>, <code>GET /readyz</code>, and <code>GET /startupz</code>). When empty (default), the probe endpoints are served on the main HTTP listener. When set, Mattermost starts a separate HTTP listener on this address and disables those three routes on the main HTTP listener. Available on all editions without a license. Changing this setting requires a server restart to take effect.</p><p>An empty host (<code>:8088</code>) or <code>0.0.0.0:8088</code> binds every interface. Do not use <code>127.0.0.1</code>, do not publish this port on a Kubernetes Service or Ingress, and allow kubelet traffic to the port if a NetworkPolicy restricts ingress. See <a href={useBaseUrl('/administration-guide/manage/configure-health-check-probes')}>Configure server health check probes</a>.</p></td>
+<td><ul><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ProbeListenAddress</code></li><li>Default: <code>""</code> (disabled)</li><li>Environment variable: <code>MM_SERVICESETTINGS_PROBELISTENADDRESS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
 
 ### Forward port 80 to 443
 
@@ -921,49 +936,13 @@ MySQL databases must be configured to support searching strings shorter than thr
 </tbody>
 </table>
 
-### Disable database search
+### Database search settings
 
-<table>
-<colgroup>
-<col style={{width: '45%'}} />
-<col style={{width: '54%'}} />
-</colgroup>
-<tbody>
-<tr>
-<td><p>Enable or disable the use of the database to perform searches.</p><ul><li><strong>true</strong>: Disables the use of the database to perform searches. If another search engine isn't configured, setting this value to <code>true</code> will result in empty search results.</li><li><strong>false</strong>: <strong>(Default)</strong> Database search isn't disabled.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Database</strong></li><li><code>config.json</code> setting: <code>SqlSettings</code> &gt; <code>DisableDatabaseSearch</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_SQLSETTINGS_DISABLEDATABASESEARCH</code></li></ul></td>
-</tr>
-</tbody>
-</table>
-
-Search behavior in Mattermost depends on which search engines are enabled:
-
-- When [Elasticsearch](/deployment-guide/scale/elasticsearch-setup) or [AWS OpenSearch](/deployment-guide/scale/opensearch-setup) is enabled, Mattermost will try to use it first.
-- If Elasticsearch fails or is disabled, Mattermost will attempt to use Bleve search, if enabled. Bleve search has been deprecated in Mattermost v11.0. We recommend using Elasticsearch or OpenSearch for enterprise search capabilities.
-- If these fail or are disabled, Mattermost tries to search the database directly, if this is enabled.
-- If all of the above methods fail or are disabled, the search results will be empty.
-
-<Note>
-
-Disabling this configuration setting in larger deployments may improve server performance in the following areas:
-
-- **Reduced Database Load**: When database search is enabled, every search query executed by users needs to interact with the database, leading to additional load on the database server. By disabling database search, you can avoid these queries, thereby reducing the database load.
-- **Improved Response Time**: Database searches can be time-consuming, especially with large datasets. Disabling database search can result in faster response times because the system no longer spends time fetching and processing search results from the database.
-- **Offloading Search to Indexing Services**: Disabling database search often means that searches are offloaded to specialized indexing services like Elasticsearch, which are optimized for search operations. These services can provide faster and more efficient search capabilities compared to traditional database searches.
-- **Lower Resource Consumption**: Running search queries directly against the database can be resource-intensive (using CPU and memory). With database search disabled, these resources can be allocated to other critical functions, improving overall system performance.
-- **Enhanced Scalability**: As the number of users and data volume grow, database search can become less efficient. Specialized search services are designed to scale more effectively, enhancing overall system scalability and performance.
-
-However, the ability to perform database searches in Mattermost is a critical feature for many users, particularly when other search engines aren't enabled. Disabling this feature will result in users seeing an error if they attempt to use the Mattermost Search box. It’s important to balance performance improvements with the needs of your organization and users.
-
-</Note>
+**Disable database search** and **Active search backend** are configured in **System Console \> Environment \> Search**. See [Disable database search](#disable-database-search) and [Active search backend](#active-search-backend).
 
 ### Applied schema migrations
 
 A list of all migrations that have been applied to the data store based on the version information available in the `db_migrations` table. Select **About Mattermost** from the Product <img src={useBaseUrl('/img/ui/products_E82F.svg')} alt="Navigate between Channels, collaborative playbooks, and boards using the product menu icon." className="theme-icon" /> menu to review the current database schema version applied to your deployment.
-
-### Active search backend
-
-Read-only display of the currently active backend used for search. Values can include `none`, `database`, `elasticsearch`, or `bleve`.
 
 ### Read replicas
 
@@ -1161,7 +1140,51 @@ This configuration setting is applicable to self-hosted deployments only.
 
 ------------------------------------------------------------------------------------------------------------------------
 
-## Enterprise search
+## Search \{#enterprise-search}
+
+You can configure how Mattermost searches messages and files by going to **System Console \> Environment \> Search**, or by editing the `config.json` file as described in the following tables. The page has two sections: **Database search**, available on all plans, and **External search server**, which configures Elasticsearch or AWS OpenSearch.
+
+### Disable database search
+
+<table>
+<colgroup>
+<col style={{width: '45%'}} />
+<col style={{width: '54%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Enable or disable the use of the database to perform searches.</p><ul><li><strong>true</strong>: Disables the use of the database to perform searches. If another search engine isn't configured, setting this value to <code>true</code> will result in empty search results.</li><li><strong>false</strong>: <strong>(Default)</strong> Database search isn't disabled.</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>SqlSettings</code> &gt; <code>DisableDatabaseSearch</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_SQLSETTINGS_DISABLEDATABASESEARCH</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+Search behavior in Mattermost depends on which search engines are enabled:
+
+- When [Elasticsearch](/deployment-guide/scale/elasticsearch-setup) or [AWS OpenSearch](/deployment-guide/scale/opensearch-setup) is enabled, Mattermost will try to use it first.
+- If Elasticsearch fails or is disabled, Mattermost will attempt to use Bleve search, if enabled. Bleve search has been deprecated in Mattermost v11.0. We recommend using Elasticsearch or OpenSearch for enterprise search capabilities.
+- If these fail or are disabled, Mattermost tries to search the database directly, if this is enabled.
+- If all of the above methods fail or are disabled, the search results will be empty.
+
+<Note>
+
+Disabling this configuration setting in larger deployments may improve server performance in the following areas:
+
+- **Reduced Database Load**: When database search is enabled, every search query executed by users needs to interact with the database, leading to additional load on the database server. By disabling database search, you can avoid these queries, thereby reducing the database load.
+- **Improved Response Time**: Database searches can be time-consuming, especially with large datasets. Disabling database search can result in faster response times because the system no longer spends time fetching and processing search results from the database.
+- **Offloading Search to Indexing Services**: Disabling database search often means that searches are offloaded to specialized indexing services like Elasticsearch, which are optimized for search operations. These services can provide faster and more efficient search capabilities compared to traditional database searches.
+- **Lower Resource Consumption**: Running search queries directly against the database can be resource-intensive (using CPU and memory). With database search disabled, these resources can be allocated to other critical functions, improving overall system performance.
+- **Enhanced Scalability**: As the number of users and data volume grow, database search can become less efficient. Specialized search services are designed to scale more effectively, enhancing overall system scalability and performance.
+
+However, the ability to perform database searches in Mattermost is a critical feature for many users, particularly when other search engines aren't enabled. Disabling this feature will result in users seeing an error if they attempt to use the Mattermost Search box. It’s important to balance performance improvements with the needs of your organization and users.
+
+</Note>
+
+### Active search backend
+
+Read-only display of the currently active backend used for search. Values can include `none`, `database`, `elasticsearch`, or `opensearch`.
+
+### External search server
 
 <PlanAvailability slug="ent-plus" />
 
@@ -1169,9 +1192,9 @@ Core database search happens in a relational database and is intended for deploy
 
 For self-hosted deployments with over 3 million posts, Elasticsearch or AWS OpenSearch is required to avoid significant performance issues, such as timeouts, with [message searches](/end-user-guide/collaborate/search-for-messages) and [@mentions](/end-user-guide/collaborate/mention-people).
 
-You can configure Mattermost enterprise search by going to **System Console \> Environment \> Elasticsearch**. The following configuration settings apply to both Elasticsearch and AWS OpenSearch. You can also edit the `config.json` file as described in the following tables. Changes to configuration settings in this section require a server restart before taking effect.
+The following configuration settings apply to both Elasticsearch and AWS OpenSearch. Without a license that includes enterprise search, the **External search server** section of the Search page shows an upgrade panel instead of these settings. Changes to configuration settings in this section require a server restart before taking effect.
 
-### Enable Elasticsearch indexing
+### Enable indexing \{#enable-elasticsearch-indexing}
 
 <table>
 <colgroup>
@@ -1181,7 +1204,7 @@ You can configure Mattermost enterprise search by going to **System Console \> E
 <tbody>
 <tr>
 <td><p>Configure Mattermost to index new posts automatically.</p><ul><li><strong>true</strong>: Indexing of new messages occurs automatically.</li><li><strong>false</strong>: <strong>(Default)</strong> Indexing of new messages is disabled, and new messages aren't indexed.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableIndexing</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLEINDEXING</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableIndexing</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLEINDEXING</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1194,7 +1217,7 @@ If indexing is disabled and then re-enabled after an index is created, purge and
 
 <Warning>
 
-Before permanently deleting a large number of channels, turn off **Enable Elasticsearch indexing**. Each permanent delete reindexes every member of that channel, and that indexing work can exhaust Mattermost memory on a delete of about 100,000 memberships.
+Before permanently deleting a large number of channels, turn off **Enable indexing**. Each permanent delete reindexes every member of that channel, and that indexing work can exhaust Mattermost memory on a delete of about 100,000 memberships.
 
 Leave the Elasticsearch or OpenSearch cluster running. Save and restart, run the deletes with [`mmctl channel delete`](/administration-guide/manage/mmctl-command-line-tool#mmctl-channel-delete) or `DELETE /api/v4/channels/{channel_id}?permanent=true`, then turn indexing back on and run **Index Now** so changes made while indexing was off are included. The System Console clears search queries and autocomplete when indexing is turned off, because the server will not store those while indexing is off. Turn them back on with indexing.
 
@@ -1213,8 +1236,8 @@ Both [Elasticsearch](/deployment-guide/scale/elasticsearch-setup) and [AWS OpenS
 </colgroup>
 <tbody>
 <tr>
-<td><p>The type of search backend.</p><ul><li><code>elasticsearch</code> - (<strong>Default</strong>)</li><li><code>opensearch</code> - Required for AWS OpenSearch.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>Backend</code> &gt; <code>"elasticsearch"</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_BACKEND</code></li></ul></td>
+<td><p>Select the search server software from the dropdown.</p><ul><li><strong>Elasticsearch</strong> (<code>elasticsearch</code>) - (<strong>Default</strong>)</li><li><strong>OpenSearch</strong> (<code>opensearch</code>) - Required for self-hosted OpenSearch and AWS OpenSearch.</li></ul><p>You can change the backend type before enabling indexing. <strong>Test Connection</strong> uses the backend type the server started with, so select <strong>Save</strong> and restart the server after changing it, then test the connection.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>Backend</code> &gt; <code>"elasticsearch"</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_BACKEND</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1231,7 +1254,7 @@ Learn more about [enterprise search version support](/deployment-guide/scale/ent
 <tbody>
 <tr>
 <td>The address of the Elasticsearch or AWS OpenSearch server.</td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>ConnectionUrl</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CONNECTIONURL</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>ConnectionUrl</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CONNECTIONURL</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1246,7 +1269,7 @@ Learn more about [enterprise search version support](/deployment-guide/scale/ent
 <tbody>
 <tr>
 <td>Optional path to the Custom Certificate Authority certificates for the Elasticsearch or AWS OpenSearch server.</td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>CA</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CA</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>CA</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CA</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1270,7 +1293,7 @@ Available from Mattermost v7.8. Can be used in conjunction with basic auth crede
 <tbody>
 <tr>
 <td>Optional client certificate for the connection to the Elasticsearch or AWS OpenSearch server in the PEM format.</td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>ClientCert</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CLIENTCERT</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>ClientCert</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CLIENTCERT</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1287,7 +1310,7 @@ Available from Mattermost v7.8. Can be used in conjunction with basic auth crede
 <tbody>
 <tr>
 <td>Optional key for the client certificate in the PEM format.</td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>ClientKey</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CLIENTKEY</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>ClientKey</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_CLIENTKEY</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1302,7 +1325,7 @@ Available from Mattermost v7.8. Can be used in conjunction with basic auth crede
 <tbody>
 <tr>
 <td><p>The certificate step for TLS connections can be skipped.</p><ul><li><strong>true</strong>: Skips the certificate verification step for TLS connections.</li><li><strong>false</strong>: <strong>(Default)</strong> Mattermost requires certificate verification.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>SkipTLSVerification</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_SKIPTLSVERIFICATION</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>SkipTLSVerification</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_SKIPTLSVERIFICATION</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1317,7 +1340,7 @@ Available from Mattermost v7.8. Can be used in conjunction with basic auth crede
 <tbody>
 <tr>
 <td><p>(Optional) The username to authenticate to the Elasticsearch or AWS OpenSearch server.</p><p>String input.</p></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>UserName</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_USERNAME</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>UserName</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_USERNAME</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1332,7 +1355,7 @@ Available from Mattermost v7.8. Can be used in conjunction with basic auth crede
 <tbody>
 <tr>
 <td><p>(Optional) The password to authenticate to the Elasticsearch or AWS OpenSearch server.</p><p>String input.</p></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>Password</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_PASSWORD</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>Password</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_PASSWORD</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1347,7 +1370,7 @@ Available from Mattermost v7.8. Can be used in conjunction with basic auth crede
 <tbody>
 <tr>
 <td><p>Configure Mattermost to automatically find and connect to all data nodes in a cluster.</p><ul><li><strong>true</strong>: Sniffing finds and connects to all data nodes in your cluster automatically.</li><li><strong>false</strong>: <strong>(Default)</strong> Cluster sniffing is disabled.</li></ul><p>Do not enable cluster sniffing when using cloud-hosted search providers such as Amazon OpenSearch Service.</p></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>Sniff</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_SNIFF</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>Sniff</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_SNIFF</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1364,7 +1387,7 @@ Select the **Test Connection** button in the System Console to validate the conn
 <tbody>
 <tr>
 <td>Configure Mattermost to start a bulk index of all existing posts in the database, from oldest to newest.</td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: N/A</li><li>Environment variable: N/A</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: N/A</li><li>Environment variable: N/A</li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1388,7 +1411,7 @@ Select the **Test Connection** button in the System Console to validate the conn
 <tbody>
 <tr>
 <td>Purge the channels index adn re-index all channels in the database, from oldest to newest.</td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: N/A</li><li>Environment variable: N/A</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: N/A</li><li>Environment variable: N/A</li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1405,7 +1428,7 @@ Select the **Rebuild Channels Index** button in the System Console to purge the 
 <tbody>
 <tr>
 <td>Purge the entire Elasticsearch index.</td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: N/A</li><li>Environment variable: N/A</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: N/A</li><li>Environment variable: N/A</li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1422,12 +1445,12 @@ Select the **Purge Indexes** button in the System Console to purge the index. Af
 <tbody>
 <tr>
 <td><p>Specify index names to ignore while purging indexes. Separate multiple index names with commas.</p><p>Use an asterisk (*) to match a sequence of index name characters.</p></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>IgnoredPurgeIndexes</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_IGNOREDPURGEINDEXES</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>IgnoredPurgeIndexes</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_IGNOREDPURGEINDEXES</code></li></ul></td>
 </tr>
 </tbody>
 </table>
 
-### Enable Elasticsearch for search queries
+### Enable for search queries \{#enable-elasticsearch-for-search-queries}
 
 <table>
 <colgroup>
@@ -1437,14 +1460,14 @@ Select the **Purge Indexes** button in the System Console to purge the index. Af
 <tbody>
 <tr>
 <td><p>Configure Mattermost to use Elasticsearch or AWS OpenSearch for all search queries using the latest index.</p><ul><li><strong>true</strong>: Elasticsearch or AWS OpenSearch is used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing message database is completed.</li><li><strong>false</strong>: <strong>(Default)</strong> Database search is used for search queries.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableSearching</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLESEARCHING</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableSearching</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLESEARCHING</code></li></ul></td>
 </tr>
 </tbody>
 </table>
 
 If indexing is disabled and then re-enabled after an index is created, purge and rebuild the index to ensure complete search results.
 
-### Enable Elasticsearch for autocomplete queries
+### Enable for autocomplete queries \{#enable-elasticsearch-for-autocomplete-queries}
 
 <table>
 <colgroup>
@@ -1454,7 +1477,7 @@ If indexing is disabled and then re-enabled after an index is created, purge and
 <tbody>
 <tr>
 <td><p>Configure Mattermost to use Elasticsearch or AWS OpenSearch for all autocompletion queries on users and channels using the latest index.</p><ul><li><strong>true</strong>: Elasticsearch or AWS OpenSearch will be used for all autocompletion queries on users and channels using the latest index.</li><li><strong>false</strong>: <strong>(Default)</strong> Database autocomplete is used.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableAutocomplete</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLEAUTOCOMPLETE</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableAutocomplete</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLEAUTOCOMPLETE</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1471,7 +1494,7 @@ Autocompletion results may be incomplete until a bulk index of the existing user
 <tbody>
 <tr>
 <td><p>Allow users to search for messages in public channels they have not joined.</p><p>When enabled for the first time, existing posts are updated in the background with channel type information. This backfill process is throttled to ~10,000 posts per second to avoid impacting search performance.</p><ul><li><strong>true</strong>: Users can find messages in public channels they haven't joined, scoped to teams they belong to.</li><li><strong>false</strong>: <strong>(Default)</strong> Users can only search messages in channels they are a member of.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableSearchPublicChannelsWithoutMembership</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLESEARCHPUBLICCHANNELSWITHOUTMEMBERSHIP</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableSearchPublicChannelsWithoutMembership</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLESEARCHPUBLICCHANNELSWITHOUTMEMBERSHIP</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1492,12 +1515,12 @@ This setting has no effect when [Compliance Mode](/administration-guide/configur
 <tbody>
 <tr>
 <td><p>Configure whether Mattermost indexes file attachments in Elasticsearch or AWS OpenSearch.</p><ul><li><strong>true</strong>: <strong>(Default)</strong> New and updated file attachments are indexed, and bulk indexing jobs include files.</li><li><strong>false</strong>: New or updated file attachments aren't indexed, and bulk indexing jobs skip files. File search continues to return previously indexed files, and files deleted from Mattermost are still removed from the index.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Elasticsearch</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableFileIndexing</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLEFILEINDEXING</code></li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Search</strong></li><li><code>config.json</code> setting: <code>ElasticsearchSettings</code> &gt; <code>EnableFileIndexing</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_ELASTICSEARCHSETTINGS_ENABLEFILEINDEXING</code></li></ul></td>
 </tr>
 </tbody>
 </table>
 
-Files uploaded while this setting is **false** don't appear in file search results. After setting it back to **true**, run a bulk index from **System Console > Environment > Elasticsearch** to make those files searchable.
+Files uploaded while this setting is **false** don't appear in file search results. After setting it back to **true**, run a bulk index from **System Console > Environment > Search** to make those files searchable.
 
 ### Post index replicas
 

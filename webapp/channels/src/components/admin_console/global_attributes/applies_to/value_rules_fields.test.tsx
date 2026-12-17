@@ -96,6 +96,7 @@ describe('ValueRulesFields', () => {
                 renderFields({serverField: true, classification: true, value: limited});
 
                 expect(screen.getByText('This server has no classification level')).toBeInTheDocument();
+                expect(screen.getByText(/Set the server classification level on/)).toBeInTheDocument();
                 expect(screen.getByRole('link', {name: 'Classification Markings'})).toBeInTheDocument();
             });
 
@@ -159,6 +160,16 @@ describe('ValueRulesFields', () => {
 
             renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: false, attributeDisplayName: 'Program'});
             expect(screen.getByText(/A post can't be set above its channel\. In a channel with no program, posts have no limit/)).toBeInTheDocument();
+        });
+
+        it('says it in full when the attribute has no name yet', () => {
+            const limited: ValueRules = {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent'};
+            const {unmount} = renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: true, attributeDisplayName: ' '});
+            expect(screen.getByText('A post can\'t be set above its channel. In a channel with no value for this attribute, posts can\'t be higher than the server.')).toBeInTheDocument();
+            unmount();
+
+            renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: false});
+            expect(screen.getByText('A post can\'t be set above its channel. In a channel with no value for this attribute, posts have no limit.')).toBeInTheDocument();
         });
     });
 
@@ -228,6 +239,7 @@ describe('ValueRulesFields', () => {
 
             expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Set outside System Console');
             expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Set outside System Console');
+            expect(screen.getByText('This rule was set outside System Console. Saving keeps it unless you pick another option.')).toBeInTheDocument();
         });
     });
 

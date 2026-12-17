@@ -136,10 +136,6 @@
     "translation": "Не вдалося додати користувача до каналу, оскільки його було видалено з команди."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Неможливо додати користувача до цього типу каналу."
-  },
-  {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "Цей канал перетворений на публічний і до нього може приєднатися будь-який член команди."
   },
@@ -420,10 +416,6 @@
     "translation": "Помилка оновлення заголовка каналу."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Помилка завантаження поточного каналу."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Відредагуйте призначення каналу"
   },
@@ -453,10 +445,6 @@
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
-    "translation": "Помилка завантаження поточного каналу."
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
     "translation": "Помилка завантаження поточного каналу."
   },
   {
@@ -490,10 +478,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Назва каналу повинна не менше, ніж {{.Length}} символів."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Помилка оновлення поточного каналу."
   },
   {
     "id": "api.command_code.desc",
@@ -614,10 +598,6 @@
   {
     "id": "api.command_help.name",
     "translation": "допомога"
-  },
-  {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Помилка завантаження поточного каналу."
   },
   {
     "id": "api.command_invite.channel.error",
@@ -1256,10 +1236,6 @@
     "translation": "@{{.Username}} не отримав сповіщення про це згадування, оскільки він не знаходиться в каналі."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Неможливо написати допис у видаленому каналі."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Невірний ChannelId для параметра RootId."
   },
@@ -1280,10 +1256,6 @@
     "translation": "Відхилено повідомлення, оскільки інший клієнт робить такий самий запит."
   },
   {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Неможливо видалити допис у видаленому каналі."
-  },
-  {
     "id": "api.post.disabled_all",
     "translation": "Сповіщення @all вимкнено у каналах з більш ніж {{.Users}} користувачами. За додатковою інформацією зверніться до системного адміністратора."
   },
@@ -1302,10 +1274,6 @@
   {
     "id": "api.post.do_action.action_integration.app_error",
     "translation": "Помилка інтеграції дій."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Неможливо оновити допис у видаленому каналі."
   },
   {
     "id": "api.post.send_notification_and_forget.push_channel_mention",
@@ -1334,10 +1302,6 @@
   {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "надіслав вам повідомлення."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Неможливо оновити допис у видаленому каналі."
   },
   {
     "id": "api.post.update_post.permissions_details.app_error",
@@ -1396,20 +1360,12 @@
     "translation": "Ваша ліцензія не підтримує створення схем дозволів."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Ваша ліцензія не підтримує видалення схеми дозволів"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Не вдалося отримати канали для схеми, оскільки надана схема не є схемою каналів."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Неможливо отримати команди для схеми, оскільки надана схема не є командною."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Ваша ліцензія не підтримує зміну схем дозволів"
   },
   {
     "id": "api.server.start_server.forward80to443.disabled_while_using_lets_encrypt",
@@ -1446,10 +1402,6 @@
   {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "Запрошення недійсне, оскільки це не відкрита команда."
-  },
-  {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Неправильне ім'я драйвера для параметрів файлу.   Має бути 'local' або 'amazons3'."
   },
   {
     "id": "api.team.get_team_icon.read_file.app_error",
@@ -1864,10 +1816,6 @@
     "translation": "Створення користувачів вимкнено."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Цей сервер не дозволяє відкриту реєстрацію.   Будь ласка, зверніться до вашого адміністратора, щоб отримати запрошення."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Реєстрація користувачів за допомогою електронної пошти вимкнена."
   },
@@ -1906,10 +1854,6 @@
   {
     "id": "api.user.login.bot_login_forbidden.app_error",
     "translation": "Вхід через ботів заборонено."
-  },
-  {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Не вдалося увійти, оскільки ваш обліковий запис було деактивовано.   Будь ласка, зверніться до адміністратора."
   },
   {
     "id": "api.user.login.not_verified.app_error",
@@ -2644,10 +2588,6 @@
     "translation": "Ім'я користувача не дійсне."
   },
   {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "Відсутня обов'язкова властивість користувача: ім'я користувача."
-  },
-  {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "Недійсні ролі для команди, в якій перебуває користувач."
   },
@@ -2836,10 +2776,6 @@
     "translation": "Робітник агрегації {{.Backend}} не вдалося через невдачу завдання індексації"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Налаштування {{.Backend}} помилка клієнта"
-  },
-  {
     "id": "ent.elasticsearch.data_retention_delete_indexes.delete_index.error",
     "translation": "Не вдалося видалити індекс {{.Backend}}"
   },
@@ -2866,10 +2802,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "Індексувальник {{.Backend}} не зміг обробити початковий час"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} не запущено"
   },
   {
     "id": "ent.elasticsearch.search_posts.disabled",
@@ -2902,10 +2834,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Не вдалося створити користувача LDAP."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP вимкнено або ліцензія не підтримує AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -3054,10 +2982,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Не вдалося декодувати підпис base64 для ID тригера інтерактивного діалогу."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Не вдалося перевірити підпис ідентифікатора тригера для інтерактивного діалогу."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -3432,20 +3356,12 @@
     "translation": "Неправильний захист з'єднання для налаштувань електронної пошти. Має бути '', 'TLS' або 'STARTTLS'."
   },
   {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "Неправильне ім'я драйвера для параметрів файлу. Має бути 'local' або 'amazons3'."
-  },
-  {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "Неправильна сіль публічного посилання для налаштувань файлів. Повинен містити 32 або більше символів."
   },
   {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "Недійсні налаштування непрочитаних каналів для групи в налаштуваннях сервісу. Має бути \"disabled\", \"default_on\" або \"default_off\"."
-  },
-  {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "Неправильний тип проксі зображення. Має бути 'local' або 'atmos/camo'."
   },
   {
     "id": "model.config.is_valid.ldap_basedn",
@@ -3482,10 +3398,6 @@
   {
     "id": "model.config.is_valid.ldap_username",
     "translation": "Поле AD/LDAP \"Атрибут імені користувача\" є обов'язковим."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Адреса прослуховування в налаштуваннях сервісу недійсна. Цей пункт необхідно встановити."
   },
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
@@ -3960,14 +3872,6 @@
     "translation": "При спробі виконати цю команду сталася помилка."
   },
   {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Неправильний ключ, повинен мати довжину більше {{.Min}} і не менше {{.Max}} символів."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Неправильний ідентифікатор плагіна, повинен бути довшим за {{.Min}} і не більше {{.Max}} символів."
-  },
-  {
     "id": "model.post.is_valid.channel_id.app_error",
     "translation": "Неправильний ідентифікатор каналу."
   },
@@ -4384,14 +4288,6 @@
     "translation": "Windows 11+"
   },
   {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 12+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Версія 17.4+"
-  },
-  {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
     "translation": "Версія 153+"
   },
@@ -4654,10 +4550,6 @@
   {
     "id": "ent.elasticsearch.create_template_users_if_not_exists.template_create_failed",
     "translation": "Не вдалося створити шаблон {{.Backend}} для користувачів"
-  },
-  {
-    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
-    "translation": "Не вдалося створити шаблон {{.Backend}} для дописів"
   },
   {
     "id": "ent.elasticsearch.create_template_channels_if_not_exists.template_create_failed",
@@ -4984,10 +4876,6 @@
     "translation": "Не вдалося розібрати токен для скидання пароля"
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Неможливо перетворити гостя на звичайного користувача, оскільки він не є гостем."
-  },
-  {
     "id": "api.user.login.invalid_credentials_username",
     "translation": "Введіть дійсне ім'я користувача та/або пароль."
   },
@@ -5010,10 +4898,6 @@
   {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Гостьові облікові записи вимкнено"
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Неможливо перетворити користувача на гостя, оскільки він вже є гостем."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -5078,10 +4962,6 @@
   {
     "id": "api.team.add_user_to_team_from_invite.guest.app_error",
     "translation": "Гостям обмежена можливість приєднання до команди через запрошувальне посилання. Будь ласка, запросіть гостьове запрошення через електронну пошту для приєднання до команди."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Цією командою керують групи.   Цей користувач не є членом групи, яка синхронізована з цією командою."
   },
   {
     "id": "api.team.add_members.error",
@@ -5206,10 +5086,6 @@
   {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "Не вдалося розархівувати канал. Канал не заархівовано."
-  },
-  {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Не можна видалити користувача з цього типу каналу."
   },
   {
     "id": "api.channel.remove_members.denied",
@@ -6196,10 +6072,6 @@
     "translation": "Не вдалося скинути поле AuthData в Email."
   },
   {
-    "id": "api.acknowledgement.save.archived_channel.app_error",
-    "translation": "Ви не можете підтвердити в архівованому каналі."
-  },
-  {
     "id": "api.acknowledgement.delete.deadline.app_error",
     "translation": "Ви не можете видалити підтвердження після того, як минуло 5 хвилин."
   },
@@ -6500,14 +6372,6 @@
     "translation": "{{.FirstUser}} та {{.Others}} вже знаходяться на каналі."
   },
   {
-    "id": "api.command_exportlink.desc",
-    "translation": "Згенеруйте посилання для завантаження експорту."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Цим каналом керують групи.   Цей користувач не є членом групи, яка синхронізується з цим каналом."
-  },
-  {
     "id": "api.channel.update_channel.update_direct_or_group_messages_not_allowed.app_error",
     "translation": "У вас відсутні права на зміну назви, display_name та призначення особистих або групових повідомлень."
   },
@@ -6768,10 +6632,6 @@
     "translation": "Службу спільних каналів вимкнено."
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[тільки для читання] - 'Так' або 'Ні'.   За замовчуванням 'Ні'"
-  },
-  {
     "id": "api.command_share.share_channel.error",
     "translation": "Неможливо поділитися цим каналом: {{.Error}}"
   },
@@ -6838,10 +6698,6 @@
   {
     "id": "api.custom_status.recent_custom_statuses.delete.app_error",
     "translation": "Не вдалося видалити останній статус. Будь ласка, спробуйте спочатку додати статус або зверніться до системного адміністратора за деталями."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Не вдалося зберегти чернетку в видаленому каналі"
   },
   {
     "id": "api.drafts.disabled.app_error",
@@ -7040,10 +6896,6 @@
     "translation": "Не вдалося отримати доступ до файлового сховища."
   },
   {
-    "id": "api.file.test_connection_email_settings_nil.app_error",
-    "translation": "Налаштування електронної пошти мають невизначені значення."
-  },
-  {
     "id": "api.job.unable_to_manage_job.incorrect_job_type",
     "translation": "Ви не маєте дозволу на керування цим типом завдання"
   },
@@ -7070,10 +6922,6 @@
   {
     "id": "api.getUsersForReporting.invalid_page_size",
     "translation": "Недопустимий або занадто великий розмір сторінки."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Не вдалося отримати пробну ліцензію, спробуйте ще раз або зверніться до support@mattermost.com."
   },
   {
     "id": "api.license.request-trial.can-start-trial.error",
@@ -7158,10 +7006,6 @@
   {
     "id": "api.job.unable_to_download_job.incorrect_job_type",
     "translation": "Тип завдання, який ви намагаєтеся завантажити, наразі не підтримується"
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Типи завдань, які ви намагаєтесь отримати, не містять дозволів"
   },
   {
     "id": "api.license.request-trial.bad-request.business-email",
@@ -7356,10 +7200,6 @@
     "translation": "Не вдалося перевірити межі зображення. Роздільна здатність занадто висока."
   },
   {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Недійсне оновлення учасника команди: гість не може стати учасником команди або адміністратором команди, спочатку підвищте його до користувача."
-  },
-  {
     "id": "api.templates.cloud_welcome_email.subtitle",
     "translation": "Налаштуйте свій робочий простір"
   },
@@ -7540,10 +7380,6 @@
     "translation": "Термін дії вашої ліцензії {{.SkuName}} для <a href=\"{{.SiteURL}}\">{{.SiteName}}</a> закінчується через {{.Days}} днів. Сподіваємося, вам подобається безпечна та надзвичайно важлива для роботи співпраця, яку забезпечує Mattermost."
   },
   {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "Ваша підписка на Mattermost підлягає поновленню"
-  },
-  {
     "id": "api.templates.questions_footer.title",
     "translation": "Питання?"
   },
@@ -7678,10 +7514,6 @@
   {
     "id": "api.user.add_user_to_group_syncables.not_ldap_user.app_error",
     "translation": "не є користувачем ldap"
-  },
-  {
-    "id": "api.user.login.remote_users.login.error",
-    "translation": "Не вдалося увійти, оскільки віддаленим користувачам не дозволено входити в систему."
   },
   {
     "id": "api.user.update_user.login_provider_attribute_set.app_error",
@@ -8264,10 +8096,6 @@
     "translation": "Пропуск встановлення плагіна {{.Id}}, оскільки наявна версія є ідентичною вже встановленої або новішою."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Неможливо отримати допис, оскільки він перевищив ліміт плану хмари."
-  },
-  {
     "id": "app.post_reminder_dm",
     "translation": "Привіт, ось ваше нагадування про це повідомлення від @{{.Username}}: {{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
   },
@@ -8324,24 +8152,12 @@
     "translation": "Не вдалося створити стандартні членства в команді"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Не вдалося створити стандартні членства в команді, оскільки вони вже існують"
-  },
-  {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Не вдалося отримати всі завдання за типом і статусом."
-  },
-  {
     "id": "app.notification.body.thread_gm.subTitle",
     "translation": "Поки вас не було, {{.SenderName}} відповів(ла) в обговоренні у вашій групі."
   },
   {
     "id": "app.report.send_report_to_user.failed_to_save",
     "translation": "Не вдалося зберегти інформацію про файл."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Готову версію плагіна не вдалося проаналізувати."
   },
   {
     "id": "app.import.import_user_teams.save_members.error",
@@ -8426,10 +8242,6 @@
   {
     "id": "app.user.get_recently_active_users.app_error",
     "translation": "Сталася помилка при пошуку нещодавно активних користувачів."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "Не вдалося отримати відомості про користувачів з бази даних."
   },
   {
     "id": "app.user.get_unread_count.app_error",
@@ -8700,10 +8512,6 @@
     "translation": "Не вдалось позначити всі обговорення користувача як прочитані"
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Не вдалося розібрати значення:{{.Value}} на int64"
-  },
-  {
     "id": "app.update_error",
     "translation": "помилка оновлення"
   },
@@ -8828,10 +8636,6 @@
     "translation": "Ми зіткнулися з помилкою при виконанні запитуваної операції."
   },
   {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Неможливо обробити імпорт: файл не існує."
-  },
-  {
     "id": "import_process.worker.do_job.missing_jsonl",
     "translation": "Не вдалося обробити імпорт: Відсутній файл JSONL."
   },
@@ -8942,10 +8746,6 @@
   {
     "id": "ent.elasticsearch.create_client.client_key_missing",
     "translation": "Не вдалося відкрити файл клієнтського ключа для {{.Backend}}"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Не вдалося отримати найстаріший об'єкт (користувача, канал або повідомлення) з бази даних"
   },
   {
     "id": "ent.ldap_id_migrate.app_error",
@@ -9060,16 +8860,8 @@
     "translation": "Поле \"Створено\" повинно містити правильний час."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Налаштування CollapsedThreads має бути disabled, default_on або default_off"
-  },
-  {
     "id": "model.config.is_valid.data_retention.file_retention_both_zero.app_error",
     "translation": "Кількість днів та годин зберігання файлу не може дорівнювати 0."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Неправильна загальна кількість постійних сповіщень на допис. Повинно бути позитивним числом."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_recipients.app_error",
@@ -9568,10 +9360,6 @@
     "translation": "Не вдалося обробити корисне навантаження медіатипу {{.media_type}} для вхідного вебхука {{.hook_id}}."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Не вдалося розпарсити медіа вхідного вебхука {{.hook_id}}."
-  },
-  {
     "id": "api.post.deduplicate_create_post.cache_error",
     "translation": "Не вдалося кешувати допис після усунення дублікатів клієнта, що повторював один і той самий запит."
   },
@@ -9618,10 +9406,6 @@
   {
     "id": "ent.message_export.actiance_export.calculate_channel_exports.activity_message",
     "translation": "Підрахунок активності каналів: {{.NumCompleted}}/{{.NumChannels}} каналів завершено."
-  },
-  {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Неможливо виконати команду у видаленому каналі."
   },
   {
     "id": "app.file_info.get_count.app_error",
@@ -9748,14 +9532,6 @@
     "translation": "Функція недоступна для поточної ліцензії"
   },
   {
-    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
-    "translation": "Не вдалося перетворити поле властивості на поле атрибута кастомного профілю"
-  },
-  {
-    "id": "model.access_policy.is_valid.id.app_error",
-    "translation": "Недійсний ідентифікатор політики."
-  },
-  {
     "id": "model.access_policy.is_valid.imports.app_error",
     "translation": "Недійсний імпорт для політики."
   },
@@ -9782,10 +9558,6 @@
   {
     "id": "model.access_policy.is_valid.version.app_error",
     "translation": "Версія недійсна для цієї політики контролю доступу."
-  },
-  {
-    "id": "api.custom_profile_attributes.invalid_field_patch",
-    "translation": "недійсний патч поля атрибута спеціального профілю"
   },
   {
     "id": "model.config.is_valid.elastic_search.empty_index_prefix.app_error",
@@ -9906,10 +9678,6 @@
   {
     "id": "api.ldap.invalid_test_type.app_error",
     "translation": "Неправильний тип тесту: {{.TestType}}"
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Неможливо запросити користувачів-гостей до цього каналу, оскільки він має обмеження доступу на основі атрибутів користувача."
   },
   {
     "id": "api.access_control_policy.get_channels.limit.app_error",
@@ -11021,10 +10789,6 @@
     "translation": "Не вдалося отримати канали з непрочитаним та згадками."
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Помилка отримання спільних команд для каналу"
-  },
-  {
     "id": "app.channel.join_request.get.app_error",
     "translation": "Не вдалося завантажити запит на приєднання до каналу."
   },
@@ -11563,18 +11327,6 @@
     "translation": "Не вдалося виконати пошук значень властивостей для позначеного допису."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Не вдалося виконати пошук за запитом серед рецензентів — системних адміністраторів."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Не вдалося виконати пошук за запитом серед рецензентів — адміністраторів команди."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Не вдалося виконати пошук за запитом серед рецензентів команди."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "Не вдалося встановити значення властивостей для відповідей обговорення позначеного допису."
   },
@@ -11795,10 +11547,6 @@
     "translation": "Ви не можете видалити цю політику, оскільки вона містить значення атрибутів, які ви не маєте дозволу переглядати."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Не вдалося згенерувати візуальне AST з виразу."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Не вдалося отримати автозаповнення для контролю доступу."
   },
@@ -11911,10 +11659,6 @@
     "translation": "Це правило доступу використовує атрибути каналу, яких команди не мають. Перед збереженням вилучіть команди, призначені цій політиці."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Не вдалося ініціалізувати обробник атрибутів для збереження політики."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Правила доступу не можуть використовувати атрибути каналу на цьому сервері. Цю можливість не ввімкнено."
   },
@@ -11971,10 +11715,6 @@
     "translation": "Для симуляції потрібен принаймні один користувач."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Не вдалося ініціалізувати обробник атрибутів для симуляції політики."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Запитано забагато користувачів. Максимально дозволено {{.Max}}."
   },
@@ -11997,10 +11737,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Не вдалося оновити статус активності політик контролю доступу."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Не вдалося оцінити політику контролю доступу."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -12819,10 +12555,6 @@
   {
     "id": "ent.elasticsearch.indexer.do_job.bulk_failures.error",
     "translation": "Завдання індексації завершено, але {{.NumFailed}} документ(ів) було відхилено пошуковим бекендом і не проіндексовано"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Обробнику індексації не вдалося ініціалізувати пакетний обробник"
   },
   {
     "id": "ent.elasticsearch.update_posts_channel_type.error",

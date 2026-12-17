@@ -103,11 +103,15 @@ type Server struct {
 	// from RootRouter only if the SiteURL contains a /subpath.
 	Router *mux.Router
 
-	Server      *http.Server
-	ListenAddr  *net.TCPAddr
-	RateLimiter *RateLimiter
+	Server          *http.Server
+	ListenAddr      *net.TCPAddr
+	ProbeListenAddr *net.TCPAddr
+	RateLimiter     *RateLimiter
 
-	localModeServer *http.Server
+	localModeServer      *http.Server
+	probeListenAddr      string
+	probeServer          *http.Server
+	probeDidFinishListen chan struct{}
 
 	didFinishListen chan struct{}
 
@@ -177,6 +181,10 @@ type Server struct {
 
 	// latestVersionURLOverride overrides releases.LatestURL.
 	latestVersionURLOverride string
+
+	started     atomic.Bool
+	draining    atomic.Bool
+	dbReadiness *dbReadinessChecker
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -256,6 +264,21 @@ func NewServer(options ...Option) (*Server, error) {
 	subpath, err := utils.GetSubpathFromConfig(s.platform.Config())
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to parse SiteURL subpath")
+	}
+	s.dbReadiness = newDBReadinessChecker(
+		s.pingMasterDB,
+		dbReadinessCheckInterval,
+		dbReadinessCheckTimeout,
+		dbReadinessFailureThreshold,
+		s.Log(),
+	)
+	// Capture ProbeListenAddress once at startup so ReloadConfig cannot
+	// desync main-listener route registration from the dedicated probe server.
+	s.probeListenAddr = s.probeListenAddress()
+	if s.probeListenAddr == "" {
+		s.registerProbeRoutes()
+	} else {
+		s.registerDisabledProbeRoutes()
 	}
 	s.Router = s.RootRouter.PathPrefix(subpath).Subrouter()
 
@@ -937,6 +960,7 @@ func (s *Server) StopHTTPServer() {
 
 func (s *Server) Shutdown() {
 	s.Log().Info("Stopping Server...")
+	s.SetDraining(true)
 
 	defer sentry.Flush(2 * time.Second)
 
@@ -965,7 +989,11 @@ func (s *Server) Shutdown() {
 	s.serviceMux.RUnlock()
 
 	s.StopHTTPServer()
+	s.stopProbeServer()
 	s.stopLocalModeServer()
+	if s.dbReadiness != nil {
+		s.dbReadiness.Stop()
+	}
 	// Push notification hub needs to be shutdown after HTTP server
 	// to prevent stray requests from generating a push notification after it's shut down.
 	s.StopPushNotificationsHubWorkers()
@@ -1176,6 +1204,15 @@ func (s *Server) letsEncryptHostPolicy(ctx context.Context, host string) error {
 }
 
 func (s *Server) Start() error {
+	// Bind the dedicated probe listener before slow startup steps (plugins,
+	// cluster join, file storage checks) so /startupz serves 503 "starting"
+	// while the server initializes.
+	if s.probeListenAddr != "" {
+		if err := s.startProbeServer(s.probeListenAddr); err != nil {
+			return errors.Wrap(err, "failed to start probe server")
+		}
+	}
+
 	// Start inter-cluster services first so shared channels APIs are
 	// available when plugins activate during channels startup.
 	if err := s.startInterClusterServices(s.License()); err != nil {
@@ -1307,7 +1344,11 @@ func (s *Server) Start() error {
 		}
 
 		s.RateLimiter = rateLimiter
-		handler = rateLimiter.RateLimitHandler(handler)
+		if s.probeListenAddr == "" {
+			handler = bypassRateLimitForProbes(rateLimiter.RateLimitHandler(handler), handler)
+		} else {
+			handler = rateLimiter.RateLimitHandler(handler)
+		}
 	}
 
 	// Creating a logger for logging errors from http.Server at error level
@@ -1474,6 +1515,11 @@ func (s *Server) Start() error {
 			mlog.Fatal(err.Error())
 		}
 	}
+
+	if s.dbReadiness != nil {
+		s.dbReadiness.Start()
+	}
+	s.started.Store(true)
 
 	return nil
 }

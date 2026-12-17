@@ -2259,6 +2259,10 @@
     "defaultMessage": "OpenID Connect",
     "description": "Page name for Authentication > OpenID Connect in the System Console sidebar; OpenID Connect is a protocol name."
   },
+  "admin.authentication.passkeys": {
+    "defaultMessage": "Passkeys",
+    "description": "Page name for Authentication > Passkeys in the System Console."
+  },
   "admin.authentication.saml": {
     "defaultMessage": "SAML 2.0",
     "description": "Page name for Authentication > SAML 2.0 in the System Console sidebar; SAML 2.0 is a protocol name."
@@ -3221,7 +3225,7 @@
   },
   "admin.classification_markings.global_banner.level.description": {
     "defaultMessage": "The classification of this server. When Channels has a limit set, channels can't be marked above this level. The global banner, when on, shows this level's name and color.",
-    "description": "Help text under the 'Server classification level' dropdown: the level is the server's own classification, caps channel classifications when the Channels limit is set, and is what the global banner shows."
+    "description": "Help text under the 'Server classification level' dropdown: the level is the server's own classification, caps channel classifications when the Channels limit is set, and is what the global banner shows. \"Channels\" in \"When Channels has a limit set\" is the Channels row of the Classification attribute in System Console > Attributes, where the Limit setting is chosen, not the Channels product; translate it as that row's label."
   },
   "admin.classification_markings.global_banner.level.description_capped": {
     "defaultMessage": "The classification of this server. Channels can't be marked above this level. The global banner, when on, shows this level's name and color.",
@@ -3257,7 +3261,7 @@
   },
   "admin.classification_markings.global_banner.section_description": {
     "defaultMessage": "Set the server classification level and configure the global classification banner.",
-    "description": "Subtitle under the 'Global Classification Indicators' section heading on the Classification Markings admin page."
+    "description": "Subtitle under the 'Global Classification Indicators' section heading on the System Console Classification Markings page; 'server classification level' refers to the Server classification level setting in that section."
   },
   "admin.classification_markings.global_banner.section_title": {
     "defaultMessage": "Global Classification Indicators",
@@ -3801,7 +3805,7 @@
   },
   "admin.connectionSecurityStartDescription": {
     "defaultMessage": "Upgrades an existing insecure connection to TLS. The connection fails if the server doesn't support STARTTLS.",
-    "description": "Description of the 'STARTTLS' option in the Connection Security dropdown used by System Console settings such as SMTP and LDAP."
+    "description": "Description of the 'STARTTLS' option in the Connection Security dropdown used by System Console settings such as SMTP and AD/LDAP; 'the server' is the mail or AD/LDAP server Mattermost connects to, not the Mattermost server. STARTTLS and TLS are protocol names."
   },
   "admin.connectionSecurityTitle": {
     "defaultMessage": "Connection Security:",
@@ -3836,19 +3840,31 @@
     "description": "Help text under the 'Allow Custom Themes' toggle in System Console > Site Configuration > Customization. Markdown; **Display > Theme > Custom Theme** is a navigation path in the end user's Settings dialog and should be translated the same way those UI labels are."
   },
   "admin.customization.allowCustomThemesTitle": {
-    "defaultMessage": "Allow Custom Themes:",
+    "defaultMessage": "Allow custom themes:",
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
-  "admin.customization.allowedThemesDesc": {
-    "defaultMessage": "Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.",
-    "description": "Help text under the 'Allowed Themes' field in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog, and the backticked theme names (denim, sapphire, quartz, indigo, onyx) are literal config values that must not be translated."
+  "admin.customization.allowedThemes.noDark": {
+    "defaultMessage": "Add a dark theme. Users who sync with their OS need one, so they get Onyx until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Onyx is a theme brand name, which stays in English."
   },
-  "admin.customization.allowedThemesPlaceholder": {
-    "defaultMessage": "E.g.: \"denim,onyx\"",
-    "description": "Placeholder text in the 'Allowed Themes' input in System Console > Site Configuration > Customization. 'E.g.:' introduces a sample value; the theme names inside the quotes are literal and stay in English."
+  "admin.customization.allowedThemes.noLight": {
+    "defaultMessage": "Add a light theme. Users who sync with their OS need one, so they get Denim until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Denim is a theme brand name, which stays in English."
+  },
+  "admin.customization.allowedThemes.placeholder": {
+    "defaultMessage": "All themes are allowed",
+    "description": "Placeholder in the 'Allowed themes' field in System Console > Site Configuration > Customization when no theme is picked, which allows every theme."
+  },
+  "admin.customization.allowedThemes.selections": {
+    "defaultMessage": "Allowed themes",
+    "description": "Accessible name for the group of chips in the 'Allowed themes' field in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.allowedThemesDesc": {
+    "defaultMessage": "The themes users can choose from.",
+    "description": "Help text for the 'Allowed themes' setting in System Console > Site Configuration > Customization, addressed to a system admin. Settings > Display > Theme is the theme tab in user Settings."
   },
   "admin.customization.allowedThemesTitle": {
-    "defaultMessage": "Allowed Themes:",
+    "defaultMessage": "Allowed themes:",
     "description": "Label of the comma-separated theme list field in System Console > Site Configuration > Customization. Keep the trailing colon."
   },
   "admin.customization.allowSyncedDrafts": {
@@ -3931,33 +3947,33 @@
     "defaultMessage": "E.g.: \"git,smtp\"",
     "description": "Placeholder example for the Custom URL Schemes input, showing the comma-separated format."
   },
-  "admin.customization.defaultTheme.options.denim": {
-    "defaultMessage": "Denim",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultDarkThemeTitle": {
+    "defaultMessage": "Default Dark Theme:",
+    "description": "Label for the System Console > Site Configuration > Customization dropdown that picks the dark theme used by default for users who sync their theme with their operating system's appearance."
   },
-  "admin.customization.defaultTheme.options.indigo": {
-    "defaultMessage": "Indigo",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultFollowOSAppearanceDesc": {
+    "defaultMessage": "When true, new accounts automatically switch between the light and dark themes below. Existing accounts keep their setting.",
+    "description": "Help text for the 'Follow OS Appearance by Default' true/false setting in System Console > Site Configuration > Customization. 'Sync with OS appearance' is the option in user Settings > Display > Theme."
   },
-  "admin.customization.defaultTheme.options.onyx": {
-    "defaultMessage": "Onyx",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultFollowOSAppearanceTitle": {
+    "defaultMessage": "Sync with OS appearance for new accounts:",
+    "description": "Label for the true/false setting in System Console > Site Configuration > Customization that decides whether new users start with their theme following their operating system's light or dark appearance."
   },
-  "admin.customization.defaultTheme.options.quartz": {
-    "defaultMessage": "Quartz",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultSyncThemesDesc": {
+    "defaultMessage": "Users who sync with their OS switch between these two.",
+    "description": "Help text for the 'Default Themes for users who sync with their OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
-  "admin.customization.defaultTheme.options.sapphire": {
-    "defaultMessage": "Sapphire",
-    "description": "Option in the 'Default Theme' dropdown in System Console > Site Configuration > Customization. A Mattermost theme brand name — keep it in English."
+  "admin.customization.defaultSyncThemesTitle": {
+    "defaultMessage": "Default themes when syncing:",
+    "description": "Label for the light and dark theme pickers in System Console > Site Configuration > Customization that set the themes used by users who sync their theme with their operating system's appearance."
   },
   "admin.customization.defaultThemeDesc": {
-    "defaultMessage": "Set a default theme that applies to all new users on the system.",
-    "description": "Help text under the 'Default Theme' dropdown in System Console > Site Configuration > Customization. Addressed to a system admin; 'Set' is an imperative verb."
+    "defaultMessage": "Used by users who don't sync with their OS, and by the mobile apps.",
+    "description": "Help text for the 'Default theme for users that don't sync with OS' setting in System Console > Site Configuration > Customization, addressed to a system admin."
   },
   "admin.customization.defaultThemeTitle": {
-    "defaultMessage": "Default Theme:",
-    "description": "Label of the theme dropdown in System Console > Site Configuration > Customization. Keep the trailing colon."
+    "defaultMessage": "Default theme when not syncing:",
+    "description": "Label for the theme picker in System Console > Site Configuration > Customization that sets the theme for users who don't sync their theme with their operating system's appearance."
   },
   "admin.customization.enableCustomEmojiDesc": {
     "defaultMessage": "Enable users to create custom emoji for use in messages. When enabled, custom emoji settings can be accessed in Channels through the emoji picker.",
@@ -3993,7 +4009,7 @@
   },
   "admin.customization.enableInlineLatexDesc": {
     "defaultMessage": "Enable rendering of inline LaTeX code. If false, LaTeX can only be rendered in a code block using syntax highlighting. Please review our <link>documentation</link> for details about text formatting.",
-    "description": "Admin console help text for the inline LaTeX toggle on the Site Configuration > Posts page; <link> wraps the word linking to documentation; 'Latex' is the typesetting language name."
+    "description": "Admin console help text for the inline LaTeX toggle on the Site Configuration > Posts page; <link> wraps the word linking to documentation; 'LaTeX' is the typesetting language name."
   },
   "admin.customization.enableInlineLatexTitle": {
     "defaultMessage": "Enable Inline Latex Rendering:",
@@ -4044,7 +4060,7 @@
     "description": "Help text under the 'Enable Theme Selection' toggle in System Console > Site Configuration > Customization. Markdown; **Display > Theme** is a navigation path in the end user's Settings dialog."
   },
   "admin.customization.enableThemeSelectionTitle": {
-    "defaultMessage": "Enable Theme Selection:",
+    "defaultMessage": "Enable theme selection:",
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon."
   },
   "admin.customization.enableTutorialDesc": {
@@ -4106,6 +4122,62 @@
   "admin.customization.restrictLinkPreviewsTitle": {
     "defaultMessage": "Disable website link previews from these domains:",
     "description": "Admin console field label on the Posts page for domains whose links should not generate previews."
+  },
+  "admin.customization.sections.apps.description": {
+    "defaultMessage": "Where users download the apps, and which desktop app versions can connect.",
+    "description": "Description under the 'Desktop and mobile apps' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.apps.title": {
+    "defaultMessage": "Desktop and mobile apps",
+    "description": "Title of the 'Desktop and mobile apps' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.branding.description": {
+    "defaultMessage": "Your site's name and description, and the custom branding shown on the sign-in page.",
+    "description": "Description under the 'Branding' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.branding.title": {
+    "defaultMessage": "Branding",
+    "description": "Title of the 'Branding' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.onboarding.description": {
+    "defaultMessage": "What new users see when they first sign in.",
+    "description": "Description under the 'Onboarding' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.onboarding.title": {
+    "defaultMessage": "Onboarding",
+    "description": "Title of the 'Onboarding' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.support.description": {
+    "defaultMessage": "Where users go for help, and the documents they agree to.",
+    "description": "Description under the 'Help and support' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.support.title": {
+    "defaultMessage": "Help and support",
+    "description": "Title of the 'Help and support' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.themes.description": {
+    "defaultMessage": "The themes users can choose from, and the themes they start with.",
+    "description": "Description under the 'Themes' section title in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.sections.themes.title": {
+    "defaultMessage": "Themes",
+    "description": "Title of the 'Themes' section in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.automatic": {
+    "defaultMessage": "Automatic ({theme})",
+    "description": "Option in the Light and Dark default theme pickers in System Console > Site Configuration > Customization. Choosing it leaves the setting unset, so it follows the Default Theme. {theme} is the theme it currently resolves to, a brand name such as Quartz that stays in English."
+  },
+  "admin.customization.themePair.dark": {
+    "defaultMessage": "Dark",
+    "description": "Caption above the dark theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.light": {
+    "defaultMessage": "Light",
+    "description": "Caption above the light theme picker in the 'Default Theme' setting in System Console > Site Configuration > Customization."
+  },
+  "admin.customization.themePair.switched": {
+    "defaultMessage": "{previous} isn't allowed any more, so this is now {theme}.",
+    "description": "Note under a default theme picker in System Console > Site Configuration > Customization after the admin removed its theme from Allowed themes. {previous} and {theme} are theme brand names such as Onyx, which stay in English."
   },
   "admin.customization.uniqueEmojiReactionLimitPerPost": {
     "defaultMessage": "Unique Emoji Reaction Limit:",
@@ -4411,6 +4483,14 @@
     "defaultMessage": "Enable Data Spillage Handling",
     "description": "Label of the boolean setting that turns the Data Spillage Handling (content flagging) feature on or off."
   },
+  "admin.database.databaseSearchDescription": {
+    "defaultMessage": "Disable database search and the active search backend are configured on the <link>Search</link> page.",
+    "description": "Help text on the System Console Database page pointing admins to the Search page; 'Disable database search' and 'active search backend' are setting names on that page; <link></link> wraps the page name 'Search' and links to it."
+  },
+  "admin.database.databaseSearchTitle": {
+    "defaultMessage": "Database search:",
+    "description": "Row label on the System Console Database page next to the pointer to the Search page; ends with a colon."
+  },
   "admin.database.migrations_table.help_text": {
     "defaultMessage": "All applied migrations.",
     "description": "Help text under the schema migrations table on the Database admin page."
@@ -4428,12 +4508,12 @@
     "description": "Column header in the schema migrations table on the System Console Database page; the migration's version number."
   },
   "admin.database.search_backend.help_text": {
-    "defaultMessage": "Shows the currently active backend used for search. Values can be none, database, elasticsearch.",
-    "description": "Help text for the read-only Active Search Backend field on the Database admin page; 'none', 'database', 'elasticsearch' are literal values."
+    "defaultMessage": "Shows the currently active backend used for search. Values can be none, database, elasticsearch, opensearch.",
+    "description": "Help text for the read-only Active search backend field on the System Console Search page; 'none', 'database', 'elasticsearch', 'opensearch' are literal values."
   },
   "admin.database.search_backend.title": {
-    "defaultMessage": "Active Search Backend:",
-    "description": "Read-only field label on the Database admin page showing which search backend is active; ends with a colon."
+    "defaultMessage": "Active search backend:",
+    "description": "Read-only field label on the System Console Search page showing which search backend is active; ends with a colon."
   },
   "admin.database.title": {
     "defaultMessage": "Database",
@@ -4620,24 +4700,20 @@
     "description": "Page name and title of System Console > Environment > Developer, containing developer-oriented settings."
   },
   "admin.elasticsearch.backendDescription": {
-    "defaultMessage": "The type of the search backend. Changing this setting requires a server restart before taking effect.",
-    "description": "Admin console help text for the search Backend Type field on the Elasticsearch settings page."
-  },
-  "admin.elasticsearch.backendExample": {
-    "defaultMessage": "E.g.: \"elasticsearch\"",
-    "description": "Placeholder in the Backend Type input showing an example value; 'elasticsearch' is a literal value."
+    "defaultMessage": "The search server software. Choose OpenSearch for self-hosted OpenSearch and Amazon OpenSearch Service. Changing this setting requires a server restart before taking effect.",
+    "description": "Help text for the Backend type dropdown on the System Console Search page; 'OpenSearch' and 'Amazon OpenSearch Service' are product names and should not be translated."
   },
   "admin.elasticsearch.backendTitle": {
     "defaultMessage": "Backend type:",
-    "description": "Field label on the Elasticsearch admin page for the search backend type; ends with a colon."
+    "description": "Label of the dropdown on the System Console Search page that chooses between Elasticsearch and OpenSearch; ends with a colon."
   },
   "admin.elasticsearch.bulkIndexingTitle": {
     "defaultMessage": "Bulk Indexing:",
-    "description": "Label of the jobs table section on the Elasticsearch admin page listing bulk indexing jobs; ends with a colon."
+    "description": "Label of the jobs table listing bulk indexing jobs, in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.caDescription": {
-    "defaultMessage": "(Optional) Custom Certificate Authority certificates for the Elasticsearch server. Leave this empty to use the default CAs from the operating system.",
-    "description": "Admin console help text for the optional Certificate Authority path field on the Elasticsearch settings page."
+    "defaultMessage": "(Optional) Custom Certificate Authority certificates for the search server. Leave this empty to use the default CAs from the operating system.",
+    "description": "Help text for the optional Certificate Authority path field on the System Console Search page; the search server is Elasticsearch or OpenSearch."
   },
   "admin.elasticsearch.caExample": {
     "defaultMessage": "E.g.: \"./elasticsearch/ca.pem\"",
@@ -4645,15 +4721,15 @@
   },
   "admin.elasticsearch.caTitle": {
     "defaultMessage": "CA path:",
-    "description": "Field label on the Elasticsearch admin page for the Certificate Authority file path; 'CA' abbreviation, ends with a colon."
+    "description": "Field label for the Certificate Authority file path used to connect to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; 'CA' is an abbreviation; ends with a colon."
   },
   "admin.elasticsearch.channelIndexRebuildJobTitle": {
     "defaultMessage": "Channels index rebuild job.",
-    "description": "Label of the jobs table on the Elasticsearch admin page listing channel index rebuild jobs."
+    "description": "Text added to a row of the bulk indexing jobs table on the System Console Search page when the job is a rebuild of the channels index; a period and a space precede it."
   },
   "admin.elasticsearch.clientCertDescription": {
-    "defaultMessage": "(Optional) The client certificate for the connection to the Elasticsearch server in the PEM format.",
-    "description": "Admin console help text for the optional client certificate path field on the Elasticsearch settings page; PEM is a file format."
+    "defaultMessage": "(Optional) The client certificate for the connection to the search server in the PEM format.",
+    "description": "Help text for the optional client certificate path field on the System Console Search page; the search server is Elasticsearch or OpenSearch; PEM is a file format."
   },
   "admin.elasticsearch.clientCertExample": {
     "defaultMessage": "E.g.: \"./elasticsearch/client-cert.pem\"",
@@ -4661,11 +4737,11 @@
   },
   "admin.elasticsearch.clientCertTitle": {
     "defaultMessage": "Client Certificate path:",
-    "description": "Field label on the Elasticsearch admin page for the client certificate file path; ends with a colon."
+    "description": "Field label for the client certificate file path used to connect to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.clientKeyDescription": {
     "defaultMessage": "(Optional) The key for the client certificate in the PEM format.",
-    "description": "Admin console help text for the optional client certificate key path field on the Elasticsearch settings page; PEM is a file format."
+    "description": "Help text for the optional client certificate key path field in the External search server section of the System Console Search page; PEM is a file format."
   },
   "admin.elasticsearch.clientKeyExample": {
     "defaultMessage": "E.g.: \"./elasticsearch/client-key.pem\"",
@@ -4673,11 +4749,11 @@
   },
   "admin.elasticsearch.clientKeyTitle": {
     "defaultMessage": "Client Certificate Key path:",
-    "description": "Field label on the Elasticsearch admin page for the client certificate key file path; ends with a colon."
+    "description": "Field label for the client certificate key file path used to connect to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.connectionUrlDescription": {
-    "defaultMessage": "The address of the Elasticsearch server. <link>Please see documentation with server setup instructions.</link>",
-    "description": "Admin console help text for the Elasticsearch server address field; <link></link> wraps the sentence linking to setup documentation."
+    "defaultMessage": "The address of the search server. <link>Please see documentation with server setup instructions.</link>",
+    "description": "Help text for the search server address field on the System Console Search page; <link></link> wraps the sentence linking to setup documentation."
   },
   "admin.elasticsearch.connectionUrlExample": {
     "defaultMessage": "E.g.: \"https://elasticsearch.example.org:9200\"",
@@ -4685,51 +4761,51 @@
   },
   "admin.elasticsearch.connectionUrlTitle": {
     "defaultMessage": "Server Connection Address:",
-    "description": "Field label on the Elasticsearch admin page for the server URL; ends with a colon."
+    "description": "Field label for the address (URL) of the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.createJob.help": {
-    "defaultMessage": "All users, channels and posts in the database will be indexed from oldest to newest. Elasticsearch is available during indexing but search results may be incomplete until the indexing job is complete.",
-    "description": "Help text for the 'Index Now' button on the Elasticsearch admin page; describes the bulk indexing job it starts."
+    "defaultMessage": "All users, channels and posts in the database will be indexed from oldest to newest. The search server is available during indexing but search results may be incomplete until the indexing job is complete.",
+    "description": "Help text for the 'Index Now' button on the System Console Search page; describes the bulk indexing job it starts; the search server is Elasticsearch or OpenSearch."
   },
   "admin.elasticsearch.createJob.title": {
     "defaultMessage": "Index Now",
-    "description": "Button label on the Elasticsearch admin page that starts a bulk indexing job immediately."
+    "description": "Button label above the bulk indexing jobs table, in the External search server section of the System Console Search page, that starts a bulk indexing job on the search server immediately."
   },
   "admin.elasticsearch.elasticsearch_test_button": {
     "defaultMessage": "Test Connection",
-    "description": "Button label on the Elasticsearch admin page that tests connectivity to the Elasticsearch server."
+    "description": "Button label in the External search server section of the System Console Search page that tests the connection to the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.enableAutocompleteDescription": {
-    "defaultMessage": "Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all autocompletion queries on users and channels using the latest index. Autocompletion results may be incomplete until a bulk index of the existing users and channels database is finished. When false, database autocomplete is used.",
-    "description": "Admin console help text for the toggle enabling Elasticsearch for user/channel autocomplete queries."
+    "defaultMessage": "Requires a successful connection to the search server. When true, the search server will be used for all autocompletion queries on users and channels using the latest index. Autocompletion results may be incomplete until a bulk index of the existing users and channels database is finished. When false, database autocomplete is used.",
+    "description": "Help text for the toggle on the System Console Search page that uses the search server (Elasticsearch or OpenSearch) for user and channel autocomplete queries."
   },
   "admin.elasticsearch.enableAutocompleteTitle": {
-    "defaultMessage": "Enable Elasticsearch for autocomplete queries:",
-    "description": "Toggle setting name on the Elasticsearch admin page for using Elasticsearch in autocomplete; ends with a colon."
+    "defaultMessage": "Enable for autocomplete queries:",
+    "description": "Toggle setting name on the System Console Search page for using the search server in autocomplete; ends with a colon."
   },
   "admin.elasticsearch.enableFileIndexingDescription": {
     "defaultMessage": "When false, new or updated file attachments are not indexed. File search continues to return previously indexed files, but files uploaded while this setting is false are not searchable until a bulk index is run after re-enabling it.",
-    "description": "Help text under the file indexing toggle on the Elasticsearch admin page, explaining that turning it off stops indexing new or updated file attachments while file search keeps returning previously indexed files."
+    "description": "Help text under the Enable file indexing toggle in the External search server section of the System Console Search page, explaining that turning it off stops indexing new or updated file attachments while file search keeps returning previously indexed files."
   },
   "admin.elasticsearch.enableFileIndexingTitle": {
     "defaultMessage": "Enable file indexing:",
-    "description": "Toggle setting name on the Elasticsearch admin page for indexing file attachments; ends with a colon."
+    "description": "Toggle setting name for indexing file attachments on the search server, in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.enableIndexingDescription": {
-    "defaultMessage": "When true, indexing of new posts occurs automatically. Search queries will use database search until \"Enable Elasticsearch for search queries\" is enabled. <link>Learn more about Elasticsearch in our documentation.</link>",
-    "description": "Admin console help text for the Enable Elasticsearch Indexing toggle; <link></link> wraps the sentence linking to documentation, the quoted setting name refers to a sibling setting."
+    "defaultMessage": "When true, indexing of new posts occurs automatically. Search queries will use database search until \"Enable for search queries\" is enabled. <link>Learn more about search servers in our documentation.</link>",
+    "description": "Help text for the Enable indexing toggle on the System Console Search page; <link></link> wraps the sentence linking to documentation, the quoted setting name refers to a sibling setting."
   },
   "admin.elasticsearch.enableIndexingTitle": {
-    "defaultMessage": "Enable Elasticsearch Indexing:",
-    "description": "Toggle setting name on the Elasticsearch admin page enabling automatic post indexing; ends with a colon."
+    "defaultMessage": "Enable indexing:",
+    "description": "Toggle setting name on the System Console Search page enabling automatic post indexing on the search server; ends with a colon."
   },
   "admin.elasticsearch.enableSearchingDescription": {
-    "defaultMessage": "Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.",
-    "description": "Admin console help text for the toggle enabling Elasticsearch for message search queries."
+    "defaultMessage": "Requires a successful connection to the search server. When true, the search server will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.",
+    "description": "Help text for the toggle on the System Console Search page that uses the search server (Elasticsearch or OpenSearch) for message search queries."
   },
   "admin.elasticsearch.enableSearchingTitle": {
-    "defaultMessage": "Enable Elasticsearch for search queries:",
-    "description": "Toggle setting name on the Elasticsearch admin page for using Elasticsearch in search; ends with a colon."
+    "defaultMessage": "Enable for search queries:",
+    "description": "Toggle setting name on the System Console Search page for using the search server in search; ends with a colon."
   },
   "admin.elasticsearch.enableSearchPublicChannelsWithoutMembershipDescription": {
     "defaultMessage": "When enabled, users can find messages in public channels they have not joined. When enabled for the first time, existing posts will be updated in the background. This process is throttled to avoid impacting search performance. This setting has no effect when Compliance Mode is enabled.",
@@ -4737,15 +4813,15 @@
   },
   "admin.elasticsearch.enableSearchPublicChannelsWithoutMembershipTitle": {
     "defaultMessage": "Allow searching public channels without membership:",
-    "description": "Toggle setting name on the Elasticsearch admin page; ends with a colon."
+    "description": "Toggle setting name in the External search server section of the System Console Search page that lets users find messages in public channels they have not joined; ends with a colon."
   },
   "admin.elasticsearch.ignoredPurgeIndexes": {
     "defaultMessage": "Indexes to skip while purging:",
-    "description": "Field label on the Elasticsearch admin page for a list of index names excluded from the Purge Indexes action; ends with a colon."
+    "description": "Field label for a list of index names excluded from the Purge Indexes action, in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.ignoredPurgeIndexesDescription": {
     "defaultMessage": "When filled in, these indexes will be ignored during the purge, separated by commas.",
-    "description": "Help text for the Elasticsearch setting listing indexes to skip when purging, on the System Console Elasticsearch page."
+    "description": "Help text for the 'Indexes to skip while purging' field in the External search server section of the System Console Search page; the indexes are on the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.ignoredPurgeIndexesDescription.example": {
     "defaultMessage": "E.g.: .opendistro*,.security*",
@@ -4753,39 +4829,39 @@
   },
   "admin.elasticsearch.password": {
     "defaultMessage": "E.g.: \"yourpassword\"",
-    "description": "Placeholder in the Elasticsearch server password input showing an example value."
+    "description": "Placeholder in the Server Password input in the External search server section of the System Console Search page, showing an example value."
   },
   "admin.elasticsearch.passwordDescription": {
-    "defaultMessage": "(Optional) The password to authenticate to the Elasticsearch server.",
-    "description": "Help text for the Elasticsearch server password setting in the System Console."
+    "defaultMessage": "(Optional) The password to authenticate to the search server.",
+    "description": "Help text for the optional search server (Elasticsearch or OpenSearch) password setting on the System Console Search page."
   },
   "admin.elasticsearch.passwordTitle": {
     "defaultMessage": "Server Password:",
-    "description": "Setting label (ends with a colon) for the Elasticsearch server password field in the System Console."
+    "description": "Field label for the password used to authenticate to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.percentComplete": {
     "defaultMessage": "{percent}% Complete",
-    "description": "Progress label for a running indexing job in the Elasticsearch jobs table; {percent} is a number 0-100. Compact space."
+    "description": "Progress label for a running job in the bulk indexing jobs table on the System Console Search page; {percent} is a number 0-100. Compact space."
   },
   "admin.elasticsearch.purgeIndexesButton": {
     "defaultMessage": "Purge Indexes",
-    "description": "Button label on the Elasticsearch admin page that deletes all indexes from the Elasticsearch server."
+    "description": "Button label in the External search server section of the System Console Search page that deletes all indexes from the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.purgeIndexesButton.error": {
     "defaultMessage": "Failed to purge indexes: {error}",
-    "description": "Error message shown when the Purge Indexes action on the Elasticsearch admin page fails; {error} is the server error detail."
+    "description": "Error message shown when the Purge Indexes action on the System Console Search page fails; {error} is the server error detail."
   },
   "admin.elasticsearch.purgeIndexesButton.label": {
     "defaultMessage": "Purge Indexes:",
-    "description": "Setting label (ends with a colon) next to the button that purges Elasticsearch indexes in the System Console."
+    "description": "Setting label (ends with a colon) next to the Purge Indexes button in the External search server section of the System Console Search page, which deletes the indexes on the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.purgeIndexesButton.success": {
     "defaultMessage": "Indexes purged successfully.",
-    "description": "Success message shown after the Purge Indexes action on the Elasticsearch admin page completes."
+    "description": "Success message shown after the Purge Indexes action on the System Console Search page completes."
   },
   "admin.elasticsearch.purgeIndexesHelpText": {
-    "defaultMessage": "Purging will entirely remove the indexes on the Elasticsearch server. Search results may be incomplete until a bulk index of the existing database is rebuilt.",
-    "description": "Help text for the Purge Indexes button warning about the consequences of deleting indexes."
+    "defaultMessage": "Purging will entirely remove the indexes on the search server. Search results may be incomplete until a bulk index of the existing database is rebuilt.",
+    "description": "Help text for the Purge Indexes button on the System Console Search page, warning about the consequences of deleting the indexes on the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.rebuildChannelsIndex.helpText": {
     "defaultMessage": "This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note: Please ensure no other indexing job is in progress in the table above.</b>",
@@ -4793,11 +4869,11 @@
   },
   "admin.elasticsearch.rebuildChannelsIndex.title": {
     "defaultMessage": "Rebuild Channels Index",
-    "description": "Button label on the Elasticsearch admin page that purges and re-indexes all channels."
+    "description": "Button label, and the setting label beside it, in the External search server section of the System Console Search page; the button purges and re-indexes all channels on the search server."
   },
   "admin.elasticsearch.rebuildChannelsIndexTitle": {
     "defaultMessage": "Rebuild Channels Index",
-    "description": "Section title for the Rebuild Channels Index control on the Elasticsearch admin page."
+    "description": "Section title for the Rebuild Channels Index control in the External search server section of the System Console Search page."
   },
   "admin.elasticsearch.rebuildIndexSuccessfully.error": {
     "defaultMessage": "Failed to trigger channels index rebuild job: {error}",
@@ -4808,12 +4884,12 @@
     "description": "Success message shown after the channels index rebuild job is started."
   },
   "admin.elasticsearch.skipTLSVerificationDescription": {
-    "defaultMessage": "When true, Mattermost will not require the Elasticsearch certificate to be signed by a trusted Certificate Authority.",
-    "description": "Admin console help text for the Skip TLS Verification toggle on the Elasticsearch settings page."
+    "defaultMessage": "When true, Mattermost will not require the search server certificate to be signed by a trusted Certificate Authority.",
+    "description": "Help text for the Skip TLS Verification toggle on the System Console Search page; the search server is Elasticsearch or OpenSearch."
   },
   "admin.elasticsearch.skipTLSVerificationTitle": {
     "defaultMessage": "Skip TLS Verification:",
-    "description": "Toggle setting name on the Elasticsearch admin page; ends with a colon."
+    "description": "Toggle setting name in the External search server section of the System Console Search page; when true, the certificate of the search server (Elasticsearch or OpenSearch) is not verified; ends with a colon."
   },
   "admin.elasticsearch.sniffDescription": {
     "defaultMessage": "When true, sniffing finds and connects to all data nodes in your cluster automatically.",
@@ -4821,7 +4897,7 @@
   },
   "admin.elasticsearch.sniffTitle": {
     "defaultMessage": "Enable Cluster Sniffing:",
-    "description": "Toggle setting name on the Elasticsearch admin page for cluster sniffing (automatic node discovery); ends with a colon."
+    "description": "Toggle setting name for cluster sniffing (automatic discovery of the search cluster's data nodes), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.elasticsearch.sniffWarning": {
     "defaultMessage": "Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.",
@@ -4829,19 +4905,15 @@
   },
   "admin.elasticsearch.testConfigSuccess": {
     "defaultMessage": "Test successful. Configuration saved.",
-    "description": "Success message shown after the Test Connection button on the Elasticsearch admin page succeeds and the config is saved."
+    "description": "Success message shown after the Test Connection button on the System Console Search page succeeds and the config is saved."
   },
   "admin.elasticsearch.testHelpText": {
-    "defaultMessage": "Tests if the Mattermost server can connect to the Elasticsearch server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started Elasticsearch after starting Mattermost. But this will not restart the workers. To do that, please toggle \"Enable Elasticsearch Indexing\".",
-    "description": "Help text for the Test Connection button on the Elasticsearch admin page; the quoted setting name refers to a sibling toggle."
-  },
-  "admin.elasticsearch.title": {
-    "defaultMessage": "Elasticsearch",
-    "description": "Page title of the Elasticsearch settings page in the System Console (Environment section)."
+    "defaultMessage": "Tests if the Mattermost server can connect to the search server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started the search server after starting Mattermost. But this will not restart the workers. To do that, please toggle \"Enable indexing\".",
+    "description": "Help text for the Test Connection button on the System Console Search page; the search server is Elasticsearch or OpenSearch; the quoted setting name \"Enable indexing\" refers to a sibling toggle."
   },
   "admin.elasticsearch.usernameDescription": {
-    "defaultMessage": "(Optional) The username to authenticate to the Elasticsearch server.",
-    "description": "Admin console help text for the optional Elasticsearch server username field."
+    "defaultMessage": "(Optional) The username to authenticate to the search server.",
+    "description": "Help text for the optional search server (Elasticsearch or OpenSearch) username setting on the System Console Search page."
   },
   "admin.elasticsearch.usernameExample": {
     "defaultMessage": "E.g.: \"elastic\"",
@@ -4849,7 +4921,7 @@
   },
   "admin.elasticsearch.usernameTitle": {
     "defaultMessage": "Server Username:",
-    "description": "Field label on the Elasticsearch admin page for the server authentication username; ends with a colon."
+    "description": "Field label for the username used to authenticate to the search server (Elasticsearch or OpenSearch), in the External search server section of the System Console Search page; ends with a colon."
   },
   "admin.email.agreeHPNS": {
     "defaultMessage": " I understand and accept the Mattermost Hosted Push Notification Service <linkTerms>Terms of Service</linkTerms> and <linkPrivacy>Privacy Policy</linkPrivacy>.",
@@ -6019,9 +6091,17 @@
     "defaultMessage": "A post can't be set above its channel. In a channel with no {name}, posts have no limit.",
     "description": "Hint under the \"Limit\" menu on an attribute's Posts row in System Console > Attributes, when channels have no limit of their own. {name} is the attribute's name in lowercase, e.g. \"classification\"."
   },
+  "admin.global_attributes.applies_to.value_rules.hint.post_limit_none_unnamed": {
+    "defaultMessage": "A post can't be set above its channel. In a channel with no value for this attribute, posts have no limit.",
+    "description": "Hint under the \"Limit\" menu on an attribute's Posts row in System Console > Attributes, when channels have no limit of their own and the attribute has no name yet."
+  },
   "admin.global_attributes.applies_to.value_rules.hint.post_limit_server": {
     "defaultMessage": "A post can't be set above its channel. In a channel with no {name}, posts can't be higher than the server.",
     "description": "Hint under the \"Limit\" menu on an attribute's Posts row in System Console > Attributes, when channels are capped by the server-wide value. {name} is the attribute's name in lowercase, e.g. \"classification\"."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.post_limit_server_unnamed": {
+    "defaultMessage": "A post can't be set above its channel. In a channel with no value for this attribute, posts can't be higher than the server.",
+    "description": "Hint under the \"Limit\" menu on an attribute's Posts row in System Console > Attributes, when channels are capped by the server-wide value and the attribute has no name yet."
   },
   "admin.global_attributes.applies_to.value_rules.hint.raise_only": {
     "defaultMessage": "Once set, it can't be lowered or cleared.",
@@ -6036,7 +6116,7 @@
     "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_outside": {
-    "defaultMessage": "This was set outside System Console. Saving keeps it unless you pick another option.",
+    "defaultMessage": "This rule was set outside System Console. Saving keeps it unless you pick another option.",
     "description": "Hint under a \"Limit\" or \"Changing the value\" menu in System Console > Attributes, when the stored rule was set through the API and can't be shown by the menu."
   },
   "admin.global_attributes.applies_to.value_rules.hint.write_once_channel": {
@@ -6084,7 +6164,7 @@
     "description": "Option in the \"Limit\" menu in System Console > Attributes; the value isn't capped."
   },
   "admin.global_attributes.applies_to.value_rules.no_server_level.message": {
-    "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the global classification level on {link}.",
+    "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the server classification level on {link}.",
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set. {link} is a link to the Classification Markings page in System Console."
   },
   "admin.global_attributes.applies_to.value_rules.no_server_level.message_system": {
@@ -6102,10 +6182,6 @@
   "admin.global_attributes.applies_to.value_rules.set_outside": {
     "defaultMessage": "Set outside System Console",
     "description": "Selected label of a \"Limit\" or \"Changing the value\" menu in System Console > Attributes when the stored rule was set through the API and none of the menu's options match it."
-  },
-  "admin.global_attributes.applies_to.value_rules.value_fallback": {
-    "defaultMessage": "value",
-    "description": "Stand-in for an attribute's name in the Posts limit hints ({name}) when the attribute has no name; read as \"In a channel with no value\"."
   },
   "admin.global_attributes.attribute_details.applies_to.add_resource_header": {
     "defaultMessage": "Add resource",
@@ -9324,8 +9400,8 @@
     "description": "Field label on the AD/LDAP settings page for the sync interval in minutes; ends with a colon."
   },
   "admin.ldap.syncNowHelpText": {
-    "defaultMessage": "Initiates an AD/LDAP synchronization immediately. See the table below for status of each synchronization. Please review \"System Console > Logs\" and <link>documentation</link> to troubleshoot errors.",
-    "description": "Help text for the 'AD/LDAP Synchronize Now' button; <link></link> wraps the word for the documentation hyperlink."
+    "defaultMessage": "Initiates an AD/LDAP synchronization immediately. See the table below for status of each synchronization. Please review \"System Console > Reporting > Server Logs\" and <link>documentation</link> to troubleshoot errors.",
+    "description": "Help text for the 'AD/LDAP Synchronize Now' button on the System Console AD/LDAP page; \"System Console > Reporting > Server Logs\" is the path through the System Console sidebar to the Server Logs page, so each step should match that label; <link></link> wraps the word for the documentation hyperlink."
   },
   "admin.ldap.testAttributesFailure": {
     "defaultMessage": "We failed to find some attributes: {error}",
@@ -9392,8 +9468,8 @@
     "description": "Button label on the AD/LDAP settings page; runs a test of the configured group attribute mappings."
   },
   "admin.ldap.testHelpText": {
-    "defaultMessage": "Tests if the Mattermost server can connect to the AD/LDAP server specified. Please review \"System Console > Logs\" and <link>documentation</link> to troubleshoot errors.",
-    "description": "Help text for the Test Connection button on the AD/LDAP settings page; <link></link> wraps the word for the documentation hyperlink."
+    "defaultMessage": "Tests if the Mattermost server can connect to the AD/LDAP server specified. Please review \"System Console > Reporting > Server Logs\" and <link>documentation</link> to troubleshoot errors.",
+    "description": "Help text for the Test Connection button on the System Console AD/LDAP page; \"System Console > Reporting > Server Logs\" is the path through the System Console sidebar to the Server Logs page, so each step should match that label; <link></link> wraps the word for the documentation hyperlink."
   },
   "admin.ldap.uploading.certificate": {
     "defaultMessage": "Uploading Certificate...",
@@ -11067,8 +11143,28 @@
     "defaultMessage": "Settings",
     "description": "Fallback heading of a System Console settings panel, used only when the panel was given neither a title nor a subtitle, so the heading is never empty. Noun (a generic name for a group of settings)."
   },
+  "admin.passkeys.enrollmentDesc": {
+    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after signing in. A passkey lets them sign in when their usual sign-in method, for example the identity provider, is unavailable.",
+    "description": "Admin console help text for the 'Enable passkey enrollment' toggle."
+  },
+  "admin.passkeys.enrollmentTitle": {
+    "defaultMessage": "Enable passkey enrollment:",
+    "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
+  },
+  "admin.passkeys.loginDesc": {
+    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey sign-ins; users already signed in with a passkey stay signed in until their session ends. To sign them out, use mmctl user revoke-passkey-sessions.",
+    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Sign in with passkey' is the name of a button on the login page and must be translated the same way as that button."
+  },
+  "admin.passkeys.loginTitle": {
+    "defaultMessage": "Enable passkey login:",
+    "description": "Admin console label for a true/false setting letting users sign in with a passkey; ends with a colon before the radio buttons."
+  },
+  "admin.passkeys.siteUrlBanner": {
+    "defaultMessage": "Passkeys are unavailable: the Site URL must use HTTPS and a domain name, not an IP address or a single-word host name. localhost is allowed for development.",
+    "description": "Warning banner at the top of the Authentication > Passkeys admin page, shown only when the saved Site URL cannot support passkeys. 'Site URL' is the name of a System Console setting; 'HTTPS' and 'localhost' are technical terms to leave untranslated."
+  },
   "admin.password.enableForgotLink.description": {
-    "defaultMessage": "When true, “Forgot password” link appears on the Mattermost login page, which allows users to reset their password. When false, the link is hidden from users. This link can be customized to redirect to a URL of your choice from <a>Site Configuration > Customization.</a>",
+    "defaultMessage": "When true, “Forgot password” link appears on the Mattermost login page, which allows users to reset their password. When false, the link is hidden from users. This link can be customized to redirect to a URL of your choice from <a>Site Configuration > Customization</a>.",
     "description": "Admin console help text for the Enable Forgot Password Link toggle; <a></a> wraps a link to the Site Configuration > Customization page."
   },
   "admin.password.enableForgotLink.title": {
@@ -12615,6 +12711,10 @@
     "defaultMessage": "OpenID Connect",
     "description": "Name of the OpenID Connect authentication subsection in the admin role privileges list; OpenID Connect is a protocol name, usually left untranslated."
   },
+  "admin.permissions.sysconsole_section_authentication_passkeys.name": {
+    "defaultMessage": "Passkeys",
+    "description": "Name of the passkey settings subsection in the admin role privileges list; a passkey is a sign-in credential stored on the user's device."
+  },
   "admin.permissions.sysconsole_section_authentication_password.name": {
     "defaultMessage": "Password",
     "description": "Name of the password settings subsection in the admin role privileges list."
@@ -12676,8 +12776,8 @@
     "description": "Name of the 'Developer' environment subsection in the admin role privileges list; refers to developer settings."
   },
   "admin.permissions.sysconsole_section_environment_elasticsearch.name": {
-    "defaultMessage": "Elasticsearch",
-    "description": "Name of the Elasticsearch environment subsection in the admin role privileges list; Elasticsearch is a product name, do not translate."
+    "defaultMessage": "Search",
+    "description": "Name of the Search environment subsection (database search and the Elasticsearch or OpenSearch server) in the admin role privileges list."
   },
   "admin.permissions.sysconsole_section_environment_file_storage.name": {
     "defaultMessage": "File Storage",
@@ -14695,6 +14795,34 @@
     "defaultMessage": "Saving Config...",
     "description": "In-progress label on the Save button across System Console pages while the configuration is being written."
   },
+  "admin.search.databaseSearch.description": {
+    "defaultMessage": "The database serves search queries unless an external search server is enabled for them.",
+    "description": "Description of the Database search section on the System Console Search page; an external search server is Elasticsearch or OpenSearch."
+  },
+  "admin.search.databaseSearch.title": {
+    "defaultMessage": "Database search",
+    "description": "Section title on the System Console Search page for the settings of search served by the database."
+  },
+  "admin.search.externalSearch.description": {
+    "defaultMessage": "Connect an Elasticsearch or OpenSearch server, self-hosted or Amazon OpenSearch Service, to index and search messages, files, users and channels.",
+    "description": "Description of the External search server section on the System Console Search page; 'Elasticsearch', 'OpenSearch' and 'Amazon OpenSearch Service' are product names and should not be translated."
+  },
+  "admin.search.externalSearch.title": {
+    "defaultMessage": "External search server",
+    "description": "Section title on the System Console Search page for the Elasticsearch or OpenSearch server settings."
+  },
+  "admin.search.featureDiscovery.description": {
+    "defaultMessage": "With Mattermost Enterprise, you can connect an Elasticsearch or OpenSearch server so that searching messages, files, users and channels stays fast as your workspace grows.",
+    "description": "Body of the feature discovery panel shown on the System Console Search page when the license does not include Elasticsearch; 'Mattermost Enterprise' is a plan name, 'Elasticsearch' and 'OpenSearch' are product names; none should be translated."
+  },
+  "admin.search.featureDiscovery.title": {
+    "defaultMessage": "Keep search fast at scale with Elasticsearch or OpenSearch",
+    "description": "Title of the feature discovery panel shown on the System Console Search page when the license does not include Elasticsearch; 'Elasticsearch' and 'OpenSearch' are product names and should not be translated."
+  },
+  "admin.search.title": {
+    "defaultMessage": "Search",
+    "description": "Page title of System Console > Environment > Search, which configures database search and the Elasticsearch or OpenSearch server."
+  },
   "admin.secure_connection_detail.page_title": {
     "defaultMessage": "Connection Configuration",
     "description": "Page title of the detail/edit page for one secure connection in System Console > Connected Workspaces."
@@ -15395,6 +15523,10 @@
     "defaultMessage": "E.g.: \"http://example.com:8065\"",
     "description": "Placeholder example value for the Site URL input on the System Console Web Server page."
   },
+  "admin.service.siteURLPasskeyWarning": {
+    "defaultMessage": "Changing the Site URL's host name will stop existing passkeys from working. Users will need to add new passkeys.",
+    "description": "Warning banner shown under the Site URL setting on the Environment > Web Server page while the admin is editing it to a different host name."
+  },
   "admin.service.ssoSessionHours": {
     "defaultMessage": "Session Length SSO (hours):",
     "description": "Label of a numeric input in the System Console > Session Lengths page; SSO refers to single sign-on authentication (SAML, GitLab, OAuth)."
@@ -15469,14 +15601,14 @@
   },
   "admin.service.useLetsEncryptDescription": {
     "defaultMessage": "Enable the automatic retrieval of certificates from Let's Encrypt. A certificate will only be retrieved for the hostname of the Site URL.",
-    "description": "Help text for the Use Let's Encrypt setting on the System Console Web Server page; Let's Encrypt is a certificate authority (keep name)."
+    "description": "Help text for the Use Let's Encrypt setting on the System Console Web Server page; Let's Encrypt is a certificate authority (keep name); 'Site URL' is the setting of that name on the same page."
   },
   "admin.service.useLetsEncryptDescription.disabled": {
     "defaultMessage": "Enable the automatic retrieval of certificates from Let's Encrypt. A certificate will only be retrieved for the hostname of the Site URL.\n \nThis setting cannot be enabled unless the [Forward port 80 to 443](#ServiceSettings.Forward80To443) setting is set to true.",
-    "description": "Help text variant for the Use Let's Encrypt setting shown when it cannot be enabled; contains a markdown link [Forward port 80 to 443](#...) — keep the link target unchanged."
+    "description": "Help text variant for the Use Let's Encrypt setting on the System Console Web Server page, shown when it cannot be enabled; 'Site URL' is the setting of that name on the same page; contains a markdown link [Forward port 80 to 443](#...) — keep the link target unchanged."
   },
   "admin.service.userAccessTokensDescription": {
-    "defaultMessage": "When true, users can create <link>personal access tokens</link> for integrations in <strong>Profile > Security</strong>. They can be used to authenticate against the API and give full access to the account.\n\n To manage who can create personal access tokens or to search users by token ID, go to <strong>System Console > User Management > Users</strong>.",
+    "defaultMessage": "When true, users can create <link>personal access tokens</link> for integrations in <strong>Profile > Security</strong>. They can be used to authenticate against the API and give full access to the account.\n\nTo manage who can create personal access tokens or to search users by token ID, go to <strong>System Console > User Management > Users</strong>.",
     "description": "Admin console help text for the 'Enable Personal Access Tokens' toggle; <link> wraps 'personal access tokens' as a documentation hyperlink and <strong> wraps navigation paths in bold."
   },
   "admin.service.userAccessTokensTitle": {
@@ -15751,10 +15883,6 @@
     "defaultMessage": "Developer",
     "description": "Navigation item in the System Console sidebar; opens the developer settings page; 'Developer' is the audience of those settings; compact space."
   },
-  "admin.sidebar.elasticsearch": {
-    "defaultMessage": "Elasticsearch",
-    "description": "Navigation item in the System Console sidebar under Environment; 'Elasticsearch' is a product name, should not be translated; compact space."
-  },
   "admin.sidebar.email": {
     "defaultMessage": "Email",
     "description": "Navigation item in the System Console sidebar; used for both the email server settings page (Environment) and email authentication page; compact space."
@@ -15879,6 +16007,10 @@
     "defaultMessage": "OpenID Connect",
     "description": "Navigation item in the System Console sidebar under Authentication; 'OpenID Connect' is a protocol name, should not be translated; compact space."
   },
+  "admin.sidebar.passkeys": {
+    "defaultMessage": "Passkeys",
+    "description": "Navigation item under Authentication in the System Console sidebar. A passkey is a WebAuthn sign-in credential stored on the user's device or password manager."
+  },
   "admin.sidebar.password": {
     "defaultMessage": "Password",
     "description": "Navigation item in the System Console sidebar under Authentication; opens the password requirements settings page; compact space."
@@ -15926,6 +16058,10 @@
   "admin.sidebar.saml": {
     "defaultMessage": "SAML 2.0",
     "description": "Navigation item in the System Console sidebar under Authentication; 'SAML 2.0' is a protocol name, should not be translated; compact space."
+  },
+  "admin.sidebar.search": {
+    "defaultMessage": "Search",
+    "description": "Navigation item in the System Console sidebar under Environment; opens the search settings page (database search and Elasticsearch or OpenSearch); compact space."
   },
   "admin.sidebar.secureConnections": {
     "defaultMessage": "Connected Workspaces",
@@ -16205,11 +16341,11 @@
   },
   "admin.sql.disableDatabaseSearchDescription": {
     "defaultMessage": "Disables the use of the database to perform searches. Should only be used when other <link>search engines</link> are configured.",
-    "description": "Admin console help text for the Disable Database Search toggle; <link></link> wraps the words for the search engines documentation hyperlink."
+    "description": "Help text for the Disable database search toggle on the System Console Search page; <link></link> wraps the words for the search engines documentation hyperlink."
   },
   "admin.sql.disableDatabaseSearchTitle": {
     "defaultMessage": "Disable database search: ",
-    "description": "Toggle setting name on the Database admin page; trailing space is intentional."
+    "description": "Toggle setting name on the System Console Search page; trailing space is intentional."
   },
   "admin.sql.driverName": {
     "defaultMessage": "Driver Name:",
@@ -17656,8 +17792,8 @@
     "description": "Admin console label for a true/false setting letting channel admins pick a default sidebar category for a channel; ends with a colon before the radio buttons."
   },
   "admin.team.enableJoinLeaveMessageDescription": {
-    "defaultMessage": "Choose the default configuration of system messages displayed when users join or leave channels. Users can override this default by configuring Join/Leave messages in Account Settings > Advanced.",
-    "description": "Admin console help text for the default join/leave system message setting; join/leave messages announce when users enter or exit channels."
+    "defaultMessage": "Choose the default configuration of system messages displayed when users join or leave channels. Users can override this default by configuring Join/Leave messages in Settings > Advanced.",
+    "description": "Help text for the 'Enable join/leave messages by default' setting on the System Console Users and Teams page; join/leave messages announce when users enter or exit channels. 'Settings > Advanced' is the path to the Advanced tab of each user's Settings, so each step should match that label."
   },
   "admin.team.enableJoinLeaveMessageTitle": {
     "defaultMessage": "Enable join/leave messages by default:",
@@ -17812,8 +17948,8 @@
     "description": "Placeholder in the restricted email domains input showing an example comma-separated domain list."
   },
   "admin.team.restrictGuestDescription": {
-    "defaultMessage": "New user accounts are restricted to the above specified email domain (e.g. \"mattermost.com\") or list of comma-separated domains (e.g. \"corp.mattermost.com, mattermost.com\"). New teams can only be created by users from the above domain(s). This setting affects email login for users. For Guest users, please add domains under Signup > Guest Access.",
-    "description": "Admin console help text for the setting restricting account creation to specific email domains; 'Signup > Guest Access' refers to another System Console page."
+    "defaultMessage": "New user accounts are restricted to the above specified email domain (e.g. \"mattermost.com\") or list of comma-separated domains (e.g. \"corp.mattermost.com, mattermost.com\"). New teams can only be created by users from the above domain(s). This setting affects email login for users. For Guest users, please add domains under Authentication > Guest Access.",
+    "description": "Admin console help text for the setting restricting account creation to specific email domains; 'Authentication > Guest Access' refers to another System Console page."
   },
   "admin.team.restrictTitle": {
     "defaultMessage": "Restrict new system and team members to specified email domains:",
@@ -19619,9 +19755,17 @@
     "defaultMessage": "Disable",
     "description": "Link label (verb) on a bot account row; deactivates the bot."
   },
+  "bot.manage.disabled_toast": {
+    "defaultMessage": "Disabled {username}",
+    "description": "Toast shown after a bot account is disabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button."
+  },
   "bot.manage.enable": {
     "defaultMessage": "Enable",
     "description": "Link label (verb) on a disabled bot account row; reactivates the bot."
+  },
+  "bot.manage.enabled_toast": {
+    "defaultMessage": "Enabled {username}",
+    "description": "Toast shown after a bot account is enabled from the Bot Accounts list; {username} is the bot username. The toast has an Undo button."
   },
   "bot.remove_profile_picture": {
     "defaultMessage": "Remove Bot Icon",
@@ -19761,7 +19905,7 @@
   },
   "bots.manage.disabled_count": {
     "defaultMessage": "Disabled ({count, number})",
-    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots shown, after any search."
+    "description": "Section heading above the disabled bots in the Bot Accounts list; {count} is the number of disabled bots that match any search, across all pages."
   },
   "bots.manage.edit": {
     "defaultMessage": "Edit",
@@ -19793,7 +19937,7 @@
   },
   "bots.manage.enabled_count": {
     "defaultMessage": "Enabled ({count, number})",
-    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots shown, after any search."
+    "description": "Section heading above the enabled bots in the Bot Accounts list; {count} is the number of enabled bots that match any search, across all pages."
   },
   "bots.manage.header": {
     "defaultMessage": "Bot Accounts",
@@ -26143,6 +26287,10 @@
     "defaultMessage": "Build Your Own",
     "description": "Link text pointing to developer docs for building custom integrations, on the installed slash commands page."
   },
+  "installed_commands.load_error.full": {
+    "defaultMessage": "Slash commands could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Slash Commands list page when no commands could be loaded."
+  },
   "installed_commands.search": {
     "defaultMessage": "Search Slash Commands",
     "description": "Placeholder text of the search box on the Slash Commands list page."
@@ -26186,6 +26334,14 @@
   "installed_incoming_webhooks.help.buildYourOwn": {
     "defaultMessage": "Build Your Own",
     "description": "Link text pointing to developer docs for building custom integrations, on the incoming webhooks page."
+  },
+  "installed_incoming_webhooks.load_error.full": {
+    "defaultMessage": "Incoming webhooks could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Incoming Webhooks list page when no webhooks could be loaded."
+  },
+  "installed_incoming_webhooks.load_error.partial": {
+    "defaultMessage": "Some incoming webhooks could not be loaded, so this list may be incomplete. Refresh the page to try again.",
+    "description": "Warning banner on the Incoming Webhooks list page when some, but not all, webhooks failed to load."
   },
   "installed_incoming_webhooks.search": {
     "defaultMessage": "Search Incoming Webhooks",
@@ -26351,6 +26507,14 @@
     "defaultMessage": "Is Trusted: ",
     "description": "Label prefix on an OAuth app row, immediately followed by Yes or No; indicates whether the app skips the user authorization prompt. Keep the trailing space and colon."
   },
+  "installed_oauth_apps.load_error.full": {
+    "defaultMessage": "OAuth 2.0 applications could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the OAuth 2.0 Applications list page when no applications could be loaded."
+  },
+  "installed_oauth_apps.load_error.partial": {
+    "defaultMessage": "Some OAuth 2.0 applications could not be loaded, so this list may be incomplete. Refresh the page to try again.",
+    "description": "Warning banner on the OAuth 2.0 Applications list page when some, but not all, applications failed to load."
+  },
   "installed_oauth_apps.name": {
     "defaultMessage": "Display Name",
     "description": "Form field label on the OAuth 2.0 application create/edit form; the app's user-facing name."
@@ -26435,6 +26599,14 @@
     "defaultMessage": "Outgoing OAuth Connections",
     "description": "Link text pointing to documentation about outgoing OAuth connections, in that integrations page's help sentence."
   },
+  "installed_outgoing_oauth_connections.load_error.full": {
+    "defaultMessage": "Outgoing OAuth connections could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Outgoing OAuth Connections list page when no connections could be loaded."
+  },
+  "installed_outgoing_oauth_connections.load_error.partial": {
+    "defaultMessage": "Some outgoing OAuth connections could not be loaded, so this list may be incomplete. Refresh the page to try again.",
+    "description": "Warning banner on the Outgoing OAuth Connections list page when some, but not all, connections failed to load."
+  },
   "installed_outgoing_oauth_connections.password": {
     "defaultMessage": "Password: ********",
     "description": "Detail line on an outgoing OAuth connection row (password grant type); the password is always masked with literal asterisks."
@@ -26474,6 +26646,14 @@
   "installed_outgoing_webhooks.help.buildYourOwn": {
     "defaultMessage": "Build your own",
     "description": "Link text pointing to developer docs for building custom integrations, on the outgoing webhooks page."
+  },
+  "installed_outgoing_webhooks.load_error.full": {
+    "defaultMessage": "Outgoing webhooks could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the Outgoing Webhooks list page when no webhooks could be loaded."
+  },
+  "installed_outgoing_webhooks.load_error.partial": {
+    "defaultMessage": "Some outgoing webhooks could not be loaded, so this list may be incomplete. Refresh the page to try again.",
+    "description": "Warning banner on the Outgoing Webhooks list page when some, but not all, webhooks failed to load."
   },
   "installed_outgoing_webhooks.search": {
     "defaultMessage": "Search Outgoing Webhooks",
@@ -27643,6 +27823,22 @@
     "defaultMessage": "Log in - {siteName}",
     "description": "Browser tab/window title of the login page; {siteName} is the server or site name."
   },
+  "login.passkey": {
+    "defaultMessage": "Passkey",
+    "description": "Label of the login page button that signs in with a passkey."
+  },
+  "login.passkeyFailed": {
+    "defaultMessage": "Couldn’t log in with your passkey. Try again.",
+    "description": "Login page error when passkey login fails and the server sent no message."
+  },
+  "login.passkeyTimedOut": {
+    "defaultMessage": "Your passkey sign-in timed out. Choose your passkey again.",
+    "description": "Login page error when the passkey sign-in ceremony expired before the user chose a passkey."
+  },
+  "login.passkeyUnknown": {
+    "defaultMessage": "This passkey isn’t registered on this server. Choose another passkey or log in another way.",
+    "description": "Login page error when the chosen passkey is not registered on this server."
+  },
   "login.passwordChanged": {
     "defaultMessage": "Password updated successfully",
     "description": "Success banner on the login page after the user's password was reset, prompting them to log in again."
@@ -28808,8 +29004,8 @@
     "description": "Confirmation dialog body before notifying multiple group mentions, including timezone info; {mentions}/{finalMention} are group names, {timezones} counts timezones with plural; <b> tags must be preserved."
   },
   "notifyAll.questionTimezone": {
-    "defaultMessage": "By using <b>@all</b> or <b>@channel</b> you are about to send notifications to <b>{totalMembers} people</b> in <b>{timezones, number} {timezones, plural, one {timezone} other {timezones}}</b>. Are you sure you want to do this?",
-    "description": "Body of the confirmation dialog before sending an @all/@channel mention; {totalMembers} is the number of people, {timezones} the number of timezones with plural; <b> tags must be preserved."
+    "defaultMessage": "By using <b>@all</b> or <b>@channel</b> you are about to send notifications to <b>{totalMembers, number} {totalMembers, plural, one {person} other {people}}</b> in <b>{timezones, number} {timezones, plural, one {timezone} other {timezones}}</b>. Are you sure you want to do this?",
+    "description": "Body of the confirmation dialog before sending an @all/@channel mention; {totalMembers} is the number of people who will be notified and {timezones} the number of their timezones, each with its own plural; <b> tags must be preserved."
   },
   "notifyHere.question_timezone": {
     "defaultMessage": "By using <b>@here</b> you are about to send notifications to at least <b>{totalMembers} other people</b> in <b>{timezones, number} {timezones, plural, one {timezone} other {timezones}}</b>. Are you sure you want to do this?",
@@ -31409,11 +31605,11 @@
   },
   "search_bar.search_files": {
     "defaultMessage": "Search files by keyword",
-    "description": "Label for the file search mode/option in the search box."
+    "description": "Placeholder and screen-reader label of the search box input when the search type is files."
   },
   "search_bar.search_messages": {
     "defaultMessage": "Search messages by keyword",
-    "description": "Label for the message search mode/option in the search box."
+    "description": "Placeholder and screen-reader label of the search box input when the search type is messages, the default."
   },
   "search_bar.search_types.files": {
     "defaultMessage": "FILES",
@@ -35886,6 +36082,78 @@
   "user.settings.notifications.title": {
     "defaultMessage": "Notification settings",
     "description": "Header of the Notifications tab in the user Settings modal."
+  },
+  "user.settings.passkeys.add": {
+    "defaultMessage": "Add passkey",
+    "description": "Button that starts adding a new passkey to the account."
+  },
+  "user.settings.passkeys.alreadyOnDevice": {
+    "defaultMessage": "This device already has a passkey for your account.",
+    "description": "Error shown when the browser reports that the chosen authenticator already holds a passkey for this account."
+  },
+  "user.settings.passkeys.count": {
+    "defaultMessage": "{count, plural, =0 {No passkeys} one {# passkey} other {# passkeys}}",
+    "description": "Summary under the Passkeys heading in Profile > Security when the section is collapsed; {count} is how many passkeys the user has."
+  },
+  "user.settings.passkeys.created": {
+    "defaultMessage": "Created {date}",
+    "description": "Date a passkey was added, shown on its row in the passkey list; {date} is a formatted date."
+  },
+  "user.settings.passkeys.delete": {
+    "defaultMessage": "Delete",
+    "description": "Button on a passkey row that starts deleting that passkey."
+  },
+  "user.settings.passkeys.deleteConfirm": {
+    "defaultMessage": "Delete",
+    "description": "Confirm button of the dialog for deleting a passkey."
+  },
+  "user.settings.passkeys.deleteLabel": {
+    "defaultMessage": "Delete passkey {name}",
+    "description": "Accessible name of the Delete button on one row of the passkey list; {name} is the passkey name the user gave it."
+  },
+  "user.settings.passkeys.deleteMessage": {
+    "defaultMessage": "You will no longer be able to sign in with \"{name}\". This doesn't sign you out anywhere.",
+    "description": "Body of the confirmation dialog for deleting a passkey; {name} is the passkey name."
+  },
+  "user.settings.passkeys.deleteTitle": {
+    "defaultMessage": "Delete passkey?",
+    "description": "Title of the confirmation dialog for deleting a passkey."
+  },
+  "user.settings.passkeys.lastUsed": {
+    "defaultMessage": "Last used {date}",
+    "description": "Date a passkey was last used to sign in, shown on its row in the passkey list; {date} is a formatted date."
+  },
+  "user.settings.passkeys.limit": {
+    "defaultMessage": "You have reached the limit of {max} passkeys. Delete one to add another.",
+    "description": "Shown instead of the add-passkey control when the user already has the maximum number of passkeys; {max} is that maximum."
+  },
+  "user.settings.passkeys.nameHelp": {
+    "defaultMessage": "Leave blank to name it after this browser",
+    "description": "Help text under the passkey name field: an empty name makes the server name the passkey after the browser."
+  },
+  "user.settings.passkeys.nameLabel": {
+    "defaultMessage": "Passkey name",
+    "description": "Label of the optional text field naming a passkey that is about to be added."
+  },
+  "user.settings.passkeys.namePlaceholder": {
+    "defaultMessage": "e.g. Work laptop",
+    "description": "Placeholder in the passkey name field; the example is a name a user might give a passkey."
+  },
+  "user.settings.passkeys.neverUsed": {
+    "defaultMessage": "Never used",
+    "description": "Shown on a passkey row when the passkey has never been used to sign in."
+  },
+  "user.settings.passkeys.none": {
+    "defaultMessage": "You have no passkeys.",
+    "description": "Shown in the expanded Passkeys section when the user has not added any passkey."
+  },
+  "user.settings.passkeys.recentLoginRequired": {
+    "defaultMessage": "For your security, sign out and sign back in, then add your passkey within 10 minutes.",
+    "description": "Error shown when adding a passkey is refused because the user did not sign in recently enough."
+  },
+  "user.settings.passkeys.title": {
+    "defaultMessage": "Passkeys",
+    "description": "Heading of the Passkeys section in Profile > Security."
   },
   "user.settings.plugins.title": {
     "defaultMessage": "{pluginName} Settings",
