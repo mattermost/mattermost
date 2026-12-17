@@ -234,5 +234,5 @@ export function departures(then, now) {
 export function describeDeparture({locale, term, target, precedent}) {
     const [first] = precedent;
     const example = flatten(first.translation).replace(/\s+/g, ' ');
-    return `${GLOSSARY_DIR}/${locale}.json: "${term}": the target "${target}" is in none of the ${precedent.length} translation(s) of strings that use the term, such as ${first.ref}: ${JSON.stringify(example.length > 160 ? `${example.slice(0, 157)}...` : example)}. Follow the catalogs, or name the keys in the term's note and say why the target departs from them`;
+    return `${GLOSSARY_DIR}/${locale}.json: "${term}": the target "${target}" is in none of the ${precedent.length} translation(s) of strings that use the term, such as ${first.ref}: ${JSON.stringify(example.length > 160 ? `${example.slice(0, 157)}...` : example)}. Follow the catalogs, or name one of those keys in the term's note and say why the target departs from them`;
 }
