@@ -9,7 +9,7 @@ import type {AdminConfig} from '@mattermost/types/config';
 import {Client4} from 'mattermost-redux/client';
 import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import AdminDefinition from './admin_definition';
@@ -141,6 +141,41 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         await waitFor(() => expect(revokePasskeySessions).toHaveBeenCalledTimes(1));
         expect(patchConfig).toHaveBeenCalledTimes(1);
         expect(savedLogin(patchConfig)).toBe(false);
+    });
+
+    test('a failed log-out is shown in the confirmation and stays next to the setting after cancelling', async () => {
+        revokePasskeySessions.mockRejectedValue({message: 'Failed to revoke 2 passkey sessions.'});
+        renderPage(true);
+        const failure = 'Passkey login was turned off, but logging out passkey sessions failed: Failed to revoke 2 passkey sessions. Try again, or use mmctl user revoke-passkey-sessions.';
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await userEvent.click(await screen.findByRole('checkbox', {name: logOutOption}));
+        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+
+        await waitFor(() => expect(within(screen.getByRole('dialog')).getByText(failure)).toBeInTheDocument());
+
+        await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        await waitFor(() => expect(screen.queryByText(offConfirmTitle)).not.toBeInTheDocument());
+        expect(screen.getByText(failure)).toBeInTheDocument();
+    });
+
+    test('a failed log-out without a server message still says what happened, until ticked again', async () => {
+        revokePasskeySessions.mockRejectedValue({message: ''});
+        renderPage(true);
+        const failure = 'Passkey login was turned off, but logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.';
+
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyLoginfalse'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        const checkbox = await screen.findByRole('checkbox', {name: logOutOption});
+        await userEvent.click(checkbox);
+        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+
+        await waitFor(() => expect(screen.getAllByText(failure).length).toBeGreaterThan(0));
+
+        await userEvent.click(checkbox);
+        await userEvent.click(checkbox);
+        expect(screen.queryByText(failure)).not.toBeInTheDocument();
     });
 
     test('turning it off with the log-out option unticked keeps passkey sessions', async () => {

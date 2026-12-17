@@ -5,6 +5,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig} from '@mattermost/types/config';
 
 import {Client4} from 'mattermost-redux/client';
@@ -63,8 +64,12 @@ const CustomEnablePasskeyLoginSetting = ({
     // it closes; otherwise a later turn-off would open with logging everyone out already ticked.
     const [offConfirmKey, setOffConfirmKey] = useState(0);
 
+    // SchemaAdminSettings doesn't show a save action's error message, so this component does.
+    const [revokeError, setRevokeError] = useState<string | null>(null);
+
     useEffect(() => {
         const saveAction: SaveAction = async () => {
+            setRevokeError(null);
             if (!revokeOnSave.current) {
                 return {};
             }
@@ -74,7 +79,9 @@ const CustomEnablePasskeyLoginSetting = ({
                 await Client4.revokePasskeySessions();
                 return {};
             } catch (err) {
-                return {error: {message: err.message}};
+                const message = err.message ?? '';
+                setRevokeError(message.replace(/\.$/, ''));
+                return {error: {message}};
             }
         };
         registerSaveAction(saveAction);
@@ -96,6 +103,32 @@ const CustomEnablePasskeyLoginSetting = ({
 
     const handleOffExited = useCallback(() => setOffConfirmKey((key) => key + 1), []);
 
+    const handleLogOutTicked = useCallback((checked: boolean) => {
+        if (checked) {
+            setRevokeError(null);
+        }
+    }, []);
+
+    const revokeErrorNotice = revokeError !== null && (
+        <SectionNotice
+            type='danger'
+            title={revokeError ? (
+                <FormattedMessage
+                    id='admin.passkeys.logOutFailed'
+                    defaultMessage='Passkey login was turned off, but logging out passkey sessions failed: {error}. Try again, or use mmctl user revoke-passkey-sessions.'
+                    description="Shown in the System Console when saving 'Enable passkey login' as false with the log-out option ticked saved the setting, but ending the passkey sessions failed; {error} is the server's error message, without a final period."
+                    values={{error: revokeError}}
+                />
+            ) : (
+                <FormattedMessage
+                    id='admin.passkeys.logOutFailedNoReason'
+                    defaultMessage='Passkey login was turned off, but logging out passkey sessions failed. Try again, or use mmctl user revoke-passkey-sessions.'
+                    description="Shown in the System Console when saving 'Enable passkey login' as false with the log-out option ticked saved the setting, but ending the passkey sessions failed and the server gave no reason."
+                />
+            )}
+        />
+    );
+
     return (
         <>
             <BooleanSetting
@@ -107,6 +140,7 @@ const CustomEnablePasskeyLoginSetting = ({
                 onChange={handleChange}
                 disabled={disabled}
             />
+            {revokeErrorNotice}
             <ConfirmModal
                 show={showConfirm && value}
                 title={
@@ -144,11 +178,14 @@ const CustomEnablePasskeyLoginSetting = ({
                     />
                 }
                 message={
-                    <FormattedMessage
-                        id='admin.passkeys.loginOffConfirmMessage'
-                        defaultMessage='New passkey logins stop. Users already logged in with a passkey stay logged in until their session ends.'
-                        description="Body of the confirmation shown before saving 'Enable passkey login' as false: saving it only stops new passkey logins; sessions already started with a passkey keep running unless the admin ticks the option below the message."
-                    />
+                    <>
+                        <FormattedMessage
+                            id='admin.passkeys.loginOffConfirmMessage'
+                            defaultMessage='New passkey logins stop. Users already logged in with a passkey stay logged in until their session ends.'
+                            description="Body of the confirmation shown before saving 'Enable passkey login' as false: saving it only stops new passkey logins; sessions already started with a passkey keep running unless the admin ticks the option below the message."
+                        />
+                        {revokeErrorNotice}
+                    </>
                 }
                 showCheckbox={canLogOutPasskeySessions}
                 checkboxText={
@@ -167,6 +204,7 @@ const CustomEnablePasskeyLoginSetting = ({
                 }
                 onConfirm={handleOffConfirm}
                 onCancel={cancelSubmit}
+                onCheckboxChange={handleLogOutTicked}
                 onExited={handleOffExited}
             />
         </>
