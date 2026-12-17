@@ -1056,6 +1056,14 @@ func (s *Server) Shutdown() {
 
 	s.StopHTTPServer()
 	s.stopProbeServer()
+
+	var hubStoppedAt time.Time
+	reconcileClusterStatuses := s.platform.HasOtherLiveClusterNodes()
+	if reconcileClusterStatuses {
+		s.platform.HubStop()
+		hubStoppedAt = time.Now()
+	}
+
 	s.stopLocalModeServer()
 	if s.dbReadiness != nil {
 		s.dbReadiness.Stop()
@@ -1078,6 +1086,10 @@ func (s *Server) Shutdown() {
 
 	// Before the cluster stops, so a run never collects without the other nodes.
 	s.Channels().stopHealthCheckWorkers()
+
+	if reconcileClusterStatuses {
+		s.platform.ReconcileStoppedUserStatuses(hubStoppedAt, platform.ClusterStopOfflineWait)
+	}
 
 	if s.platform.Cluster() != nil {
 		s.platform.Cluster().StopInterNodeCommunication()
@@ -1309,8 +1321,10 @@ func (s *Server) Start() error {
 		return errors.Wrapf(err, "unable to ensure first run timestamp")
 	}
 
-	if err := s.Store().Status().ResetAll(); err != nil {
-		mlog.Error("Error to reset the server status.", mlog.Err(err))
+	if !s.platform.HasOtherLiveClusterNodes() {
+		if err := s.Store().Status().ResetAll(); err != nil {
+			mlog.Error("Error to reset the server status.", mlog.Err(err))
+		}
 	}
 
 	if s.MailServiceConfig().SendEmailNotifications {

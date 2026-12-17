@@ -100,6 +100,11 @@ type webConnHasUserMessage struct {
 
 var hubSemaphoreCount = runtime.NumCPU() * 4
 
+// ClusterStopOfflineWait is the grace window after closing WebSockets on a
+// stopping cluster node before querying peer nodes and marking disconnected
+// users offline.
+const ClusterStopOfflineWait = 10 * time.Second
+
 // Hub is the central place to manage all websocket connections in the server.
 // It handles different websocket events and sending messages to individual
 // user connections.
@@ -114,6 +119,8 @@ type Hub struct {
 	broadcast          chan *model.WebSocketEvent
 	stop               chan struct{}
 	didStop            chan struct{}
+	stopOnce           sync.Once
+	stoppedUserIDs     []string
 	invalidateUser     chan *webConnInvalidateUserMessage
 	invalidateAll      chan struct{}
 	invalidateAllCache chan struct{}
@@ -186,6 +193,79 @@ func (ps *PlatformService) hubStart(broadcastHooks map[string]BroadcastHook) {
 
 func (ps *PlatformService) InvalidateCacheForWebhook(webhookID string) {
 	ps.Store.Webhook().InvalidateWebhookCache(webhookID)
+}
+
+// HasOtherLiveClusterNodes reports whether at least one other node is live in the cluster.
+// Returns false when clustering is disabled or this node is the only live member.
+// On error querying cluster info, returns true conservatively to avoid destructive
+// cluster-wide status resets or premature offline transitions.
+func (ps *PlatformService) HasOtherLiveClusterNodes() bool {
+	cluster := ps.Cluster()
+	if cluster == nil {
+		return false
+	}
+
+	infos, err := cluster.GetClusterInfos()
+	if err != nil {
+		ps.Log().Warn("Failed to get cluster infos; assuming other cluster nodes are live", mlog.Err(err))
+		return true
+	}
+
+	myID := cluster.GetClusterId()
+	otherNodes := 0
+	for _, info := range infos {
+		if info == nil {
+			continue
+		}
+		if myID != "" && info.Id == myID {
+			continue
+		}
+		otherNodes++
+	}
+	if myID == "" {
+		return otherNodes > 1
+	}
+	return otherNodes > 0
+}
+
+// ReconcileStoppedUserStatuses waits until wait has elapsed since stoppedAt,
+// then queries the cluster for each user whose connections were closed when
+// the hubs stopped and queues an offline status update only for users with
+// no active connections on other nodes.
+func (ps *PlatformService) ReconcileStoppedUserStatuses(stoppedAt time.Time, wait time.Duration) {
+	cluster := ps.Cluster()
+	if cluster == nil {
+		return
+	}
+
+	seen := make(map[string]struct{})
+	var userIDs []string
+	for _, hub := range ps.hubs {
+		for _, userID := range hub.stoppedUserIDs {
+			if _, ok := seen[userID]; !ok {
+				seen[userID] = struct{}{}
+				userIDs = append(userIDs, userID)
+			}
+		}
+	}
+	if len(userIDs) == 0 {
+		return
+	}
+
+	if remaining := wait - time.Since(stoppedAt); remaining > 0 {
+		time.Sleep(remaining)
+	}
+
+	for _, userID := range userIDs {
+		clusterCnt, appErr := cluster.WebConnCountForUser(userID)
+		if appErr != nil {
+			ps.Log().Error("Error in trying to get the webconn count from cluster", mlog.String("user_id", userID), mlog.Err(appErr))
+			continue
+		}
+		if clusterCnt == 0 {
+			ps.QueueSetStatusOffline(userID, false)
+		}
+	}
 }
 
 // HubStop stops all the hubs.
@@ -757,15 +837,17 @@ func (h *Hub) ProcessAsync(f func()) {
 	}()
 }
 
-// Stop stops the hub.
+// Stop stops the hub. It is safe to call multiple times.
 func (h *Hub) Stop() {
-	close(h.stop)
-	<-h.didStop
-	// Ensure that all remaining elements are processed
-	// before shutting down.
-	for range hubSemaphoreCount {
-		h.hubSemaphore <- struct{}{}
-	}
+	h.stopOnce.Do(func() {
+		close(h.stop)
+		<-h.didStop
+		// Ensure that all remaining elements are processed
+		// before shutting down.
+		for range hubSemaphoreCount {
+			h.hubSemaphore <- struct{}{}
+		}
+	})
 }
 
 func (h *Hub) recordPostDelivery(marker *model.PostDeliveryMarker, userID string) {
@@ -1054,9 +1136,23 @@ func (h *Hub) Start() {
 				}
 				reply <- active
 			case <-h.stop:
+				otherNodesLive := h.platform.HasOtherLiveClusterNodes()
+				var seen map[string]struct{}
+				if otherNodesLive {
+					seen = make(map[string]struct{})
+				}
 				for webConn := range connIndex.All() {
 					webConn.Close()
-					h.platform.SetStatusOffline(webConn.UserId, false, false)
+					if otherNodesLive {
+						if webConn.UserId != "" {
+							if _, ok := seen[webConn.UserId]; !ok {
+								seen[webConn.UserId] = struct{}{}
+								h.stoppedUserIDs = append(h.stoppedUserIDs, webConn.UserId)
+							}
+						}
+					} else {
+						h.platform.SetStatusOffline(webConn.UserId, false, false)
+					}
 				}
 
 				h.explicitStop = true
