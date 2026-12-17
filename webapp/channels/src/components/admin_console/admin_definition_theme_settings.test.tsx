@@ -5,11 +5,11 @@ import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
 
 import AdminDefinition from './admin_definition';
 import SchemaAdminSettings, {getConfigFromState} from './schema_admin_settings';
-import type {AdminDefinitionSetting, AdminDefinitionSettingInput, AdminDefinitionSubSectionSchema, Check, ConsoleAccess} from './types';
+import type {AdminDefinitionSetting, AdminDefinitionSubSectionSchema, Check, ConsoleAccess} from './types';
 
 const customizationSchema = AdminDefinition.site.subsections.customization.schema as AdminDefinitionSubSectionSchema;
 
-const customizationSettings = ('settings' in customizationSchema && customizationSchema.settings) ? customizationSchema.settings : [];
+const customizationSettings = 'sections' in customizationSchema && customizationSchema.sections ? customizationSchema.sections.flatMap((section) => section.settings) : [];
 
 const experimentalSchema = AdminDefinition.experimental.subsections.experimental_features.schema;
 const experimentalSettings = (experimentalSchema && 'settings' in experimentalSchema && experimentalSchema.settings) ? experimentalSchema.settings : [];
@@ -77,10 +77,9 @@ describe('AdminDefinition - graduated theme and onboarding settings', () => {
     });
 
     test('AllowedThemes round-trips through the admin console as a string array', () => {
-        const setting = findSetting(customizationSettings, 'ThemeSettings.AllowedThemes') as AdminDefinitionSettingInput;
+        const setting = findSetting(customizationSettings, 'ThemeSettings.AllowedThemes') as AdminDefinitionSetting;
 
-        expect(setting.type).toBe('text');
-        expect(setting.multiple).toBe(true);
+        expect(setting.type).toBe('custom');
 
         const schema = {...customizationSchema, settings: [setting]} as AdminDefinitionSubSectionSchema;
 
@@ -113,19 +112,6 @@ describe('AdminDefinition - default light and dark themes', () => {
         return getStateFromConfig({ThemeSettings: themeSettings} as unknown as Partial<AdminConfig>, schema)[key];
     };
 
-    test.each([
-        ['ThemeSettings.DefaultLightTheme', ['', 'denim', 'sapphire', 'quartz']],
-        ['ThemeSettings.DefaultDarkTheme', ['', 'indigo', 'onyx']],
-    ])('%s offers Automatic and only presets of its scheme, and saves the choice', (key, values) => {
-        const setting = findSetting(customizationSettings, key) as Extract<AdminDefinitionSetting, {type: 'dropdown'}>;
-        expect(setting.options.map((option) => option.value)).toEqual(values);
-
-        const schema = {...customizationSchema, settings: [setting]} as AdminDefinitionSubSectionSchema;
-        const field = key.split('.')[1];
-        const config = getConfigFromState({ThemeSettings: {[field]: ''}} as unknown as Partial<AdminConfig>, {[key]: values[1]}, schema, () => false);
-        expect((config.ThemeSettings as unknown as Record<string, unknown>)[field]).toBe(values[1]);
-    });
-
     test.each(['ThemeSettings.DefaultLightTheme', 'ThemeSettings.DefaultDarkTheme'])('%s keeps an unset value unset when the page is saved', (key) => {
         const setting = findSetting(customizationSettings, key) as AdminDefinitionSetting;
         const schema = {...customizationSchema, settings: [setting]} as AdminDefinitionSubSectionSchema;
@@ -146,23 +132,27 @@ describe('AdminDefinition - default light and dark themes', () => {
     });
 
     test.each([
-        ['following the OS', true, true, {DefaultTheme: false, DefaultLightTheme: false, DefaultDarkTheme: false}, false],
-        ['not following the OS', true, false, {DefaultTheme: false, DefaultLightTheme: false, DefaultDarkTheme: false}, false],
-        ['theme selection disabled', false, true, {DefaultTheme: false, DefaultLightTheme: true, DefaultDarkTheme: true}, true],
-    ])('shows the right theme fields when %s', (_, selection, follow, hidden, followDisabled) => {
+        ['following the OS', true, true, false],
+        ['not following the OS', true, false, false],
+        ['theme selection disabled', false, true, true],
+    ])('shows the theme fields when %s', (_, selection, follow, disabled) => {
         const state = {'ThemeSettings.EnableThemeSelection': selection, 'ThemeSettings.DefaultFollowOSAppearance': follow};
-        for (const [field, isHidden] of Object.entries(hidden)) {
-            expect(check(`ThemeSettings.${field}`, 'isHidden', state)).toBe(isHidden);
+        for (const key of ['ThemeSettings.DefaultFollowOSAppearance', 'ThemeSettings.DefaultLightTheme', 'ThemeSettings.DefaultTheme']) {
+            expect(check(key, 'isHidden', state)).toBe(false);
         }
-        expect(check('ThemeSettings.DefaultFollowOSAppearance', 'isHidden', state)).toBe(false);
-        expect(check('ThemeSettings.DefaultFollowOSAppearance', 'isDisabled', state)).toBe(followDisabled);
+        expect(check('ThemeSettings.DefaultFollowOSAppearance', 'isDisabled', state)).toBe(disabled);
+        expect(check('ThemeSettings.DefaultLightTheme', 'isDisabled', state)).toBe(disabled);
+        expect(check('ThemeSettings.DefaultTheme', 'isDisabled', state)).toBe(false);
+    });
+
+    test('DefaultDarkTheme is saved with the page but edited only through the light and dark pickers', () => {
+        expect(check('ThemeSettings.DefaultDarkTheme', 'isHidden', {})).toBe(true);
     });
 
     test.each([
         'ThemeSettings.DefaultFollowOSAppearance',
         'ThemeSettings.DefaultTheme',
         'ThemeSettings.DefaultLightTheme',
-        'ThemeSettings.DefaultDarkTheme',
     ])('%s is hidden without a qualifying license', (key) => {
         const state = {'ThemeSettings.EnableThemeSelection': true};
         expect(check(key, 'isHidden', state)).toBe(false);

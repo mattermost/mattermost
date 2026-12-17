@@ -11,6 +11,11 @@ export const LIGHT_THEME_KEYS: ThemeKey[] = ['denim', 'sapphire', 'quartz'];
 export const DARK_THEME_KEYS: ThemeKey[] = ['indigo', 'onyx'];
 export const ALL_THEME_KEYS: ThemeKey[] = [...LIGHT_THEME_KEYS, ...DARK_THEME_KEYS];
 
+export function asThemeKey(value: string | undefined, keys: ThemeKey[] = ALL_THEME_KEYS): ThemeKey | undefined {
+    const key = value?.trim().toLowerCase() as ThemeKey | undefined;
+    return key && keys.includes(key) ? key : undefined;
+}
+
 // allowedFromValue turns an Allowed Themes value into the presets it allows, in display order.
 // An empty value allows every preset.
 export function allowedFromValue(value: string[] | undefined): ThemeKey[] {
@@ -20,27 +25,44 @@ export function allowedFromValue(value: string[] | undefined): ThemeKey[] {
     return allowed.length ? allowed : ALL_THEME_KEYS;
 }
 
-// The System Console gives each setting only the saved configuration, so the theme pickers can't see
-// unsaved changes to Allowed Themes. The Allowed Themes setting publishes its current value here, and
-// the pickers follow it.
-let current: ThemeKey[] | undefined;
-const listeners = new Set<(allowed: ThemeKey[]) => void>();
+export type LiveThemeSettings = {
+    allowed: ThemeKey[];
+    defaultTheme: ThemeKey;
+};
 
-export function publishAllowedThemes(allowed: ThemeKey[]) {
-    current = allowed;
-    listeners.forEach((listener) => listener(allowed));
+function fromConfig(config: Partial<AdminConfig>): LiveThemeSettings {
+    return {
+        allowed: allowedFromValue(config.ThemeSettings?.AllowedThemes),
+        defaultTheme: asThemeKey(config.ThemeSettings?.DefaultTheme) ?? 'denim',
+    };
 }
 
-export function useAllowedThemes(config: Partial<AdminConfig>): ThemeKey[] {
-    const [allowed, setAllowed] = useState<ThemeKey[]>(() => current ?? allowedFromValue(config.ThemeSettings?.AllowedThemes));
-    useEffect(() => {
-        listeners.add(setAllowed);
+// The System Console gives each setting only the saved configuration, so the theme pickers can't see
+// unsaved changes to Allowed Themes or Default Theme. Those settings publish their current values here,
+// and the pickers follow them. The Allowed Themes setting clears the store when the page closes, so
+// unsaved values don't outlive the page.
+let current: Partial<LiveThemeSettings> = {};
+const listeners = new Set<() => void>();
 
-        // The Allowed Themes setting is rendered first and publishes on mount, so this picks up its value.
-        setAllowed(current ?? allowedFromValue(config.ThemeSettings?.AllowedThemes));
+export function publishThemeSettings(values: Partial<LiveThemeSettings>) {
+    current = {...current, ...values};
+    listeners.forEach((listener) => listener());
+}
+
+export function clearThemeSettings() {
+    current = {};
+}
+
+export function useLiveThemeSettings(config: Partial<AdminConfig>): LiveThemeSettings {
+    const read = () => ({...fromConfig(config), ...current});
+    const [values, setValues] = useState<LiveThemeSettings>(read);
+    useEffect(() => {
+        const listener = () => setValues(read());
+        listeners.add(listener);
+        listener();
         return () => {
-            listeners.delete(setAllowed);
+            listeners.delete(listener);
         };
-    }, []);
-    return allowed;
+    }, [config]);
+    return values;
 }
