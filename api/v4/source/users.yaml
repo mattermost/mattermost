@@ -2233,6 +2233,11 @@
         use this endpoint after a suspected compromise.
 
 
+        If ending some sessions fails, the others are still ended and the request
+        answers 500 with how many failed; sessions already ended stay ended, so
+        calling the endpoint again ends the rest.
+
+
         This ends sessions only. Personal access tokens, OAuth app authorizations
         and sign-in changes (such as a new password or sign-in method) made from
         those sessions remain; after a suspected compromise, review them
