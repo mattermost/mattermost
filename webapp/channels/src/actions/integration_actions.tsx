@@ -53,11 +53,11 @@ export function loadProfilesForIncomingHooks(hooks: IncomingWebhook[]): ActionFu
 
 export function loadOutgoingHooksAndProfilesForTeam(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<OutgoingWebhook[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getOutgoingHooks('', teamId, page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOutgoingHooks('', teamId, page, perPage));
         if (data) {
             dispatch(loadProfilesForOutgoingHooks(data));
         }
-        return {data};
+        return {data, error};
     };
 }
 

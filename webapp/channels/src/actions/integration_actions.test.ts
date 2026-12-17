@@ -200,6 +200,17 @@ describe('actions/integration_actions', () => {
 
             expect(IntegrationActions.getOutgoingHooks).toHaveBeenCalledWith('', 'team_id1', 0, 100);
         });
+
+        test('should return the error when the request fails', async () => {
+            const error = {message: 'request failed'};
+            jest.mocked(IntegrationActions.getOutgoingHooks).mockReturnValueOnce({type: 'MOCK_GET_OUTGOING_HOOKS', error} as unknown as ReturnType<typeof IntegrationActions.getOutgoingHooks>);
+
+            const testStore = mockStore(initialState);
+            const result = await testStore.dispatch(Actions.loadOutgoingHooksAndProfilesForTeam('team_id1', 1, 200));
+
+            expect(result).toEqual({data: undefined, error});
+            expect(getProfilesByIds).not.toHaveBeenCalled();
+        });
     });
 
     describe('loadCommandsAndProfilesForTeam', () => {
