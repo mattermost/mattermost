@@ -121,12 +121,17 @@ func TestSendPasskeyAddedEmail(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.ConfigureInbucketMail(t)
 
-	emailTo := model.NewTestEmail()
+	emailTo := strings.ToLower(model.NewId()) + "@example.com"
 
 	err := th.service.SendPasskeyAddedEmail(emailTo, "en", "http://testserver", "Work laptop")
 	require.NoError(t, err)
 
-	resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+	var resultsMailbox mail.JSONMessageHeaderInbucket
+	err = mail.RetryInbucket(5, func() error {
+		var mailboxErr error
+		resultsMailbox, mailboxErr = mail.GetMailBox(emailTo)
+		return mailboxErr
+	})
 	require.NoError(t, err)
 	require.Len(t, resultsMailbox, 1)
 	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
