@@ -7,10 +7,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	pkgerrors "github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -36,11 +40,12 @@ type dbReadinessChecker struct {
 	healthy             atomic.Bool
 	consecutiveFailures atomic.Int32
 
-	mu      sync.Mutex
-	pingFn  func(ctx context.Context) error
-	cancel  context.CancelFunc
-	done    chan struct{}
-	started bool
+	mu         sync.Mutex
+	pingFn     func(ctx context.Context) error
+	inFlightCh chan error
+	cancel     context.CancelFunc
+	done       chan struct{}
+	started    bool
 }
 
 func newDBReadinessChecker(
@@ -76,23 +81,8 @@ func (c *dbReadinessChecker) SetPingFn(fn func(ctx context.Context) error) {
 	c.mu.Unlock()
 }
 
-func (c *dbReadinessChecker) checkOnce(parentCtx context.Context) {
-	c.mu.Lock()
-	pingFn := c.pingFn
-	c.mu.Unlock()
-
-	if pingFn == nil {
-		return
-	}
-
-	ctx, cancel := context.WithTimeout(parentCtx, c.timeout)
-	defer cancel()
-
-	err := pingFn(ctx)
+func (c *dbReadinessChecker) recordResult(err error) {
 	if err != nil {
-		if parentCtx.Err() != nil {
-			return
-		}
 		failures := c.consecutiveFailures.Add(1)
 		if int(failures) >= c.failureThreshold {
 			wasHealthy := c.healthy.Swap(false)
@@ -110,6 +100,53 @@ func (c *dbReadinessChecker) checkOnce(parentCtx context.Context) {
 	wasHealthy := c.healthy.Swap(true)
 	if !wasHealthy && c.logger != nil {
 		c.logger.Info("Master database readiness check recovered; marking server ready")
+	}
+}
+
+func (c *dbReadinessChecker) checkOnce(parentCtx context.Context) {
+	c.mu.Lock()
+	pingFn := c.pingFn
+	ch := c.inFlightCh
+	if ch == nil && pingFn != nil {
+		ch = make(chan error, 1)
+		c.inFlightCh = ch
+		// Run at most one ping goroutine at a time so a driver call that ignores
+		// context cancellation (e.g. a blackholed TCP socket in lib/pq) cannot
+		// block the readiness deadline, hang Stop(), or accumulate goroutines.
+		go func(fn func(context.Context) error, resultCh chan error) {
+			pingCtx, pingCancel := context.WithTimeout(context.Background(), c.timeout)
+			defer pingCancel()
+			err := fn(pingCtx)
+			c.mu.Lock()
+			if c.inFlightCh == resultCh {
+				c.inFlightCh = nil
+			}
+			c.mu.Unlock()
+			resultCh <- err
+		}(pingFn, ch)
+	}
+	c.mu.Unlock()
+
+	if ch == nil {
+		return
+	}
+
+	timer := time.NewTimer(c.timeout)
+	defer timer.Stop()
+
+	select {
+	case err := <-ch:
+		if parentCtx.Err() != nil {
+			return
+		}
+		c.recordResult(err)
+	case <-timer.C:
+		if parentCtx.Err() != nil {
+			return
+		}
+		c.recordResult(context.DeadlineExceeded)
+	case <-parentCtx.Done():
+		return
 	}
 }
 
@@ -184,6 +221,14 @@ func (s *Server) SetDBReadinessPingForTest(fn func(ctx context.Context) error) {
 	}
 }
 
+// StopDBReadinessCheckerForTest stops the background readiness checker goroutine
+// so tests can drive checks deterministically via RunDBReadinessCheckForTest.
+func (s *Server) StopDBReadinessCheckerForTest() {
+	if s.dbReadiness != nil {
+		s.dbReadiness.Stop()
+	}
+}
+
 // RunDBReadinessCheckForTest executes a single readiness check synchronously.
 // Intended for tests.
 func (s *Server) RunDBReadinessCheckForTest(ctx context.Context) {
@@ -197,6 +242,13 @@ func (s *Server) pingMasterDB(ctx context.Context) error {
 		return errors.New("platform is not initialized")
 	}
 	return s.platform.PingMasterDB(ctx)
+}
+
+func (s *Server) probeListenAddress() string {
+	if s.platform == nil || s.platform.Config() == nil || s.platform.Config().ServiceSettings.ProbeListenAddress == nil {
+		return ""
+	}
+	return strings.TrimSpace(*s.platform.Config().ServiceSettings.ProbeListenAddress)
 }
 
 func writeProbeResponse(w http.ResponseWriter, statusCode int, status, reason string) {
@@ -241,6 +293,72 @@ func (s *Server) registerProbeRoutes() {
 	s.RootRouter.HandleFunc("/livez", s.handleLivez).Methods(http.MethodGet)
 	s.RootRouter.HandleFunc("/readyz", s.handleReadyz).Methods(http.MethodGet)
 	s.RootRouter.HandleFunc("/startupz", s.handleStartupz).Methods(http.MethodGet)
+}
+
+func (s *Server) newProbeMux() http.Handler {
+	getOnly := func(h http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			h(w, r)
+		}
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/livez", getOnly(s.handleLivez))
+	mux.HandleFunc("/readyz", getOnly(s.handleReadyz))
+	mux.HandleFunc("/startupz", getOnly(s.handleStartupz))
+	return mux
+}
+
+func (s *Server) startProbeServer(addr string) error {
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return pkgerrors.Wrapf(err, "failed to listen on probe address %q", addr)
+	}
+	s.ProbeListenAddr = ln.Addr().(*net.TCPAddr)
+
+	srv := &http.Server{
+		Handler:           s.newProbeMux(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		ErrorLog:          s.Log().With(mlog.String("source", "probeserver")).StdLogger(mlog.LvlError),
+	}
+
+	done := make(chan struct{})
+	s.probeServer = srv
+	s.probeDidFinishListen = done
+
+	s.Log().Info("Probe server is listening", mlog.String("address", ln.Addr().String()))
+
+	go func() {
+		defer close(done)
+		if serveErr := srv.Serve(ln); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			s.Log().Error("Error serving probe server", mlog.Err(serveErr))
+		}
+	}()
+
+	return nil
+}
+
+func (s *Server) stopProbeServer() {
+	if s.probeServer != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
+		defer cancel()
+		if err := s.probeServer.Shutdown(ctx); err != nil {
+			s.Log().Warn("Unable to shutdown probe server", mlog.Err(err))
+		}
+		if s.probeDidFinishListen != nil {
+			<-s.probeDidFinishListen
+		}
+		s.probeServer.Close()
+		s.probeServer = nil
+		s.probeDidFinishListen = nil
+	}
 }
 
 func isProbePath(p string) bool {

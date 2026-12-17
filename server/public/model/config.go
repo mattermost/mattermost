@@ -405,6 +405,7 @@ type ServiceSettings struct {
 	WebsocketURL        *string `access:"write_restrictable,cloud_restrictable"`
 	LicenseFileLocation *string `access:"write_restrictable,cloud_restrictable"`                        // telemetry: none
 	ListenAddress       *string `access:"environment_web_server,write_restrictable,cloud_restrictable"` // telemetry: none
+	ProbeListenAddress  *string `access:"environment_web_server,write_restrictable,cloud_restrictable"` // telemetry: none
 	ConnectionSecurity  *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	TLSCertFile         *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	TLSKeyFile          *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
@@ -587,6 +588,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.ListenAddress == nil {
 		s.ListenAddress = new(ServiceSettingsDefaultListenAndAddress)
+	}
+
+	if s.ProbeListenAddress == nil {
+		s.ProbeListenAddress = new("")
 	}
 
 	if s.EnableLinkPreviews == nil {

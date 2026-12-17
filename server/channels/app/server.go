@@ -103,11 +103,14 @@ type Server struct {
 	// from RootRouter only if the SiteURL contains a /subpath.
 	Router *mux.Router
 
-	Server      *http.Server
-	ListenAddr  *net.TCPAddr
-	RateLimiter *RateLimiter
+	Server          *http.Server
+	ListenAddr      *net.TCPAddr
+	ProbeListenAddr *net.TCPAddr
+	RateLimiter     *RateLimiter
 
-	localModeServer *http.Server
+	localModeServer      *http.Server
+	probeServer          *http.Server
+	probeDidFinishListen chan struct{}
 
 	didFinishListen chan struct{}
 
@@ -268,7 +271,9 @@ func NewServer(options ...Option) (*Server, error) {
 		dbReadinessFailureThreshold,
 		s.Log(),
 	)
-	s.registerProbeRoutes()
+	if s.probeListenAddress() == "" {
+		s.registerProbeRoutes()
+	}
 	s.Router = s.RootRouter.PathPrefix(subpath).Subrouter()
 
 	s.httpService = s.platform.HTTPService()
@@ -978,6 +983,7 @@ func (s *Server) Shutdown() {
 	s.serviceMux.RUnlock()
 
 	s.StopHTTPServer()
+	s.stopProbeServer()
 	s.stopLocalModeServer()
 	if s.dbReadiness != nil {
 		s.dbReadiness.Stop()
@@ -1323,7 +1329,11 @@ func (s *Server) Start() error {
 		}
 
 		s.RateLimiter = rateLimiter
-		handler = bypassRateLimitForProbes(rateLimiter.RateLimitHandler(handler), handler)
+		if s.probeListenAddress() == "" {
+			handler = bypassRateLimitForProbes(rateLimiter.RateLimitHandler(handler), handler)
+		} else {
+			handler = rateLimiter.RateLimitHandler(handler)
+		}
 	}
 
 	// Creating a logger for logging errors from http.Server at error level
@@ -1484,6 +1494,12 @@ func (s *Server) Start() error {
 
 		close(s.didFinishListen)
 	}()
+
+	if probeAddr := s.probeListenAddress(); probeAddr != "" {
+		if err := s.startProbeServer(probeAddr); err != nil {
+			return err
+		}
+	}
 
 	if *s.platform.Config().ServiceSettings.EnableLocalMode {
 		if err := s.startLocalModeServer(); err != nil {

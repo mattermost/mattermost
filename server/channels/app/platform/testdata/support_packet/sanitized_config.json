@@ -4,6 +4,7 @@
         "WebsocketURL": null,
         "LicenseFileLocation": null,
         "ListenAddress": null,
+        "ProbeListenAddress": null,
         "ConnectionSecurity": null,
         "TLSCertFile": null,
         "TLSKeyFile": null,

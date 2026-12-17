@@ -111,6 +111,66 @@ func TestDBReadinessChecker(t *testing.T) {
 		time.Sleep(40 * time.Millisecond)
 		assert.Equal(t, countAfterStop, calls.Load(), "background checker must not ping after Stop")
 	})
+
+	t.Run("enforces deadline and Stop without accumulating checks when ping ignores context cancellation", func(t *testing.T) {
+		release := make(chan struct{})
+		t.Cleanup(func() {
+			select {
+			case <-release:
+			default:
+				close(release)
+			}
+		})
+
+		var calls atomic.Int32
+		checker := newDBReadinessChecker(
+			func(_ context.Context) error {
+				if calls.Add(1) == 1 {
+					<-release
+					return errors.New("socket closed")
+				}
+				return nil
+			},
+			15*time.Millisecond,
+			20*time.Millisecond,
+			3,
+			nil,
+		)
+
+		checker.Start()
+
+		// Even though the first ping ignores context cancellation and stays blocked,
+		// 3 timed-out ticks mark the checker unhealthy without spawning extra pings.
+		require.Eventually(t, func() bool {
+			return !checker.Healthy()
+		}, 2*time.Second, 10*time.Millisecond)
+		assert.Equal(t, int32(1), calls.Load(), "must not accumulate abandoned in-flight pings")
+
+		// Stop() must return promptly even while the hung ping is still blocked.
+		stopDone := make(chan struct{})
+		go func() {
+			checker.Stop()
+			close(stopDone)
+		}()
+		select {
+		case <-stopDone:
+		case <-time.After(time.Second):
+			t.Fatal("Stop() blocked on hung ping")
+		}
+
+		// Releasing the hung ping allows a subsequent check to run and recover.
+		close(release)
+		require.Eventually(t, func() bool {
+			checker.mu.Lock()
+			inFlight := checker.inFlightCh != nil
+			checker.mu.Unlock()
+			return !inFlight
+		}, time.Second, 5*time.Millisecond)
+
+		checker.checkOnce(context.Background())
+		assert.True(t, checker.Healthy())
+		assert.Equal(t, int32(2), calls.Load())
+	})
 }
 
 func decodeProbeBody(t *testing.T, rr *httptest.ResponseRecorder) probeResponse {

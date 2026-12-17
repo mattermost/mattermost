@@ -41,6 +41,7 @@ func TestHealthProbeEndpoints(t *testing.T) {
 	})
 
 	t.Run("database failure marks only readyz unavailable", func(t *testing.T) {
+		th.Server.StopDBReadinessCheckerForTest()
 		th.Server.SetDBReadinessPingForTest(func(_ context.Context) error {
 			return errors.New("db down")
 		})
@@ -62,6 +63,7 @@ func TestHealthProbeEndpoints(t *testing.T) {
 
 		code, body := getProbe("/readyz")
 		assert.Equal(t, http.StatusServiceUnavailable, code)
+		assert.Equal(t, model.StatusUnhealthy, body["status"])
 		assert.Equal(t, "database", body["reason"])
 
 		code, _ = getProbe("/livez")
@@ -89,6 +91,7 @@ func TestHealthProbeEndpoints(t *testing.T) {
 
 		code, body := getProbe("/readyz")
 		assert.Equal(t, http.StatusServiceUnavailable, code)
+		assert.Equal(t, model.StatusUnhealthy, body["status"])
 		assert.Equal(t, "draining", body["reason"])
 
 		code, _ = getProbe("/livez")
@@ -103,5 +106,61 @@ func TestHealthProbeEndpoints(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
 		assert.Equal(t, model.StatusOk, status)
+	})
+}
+
+func TestHealthProbeSeparateListener(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.ProbeListenAddress = "127.0.0.1:0"
+		*cfg.ServiceSettings.WebserverMode = "disabled"
+	})
+
+	require.NotNil(t, th.Server.ProbeListenAddr)
+	probeBaseURL := "http://" + th.Server.ProbeListenAddr.String()
+	mainBaseURL := "http://" + th.Server.ListenAddr.String()
+
+	t.Run("probes served on dedicated listener and disabled on main listener", func(t *testing.T) {
+		for _, path := range []string{"/livez", "/readyz", "/startupz"} {
+			probeResp, err := http.Get(probeBaseURL + path)
+			require.NoError(t, err)
+			var body map[string]string
+			require.NoError(t, json.NewDecoder(probeResp.Body).Decode(&body))
+			probeResp.Body.Close()
+			assert.Equal(t, http.StatusOK, probeResp.StatusCode, "expected 200 on probe listener for %s", path)
+			assert.Equal(t, model.StatusOk, body["status"])
+
+			mainResp, err := http.Get(mainBaseURL + path)
+			require.NoError(t, err)
+			mainResp.Body.Close()
+			assert.Equal(t, http.StatusNotFound, mainResp.StatusCode, "expected 404 on main listener for %s", path)
+		}
+	})
+
+	t.Run("non-GET returns 405 and unknown path returns 404 on probe listener", func(t *testing.T) {
+		postResp, err := http.Post(probeBaseURL+"/livez", "application/json", nil)
+		require.NoError(t, err)
+		postResp.Body.Close()
+		assert.Equal(t, http.StatusMethodNotAllowed, postResp.StatusCode)
+
+		otherResp, err := http.Get(probeBaseURL + "/api/v4/system/ping")
+		require.NoError(t, err)
+		otherResp.Body.Close()
+		assert.Equal(t, http.StatusNotFound, otherResp.StatusCode)
+	})
+
+	t.Run("draining reflected on dedicated probe listener", func(t *testing.T) {
+		th.Server.SetDraining(true)
+		t.Cleanup(func() {
+			th.Server.SetDraining(false)
+		})
+
+		resp, err := http.Get(probeBaseURL + "/readyz")
+		require.NoError(t, err)
+		var body map[string]string
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+		resp.Body.Close()
+		assert.Equal(t, http.StatusServiceUnavailable, resp.StatusCode)
+		assert.Equal(t, model.StatusUnhealthy, body["status"])
+		assert.Equal(t, "draining", body["reason"])
 	})
 }
