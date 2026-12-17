@@ -42,7 +42,7 @@ function readCatalog() {
 
 const wording = (message) => message.toLowerCase().replace(/[\p{P}\s]/gu, '');
 
-/** The description en.json records for k, unless k's English has since been reworded. */
+/** The description en.json records in entry, unless the English has since been reworded. */
 function recordedDescription(entry, defaultMessage) {
     if (!entry || !entry.description) {
         return '';

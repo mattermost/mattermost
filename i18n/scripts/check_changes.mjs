@@ -13,8 +13,9 @@
 // base, so uncommitted changes count.
 //
 // Every branch: each key it adds to either en.json, or whose English it
-// changes, has a description, which every translator of it reads. Each glossary term it adds follows how the
-// catalogs at the base render it, or its note says why not, as
+// changes, has a description, which every translator of it reads. Each
+// glossary term it adds follows how the catalogs at the base render it, or its
+// note says why not, as
 // check_glossary.mjs --upstream checks: an error in a translation run, and a
 // warning anywhere else.
 //

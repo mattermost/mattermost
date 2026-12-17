@@ -305,17 +305,18 @@ func extractCmdF(command *cobra.Command, args []string) (err error) {
 // merge base of HEAD and upstream, while its description is still the one
 // written for that English. check_changes.mjs then fails until it is rewritten.
 func emptyRewordedDescriptions(dir, upstream string, translations map[string]Translation) error {
-	base, err := gitOutput(dir, "merge-base", "HEAD", upstream)
+	out, err := gitOutput(dir, "merge-base", "HEAD", upstream)
 	if err != nil {
 		return fmt.Errorf("cannot find where HEAD leaves %s: %w", upstream, err)
 	}
-	raw, err := gitOutput(dir, "show", strings.TrimSpace(base)+":./i18n/en.json")
+	base := strings.TrimSpace(out)
+	raw, err := gitOutput(dir, "show", base+":./i18n/en.json")
 	if err != nil {
-		return fmt.Errorf("cannot read i18n/en.json at %s: %w", strings.TrimSpace(base), err)
+		return fmt.Errorf("cannot read i18n/en.json at %s: %w", base, err)
 	}
 	var before []Translation
 	if err := json.Unmarshal([]byte(raw), &before); err != nil {
-		return fmt.Errorf("cannot parse i18n/en.json at %s: %w", strings.TrimSpace(base), err)
+		return fmt.Errorf("cannot parse i18n/en.json at %s: %w", base, err)
 	}
 
 	for _, was := range before {
