@@ -319,6 +319,9 @@ var PermissionSysconsoleWriteAuthenticationPassword *Permission
 var PermissionSysconsoleReadAuthenticationMfa *Permission
 var PermissionSysconsoleWriteAuthenticationMfa *Permission
 
+var PermissionSysconsoleReadAuthenticationPasskeys *Permission
+var PermissionSysconsoleWriteAuthenticationPasskeys *Permission
+
 var PermissionSysconsoleReadAuthenticationLdap *Permission
 var PermissionSysconsoleWriteAuthenticationLdap *Permission
 
@@ -1948,6 +1951,18 @@ func initializePermissions() {
 		"",
 		PermissionScopeSystem,
 	}
+	PermissionSysconsoleReadAuthenticationPasskeys = &Permission{
+		"sysconsole_read_authentication_passkeys",
+		"",
+		"",
+		PermissionScopeSystem,
+	}
+	PermissionSysconsoleWriteAuthenticationPasskeys = &Permission{
+		"sysconsole_write_authentication_passkeys",
+		"",
+		"",
+		PermissionScopeSystem,
+	}
 	PermissionSysconsoleReadAuthenticationLdap = &Permission{
 		"sysconsole_read_authentication_ldap",
 		"",
@@ -2420,6 +2435,7 @@ func initializePermissions() {
 		PermissionSysconsoleReadAuthenticationEmail,
 		PermissionSysconsoleReadAuthenticationPassword,
 		PermissionSysconsoleReadAuthenticationMfa,
+		PermissionSysconsoleReadAuthenticationPasskeys,
 		PermissionSysconsoleReadAuthenticationLdap,
 		PermissionSysconsoleReadAuthenticationSaml,
 		PermissionSysconsoleReadAuthenticationOpenid,
@@ -2480,6 +2496,7 @@ func initializePermissions() {
 		PermissionSysconsoleWriteAuthenticationEmail,
 		PermissionSysconsoleWriteAuthenticationPassword,
 		PermissionSysconsoleWriteAuthenticationMfa,
+		PermissionSysconsoleWriteAuthenticationPasskeys,
 		PermissionSysconsoleWriteAuthenticationLdap,
 		PermissionSysconsoleWriteAuthenticationSaml,
 		PermissionSysconsoleWriteAuthenticationOpenid,
