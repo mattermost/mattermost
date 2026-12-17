@@ -138,7 +138,7 @@ const (
 	ServiceSettingsDefaultReadTimeout            = 300
 	ServiceSettingsDefaultWriteTimeout           = 300
 	ServiceSettingsDefaultIdleTimeout            = 60
-	ServiceSettingsDefaultShutdownDelaySeconds   = 5
+	ServiceSettingsDefaultShutdownDelaySeconds   = 10
 	ServiceSettingsDefaultWebSocketDrainSeconds  = 10
 	ServiceSettingsDefaultShutdownTimeoutSeconds = 15
 	ServiceSettingsDefaultMaxLoginAttempts       = 10
