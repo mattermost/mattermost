@@ -168,6 +168,19 @@ normal month is one slice per language; a large backlog is a dozen or so.
   translation. A new term's translation must follow how the catalogs already
   render it, or its note must name the strings it departs from and say why:
   an error in a translation run, a warning anywhere else.
+- **A description a pull request makes untrue is corrected before it lands.**
+  A run never rewrites a description, so one that still names a page, setting
+  or variable a pull request renamed would stay wrong for good, and most such
+  descriptions belong to strings the pull request never touched. On a pull
+  request that changes either `en.json`,
+  [`i18n-descriptions.yml`](../.github/workflows/i18n-descriptions.yml) has an
+  agent read the diff against the keys it changed and every key in the same
+  features, and correct the descriptions it made untrue, or empty one it
+  cannot correct with confidence. It commits them to an agent's branch, and
+  suggests them, with a patch, in a comment on anyone else's. It changes only
+  descriptions, and its result passes `check_changes.mjs`.
+  `scripts/find_stale_descriptions.mjs` lists what it reviews and
+  `scripts/fix_stale_descriptions.mjs` writes its answers.
 - **Finalizing is all or nothing.** It refuses a plan the repository has moved
   away from, applies nothing if any answer has an error, runs both catalog
   checkers on the result, and restores every file if either fails.

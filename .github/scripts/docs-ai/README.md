@@ -8,6 +8,7 @@ Three pipelines, one persona registry, one package.
 | `docs-gap.yml` | Is a page missing? | Every PR |
 | `docs-writer-merged-pr.yml` | Write the missing pages | PR merged with `Docs/Needed` |
 | `docs-needed-reminder.yml` | Are merged docs still owed? | 8th and 12th of each month |
+| `i18n-descriptions.yml` | Did this PR make an en.json translator description untrue? | Every PR that changes an `en.json` |
 
 Review and gap are advisory. No verdict blocks a merge. `docs/api` reference pages are
 generated from OpenAPI — out of scope for review and as a gap action.
@@ -19,6 +20,7 @@ docs-ai/
   review/     # persona review entry points (router, persona-review, report)
   gap/        # gap analysis entry points (prepare, report) + lifecycle helpers
   writer/     # author loop + merged-PR entry + Docs/Done sync
+  i18n-descriptions/  # en.json descriptions a PR made untrue (review, report)
   lib/        # shared (anthropic, github, untrusted, personas, diff)
   package.json
   README.md
@@ -48,6 +50,8 @@ single job so it becomes one check rather than a matrix of them.
 | `writer/run.mjs` | Reads the gap sticky, runs the author loop, writes MDX |
 | `writer/sync.mjs` | On merge of `docs/pr-*`, flips `Docs/Needed` → `Docs/Done` |
 | `reminder/remind.mjs` | Comments on merged PRs still carrying `Docs/Needed` |
+| `i18n-descriptions/review.mjs` | Asks which descriptions under review the PR made untrue |
+| `i18n-descriptions/report.mjs` | Upserts the sticky comment listing the corrections |
 
 `npm test` (run from this directory) is the registry validator the workflow also runs
 before reviewing or writing.

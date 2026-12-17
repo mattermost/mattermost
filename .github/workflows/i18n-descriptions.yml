@@ -1,0 +1,249 @@
+name: i18n Descriptions
+
+# Corrects the en.json translator descriptions a pull request made untrue.
+#
+# A translation run fills only empty descriptions and never rewrites one, so a
+# description that still names a page, setting or variable the pull request
+# renamed is permanent once it lands. Checking only keys whose English changed
+# misses most of them: renaming a page leaves every string on it describing the
+# old one. So an agent reads the diff against the changed keys and every key in
+# their features (i18n/scripts/find_stale_descriptions.mjs), and
+# i18n/scripts/fix_stale_descriptions.mjs writes its corrections, descriptions
+# only, which check_changes.mjs must then pass.
+#
+# Where the corrections go:
+#   - committed to the branch, when the author is an agent: a Bot account, or
+#     a login in the I18N_DESCRIPTIONS_COMMIT_AUTHORS variable (comma-separated).
+#     This needs DOCS_AI_APP_CLIENT_ID (variable) + DOCS_AI_APP_PRIVATE_KEY
+#     (secret), since a GITHUB_TOKEN push re-runs no checks.
+#   - otherwise suggested, in a sticky comment with a patch, so nobody's
+#     branch moves under them. Most stale descriptions sit on lines the pull
+#     request never touched, where a review suggestion cannot be placed.
+#   - workflow_dispatch reports to the job summary only, unless post_comment is
+#     set; run it against a merged pull request to see what it would have said.
+#
+# Fork pull requests are skipped: they get no secrets and their branch cannot
+# be pushed to. A run whose head is this workflow's own commit is skipped too.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "webapp/channels/src/i18n/en.json"
+      - "server/i18n/en.json"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to check
+        required: true
+        type: string
+      post_comment:
+        description: Post the sticky comment on the pull request
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: i18n-descriptions-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+env:
+  TRAILER: "Generated-By: i18n-descriptions"
+
+jobs:
+  descriptions:
+    name: Check en.json descriptions
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      HAS_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_APP: ${{ vars.DOCS_AI_APP_CLIENT_ID != '' && secrets.DOCS_AI_APP_PRIVATE_KEY != '' }}
+      WORKDIR: ${{ github.workspace }}/../i18n-descriptions
+    steps:
+      - name: Resolve PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          POST_COMMENT: ${{ inputs.post_comment }}
+          COMMIT_AUTHORS: ${{ vars.I18N_DESCRIPTIONS_COMMIT_AUTHORS }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::pr_number must be a positive integer (got '${PR_NUMBER}')."
+            exit 1
+          fi
+          mkdir -p "$WORKDIR"
+          DATA=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")
+
+          HEAD_REPO=$(echo "$DATA" | jq -r '.head.repo.full_name')
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Refusing fork PR #${PR_NUMBER} (${HEAD_REPO})."
+            exit 1
+          fi
+
+          # Files, not GITHUB_OUTPUT: a PR body can contain the heredoc delimiter.
+          echo "$DATA" | jq -r '.title' > "$WORKDIR/pr-title.txt"
+          echo "$DATA" | jq -r '.body // ""' > "$WORKDIR/pr-body.txt"
+
+          AUTHOR=$(echo "$DATA" | jq -r '.user.login')
+          AUTHOR_TYPE=$(echo "$DATA" | jq -r '.user.type')
+          STATE=$(echo "$DATA" | jq -r '.state')
+          IS_AGENT=false
+          if [ "$AUTHOR_TYPE" = "Bot" ] || [[ ",${COMMIT_AUTHORS// /}," == *",${AUTHOR},"* ]]; then
+            IS_AGENT=true
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$POST_COMMENT" != "true" ]; then
+            MODE=dry-run
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$STATE" = "open" ] && [ "$IS_AGENT" = "true" ] && [ "$HAS_APP" = "true" ]; then
+            MODE=committed
+          else
+            MODE=suggested
+          fi
+          echo "Mode: ${MODE} (author ${AUTHOR}, ${AUTHOR_TYPE}; state ${STATE})"
+
+          {
+            echo "pr_number=${PR_NUMBER}"
+            echo "head_sha=$(echo "$DATA" | jq -r '.head.sha')"
+            echo "head_ref=$(echo "$DATA" | jq -r '.head.ref')"
+            echo "base_ref=$(echo "$DATA" | jq -r '.base.ref')"
+            echo "mode=${MODE}"
+          } >> "$GITHUB_OUTPUT"
+
+      # The PR head with history: the diff is from where it left the base
+      # branch. Blobs are fetched as they are read.
+      - name: Checkout PR head
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          ref: ${{ steps.pr.outputs.head_sha }}
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Gate
+        id: gate
+        env:
+          BASE_REF: ${{ steps.pr.outputs.base_ref }}
+        run: |
+          set -euo pipefail
+          if git log -1 --format=%B HEAD | grep -qxF "$TRAILER"; then
+            echo "The head is this workflow's own commit; nothing to check." >> "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_ANTHROPIC_KEY" != "true" ]; then
+            echo "::warning::ANTHROPIC_API_KEY unset; skipping the description check."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            git fetch --no-tags --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # formatjs, to find webapp descriptions written in source, and the ICU
+      # rules check_changes.mjs reads.
+      - name: Set up webapp
+        if: steps.gate.outputs.run == 'true'
+        uses: ./.github/actions/webapp-setup
+        with:
+          read-only: "true"
+
+      - name: Install docs-ai dependencies
+        if: steps.gate.outputs.run == 'true'
+        working-directory: .github/scripts/docs-ai
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
+      - name: List descriptions to review
+        if: steps.gate.outputs.run == 'true'
+        env:
+          BASE_REF: ${{ steps.pr.outputs.base_ref }}
+        run: node i18n/scripts/find_stale_descriptions.mjs "$WORKDIR" --upstream "origin/${BASE_REF}"
+
+      - name: Review descriptions
+        if: steps.gate.outputs.run == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          I18N_DESCRIPTIONS_MODEL: ${{ vars.I18N_DESCRIPTIONS_MODEL }}
+        run: |
+          node .github/scripts/docs-ai/i18n-descriptions/review.mjs --workdir "$WORKDIR" \
+            --pr-title-file "$WORKDIR/pr-title.txt" --pr-body-file "$WORKDIR/pr-body.txt"
+
+      - name: Write corrections
+        if: steps.gate.outputs.run == 'true'
+        id: fix
+        env:
+          BASE_REF: ${{ steps.pr.outputs.base_ref }}
+          I18N_TRANSLATION_RUN: "false"
+        # The i18n CI reports the branch's own failures; this fails only if the
+        # corrections add one.
+        run: |
+          set -euo pipefail
+          BEFORE=0
+          node i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}" > /dev/null 2>&1 || BEFORE=$?
+          node i18n/scripts/fix_stale_descriptions.mjs "$WORKDIR"
+          AFTER=0
+          node i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}" || AFTER=$?
+          if [ "$BEFORE" -eq 0 ] && [ "$AFTER" -ne 0 ]; then
+            echo "::error::The corrections fail check_changes.mjs; nothing committed or suggested."
+            exit 1
+          fi
+          git diff -- webapp/channels/src/i18n/en.json server/i18n/en.json > "$WORKDIR/fix.patch"
+          if [ -s "$WORKDIR/fix.patch" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate App token
+        if: steps.fix.outputs.changed == 'true' && steps.pr.outputs.mode == 'committed'
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.DOCS_AI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_AI_APP_PRIVATE_KEY }}
+          repositories: mattermost
+          permission-contents: write
+
+      - name: Commit and push
+        if: steps.fix.outputs.changed == 'true' && steps.pr.outputs.mode == 'committed'
+        id: push
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          GIT_USERNAME: ${{ vars.DOCS_AI_GIT_USERNAME || 'mattermost-docs-ai[bot]' }}
+          GIT_EMAIL: ${{ vars.DOCS_AI_GIT_EMAIL || '41898282+github-actions[bot]@users.noreply.github.com' }}
+        run: |
+          set -euo pipefail
+          git config user.name "$GIT_USERNAME"
+          git config user.email "$GIT_EMAIL"
+          git add webapp/channels/src/i18n/en.json server/i18n/en.json
+          printf 'Correct the en.json descriptions this change made untrue\n\n%s\n' "$TRAILER" | git commit -q -F -
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # Not forced: if the author pushed meanwhile, that push runs this again.
+          git push origin "HEAD:refs/heads/${HEAD_REF}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Report
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
+          PR_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          MODE: ${{ steps.pr.outputs.mode }}
+          COMMIT: ${{ steps.push.outputs.sha }}
+        run: |
+          set -euo pipefail
+          ARGS=(--workdir "$WORKDIR" --patch-file "$WORKDIR/fix.patch")
+          if [ "$MODE" = "committed" ] && [ -n "$COMMIT" ]; then
+            ARGS+=(--mode committed --commit "$COMMIT")
+          else
+            ARGS+=(--mode suggested)
+          fi
+          if [ "$MODE" = "dry-run" ]; then
+            ARGS+=(--dry-run)
+          fi
+          node .github/scripts/docs-ai/i18n-descriptions/report.mjs "${ARGS[@]}"
