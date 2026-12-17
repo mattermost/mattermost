@@ -6968,6 +6968,11 @@
     "description": "API error returned when loading the attributes attached to the user's session for attribute-based access control fails."
   },
   {
+    "id": "app.access_control.get_team_role.app_error",
+    "translation": "Unable to get team role for the user. Please try again.",
+    "description": "Error in attribute-based access control when the user's team role for a channel's team cannot be determined; asks the user to retry."
+  },
+  {
     "id": "app.access_control.insufficient_permissions",
     "translation": "You do not have permission to manage this access control policy.",
     "description": "API error when the caller lacks permission to manage an attribute-based access control policy; admin-facing."

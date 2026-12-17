@@ -3046,6 +3046,69 @@ func (a *App) GetSubjectChannelRole(rctx request.CTX, userID, channelID string) 
 	return channelRoleForMember(rctx, userID, channelID, cm), nil
 }
 
+// GetSubjectTeamRole returns the team a channel belongs to, the channel's type, and
+// userID's team role in that team (team_admin, team_user or team_guest). Unlike the
+// channel role, which callers attach to the subject, the policy engine looks the team
+// role up itself through this method.
+//
+// A channel with no team (DMs and group messages) returns an empty team ID and role;
+// the caller decides what that means for the channel type. A user who isn't an active
+// member of the team gets an empty role. Any lookup error is returned, and the caller
+// denies.
+func (a *App) GetSubjectTeamRole(rctx request.CTX, userID, channelID string) (teamID, channelType, teamRole string, err error) {
+	channel, getErr := a.Srv().getChannel(rctx, channelID)
+	if getErr != nil {
+		return "", "", "", model.NewAppError("GetSubjectTeamRole", "app.access_control.get_team_role.app_error", nil, "", http.StatusInternalServerError).Wrap(getErr)
+	}
+	if channel.TeamId == "" {
+		return "", string(channel.Type), "", nil
+	}
+
+	teamRole, err = a.GetTeamRoleForUser(rctx, userID, channel.TeamId)
+	if err != nil {
+		return "", "", "", err
+	}
+	return channel.TeamId, string(channel.Type), teamRole, nil
+}
+
+// GetTeamRoleForUser returns userID's team role in teamID, or "" when the user isn't an
+// active member. Simulation uses it directly, since it often runs without a channel.
+func (a *App) GetTeamRoleForUser(rctx request.CTX, userID, teamID string) (string, error) {
+	key := teamRoleKey{userID: userID, teamID: teamID}
+	memo := getChannelAccessMemo(rctx)
+	if memo != nil {
+		if role, ok := memo.getTeamRole(key); ok {
+			return role, nil
+		}
+	}
+
+	memberRoles, err := a.Srv().Store().Team().GetTeamMemberRoles(rctx, userID, []string{teamID}, true)
+	if err != nil {
+		return "", model.NewAppError("GetTeamRoleForUser", "app.access_control.get_team_role.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	tm, ok := memberRoles[teamID]
+	if !ok {
+		return "", nil
+	}
+	return teamRoleForMember(tm), nil
+}
+
+// teamRoleForMember maps a team membership's scheme flags to its team role. The flags
+// decide, not the role names, so a team scheme with custom role names still resolves.
+// Guest is checked before user, as channelRoleForMember does, so an inconsistent row
+// never widens a guest to a member.
+func teamRoleForMember(tm store.TeamMemberRoles) string {
+	switch {
+	case tm.SchemeAdmin:
+		return model.TeamAdminRoleId
+	case tm.SchemeGuest:
+		return model.TeamGuestRoleId
+	case tm.SchemeUser:
+		return model.TeamUserRoleId
+	}
+	return ""
+}
+
 // channelRoleForMember maps a user's membership role fields in a channel to its
 // channel-scoped role, as GetSubjectChannelRole describes. It is shared with callers
 // that resolve many channels at once, so a batch resolves each exactly as a single

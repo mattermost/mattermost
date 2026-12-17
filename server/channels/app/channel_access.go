@@ -48,6 +48,12 @@ type channelRoleKey struct {
 	channelID string
 }
 
+// teamRoleKey is the user and team a prefetched team role belongs to.
+type teamRoleKey struct {
+	userID string
+	teamID string
+}
+
 type channelAccessResult struct {
 	allowed bool
 	err     error
@@ -67,6 +73,10 @@ type channelAccessMemo struct {
 	// one query, so evaluating each channel does not read its member row again.
 	// An empty role is a fetched answer: the user is not a member.
 	channelRoles map[channelRoleKey]string
+
+	// teamRoles holds team roles fetched for a whole page, as channelRoles does.
+	// An empty role is a fetched answer: the user is not a member of the team.
+	teamRoles map[teamRoleKey]string
 
 	enforcementDenial channelAccessDenial
 }
@@ -132,6 +142,22 @@ func (m *channelAccessMemo) setChannelRole(key channelRoleKey, role string) {
 		m.channelRoles = map[channelRoleKey]string{}
 	}
 	m.channelRoles[key] = role
+}
+
+func (m *channelAccessMemo) getTeamRole(key teamRoleKey) (role string, ok bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	role, ok = m.teamRoles[key]
+	return role, ok
+}
+
+func (m *channelAccessMemo) setTeamRole(key teamRoleKey, role string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.teamRoles == nil {
+		m.teamRoles = map[teamRoleKey]string{}
+	}
+	m.teamRoles[key] = role
 }
 
 func (m *channelAccessMemo) noteEnforcementDenial(denial channelAccessDenial) {
