@@ -45,6 +45,15 @@ describe('Selectors.Integrations', () => {
         expect(getOutgoingHooksInCurrentTeam(testState)).toEqual(hooksInCurrentTeam1);
     });
 
+    it('should return the same outgoing hooks array until the hooks or the current team change', () => {
+        const hooksInTeam1 = getOutgoingHooksInCurrentTeam(testState);
+        const unrelatedChange = {...testState, entities: {...testState.entities, integrations: {...testState.entities.integrations, commands: {}}}};
+        expect(getOutgoingHooksInCurrentTeam(unrelatedChange)).toBe(hooksInTeam1);
+
+        const otherTeam = {...testState, entities: {...testState.entities, teams: {currentTeamId: team2.id}}};
+        expect(getOutgoingHooksInCurrentTeam(otherTeam)).toEqual([hook3]);
+    });
+
     it('should get all commands', () => {
         const commandsInState = {...commands, ...systemCommands};
         expect(getAllCommands(testState)).toEqual(commandsInState);

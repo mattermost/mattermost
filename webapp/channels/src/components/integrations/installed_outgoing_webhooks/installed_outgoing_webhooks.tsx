@@ -13,10 +13,9 @@ import type {IDMappedObjects} from '@mattermost/types/utilities';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
-import AlertBanner from 'components/alert_banner';
 import BackstageList, {BackstageListFooter} from 'components/backstage/components/backstage_list';
+import BackstageLoadErrorBanner from 'components/backstage/components/backstage_load_error_banner';
 import useBackstageListPaging from 'components/backstage/useBackstageListPaging';
-import type {LoadError} from 'components/backstage/useBackstageListPaging';
 import ExternalLink from 'components/external_link';
 import InstalledOutgoingWebhook, {matchesFilter} from 'components/integrations/installed_outgoing_webhook';
 
@@ -82,40 +81,6 @@ export type Props = {
     */
     enableOutgoingWebhooks: boolean;
 };
-
-function LoadErrorBanner({loadError}: {loadError: LoadError}) {
-    if (loadError === 'none') {
-        return null;
-    }
-
-    if (loadError === 'partial') {
-        return (
-            <AlertBanner
-                mode='warning'
-                message={
-                    <FormattedMessage
-                        id='installed_outgoing_webhooks.load_error.partial'
-                        defaultMessage='Some outgoing webhooks could not be loaded, so this list may be incomplete. Refresh the page to try again.'
-                        description='Warning banner on the Outgoing Webhooks list page when some, but not all, webhooks failed to load.'
-                    />
-                }
-            />
-        );
-    }
-
-    return (
-        <AlertBanner
-            mode='danger'
-            message={
-                <FormattedMessage
-                    id='installed_outgoing_webhooks.load_error.full'
-                    defaultMessage='Outgoing webhooks could not be loaded. Refresh the page to try again.'
-                    description='Error banner on the Outgoing Webhooks list page when no webhooks could be loaded.'
-                />
-            }
-        />
-    );
-}
 
 export default function InstalledOutgoingWebhooks({
     team,
@@ -264,7 +229,25 @@ export default function InstalledOutgoingWebhooks({
                 defaultMessage: 'Search Outgoing Webhooks',
             })}
             loading={loading}
-            error={<LoadErrorBanner loadError={loadError}/>}
+            error={
+                <BackstageLoadErrorBanner
+                    loadError={loadError}
+                    partialMessage={
+                        <FormattedMessage
+                            id='installed_outgoing_webhooks.load_error.partial'
+                            defaultMessage='Some outgoing webhooks could not be loaded, so this list may be incomplete. Refresh the page to try again.'
+                            description='Warning banner on the Outgoing Webhooks list page when some, but not all, webhooks failed to load.'
+                        />
+                    }
+                    fullMessage={
+                        <FormattedMessage
+                            id='installed_outgoing_webhooks.load_error.full'
+                            defaultMessage='Outgoing webhooks could not be loaded. Refresh the page to try again.'
+                            description='Error banner on the Outgoing Webhooks list page when no webhooks could be loaded.'
+                        />
+                    }
+                />
+            }
             hideFooter={true}
             onSearchChange={onSearchChange}
         >

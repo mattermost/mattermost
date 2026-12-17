@@ -57,10 +57,23 @@ export type BackstageListPaging<T> = {
     footerProps?: Required<FooterProps>;
 };
 
-async function fetchAllPages(fetchPage: FetchPage): Promise<LoadError> {
+// A rejected fetch counts as a failed one, so the list never stays loading.
+async function settle<T>(fetch: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+    try {
+        return await fetch();
+    } catch (error) {
+        return {error};
+    }
+}
+
+async function fetchAllPages(fetchPage: FetchPage, isCancelled: () => boolean): Promise<LoadError> {
     for (let page = 0; ; page++) {
+        if (isCancelled()) {
+            return 'none';
+        }
+
         // eslint-disable-next-line no-await-in-loop
-        const result = await fetchPage(page, SERVER_PAGE_SIZE);
+        const result = await settle(() => fetchPage(page, SERVER_PAGE_SIZE));
         if (result.error) {
             return page > 0 ? 'partial' : 'full';
         }
@@ -89,16 +102,16 @@ export default function useBackstageListPaging<T>({
             return undefined;
         }
 
+        let cancelled = false;
         let load: Promise<LoadError>;
         if (fetchPage) {
-            load = fetchAllPages(fetchPage);
+            load = fetchAllPages(fetchPage, () => cancelled);
         } else if (fetchAll) {
-            load = fetchAll().then(({error}) => (error ? 'full' : 'none'));
+            load = settle(fetchAll).then(({error}) => (error ? 'full' : 'none'));
         } else {
             return undefined;
         }
 
-        let cancelled = false;
         setLoading(true);
         setLoadError('none');
         load.then((error) => {

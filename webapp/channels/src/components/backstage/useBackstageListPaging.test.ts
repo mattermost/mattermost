@@ -69,6 +69,58 @@ describe('useBackstageListPaging', () => {
             expect(result.current.loadError).toBe('full');
         });
 
+        test('reports a full failure when the first page rejects, and a partial one when a later page rejects', async () => {
+            const firstRejects = jest.fn().mockRejectedValue(new Error('network'));
+            const first = renderHook(() => useBackstageListPaging({fetchPage: firstRejects, items: [], matches}));
+            await waitFor(() => expect(first.result.current.loading).toBe(false));
+            expect(first.result.current.loadError).toBe('full');
+
+            const laterRejects = jest.fn().
+                mockResolvedValueOnce({data: makeItems(SERVER_PAGE_SIZE)}).
+                mockRejectedValueOnce(new Error('network'));
+            const later = renderHook(() => useBackstageListPaging({fetchPage: laterRejects, items: [], matches}));
+            await waitFor(() => expect(later.result.current.loading).toBe(false));
+            expect(laterRejects).toHaveBeenCalledTimes(2);
+            expect(later.result.current.loadError).toBe('partial');
+        });
+
+        test('stops requesting pages once unmounted', async () => {
+            let resolveFirst: (result: {data: Item[]}) => void = () => {};
+            const fetchPage = jest.fn().
+                mockReturnValueOnce(new Promise((resolve) => {
+                    resolveFirst = resolve;
+                })).
+                mockResolvedValue({data: []});
+            const {unmount} = renderHook(() => useBackstageListPaging({fetchPage, items: [], matches}));
+
+            unmount();
+            await act(async () => resolveFirst({data: makeItems(SERVER_PAGE_SIZE)}));
+
+            expect(fetchPage).toHaveBeenCalledTimes(1);
+        });
+
+        test('stops the old load when fetchPage changes mid-load, and reports only the new one', async () => {
+            let resolveOld: (result: {data: Item[]}) => void = () => {};
+            const oldFetch = jest.fn().
+                mockReturnValueOnce(new Promise((resolve) => {
+                    resolveOld = resolve;
+                })).
+                mockResolvedValue({error: {message: 'failed'}});
+            const newFetch = serverPages(10);
+            const {result, rerender} = renderHook(
+                ({fetchPage}) => useBackstageListPaging({fetchPage, items: [], matches}),
+                {initialProps: {fetchPage: oldFetch}},
+            );
+
+            rerender({fetchPage: newFetch});
+            await waitFor(() => expect(result.current.loading).toBe(false));
+            await act(async () => resolveOld({data: makeItems(SERVER_PAGE_SIZE)}));
+
+            expect(oldFetch).toHaveBeenCalledTimes(1);
+            expect(newFetch).toHaveBeenCalledTimes(1);
+            expect(result.current.loadError).toBe('none');
+        });
+
         test('fetches nothing and stays loading while disabled', async () => {
             const fetchPage = serverPages(10);
             const {result, rerender} = renderHook(
@@ -109,6 +161,15 @@ describe('useBackstageListPaging', () => {
 
             expect(result.current.loadError).toBe('full');
             expect(result.current.footerProps).toBeUndefined();
+        });
+
+        test('reports a full failure when fetchAll rejects', async () => {
+            const fetchAll = jest.fn().mockRejectedValue(new Error('network'));
+            const {result} = renderHook(() => useBackstageListPaging({fetchAll, items: makeItems(3), matches}));
+
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.loadError).toBe('full');
         });
 
         test('pages, searches and clamps a list the caller passes without any fetch', () => {
