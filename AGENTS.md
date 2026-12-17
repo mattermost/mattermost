@@ -6,12 +6,8 @@ Explicitly import subdirectory instruction files that must always be in context:
 
 ## Agent instruction files
 
-This repo keeps agent instructions in `AGENTS.md` files, never in `CLAUDE.md`.
-To add instructions for a directory, create or edit the `AGENTS.md` there. Do
-not commit a `CLAUDE.md`: Claude Code reads `AGENTS.md` natively, and a
-`CLAUDE.md` in the same directory would stop it from loading the `AGENTS.md`.
-If you keep a personal, gitignored `CLAUDE.local.md`, set **Project
-instructions** to `claude-md-and-agents-md` in `/config` so both are read.
+Put agent instructions in `AGENTS.md`, never `CLAUDE.md`: a `CLAUDE.md`
+stops Claude Code from loading the `AGENTS.md` beside it.
 
 ## Translations
 
