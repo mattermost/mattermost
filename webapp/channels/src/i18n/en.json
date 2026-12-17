@@ -4641,7 +4641,7 @@
   },
   "admin.elasticsearch.caDescription": {
     "defaultMessage": "(Optional) Custom Certificate Authority certificates for the search server. Leave this empty to use the default CAs from the operating system.",
-    "description": "Admin console help text for the optional Certificate Authority path field on the Elasticsearch settings page."
+    "description": "Help text for the optional Certificate Authority path field on the System Console Search page; the search server is Elasticsearch or OpenSearch."
   },
   "admin.elasticsearch.caExample": {
     "defaultMessage": "E.g.: \"./elasticsearch/ca.pem\"",
@@ -4657,7 +4657,7 @@
   },
   "admin.elasticsearch.clientCertDescription": {
     "defaultMessage": "(Optional) The client certificate for the connection to the search server in the PEM format.",
-    "description": "Admin console help text for the optional client certificate path field on the Elasticsearch settings page; PEM is a file format."
+    "description": "Help text for the optional client certificate path field on the System Console Search page; the search server is Elasticsearch or OpenSearch; PEM is a file format."
   },
   "admin.elasticsearch.clientCertExample": {
     "defaultMessage": "E.g.: \"./elasticsearch/client-cert.pem\"",
@@ -4693,7 +4693,7 @@
   },
   "admin.elasticsearch.createJob.help": {
     "defaultMessage": "All users, channels and posts in the database will be indexed from oldest to newest. The search server is available during indexing but search results may be incomplete until the indexing job is complete.",
-    "description": "Help text for the 'Index Now' button on the Elasticsearch admin page; describes the bulk indexing job it starts."
+    "description": "Help text for the 'Index Now' button on the System Console Search page; describes the bulk indexing job it starts; the search server is Elasticsearch or OpenSearch."
   },
   "admin.elasticsearch.createJob.title": {
     "defaultMessage": "Index Now",
@@ -4761,7 +4761,7 @@
   },
   "admin.elasticsearch.passwordDescription": {
     "defaultMessage": "(Optional) The password to authenticate to the search server.",
-    "description": "Help text for the Elasticsearch server password setting in the System Console."
+    "description": "Help text for the optional search server (Elasticsearch or OpenSearch) password setting on the System Console Search page."
   },
   "admin.elasticsearch.passwordTitle": {
     "defaultMessage": "Server Password:",
@@ -4789,7 +4789,7 @@
   },
   "admin.elasticsearch.purgeIndexesHelpText": {
     "defaultMessage": "Purging will entirely remove the indexes on the search server. Search results may be incomplete until a bulk index of the existing database is rebuilt.",
-    "description": "Help text for the Purge Indexes button warning about the consequences of deleting indexes."
+    "description": "Help text for the Purge Indexes button on the System Console Search page, warning about the consequences of deleting the indexes on the search server (Elasticsearch or OpenSearch)."
   },
   "admin.elasticsearch.rebuildChannelsIndex.helpText": {
     "defaultMessage": "This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note: Please ensure no other indexing job is in progress in the table above.</b>",
@@ -4813,7 +4813,7 @@
   },
   "admin.elasticsearch.skipTLSVerificationDescription": {
     "defaultMessage": "When true, Mattermost will not require the search server certificate to be signed by a trusted Certificate Authority.",
-    "description": "Admin console help text for the Skip TLS Verification toggle on the Elasticsearch settings page."
+    "description": "Help text for the Skip TLS Verification toggle on the System Console Search page; the search server is Elasticsearch or OpenSearch."
   },
   "admin.elasticsearch.skipTLSVerificationTitle": {
     "defaultMessage": "Skip TLS Verification:",
@@ -4837,11 +4837,11 @@
   },
   "admin.elasticsearch.testHelpText": {
     "defaultMessage": "Tests if the Mattermost server can connect to the search server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started the search server after starting Mattermost. But this will not restart the workers. To do that, please toggle \"Enable indexing\".",
-    "description": "Help text for the Test Connection button on the Elasticsearch admin page; the quoted setting name refers to a sibling toggle."
+    "description": "Help text for the Test Connection button on the System Console Search page; the search server is Elasticsearch or OpenSearch; the quoted setting name \"Enable indexing\" refers to a sibling toggle."
   },
   "admin.elasticsearch.usernameDescription": {
     "defaultMessage": "(Optional) The username to authenticate to the search server.",
-    "description": "Admin console help text for the optional Elasticsearch server username field."
+    "description": "Help text for the optional search server (Elasticsearch or OpenSearch) username setting on the System Console Search page."
   },
   "admin.elasticsearch.usernameExample": {
     "defaultMessage": "E.g.: \"elastic\"",
