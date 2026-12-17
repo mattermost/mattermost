@@ -1208,6 +1208,40 @@ func (s SqlTeamStore) GetTeamsForUser(rctx request.CTX, userId, excludeTeamID st
 	return dbMembers.ToModel(), nil
 }
 
+func (s SqlTeamStore) GetTeamMemberRoles(rctx request.CTX, userID string, teamIDs []string, allowFromCache bool) (map[string]store.TeamMemberRoles, error) {
+	if len(teamIDs) == 0 {
+		return map[string]store.TeamMemberRoles{}, nil
+	}
+
+	query := s.getTeamMembersWithSchemeSelectQuery().
+		Where(sq.Eq{
+			"TeamMembers.UserId":   userID,
+			"TeamMembers.TeamId":   teamIDs,
+			"TeamMembers.DeleteAt": 0,
+		})
+
+	queryString, args, err := query.ToSql()
+	if err != nil {
+		return nil, errors.Wrap(err, "team_tosql")
+	}
+
+	dbMembers := teamMemberWithSchemeRolesList{}
+	if err := s.SqlStore.DBXFromContext(rctx.Context()).Select(&dbMembers, queryString, args...); err != nil {
+		return nil, errors.Wrapf(err, "failed to find TeamMember roles with userId=%s", userID)
+	}
+
+	result := make(map[string]store.TeamMemberRoles, len(dbMembers))
+	for _, member := range dbMembers.ToModel() {
+		result[member.TeamId] = store.TeamMemberRoles{
+			Roles:       member.Roles,
+			SchemeGuest: member.SchemeGuest,
+			SchemeUser:  member.SchemeUser,
+			SchemeAdmin: member.SchemeAdmin,
+		}
+	}
+	return result, nil
+}
+
 // GetTeamsForUserWithPagination returns limited TeamMembers according to the perPage parameter specified.
 // It also offsets the records as per the page parameter supplied.
 func (s SqlTeamStore) GetTeamsForUserWithPagination(userId string, page, perPage int) ([]*model.TeamMember, error) {

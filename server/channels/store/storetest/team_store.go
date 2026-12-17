@@ -75,6 +75,81 @@ func TestTeamStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("GroupSyncedTeamCount", func(t *testing.T) { testGroupSyncedTeamCount(t, rctx, ss) })
 	t.Run("GetCommonTeamIDsForMultipleUsers", func(t *testing.T) { testGetCommonTeamIDsForMultipleUsers(t, rctx, ss) })
 	t.Run("PolicyEnforced", func(t *testing.T) { testTeamStorePolicyEnforced(t, rctx, ss) })
+	t.Run("GetTeamMemberRoles", func(t *testing.T) { testTeamStoreGetTeamMemberRoles(t, rctx, ss) })
+}
+
+func testTeamStoreGetTeamMemberRoles(t *testing.T, rctx request.CTX, ss store.Store) {
+	saveTeam := func() *model.Team {
+		team, err := ss.Team().Save(&model.Team{
+			DisplayName: "DisplayName",
+			Name:        NewTestID(),
+			Email:       MakeEmail(),
+			Type:        model.TeamOpen,
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = ss.Team().PermanentDelete(team.Id) })
+		return team
+	}
+	team1 := saveTeam()
+	team2 := saveTeam()
+	team3 := saveTeam()
+
+	userID := model.NewId()
+	for _, member := range []*model.TeamMember{
+		{TeamId: team1.Id, UserId: userID, SchemeUser: true, SchemeAdmin: true},
+		{TeamId: team2.Id, UserId: userID, SchemeUser: true},
+		{TeamId: team3.Id, UserId: userID, SchemeGuest: true},
+	} {
+		_, err := ss.Team().SaveMember(rctx, member, -1)
+		require.NoError(t, err)
+	}
+
+	t.Run("returns the flags of each membership in one call", func(t *testing.T) {
+		roles, err := ss.Team().GetTeamMemberRoles(rctx, userID, []string{team1.Id, team2.Id, team3.Id}, false)
+		require.NoError(t, err)
+		require.Len(t, roles, 3)
+
+		admin := roles[team1.Id]
+		assert.True(t, admin.SchemeAdmin)
+		assert.True(t, admin.SchemeUser)
+		assert.False(t, admin.SchemeGuest)
+		assert.ElementsMatch(t, []string{model.TeamUserRoleId, model.TeamAdminRoleId}, strings.Fields(admin.Roles))
+
+		member := roles[team2.Id]
+		assert.True(t, member.SchemeUser)
+		assert.False(t, member.SchemeAdmin)
+		assert.False(t, member.SchemeGuest)
+
+		guest := roles[team3.Id]
+		assert.True(t, guest.SchemeGuest)
+		assert.False(t, guest.SchemeUser)
+		assert.False(t, guest.SchemeAdmin)
+	})
+
+	t.Run("a team the user isn't in is absent", func(t *testing.T) {
+		roles, err := ss.Team().GetTeamMemberRoles(rctx, userID, []string{model.NewId()}, false)
+		require.NoError(t, err)
+		assert.Empty(t, roles)
+	})
+
+	t.Run("no team IDs returns an empty map", func(t *testing.T) {
+		roles, err := ss.Team().GetTeamMemberRoles(rctx, userID, nil, false)
+		require.NoError(t, err)
+		assert.Empty(t, roles)
+	})
+
+	t.Run("a member who left is not found", func(t *testing.T) {
+		leaver := model.NewId()
+		saved, err := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: team1.Id, UserId: leaver, SchemeUser: true}, -1)
+		require.NoError(t, err)
+		saved.DeleteAt = model.GetMillis()
+		_, err = ss.Team().UpdateMember(rctx, saved)
+		require.NoError(t, err)
+
+		roles, err := ss.Team().GetTeamMemberRoles(rctx, leaver, []string{team1.Id}, false)
+		require.NoError(t, err)
+		assert.Empty(t, roles)
+	})
 }
 
 func testTeamStorePolicyEnforced(t *testing.T, rctx request.CTX, ss store.Store) {

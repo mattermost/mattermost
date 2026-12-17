@@ -206,6 +206,21 @@ type TeamStore interface {
 	GetCommonTeamIDsForTwoUsers(userID, otherUserID string) ([]string, error)
 
 	GetCommonTeamIDsForMultipleUsers(userIDs []string) ([]string, error)
+
+	// GetTeamMemberRoles returns userID's role fields in each of teamIDs it is an active
+	// member of, keyed by team ID. A team the user isn't a member of, or has left, is absent.
+	GetTeamMemberRoles(rctx request.CTX, userID string, teamIDs []string, allowFromCache bool) (map[string]TeamMemberRoles, error)
+}
+
+// TeamMemberRoles holds the fields of a team membership that decide the member's role in the
+// team, resolved the same way GetMember resolves them. As with ChannelMemberRoles, decide the
+// role from the scheme flags: the scheme roles in Roles come from the team's scheme, and a
+// cached value is not invalidated when the scheme changes.
+type TeamMemberRoles struct {
+	Roles       string
+	SchemeGuest bool
+	SchemeUser  bool
+	SchemeAdmin bool
 }
 
 // ChannelMemberRoles holds the fields of a channel membership that decide the member's role in
