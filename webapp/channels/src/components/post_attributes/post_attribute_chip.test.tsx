@@ -529,5 +529,25 @@ describe('PostAttributeChip option colours', () => {
 
             expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
         });
+
+        // A post's chips are measured with no tooltip and then get theirs, so a
+        // chip whose mode changes must keep its element rather than mount again.
+        test.each(CASES)('%s: changing the mode keeps the same chip element', (_name, field, value, testId) => {
+            const chipFor = (tooltip: ChipTooltip) => (
+                <PostAttributeChip
+                    field={field}
+                    value={makeValue(value)}
+                    tooltip={tooltip}
+                />
+            );
+            const {rerender} = renderWithContext(chipFor('none'), state);
+            const before = screen.getByTestId(testId);
+
+            rerender(chipFor('attribute'));
+            expect(screen.getByTestId(testId)).toBe(before);
+
+            rerender(chipFor('none'));
+            expect(screen.getByTestId(testId)).toBe(before);
+        });
     });
 });

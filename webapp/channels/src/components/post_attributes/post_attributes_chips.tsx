@@ -17,7 +17,7 @@ import {
     useMergeRefs,
 } from '@floating-ui/react';
 import classNames from 'classnames';
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
@@ -73,11 +73,9 @@ function PostAttributesChips({post, channel}: Props) {
     const [open, setOpen] = useState(false);
 
     // Widening the line until every chip fits takes the card's reason away.
-    useEffect(() => {
-        if (!hasHidden) {
-            setOpen(false);
-        }
-    }, [hasHidden]);
+    if (open && !hasHidden) {
+        setOpen(false);
+    }
 
     // The card is a hover surface; leaving it up behind the modal would leave two
     // readings of the same values on screen at once.

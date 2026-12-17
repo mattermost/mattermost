@@ -106,6 +106,7 @@ test(
     'puts the chips after the time in a wide list and under the name in a narrow one',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await pw.ensureLicense();
         await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -188,6 +189,7 @@ test(
     'keeps five attributes on one line with a +N in the thread panel and opens the card on hover',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await pw.ensureLicense();
         await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -268,6 +270,7 @@ test(
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('puts the chips of a consecutive post above its message', {tag: '@post_attributes'}, async ({pw}) => {
+    await pw.ensureLicense();
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -318,6 +321,7 @@ test('puts the chips of a consecutive post above its message', {tag: '@post_attr
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('opens the card from the keyboard and closes it with Escape', {tag: '@post_attributes'}, async ({pw}) => {
+    await pw.ensureLicense();
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -388,6 +392,7 @@ test('opens the card from the keyboard and closes it with Escape', {tag: '@post_
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('draws the header tags and the chips of a post 18px tall', {tag: '@post_attributes'}, async ({pw}) => {
+    await pw.ensureLicense();
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -509,6 +514,7 @@ test(
     'puts the chips on the message line after the name in compact display',
     {tag: '@post_attributes'},
     async ({pw}) => {
+        await pw.ensureLicense();
         await skipIfNoPostAttributesLicense();
         await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -586,6 +592,7 @@ test(
  * @precondition The PostAttributes feature flag is enabled.
  */
 test('draws every kind of chip 18px tall', {tag: '@post_attributes'}, async ({pw}) => {
+    await pw.ensureLicense();
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 

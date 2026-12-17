@@ -1264,8 +1264,7 @@
         column-gap: 6px;
 
         .badges-wrapper {
-            // The `d-flex` class on the wrapper is `display: flex !important`.
-            display: contents !important;
+            display: contents;
         }
 
         .BurnOnReadTimerChip,

@@ -59,17 +59,16 @@ type Props = {
 };
 
 /**
- * The "{attribute}: {value}" tooltip around a chip. Anything but the
- * `attribute` mode leaves the chip as it is. `value` is a node, not a string,
- * for the values that render through a component, such as a timestamp.
+ * The "{attribute}: {value}" tooltip around a chip, shown only in the
+ * `attribute` mode. The wrapper stays in the other modes, disabled, so a chip
+ * whose mode changes once its line is measured keeps its element instead of
+ * being mounted again. `value` is a node, not a string, for the values that
+ * render through a component, such as a timestamp.
  */
 function ChipTooltipTrigger({tooltip, field, value, children}: {tooltip: ChipTooltip; field: PropertyField; value: ReactNode; children: ReactElement}) {
-    if (tooltip !== 'attribute') {
-        return children;
-    }
-
     return (
         <WithTooltip
+            disabled={tooltip !== 'attribute'}
             title={
                 <FormattedMessage
                     id='post_attributes.chip.tooltip'
