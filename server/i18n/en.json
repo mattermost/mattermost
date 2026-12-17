@@ -7363,28 +7363,12 @@
     "translation": "Could not get attributes for policy."
   },
   {
-    "id": "app.pap.get_team_members_to_remove.app_error",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.has_masked_values.app_error",
-    "translation": ""
-  },
-  {
     "id": "app.pap.init.app_error",
     "translation": "Unable to initialize access control service."
   },
   {
     "id": "app.pap.is_ready.app_error",
     "translation": "Access control service is not ready."
-  },
-  {
-    "id": "app.pap.mask_expression.app_error",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.merge_expression.app_error",
-    "translation": ""
   },
   {
     "id": "app.pap.missing_attribute.app_error",
@@ -7399,96 +7383,16 @@
     "translation": "Could not query for expression."
   },
   {
-    "id": "app.pap.rehydrate_rank.app_error",
-    "translation": ""
-  },
-  {
     "id": "app.pap.save_policy.app_error",
     "translation": "Unable to save access control policy."
-  },
-  {
-    "id": "app.pap.save_policy.invalid_value",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.save_policy.masked_condition_deleted",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.save_policy.membership_rule_not_sqlizable",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.save_policy.membership_rule_unsupported_function",
-    "translation": ""
   },
   {
     "id": "app.pap.save_policy.name_exists.app_error",
     "translation": "A policy with this name already exists. Please choose a different name."
   },
   {
-    "id": "app.pap.save_policy.parent_resource_attributes_team_assigned",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.save_policy.resource_attributes_disabled",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.save_policy.rule_name_unique.app_error",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.save_policy.team_resource_attributes",
-    "translation": ""
-  },
-  {
     "id": "app.pap.search_access_control_policies.app_error",
     "translation": "Could not search access control policies."
-  },
-  {
-    "id": "app.pap.simulate.attribute_refresh",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.channel_required_for_resource",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.compile_failed",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.feature_disabled",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.invalid_policy",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.missing_actions",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.missing_channel_id",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.missing_policy",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.missing_users",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.too_many_users",
-    "translation": ""
-  },
-  {
-    "id": "app.pap.simulate.unsupported_type",
-    "translation": ""
   },
   {
     "id": "app.pap.unassign_access_control_policy_from_channels.app_error",
@@ -7505,14 +7409,6 @@
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
     "translation": "Failed to evaluate permission policy."
-  },
-  {
-    "id": "app.pdp.action_has_permission_policy.app_error",
-    "translation": ""
-  },
-  {
-    "id": "app.pdp.resource_policy_governs_action.app_error",
-    "translation": ""
   },
   {
     "id": "app.plugin.cluster.save_config.app_error",
@@ -9465,10 +9361,6 @@
     "translation": "System Console is set to read-only when High Availability is enabled unless ReadOnlyConfig is disabled in the configuration file."
   },
   {
-    "id": "ent.cluster.send.error",
-    "translation": ""
-  },
-  {
     "id": "ent.cluster.timeout.error",
     "translation": "Timed out waiting for cluster response"
   },
@@ -9805,6 +9697,10 @@
     "translation": "LDAP connection test failed. Server: {{.Server}}:{{.Port}}, ConnectionSecurity: {{.ConnectionType}}, PrivateKeyFilename: {{.PrivateKeyFilename}}, PublicCertificateFilename: {{.PublicCertFilename}}, BindUsername: {{.BindUsername}}. Error: {{.Error}}"
   },
   {
+    "id": "ent.ldap.cpa_field_mapping.list_error",
+    "translation": "Failed to retrieve CPA fields"
+  },
+  {
     "id": "ent.ldap.create_fail",
     "translation": "Unable to create LDAP user."
   },
@@ -9895,6 +9791,10 @@
   {
     "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
     "translation": "Size Limit Exceeded. Try increasing your Maximum page size setting. Check out https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded for more details."
+  },
+  {
+    "id": "ent.ldap.update_cpa.empty_attribute",
+    "translation": "Empty LDAP attribute value"
   },
   {
     "id": "ent.ldap.validate_admin_filter.app_error",
@@ -10113,12 +10013,12 @@
     "translation": "SAML login was unsuccessful because the Service Provider Private Key was not found. Please contact your System Administrator."
   },
   {
-    "id": "ent.saml.configure.not_configured.app_error",
-    "translation": ""
-  },
-  {
     "id": "ent.saml.configure.not_encrypted_response.app_error",
     "translation": "SAML login was unsuccessful as the Identity Provider response is not encrypted. Please contact your System Administrator."
+  },
+  {
+    "id": "ent.saml.cpa_field_mapping.list_error",
+    "translation": "Failed to retrieve CPA field(s)"
   },
   {
     "id": "ent.saml.do_login.empty_response.app_error",
@@ -10371,10 +10271,6 @@
   {
     "id": "model.access_policy.is_valid.scope_id_without_scope.app_error",
     "translation": "Scope ID cannot be set without a scope."
-  },
-  {
-    "id": "model.access_policy.is_valid.session_attribute_on_membership.app_error",
-    "translation": ""
   },
   {
     "id": "model.access_policy.is_valid.type.app_error",
