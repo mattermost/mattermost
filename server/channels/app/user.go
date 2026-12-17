@@ -197,7 +197,8 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 	}
 
 	// Generate username from email
-	username := model.CleanUsername(rctx.Logger(), strings.Split(email, "@")[0])
+	localPart, _, _ := strings.Cut(email, "@")
+	username := model.CleanUsername(rctx.Logger(), localPart)
 	// Ensure username is unique by appending random suffix if needed
 	// Try up to 10 times to find a unique username
 	originalUsername := username
