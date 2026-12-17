@@ -20,6 +20,8 @@ type JobServer struct {
 	metrics       einterfaces.MetricsInterface
 	logger        mlog.LoggerIFace
 	publish       func(*model.WebSocketEvent)
+	// readPermission returns the permission needed to read jobs of a type, or nil if there is none.
+	readPermission func(jobType string) *model.Permission
 
 	// mut is used to protect the following fields from concurrent access.
 	mut        sync.Mutex
@@ -27,13 +29,14 @@ type JobServer struct {
 	schedulers *Schedulers
 }
 
-func NewJobServer(configService configservice.ConfigService, store store.Store, metrics einterfaces.MetricsInterface, logger mlog.LoggerIFace, publish func(*model.WebSocketEvent)) *JobServer {
+func NewJobServer(configService configservice.ConfigService, store store.Store, metrics einterfaces.MetricsInterface, logger mlog.LoggerIFace, publish func(*model.WebSocketEvent), readPermission func(jobType string) *model.Permission) *JobServer {
 	srv := &JobServer{
-		ConfigService: configService,
-		Store:         store,
-		metrics:       metrics,
-		logger:        logger,
-		publish:       publish,
+		ConfigService:  configService,
+		Store:          store,
+		metrics:        metrics,
+		logger:         logger,
+		publish:        publish,
+		readPermission: readPermission,
 	}
 	srv.initWorkers()
 	srv.initSchedulers()

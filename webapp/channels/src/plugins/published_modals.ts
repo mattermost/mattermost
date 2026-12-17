@@ -11,13 +11,15 @@ import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 
 import {closeModal, openModal} from 'actions/views/modals';
 
+import {lazyWithRetry} from 'utils/chunk_load';
+
 import type {ModalData} from 'types/actions';
 import type {GlobalState} from 'types/store';
 
 // Own chunk (off the bootstrap bundle) + a Suspense boundary that ModalController lacks.
 function lazyModal<P extends object>(loader: () => Promise<{default: React.ComponentType<P>}>): React.FunctionComponent<P> {
     // React.lazy adds an optional ref that a free generic P can't satisfy; narrow back to P.
-    const LazyComponent = React.lazy(loader) as unknown as React.ComponentType<P>;
+    const LazyComponent = lazyWithRetry(loader) as unknown as React.ComponentType<P>;
 
     const Wrapped = (props: P) => {
         return React.createElement(React.Suspense, {fallback: null}, React.createElement(LazyComponent, props));

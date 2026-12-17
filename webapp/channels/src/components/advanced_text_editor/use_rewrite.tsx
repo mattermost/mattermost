@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type React from 'react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import type {PopoverActions} from '@mui/material/Popover';
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
 import type {ServerError} from '@mattermost/types/errors';
@@ -17,6 +17,7 @@ import type TextboxClass from 'components/textbox/textbox';
 import type {PostDraft} from 'types/store/draft';
 
 import {RewriteAction} from './rewrite_action';
+import {RewriteMenuPopover} from './rewrite_menu';
 
 const useRewrite = (
     draft: PostDraft,
@@ -26,6 +27,7 @@ const useRewrite = (
     setServerError: React.Dispatch<React.SetStateAction<(ServerError & {
         submittedMessage?: string;
     }) | null>>,
+    plusAnchor: HTMLElement | null = null,
 ) => {
     const dispatch = useDispatch();
     const agents = useSelector(getAgents);
@@ -35,6 +37,8 @@ const useRewrite = (
 
     const [isProcessing, setIsProcessing] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+    const popoverActionsRef = useRef<PopoverActions | null>(null);
 
     const [originalMessage, setOriginalMessage] = useState('');
     const [lastAction, setLastAction] = useState<RewriteAction>(RewriteAction.CUSTOM);
@@ -42,27 +46,31 @@ const useRewrite = (
 
     const currentPromiseRef = useRef<Promise<string>>(undefined);
     const customPromptRef = useRef<HTMLInputElement | null>(null);
+    const latestMessageRef = useRef(draft.message);
+    latestMessageRef.current = draft.message;
 
-    const handleRewrite = useCallback(async (action?: RewriteAction, prompt?: string) => {
+    const handleRewrite = useCallback(async (action?: RewriteAction, prompt?: string, messageOverride?: string) => {
         if (isProcessing) {
             return;
         }
 
+        const startedMessage = messageOverride ?? draft.message;
+        latestMessageRef.current = startedMessage;
         setServerError(null);
         setIsProcessing(true);
-        setOriginalMessage(draft.message);
+        setOriginalMessage(startedMessage);
         setLastPrompt(prompt || '');
         if (action) {
             setLastAction(action);
         }
 
-        const promise = Client4.getAIRewrittenMessage(selectedAgentId, draft.message, action, prompt, draft.rootId);
+        const promise = Client4.getAIRewrittenMessage(selectedAgentId, startedMessage, action, prompt, draft.rootId);
         currentPromiseRef.current = promise;
 
         try {
             const response = await promise;
 
-            if (currentPromiseRef.current === promise) {
+            if (currentPromiseRef.current === promise && latestMessageRef.current === startedMessage) {
                 const updatedDraft = {
                     ...draft,
                     message: response,
@@ -109,7 +117,7 @@ const useRewrite = (
             message: originalMessage,
         }, {instant: true});
         if (lastAction) {
-            handleRewrite(lastAction, lastAction === RewriteAction.CUSTOM ? lastPrompt : undefined);
+            handleRewrite(lastAction, lastAction === RewriteAction.CUSTOM ? lastPrompt : undefined, originalMessage);
         }
     }, [draft, handleDraftChange, handleRewrite, lastAction, lastPrompt, originalMessage]);
 
@@ -137,6 +145,40 @@ const useRewrite = (
         return () => handleRewrite(action);
     }, [handleRewrite]);
 
+    const openMenu = useCallback((anchor: HTMLElement | null = null) => {
+        setMenuAnchor(anchor ?? plusAnchor);
+        setIsMenuOpen(true);
+    }, [plusAnchor]);
+
+    const activeAnchor = menuAnchor?.isConnected ? menuAnchor : plusAnchor;
+
+    useLayoutEffect(() => {
+        if (!isMenuOpen) {
+            return;
+        }
+        popoverActionsRef.current?.updatePosition();
+    }, [draft.message, isMenuOpen, isProcessing]);
+
+    useEffect(() => {
+        if (!isMenuOpen || typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+        const root = activeAnchor?.closest('.AdvancedTextEditor');
+        if (!root) {
+            return undefined;
+        }
+        const observer = new ResizeObserver(() => {
+            popoverActionsRef.current?.updatePosition();
+        });
+        observer.observe(root);
+        return () => observer.disconnect();
+    }, [activeAnchor, isMenuOpen]);
+
+    const closeMenu = useCallback(() => {
+        setIsMenuOpen(false);
+        focusTextbox(true);
+    }, [focusTextbox]);
+
     useEffect(() => {
         dispatch(getAgentsAction());
     }, [dispatch]);
@@ -146,32 +188,6 @@ const useRewrite = (
             customPromptRef.current?.focus();
         }
     }, [isMenuOpen, draft.message]);
-
-    // This adds an overlay to the textbox to
-    // indicate that the AI is rewriting the message.
-    // It might belong in the text editor - but since
-    // it's only used here, it's simpler to keep it here.
-    useEffect(() => {
-        if (!isProcessing || !textboxRef.current) {
-            return undefined;
-        }
-
-        const inputBox = textboxRef.current.getInputBox();
-        const wrapper = inputBox?.parentElement;
-        if (!wrapper) {
-            return undefined;
-        }
-
-        const overlay = document.createElement('div');
-        overlay.className = 'rewrite-overlay';
-        wrapper.appendChild(overlay);
-
-        return () => {
-            if (wrapper.contains(overlay)) {
-                wrapper.removeChild(overlay);
-            }
-        };
-    }, [isProcessing, textboxRef]);
 
     useEffect(() => {
         if (isProcessing || draft.message.trim()) {
@@ -183,7 +199,6 @@ const useRewrite = (
     const rewriteMenuProps = useMemo(() => ({
         isProcessing,
         isMenuOpen,
-        setIsMenuOpen,
         draftMessage: draft.message,
         prompt,
         setPrompt,
@@ -198,10 +213,10 @@ const useRewrite = (
         onUndoMessage: undoMessage,
         onRegenerateMessage: regenerateMessage,
         customPromptRef,
+        openMenu,
     }), [
         isProcessing,
         isMenuOpen,
-        setIsMenuOpen,
         draft.message,
         prompt,
         setPrompt,
@@ -216,10 +231,22 @@ const useRewrite = (
         undoMessage,
         regenerateMessage,
         customPromptRef,
+        openMenu,
     ]);
 
+    const rewritePopover = (
+        <RewriteMenuPopover
+            {...rewriteMenuProps}
+            anchor={activeAnchor}
+            onClose={closeMenu}
+            popoverActionsRef={popoverActionsRef}
+        />
+    );
+
     return {
+        openRewriteMenu: openMenu,
         rewriteMenuProps,
+        rewritePopover,
         isProcessing,
     };
 };

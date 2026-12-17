@@ -2,8 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
 
 import type {AppForm, AppCallRequest} from '@mattermost/types/apps';
 import type {DialogElement, DialogSubmission, SubmitDialogResponse} from '@mattermost/types/integrations';
@@ -24,10 +22,12 @@ import {
     type ConversionOptions,
     type ValidationError,
 } from 'utils/dialog_conversion';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 
 import type {DoAppCallResult} from 'types/apps';
 
-const AppsFormContainer = makeAsyncComponent('AppsFormContainer', React.lazy(() => import('components/apps_form/apps_form_container')));
+const AppsFormContainer = makeAsyncComponent('AppsFormContainer', () => import('components/apps_form/apps_form_container'));
 
 // Enhanced Props interface with better type safety
 interface Props extends WrappedComponentProps {

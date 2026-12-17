@@ -413,7 +413,7 @@ describe('PostAttributesChips', () => {
     });
 
     describe('a multiuser field', () => {
-        test('renders one chip per stored user', () => {
+        test('renders one chip for several stored users', () => {
             const fields = [makeField({id: 'f_rev', name: 'reviewers', type: 'multiuser' as FieldType, attrs: {}})];
             const values = [makeValue({id: 'v_rev', field_id: 'f_rev', value: [alice.id, bob.id]})];
 
@@ -425,12 +425,11 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            expect(screen.getAllByTestId('user-property')).toHaveLength(2);
-            expect(screen.getByTestId('post-attributes-chips')).toHaveTextContent('alice');
-            expect(screen.getByTestId('post-attributes-chips')).toHaveTextContent('bob');
+            expect(screen.getAllByTestId('multiuser-property')).toHaveLength(1);
+            expect(screen.getByTestId('multiuser-property')).toHaveTextContent('alice + 1 more');
         });
 
-        test('spends one slot per user and counts the rest into +N', () => {
+        test('spends one slot on the whole multiuser attribute', () => {
             const fields = [
                 makeField({id: 'f_class', name: 'classification', attrs: {options: OPTIONS, sort_order: 10}}),
                 makeField({id: 'f_rev', name: 'reviewers', type: 'multiuser' as FieldType, attrs: {sort_order: 20}}),
@@ -448,20 +447,18 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            // One slot left after the select, so exactly one user is drawn —
-            // without `maxItems` all three would render inside that one slot.
+            // The select and the people are two attributes, so two chips and
+            // nothing left over.
             expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['SECRET']);
-            expect(screen.getAllByTestId('user-property')).toHaveLength(1);
-
-            // The two users nobody can see, counted as two.
-            expect(screen.getByTestId('post-attributes-overflow')).toHaveTextContent('+2');
+            expect(screen.getByTestId('multiuser-property')).toHaveTextContent('alice + 2 more');
+            expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
         });
 
         // A user id resolves asynchronously, so a count taken at allocation
         // time cannot tell a deleted user from an unfetched one. The
         // slot is kept and the placeholder is drawn rather than the row shrinking
         // under the user after the fact.
-        test('keeps the slot of a user that does not resolve, and renders the placeholder', () => {
+        test('counts a user that does not resolve among the others', () => {
             const fields = [makeField({id: 'f_rev', name: 'reviewers', type: 'multiuser' as FieldType, attrs: {}})];
             const values = [makeValue({id: 'v_rev', field_id: 'f_rev', value: [alice.id, 'user_deleted']})];
 
@@ -473,10 +470,7 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            expect(screen.getAllByTestId('user-property')).toHaveLength(2);
-            expect(screen.getByTestId('post-attributes-chips')).toHaveTextContent('alice');
-
-            expect(screen.getByText('Someone')).toBeInTheDocument();
+            expect(screen.getByTestId('multiuser-property')).toHaveTextContent('alice + 1 more');
             expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
         });
     });
@@ -489,11 +483,9 @@ describe('PostAttributesChips', () => {
             {id: 'opt_d', name: 'DELTA', color: 'yellow'},
         ];
 
-        // The budget is spent on chips, not on fields. Slicing the field list
-        // instead would let one multiselect holding four entries render all four
-        // inside the first slot, and the select behind it would vanish with no
-        // badge to say so.
-        test('renders two chips and +3 for a four-entry multiselect followed by a select', () => {
+        // The budget is spent on attributes: a four-value multiselect is one
+        // chip, and the `+N` counts attributes.
+        test('renders a four-entry multiselect as one chip, and the select behind it', () => {
             const fields = [
                 makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MULTI_OPTIONS, sort_order: 10}}),
                 makeField({id: 'f_class', name: 'classification', attrs: {options: OPTIONS, sort_order: 20}}),
@@ -511,14 +503,37 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['ALPHA', 'BRAVO']);
-            expect(screen.queryByText('SECRET')).not.toBeInTheDocument();
-
-            // Two unshown entries of the multiselect, plus the whole select.
-            expect(screen.getByTestId('post-attributes-overflow')).toHaveTextContent('+3');
+            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['ALPHA + 3 more', 'SECRET']);
+            expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
         });
 
-        test('spends the remaining slot on a multiselect that follows a select', () => {
+        test('a post with three attributes, the first a five-value multiselect, shows two chips and +1, not +5', () => {
+            const five = [...MULTI_OPTIONS, {id: 'opt_e', name: 'ECHO', color: 'red'}];
+            const fields = [
+                makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: five, sort_order: 10}}),
+                makeField({id: 'f_class', name: 'classification', attrs: {options: OPTIONS, sort_order: 20}}),
+                makeField({id: 'f_other', name: 'other', attrs: {options: OPTIONS, sort_order: 30}}),
+            ];
+            const values = [
+                makeValue({id: 'v_tags', field_id: 'f_tags', value: ['opt_a', 'opt_b', 'opt_c', 'opt_d', 'opt_e']}),
+                makeValue({id: 'v_class', field_id: 'f_class', value: 'opt_secret'}),
+                makeValue({id: 'v_other', field_id: 'f_other', value: 'opt_unclassified'}),
+            ];
+
+            renderWithContext(
+                <PostAttributesChips
+                    post={post}
+                    channel={channel}
+                />,
+                makeState(fields, values),
+            );
+
+            expect(screen.getAllByTestId('select-property')).toHaveLength(2);
+            expect(screen.getByTestId('post-attributes-overflow')).toHaveTextContent('+1');
+            expect(screen.getByTestId('post-attributes-overflow')).toHaveAccessibleName('1 more attribute');
+        });
+
+        test('renders a multiselect that follows a select as one chip', () => {
             const fields = [
                 makeField({id: 'f_class', name: 'classification', attrs: {options: OPTIONS, sort_order: 10}}),
                 makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MULTI_OPTIONS, sort_order: 20}}),
@@ -536,11 +551,11 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['SECRET', 'ALPHA']);
-            expect(screen.getByTestId('post-attributes-overflow')).toHaveTextContent('+2');
+            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['SECRET', 'ALPHA + 2 more']);
+            expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
         });
 
-        test('renders a two-entry multiselect in full with no overflow badge', () => {
+        test('renders a multiselect as one chip', () => {
             const fields = [
                 makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MULTI_OPTIONS, sort_order: 10}}),
             ];
@@ -556,7 +571,7 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['ALPHA', 'BRAVO']);
+            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['ALPHA, BRAVO']);
             expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
         });
 
@@ -939,10 +954,8 @@ describe('PostAttributesChips', () => {
             expect(chipLabels().length + overflowCount()).toBe(expected);
         });
 
-        // The one case where those two numbers part company, and it is not a
-        // divergence: the budget is spent on chips, so a multiselect holding
-        // three entries is worth three chips but is still one attribute.
-        test('counts a multiselect as one row and several chips', () => {
+        // A multiselect is one row and one chip, however many values it holds.
+        test('counts a multiselect as one row and one chip', () => {
             const fields = [
                 makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MANY_OPTIONS, sort_order: 10}}),
             ];
@@ -953,8 +966,8 @@ describe('PostAttributesChips', () => {
             open(fields, values);
 
             expect(cardRows()).toEqual(['tagsALPHA, BRAVO, and CHARLIE']);
-            expect(chipLabels()).toEqual(['ALPHA', 'BRAVO']);
-            expect(overflowCount()).toBe(1);
+            expect(chipLabels()).toEqual(['ALPHA + 2 more']);
+            expect(overflowCount()).toBe(0);
         });
 
         test('leaves out a value whose option no longer exists, exactly as the badge does', () => {

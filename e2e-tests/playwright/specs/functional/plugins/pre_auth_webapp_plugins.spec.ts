@@ -7,6 +7,7 @@ import {
     ensureTestWebappPlugins,
     expect,
     getAdminClient,
+    installedRestrictUnauthenticatedWebappPlugins,
     postAuthTestPluginId,
     preAuthTestPluginId,
     removeTestWebappPlugins,
@@ -51,20 +52,26 @@ async function expectWindowNotReloaded(page: Page) {
 test.describe('Pre-auth webapp plugins', () => {
     test.afterAll(async () => {
         await removeTestWebappPlugins();
-        await setRestriction(true);
+        await setRestriction(installedRestrictUnauthenticatedWebappPlugins());
     });
 
     /**
-     * @objective Verify a fresh installation restricts unauthenticated webapp plugin manifests by default
+     * @objective Verify a fresh installation restricts unauthenticated webapp plugin manifests by default, and an upgrade from a release without the setting leaves them unrestricted
      */
-    test('restricts unauthenticated webapp plugins by default on a fresh install', {tag: '@plugins'}, async ({pw}) => {
-        // # Initialize setup
-        const {adminClient} = await pw.initSetup();
+    test(
+        'restricts unauthenticated webapp plugins by default on a fresh install but not after an upgrade from a release without the setting',
+        {tag: '@plugins'},
+        async ({pw}) => {
+            // # Initialize setup
+            const {adminClient} = await pw.initSetup();
 
-        // * Verify the setting defaults to on
-        const config = await adminClient.getConfig();
-        expect(config.PluginSettings.RestrictUnauthenticatedWebappPlugins).toBe(true);
-    });
+            // * Verify the setting is on for a fresh install, or keeps the value the upgrade gave it
+            const config = await adminClient.getConfig();
+            expect(config.PluginSettings.RestrictUnauthenticatedWebappPlugins).toBe(
+                installedRestrictUnauthenticatedWebappPlugins(),
+            );
+        },
+    );
 
     /**
      * @objective Verify unauthenticated requests only receive trimmed manifests of plugins marked webapp.pre_auth

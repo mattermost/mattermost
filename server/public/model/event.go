@@ -82,9 +82,6 @@ func (g *EventGroup) IsValid() error {
 	return nil
 }
 
-// EventCorePublisherID is reserved for events the server publishes. No plugin may register under it.
-const EventCorePublisherID = "mattermost"
-
 type EventVisibility string
 
 const (
@@ -137,6 +134,9 @@ func (d *EventDescriptor) Validate() error {
 	case EventVisibilityAny, EventVisibilityAllowlist:
 	default:
 		return ErrEventDescriptorInvalid.Wrapf("event %q has unknown visibility %q", d.Name, d.Visibility)
+	}
+	if len(d.AllowedSubscribers) > 0 && d.Visibility != EventVisibilityAllowlist {
+		return ErrEventDescriptorInvalid.Wrapf("event %q lists allowed subscribers but its visibility is %q", d.Name, d.Visibility)
 	}
 	for _, id := range d.AllowedSubscribers {
 		if !IsValidPluginId(id) {

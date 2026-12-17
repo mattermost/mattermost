@@ -20,7 +20,7 @@ import {
 import {getCurrentChannelId, getCurrentChannelNameForSearchShortcut, getChannel as getChannelSelector} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getMyGroupMentionKeys} from 'mattermost-redux/selectors/entities/groups';
-import {getLatestInteractablePostId, getPost} from 'mattermost-redux/selectors/entities/posts';
+import {getLatestInteractablePostId, getPost, getPostIdsInChannel, isPostIdSending} from 'mattermost-redux/selectors/entities/posts';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUser, getCurrentUserMentionKeys} from 'mattermost-redux/selectors/entities/users';
@@ -29,11 +29,16 @@ import {
     getSearchType,
     getSearchTerms,
     getRhsState,
+    getIsRhsOpen,
     getPluggableId,
     getExplicitSearchTeam,
     getMentionFilters,
     getFilesSearchExtFilter,
     getPreviousRhsState,
+    getPreviousSelectedPostId,
+    getPreviousPluggableId,
+    getSelectedEntity,
+    getSelectedPostId,
     getSearchTeam,
 } from 'selectors/rhs';
 
@@ -133,10 +138,69 @@ export function selectPostFromRightHandSideSearchByPostId(postId: string): Actio
     };
 }
 
+const PENDING_POST_TIMEOUT = 5000;
+const PENDING_POST_POLL_INTERVAL = 100;
+
+// A post that is being retried keeps failed set until the server replies, so whether it is
+// being sent comes from pendingPostIds rather than from the post itself
+function isPostSending(state: GlobalState, postId: string) {
+    const post = getPost(state, postId);
+    return Boolean(post && post.id === post.pending_post_id && isPostIdSending(state, postId));
+}
+
+async function waitForPendingPostToBeConfirmed(getState: () => GlobalState, channelId: string, pendingPostId: string) {
+    for (let elapsed = 0; elapsed < PENDING_POST_TIMEOUT; elapsed += PENDING_POST_POLL_INTERVAL) {
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, PENDING_POST_POLL_INTERVAL));
+
+        const state = getState();
+        if (getPost(state, pendingPostId)) {
+            if (!isPostIdSending(state, pendingPostId)) {
+                // The send failed
+                return false;
+            }
+            continue;
+        }
+
+        // The pending copy is gone: either the confirmed post replaced it, or the post was cancelled
+        return Boolean(getPostIdsInChannel(state, channelId)?.some((postId) => getPost(state, postId)?.pending_post_id === pendingPostId));
+    }
+
+    return false;
+}
+
+function getRhsSnapshot(state: GlobalState) {
+    return {
+        channelId: getCurrentChannelId(state),
+        selectedPostId: getSelectedPostId(state),
+        rhsState: getRhsState(state),
+        isRhsOpen: getIsRhsOpen(state),
+    };
+}
+
+function isSameRhsSnapshot(a: ReturnType<typeof getRhsSnapshot>, b: ReturnType<typeof getRhsSnapshot>) {
+    return a.channelId === b.channelId &&
+        a.selectedPostId === b.selectedPostId &&
+        a.rhsState === b.rhsState &&
+        a.isRhsOpen === b.isRhsOpen;
+}
+
 export function replyToLatestPostInChannel(channelId: string): ActionFuncAsync<boolean> {
     return async (dispatch, getState) => {
-        const state = getState();
-        const postId = getLatestInteractablePostId(state, channelId);
+        const newestPostId = getPostIdsInChannel(getState(), channelId)?.[0];
+        if (newestPostId && isPostSending(getState(), newestPostId)) {
+            const startingSnapshot = getRhsSnapshot(getState());
+
+            const confirmed = await waitForPendingPostToBeConfirmed(getState, channelId, newestPostId);
+
+            // Don't replace whatever the user opened or switched to while waiting
+            const userNavigatedAway = !isSameRhsSnapshot(startingSnapshot, getRhsSnapshot(getState()));
+            if (!confirmed || userNavigatedAway) {
+                return {data: false};
+            }
+        }
+
+        const postId = getLatestInteractablePostId(getState(), channelId);
         return dispatch(selectPostFromRightHandSideSearchByPostId(postId));
     };
 }
@@ -530,12 +594,36 @@ export function showChannelInfo(channelId: string) {
 }
 
 export function showEntity(entity: EntitySelection): ActionFunc<boolean> {
-    return (dispatch) => {
-        dispatch({
+    return (dispatch, getState) => {
+        const state = getState();
+        const selectedPostId = getSelectedPostId(state);
+        const rhsState = getRhsState(state);
+        const alreadyEntity = rhsState === RHSStates.ENTITY;
+
+        // Threads are selectedPostId with a null rhsState. Remember the thread so Back can
+        // restore it; when already on an entity card, keep any thread we came from.
+        const previousSelectedPostId = selectedPostId || (alreadyEntity ? getPreviousSelectedPostId(state) : '');
+        const previousPluggableId = (rhsState === RHSStates.PLUGIN && getPluggableId(state)) ||
+            (alreadyEntity ? getPreviousPluggableId(state) : '');
+
+        const action: AnyAction = {
             type: ActionTypes.UPDATE_RHS_STATE,
             state: RHSStates.ENTITY,
             entity,
-        });
+            previousSelectedPostId,
+            previousPluggableId,
+        };
+
+        if (selectedPostId) {
+            // Keep the stack under the thread (e.g. search → thread → entity).
+            action.preservePreviousRhsStates = true;
+        } else if (alreadyEntity) {
+            action.preservePreviousRhsStates = true;
+        } else if (rhsState) {
+            action.previousRhsState = rhsState;
+        }
+
+        dispatch(action);
 
         return {data: true};
     };
@@ -557,6 +645,59 @@ export function closeRightHandSide(): ActionFunc {
         ];
 
         dispatch(batchActions(actionsBatch));
+        return {data: true};
+    };
+}
+
+// closeEntity leaves the entity RHS and restores whatever it covered (thread or a
+// previous RHS panel). With nothing underneath it closes the RHS. Used by both X and
+// root-level Back so a habitual close does not destroy the working thread.
+export function closeEntity(): ActionFuncAsync<boolean> {
+    return async (dispatch, getState) => {
+        const state = getState();
+        const closingEntity = getSelectedEntity(state);
+        const returnPostId = getPreviousSelectedPostId(state);
+        const previousRhsState = getPreviousRhsState(state);
+        const previousPluggableId = getPreviousPluggableId(state);
+
+        if (returnPostId) {
+            const post = getPost(state, returnPostId);
+            if (post && post.state !== 'DELETED' && !post.delete_at) {
+                // Preserve the stack under the thread (e.g. search → thread → entity)
+                // instead of appending previousRhsState again via selectPost.
+                dispatch(selectPostPreservingRhsStack(post));
+                return {data: true};
+            }
+            const fetched = (await dispatch(fetchPost(returnPostId))).data as Post | undefined;
+            const stillClosingSameEntity = getRhsState(getState()) === RHSStates.ENTITY &&
+                getSelectedEntity(getState()) === closingEntity;
+            if (!stillClosingSameEntity) {
+                return {data: true};
+            }
+            const restored = fetched && fetched.state !== 'DELETED' && fetched.delete_at === 0 ? fetched : undefined;
+            if (restored) {
+                const channel = getChannelSelector(getState(), restored.channel_id);
+                if (!channel) {
+                    await dispatch(getChannel(restored.channel_id));
+                }
+                if (getRhsState(getState()) !== RHSStates.ENTITY || getSelectedEntity(getState()) !== closingEntity) {
+                    return {data: true};
+                }
+                dispatch(selectPostPreservingRhsStack(restored));
+                return {data: true};
+            }
+            dispatch(closeRightHandSide());
+            return {data: true};
+        }
+        if (previousRhsState === RHSStates.PLUGIN && previousPluggableId) {
+            dispatch(showRHSPlugin(previousPluggableId));
+            return {data: true};
+        }
+        if (previousRhsState) {
+            dispatch(goBack());
+            return {data: true};
+        }
+        dispatch(closeRightHandSide());
         return {data: true};
     };
 }
@@ -594,6 +735,19 @@ export function selectPost(post: Post, previousRhsState?: RhsState) {
         postId: post.root_id || post.id,
         channelId: post.channel_id,
         previousRhsState,
+        timestamp: Date.now(),
+    };
+}
+
+// selectPostPreservingRhsStack restores a thread without pushing onto previousRhsStates.
+function selectPostPreservingRhsStack(post: Post) {
+    performance.mark(Mark.PostSelected);
+
+    return {
+        type: ActionTypes.SELECT_POST,
+        postId: post.root_id || post.id,
+        channelId: post.channel_id,
+        preservePreviousRhsStates: true,
         timestamp: Date.now(),
     };
 }

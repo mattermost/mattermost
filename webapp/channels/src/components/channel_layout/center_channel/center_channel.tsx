@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {lazy} from 'react';
+import React from 'react';
 import {Route, Switch, Redirect} from 'react-router-dom';
 
 import {makeAsyncComponent} from 'components/async_load';
@@ -14,30 +14,31 @@ import {IDENTIFIER_PATH_PATTERN, ID_PATH_PATTERN, TEAM_NAME_PATH_PATTERN} from '
 
 import type {OwnProps, PropsFromRedux} from './index';
 
-const MobileChannelHeader = makeAsyncComponent('MobileChannelHeader', lazy(() => import('components/mobile_channel_header')));
-const GlobalThreads = makeAsyncComponent('GlobalThreads', lazy(() => import('components/threading/global_threads')),
+const MobileChannelHeader = makeAsyncComponent('MobileChannelHeader', () => import('components/mobile_channel_header'));
+const GlobalThreads = makeAsyncComponent('GlobalThreads', () => import('components/threading/global_threads'),
     (
         <div className='app__content'>
             <LoadingScreen/>
         </div>
     ),
 );
-const Drafts = makeAsyncComponent('Drafts', lazy(() => import('components/drafts')),
+const Drafts = makeAsyncComponent('Drafts', () => import('components/drafts'),
     (
         <div className='app__content'>
             <LoadingScreen/>
         </div>
     ),
 );
-const Recaps = makeAsyncComponent('Recaps', lazy(() => import('components/recaps')),
+const Recaps = makeAsyncComponent('Recaps', () => import('components/recaps'),
     (
         <div className='app__content'>
             <LoadingScreen/>
         </div>
     ),
 );
-const PermalinkView = makeAsyncComponent('PermalinkView', lazy(() => import('components/permalink_view')));
-const PlaybookRunner = makeAsyncComponent('PlaybookRunner', lazy(() => import('components/channel_layout/playbook_runner')));
+const BoardsEmptyState = makeAsyncComponent('BoardsEmptyState', () => import('components/boards_empty_state'));
+const PermalinkView = makeAsyncComponent('PermalinkView', () => import('components/permalink_view'));
+const PlaybookRunner = makeAsyncComponent('PlaybookRunner', () => import('components/channel_layout/playbook_runner'));
 
 type Props = PropsFromRedux & OwnProps;
 
@@ -96,7 +97,11 @@ export default class CenterChannel extends React.PureComponent<Props, State> {
                             )}
                         />
                         <Route
-                            path={`/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages)/:identifier(${IDENTIFIER_PATH_PATTERN})/:postid(${ID_PATH_PATTERN})?`}
+                            path={[
+                                `/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages)/:identifier(${IDENTIFIER_PATH_PATTERN})/:postid(${ID_PATH_PATTERN})`,
+                                `/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels)/:identifier(${IDENTIFIER_PATH_PATTERN})/:subpath(.+)`,
+                                `/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages)/:identifier(${IDENTIFIER_PATH_PATTERN})`,
+                            ]}
                             component={ChannelIdentifierRouter}
                         />
                         <Route
@@ -110,6 +115,10 @@ export default class CenterChannel extends React.PureComponent<Props, State> {
                                 component={GlobalThreads}
                             />
                         ) : null}
+                        <Route
+                            path={`/:team(${TEAM_NAME_PATH_PATTERN})/boards`}
+                            component={BoardsEmptyState}
+                        />
                         <Route
                             path={`/:team(${TEAM_NAME_PATH_PATTERN})/recaps`}
                             component={Recaps}

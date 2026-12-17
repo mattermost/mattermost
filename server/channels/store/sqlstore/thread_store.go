@@ -368,6 +368,8 @@ func (s *SqlThreadStore) GetThreadsForUser(rctx request.CTX, userId, teamId stri
 		query = query.Where(sq.Expr("ThreadMemberships.LastViewed < Threads.LastReplyAt"))
 	}
 
+	query = excludeThreadChannels(query, opts.ExcludeChannelIds)
+
 	order := "DESC"
 	if opts.Before != "" {
 		query = query.Where(sq.Expr(`Threads.LastReplyAt < (SELECT LastReplyAt FROM Threads WHERE PostId = ?)`, opts.Before))

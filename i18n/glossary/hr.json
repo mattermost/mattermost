@@ -15,6 +15,18 @@
     "target": "Mattermost Cloud",
     "note": "Keep in English. Do not render 'Cloud' as 'Oblak' (about.cloudEdition does)."
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; keep in English. The common noun 'channels' is 'kanali'."
@@ -92,10 +104,6 @@
   "post": {
     "target": "objava",
     "note": "Existing permission/moderation strings use 'objava'; in user-facing prose 'poruka' is used interchangeably with message."
-  },
-  "message": {
-    "target": "poruka",
-    "note": "Feminine; plural 'poruke', genitive plural 'poruka'."
   },
   "thread": {
     "target": "nit",
@@ -183,14 +191,6 @@
     "target": "gost",
     "note": "Masculine; plural 'gosti'. Guest access = 'pristup za goste'."
   },
-  "member": {
-    "target": "član",
-    "note": "Masculine; plural 'članovi', genitive plural 'članova'."
-  },
-  "user": {
-    "target": "korisnik",
-    "note": "Plural 'korisnici'. Adjective 'korisnički' (korisničko ime)."
-  },
   "system admin": {
     "target": "administrator sustava",
     "note": "Consistent existing rendering; not 'sistemski administrator'."
@@ -213,14 +213,6 @@
     "target": "odjavi se",
     "note": "Both 'sign out' and 'log out' = 'odjavi se' (noun 'odjava'). The existing catalog has the typo 'Odajvi se' — do not copy it."
   },
-  "join": {
-    "target": "pridruži se",
-    "note": "Takes dative: 'pridruži se kanalu', 'pridruži se timu'."
-  },
-  "leave": {
-    "target": "napusti",
-    "note": "'Napusti kanal', 'Napusti tim'."
-  },
   "archive": {
     "target": "arhiviraj",
     "note": "Adjective 'archived' = 'arhiviran' ('arhivirani kanal')."
@@ -231,7 +223,7 @@
   },
   "mute": {
     "target": "isključi zvuk",
-    "note": "Existing: 'Isključi zvuk kanala'; unmute = 'Uključi zvuk'; muted = 'isključen zvuk' / 'utišan'. Not 'utišaj' as the button label."
+    "note": "Existing: 'Isključi zvuk kanala'; unmute = 'Uključi zvuk'; muted = 'isključen zvuk' / 'utišan'. For channels, not 'utišaj' as the button label. For a Site health finding the dashboard says 'Utišaj' ('utišaj ovaj nalaz'); muted = 'utišan'; unmute = 'Poništi utišavanje'."
   },
   "follow": {
     "target": "prati",
@@ -243,10 +235,6 @@
   "favorite": {
     "target": "favorit",
     "note": "Sidebar category 'Favoriti'. Verb: 'Dodaj u favorite'; unfavorite: 'Ukloni iz favorita' (existing)."
-  },
-  "search": {
-    "target": "pretraga",
-    "note": "Noun 'pretraga' (existing button label); verb 'pretraži'."
   },
   "integration": {
     "target": "integracija"
@@ -283,7 +271,7 @@
   },
   "permission": {
     "target": "dozvola",
-    "note": "Consistent existing rendering ('Dozvole'); not 'dopuštenje' or 'ovlast'."
+    "note": "Consistent existing rendering ('Dozvole'); not 'dopuštenje' or 'ovlast'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "shema",
@@ -305,20 +293,9 @@
     "target": "radni prostor",
     "note": "Masculine; plural 'radni prostori'."
   },
-  "subscription": {
-    "target": "pretplata",
-    "note": "Existing rendering ('Pretplata')."
-  },
   "deactivate": {
     "target": "deaktiviraj",
     "note": "Deactivated account = 'deaktivirani račun'."
-  },
-  "invite": {
-    "target": "pozovi",
-    "note": "Verb (existing 'Pozovi'); as a noun use 'poziv' or 'pozivnica'."
-  },
-  "invitation": {
-    "target": "pozivnica"
   },
   "sidebar": {
     "target": "bočna traka",
@@ -327,10 +304,6 @@
   "unread": {
     "target": "nepročitano",
     "note": "Adjective agrees: 'nepročitani kanali', 'nepročitane poruke'; Unreads view = 'Nepročitano'."
-  },
-  "attachment": {
-    "target": "privitak",
-    "note": "Masculine; plural 'privici'. The catalog mixes 'privitak' and 'prilog'; prefer 'privitak'."
   },
   "public channel": {
     "target": "javni kanal"
@@ -392,10 +365,6 @@
   "channel banner": {
     "target": "baner kanala"
   },
-  "keyword": {
-    "target": "ključna riječ",
-    "note": "Existing rendering ('Ključne riječi')."
-  },
   "user group": {
     "target": "korisnička grupa",
     "note": "Bare 'group' = 'grupa'."
@@ -454,14 +423,6 @@
     "target": "Van teme",
     "note": "Established default-channel name in the server catalog."
   },
-  "read-only": {
-    "target": "samo za čitanje",
-    "note": "'Ovaj kanal je samo za čitanje.'"
-  },
-  "server": {
-    "target": "server",
-    "note": "The existing catalog uses 'server' (not 'poslužitelj'); declined normally ('serveru', 'servera')."
-  },
   "health dashboard": {
     "target": "Zdravlje sustava",
     "note": "Page title and sidebar entry. In running text pair it with a declinable head noun rather than declining the name: 'funkcija Zdravlje sustava', 'stranica Zdravlje sustava'."
@@ -484,5 +445,99 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "ploča",
+    "note": "Feminine; plural 'ploče', genitive plural 'ploča' ('kanal ploče', 'atributi ploča'). The ordinary noun, unlike the product name Boards, which stays in English. One sidebar entry ships 'Atributi Boards' for Board Attributes; use 'Atributi ploča'."
+  },
+  "post attribute": {
+    "target": "atribut objave",
+    "note": "Masculine; plural 'atributi objave', genitive plural 'atributa objave'. Built from the catalog's 'atribut' and 'objava'; keep 'objave' to distinguish it from a profile attribute."
+  },
+  "holdings": {
+    "target": "vlastite vrijednosti",
+    "note": "No precedent in the catalog. Plural only; genitive 'vlastitih vrijednosti', instrumental 'vlastitim vrijednostima'. Do not use 'imovina' or 'posjed', which read as financial holdings."
+  },
+  "Manage Channel": {
+    "target": "Upravljanje kanalom",
+    "note": "No precedent for this policy action. A verbal noun, matching 'Pristup kanalu za čitanje' and 'Pristup kanalu za pisanje', rather than the imperative 'Upravljaj ...' that older permission names use. Croatian capitalizes only the first word, so the Title Case and sentence case English render the same. In running text keep it undeclined after a head noun: 'radnja Upravljanje kanalom'."
+  },
+  "Channel Read Access": {
+    "target": "Pristup kanalu za čitanje",
+    "note": "Follows the catalog's 'pristup za čitanje' for read access. Croatian capitalizes only the first word, so Title Case and sentence case render the same. Decline 'pristup' inside a sentence: 'pristupa kanalu za čitanje'."
+  },
+  "Channel Write Access": {
+    "target": "Pristup kanalu za pisanje",
+    "note": "Follows the catalog's 'pristup za pisanje' for write access. Croatian capitalizes only the first word, so Title Case and sentence case render the same. Decline 'pristup' inside a sentence: 'pristupa kanalu za pisanje'."
+  },
+  "Extended Support Release": {
+    "target": "izdanje s produljenom podrškom",
+    "note": "No precedent; built from the catalog's 'izdanje' for release and 'podrška' for support. Neuter; decline 'izdanje': 'izdanja s produljenom podrškom'. The abbreviation ESR stays as is."
+  },
+  "release line": {
+    "target": "linija izdanja",
+    "note": "No precedent; built from the catalog's 'izdanje' for release. Feminine; plural 'linije izdanja', genitive plural 'linija izdanja'."
+  },
+  "bounds": {
+    "target": "ograničenja",
+    "note": "Plural of the catalog's 'ograničenje' (limit). Neuter plural; genitive 'ograničenja'. A bounds rule is 'pravilo ograničenja'. Not 'granice', which the catalog barely uses."
+  },
+  "mutability": {
+    "target": "promjenjivost",
+    "note": "No precedent; built on the catalog's 'promijeniti' and the System Console label 'Promjena vrijednosti', which is how the UI names this setting. Feminine; genitive 'promjenjivosti'."
+  },
+  "parent rule": {
+    "target": "pravilo nadređenog polja",
+    "note": "No precedent; built from 'pravilo', 'polje' (field) and the catalog's 'nadređen' for parent. Neuter; plural 'pravila nadređenog polja'; decline 'pravilo' only. Not 'nadređeno pravilo', which the server catalog already uses for a parent policy."
+  },
+  "app node": {
+    "target": "aplikacijski čvor",
+    "note": "Follows the server catalog's 'aplikacijski čvorovi' in the health dashboard strings and 'čvor' for a cluster node. Masculine; plural 'aplikacijski čvorovi', dative 'aplikacijskom čvoru'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition",
+    "note": "Keep in English, like Team Edition and Enterprise Edition. The catalog already keeps 'Entry' in English in the product switcher."
+  },
+  "message options": {
+    "target": "opcije poruke",
+    "note": "Follows the catalog's 'Opcije' plus genitive for menus named '... options' ('Opcije poziva', 'Opcije proizvoda'). Not 'Radnje za poruku', which is Message actions, nor 'objava', which the post menu uses for a posted message."
+  },
+  "Support Packet": {
+    "target": "paket podrške"
+  },
+  "revoke": {
+    "target": "opozvati",
+    "note": "Button 'Opozovi'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sesija s ograničenim opsegom",
+    "note": "No precedent in the catalogs: the scoped-session server strings (app.session.create_scoped.*, api.context.scoped_session_out_of_scope.app_error) have no Croatian translation yet. Built from 'sesija' as in api.context.session_expired.app_error and user.settings.security.logoutActiveSessions, and 'opseg' as in model.access_policy.is_valid.scope.app_error, model.access_policy.is_valid.scope_id.app_error, app.team.access_policies.reconcile_scope.app_error, app.import.validate_scheme_import_data.null_scope.error and model.authorize.is_valid.scope.app_error. Decline only 'sesija' ('sesije s ograničenim opsegom'); keeps it distinct from an ordinary 'sesija'."
+  },
+  "session scope": {
+    "target": "opseg sesije",
+    "note": "No precedent in the catalogs: the model.session_scope.* strings have no Croatian translation yet. Built from 'opseg' as in model.access_policy.is_valid.scope.app_error, app.import.validate_scheme_import_data.null_scope.error ('Opseg sheme') and app.team.access_policies.reconcile_scope.app_error ('opsega tima'), with 'sesije' as in api.context.session_expired.app_error; matches 'sesija s ograničenim opsegom'. Masculine ('opsega sesije')."
+  },
+  "server classification level": {
+    "target": "razina klasifikacije servera",
+    "note": "Follows 'razina klasifikacije' in channel_modal.classification.level_label, channel_settings.classification.level_label, admin.classification_markings.levels.title and admin.classification_markings.error.empty_name, with 'servera' as in about.serverVersion and admin.general.localization.serverLocaleTitle. admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description still say 'globalna razina klasifikacije' / 'globalni baner klasifikacije': their translations predate the rename from 'Global classification level', so keep their 'razina klasifikacije' but not 'globalna'. Feminine ('razine klasifikacije servera')."
+  },
+  "server level": {
+    "target": "razina servera",
+    "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Croatian translation yet. Short form of 'razina klasifikacije servera', following 'razina' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'servera' in about.serverVersion. Feminine ('iznad razine servera')."
   }
 }

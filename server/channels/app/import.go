@@ -6,6 +6,8 @@ package app
 import (
 	"archive/zip"
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -251,7 +253,26 @@ func (a *App) BulkImportWithPath(rctx request.CTX, jsonlReader io.Reader, attach
 
 func (a *App) BulkImportWithPathAndOpts(rctx request.CTX, jsonlReader io.Reader, attachmentsReader *zip.Reader, dryRun, extractContent bool, workers int, importPath string, opts model.BulkImportOpts) (int, *imports.ImportReport, *model.AppError) {
 	report := &imports.ImportReport{}
+	if !dryRun && opts.RunID != "" {
+		sum := sha256.Sum256([]byte(opts.RunID))
+		report.RunMarker = hex.EncodeToString(sum[:])
+
+		pending, err := a.importMarkerCleanupPending(rctx, report.RunMarker)
+		if err != nil {
+			return 0, report, model.AsAppError(err)
+		}
+		if pending {
+			// The accounts were fully set up by the earlier attempt; importing
+			// again would overwrite whatever changed on them since.
+			rctx.Logger().Info("An earlier attempt at this import completed but didn't remove its markers; removing them without importing again")
+			return 0, report, model.AsAppError(a.finishImportMarkers(rctx, report.RunMarker))
+		}
+	}
+
 	lineNumber, err := a.bulkImport(rctx, jsonlReader, attachmentsReader, dryRun, extractContent, workers, importPath, opts.DestinationTeamName, opts.DestinationChannelName, opts.SkipPreflight, opts.ImportedUsers, opts.ResumeFromLine, opts.OnCheckpoint, report)
+	if err == nil && report.RunMarker != "" {
+		err = model.AsAppError(a.finishImportMarkers(rctx, report.RunMarker))
+	}
 	return lineNumber, report, err
 }
 
@@ -343,6 +364,9 @@ func (a *App) bulkImport(rctx request.CTX, jsonlReader io.Reader, attachmentsRea
 					}
 				}
 			}
+			if !deactivateMissingUsers {
+				report.RunMarker = ""
+			}
 
 			// Fail fast: if --destination-channel-name was specified but no channel
 			// scope was found in the export metadata (absent, malformed, or team-scoped),
@@ -372,8 +396,8 @@ func (a *App) bulkImport(rctx request.CTX, jsonlReader io.Reader, attachmentsRea
 
 			if attachmentsReader != nil {
 				newUsersInactive := deactivateMissingUsers && importedUsers == model.ImportedUsersInactive
-				if appErr := a.checkTeamMemberLimits(rctx, attachmentsReader, sourceTeamName, destinationTeam, deactivateMissingUsers, newUsersInactive, skipPreflight); appErr != nil {
-					return lineNumber, appErr
+				if err := a.checkTeamMemberLimits(rctx, attachmentsReader, sourceTeamName, destinationTeam, deactivateMissingUsers, newUsersInactive, skipPreflight); err != nil {
+					return lineNumber, model.AsAppError(err)
 				}
 			} else if maxUsersPerTeam := *a.Config().TeamSettings.MaxUsersPerTeam; !dryRun && maxUsersPerTeam > 0 {
 				rctx.Logger().Warn("PREFLIGHT: TeamSettings.MaxUsersPerTeam is not checked before importing a JSONL file without its zip archive, so teams can end up past the limit",
@@ -381,8 +405,8 @@ func (a *App) bulkImport(rctx request.CTX, jsonlReader io.Reader, attachmentsRea
 			}
 
 			if deactivateMissingUsers && attachmentsReader != nil {
-				if appErr := a.checkSSOProviderConfig(rctx, attachmentsReader, skipPreflight); appErr != nil {
-					return lineNumber, appErr
+				if err := a.checkSSOProviderConfig(rctx, attachmentsReader, skipPreflight); err != nil {
+					return lineNumber, model.AsAppError(err)
 				}
 				totalLines := a.preCreateSSOUsers(rctx, attachmentsReader, dryRun, deactivateMissingUsers, importedUsers)
 				if onCheckpoint != nil && totalLines > 0 {
@@ -399,7 +423,9 @@ func (a *App) bulkImport(rctx request.CTX, jsonlReader io.Reader, attachmentsRea
 		// Skip post/direct_post lines already processed before the checkpoint.
 		// Non-post segments (roles, teams, channels, users, bots) are always
 		// re-processed to ensure consistent state — remap rebuilt, teams/channels
-		// exist, etc. This is safe because all non-post operations are idempotent.
+		// exist, etc. Non-post operations are idempotent, except that a scoped
+		// import treats a username match as a collision; the accounts this file
+		// already created are recognized by their run marker instead.
 		if resumeFromLine > 0 && lineNumber <= resumeFromLine &&
 			(line.Type == "post" || line.Type == "direct_post") {
 			continue
@@ -618,7 +644,7 @@ func (a *App) importLine(rctx request.CTX, line imports.LineImportData, dryRun b
 		if line.Bot == nil {
 			return model.NewAppError("BulkImport", "app.import.import_line.null_bot.error", nil, "", http.StatusBadRequest)
 		}
-		return a.importBot(rctx, line.Bot, dryRun)
+		return a.importBot(rctx, line.Bot, dryRun, deactivateMissingUsers, report)
 	case line.Type == "direct_channel":
 		if line.DirectChannel == nil {
 			return model.NewAppError("BulkImport", "app.import.import_line.null_direct_channel.error", nil, "", http.StatusBadRequest)
@@ -642,7 +668,7 @@ func (a *App) importLine(rctx request.CTX, line imports.LineImportData, dryRun b
 //
 // Returns a non-nil AppError if any hard mismatch is detected. Callers that set
 // skipPreflight=true skip all checks and log a warning instead.
-func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, skipPreflight bool) *model.AppError {
+func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, skipPreflight bool) error {
 	var jsonlEntry *zip.File
 	for _, f := range zipReader.File {
 		if imports.IsRootJsonlFile(f.Name) {
@@ -687,67 +713,62 @@ func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, sk
 		}
 		seen[svc] = struct{}{}
 
-		cfg := a.Config()
-
-		providerEnabled := false
-		var failMsg string
-
-		switch svc {
-		case model.UserAuthServiceLdap:
-			if !*cfg.LdapSettings.Enable {
-				failMsg = "export contains LDAP users but LDAP is not enabled on the destination"
-			} else if *cfg.LdapSettings.IdAttribute == "" {
-				failMsg = "LdapSettings.IdAttribute is empty on the destination — auth_data matching will fail for LDAP users"
-			} else {
-				providerEnabled = true
-				rctx.Logger().Info("PREFLIGHT: LDAP configured on destination",
-					mlog.String("id_attribute", *cfg.LdapSettings.IdAttribute))
-			}
-		case model.UserAuthServiceSaml:
-			if !*cfg.SamlSettings.Enable {
-				failMsg = "export contains SAML users but SAML is not enabled on the destination"
-			} else {
-				providerEnabled = true
-				rctx.Logger().Info("PREFLIGHT: SAML configured on destination",
-					mlog.String("id_attribute", *cfg.SamlSettings.IdAttribute),
-					mlog.String("idp_url", *cfg.SamlSettings.IdpURL))
-			}
-		case model.ServiceGitlab:
-			if !*cfg.GitLabSettings.Enable {
-				failMsg = "export contains GitLab OAuth users but GitLab OAuth is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		case model.ServiceGoogle:
-			if !*cfg.GoogleSettings.Enable {
-				failMsg = "export contains Google OAuth users but Google OAuth is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		case model.ServiceOffice365:
-			if !*cfg.Office365Settings.Enable {
-				failMsg = "export contains Office 365 OAuth users but Office 365 OAuth is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		case model.ServiceOpenid:
-			if !*cfg.OpenIdSettings.Enable {
-				failMsg = "export contains OpenID users but OpenID is not enabled on the destination"
-			} else {
-				providerEnabled = true
-			}
-		default:
-			providerEnabled = true
+		err := ssoProviderPreflight(rctx, a.Config(), svc)
+		if err == nil {
+			continue
 		}
+		if !skipPreflight {
+			return err
+		}
+		rctx.Logger().Warn("PREFLIGHT (skipped): proceeding anyway as --skip-preflight was set",
+			mlog.String("auth_service", svc), mlog.Err(err))
+	}
+	return nil
+}
 
-		if !providerEnabled && failMsg != "" {
-			if skipPreflight {
-				rctx.Logger().Warn("PREFLIGHT (skipped): "+failMsg+" — proceeding anyway as --skip-preflight was set",
-					mlog.String("auth_service", svc))
-			} else {
-				return model.NewAppError("BulkImport", "app.import.preflight.auth_provider_not_configured.error",
-					map[string]any{"Service": svc, "Detail": failMsg}, "", http.StatusBadRequest)
-			}
+// ssoProviderPreflight reports whether cfg can sign in users of the auth service
+// svc, as an error naming what is missing, or nil when it can or when svc is not
+// an SSO service. For LDAP and SAML it logs the settings an admin should compare
+// against the source.
+func ssoProviderPreflight(rctx request.CTX, cfg *model.Config, svc string) error {
+	notEnabled := func(provider string) error {
+		return model.NewAppError("BulkImport", "app.import.preflight.auth_provider_not_enabled.error", map[string]any{"Provider": provider},
+			fmt.Sprintf("export contains %s users but %s is not enabled on the destination", provider, provider), http.StatusBadRequest)
+	}
+
+	switch svc {
+	case model.UserAuthServiceLdap:
+		if !*cfg.LdapSettings.Enable {
+			return notEnabled("AD/LDAP")
+		}
+		if *cfg.LdapSettings.IdAttribute == "" {
+			return model.NewAppError("BulkImport", "app.import.preflight.ldap_id_attribute_empty.error", nil,
+				"LdapSettings.IdAttribute is empty on the destination — auth_data matching will fail for LDAP users", http.StatusBadRequest)
+		}
+		rctx.Logger().Info("PREFLIGHT: LDAP configured on destination",
+			mlog.String("id_attribute", *cfg.LdapSettings.IdAttribute))
+	case model.UserAuthServiceSaml:
+		if !*cfg.SamlSettings.Enable {
+			return notEnabled("SAML")
+		}
+		rctx.Logger().Info("PREFLIGHT: SAML configured on destination",
+			mlog.String("id_attribute", *cfg.SamlSettings.IdAttribute),
+			mlog.String("idp_url", *cfg.SamlSettings.IdpURL))
+	case model.ServiceGitlab:
+		if !*cfg.GitLabSettings.Enable {
+			return notEnabled("GitLab")
+		}
+	case model.ServiceGoogle:
+		if !*cfg.GoogleSettings.Enable {
+			return notEnabled("Google")
+		}
+	case model.ServiceOffice365:
+		if !*cfg.Office365Settings.Enable {
+			return notEnabled("Office 365")
+		}
+	case model.ServiceOpenid:
+		if !*cfg.OpenIdSettings.Enable {
+			return notEnabled("OpenID Connect")
 		}
 	}
 	return nil
@@ -764,7 +785,7 @@ func (a *App) checkSSOProviderConfig(rctx request.CTX, zipReader *zip.Reader, sk
 // newUsersInactive reports whether accounts created by the import start
 // deactivated, in which case they don't count towards the limit.
 // skipPreflight=true logs a warning instead of failing.
-func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sourceTeam, destinationTeam string, scoped, newUsersInactive, skipPreflight bool) *model.AppError {
+func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sourceTeam, destinationTeam string, scoped, newUsersInactive, skipPreflight bool) error {
 	maxUsersPerTeam := *a.Config().TeamSettings.MaxUsersPerTeam
 	if maxUsersPerTeam <= 0 {
 		return nil
@@ -795,7 +816,7 @@ func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sou
 			continue
 		}
 		var line imports.LineImportData
-		if err := json.Unmarshal(scanner.Bytes(), &line); err != nil {
+		if err = json.Unmarshal(scanner.Bytes(), &line); err != nil {
 			continue
 		}
 		if destinationTeam != "" {
@@ -807,6 +828,9 @@ func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sou
 			}
 		}
 		if line.Type != "user" || line.User == nil || line.User.Username == nil || line.User.Teams == nil {
+			continue
+		}
+		if imports.IsRemoteUsername(*line.User.Username) {
 			continue
 		}
 		if line.User.DeleteAt != nil && *line.User.DeleteAt > 0 {
@@ -831,15 +855,15 @@ func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sou
 		}
 	}
 
-	accounts, appErr := a.resolveImportedUsers(slices.Collect(maps.Keys(allUsers)), scoped)
-	if appErr != nil {
-		return model.AsAppError(appErr)
+	accounts, err := a.resolveImportedUsers(slices.Collect(maps.Keys(allUsers)), scoped)
+	if err != nil {
+		return err
 	}
 
 	for _, teamName := range slices.Sorted(maps.Keys(usersByTeam)) {
-		existing, gained, appErr := a.countTeamMembersAfterImport(teamName, usersByTeam[teamName], accounts, newUsersInactive)
-		if appErr != nil {
-			return appErr
+		existing, gained, err := a.countTeamMembersAfterImport(teamName, usersByTeam[teamName], accounts, newUsersInactive)
+		if err != nil {
+			return err
 		}
 		total := existing + gained
 		if gained == 0 || total <= maxUsersPerTeam {
@@ -926,7 +950,7 @@ func (a *App) resolveImportedUsers(users []importedTeamUser, scoped bool) (map[i
 // countTeamMembersAfterImport returns the team's current active member count and
 // how many active members importing the given users would add to it. Users that
 // are already active members, or whose accounts exist but stay deactivated, add none.
-func (a *App) countTeamMembersAfterImport(teamName string, users map[importedTeamUser]bool, accounts map[importedTeamUser]importedAccount, newUsersInactive bool) (existing, gained int, appErr *model.AppError) {
+func (a *App) countTeamMembersAfterImport(teamName string, users map[importedTeamUser]bool, accounts map[importedTeamUser]importedAccount, newUsersInactive bool) (existing, gained int, err error) {
 	team, err := a.Srv().Store().Team().GetByName(teamName)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {

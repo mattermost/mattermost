@@ -23,6 +23,7 @@ import DiscardChangesModal from 'components/discard_changes_modal';
 import GlobalClassificationBanner from 'components/global_classification_banner';
 import ModalController from 'components/modal_controller';
 import SystemNotice from 'components/system_notice';
+import {useGlobalUserTheme} from 'components/theme_provider';
 
 import {LhsItemType} from 'types/store/lhs';
 
@@ -91,6 +92,7 @@ const AdminConsole = (props: Props) => {
     // Keep the config fresh while the System Console is open so that concurrent
     // saves by different admins do not clobber each other.
     useAdminConfigSync();
+    useGlobalUserTheme();
 
     useEffect(() => {
         props.actions.getConfig();

@@ -4,6 +4,7 @@
 package common
 
 import (
+	"cmp"
 	"encoding/xml"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
@@ -67,6 +69,36 @@ func HasAnalysisPlugin(plugins []string, name string) bool {
 	return false
 }
 
+// CJKFieldVariants returns the CJK analyzer sub-fields of fieldName that suit the scripts used in
+// query. smartcn splits Hangul and kana into single characters, so a query containing them would
+// match any post containing each character anywhere; it is only searched for Han-only queries.
+func CJKFieldVariants(fieldName string, query string, plugins []string) []string {
+	var hasHangul, hasKana, hasHan bool
+	for _, r := range query {
+		switch {
+		case unicode.Is(unicode.Hangul, r):
+			hasHangul = true
+		case unicode.In(r, unicode.Hiragana, unicode.Katakana):
+			hasKana = true
+		case unicode.Is(unicode.Han, r):
+			hasHan = true
+		}
+	}
+
+	var variants []string
+	if hasHangul && HasAnalysisPlugin(plugins, "analysis-nori") {
+		variants = append(variants, fieldName+".nori")
+	}
+	if (hasKana || (hasHan && !hasHangul)) && HasAnalysisPlugin(plugins, "analysis-kuromoji") {
+		variants = append(variants, fieldName+".kuromoji")
+	}
+	if hasHan && !hasHangul && !hasKana && HasAnalysisPlugin(plugins, "analysis-smartcn") {
+		variants = append(variants, fieldName+".smartcn")
+	}
+
+	return variants
+}
+
 type ESPost struct {
 	Id          string   `json:"id"`
 	TeamId      string   `json:"team_id"`
@@ -93,13 +125,14 @@ type ESFile struct {
 }
 
 type ESChannel struct {
-	Id            string            `json:"id"`
-	Type          model.ChannelType `json:"type"`
-	DeleteAt      int64             `json:"delete_at"`
-	UserIDs       []string          `json:"user_ids"`
-	TeamId        string            `json:"team_id"`
-	TeamMemberIDs []string          `json:"team_member_ids"`
-	NameSuggest   []string          `json:"name_suggestions"`
+	Id                    string            `json:"id"`
+	Type                  model.ChannelType `json:"type"`
+	DeleteAt              int64             `json:"delete_at"`
+	UserIDs               []string          `json:"user_ids"`
+	TeamId                string            `json:"team_id"`
+	TeamMemberIDs         []string          `json:"team_member_ids"`
+	NameSuggest           []string          `json:"name_suggestions"`
+	HiddenFromChannelList bool              `json:"hidden_from_channel_list"`
 }
 
 type ESUser struct {
@@ -155,9 +188,7 @@ func ESPostFromPostForIndexing(post *model.PostForIndexing, mmBlocksEnabled bool
 		searchPost.URLs = model.RemoveDuplicateStringsNonSort(urlAccum)
 	}
 
-	if searchPost.Type == "" {
-		searchPost.Type = "default"
-	}
+	searchPost.Type = cmp.Or(searchPost.Type, "default")
 
 	return &searchPost
 }
@@ -221,13 +252,14 @@ func ESChannelFromChannel(channel *model.Channel, userIDs, teamMemberIDs []strin
 	nameInputs := searchengine.GetSuggestionInputsSplitByMultiple(channel.Name, []string{"-", "_"})
 
 	return &ESChannel{
-		Id:            channel.Id,
-		Type:          channel.Type,
-		DeleteAt:      channel.DeleteAt,
-		UserIDs:       userIDs,
-		TeamId:        channel.TeamId,
-		TeamMemberIDs: teamMemberIDs,
-		NameSuggest:   append(displayNameInputs, nameInputs...),
+		Id:                    channel.Id,
+		Type:                  channel.Type,
+		DeleteAt:              channel.DeleteAt,
+		UserIDs:               userIDs,
+		TeamId:                channel.TeamId,
+		TeamMemberIDs:         teamMemberIDs,
+		NameSuggest:           append(displayNameInputs, nameInputs...),
+		HiddenFromChannelList: channel.HiddenFromChannelList,
 	}
 }
 
@@ -301,6 +333,15 @@ func BuildPostIndexName(aggregateAfterDays int, unaggregatedBase string, aggrega
 	}
 
 	return fmt.Sprintf("%v_%d_%02d_%02d", unaggregatedBase, postTime.Year(), postTime.Month(), postTime.Day())
+}
+
+// BulkRequestTimeoutFloor is the minimum timeout applied to a _bulk request,
+// whatever the configured request timeout is.
+const BulkRequestTimeoutFloor = 120 * time.Second
+
+// BulkRequestTimeout returns the bulk timeout for the configured seconds.
+func BulkRequestTimeout(seconds int) time.Duration {
+	return max(time.Duration(seconds)*time.Second, BulkRequestTimeoutFloor)
 }
 
 func NumIndexWorkers() int {

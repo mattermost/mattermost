@@ -40,6 +40,7 @@ type Remote struct {
 type entityType struct {
 	ref         Ref
 	displayName string
+	badge       *model.EntityBadge
 }
 
 type storedProvider struct {
@@ -286,7 +287,11 @@ func (r *registry) generation() string {
 		if t, ok := r.types[stored.typeID]; ok {
 			name = t.displayName
 		}
-		fmt.Fprintf(h, "%s\n%s\n%s\n%d\n%d\n%s\n%t\n%s\n%s\n", stored.id, stored.typeID, stored.pattern.String(), stored.valueGroup, stored.spanGroup, stored.boundary, stored.skipBots, stored.urlTemplate, name)
+		badgeKey := ""
+		if t, ok := r.types[stored.typeID]; ok && t.badge != nil {
+			badgeKey = t.badge.Text + "|" + t.badge.Icon + "|" + t.badge.Color
+		}
+		fmt.Fprintf(h, "%s\n%s\n%s\n%d\n%d\n%s\n%t\n%s\n%s\n%s\n", stored.id, stored.typeID, stored.pattern.String(), stored.valueGroup, stored.spanGroup, stored.boundary, stored.skipBots, stored.urlTemplate, name, badgeKey)
 	}
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }
@@ -530,9 +535,12 @@ func AddType(owner string, t *model.EntityType) error {
 	if name == "" || utf8.RuneCountInString(name) > maxDisplayNameRune {
 		return fmt.Errorf("display name is not allowed")
 	}
+	if t.Badge != nil && !t.Badge.IsValid() {
+		return fmt.Errorf("badge is not allowed")
+	}
 	reg.mu.Lock()
 	defer reg.mu.Unlock()
-	reg.types[id] = entityType{ref: ref, displayName: name}
+	reg.types[id] = entityType{ref: ref, displayName: name, badge: cloneBadge(t.Badge)}
 	renamed := false
 	for i := range reg.terms {
 		if reg.terms[i].typeID == id && reg.terms[i].displayName != name {
@@ -676,9 +684,29 @@ func Present(entities []*model.PostEntity, ctx ReadContext) []*model.PostEntity 
 		}
 		next := *entity
 		next.HasCard = slices.ContainsFunc(entity.TypeIDs, reg.typeHasCard)
+		next.Badge = reg.typeBadge(entity.TypeIDs)
 		out = append(out, &next)
 	}
 	return out
+}
+
+func (r *registry) typeBadge(typeIDs []string) *model.EntityBadge {
+	for _, typeID := range typeIDs {
+		t, ok := r.types[typeID]
+		if !ok || t.badge == nil {
+			continue
+		}
+		return cloneBadge(t.badge)
+	}
+	return nil
+}
+
+func cloneBadge(badge *model.EntityBadge) *model.EntityBadge {
+	if badge == nil {
+		return nil
+	}
+	cp := *badge
+	return &cp
 }
 
 // ReadFlags reports whether presenting these spans needs the channel or the author.

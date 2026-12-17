@@ -16,6 +16,7 @@ import {
     createAttributeField,
     createLinkedAttributeField,
     deleteAttributeField,
+    getAttributeFieldValueCount,
     deleteLinkedAttributeField,
     fetchAttributeField,
     fetchChannelsMissingValue,
@@ -287,6 +288,15 @@ describe('global_attributes/utils', () => {
                 {id: '', name: 'Root', parents: []},
                 {id: '', name: 'Child', parents: ['Root']},
             ]);
+        });
+    });
+
+    describe('getAttributeFieldValueCount', () => {
+        it('asks the access_control group for the field value count', async () => {
+            const getPropertyFieldValueCount = jest.spyOn(Client4, 'getPropertyFieldValueCount').mockResolvedValue({count: 12});
+
+            await expect(getAttributeFieldValueCount('user', 'field-id')).resolves.toEqual({count: 12});
+            expect(getPropertyFieldValueCount).toHaveBeenCalledWith('access_control', 'user', 'field-id');
         });
     });
 

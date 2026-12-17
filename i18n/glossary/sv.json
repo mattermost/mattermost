@@ -11,6 +11,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels"
   },
@@ -81,10 +93,6 @@
   "post": {
     "target": "meddelande",
     "note": "Existing translations render both 'post' and 'message' as 'meddelande' (majority). 'inlägg' appears in some admin strings (e.g. 'Schemalagda inlägg'); prefer 'meddelande' for consistency."
-  },
-  "message": {
-    "target": "meddelande",
-    "note": "ett meddelande, meddelandet, meddelanden."
   },
   "thread": {
     "target": "tråd",
@@ -172,14 +180,6 @@
     "target": "gäst",
     "note": "en gäst, gäster. Tag: 'GÄST'."
   },
-  "member": {
-    "target": "medlem",
-    "note": "en medlem, medlemmar."
-  },
-  "user": {
-    "target": "användare",
-    "note": "en användare, användare (pl.), användarna."
-  },
   "system admin": {
     "target": "systemadministratör"
   },
@@ -201,13 +201,6 @@
   "sign out": {
     "target": "logga ut",
     "note": "Use 'logga ut' for both 'sign out' and 'log out'."
-  },
-  "join": {
-    "target": "gå med",
-    "note": "'gå med i' a channel/team (Gå med i kanalen). Calls uses 'anslut' for joining a call — keep those distinct."
-  },
-  "leave": {
-    "target": "lämna"
   },
   "archive": {
     "target": "arkivera",
@@ -232,10 +225,6 @@
   "favorite": {
     "target": "favorit",
     "note": "Noun: 'favorit'; sidebar category 'Favoriter'. Verb: 'markera som favorit'; unfavorite = 'ta bort från favoriter'."
-  },
-  "search": {
-    "target": "söka",
-    "note": "Verb: 'söka' (button 'Sök'). Noun: 'sökning'."
   },
   "integration": {
     "target": "integration",
@@ -272,7 +261,7 @@
   },
   "permission": {
     "target": "behörighet",
-    "note": "en behörighet, behörigheter."
+    "note": "en behörighet, behörigheter. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schema",
@@ -294,21 +283,9 @@
     "target": "arbetsyta",
     "note": "en arbetsyta, arbetsytan, arbetsytor. Majority rendering; some strings keep 'workspace'."
   },
-  "subscription": {
-    "target": "prenumeration",
-    "note": "Majority; billing copy sometimes uses 'abonnemang' ('Köp ett abonnemang'). Prefer 'prenumeration'."
-  },
   "deactivate": {
     "target": "avaktivera",
     "note": "deactivated = 'avaktiverad'."
-  },
-  "invite": {
-    "target": "bjuda in",
-    "note": "Verb: 'bjuda in' (imperative 'Bjud in'). Noun sense: use 'inbjudan'."
-  },
-  "invitation": {
-    "target": "inbjudan",
-    "note": "en inbjudan, inbjudningar."
   },
   "sidebar": {
     "target": "sidofält",
@@ -317,10 +294,6 @@
   "unread": {
     "target": "oläst",
     "note": "olästa meddelanden; Unreads view: 'Olästa'."
-  },
-  "attachment": {
-    "target": "bilaga",
-    "note": "en bilaga, bilagor. 'bifogad fil' also acceptable in running text."
   },
   "public channel": {
     "target": "publik kanal",
@@ -381,10 +354,6 @@
     "target": "kanalbanner",
     "note": "Existing strings phrase it as 'kanalens banner'; use 'kanalbanner' as the compact term."
   },
-  "keyword": {
-    "target": "nyckelord",
-    "note": "ett nyckelord, nyckelorden."
-  },
   "user group": {
     "target": "användargrupp",
     "note": "en användargrupp, användargrupper. Plain 'group' = 'grupp'."
@@ -440,14 +409,6 @@
     "target": "Off-topic",
     "note": "Existing server translation is 'Orelevant' (a misspelling of 'Irrelevant'). Prefer 'Off-topic', a common loanword in Swedish forums; 'Utanför ämnet' is an alternative."
   },
-  "read-only": {
-    "target": "skrivskyddad",
-    "note": "skrivskyddad kanal."
-  },
-  "server": {
-    "target": "server",
-    "note": "en server, servern, servrar."
-  },
   "health dashboard": {
     "target": "Systemhälsa",
     "note": "Name of the System Console page; capitalize as a name. Consistent in existing translations."
@@ -470,5 +431,99 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "tavla",
+    "note": "en tavla, tavlan, tavlor, tavlorna; compounds use tavel- (tavelkanal, tavelbokmärke, tavelattribut), as the webapp and the model errors do. Some server errors keep English board (Board-kanaler, board-kanalen, bokmärken för boards); do not propagate that. Boards, the product name, stays in English."
+  },
+  "post attribute": {
+    "target": "meddelandeattribut",
+    "note": "ett meddelandeattribut, meddelandeattributet, meddelandeattribut (pl.). No precedent; built from post = meddelande and attribute = attribut. Keep it distinct from attribut/användarattribut, the profile fields."
+  },
+  "holdings": {
+    "target": "egna värden",
+    "note": "No precedent. Literal innehav reads as financial holdings; render as the user’s own values (användarens egna värden, dina egna värden), e.g. endast de värden som överlappar läsarens egna värden."
+  },
+  "Manage Channel": {
+    "target": "Hantera kanal",
+    "note": "No precedent as a permission name. Swedish uses sentence case in both the System Console and Channel Settings. Distinct from the verb phrase in Hantera kanalinställningar."
+  },
+  "Channel Read Access": {
+    "target": "Läsbehörighet för kanal",
+    "note": "No precedent as a permission name; follows the catalog’s läsbehörighet for read access. Sentence case everywhere; lowercase läsbehörighet för kanal mid-sentence, quoted where the English quotes it."
+  },
+  "Channel Write Access": {
+    "target": "Skrivbehörighet för kanal",
+    "note": "No precedent as a permission name; follows the catalog’s skrivbehörighet for write access. Sentence case everywhere; lowercase skrivbehörighet för kanal mid-sentence."
+  },
+  "Extended Support Release": {
+    "target": "version med utökad support",
+    "note": "No precedent. The catalog renders release as version and keeps support as support. The acronym ESR stays as is: version med utökad support (ESR), ESR-version."
+  },
+  "release line": {
+    "target": "versionsserie",
+    "note": "en versionsserie, versionsserien, versionsserier. No precedent; release is rendered version in the catalog."
+  },
+  "bounds": {
+    "target": "begränsningar",
+    "note": "No precedent; begränsningar is the catalog’s usual word for limits. Always plural. A single bounds rule is en begränsningsregel."
+  },
+  "mutability": {
+    "target": "ändringsbarhet",
+    "note": "No precedent. In the System Console the same setting is labeled Ändring av värdet; keep that label where the UI names the setting."
+  },
+  "parent rule": {
+    "target": "överordnad regel",
+    "note": "Follows överordnad policy for parent policy. Definite den överordnade regeln, plural överordnade regler."
+  },
+  "app node": {
+    "target": "applikationsnod",
+    "note": "Common gender: en applikationsnod, applikationsnoden, plural applikationsnoder; Mattermost-applikationsnod. Applikation means the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "meddelandealternativ",
+    "note": "Compound like Samtalsalternativ (call options). Not Meddelandeåtgärder, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "supportpaket",
+    "note": "Definite supportpaketet."
+  },
+  "revoke": {
+    "target": "återkalla",
+    "note": "Button 'Återkalla'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "avgränsad session",
+    "note": "en avgränsad session, den avgränsade sessionen, avgränsade sessioner. Session as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = avgränsad as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (en export som är avgränsad till kanaler) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "sessionsomfång",
+    "note": "ett sessionsomfång, sessionsomfånget. Scope = omfång as in `app.export.export_version.scope_marshal.error` (team- och kanalomfånget); compounded with sessions- like `admin.access_control.simulate_access.details.session_attributes` (Sessionsattribut). Departs from the English loanword 'scope' in `model.access_policy.is_valid.scope.app_error`, `app.team.access_policies.reconcile_scope.app_error` and `api.property_field.get.scope_required.app_error`: there it names a policy field or request parameter, whereas session scope is a concept in running prose, where the export strings already say omfång. `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "serverklassificeringsnivå",
+    "note": "en serverklassificeringsnivå, serverklassificeringsnivån. Klassificeringsnivå as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; server compounded solid like `about.serverVersion` (Serverversion) and `about.serverHostname` (Servernamn). The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (global klassificeringsnivå); keep their klassificeringsnivå, not their 'global' wording."
+  },
+  "server level": {
+    "target": "servernivå",
+    "note": "en servernivå, servernivån. Short form of serverklassificeringsnivå: level = nivå as in `admin.classification_markings.global_banner.level.missing_error`, server compounded solid like `about.serverVersion` (Serverversion). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
   }
 }
