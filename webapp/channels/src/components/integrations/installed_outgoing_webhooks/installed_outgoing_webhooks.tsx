@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo, type JSX, type ReactNode} from 'react';
+import React, {useCallback, useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import OutgoingWebhookSvg from '@mattermost/compass-ui/illustrations/outgoing-webhook';
@@ -110,7 +110,12 @@ export default function InstalledOutgoingWebhooks({
             const channel = channels[hook.channel_id];
             return channel ? channel.display_name : unknownChannel;
         };
-        return [...outgoingWebhooks].sort((a, b) => displayName(a).localeCompare(displayName(b)));
+
+        // Work out each name once, rather than twice per comparison.
+        return outgoingWebhooks.
+            map((hook) => ({hook, name: displayName(hook)})).
+            sort((a, b) => a.name.localeCompare(b.name)).
+            map(({hook}) => hook);
     }, [outgoingWebhooks, channels, formatMessage]);
 
     const matches = useCallback(
@@ -118,7 +123,7 @@ export default function InstalledOutgoingWebhooks({
         [channels],
     );
 
-    const {loading, loadError, loadFailed, onSearchChange, pageItems, footerProps} = useBackstageListPaging({
+    const {loading, loadError, onSearchChange, pageItems, footerProps} = useBackstageListPaging({
         fetchPage,
         items: sortedWebhooks,
         matches,
@@ -133,31 +138,18 @@ export default function InstalledOutgoingWebhooks({
         removeOutgoingHook(hook.id);
     }, [removeOutgoingHook]);
 
-    const renderList = (): [JSX.Element[], boolean, ReactNode?] => {
-        const rows = pageItems.map((hook) => (
-            <InstalledOutgoingWebhook
-                key={hook.id}
-                outgoingWebhook={hook}
-                onRegenToken={handleRegenToken}
-                onDelete={handleDelete}
-                creator={users[hook.creator_id] || {}}
-                canChange={canManageOthersWebhooks || user.id === hook.creator_id}
-                team={team}
-                channel={channels[hook.channel_id]}
-            />
-        ));
-
-        if (!footerProps) {
-            return [rows, false];
-        }
-
-        return [rows, true, (
-            <BackstageListFooter
-                key='footer'
-                {...footerProps}
-            />
-        )];
-    };
+    const rows = pageItems.map((hook) => (
+        <InstalledOutgoingWebhook
+            key={hook.id}
+            outgoingWebhook={hook}
+            onRegenToken={handleRegenToken}
+            onDelete={handleDelete}
+            creator={users[hook.creator_id] || {}}
+            canChange={canManageOthersWebhooks || user.id === hook.creator_id}
+            team={team}
+            channel={channels[hook.channel_id]}
+        />
+    ));
 
     return (
         <BackstageList
@@ -229,7 +221,7 @@ export default function InstalledOutgoingWebhooks({
                 defaultMessage: 'Search Outgoing Webhooks',
             })}
             loading={loading}
-            loadFailed={loadFailed}
+            loadFailed={loadError === 'full'}
             error={
                 <BackstageLoadErrorBanner
                     loadError={loadError}
@@ -249,10 +241,10 @@ export default function InstalledOutgoingWebhooks({
                     }
                 />
             }
-            hideFooter={true}
+            footer={footerProps ? <BackstageListFooter {...footerProps}/> : null}
             onSearchChange={onSearchChange}
         >
-            {renderList}
+            {rows}
         </BackstageList>
     );
 }

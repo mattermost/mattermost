@@ -1,15 +1,18 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 
+import {General} from 'mattermost-redux/constants';
 import type {ActionResult} from 'mattermost-redux/types/actions';
+
+import {useLatest} from 'hooks/useLatest';
 
 import type {FooterProps} from './components/backstage_list';
 
 // The server clamps per_page to PerPageMaximum (200), so lists must be fetched
 // in pages of that size and accumulated rather than in a single large request.
-export const SERVER_PAGE_SIZE = 200;
+export const SERVER_PAGE_SIZE = General.PAGE_SIZE_MAXIMUM;
 
 export const LIST_PAGE_SIZE = 50;
 
@@ -43,12 +46,11 @@ type Options<T> = LoadOptions & PageShownOptions<T> & {
 
 export type BackstageListPaging<T> = {
     loading: boolean;
-    loadError: LoadError;
 
     /**
-     * Pass to BackstageList's loadFailed, so it doesn't present a list that failed to load as empty.
+     * Pass loadError === 'full' to BackstageList's loadFailed, so a list that failed to load isn't shown as empty.
      */
-    loadFailed: boolean;
+    loadError: LoadError;
 
     /**
      * Pass to BackstageList's onSearchChange.
@@ -149,17 +151,14 @@ export default function useBackstageListPaging<T>({
     const endIndex = Math.min(startIndex + LIST_PAGE_SIZE, matching.length);
     const pageItems = matching.slice(startIndex, endIndex);
 
-    const onPageShownRef = useRef(onPageShown);
-    useEffect(() => {
-        onPageShownRef.current = onPageShown;
-    });
+    const onPageShownRef = useLatest(onPageShown);
 
     const shownIdsKey = getId && !loading ? JSON.stringify(pageItems.map(getId)) : undefined;
     useEffect(() => {
         if (shownIdsKey !== undefined) {
             onPageShownRef.current?.(JSON.parse(shownIdsKey));
         }
-    }, [shownPage, shownIdsKey]);
+    }, [shownPage, shownIdsKey, onPageShownRef]);
 
     const footerProps = matching.length === 0 ? undefined : {
         startCount: startIndex + 1,
@@ -174,7 +173,6 @@ export default function useBackstageListPaging<T>({
     return {
         loading,
         loadError,
-        loadFailed: loadError === 'full',
         onSearchChange,
         pageItems,
         footerProps,

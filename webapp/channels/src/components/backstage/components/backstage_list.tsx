@@ -43,6 +43,11 @@ type Props = {
     pageSize?: number;
     total?: number;
     hideFooter?: boolean;
+
+    /**
+     * Replaces the built-in footer, for lists that page themselves. Pass null for no footer. Not shown while loading.
+     */
+    footer?: ReactNode;
     onSearchChange?: (filter: string) => void;
 };
 
@@ -117,7 +122,7 @@ const BackstageList = (remainingProps: Props) => {
 
     let children = [];
     let childCount = 0;
-    let footer: ReactNode = null;
+    let childrenFooter: ReactNode = null;
     let showList = true;
     if (remainingProps.loading) {
         children = [
@@ -128,7 +133,7 @@ const BackstageList = (remainingProps: Props) => {
     } else {
         let hasChildren = true;
         if (typeof remainingProps.children === 'function') {
-            [children, hasChildren, footer] = remainingProps.children(filterLowered);
+            [children, hasChildren, childrenFooter] = remainingProps.children(filterLowered);
         } else {
             children = remainingProps.children as JSX.Element[];
         }
@@ -203,6 +208,21 @@ const BackstageList = (remainingProps: Props) => {
         nextPageFn = () => {};
     }
 
+    let footer = remainingProps.loading ? null : remainingProps.footer;
+    if (remainingProps.footer === undefined) {
+        footer = remainingProps.hideFooter ? childrenFooter : (
+            <BackstageListFooter
+                startCount={startCount}
+                endCount={endCount}
+                total={total}
+                onPrevious={previousPageFn}
+                onNext={nextPageFn}
+                isFirstPage={isFirstPage}
+                isLastPage={isLastPage}
+            />
+        );
+    }
+
     return (
         <div className='backstage-content'>
             <div className='backstage-header'>
@@ -231,21 +251,12 @@ const BackstageList = (remainingProps: Props) => {
                 {remainingProps.helpText}
             </span>
             {showList && (
-                <div className='backstage-list'>
-                    {childrenToDisplay}
-                </div>
-            )}
-            {showList && remainingProps.hideFooter && footer}
-            {showList && !remainingProps.hideFooter && (
-                <BackstageListFooter
-                    startCount={startCount}
-                    endCount={endCount}
-                    total={total}
-                    onPrevious={previousPageFn}
-                    onNext={nextPageFn}
-                    isFirstPage={isFirstPage}
-                    isLastPage={isLastPage}
-                />
+                <>
+                    <div className='backstage-list'>
+                        {childrenToDisplay}
+                    </div>
+                    {footer}
+                </>
             )}
         </div>
     );
