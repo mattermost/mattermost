@@ -597,6 +597,64 @@ func TestUpdateActiveBotsSideEffect(t *testing.T) {
 	require.Nil(t, appErr)
 }
 
+func TestDeactivationPreservesLastActivity(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	t.Run("user with recorded activity keeps it", func(t *testing.T) {
+		user := th.CreateUser(t)
+		lastActivityAt := model.GetMillis() - time.Hour.Milliseconds()
+		th.App.SaveAndBroadcastStatus(&model.Status{UserId: user.Id, Status: model.StatusOnline, LastActivityAt: lastActivityAt})
+
+		_, appErr := th.App.UpdateActive(th.Context, user, false)
+		require.Nil(t, appErr)
+
+		status, appErr := th.App.GetStatus(user.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.StatusOffline, status.Status)
+		assert.Equal(t, lastActivityAt, status.LastActivityAt)
+	})
+
+	t.Run("user without recorded activity gets none", func(t *testing.T) {
+		user := th.CreateUser(t)
+		_, appErr := th.App.GetStatus(user.Id)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusNotFound, appErr.StatusCode)
+
+		_, appErr = th.App.UpdateActive(th.Context, user, false)
+		require.Nil(t, appErr)
+
+		_, appErr = th.App.GetStatus(user.Id)
+		require.NotNil(t, appErr, "deactivation must not create a status")
+		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+	})
+
+	t.Run("bot deactivated with its owner keeps its activity", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.DisableBotsWhenOwnerIsDeactivated = true
+		})
+		owner := th.CreateUser(t)
+		bot, appErr := th.App.CreateBot(th.Context, &model.Bot{
+			Username: "bot" + model.NewId(),
+			OwnerId:  owner.Id,
+		})
+		require.Nil(t, appErr)
+		lastActivityAt := model.GetMillis() - time.Hour.Milliseconds()
+		th.App.SaveAndBroadcastStatus(&model.Status{UserId: bot.UserId, Status: model.StatusOnline, LastActivityAt: lastActivityAt})
+
+		_, appErr = th.App.UpdateActive(th.Context, owner, false)
+		require.Nil(t, appErr)
+
+		botUser, appErr := th.App.GetUser(th.Context, bot.UserId)
+		require.Nil(t, appErr)
+		require.NotZero(t, botUser.DeleteAt, "bot should be deactivated with its owner")
+		status, appErr := th.App.GetStatus(bot.UserId)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.StatusOffline, status.Status)
+		assert.Equal(t, lastActivityAt, status.LastActivityAt)
+	})
+}
+
 func TestUserDeactivationRevokesOAuthAccessTokens(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
