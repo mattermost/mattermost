@@ -266,8 +266,8 @@ See the [setting up TLS for Mattermost](/deployment-guide/server/setup-tls) for 
 </colgroup>
 <tbody>
 <tr>
-<td><p>Number of seconds the server waits after it starts shutting down, before it begins closing WebSocket connections. While the delay runs, the server keeps serving HTTP requests and rejects new WebSocket connections. Set it to a value long enough for your load balancer or Kubernetes endpoints to stop routing new traffic to the server. Set it to <strong>0</strong> to skip the delay.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>10</strong> seconds for both new and upgraded installations. With default shutdown settings (10s delay, 10s WebSocket drain, and up to 15s HTTP shutdown timeout), graceful shutdown can take up to 35 seconds before post-HTTP teardown. The Kubernetes default <code>terminationGracePeriodSeconds</code> is 30 seconds, which is shorter than this, so raise it to at least 60 seconds for the pod. Likewise, set systemd <code>TimeoutStopSec</code> above 35 seconds. A shorter grace period or timeout kills the process mid-drain.</p></td>
-<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownDelaySeconds</code> &gt; <code>10</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS</code></li></ul></td>
+<td><p>Number of seconds the server waits after it starts shutting down, before it begins closing WebSocket connections. While the delay runs, the server keeps serving HTTP requests and rejects new WebSocket connections. Set it to a value long enough for your load balancer or Kubernetes endpoints to stop routing new traffic to the server (deployments behind an ALB or instance-mode load balancer may need a higher delay). Set it to <strong>0</strong> to skip the delay.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>5</strong> seconds for both new and upgraded installations. With default shutdown settings (5s delay, 10s WebSocket drain, and up to 10s HTTP shutdown timeout), graceful shutdown can take up to 25 seconds before post-HTTP teardown. For bare Kubernetes manifests, set <code>terminationGracePeriodSeconds</code> to at least <code>delay + drain + timeout + 30s</code> (minimum 60 seconds). Likewise, set systemd <code>TimeoutStopSec</code> above the combined drain time. A shorter grace period or timeout kills the process mid-drain.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownDelaySeconds</code> &gt; <code>5</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -296,8 +296,8 @@ See the [setting up TLS for Mattermost](/deployment-guide/server/setup-tls) for 
 </colgroup>
 <tbody>
 <tr>
-<td><p>Maximum number of seconds the HTTP server waits for in-flight requests to finish during shutdown before it stops them.</p><p>Numerical input in seconds. Must be greater than 0. Default is <strong>15</strong> seconds for both new and upgraded installations.</p></td>
-<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownTimeoutSeconds</code> &gt; <code>15</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS</code></li></ul></td>
+<td><p>Maximum number of seconds the HTTP server waits for in-flight requests to finish during shutdown before it stops them.</p><p>Numerical input in seconds. Must be greater than 0. Default is <strong>10</strong> seconds for both new and upgraded installations.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownTimeoutSeconds</code> &gt; <code>10</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS</code></li></ul></td>
 </tr>
 </tbody>
 </table>

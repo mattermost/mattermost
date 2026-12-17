@@ -37,11 +37,11 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		require.NotNil(t, onDisk.ServiceSettings.ShutdownDelaySeconds)
 		require.NotNil(t, onDisk.ServiceSettings.WebSocketDrainSeconds)
 		require.NotNil(t, onDisk.ServiceSettings.ShutdownTimeoutSeconds)
-		assert.Equal(t, 10, *onDisk.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 5, *onDisk.ServiceSettings.ShutdownDelaySeconds)
 		assert.Equal(t, 10, *onDisk.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 15, *onDisk.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 10, *onDisk.ServiceSettings.ShutdownTimeoutSeconds)
 
-		// Reloading from the persisted file keeps 10, 10, 15.
+		// Reloading from the persisted file keeps 5, 10, 10.
 		fs2, err := NewFileStore(path, false)
 		require.NoError(t, err)
 		store2, err := NewStoreFromBacking(fs2, nil, false)
@@ -49,9 +49,9 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		defer store2.Close()
 
 		cfg2 := store2.Get()
-		assert.Equal(t, 10, *cfg2.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 5, *cfg2.ServiceSettings.ShutdownDelaySeconds)
 		assert.Equal(t, 10, *cfg2.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 15, *cfg2.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 10, *cfg2.ServiceSettings.ShutdownTimeoutSeconds)
 	})
 
 	t.Run("existing config.json missing shutdown keys receives safe defaults and persists them", func(t *testing.T) {
@@ -69,17 +69,17 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		require.NotNil(t, cfg.ServiceSettings.ShutdownDelaySeconds)
 		require.NotNil(t, cfg.ServiceSettings.WebSocketDrainSeconds)
 		require.NotNil(t, cfg.ServiceSettings.ShutdownTimeoutSeconds)
-		assert.Equal(t, 10, *cfg.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 5, *cfg.ServiceSettings.ShutdownDelaySeconds)
 		assert.Equal(t, 10, *cfg.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 15, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 10, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
 
 		onDisk := getActualFileConfig(t, path)
 		require.NotNil(t, onDisk.ServiceSettings.ShutdownDelaySeconds)
 		require.NotNil(t, onDisk.ServiceSettings.WebSocketDrainSeconds)
 		require.NotNil(t, onDisk.ServiceSettings.ShutdownTimeoutSeconds)
-		assert.Equal(t, 10, *onDisk.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 5, *onDisk.ServiceSettings.ShutdownDelaySeconds)
 		assert.Equal(t, 10, *onDisk.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 15, *onDisk.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 10, *onDisk.ServiceSettings.ShutdownTimeoutSeconds)
 
 		fs2, err := NewFileStore(path, false)
 		require.NoError(t, err)
@@ -88,9 +88,9 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		defer store2.Close()
 
 		cfg2 := store2.Get()
-		assert.Equal(t, 10, *cfg2.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 5, *cfg2.ServiceSettings.ShutdownDelaySeconds)
 		assert.Equal(t, 10, *cfg2.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 15, *cfg2.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 10, *cfg2.ServiceSettings.ShutdownTimeoutSeconds)
 	})
 
 	t.Run("existing config.json with partial shutdown keys preserves set values and defaults missing ones", func(t *testing.T) {
@@ -107,7 +107,7 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		cfg := store.Get()
 		assert.Equal(t, 3, *cfg.ServiceSettings.ShutdownDelaySeconds)
 		assert.Equal(t, 10, *cfg.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 15, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 10, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
 	})
 
 	t.Run("existing config.json with all shutdown keys set preserves explicit values", func(t *testing.T) {
