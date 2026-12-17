@@ -16609,10 +16609,6 @@
     "translation": "Intune MAM prisijungia per SAML, o AD/LDAP sinchronizavimas pakeičia SAML susiejimo duomenis LDAP ID atributu, kuris yra `{{.attribute}}`, o ne `msDS-aadObjectId`. Todėl per kiekvieną sinchronizavimą naudotojo SAML ID pakeičiamas LDAP reikšme, kuri skiriasi nuo Microsoft Entra ID objekto ID, pagal kurį Intune prijungia naudotojus, ir prisijungiant per Intune mobiliajame įrenginyje atitinkanti paskyra nerandama."
   },
   {
-    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "Nustatykite AD/LDAP ID atributą į `msDS-aadObjectId` – Microsoft Entra ID Domain Services atributą, kuriame saugomas Entra ID objekto ID. Nenaudokite `objectGUID`: jame saugoma kita reikšmė, kuri nesutaps. Arba išjunkite nustatymą „Nepaisyti SAML susiejimo duomenų naudojant AD/LDAP informaciją“, kad sinchronizuojant būtų išlaikomas SAML ID."
-  },
-  {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
     "translation": "AD/LDAP ID atributas neatitinka Entra ID objekto ID, kurį naudoja Intune MAM"
   },

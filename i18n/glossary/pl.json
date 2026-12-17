@@ -532,5 +532,13 @@
   "server level": {
     "target": "poziom serwera",
     "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of 'poziom klasyfikacji serwera': 'poziom' as in `channel_settings.classification.level_label`, 'serwera' as in `admin.logs.title`. Inflect only 'poziom': 'powyżej poziomu serwera'."
+  },
+  "exposure report": {
+    "target": "raport ekspozycji",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "dostawca tożsamości",
+    "note": "As in `admin.saml.idpMetadataUrlTitle`, `admin.saml.publicCertificateFileDesc` and 15 more. Departs from 'zarządca tożsamości' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 7 more: 'zarządca' is an administrator, not the provider that issues identities. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 2 more."
   }
 }

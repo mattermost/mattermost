@@ -137,7 +137,7 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
     environment_elasticsearch: defineMessages({
         name: {
             id: 'admin.permissions.sysconsole_section_environment_elasticsearch.name',
-            defaultMessage: 'Elasticsearch',
+            defaultMessage: 'Search',
         },
     }),
     environment_file_storage: defineMessages({
@@ -308,6 +308,12 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
         name: {
             id: 'admin.permissions.sysconsole_section_authentication_mfa.name',
             defaultMessage: 'MFA',
+        },
+    }),
+    authentication_passkeys: defineMessages({
+        name: {
+            id: 'admin.permissions.sysconsole_section_authentication_passkeys.name',
+            defaultMessage: 'Passkeys',
         },
     }),
     authentication_ldap: defineMessages({

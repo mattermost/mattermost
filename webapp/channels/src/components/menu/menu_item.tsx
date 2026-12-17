@@ -3,6 +3,7 @@
 
 import MuiMenuItem from '@mui/material/MenuItem';
 import type {MenuItemProps as MuiMenuItemProps} from '@mui/material/MenuItem';
+import MuiMenuList from '@mui/material/MenuList';
 import {styled} from '@mui/material/styles';
 import cloneDeep from 'lodash/cloneDeep';
 import React, {
@@ -28,7 +29,7 @@ import {getIsMobileView} from 'selectors/views/browser';
 import Constants, {EventTypes} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
-import {MenuContext, SubMenuContext} from './menu_context';
+import {InsideMenuListContext, MenuContext, SubMenuContext} from './menu_context';
 
 export interface Props extends MuiMenuItemProps {
 
@@ -162,6 +163,7 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
 
     const menuContext = useContext(MenuContext);
     const subMenuContext = useContext(SubMenuContext);
+    const insideMenuList = useContext(InsideMenuListContext);
 
     const isMobileView = useSelector(getIsMobileView);
 
@@ -255,7 +257,7 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
         });
     }
 
-    return (
+    const menuItem = (
         <MenuItemStyled
             ref={ref}
             disableRipple={true}
@@ -273,6 +275,22 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
             {trailingElements && <div className='trailing-elements'>{trailingElements}</div>}
             {children}
         </MenuItemStyled>
+    );
+
+    if (insideMenuList) {
+        return menuItem;
+    }
+
+    return (
+        <InsideMenuListContext.Provider value={true}>
+            <MuiMenuList
+                component='div'
+                role='none'
+                disablePadding={true}
+            >
+                {menuItem}
+            </MuiMenuList>
+        </InsideMenuListContext.Provider>
     );
 });
 MenuItem.displayName = 'MenuItem';

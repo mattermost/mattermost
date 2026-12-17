@@ -16443,10 +16443,6 @@
     "translation": "Intune MAM از طریق SAML وارد می‌شود و همگام‌سازی AD/LDAP داده‌های اتصال SAML را با ویژگی شناسه LDAP جایگزین می‌کند که `{{.attribute}}` است، نه `msDS-aadObjectId`. در نتیجه هر همگام‌سازی، شناسه SAML کاربر را با مقداری از LDAP جایگزین می‌کند که با شناسهٔ شیء Microsoft Entra ID که Intune کاربران را با آن وارد می‌کند متفاوت است، بنابراین ورود با Intune در موبایل هیچ حساب منطبقی پیدا نمی‌کند."
   },
   {
-    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "ویژگی شناسه AD/LDAP را روی `msDS-aadObjectId` تنظیم کنید، یعنی ویژگی Microsoft Entra ID Domain Services که شناسهٔ شیء Entra ID را نگه می‌دارد. از `objectGUID` استفاده نکنید: مقدار متفاوتی دارد و مطابقت نخواهد داشت. یا اینکه تنظیم «با اطلاعات AD/LDAP، داده‌های باند SAML را لغو کنید» را خاموش کنید تا همگام‌سازی شناسه SAML را حفظ کند."
-  },
-  {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
     "translation": "ویژگی شناسه AD/LDAP با شناسهٔ شیء Entra ID که Intune MAM از آن استفاده می‌کند مطابقت ندارد"
   },

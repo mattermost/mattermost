@@ -499,8 +499,8 @@
     "target": "LaTeX"
   },
   "scoped session": {
-    "target": "kapsamlı oturum",
-    "note": "The catalogs translate no scoped-session string yet; built from its parts. Session is oturum, as in activity_log.sessionsDescription and api.context.session_expired.app_error. Scoped is kapsamlı, as in app.import.bulk_import.imported_users_choice_required.error (kapsamlı bir dışa aktarma), app.pap.simulate.missing_channel_id (kanal kapsamlı bir ilke) and app.import.import_channel.scheme_wrong_scope.error. Plural 'kapsamlı oturumlar'; accusative 'kapsamlı oturumu'. Distinct from an ordinary oturum."
+    "target": "sınırlı kapsamlı oturum",
+    "note": "Session is oturum, as in `activity_log.sessionsDescription`. Kapsamlı means scoped only after the noun that names the scope, as in \"kanal kapsamlı bir ilke\" (`app.pap.simulate.missing_channel_id`). On its own it means comprehensive, so \"kapsamlı oturum\" reads as a comprehensive session, the opposite of this restricted one: never write it, as `app.session.create_scoped.channel.app_error` and its siblings do. Inflect only oturum: \"sınırlı kapsamlı oturumlar\", \"sınırlı kapsamlı oturumu\". Distinct from an ordinary oturum."
   },
   "session scope": {
     "target": "oturum kapsamı",
@@ -513,5 +513,13 @@
   "server level": {
     "target": "sunucu düzeyi",
     "note": "The catalogs translate no server-level string yet; built from its parts. Level is düzey, as in admin.classification_markings.levels.title (Gizlilik derecesi düzeyleri) and system_policy_indicator.summary.single (sistem düzeyinde); server is sunucu. A noun naming the server's own value: 'sunucu düzeyinin üstüne', 'sunucu düzeyi ayarlanmamış'."
+  },
+  "exposure report": {
+    "target": "maruz kalma raporu",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "kimlik hizmeti sağlayıcı",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 31 more."
   }
 }
