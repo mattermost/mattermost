@@ -1727,6 +1727,65 @@ func TestSiteHealthAutomaticChecksPermissions(t *testing.T) {
 	})
 }
 
+func TestDisableDatabaseSearchFollowsSearchPagePermissions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	grant := func(t *testing.T, permissionIDs ...string) {
+		t.Helper()
+		for _, permissionID := range permissionIDs {
+			th.AddPermissionToRole(t, permissionID, model.SystemUserRoleId)
+			t.Cleanup(func() { th.RemovePermissionFromRole(t, permissionID, model.SystemUserRoleId) })
+		}
+	}
+
+	reset := func(t *testing.T) {
+		restoreDefaults := func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.SqlSettings.DisableDatabaseSearch = false })
+		}
+		restoreDefaults()
+		t.Cleanup(restoreDefaults)
+	}
+
+	disableDatabaseSearch := func(t *testing.T) {
+		t.Helper()
+		_, resp, err := th.Client.PatchConfig(context.Background(), &model.Config{
+			SqlSettings: model.SqlSettings{DisableDatabaseSearch: new(true)},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	}
+
+	t.Run("Database permissions neither read nor write it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadEnvironmentDatabase.Id, model.PermissionSysconsoleWriteEnvironmentDatabase.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Nil(t, cfg.SqlSettings.DisableDatabaseSearch)
+
+		disableDatabaseSearch(t)
+		assert.False(t, *th.App.Config().SqlSettings.DisableDatabaseSearch)
+	})
+
+	t.Run("Elasticsearch read permission reads it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadEnvironmentElasticsearch.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		require.NotNil(t, cfg.SqlSettings.DisableDatabaseSearch)
+		assert.False(t, *cfg.SqlSettings.DisableDatabaseSearch)
+	})
+
+	t.Run("Elasticsearch write permission writes it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadEnvironmentElasticsearch.Id, model.PermissionSysconsoleWriteEnvironmentElasticsearch.Id)
+
+		disableDatabaseSearch(t)
+		assert.True(t, *th.App.Config().SqlSettings.DisableDatabaseSearch)
+	})
+}
+
 func TestUpdateConfigDiffInAuditRecord(t *testing.T) {
 	logFile, err := os.CreateTemp("", "adv.log")
 	require.NoError(t, err)

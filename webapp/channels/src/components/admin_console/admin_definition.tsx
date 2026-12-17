@@ -1324,9 +1324,8 @@ const AdminDefinition: AdminDefinitionType = {
             },
             elasticsearch: {
                 url: 'environment/elasticsearch',
-                title: defineMessage({id: 'admin.sidebar.elasticsearch', defaultMessage: 'Elasticsearch'}),
+                title: defineMessage({id: 'admin.sidebar.search', defaultMessage: 'Search'}),
                 isHidden: it.any(
-                    it.not(it.licensedForFeature('Elasticsearch')),
                     it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
                     it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.ELASTICSEARCH)),
                 ),
