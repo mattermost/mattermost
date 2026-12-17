@@ -40,6 +40,9 @@ export type ClientConfig = {
     DataRetentionFileRetentionHours: string;
     DataRetentionMessageRetentionHours: string;
     DefaultClientLocale: string;
+    DefaultDarkTheme: string;
+    DefaultFollowOSAppearance: string;
+    DefaultLightTheme: string;
     DefaultTheme: string;
     DiagnosticId: string;
     DiagnosticsEnabled: string;
@@ -694,6 +697,9 @@ export type AnnouncementSettings = {
 export type ThemeSettings = {
     EnableThemeSelection: boolean;
     DefaultTheme: string;
+    DefaultFollowOSAppearance: boolean;
+    DefaultLightTheme: string;
+    DefaultDarkTheme: string;
     AllowCustomThemes: boolean;
     AllowedThemes: string[];
 };
