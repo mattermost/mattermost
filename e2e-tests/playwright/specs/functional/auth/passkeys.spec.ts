@@ -110,6 +110,11 @@ test(
             await pw.channelsPage.logout();
             await pw.loginPage.expectOnLoginPage();
             await adminClient.patchConfig({ServiceSettings: {EnablePasskeyLogin: true}});
+            // The virtual authenticator answers passkey autofill on its own and would log in before the page is
+            // checked, so turn autofill off and log in with the Passkey button.
+            await page.addInitScript(() => {
+                PublicKeyCredential.isConditionalMediationAvailable = async () => false;
+            });
             await pw.loginPage.goto();
             await pw.loginPage.toBeVisible();
             await page.locator('#passkey').click();
