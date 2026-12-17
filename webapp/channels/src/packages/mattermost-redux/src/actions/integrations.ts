@@ -323,14 +323,14 @@ export function getOAuthApps(page = 0, perPage: number = General.PAGE_SIZE_DEFAU
     });
 }
 
-export function getOutgoingOAuthConnections(teamId: string, page = 0, perPage: number = General.PAGE_SIZE_DEFAULT) {
+export function getOutgoingOAuthConnections(teamId: string, fromId = '', limit: number = General.PAGE_SIZE_DEFAULT) {
     return bindClientFunc({
         clientFunc: Client4.getOutgoingOAuthConnections,
         onSuccess: [IntegrationTypes.RECEIVED_OUTGOING_OAUTH_CONNECTIONS],
         params: [
             teamId,
-            page,
-            perPage,
+            fromId,
+            limit,
         ],
     });
 }
