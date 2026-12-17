@@ -2274,6 +2274,7 @@
           $ref: "#/components/responses/Forbidden"
   /api/v4/users/passkeys/coverage:
     get:
+      deprecated: true
       tags:
         - users
       summary: Get passkey coverage
@@ -2289,6 +2290,11 @@
         responds with 501. This works whatever the "Enable passkey enrollment" and
         "Enable passkey login" settings are, so coverage can be checked before
         passkey login is needed.
+
+
+        Deprecated: this endpoint will be replaced by a passkey column and
+        filter in the System Console Users list and its CSV export in a future
+        release, and then removed. Don't build integrations on it.
 
 
         __Minimum server version__: 12.3
@@ -2313,6 +2319,7 @@
           $ref: "#/components/responses/NotImplemented"
   /api/v4/users/passkeys/coverage/export:
     post:
+      deprecated: true
       tags:
         - users
       summary: Export passkey coverage
@@ -2331,6 +2338,11 @@
         Passkeys are available only when the `Passkeys` feature flag is on and the
         server has an Enterprise or higher license; otherwise the endpoint
         responds with 501.
+
+
+        Deprecated: this endpoint will be replaced by a passkey column and
+        filter in the System Console Users list and its CSV export in a future
+        release, and then removed. Don't build integrations on it.
 
 
         __Minimum server version__: 12.3

@@ -1806,6 +1806,9 @@ func (c *Client4) RevokePasskeySessions(ctx context.Context) (*Response, error) 
 
 // GetPasskeyCoverage counts the users who could add a passkey and how many of them have none.
 // Must be a system admin.
+//
+// Deprecated: the endpoint will be replaced by a passkey column and filter in the System Console
+// Users list and its CSV export in a future release, and then removed.
 func (c *Client4) GetPasskeyCoverage(ctx context.Context) (*PasskeyCoverage, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.usersRoute().Join("passkeys", "coverage"), "")
 	if err != nil {
@@ -1817,6 +1820,9 @@ func (c *Client4) GetPasskeyCoverage(ctx context.Context) (*PasskeyCoverage, *Re
 
 // StartPasskeyCoverageExport starts a CSV export of every user who could add a passkey, delivered to
 // the caller in a direct message from the system bot. Must be a system admin.
+//
+// Deprecated: the endpoint will be replaced by a passkey column and filter in the System Console
+// Users list and its CSV export in a future release, and then removed.
 func (c *Client4) StartPasskeyCoverageExport(ctx context.Context) (*Response, error) {
 	r, err := c.doAPIPost(ctx, c.usersRoute().Join("passkeys", "coverage", "export"), "")
 	if err != nil {
