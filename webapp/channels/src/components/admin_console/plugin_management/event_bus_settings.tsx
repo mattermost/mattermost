@@ -49,7 +49,7 @@ type NumberField = {
 // Ranges match the server's PluginSettings validation.
 const numberFields: NumberField[] = [
     {id: 'eventBusMaxQueueSize', configKey: 'EventBusMaxQueueSize', label: eventBusMessages.maxQueueSize, help: eventBusMessages.maxQueueSizeDesc, min: 1, max: 10000},
-    {id: 'eventBusMaxWorkers', configKey: 'EventBusMaxWorkers', label: eventBusMessages.maxWorkers, help: eventBusMessages.maxWorkersDesc, min: 1, max: 8},
+    {id: 'eventBusMaxWorkers', configKey: 'EventBusMaxWorkers', label: eventBusMessages.maxWorkers, help: eventBusMessages.maxWorkersDesc, min: 1, max: 24},
     {id: 'eventBusRootRate', configKey: 'EventBusRootRate', label: eventBusMessages.rootRate, help: eventBusMessages.rootRateDesc, min: 1},
     {id: 'eventBusRootBurst', configKey: 'EventBusRootBurst', label: eventBusMessages.rootBurst, help: eventBusMessages.rootBurstDesc, min: 1},
 ];

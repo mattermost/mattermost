@@ -649,9 +649,9 @@ describe('components/PluginManagement', () => {
 
             const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
             await userEvent.clear(workers);
-            await userEvent.type(workers, '9');
+            await userEvent.type(workers, '25');
 
-            expect(screen.getByText('Enter a whole number from 1 to 8.')).toBeInTheDocument();
+            expect(screen.getByText('Enter a whole number from 1 to 24.')).toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
             expect(patchConfig).not.toHaveBeenCalled();
         });

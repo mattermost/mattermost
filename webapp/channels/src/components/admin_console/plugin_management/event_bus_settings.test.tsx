@@ -40,11 +40,11 @@ describe('components/admin_console/plugin_management/EventBusSettings', () => {
     });
 
     test('links an invalid value\'s error to its field', () => {
-        renderSettings({numbers: {...numbers, eventBusMaxWorkers: '9'}});
+        renderSettings({numbers: {...numbers, eventBusMaxWorkers: '25'}});
 
         const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
         expect(workers).toBeInvalid();
-        expect(workers).toHaveAccessibleDescription(expect.stringContaining('Enter a whole number from 1 to 8.'));
+        expect(workers).toHaveAccessibleDescription(expect.stringContaining('Enter a whole number from 1 to 24.'));
         expect(workers).toHaveAccessibleDescription(expect.stringContaining('handle at the same time'));
     });
 
@@ -82,20 +82,21 @@ describe('components/admin_console/plugin_management/EventBusSettings', () => {
     test.each([
         ['queue size above the maximum', {eventBusMaxQueueSize: '10001'}, false],
         ['zero workers', {eventBusMaxWorkers: '0'}, false],
+        ['workers above the maximum', {eventBusMaxWorkers: '25'}, false],
         ['a fractional rate', {eventBusRootRate: '1.5'}, false],
         ['an empty burst', {eventBusRootBurst: ''}, false],
-        ['the largest allowed values', {eventBusMaxQueueSize: '10000', eventBusMaxWorkers: '8'}, true],
+        ['the largest allowed values', {eventBusMaxQueueSize: '10000', eventBusMaxWorkers: '24'}, true],
     ])('validates %s', (_, overrides, valid) => {
         expect(areEventBusNumbersValid({...numbers, ...overrides})).toBe(valid);
     });
 
     test('stays expanded when a number field has a validation error', async () => {
-        renderSettings({numbers: {...numbers, eventBusMaxWorkers: '9'}});
+        renderSettings({numbers: {...numbers, eventBusMaxWorkers: '25'}});
 
         const toggle = screen.getByRole('button', {name: 'Collapse section'});
         await userEvent.click(toggle);
 
         expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByText('Enter a whole number from 1 to 8.')).toBeVisible();
+        expect(screen.getByText('Enter a whole number from 1 to 24.')).toBeVisible();
     });
 });
