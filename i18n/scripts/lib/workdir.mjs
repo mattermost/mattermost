@@ -21,6 +21,12 @@
 //                           by kind, for the pull request's comments
 //   choices.md              their choice notes, for the orchestrator alone
 //   pruned.json             the translations finalize.mjs pruned
+//   review.json             a branch's changed keys and their neighbours, from
+//                           find_stale_descriptions.mjs
+//   code.diff               the branch's diff outside the catalogs, from the same
+//   redescribed.json        an agent's corrected descriptions, for
+//                           fix_stale_descriptions.mjs
+//   redescribed-report.json what fix_stale_descriptions.mjs wrote and refused
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -45,6 +51,10 @@ export const paths = (workdir) => ({
     notes: path.join(workdir, 'notes.md'),
     choices: path.join(workdir, 'choices.md'),
     pruned: path.join(workdir, 'pruned.json'),
+    review: path.join(workdir, 'review.json'),
+    codeDiff: path.join(workdir, 'code.diff'),
+    redescribed: path.join(workdir, 'redescribed.json'),
+    redescribedReport: path.join(workdir, 'redescribed-report.json'),
 });
 
 export const writeJSON = (file, body) => {
