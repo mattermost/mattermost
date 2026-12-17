@@ -35,11 +35,11 @@
         min-width: 337px;
         max-width: none;
         padding: 24px;
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         border-radius: 4px;
-        background-color: var(--sys-center-channel-bg);
+        background-color: var(--center-channel-bg);
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
         opacity: 1;
         text-align: left;
     }
@@ -47,7 +47,7 @@
     .tooltip-arrow {
         z-index: 2;
         border-width: 0 11px 11px;
-        border-bottom-color: rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border-bottom-color: rgba(var(--center-channel-color-rgb), 0.08);
 
         &::before {
             position: relative;
@@ -57,7 +57,7 @@
             width: 0;
             height: 0;
             border: 11px solid transparent;
-            border-bottom-color: var(--sys-center-channel-bg);
+            border-bottom-color: var(--center-channel-bg);
             content: '';
         }
     }
@@ -74,7 +74,7 @@
 .UpgradeMattermostCloud__title {
     align-self: flex-start;
     margin-top: 16px;
-    color: var(--sys-center-channel-color);
+    color: var(--center-channel-color);
     font-size: 16px;
     font-weight: 600;
     line-height: 24px;
@@ -83,7 +83,7 @@
 
 .UpgradeMattermostCloud__description {
     margin-top: 12px;
-    color: var(--sys-center-channel-color);
+    color: var(--center-channel-color);
     font-size: 14px;
     line-height: 20px;
     text-align: left;
@@ -107,7 +107,7 @@
 .PrivateCloudCard__text {
     max-width: 563px;
     flex-grow: 1;
-    color: var(--sys-center-channel-color);
+    color: var(--center-channel-color);
 }
 
 .PrivateCloudCard__text-title {
@@ -140,7 +140,7 @@
 
 .cancelSubscriptionSection__text {
     flex-grow: 1;
-    color: var(--sys-center-channel-color);
+    color: var(--center-channel-color);
 }
 
 .cancelSubscriptionSection__text-title {

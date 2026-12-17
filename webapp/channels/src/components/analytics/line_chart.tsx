@@ -7,6 +7,8 @@ import deepEqual from 'fast-deep-equal';
 import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {getChartThemeColors} from './chart_theme';
+
 type Props = {
     title: React.ReactNode;
     width?: number;
@@ -75,15 +77,30 @@ export default class LineChart extends React.PureComponent<Props> {
 
         const ctx = this.canvasRef.current.getContext('2d') as CanvasRenderingContext2D;
         const dataCopy: any = JSON.parse(JSON.stringify(this.props.data));
-        let options = this.chartOptions || {};
-        if (this.props.options) {
-            options = {...options, ...this.props.options};
-        }
+        const colors = getChartThemeColors();
+        const scale = {
+            ticks: {color: colors.text},
+            grid: {color: colors.grid},
+            border: {color: colors.border},
+        };
+        const options: ChartOptions = {
+            ...this.chartOptions,
+            scales: {x: scale, y: scale},
+            elements: {
+                point: {
+                    borderColor: colors.background,
+                    hoverBackgroundColor: colors.background,
+                },
+            },
+            ...this.props.options,
+        };
 
-        if (update) {
-            this.chart?.update();
+        if (update && this.chart) {
+            this.chart.data = dataCopy;
+            this.chart.options = options;
+            this.chart.update();
         } else {
-            this.chart = new Chart(ctx, {type: 'line', data: dataCopy, options: options || {}});
+            this.chart = new Chart(ctx, {type: 'line', data: dataCopy, options});
         }
     };
 

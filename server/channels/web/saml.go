@@ -173,9 +173,9 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, "")
-	if err != nil {
-		handleError(err)
+	authErr := c.App.CheckUserAllAuthenticationCriteria(c.AppContext, user, "")
+	if authErr != nil {
+		handleError(model.AsAppError(authErr))
 		return
 	}
 

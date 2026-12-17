@@ -38,8 +38,8 @@
                 align-items: center;
                 align-self: stretch;
                 padding: 10px 12px;
-                border-bottom: 1px solid var(--center-channel-color-16, rgba(63, 67, 80, 0.16));
-                background-color: #f5f5f5;
+                border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+                background-color: rgba(var(--center-channel-color-rgb), 0.04);
                 font-family: 'Open Sans';
                 font-size: 14px;
                 font-weight: 600;
@@ -48,7 +48,7 @@
 
                 .FilterName,
                 .IpAddressRange {
-                    color: #3f4350;
+                    color: var(--center-channel-color);
                     font-family: 'Open Sans';
                     font-size: 14px;
                     line-height: 20px;
@@ -72,13 +72,13 @@
                 align-self: stretch;
                 justify-content: flex-start;
                 padding: 10px 12px;
-                border-bottom: 1px solid var(--center-channel-color-8, rgba(63, 67, 80, 0.08));
-                background: #fff;
+                border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+                background: var(--center-channel-bg);
                 gap: 10px;
 
                 .FilterName,
                 .IpAddressRange {
-                    color: #3f4350;
+                    color: var(--center-channel-color);
                     font-family: 'Open Sans';
                     font-size: 14px;
                     line-height: 20px;
@@ -107,11 +107,11 @@
                         border-radius: 4px;
 
                         &:hover {
-                            background: var(--center-channel-color-8, rgba(63, 67, 80, 0.08));
+                            background: rgba(var(--center-channel-color-rgb), 0.08);
                         }
 
                         &.edit {
-                            color: var(--center-channel-color-72, rgba(63, 67, 80, 0.72));
+                            color: rgba(var(--center-channel-color-rgb), 0.72);
                         }
 
                         &.delete {
@@ -136,7 +136,7 @@
 
         .Title {
             margin-bottom: 8px;
-            color: var(--center-channel-color, #3f4350);
+            color: var(--center-channel-color);
             font-family: Metropolis;
             font-size: 20px;
             font-style: normal;
@@ -148,7 +148,7 @@
         .Subtitle {
             max-width: 320px;
             margin-bottom: 8px;
-            color: var(--center-channel-color-72, rgba(63, 67, 80, 0.72));
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             font-family: Open Sans;
             font-size: 14px;
             font-style: normal;
@@ -172,10 +172,10 @@
         width: 100%;
         justify-content: flex-start;
         padding: 16px;
-        border: 1px solid var(--error-text-16, rgba(210, 75, 78, 0.16));
+        border: 1px solid rgba(var(--error-text-color-rgb), 0.16);
         border-radius: 4px;
         margin-bottom: var(--spacing-xl);
-        background: var(--error-text-8, rgba(210, 75, 78, 0.08));
+        background: rgba(var(--error-text-color-rgb), 0.08);
         gap: 12px;
 
         .Icon {
@@ -193,7 +193,7 @@
 
             .Title {
                 align-self: stretch;
-                color: #3f4350;
+                color: var(--center-channel-color);
                 font-family: 'Open Sans';
                 font-size: 14px;
                 font-weight: 600;
@@ -203,7 +203,7 @@
 
             .Body {
                 align-self: stretch;
-                color: #3f4350;
+                color: var(--center-channel-color);
                 font-family: 'Open Sans';
                 font-size: 14px;
                 font-weight: 400;

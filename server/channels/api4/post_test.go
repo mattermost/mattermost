@@ -9483,3 +9483,77 @@ func TestEditPostUploadFileAttachmentABACEnforcement(t *testing.T) {
 		})
 	}
 }
+
+func TestPostMessageObjectReplacementCharacters(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	assertStored := func(t *testing.T, postID, want string) {
+		t.Helper()
+		stored, err := th.App.Srv().Store().Post().GetSingle(th.Context, postID, false)
+		require.NoError(t, err)
+		require.Equal(t, want, stored.Message)
+	}
+
+	t.Run("create, full update and patch return and store the stripped message", func(t *testing.T) {
+		created, resp, err := client.CreatePost(context.Background(), &model.Post{
+			ChannelId: th.BasicChannel.Id,
+			Message:   "\uFFFCHello \uFFFC#world\uFFFC\uFFFC",
+		})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		require.Equal(t, "Hello #world", created.Message)
+		require.Equal(t, "#world", created.Hashtags)
+		assertStored(t, created.Id, "Hello #world")
+
+		created.Message = "\uFFFCedited\uFFFC"
+		updated, resp, err := client.UpdatePost(context.Background(), created.Id, created)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, "edited", updated.Message)
+		assertStored(t, created.Id, "edited")
+
+		patched, resp, err := client.PatchPost(context.Background(), created.Id, &model.PostPatch{Message: new("pat\uFFFCched")})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, "patched", patched.Message)
+		assertStored(t, created.Id, "patched")
+	})
+
+	t.Run("an edit that only adds object replacement characters is not an edit", func(t *testing.T) {
+		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "unchanged"})
+		require.NoError(t, err)
+
+		patched, resp, err := client.PatchPost(context.Background(), created.Id, &model.PostPatch{Message: new("un\uFFFCchanged")})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, "unchanged", patched.Message)
+		require.Zero(t, patched.EditAt)
+	})
+
+	t.Run("message of only object replacement characters is stored as an empty message", func(t *testing.T) {
+		created, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "\uFFFC\uFFFC"})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		require.Empty(t, created.Message)
+		assertStored(t, created.Id, "")
+	})
+
+	t.Run("pinning a legacy post that only contains object replacement characters succeeds", func(t *testing.T) {
+		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "legacy"})
+		require.NoError(t, err)
+		_, err = th.Server.Store().GetInternalMasterDB().Exec("UPDATE Posts SET Message = $1 WHERE Id = $2", "\uFFFC", created.Id)
+		require.NoError(t, err)
+
+		resp, err := client.PinPost(context.Background(), created.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		pinned, err := th.App.Srv().Store().Post().GetSingle(th.Context, created.Id, false)
+		require.NoError(t, err)
+		require.True(t, pinned.IsPinned)
+		require.Zero(t, pinned.EditAt)
+		require.Equal(t, "\uFFFC", pinned.Message, "pinning does not rewrite the legacy message")
+	})
+}

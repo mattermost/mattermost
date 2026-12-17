@@ -2880,7 +2880,8 @@
         ##### Permissions
 
         Must be authenticated as the user. `user_id` must be the caller's own
-        user ID or `me`; any other value responds with 403.
+        user ID or `me`; any other value responds with 403. Sessions of OAuth
+        apps are refused with 403.
       operationId: DeletePasskey
       parameters:
         - name: user_id

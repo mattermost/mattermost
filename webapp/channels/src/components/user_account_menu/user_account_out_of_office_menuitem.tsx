@@ -69,6 +69,8 @@ export default function UserAccountOutOfOfficeMenuItem(props: Props) {
                     aria-hidden='true'
                 />
             }
+            role='menuitemradio'
+            forceCloseOnSelect={true}
             aria-checked='true'
             onClick={handleClick}
         />

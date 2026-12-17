@@ -308,6 +308,12 @@ func getPasskeys(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
+	if c.AppContext.Session().IsOAuth {
+		c.SetPermissionError(model.PermissionEditOtherUsers)
+		c.Err.DetailedError += ", attempted access by oauth app"
+		return
+	}
+
 	if !requirePasskeys(c) {
 		return
 	}

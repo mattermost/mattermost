@@ -1,0 +1,71 @@
+:root {
+    // The System Console sidebar's colours come from the theme's center channel colours, set with the other theme
+    // variables by getAdminSidebarColors in utils/utils.tsx. These are its values for Denim, until the theme applies.
+    --admin-sidebar-bg: #1f2128;
+    --admin-sidebar-bg-rgb: 31, 33, 40;
+    --admin-sidebar-text: #fff;
+    --admin-sidebar-text-rgb: 255, 255, 255;
+    --admin-sidebar-text-active-border: #608ae4;
+    --admin-sidebar-text-active-border-rgb: 96, 138, 228;
+
+    // Warning text, darker than the theme's away indicator so it can be read on light backgrounds
+    --admin-away-indicator-dark: #997113;
+    --admin-away-indicator-dark-rgb: 153, 113, 19;
+
+    // Background of System Console pages, behind their panels
+    --admin-console-bg: color-mix(in srgb, var(--center-channel-color) 6%, var(--center-channel-bg));
+
+    // Admin console sidebar layout
+    --admin-sidebar-width: 264px;
+
+    // Plugins have used these variables, which held fixed Denim values when the System Console was always Denim.
+    // Keep them as aliases of the theme variables so plugin settings keep working and follow the theme.
+    --sys-away-indicator: var(--away-indicator);
+    --sys-away-indicator-dark: var(--admin-away-indicator-dark);
+    --sys-button-bg: var(--button-bg);
+    --sys-button-color: var(--button-color);
+    --sys-center-channel-bg: var(--center-channel-bg);
+    --sys-center-channel-color: var(--center-channel-color);
+    --sys-dnd-indicator: var(--dnd-indicator);
+    --sys-error-text: var(--error-text);
+    --sys-link-color: var(--link-color);
+    --sys-mention-bg: var(--mention-bg);
+    --sys-mention-color: var(--mention-color);
+    --sys-mention-highlight-bg: var(--mention-highlight-bg);
+    --sys-mention-highlight-link: var(--mention-highlight-link);
+    --sys-new-message-separator: var(--new-message-separator);
+    --sys-online-indicator: var(--online-indicator);
+    --sys-sidebar-bg: var(--admin-sidebar-bg);
+    --sys-sidebar-header-text-color: var(--admin-sidebar-text);
+    --sys-sidebar-text: var(--admin-sidebar-text);
+    --sys-sidebar-text-60: rgba(var(--admin-sidebar-text-rgb), 0.6);
+    --sys-sidebar-text-80: rgba(var(--admin-sidebar-text-rgb), 0.8);
+    --sys-sidebar-text-active-border: var(--admin-sidebar-text-active-border);
+    --sys-sidebar-text-active-color: var(--admin-sidebar-text);
+    --sys-sidebar-unread-text: var(--admin-sidebar-text);
+    --sys-denim-button-bg: var(--button-bg);
+    --sys-denim-center-channel-text: var(--center-channel-color);
+    --sys-away-indicator-rgb: var(--away-indicator-rgb);
+    --sys-away-indicator-dark-rgb: var(--admin-away-indicator-dark-rgb);
+    --sys-button-bg-rgb: var(--button-bg-rgb);
+    --sys-button-color-rgb: var(--button-color-rgb);
+    --sys-center-channel-bg-rgb: var(--center-channel-bg-rgb);
+    --sys-center-channel-color-rgb: var(--center-channel-color-rgb);
+    --sys-dnd-indicator-rgb: var(--dnd-indicator-rgb);
+    --sys-error-text-color-rgb: var(--error-text-color-rgb);
+    --sys-link-color-rgb: var(--link-color-rgb);
+    --sys-mention-bg-rgb: var(--mention-bg-rgb);
+    --sys-mention-color-rgb: var(--mention-color-rgb);
+    --sys-mention-highlight-bg-rgb: var(--mention-highlight-bg-rgb);
+    --sys-mention-highlight-link-rgb: var(--mention-highlight-link-rgb);
+    --sys-new-message-separator-rgb: var(--new-message-separator-rgb);
+    --sys-online-indicator-rgb: var(--online-indicator-rgb);
+    --sys-sidebar-bg-rgb: var(--admin-sidebar-bg-rgb);
+    --sys-sidebar-header-text-color-rgb: var(--admin-sidebar-text-rgb);
+    --sys-sidebar-text-rgb: var(--admin-sidebar-text-rgb);
+    --sys-sidebar-text-active-border-rgb: var(--admin-sidebar-text-active-border-rgb);
+    --sys-sidebar-text-active-color-rgb: var(--admin-sidebar-text-rgb);
+    --sys-sidebar-unread-text-rgb: var(--admin-sidebar-text-rgb);
+    --sys-denim-button-bg-rgb: var(--button-bg-rgb);
+    --sys-denim-center-channel-text-rgb: var(--center-channel-color-rgb);
+}

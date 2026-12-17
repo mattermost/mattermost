@@ -1,0 +1,51 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import assert from 'node:assert/strict';
+import {describe, test} from 'node:test';
+
+import {readGlossary, termsIn} from './glossary.mjs';
+
+const files = (contents) => ({read: (rel) => (rel in contents ? JSON.stringify(contents[rel]) : null)});
+
+const glossary = readGlossary(files({
+    'i18n/glossary/en.json': {
+        leave: {definition: 'To remove oneself from a channel.', partOfSpeech: 'verb', doNotTranslate: false, aliases: ['left'], excludes: ['left empty', 'leave {appName} running']},
+        follow: {definition: 'To subscribe to a thread.', partOfSpeech: 'verb', doNotTranslate: false, aliases: ['following'], excludes: ['the following']},
+        notification: {definition: 'An alert.', partOfSpeech: 'noun', doNotTranslate: false, aliases: ['notifications']},
+        'notification area': {definition: 'Where the tray icon is.', partOfSpeech: 'noun', doNotTranslate: false},
+        Boards: {definition: 'A product.', partOfSpeech: 'noun', doNotTranslate: true, excludes: ['Boards and Cards']},
+    },
+}), 'de');
+
+const terms = (english) => termsIn(glossary, english).map((t) => t.term);
+
+describe('termsIn', () => {
+    test('matches a term by any of its forms', () => {
+        assert.deepEqual(terms('Leave the channel'), ['leave']);
+        assert.deepEqual(terms('You left the team'), ['leave']);
+        assert.deepEqual(terms('Following this thread'), ['follow']);
+    });
+
+    test('skips a form inside one of its term\'s excludes, in any case', () => {
+        assert.deepEqual(terms('If left empty, the default is used.'), []);
+        assert.deepEqual(terms('Left Empty'), []);
+        assert.deepEqual(terms('Try the following steps:'), []);
+        assert.deepEqual(terms('If you want to leave {appName} running, enable it in Settings.'), []);
+    });
+
+    test('still matches the term elsewhere in a string with an excluded phrase', () => {
+        assert.deepEqual(terms('The following users left the channel'), ['leave']);
+        assert.deepEqual(terms('Follow the thread to get the following replies'), ['follow']);
+    });
+
+    test('skips a term whose every match is inside a longer term\'s', () => {
+        assert.deepEqual(terms('Show icon in the notification area'), ['notification area']);
+        assert.deepEqual(terms('Notifications appear in the notification area'), ['notification', 'notification area']);
+    });
+
+    test('matches a doNotTranslate term\'s excludes as written', () => {
+        assert.deepEqual(terms('Boards and Cards'), []);
+        assert.deepEqual(terms('Boards and cards'), ['Boards']);
+    });
+});

@@ -451,7 +451,7 @@ func NewServer(options ...Option) (*Server, error) {
 	s.propertyService.AddHook(properties.NewBoundsHook(s.propertyService, func() bool {
 		ff := s.Config().FeatureFlags
 		return ff.PropertyFieldBounds && ff.PropertyFieldPermissionsV3
-	}, postChannelResolver, valueAuditHook))
+	}, postChannelResolver, valueAuditHook, app.requiredChannelAttributesEnabled))
 	s.propertyService.AddHook(valueAuditHook)
 
 	// Field limit hook — enforces per-object-type and global field limits.
@@ -830,6 +830,9 @@ func (s *Server) runJobs() {
 	s.Go(func() {
 		runCloudUserCountReportJob(s)
 	})
+	// Every node sweeps, not only the leader: the leader may not be known yet, and during a rolling
+	// restart nodes still on the old config can create passkey sessions after an earlier node's sweep.
+	s.Go(s.revokePasskeySessionsIfLoginOff)
 
 	if complianceI := s.Channels().Compliance; complianceI != nil {
 		go complianceI.StartComplianceDailyJob()
@@ -849,6 +852,20 @@ func (s *Server) runJobs() {
 	if *s.platform.Config().ServiceSettings.EnableAWSMetering {
 		runReportToAWSMeterJob(s)
 	}
+}
+
+// Passkey login turned off by an environment variable or a config file edited while the server was down
+// never reaches the config listener, so the sessions it should have ended are swept here at startup.
+func (s *Server) revokePasskeySessionsIfLoginOff() {
+	if model.SafeDereference(s.platform.Config().ServiceSettings.EnablePasskeyLogin) {
+		return
+	}
+	appInstance := New(ServerConnector(s.Channels()))
+	if err := appInstance.RevokePasskeySessions(request.EmptyContext(s.Log())); err != nil {
+		mlog.Error("Failed to log out passkey sessions at startup while passkey login is off", mlog.Err(err))
+		return
+	}
+	mlog.Info("Logged out any sessions started with a passkey because passkey login is off")
 }
 
 // Global app options that should be applied to apps created by this server
