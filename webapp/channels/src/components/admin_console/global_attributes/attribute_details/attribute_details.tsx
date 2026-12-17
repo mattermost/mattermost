@@ -566,6 +566,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const [fieldType, setFieldType] = useState<AttributeTypeId>('text');
     const [options, setOptions] = useState<PropertyFieldOption[]>([]);
 
+    // A masked admin is served only the options they may see, and the server
+    // reads any list other than that exact view as a change, so an edit that
+    // leaves the options alone must not send them back.
+    const [optionsTouched, setOptionsTouched] = useState(false);
+
     // Independent of fieldType/options. AD/LDAP and SAML may be linked at once
     // (mirrors CPA's own dot-menu, which lets an admin link both on the same
     // field); OpenID Connect only on its own. See attribute_external_source.tsx.
@@ -1190,9 +1195,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         // Must run before rank reassignment so graph → rank does not rank leftover DAG options.
         if ((newType === 'graph') !== (fieldType === 'graph')) {
             setOptions([]);
+            setOptionsTouched(true);
         }
         if (newType === 'rank' && fieldType !== 'rank') {
             setOptions((prevOptions) => (prevOptions.length > 0 ? prevOptions.map((option, index) => ({...option, rank: index + 1})) : prevOptions));
+            setOptionsTouched(true);
         }
 
         // The server strips every sync link (attrs.ldap, attrs.saml, attrs.openid)
@@ -1219,6 +1226,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const handleOptionsChange = useCallback((newOptions: PropertyFieldOption[]) => {
         markDirty();
         setOptions(newOptions);
+        setOptionsTouched(true);
     }, [markDirty]);
 
     // Shared by both the "add" trigger (value: newly typed attribute name)
@@ -1365,6 +1373,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const nameLockedByAppliesTo = isEditMode && Object.keys(persistedLinkedFieldsRef.current).length > 0;
     const nameLocked = nameLockedByAppliesTo || isPluginOwned || isOwned;
 
+    // An edit that leaves the type and options alone keeps the stored list, so
+    // it is not refused for an empty one: a masked admin may be served none.
+    const optionsKeptAsStored = isEditMode && !optionsTouched && !typeChanged;
+
     // Defensive re-check, not the primary guard: both options editors already
     // block duplicate names and invalid/duplicate ranks interactively at
     // add/rename time (see attribute_options_values.tsx /
@@ -1382,7 +1394,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             return 'needs_users' as const;
         }
         if (options.length === 0) {
-            return optionsOwnedBySync ? null : 'required' as const;
+            return optionsOwnedBySync || optionsKeptAsStored ? null : 'required' as const;
         }
         if (hasDuplicateOptionNames(options)) {
             return 'duplicate' as const;
@@ -1391,17 +1403,17 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             return 'invalid_rank' as const;
         }
         return null;
-    }, [typeSupportsOptions, optionsOwnedBySync, appliesToUsers, options, fieldType]);
+    }, [typeSupportsOptions, optionsOwnedBySync, appliesToUsers, options, fieldType, optionsKeptAsStored]);
 
     const isHierarchical = supportsHierarchy({type: serverFieldType});
     const graphOptionsValid = useMemo(() => {
         if (!isHierarchical) {
             return true;
         }
-        return options.length > 0 &&
+        return (options.length > 0 || optionsKeptAsStored) &&
             !hasBlankTrimmedOptionName(options) &&
             !hasCaseInsensitiveDuplicateNames(options);
-    }, [isHierarchical, options]);
+    }, [isHierarchical, options, optionsKeptAsStored]);
 
     // Applying to Users under a name a user field already holds is the one
     // combination the server refuses. Saving it would create the template, fail
@@ -1432,6 +1444,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             const reloaded = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
             if (isMountedRef.current) {
                 setOptions(reloaded);
+                setOptionsTouched(false);
             }
         } catch {
             // The save error is already shown; the list stays as the admin left it.
@@ -1546,8 +1559,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // Sending the list back would race the sync: an option it added
                 // since this page loaded would read as removed, which the server
                 // refuses. Linking a source for the first time still saves the
-                // options the admin seeded.
-                ...(optionsOwnedBySync && wasSyncedWhenLoaded ? {} : {options}),
+                // options the admin seeded. Otherwise only a changed list is sent.
+                ...((optionsOwnedBySync ? !wasSyncedWhenLoaded : !optionsKeptAsStored) ? {options} : {}),
                 externalLinks,
             };
 
@@ -2030,7 +2043,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         finalizeSave(outcome);
-    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes, systemValue, systemValueDeferred, typeSupportsOptions, serverLevelName]);
+    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, optionsKeptAsStored, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes, systemValue, systemValueDeferred, typeSupportsOptions, serverLevelName]);
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig) => {
         setChannelResource(next);
