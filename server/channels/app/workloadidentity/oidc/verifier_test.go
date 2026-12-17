@@ -266,3 +266,61 @@ func TestUploadedJWKSAndDiagnose(t *testing.T) {
 	longChecks := v.Diagnose(context.Background(), longTok, issuer, "https://mm.example.com", cfg)
 	assert.False(t, ChecksPassed(longChecks))
 }
+
+func TestVerifierHardening(t *testing.T) {
+	srv, err := testissuer.New()
+	require.NoError(t, err)
+	defer srv.Close()
+
+	_, err = srv.AddECDSAKey("ec-1")
+	require.NoError(t, err)
+	jwksJSON, err := srv.JWKSJSON()
+	require.NoError(t, err)
+
+	now := time.Now().Truncate(time.Second)
+	issuer := &model.WorkloadIssuer{
+		ID:            "iss-hard",
+		Name:          "Hardened",
+		IssuerURL:     "https://idp.example.com",
+		KeySourceType: model.WorkloadKeySourceUploaded,
+		UploadedJWKS:  string(jwksJSON),
+		AllowedAlgs:   []string{"ES256"},
+		Enabled:       true,
+	}
+	ks := NewHTTPKeySource(nil)
+	v := NewVerifier(ks, func() time.Time { return now })
+
+	// 1. Future iat + exp > 24h from now must be refused (blocks future-iat lifetime bypass).
+	futureTok, err := srv.MintTokenWithKID("ec-1", jwt.MapClaims{
+		"iss": issuer.IssuerURL,
+		"sub": "svc:a",
+		"aud": "https://mm.example.com",
+		"iat": now.Add(365 * 24 * time.Hour).Unix(),
+		"exp": now.Add(365*24*time.Hour + time.Hour).Unix(),
+	})
+	require.NoError(t, err)
+	_, err = v.Verify(context.Background(), futureTok, issuer, "https://mm.example.com")
+	require.Error(t, err)
+
+	// 2. Discovery jwks_uri scheme validation.
+	assert.True(t, isValidJWKSURL("https://idp.example.com", "https://idp.example.com/jwks"))
+	assert.False(t, isValidJWKSURL("https://idp.example.com", "http://idp.example.com/jwks"))
+	assert.True(t, isValidJWKSURL("http://127.0.0.1:9999", "http://127.0.0.1:9999/jwks"))
+
+	// 3. Mixed JWKS skips unsupported individual keys while keeping valid signing keys.
+	mixedJWKS := `{"keys":[{"kty":"oct","kid":"sym","k":"abc"},{"kty":"RSA","kid":"tiny","n":"AQAB","e":"AQAB"},` + string(jwksJSON)[len(`{"keys":[`):]
+	parsed, err := parseJWKS([]byte(mixedJWKS))
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, len(parsed.keys), 1)
+
+	// 4. Unsaved draft issuer (ID == "") is never inserted into HTTPKeySource.cache.
+	draft := *issuer
+	draft.ID = ""
+	n, err := ks.TestConnection(context.Background(), &draft)
+	require.NoError(t, err)
+	assert.Equal(t, 2, n)
+	ks.mu.RLock()
+	_, cached := ks.cache[""]
+	ks.mu.RUnlock()
+	assert.False(t, cached)
+}

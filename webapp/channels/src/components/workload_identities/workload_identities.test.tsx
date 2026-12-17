@@ -464,4 +464,16 @@ describe('Workload Identities UI', () => {
 
         expect(screen.getByText('Workload Identities')).toBeInTheDocument();
     });
+
+    test('workloadApiBase respects Client4 subpath configuration', () => {
+        const {Client4} = require('mattermost-redux/client');
+        const {workloadApiBase} = require('./api');
+        const prev = Client4.getUrl();
+        try {
+            Client4.setUrl('https://mm.example.com/subpath');
+            expect(workloadApiBase()).toBe('https://mm.example.com/subpath/api/v4/workload_identities');
+        } finally {
+            Client4.setUrl(prev);
+        }
+    });
 });

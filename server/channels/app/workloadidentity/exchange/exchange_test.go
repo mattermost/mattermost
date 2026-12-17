@@ -5,6 +5,8 @@ package exchange
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"testing"
 	"time"
@@ -374,4 +376,37 @@ func TestExchangePresentAndRevoke(t *testing.T) {
 	require.NoError(t, err)
 	_, err = svc.Present(context.Background(), PresentRequest{BindingID: "b-hook", Token: hookTok2, RemoteAddress: "10.0.0.1"})
 	assert.ErrorIs(t, err, ErrInvalidGrant)
+}
+
+func TestVerifyClientSecretAndUnknownClientID(t *testing.T) {
+	// SHA-256 constant-time verification.
+	sum := sha256.Sum256([]byte("wis_test_secret_value"))
+	stored := "sha256:" + hex.EncodeToString(sum[:])
+	assert.True(t, verifyClientSecret(stored, "wis_test_secret_value"))
+	assert.False(t, verifyClientSecret(stored, "wis_wrong_secret"))
+	assert.False(t, verifyClientSecret("", "wis_test_secret_value"))
+
+	// Unknown client_id returns ErrInvalidGrant without persisting an activity row.
+	st := newMemStore()
+	svc := NewService(Config{
+		Issuers:     st,
+		Identities:  st,
+		Methods:     st,
+		Bindings:    st,
+		Tokens:      st,
+		Activity:    st,
+		Replay:      st,
+		Policies:    st,
+		Owners:      st,
+		TokenIssuer: st,
+		Clock:       &fakeClock{now: time.Now()},
+	})
+	_, err := svc.Exchange(context.Background(), Request{
+		GrantType:     GrantTypeClientCredentials,
+		ClientID:      "unknown_client_id_that_is_longer_than_26_chars",
+		ClientSecret:  "wis_anything",
+		RemoteAddress: "10.0.0.1",
+	})
+	assert.ErrorIs(t, err, ErrInvalidGrant)
+	assert.Empty(t, st.events)
 }

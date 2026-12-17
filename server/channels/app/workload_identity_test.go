@@ -340,3 +340,88 @@ func TestWorkloadIdentitySessionCIDRAndInvalidation(t *testing.T) {
 	require.NotNil(t, appErr)
 	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
 }
+
+func TestWorkloadIdentityReviewRegressions(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.WorkloadIdentities = true
+		*cfg.ServiceSettings.EnableUserAccessTokens = true
+		*cfg.ServiceSettings.EnableIncomingWebhooks = true
+	}).InitBasic(t)
+
+	rctx := th.Context
+	ws := th.App.Srv().Store().WorkloadIdentity()
+	now := model.GetMillis()
+
+	// 1. SetIncomingWebhookWorkloadIdentity persists UseWorkloadIdentity (not overwritten by UpdateIncomingWebhook).
+	hook, appErr := th.App.CreateIncomingWebhookForChannel(th.SystemAdminUser.Id, th.BasicChannel, &model.IncomingWebhook{
+		ChannelId:   th.BasicChannel.Id,
+		DisplayName: "Toggle Hook",
+	})
+	require.Nil(t, appErr)
+	assert.False(t, hook.UseWorkloadIdentity)
+
+	updatedHook, appErr := th.App.SetIncomingWebhookWorkloadIdentity(hook, true)
+	require.Nil(t, appErr)
+	assert.True(t, updatedHook.UseWorkloadIdentity)
+	reloadedHook, appErr := th.App.GetIncomingWebhook(hook.Id)
+	require.Nil(t, appErr)
+	assert.True(t, reloadedHook.UseWorkloadIdentity)
+
+	// 2. Admin suspension cannot be resumed by a non-admin owner.
+	bot, appErr := th.App.CreateBot(rctx, &model.Bot{
+		Username:            "dualmodebot" + model.NewId()[:6],
+		DisplayName:         "Dual Mode Bot",
+		OwnerId:             th.SystemAdminUser.Id,
+		UseWorkloadIdentity: false,
+	})
+	require.Nil(t, appErr)
+	ident := &model.WorkloadIdentity{
+		ID:        model.NewId(),
+		Name:      "Dual Mode Identity",
+		Status:    model.WorkloadIdentityStatusActive,
+		BotUserID: bot.UserId,
+		CreatedBy: th.SystemAdminUser.Id,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	require.NoError(t, ws.CreateIdentity(rctx, ident))
+	require.NoError(t, ws.AddOwner(rctx, &model.WorkloadOwner{
+		IdentityID: ident.ID,
+		UserID:     th.SystemAdminUser.Id,
+		AddedBy:    th.SystemAdminUser.Id,
+		AddedAt:    now,
+	}))
+
+	_, appErr = th.App.WorkloadIdentitySuspend(rctx, ident.ID, true)
+	require.Nil(t, appErr)
+
+	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID, false)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+
+	// 3. Dual-mode bot static PAT is refused while its linked identity is suspended.
+	pat, err := th.App.Srv().Store().UserAccessToken().Save(&model.UserAccessToken{
+		Token:       model.NewId(),
+		UserId:      bot.UserId,
+		Description: "dual mode pat",
+		CreateAt:    now,
+	})
+	require.NoError(t, err)
+	_, appErr = th.App.GetSessionWithContext(rctx.WithIPAddress("127.0.0.1"), pat.Token)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+
+	// Admin can resume, and then setting ExpiresAt in the past blocks cached sessions.
+	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID, true)
+	require.Nil(t, appErr)
+	sess, appErr := th.App.GetSessionWithContext(rctx.WithIPAddress("127.0.0.1"), pat.Token)
+	require.Nil(t, appErr)
+	assert.Equal(t, ident.ID, sess.Props[model.SessionPropWorkloadIdentityId])
+
+	ident.ExpiresAt = now - 1000
+	require.NoError(t, ws.UpdateIdentity(rctx, ident))
+	th.App.InvalidateWorkloadSessionPolicyCache(ident.ID)
+	_, appErr = th.App.GetSessionWithContext(rctx.WithIPAddress("127.0.0.1"), pat.Token)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+}

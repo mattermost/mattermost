@@ -20,6 +20,7 @@ func TestWorkloadIdentityStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("IdentitiesOwnersMethodsBindings", func(t *testing.T) { testWIIdentitiesAndBindings(t, rctx, ss) })
 	t.Run("PoliciesAndDefault", func(t *testing.T) { testWIPolicies(t, rctx, ss) })
 	t.Run("TokensActivityReplay", func(t *testing.T) { testWITokensActivityReplay(t, rctx, ss) })
+	t.Run("TargetedUpdatesAndActivityRetention", func(t *testing.T) { testWITargetedUpdatesAndActivityRetention(t, rctx, ss) })
 	t.Run("WorkloadTokenExcludedFromExpiringNotify", func(t *testing.T) { testWIExpiringTokenExclusion(t, rctx, ss) })
 }
 
@@ -304,4 +305,61 @@ func testWIExpiringTokenExclusion(t *testing.T, rctx request.CTX, ss store.Store
 	}
 	assert.Contains(t, ids, staticTok.Id)
 	assert.NotContains(t, ids, wiTok.Id)
+}
+
+func testWITargetedUpdatesAndActivityRetention(t *testing.T, rctx request.CTX, ss store.Store) {
+	ws := ss.WorkloadIdentity()
+	now := model.GetMillis()
+
+	ident := &model.WorkloadIdentity{
+		ID:               model.NewId(),
+		Name:             "Targeted Update Identity",
+		Status:           model.WorkloadIdentityStatusSuspended,
+		StatusReason:     "Admin suspended",
+		SuspendedByAdmin: true,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	require.NoError(t, ws.CreateIdentity(rctx, ident))
+
+	// RecordIdentityAuthenticated must not overwrite status or suspended_by_admin.
+	require.NoError(t, ws.RecordIdentityAuthenticated(rctx, ident.ID, now+5000))
+	got, err := ws.GetIdentity(rctx, ident.ID)
+	require.NoError(t, err)
+	assert.Equal(t, now+5000, got.LastAuthenticated)
+	assert.Equal(t, model.WorkloadIdentityStatusSuspended, got.Status)
+	assert.True(t, got.SuspendedByAdmin)
+
+	// UpdateIdentityStatus and UpdateIdentityRevokedBefore update only their targeted columns.
+	require.NoError(t, ws.UpdateIdentityStatus(rctx, ident.ID, model.WorkloadIdentityStatusDegraded, "Owner lost", now+6000, now+6000))
+	require.NoError(t, ws.UpdateIdentityRevokedBefore(rctx, ident.ID, now+7000, now+7000))
+	got, err = ws.GetIdentity(rctx, ident.ID)
+	require.NoError(t, err)
+	assert.Equal(t, model.WorkloadIdentityStatusDegraded, got.Status)
+	assert.Equal(t, now+7000, got.TokensRevokedBefore)
+
+	// RecordActivityGrouped increments count atomically; negative offset does not error; DeleteExpiredActivity prunes old rows.
+	ev := &model.WorkloadActivityEvent{
+		ID:         model.NewId(),
+		Timestamp:  now - 10_000,
+		IdentityID: ident.ID,
+		TargetKind: model.TargetKindIncomingWebhook,
+		TargetRef:  "hook-1",
+		Result:     model.WorkloadActivityResultAllowed,
+		Count:      1,
+	}
+	require.NoError(t, ws.RecordActivityGrouped(rctx, ev, 60_000))
+	ev2 := *ev
+	ev2.ID = model.NewId()
+	ev2.Timestamp = now - 5_000
+	require.NoError(t, ws.RecordActivityGrouped(rctx, &ev2, 60_000))
+
+	listed, err := ws.ListActivity(rctx, model.WorkloadActivityFilter{IdentityID: ident.ID, Offset: -5, Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.Equal(t, int64(2), listed[0].Count)
+
+	deleted, err := ws.DeleteExpiredActivity(rctx, now-1_000)
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, deleted, int64(1))
 }

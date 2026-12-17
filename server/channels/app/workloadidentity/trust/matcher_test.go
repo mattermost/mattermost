@@ -115,3 +115,31 @@ func TestMatchOIDCMethod(t *testing.T) {
 		})
 	}
 }
+
+func TestValidationAndArrayClaims(t *testing.T) {
+	// Bare wildcard subject pattern is rejected.
+	err := ValidateOIDCConfig(&model.WorkloadOIDCMethodConfig{
+		IssuerID:     "iss-1",
+		SubjectMatch: model.WorkloadSubjectMatchPattern,
+		SubjectValue: "*",
+		Audience:     "https://mm.example.com",
+	})
+	assert.Error(t, err)
+
+	// Multi-value equals constraint is rejected.
+	err = ValidateClaimConditions([]model.WorkloadClaimCondition{
+		{Claim: "env", Operator: model.WorkloadClaimOpEquals, Values: []string{"prod", "staging"}},
+	})
+	assert.Error(t, err)
+
+	// Array claims (e.g. Entra roles/groups) match equals, in, and matches.
+	claims := map[string]any{
+		"roles":  []any{"reader", "deployer"},
+		"groups": []string{"eng-core", "sec-ops"},
+	}
+	ok, reason := MatchClaimConditions([]model.WorkloadClaimCondition{
+		{Claim: "roles", Operator: model.WorkloadClaimOpEquals, Values: []string{"deployer"}},
+		{Claim: "groups", Operator: model.WorkloadClaimOpMatches, Values: []string{"sec-*"}},
+	}, claims)
+	assert.True(t, ok, reason)
+}
