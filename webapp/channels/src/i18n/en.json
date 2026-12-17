@@ -26343,6 +26343,14 @@
     "defaultMessage": "Is Trusted: ",
     "description": "Label prefix on an OAuth app row, immediately followed by Yes or No; indicates whether the app skips the user authorization prompt. Keep the trailing space and colon."
   },
+  "installed_oauth_apps.load_error.full": {
+    "defaultMessage": "OAuth 2.0 applications could not be loaded. Refresh the page to try again.",
+    "description": "Error banner on the OAuth 2.0 Applications list page when no applications could be loaded."
+  },
+  "installed_oauth_apps.load_error.partial": {
+    "defaultMessage": "Some OAuth 2.0 applications could not be loaded, so this list may be incomplete. Refresh the page to try again.",
+    "description": "Warning banner on the OAuth 2.0 Applications list page when some, but not all, applications failed to load."
+  },
   "installed_oauth_apps.name": {
     "defaultMessage": "Display Name",
     "description": "Form field label on the OAuth 2.0 application create/edit form; the app's user-facing name."
