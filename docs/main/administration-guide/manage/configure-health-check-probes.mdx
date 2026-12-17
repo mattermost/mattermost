@@ -13,10 +13,27 @@ Before you begin, you should have a running Mattermost server. If you don't, you
 
 </Note>
 
-You can perform a health check with the following 2 methods:
+You can perform a health check with the following 3 methods:
 
+- [use the dedicated Kubernetes health, readiness, and startup probes](#kubernetes-health-readiness-and-startup-probes)
 - [ping the APIv4 endpoint](#ping-the-apiv4-endpoint)
 - [ping the Mattermost server](#ping-the-mattermost-server)
+
+## Kubernetes health, readiness, and startup probes
+
+The Mattermost server exposes three unauthenticated `GET` endpoints directly on the main HTTP listener (at the root path, outside `/api/v4`, unaffected by a `SiteURL` subpath, and exempt from rate limiting):
+
+| Endpoint | Purpose | `200 OK` condition | `503 Service Unavailable` condition |
+| --- | --- | --- | --- |
+| `GET /livez` | Liveness probe | Whenever the process is serving HTTP. Performs no dependency checks. | Never (a database outage or shutdown drain does not fail liveness). |
+| `GET /startupz` | Startup probe | Once `Server.Start()` has finished. | Before `Server.Start()` finishes (`"reason": "starting"`). |
+| `GET /readyz` | Readiness probe | Once `Server.Start()` has finished, the server is not draining for shutdown, and the cached master database check is healthy. | Before startup finishes (`"reason": "starting"`), while draining (`"reason": "draining"`), or after the cached master database check fails (`"reason": "database"`). |
+
+All three endpoints return JSON with `Cache-Control: no-store` (for example, `{"status":"OK"}` on `200 OK` or `{"status":"unhealthy","reason":"database"}` on `503 Service Unavailable`).
+
+To avoid coupling probe traffic to live SQL queries, readiness reads cached state updated by a background goroutine that pings the master database every 5 seconds with a 2-second timeout. The server is marked not ready after 3 consecutive failed pings and becomes ready again on the first successful ping.
+
+For dedicated job server deployments, pass `--health-address` (for example, `mattermost jobserver --health-address :8067`) to start a separate HTTP listener serving `GET /livez`. See [mattermost jobserver](/administration-guide/manage/command-line-tools#mattermost-jobserver) for details.
 
 ## Ping the APIv4 endpoint
 
