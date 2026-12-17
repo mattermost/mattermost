@@ -2,13 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
+import ReactSelect from 'react-select';
 
 import {Combobox} from '@mattermost/compass-ui/components/combobox';
 
 import SettingItemMax from 'components/setting_item_max';
 
 import {installA11yFocusShim} from 'tests/helpers/a11y_focus_shim';
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {A11yCustomEventTypes} from 'utils/constants';
 import type {A11yFocusEventDetail} from 'utils/constants';
 
@@ -98,6 +99,73 @@ describe('components/SettingItemMax', () => {
         await userEvent.keyboard('{Enter}');
 
         expect(submit).not.toHaveBeenCalled();
+    });
+
+    describe('with a react-select dropdown', () => {
+        const options = [{value: 'a', label: 'Alpha'}, {value: 'b', label: 'Beta'}];
+
+        function renderWithSelect(submit: jest.Mock, onChange: jest.Mock) {
+            renderWithContext(
+                <SettingItemMax
+                    {...baseProps}
+                    submit={submit}
+                    inputs={
+                        <ReactSelect
+                            aria-label='Letter'
+                            options={options}
+                            defaultValue={options[0]}
+                            onChange={onChange}
+
+                            // jsdom reports touch support, which makes react-select blur after a pick unlike desktop browsers
+                            blurInputOnSelect={false}
+                        />
+                    }
+                />,
+            );
+
+            const combobox = screen.getByRole('combobox', {name: 'Letter'});
+            act(() => combobox.focus());
+            return combobox;
+        }
+
+        test('should pick an option on ENTER without submitting, then submit on ENTER once the menu is closed', async () => {
+            const submit = jest.fn();
+            const onChange = jest.fn();
+            const combobox = renderWithSelect(submit, onChange);
+
+            await userEvent.keyboard('{ArrowDown}');
+            expect(combobox).toHaveAttribute('aria-expanded', 'true');
+
+            await userEvent.keyboard('{ArrowDown}{Enter}');
+            expect(onChange).toHaveBeenCalledWith(options[1], expect.anything());
+            expect(combobox).toHaveAttribute('aria-expanded', 'false');
+            expect(submit).not.toHaveBeenCalled();
+
+            await userEvent.keyboard('{Enter}');
+            expect(submit).toHaveBeenCalledWith(baseProps.setting);
+        });
+
+        test('should keep ESCAPE that closes the menu from reaching document listeners such as the hosting modal', async () => {
+            const documentKeys: string[] = [];
+            const onDocumentKeyDown = (e: KeyboardEvent) => documentKeys.push(e.key);
+            document.addEventListener('keydown', onDocumentKeyDown);
+
+            try {
+                const combobox = renderWithSelect(jest.fn(), jest.fn());
+
+                await userEvent.keyboard('{ArrowDown}');
+                expect(combobox).toHaveAttribute('aria-expanded', 'true');
+
+                await userEvent.keyboard('{Escape}');
+                expect(combobox).toHaveAttribute('aria-expanded', 'false');
+                expect(documentKeys).not.toContain('Escape');
+
+                await userEvent.keyboard('{Escape}');
+                expect(documentKeys).toContain('Escape');
+            } finally {
+                document.removeEventListener('keydown', onDocumentKeyDown);
+            }
+        });
     });
 
     test('should focus react-select-like tabindex control on mount, not Save/Cancel', () => {
