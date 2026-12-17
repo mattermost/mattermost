@@ -89,7 +89,7 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         return patchConfig;
     };
 
-    const savedLogin = (patchConfig: jest.Mock) => patchConfig.mock.calls[0][0].ServiceSettings.EnablePasskeyLogin;
+    const savedLogin = (patchConfig: jest.Mock, call = 0) => patchConfig.mock.calls[call][0].ServiceSettings.EnablePasskeyLogin;
 
     test('turning it on asks first, and saves only on confirm', async () => {
         const patchConfig = renderPage(false);
@@ -150,7 +150,7 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         expect(savedLogin(patchConfig)).toBe(false);
     });
 
-    test('a failed save with the log-out option ticked keeps passkey sessions, and logs them out once a retry saves', async () => {
+    test('a failed save with the log-out option ticked drops the log-out, even when a later save succeeds', async () => {
         clientPatchConfig.mockRejectedValueOnce({message: 'Unable to save the configuration.', status_code: 500});
         const patchConfig = renderPage(true);
 
@@ -164,10 +164,14 @@ describe('CustomEnablePasskeyLoginSetting on the Passkeys page', () => {
         expect(revokePasskeySessions).not.toHaveBeenCalled();
         expect(screen.queryByText(/Logging out passkey sessions failed/)).not.toBeInTheDocument();
 
-        await userEvent.click(screen.getByRole('button', {name: 'Turn off passkey login'}));
+        await waitFor(() => expect(screen.queryByText(offConfirmTitle)).not.toBeInTheDocument());
+        await userEvent.click(screen.getByTestId('ServiceSettings.EnablePasskeyEnrollmentfalse'));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-        await waitFor(() => expect(revokePasskeySessions).toHaveBeenCalledTimes(1));
-        expect(patchConfig).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(patchConfig).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled());
+        expect(savedLogin(patchConfig, 1)).toBe(false);
+        expect(revokePasskeySessions).not.toHaveBeenCalled();
     });
 
     test('a failed log-out is shown in the confirmation and stays next to the setting after cancelling', async () => {

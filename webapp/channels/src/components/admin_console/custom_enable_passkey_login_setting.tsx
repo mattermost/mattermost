@@ -83,13 +83,14 @@ const CustomEnablePasskeyLoginSetting = ({
                 return {};
             }
 
+            revokeOnSave.current = false;
+
             // Save actions run even when patchConfig fails. A successful patchConfig has already put the
-            // saved config in the store, so login still on there means the save failed: skip the revoke,
-            // keeping it pending for a retry, since the page already shows the save error.
+            // saved config in the store, so login still on there means the save failed: drop the log-out,
+            // since SchemaAdminSettings closes the confirmation and the next save wouldn't ask again.
             if (getConfig(store.getState()).ServiceSettings?.EnablePasskeyLogin) {
                 return {};
             }
-            revokeOnSave.current = false;
 
             try {
                 await Client4.revokePasskeySessions();
