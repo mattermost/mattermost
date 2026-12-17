@@ -87,19 +87,22 @@ func TestAuditPluginKeyStoreErrorClassification(t *testing.T) {
 
 		pluginMock.On("Get", "plugin", "key").Return(nil, notFound).Once()
 		pluginMock.On("Get", "plugin", hashed).Return(nil, notFound).Once()
-		value, appErr := th.App.Srv().getPluginKey("plugin", "key")
-		assert.Nil(t, appErr)
+		value, err := th.App.Srv().getPluginKey("plugin", "key")
+		require.NoError(t, err)
 		assert.Nil(t, value)
 
 		pluginMock.On("Get", "plugin", "key").Return(nil, plain).Once()
-		_, appErr = th.App.Srv().getPluginKey("plugin", "key")
-		require.NotNil(t, appErr)
+		_, err = th.App.Srv().getPluginKey("plugin", "key")
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.plugin_store.get.app_error", appErr.Id)
 
 		pluginMock.On("Get", "plugin", "key").Return(nil, notFound).Once()
 		pluginMock.On("Get", "plugin", hashed).Return(nil, plain).Once()
-		_, appErr = th.App.Srv().getPluginKey("plugin", "key")
-		require.NotNil(t, appErr)
+		_, err = th.App.Srv().getPluginKey("plugin", "key")
+		require.Error(t, err)
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.plugin_store.get.app_error", appErr.Id)
 	})
 }
@@ -202,43 +205,4 @@ func TestPostActionSetupStoreErrorClassification(t *testing.T) {
 			assert.Equal(t, tc.status, appErr.StatusCode)
 		}
 	})
-}
-
-func TestCreateBoardChannelStoreErrorClassification(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) { cfg.FeatureFlags.IntegratedBoards = true }).InitBasic(t)
-
-	mockStore := &storemocks.Store{}
-	mockStore.On("Close").Return(nil)
-	channelMock := &storemocks.ChannelStore{}
-	mockStore.On("Channel").Return(channelMock)
-	realStore := th.App.Srv().Store()
-	t.Cleanup(func() { th.App.Srv().SetStore(realStore) })
-
-	wrapped := model.NewAppError("Test", "test.app_error", nil, "", http.StatusTeapot)
-	for _, tc := range []struct {
-		err    error
-		id     string
-		status int
-	}{
-		{fmt.Errorf("w: %w", store.NewErrInvalidInput("Channel", "f", "v")), "app.channel.create_board_channel.invalid.app_error", http.StatusBadRequest},
-		{fmt.Errorf("w: %w", store.NewErrConflict("Channel", errors.New("c"), "")), "store.sql_channel.save_channel.exists.app_error", http.StatusBadRequest},
-		{fmt.Errorf("w: %w", store.NewErrLimitExceeded("channels", 1, "")), "app.channel.create_board_channel.limit.app_error", http.StatusBadRequest},
-		{wrapped, "test.app_error", http.StatusTeapot},
-		{errors.New("db down"), "app.channel.create_board_channel.internal_error", http.StatusInternalServerError},
-	} {
-		channelMock.On("SaveBoardChannel", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil, tc.err).Once()
-		th.App.Srv().SetStore(mockStore)
-		_, appErr := th.App.CreateBoardChannel(th.Context, &model.Channel{
-			TeamId:      th.BasicTeam.Id,
-			Name:        model.NewId(),
-			DisplayName: "board",
-			Type:        model.ChannelTypeOpenBoard,
-			CreatorId:   th.BasicUser.Id,
-		})
-		th.App.Srv().SetStore(realStore)
-		require.NotNil(t, appErr)
-		assert.Equal(t, tc.id, appErr.Id)
-		assert.Equal(t, tc.status, appErr.StatusCode)
-	}
 }

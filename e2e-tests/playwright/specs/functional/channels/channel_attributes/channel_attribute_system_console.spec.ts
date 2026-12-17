@@ -35,6 +35,9 @@ test.describe('System Console - Channel attributes section', {tag: ['@channel_at
         await pw.ensureFeatureFlag({ChannelAttributes: true, ChannelAttributesRequired: true});
         await pw.skipIfNoLicense();
 
+        // Save patches the channel moderations, which fail until the permissions migration finishes
+        await pw.ensurePhase2MigrationCompleted();
+
         const {adminUser, adminClient} = await getAdminClient();
         if (!adminUser || !adminClient) {
             throw new Error('Admin user/client not available');
@@ -184,6 +187,9 @@ test.describe('System Console - Channel attributes section', {tag: ['@channel_at
     test('refuses to unarchive until required values are set', async ({pw}) => {
         await pw.ensureFeatureFlag({ChannelAttributes: true, ChannelAttributesRequired: true});
         await pw.skipIfNoLicense();
+
+        // Save patches the channel moderations, which fail until the permissions migration finishes
+        await pw.ensurePhase2MigrationCompleted();
 
         const {adminUser, adminClient} = await getAdminClient();
         if (!adminUser || !adminClient) {

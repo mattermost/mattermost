@@ -152,7 +152,7 @@ describe('components/admin_console/permission_schemes_settings/permission_tree',
 
     describe('should show playbook permissions', () => {
         describe('for non-enterprise license', () => {
-            ['', LicenseSkus.E10, LicenseSkus.Starter, LicenseSkus.Professional].forEach((licenseSku) => test(licenseSku, () => {
+            ['', LicenseSkus.Starter, LicenseSkus.Professional].forEach((licenseSku) => test(licenseSku, () => {
                 const props = {
                     ...defaultProps,
                     license: {
@@ -174,7 +174,7 @@ describe('components/admin_console/permission_schemes_settings/permission_tree',
         });
 
         describe('for enterprise license', () => {
-            [LicenseSkus.E20, LicenseSkus.Enterprise].forEach((licenseSku) => test(licenseSku, () => {
+            [LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced].forEach((licenseSku) => test(licenseSku, () => {
                 const props = {
                     ...defaultProps,
                     license: {
@@ -199,7 +199,7 @@ describe('components/admin_console/permission_schemes_settings/permission_tree',
 
     describe('should show auto translation permissions', () => {
         describe('for non-enterprise-advanced license', () => {
-            ['', LicenseSkus.E10, LicenseSkus.Starter, LicenseSkus.Professional, LicenseSkus.Enterprise, LicenseSkus.E20].forEach((licenseSku) => test(licenseSku, () => {
+            ['', LicenseSkus.Starter, LicenseSkus.Professional, LicenseSkus.Enterprise].forEach((licenseSku) => test(licenseSku, () => {
                 const props = {
                     ...defaultProps,
                     license: {

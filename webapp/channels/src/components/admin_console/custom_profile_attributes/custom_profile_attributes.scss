@@ -1,6 +1,6 @@
 .custom-profile-attributes {
-    border-top: 1px solid rgba(61, 60, 64, 0.08);
-    border-bottom: 1px solid rgba(61, 60, 64, 0.08);
+    border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
     margin-bottom: 25px;
     
     .section-header {
@@ -9,7 +9,7 @@
     
         .section-title {
             font-size: 16px;
-            font-weight: bold;
+            font-weight: 600;
         }
     
         .section-subtitle {

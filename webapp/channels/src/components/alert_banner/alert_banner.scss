@@ -54,10 +54,6 @@
     font-family: 'Open Sans';
 
     .AlertBanner__buttonLeft {
-        &:hover {
-            background: #1156b2;
-        }
-
         padding: 10px 16px;
         border: none;
         border-radius: 4px;
@@ -65,13 +61,13 @@
         color: white;
         font-size: 12px;
         font-weight: 600;
+
+        &:hover {
+            background: #1156b2;
+        }
     }
 
     .AlertBanner__buttonRight {
-        &:hover {
-            background: #1c58d91f;
-        }
-
         padding: 10px 16px;
         border: none;
         border-radius: 4px;
@@ -80,6 +76,10 @@
         color: #1c58d9;
         font-size: 12px;
         font-weight: 600;
+
+        &:hover {
+            background: #1c58d91f;
+        }
     }
 }
 
@@ -143,46 +143,46 @@
 
 .AlertBanner--sys {
     &.danger {
-        border-color: rgba(var(--sys-error-text-color-rgb), 0.24);
-        background: rgba(var(--sys-error-text-color-rgb), 0.08);
+        border-color: rgba(var(--error-text-color-rgb), 0.24);
+        background: rgba(var(--error-text-color-rgb), 0.08);
 
         .AlertBanner__icon {
-            color: var(--sys-error-text);
+            color: var(--error-text);
         }
     }
 
     &.info {
-        border-color: rgba(var(--sys-sidebar-text-active-border-rgb), 0.24);
-        background: rgba(var(--sys-sidebar-text-active-border-rgb), 0.08);
+        border-color: rgba(var(--button-bg-rgb), 0.24);
+        background: rgba(var(--button-bg-rgb), 0.08);
 
         .AlertBanner__icon {
-            color: var(--sys-sidebar-text-active-border);
+            color: var(--button-bg);
         }
     }
 
     &.warning {
-        border-color: rgba(var(--sys-away-indicator-rgb), 0.24);
-        background: rgba(var(--sys-away-indicator-rgb), 0.08);
+        border-color: rgba(var(--away-indicator-rgb), 0.24);
+        background: rgba(var(--away-indicator-rgb), 0.08);
 
         .AlertBanner__icon {
-            color: var(--sys-away-indicator);
+            color: var(--away-indicator);
         }
     }
 
     &.success {
-        border-color: rgba(var(--sys-online-indicator-rgb), 0.16);
-        background: rgba(var(--sys-online-indicator-rgb), 0.08);
+        border-color: rgba(var(--online-indicator-rgb), 0.16);
+        background: rgba(var(--online-indicator-rgb), 0.08);
 
         .AlertBanner__icon {
-            color: var(--sys-online-indicator);
+            color: var(--online-indicator);
         }
     }
 
     .AlertBanner__body {
-        color: var(--sys-center-channel-color);
+        color: var(--center-channel-color);
     }
 
     .AlertBanner__closeButton {
-        color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+        color: rgba(var(--center-channel-color-rgb), 0.75);
     }
 }

@@ -16,16 +16,17 @@
     }
 
     .modal-header {
-        .close {
-            &:hover,
-            &:active,
-            &:focus,
-            &:active:focus {
-                background-color: rgba(var(--center-channel-color-rgb), 0.08);
-                color: rgba(var(--center-channel-color-rgb), 0.8);
-                opacity: 1;
-            }
+        display: block;
+        min-height: 48px;
+        padding-top: 26px;
+        padding-bottom: 0;
+        padding-left: 32px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--center-channel-bg) !important;
+        color: var(--center-channel-color);
 
+        .close {
             top: 26px;
             right: 26px;
             width: 24px;
@@ -35,6 +36,15 @@
             font-family: 'Open Sans', sans-serif;
             font-size: 32px;
             font-weight: 400;
+
+            &:hover,
+            &:active,
+            &:focus,
+            &:active:focus {
+                background-color: rgba(var(--center-channel-color-rgb), 0.08);
+                color: rgba(var(--center-channel-color-rgb), 0.8);
+                opacity: 1;
+            }
         }
 
         .title {
@@ -45,16 +55,6 @@
             line-height: 28px;
             text-align: left;
         }
-
-        display: block;
-        min-height: 48px;
-        padding-top: 26px;
-        padding-bottom: 0;
-        padding-left: 32px;
-        border: 0;
-        border-radius: 12px;
-        background: var(--center-channel-bg) !important;
-        color: var(--center-channel-color);
     }
 
     .modal-body {

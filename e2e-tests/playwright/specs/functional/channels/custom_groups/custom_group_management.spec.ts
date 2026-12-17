@@ -141,7 +141,7 @@ test('MM-70052 adds every member of a custom group searched by its mention', {ta
 
     // # Select the whole group and add it to the channel
     await addGroupMembers.click();
-    await addPeopleToChannelModal.container.getByRole('button', {name: 'Add'}).click();
+    await addPeopleToChannelModal.addButton.click();
 
     // * Verify every member of the group joined the channel
     await channelsPage.centerView.waitUntilLastPostContains('added to the channel');

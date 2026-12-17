@@ -468,6 +468,16 @@ type API interface {
 	// Minimum server version: 5.2
 	GetPublicChannelsForTeam(teamID string, page, perPage int) ([]*model.Channel, *model.AppError)
 
+	// GetPublicChannelsByIdsForTeamForUser returns the team's active public channels among channelIDs that
+	// userID may read under access control policies. It does not check team membership, channel
+	// membership or the read_public_channel permission; callers check those themselves. It returns
+	// an empty list when none match.
+	//
+	// @tag Channel
+	// @tag Team
+	// Minimum server version: 12.2
+	GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError)
+
 	// GetChannel gets a channel.
 	//
 	// @tag Channel
@@ -892,10 +902,38 @@ type API interface {
 	GetFile(fileId string) ([]byte, *model.AppError)
 
 	// HasPermissionToFileAction evaluates the applicable policy for a session and file.
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny.
 	//
 	// @tag File
 	// Minimum server version: 11.7
 	HasPermissionToFileAction(sessionID, fileID, action string) bool
+
+	// HasPermissionToChannelAction evaluates the applicable attribute-based permission policy
+	// and its built-in enforcement rules for a session and channel.
+	//
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny; cached client-provided session attributes are included.
+	//
+	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
+	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
+	// still evaluated on direct and group channels. System admins (manage_system) are exempt for
+	// channel_management_access.
+	//
+	// Only standard message channels (open, private, direct, group) resolve; unknown or opaque
+	// backing channel IDs return false. Archived message channels (DeleteAt != 0) are still
+	// evaluated, so callers must check archive status and ordinary RBAC permissions
+	// (HasPermissionToChannel) separately. Fails closed on invalid, expired, idle-timed-out, or
+	// revoked sessions, deactivated users, unrecognized actions, evaluation errors, or RPC errors
+	// (including servers older than 12.3; plugins targeting older servers should check
+	// GetServerVersion).
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelAction(sessionID, channelID, action string) bool
 
 	// GetFileLink gets the public link to a file by fileId.
 	//
@@ -1867,36 +1905,43 @@ type API interface {
 	// Minimum server version: 11.10
 	EvaluateAccessControl(userID, resourceType, resourceID, action string) (*model.AccessDecision, *model.AppError)
 
-	// EvaluateAccessControlBatch evaluates whether userID may perform action on
-	// each of the plugin-owned resources (resourceType, resourceIDs[i]) and
-	// returns one decision per resource ID, keyed by ID. The user's subject is
-	// built once for the whole batch, so this is the method to use when
-	// filtering a list of resources for a single user. It is the plugin form of
-	// the access control engine's "evaluate candidates" step: any future
-	// plugin-facing resource or subject search must verify candidates with these
-	// same semantics (an omitted ID is a deny, IsNoPolicy() is a vacuous allow)
-	// rather than introduce a second set.
+	// EvaluateAccessControlEvaluations answers an OpenID AuthZEN Access
+	// Evaluations request: which actions req.Subject may take on which
+	// plugin-owned resources. Use it to filter a list of resources for one
+	// user, or to check several actions on one resource. req.Subject.Type must
+	// be model.AccessSubjectTypeUser. Each item in req.Evaluations
+	// names a resource and an action, or takes req.Resource and req.Action when
+	// it names none, and every resource's Type must be
+	// "<callingPluginID>:<type>". It is the plugin form of the access control
+	// engine's "evaluate candidates" step: any future plugin-facing resource or
+	// subject search must verify candidates with these same semantics rather
+	// than introduce a second set.
 	//
-	// Evaluation per resource is a cheap lookup once its policy is compiled; the
-	// first call for a cold policy is slower. The subject is built once but each
-	// resource is evaluated on its own, so a policy or attribute change during a
-	// call can give a mixed view across the resources.
+	// The response has one decision per item, in request order, and every item
+	// gets one. Each decision has the same semantics as EvaluateAccessControl,
+	// including IsNoPolicy(). An item that could not be evaluated, because the
+	// resource has a policy that could not be evaluated or its existence could
+	// not be determined, is a deny for which IsError() reports true, with the
+	// error message under model.AccessDecisionContextKeyError in its Context.
+	// The user's subject is built once, but each item is evaluated on its own,
+	// so a policy or attribute change during a call can give a mixed view
+	// across the items. Evaluation is a
+	// cheap lookup once a policy is compiled; the first call for a cold policy
+	// is slower.
 	//
-	// Each decision has the same semantics as EvaluateAccessControl, including
-	// IsNoPolicy(), and failures resolve the same way: when a resource could not
-	// be evaluated, the server checks whether a policy of resourceType exists
-	// for it and reports IsNoPolicy() only if none does. A resource ID that is
-	// missing from the returned map has a policy that could not be evaluated, or
-	// its existence could not be determined, and the plugin MUST treat it as a
-	// deny. The returned
-	// error covers failures that affect the whole batch (invalid arguments,
-	// more than 500 distinct resource IDs, or the store being unreachable while
-	// the access control engine is unavailable); the plugin MUST treat it as a
-	// deny for every resource.
+	// The returned error covers invalid requests (including an empty
+	// req.Evaluations or more than 500 items), and the store being unreachable
+	// when no item could be evaluated, because the access control engine is
+	// unavailable or the user could not be loaded or their subject built; the
+	// plugin MUST treat it as a deny for every item. When the engine fails on
+	// individual items, even on every item, an unreachable store gives those
+	// items an error deny instead. A nil response with a nil error means the
+	// server predates this method or the RPC call failed; treat it as a deny
+	// for every item.
 	//
 	// @tag AccessControl
 	// Minimum server version: 12.3
-	EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError)
+	EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
 
 	// SaveAccessControlPolicy creates or updates a policy whose Type is
 	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to
@@ -1979,6 +2024,23 @@ type API interface {
 	// @tag AccessControl
 	// Minimum server version: 11.10
 	GetAccessControlVisualAST(actingUserID, resourceType, expression string) (*model.VisualExpression, *model.AppError)
+
+	// CreateScopedSession creates a short-lived scoped session described by req
+	// (expiring at req.ExpiresAt in unix milliseconds, at most 24 hours ahead;
+	// ExtendSessionExpiry can't move it past 24 hours after the session was
+	// created or set it to a non-positive value). Currently req.Scope.Permissions
+	// must be a non-empty subset of model.ScopeReadPermissions, and
+	// req.Scope.Resources.ChannelIDs must not name direct or group channels. The
+	// server sets CreatedByPluginID to the calling plugin. Read access is
+	// exactly the scope: the user's memberships neither add to it nor are
+	// required for it. Every write, websocket and plugin route is denied. The
+	// session is revoked when the plugin is disabled; revoke it sooner with
+	// RevokeSession.
+	// EXPERIMENTAL: This API is experimental and can be changed without advance notice.
+	//
+	// @tag User
+	// Minimum server version: 12.2
+	CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError)
 
 	// RegisterEntityType registers a type owned by the calling plugin. Its id
 	// is the plugin id, a colon, and the name. Registration is idempotent: the

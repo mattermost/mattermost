@@ -2,7 +2,7 @@
     .modal-header {
         button.close {
             span {
-                color: rgba(63, 67, 80, 0.75) !important;
+                color: rgba(var(--center-channel-color-rgb), 0.72) !important;
             }
         }
     }
@@ -20,16 +20,16 @@
 
         .title {
             margin: 10px 0;
-            color: var(--sys-denim-center-channel-text);
+            color: var(--center-channel-color);
             font-family: Metropolis;
             font-size: 22px;
-            font-weight: 700;
+            font-weight: 600;
             line-height: 28px;
         }
 
         .subtitle {
             width: 90%;
-            color: var(--sys-denim-center-channel-text);
+            color: var(--center-channel-color);
             font-size: 14px;
             font-style: normal;
             font-weight: normal;

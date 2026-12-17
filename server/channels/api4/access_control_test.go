@@ -1340,7 +1340,7 @@ func TestCheckExpression(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
 		expression := `user.attributes.Department == "Engineering" ? true : false`
 		mockAccessControlService.On("CheckMembershipExpression", mock.AnythingOfType("*request.Context"), expression).Return([]model.CELExpressionError{

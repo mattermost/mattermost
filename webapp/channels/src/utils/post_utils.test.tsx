@@ -495,6 +495,33 @@ describe('PostUtils.shouldFocusMainTextbox', () => {
         readOnly.setAttribute('contenteditable', 'false');
         expect(PostUtils.shouldFocusMainTextbox(event, readOnly)).toBe(true);
     });
+
+    test('does not steal focus from a menu or menu item', () => {
+        const menu = document.createElement('ul');
+        menu.setAttribute('role', 'menu');
+        const item = document.createElement('li');
+        item.setAttribute('role', 'menuitem');
+        const radio = document.createElement('li');
+        radio.setAttribute('role', 'menuitemradio');
+        const label = document.createElement('span');
+        radio.appendChild(label);
+        menu.append(item, radio);
+
+        const standaloneItem = document.createElement('li');
+        standaloneItem.setAttribute('role', 'menuitem');
+
+        for (const key of ['n', ' ']) {
+            const event = {key} as unknown as KeyboardEvent;
+            expect(PostUtils.shouldFocusMainTextbox(event, menu)).toBe(false);
+            expect(PostUtils.shouldFocusMainTextbox(event, item)).toBe(false);
+            expect(PostUtils.shouldFocusMainTextbox(event, label)).toBe(false);
+            expect(PostUtils.shouldFocusMainTextbox(event, standaloneItem)).toBe(false);
+        }
+
+        const paste = {key: 'v', keyCode: 86, ctrlKey: true, metaKey: true} as unknown as KeyboardEvent;
+        expect(PostUtils.shouldFocusMainTextbox(paste, item)).toBe(true);
+        expect(PostUtils.shouldFocusMainTextbox(paste, standaloneItem)).toBe(true);
+    });
 });
 
 describe('PostUtils.postMessageOnKeyPress', () => {

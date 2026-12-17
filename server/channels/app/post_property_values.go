@@ -12,6 +12,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 )
 
 // hydratePropertyValues attaches the group's property values onto each post's metadata.
@@ -77,15 +78,15 @@ func (a *App) hydrateChannelPropertyValues(rctx request.CTX, channelID string, p
 		ObjectTypes: []string{model.PropertyFieldObjectTypePost},
 		ChannelID:   channelID,
 		TeamID:      channel.TeamId,
-		PerPage:     model.PostAttributesMaxFields + 1,
+		PerPage:     model.PostAttributesMaxApplicableFields + 1,
 	})
 	if appErr != nil {
 		return appErr
 	}
 
-	// Over the bound means the post field cap was bypassed and the page may be truncated, so the
+	// Over the bound means a field cap was bypassed and the page may be truncated, so the
 	// value set below would be silently incomplete. Report unavailable rather than partial.
-	if len(fields) > model.PostAttributesMaxFields {
+	if len(fields) > model.PostAttributesMaxApplicableFields {
 		return model.NewAppError("hydratePropertyValues", "app.post.property_values.field_bound_exceeded.app_error",
 			nil, "applicable field count exceeds the per-post bound", http.StatusInternalServerError)
 	}
@@ -108,13 +109,13 @@ func (a *App) hydrateChannelPropertyValues(rctx request.CTX, channelID string, p
 	values, appErr := a.SearchPropertyValues(rctx, groupID, model.PropertyValueSearchOpts{
 		TargetType: model.PropertyValueTargetTypePost,
 		TargetIDs:  postIDs,
-		PerPage:    len(postIDs)*model.PostAttributesMaxFields + 1,
+		PerPage:    len(postIDs)*model.PostAttributesMaxApplicableFields + 1,
 	})
 	if appErr != nil {
 		return appErr
 	}
 
-	if len(values) > len(postIDs)*model.PostAttributesMaxFields {
+	if len(values) > len(postIDs)*model.PostAttributesMaxApplicableFields {
 		return model.NewAppError("hydratePropertyValues", "app.post.property_values.value_bound_exceeded.app_error",
 			nil, "value count exceeds the per-page bound", http.StatusInternalServerError)
 	}
@@ -337,7 +338,8 @@ func (a *App) setPostPropertyValuesOnCreate(rctx request.CTX, post *model.Post, 
 		value.UpdatedBy = post.UserId
 	}
 
-	written, appErr := a.UpsertPropertyValues(rctx, values, model.PropertyFieldObjectTypePost, post.Id, "")
+	markedCtx := properties.WithWriteMarker(rctx, properties.WriteMarker{Kind: properties.WriteCreate, ObjectID: post.Id})
+	written, appErr := a.UpsertPropertyValues(markedCtx, values, model.PropertyFieldObjectTypePost, post.Id, "")
 	if appErr == nil {
 		// Clearing is required, not tidying: post still carries the values the caller
 		// submitted, and CreatePost sends it as is in the `posted` event to every channel

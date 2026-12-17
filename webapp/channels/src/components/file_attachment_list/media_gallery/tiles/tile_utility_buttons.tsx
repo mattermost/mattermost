@@ -45,7 +45,7 @@ const TileUtilityButtons = ({fileInfo, enablePublicLink}: Props) => {
             if (!link) {
                 return;
             }
-            copyToClipboard(link);
+            await copyToClipboard(link);
             setCopied(true);
             window.setTimeout(() => setCopied(false), COPIED_TOOLTIP_MS);
         } catch (err) {
