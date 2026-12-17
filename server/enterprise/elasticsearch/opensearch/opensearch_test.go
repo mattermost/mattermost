@@ -102,6 +102,8 @@ func TestStartWithoutPluginInventoryUsesTemplateValidation(t *testing.T) {
 		case strings.HasPrefix(r.URL.Path, "/_index_template/"):
 			templateRequested <- strings.TrimPrefix(r.URL.Path, "/_index_template/")
 			_, _ = fmt.Fprint(w, `{"acknowledged":true}`)
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/_mapping"):
+			_, _ = fmt.Fprint(w, `{"acknowledged":true}`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -203,6 +205,8 @@ func pluginsHandler(t *testing.T, recorder *common.ClusterRecorder, nodePlugins 
 			if strings.HasSuffix(r.URL.Path, common.IndexBasePosts) {
 				recorder.RecordPostsTemplate(body)
 			}
+			_, _ = fmt.Fprint(w, `{"acknowledged":true}`)
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/_mapping"):
 			_, _ = fmt.Fprint(w, `{"acknowledged":true}`)
 		case strings.HasSuffix(r.URL.Path, "/_search"):
 			body, ok := readBody(w, r)
