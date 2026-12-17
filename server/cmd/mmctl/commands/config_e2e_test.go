@@ -114,6 +114,22 @@ func (s *MmctlE2ETestSuite) TestConfigGetCmdF() {
 		s.Require().Len(printer.GetErrorLines(), 0)
 	})
 
+	s.RunForSystemAdminAndLocal("Get a feature flag value", func(c client.Client) {
+		platform := s.th.App.Srv().Platform()
+		platform.SetConfigReadOnlyFF(false)
+		original := s.th.App.Config().FeatureFlags.HealthDashboard
+		s.th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.HealthDashboard = !original })
+		defer func() {
+			s.th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.HealthDashboard = original })
+			platform.SetConfigReadOnlyFF(true)
+		}()
+
+		err := configGetCmdF(c, &cobra.Command{}, []string{"FeatureFlags.HealthDashboard"})
+		s.Require().NoError(err)
+		s.Require().Equal([]any{!original}, printer.GetLines())
+		s.Require().Empty(printer.GetErrorLines())
+	})
+
 	s.RunForSystemAdminAndLocal("Get a cloud restricted value that isn't a pointer", func(c client.Client) {
 		s.th.App.UpdateConfig(func(cfg *model.Config) { cfg.RateLimitSettings.VaryByHeader = "X-Forwarded-For" })
 
