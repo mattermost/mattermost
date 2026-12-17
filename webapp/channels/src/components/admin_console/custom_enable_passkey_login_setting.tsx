@@ -55,7 +55,8 @@ const CustomEnablePasskeyLoginSetting = ({
     const savedValue = Boolean(config.ServiceSettings?.EnablePasskeyLogin);
     const revokeOnSave = useRef(false);
 
-    // Passkeys write is delegable, but the revoke endpoint requires manage_system.
+    // Write access to this page can be granted to other system roles, but the revoke endpoint
+    // requires manage_system.
     const canLogOutPasskeySessions = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}));
 
     // ConfirmModal keeps its checkbox state while mounted, so the turn-off modal is remounted after
