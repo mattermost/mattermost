@@ -24,8 +24,8 @@ func TestMain(m *testing.M) {
 	}
 
 	var parallelism int
-	if f := flag.Lookup("test.parallel"); f != nil {
-		parallelism, _ = strconv.Atoi(f.Value.String())
+	if flag.Lookup("test.fuzz").Value.String() == "" {
+		parallelism, _ = strconv.Atoi(flag.Lookup("test.parallel").Value.String())
 	}
 	runParallel := os.Getenv("ENABLE_FULLY_PARALLEL_TESTS") == "true" && parallelism > 1
 	if runParallel {
