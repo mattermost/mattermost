@@ -502,6 +502,8 @@ const (
 // Users
 const (
 	AuditEventAttachDeviceId                     = "attachDeviceId"                     // attach device IDs (standard or VoIP) to user session for mobile app
+	AuditEventConsumePluginAuthHandoff           = "consumePluginAuthHandoff"           // consume plugin auth handoff token in system browser
+	AuditEventCreatePluginAuthHandoff            = "createPluginAuthHandoff"            // create short-lived plugin auth handoff token for desktop-to-browser handoff
 	AuditEventCreateScopedSession                = "createScopedSession"                // plugin created a scoped session for a user
 	AuditEventCreateUser                         = "createUser"                         // create user account
 	AuditEventCreateUserAccessToken              = "createUserAccessToken"              // create personal access token for user API access

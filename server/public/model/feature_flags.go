@@ -240,6 +240,11 @@ type FeatureFlags struct {
 	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
 	// 431 before any handler parses it.
 	ContentTypeHeaderLimit bool
+
+	// PluginAuthHandoff enables short-lived single-use handoff tokens that let
+	// Mattermost Desktop open plugin authentication flows in the system browser
+	// signed in as the same user.
+	PluginAuthHandoff bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -329,6 +334,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.WebSocketFrameLimits = true
 
 	f.ContentTypeHeaderLimit = true
+
+	f.PluginAuthHandoff = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

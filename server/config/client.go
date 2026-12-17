@@ -457,6 +457,9 @@ func GenerateLimitedClientConfig(c *model.Config, telemetryID string, license *m
 	// The desktop app reads this before login to collect session attributes for the login request.
 	props["FeatureFlagSessionAttributes"] = strconv.FormatBool(c.FeatureFlags.SessionAttributes)
 
+	// The desktop app reads this to detect whether the server supports plugin auth handoff.
+	props["FeatureFlagPluginAuthHandoff"] = strconv.FormatBool(c.FeatureFlags.PluginAuthHandoff)
+
 	return props
 }
 

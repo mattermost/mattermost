@@ -121,6 +121,8 @@ func (api *API) InitUser() {
 
 	api.BaseRoutes.Users.Handle("/notify-admin", api.APISessionRequired(handleNotifyAdmin)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/trigger-notify-admin-posts", api.APISessionRequired(handleTriggerNotifyAdminPosts)).Methods(http.MethodPost)
+
+	api.InitPluginAuthHandoff()
 }
 
 // loginSSOCodeExchange exchanges a short-lived login_code for session tokens.

@@ -8,11 +8,13 @@ import (
 )
 
 const (
-	TokenSize                 = 64
-	MaxTokenExipryTime        = 1000 * 60 * 60 * 48 // 48 hour
-	PasswordRecoverExpiryTime = 1000 * 60 * 60 * 24 // 24 hours
-	InvitationExpiryTime      = 1000 * 60 * 60 * 48 // 48 hours
-	MagicLinkExpiryTime       = 1000 * 60 * 5       // 5 minutes
+	TokenSize                   = 64
+	TokenExtraMaxLength         = 2048
+	MaxTokenExipryTime          = 1000 * 60 * 60 * 48 // 48 hour
+	PasswordRecoverExpiryTime   = 1000 * 60 * 60 * 24 // 24 hours
+	InvitationExpiryTime        = 1000 * 60 * 60 * 48 // 48 hours
+	MagicLinkExpiryTime         = 1000 * 60 * 5       // 5 minutes
+	PluginAuthHandoffExpiryTime = 1000 * 60           // 60 seconds
 
 	TokenTypePasswordRecovery         = "password_recovery"
 	TokenTypeVerifyEmail              = "verify_email"
@@ -21,6 +23,7 @@ const (
 	TokenTypeCWSAccess                = "cws_access_token"
 	TokenTypeGuestMagicLinkInvitation = "guest_magic_link_invitation"
 	TokenTypeGuestMagicLink           = "guest_magic_link"
+	TokenTypePluginAuthHandoff        = "plugin_auth_handoff"
 
 	TokenTypeOAuth           = "oauth"
 	TokenTypeSaml            = "saml"
@@ -76,6 +79,8 @@ func (t *Token) IsExpired() bool {
 		expiryTime = InvitationExpiryTime
 	case TokenTypeGuestInvitation:
 		expiryTime = InvitationExpiryTime
+	case TokenTypePluginAuthHandoff:
+		expiryTime = PluginAuthHandoffExpiryTime
 	}
 	return GetMillis() > (t.CreateAt + expiryTime)
 }

@@ -83,6 +83,54 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v4/users/me/plugin_auth_handoff:
+    post:
+      tags:
+        - users
+      summary: Create a plugin auth handoff token
+      description: >
+        Create a short-lived, single-use handoff token allowing Mattermost Desktop to
+        open a same-server `/plugins/...` authentication flow in the user's system
+        browser signed in as the same user.
+
+        ##### Permissions
+        Must have an interactive user session (bot accounts, personal access tokens,
+        OAuth app sessions, and scoped sessions are not allowed). Cookie-authenticated
+        requests must include a valid `X-CSRF-Token` header.
+      operationId: CreatePluginAuthHandoff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - target_path
+              properties:
+                target_path:
+                  type: string
+                  description: Relative path under `<subpath>/plugins/` to redirect to after browser confirmation.
+      responses:
+        "200":
+          description: Plugin auth handoff token created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    description: Short-lived single-use handoff token.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/users/login/cws:
     post:
       tags:
