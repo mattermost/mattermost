@@ -4367,6 +4367,25 @@ describe('AttributeDetails', () => {
                 expect(patchPropertyField.mock.calls[0][3].attrs).not.toHaveProperty('options');
             });
 
+            it('saves a rename of a graph field served with no options', async () => {
+                mockLoadedField(makeTemplate({
+                    type: 'graph',
+                    attrs: {display_name: 'Org chart', options: []},
+                }));
+                jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValue({options: [], has_more: false});
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makeTemplate({type: 'graph'}));
+
+                renderEdit({}, true);
+                await waitForForm();
+                await rename();
+
+                expect(screen.getByTestId('saveSetting')).toBeEnabled();
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(patchPropertyField).toHaveBeenCalled());
+                expect(patchPropertyField.mock.calls[0][3].attrs).not.toHaveProperty('options');
+            });
+
             it('still sends the options once the admin changes them', async () => {
                 mockLoadedField(makeTemplate({
                     type: 'select',
