@@ -926,8 +926,7 @@ func TestRevokePasskeySessions(t *testing.T) {
 			*cfg.ServiceSettings.EnablePasskeyLogin = false
 			*cfg.ServiceSettings.EnablePasskeyEnrollment = false
 		})
-		// Read the store, not the API: with login off, authenticating with this
-		// token would be refused and revoked anyway, hiding what the endpoint did.
+		// The store read, not an API call with this token, is what proves the endpoint ended the session.
 		session, appErr := th.App.CreateSession(th.Context, &model.Session{
 			UserId: th.BasicUser.Id,
 			Roles:  th.BasicUser.GetRawRoles(),
