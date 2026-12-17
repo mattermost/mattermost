@@ -402,6 +402,25 @@ func (s *OpensearchInterfaceTestSuite) SetupSuite() {
 		})
 		return err
 	}
+	s.CommonTestSuite.IndexDocumentFn = func(index, documentID, body string) error {
+		_, err := s.client.Index(s.ctx, opensearchapi.IndexReq{
+			Index:      index,
+			DocumentID: documentID,
+			Body:       strings.NewReader(body),
+		})
+		return err
+	}
+	s.CommonTestSuite.DeleteIndexTemplateFn = func(name string) error {
+		_, err := s.client.IndexTemplate.Delete(s.ctx, opensearchapi.IndexTemplateDeleteReq{IndexTemplate: name})
+		return err
+	}
+	s.CommonTestSuite.GetMappingFn = func(index string) (json.RawMessage, error) {
+		res, err := s.client.Indices.Mapping.Get(s.ctx, &opensearchapi.MappingGetReq{Indices: []string{index}})
+		if err != nil {
+			return nil, err
+		}
+		return res.GetIndices()[index].Mappings, nil
+	}
 	s.CommonTestSuite.GetIndexFn = func(indexPattern string) ([]string, error) {
 		res, err := s.client.Indices.Get(s.ctx, opensearchapi.IndicesGetReq{
 			Indices: []string{indexPattern},

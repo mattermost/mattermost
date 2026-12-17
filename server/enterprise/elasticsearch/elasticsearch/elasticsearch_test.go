@@ -70,6 +70,21 @@ func (s *ElasticsearchInterfaceTestSuite) SetupSuite() {
 		_, err := s.client.Indices.Create(index).Raw(strings.NewReader(body)).Do(s.ctx)
 		return err
 	}
+	s.CommonTestSuite.IndexDocumentFn = func(index, documentID, body string) error {
+		_, err := s.client.Index(index).Id(documentID).Raw(strings.NewReader(body)).Do(s.ctx)
+		return err
+	}
+	s.CommonTestSuite.DeleteIndexTemplateFn = func(name string) error {
+		_, err := s.client.Indices.DeleteIndexTemplate(name).Do(s.ctx)
+		return err
+	}
+	s.CommonTestSuite.GetMappingFn = func(index string) (json.RawMessage, error) {
+		res, err := s.client.Indices.GetMapping().Index(index).Do(s.ctx)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(res[index].Mappings)
+	}
 	s.CommonTestSuite.GetIndexFn = func(indexPattern string) ([]string, error) {
 		res, err := s.client.Indices.Get(indexPattern).Do(s.ctx)
 		if err != nil {
