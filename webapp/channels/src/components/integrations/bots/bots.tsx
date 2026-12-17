@@ -121,6 +121,7 @@ type Props = {
 };
 
 const isEnabled = (bot: BotType) => bot.delete_at === 0;
+const isDisabled = (bot: BotType) => !isEnabled(bot);
 const getBotId = (bot: BotType) => bot.user_id;
 
 function DisabledSection({rows, count}: {rows: JSX.Element[]; count: number}) {
@@ -244,7 +245,7 @@ export default function Bots({
     // Enabled bots come first, so paging runs through the Enabled section and then the Disabled one.
     const sortedBots = useMemo(() => {
         const sorted = Object.values(bots).sort((a, b) => a.username.localeCompare(b.username));
-        return [...sorted.filter(isEnabled), ...sorted.filter((bot) => !isEnabled(bot))];
+        return [...sorted.filter(isEnabled), ...sorted.filter(isDisabled)];
     }, [bots]);
 
     const matches = useCallback(
@@ -324,8 +325,8 @@ export default function Bots({
                 count={matchingItems.filter(isEnabled).length}
             />
             <DisabledSection
-                rows={pageItems.filter((bot) => !isEnabled(bot)).map(botToJSX)}
-                count={matchingItems.filter((bot) => !isEnabled(bot)).length}
+                rows={pageItems.filter(isDisabled).map(botToJSX)}
+                count={matchingItems.filter(isDisabled).length}
             />
         </div>
     )];
