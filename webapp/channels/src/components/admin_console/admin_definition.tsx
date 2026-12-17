@@ -98,6 +98,7 @@ import ClassificationAttribute from './global_attributes/classification_attribut
 import GroupDetails from './group_settings/group_details';
 import GroupSettings from './group_settings/group_settings';
 import HealthDashboard from './health_dashboard';
+import InlineSectionFeatureDiscovery from './inline_section_feature_discovery';
 import IPFiltering from './ip_filtering';
 import LDAPWizard, {searchableStrings as ldapWizardSearchableStrings} from './ldap_wizard';
 import LicenseSettings from './license_settings';
@@ -2322,62 +2323,94 @@ const AdminDefinition: AdminDefinitionType = {
                 schema: {
                     id: 'MetricsSettings',
                     name: defineMessage({id: 'admin.advance.metrics', defaultMessage: 'Performance Monitoring'}),
-                    settings: [
+                    sections: [
                         {
-                            type: 'bool',
-                            key: 'MetricsSettings.Enable',
-                            label: defineMessage({id: 'admin.metrics.enableTitle', defaultMessage: 'Enable Performance Monitoring:'}),
-                            help_text: defineMessage({id: 'admin.metrics.enableDescription', defaultMessage: 'When true, Mattermost will enable performance monitoring collection and profiling. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
-                            help_text_markdown: false,
-                            help_text_values: {
-                                link: (msg: string) => (
-                                    <ExternalLink
-                                        location='admin_console'
-                                        href={DocLinks.SETUP_PERFORMANCE_MONITORING}
-                                    >
-                                        {msg}
-                                    </ExternalLink>
-                                ),
+                            key: 'MetricsSettings.PerformanceMonitoring',
+                            title: defineMessage({id: 'admin.metrics.sections.performanceMonitoring.title', defaultMessage: 'Performance Monitoring'}),
+                            description: defineMessage({id: 'admin.metrics.sections.performanceMonitoring.description', defaultMessage: 'Expose server profiling and metrics on a dedicated listen address.'}),
+                            settings: [
+                                {
+                                    type: 'bool',
+                                    key: 'MetricsSettings.Enable',
+                                    label: defineMessage({id: 'admin.metrics.enableTitle', defaultMessage: 'Enable Performance Monitoring:'}),
+                                    help_text: defineMessage({id: 'admin.metrics.enableLicensingDescription', defaultMessage: 'When true, Mattermost starts a listener that serves profiling data (/debug/pprof) and plugin metrics, available on every license. The Prometheus /metrics endpoint also requires a license that includes performance monitoring. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
+                                    help_text_markdown: false,
+                                    help_text_values: {
+                                        link: (msg: string) => (
+                                            <ExternalLink
+                                                location='admin_console'
+                                                href={DocLinks.SETUP_PERFORMANCE_MONITORING}
+                                            >
+                                                {msg}
+                                            </ExternalLink>
+                                        ),
+                                    },
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'MetricsSettings.ListenAddress',
+                                    label: defineMessage({id: 'admin.metrics.listenAddressTitle', defaultMessage: 'Listen Address:'}),
+                                    placeholder: defineMessage({id: 'admin.metrics.listenAddressEx', defaultMessage: 'E.g.: ":8067"'}),
+                                    help_text: defineMessage({id: 'admin.metrics.listenAddressDesc', defaultMessage: 'The address the server will listen on to expose performance metrics.'}),
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                        it.stateIsFalse('MetricsSettings.Enable'),
+                                    ),
+                                },
+                            ],
+                        },
+                        {
+                            key: 'MetricsSettings.ClientPerformanceMonitoring',
+                            title: defineMessage({id: 'admin.metrics.sections.clientPerformanceMonitoring.title', defaultMessage: 'Client Performance Monitoring'}),
+                            description: defineMessage({id: 'admin.metrics.sections.clientPerformanceMonitoring.description', defaultMessage: 'Collect performance data from web and desktop app users.'}),
+                            license_sku: LicenseSkus.Enterprise,
+                            isHidden: it.not(it.licensedForFeature('Metrics')),
+                            settings: [
+                                {
+                                    type: 'bool',
+                                    key: 'MetricsSettings.EnableClientMetrics',
+                                    label: defineMessage({id: 'admin.metrics.enableClientMetricsTitle', defaultMessage: 'Enable Client Performance Monitoring:'}),
+                                    help_text: defineMessage({id: 'admin.metrics.enableClientMetricsDescription', defaultMessage: 'When true, Mattermost will enable performance monitoring collection for web and desktop app users. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
+                                    help_text_markdown: false,
+                                    help_text_values: {
+                                        link: (msg: string) => (
+                                            <ExternalLink
+                                                location='admin_console'
+                                                href={DocLinks.SETUP_PERFORMANCE_MONITORING}
+                                            >
+                                                {msg}
+                                            </ExternalLink>
+                                        ),
+                                    },
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                        it.configIsFalse('MetricsSettings', 'Enable'),
+                                    ),
+                                },
+                                {
+                                    type: 'custom',
+                                    key: 'MetricsSettings.ClientSideUserIds',
+                                    component: ClientSideUserIdsSetting,
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                        it.configIsFalse('MetricsSettings', 'EnableClientMetrics'),
+                                    ),
+                                },
+                            ],
+                        },
+                        {
+                            key: 'MetricsSettings.ClientPerformanceMonitoringFeatureDiscovery',
+                            isHidden: it.licensedForFeature('Metrics'),
+                            component: InlineSectionFeatureDiscovery,
+                            componentProps: {
+                                featureName: 'client_performance_monitoring',
+                                title: defineMessage({id: 'admin.metrics.clientPerformanceMonitoring_feature_discovery.title', defaultMessage: 'Monitor web and desktop app performance'}),
+                                description: defineMessage({id: 'admin.metrics.clientPerformanceMonitoring_feature_discovery.description', defaultMessage: 'With Mattermost Enterprise, you can collect performance data from web and desktop app users, such as page load, channel switch and rendering times, and view it alongside server metrics in Prometheus and Grafana.'}),
+                                learnMoreURL: DocLinks.SETUP_PERFORMANCE_MONITORING,
+                                sku: LicenseSkus.Enterprise,
                             },
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'MetricsSettings.EnableClientMetrics',
-                            label: defineMessage({id: 'admin.metrics.enableClientMetricsTitle', defaultMessage: 'Enable Client Performance Monitoring:'}),
-                            help_text: defineMessage({id: 'admin.metrics.enableClientMetricsDescription', defaultMessage: 'When true, Mattermost will enable performance monitoring collection for web and desktop app users. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
-                            help_text_markdown: false,
-                            help_text_values: {
-                                link: (msg: string) => (
-                                    <ExternalLink
-                                        location='admin_console'
-                                        href={DocLinks.SETUP_PERFORMANCE_MONITORING}
-                                    >
-                                        {msg}
-                                    </ExternalLink>
-                                ),
-                            },
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
-                                it.configIsFalse('MetricsSettings', 'Enable'),
-                            ),
-                        },
-                        {
-                            type: 'custom',
-                            key: 'MetricsSettings.ClientSideUserIds',
-                            component: ClientSideUserIdsSetting,
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
-                                it.configIsFalse('MetricsSettings', 'EnableClientMetrics'),
-                            ),
-                        },
-                        {
-                            type: 'text',
-                            key: 'MetricsSettings.ListenAddress',
-                            label: defineMessage({id: 'admin.metrics.listenAddressTitle', defaultMessage: 'Listen Address:'}),
-                            placeholder: defineMessage({id: 'admin.metrics.listenAddressEx', defaultMessage: 'E.g.: ":8067"'}),
-                            help_text: defineMessage({id: 'admin.metrics.listenAddressDesc', defaultMessage: 'The address the server will listen on to expose performance metrics.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                            settings: [],
                         },
                     ],
                 },
