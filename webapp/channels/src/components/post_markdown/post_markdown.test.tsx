@@ -16,6 +16,8 @@ import {TestHelper} from 'utils/test_helper';
 
 import PostMarkdown from './post_markdown';
 
+import {getHiddenMapPreviewLanguages} from './index';
+
 jest.mock('components/properties_card_view/propertyValueRenderer/post_preview_property_renderer/post_preview_property_renderer', () => {
     return jest.fn(() => <div data-testid='post-preview-property-renderer-mock'>{'PostPreviewPropertyRenderer Mock'}</div>);
 });
@@ -454,5 +456,68 @@ describe('components/PostMarkdown', () => {
         await act(async () => {});
 
         expect(screen.queryByTestId('data-spillage-report')).toBeInTheDocument();
+    });
+
+    test('should hide fenced geojson/cot code blocks when hiddenCodeBlockLanguages matches', () => {
+        const message = [
+            'Patrol zone update',
+            '```geojson',
+            '{"type":"Point","coordinates":[0,0]}',
+            '```',
+            '```cot',
+            '<event version="2.0"/>',
+            '```',
+            '```json',
+            '{"keep":true}',
+            '```',
+        ].join('\n');
+        const post = TestHelper.getPostMock({
+            id: 'map_post_id',
+            message,
+        });
+
+        renderWithContext(
+            <PostMarkdown
+                {...baseProps}
+                message={message}
+                post={post}
+                hiddenCodeBlockLanguages={['geojson', 'cot', 'cursorontarget']}
+            />,
+            state,
+        );
+
+        expect(screen.getByText('Patrol zone update')).toBeInTheDocument();
+        expect(screen.queryByText(/Point/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/event version/)).not.toBeInTheDocument();
+        expect(screen.getByText(/keep/)).toBeInTheDocument();
+    });
+
+    test('getHiddenMapPreviewLanguages returns matched map preview kinds and cot alias', () => {
+        const post = TestHelper.getPostMock({
+            metadata: {
+                embeds: [
+                    {
+                        type: 'map_preview',
+                        url: '',
+                        data: {title: 'Track', kind: 'cot', entity_type_id: 'tf:cot', entity_value: 'cot-1'},
+                    },
+                    {
+                        type: 'map_preview',
+                        url: '',
+                        data: {title: 'Area', kind: 'geojson', entity_type_id: 'tf:geojson', entity_value: 'gj-1'},
+                    },
+                ],
+            },
+        });
+        const mapRenderer = {
+            id: 'maps',
+            pluginId: 'com.mattermost.maps',
+            match: (embed: {type: string}) => embed.type === 'map_preview',
+            component: () => null,
+            toggleable: false,
+        };
+
+        expect(getHiddenMapPreviewLanguages(post, [])).toBeUndefined();
+        expect(getHiddenMapPreviewLanguages(post, [mapRenderer])).toEqual(['cot', 'cursorontarget', 'geojson']);
     });
 });

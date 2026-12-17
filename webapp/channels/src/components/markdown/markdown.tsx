@@ -86,6 +86,9 @@ export type OwnProps = {
 
     /** integration_format for doPostActionWithCookie when mmBlocksActionCookie is set. */
     integrationFormat?: PostActionIntegrationFormat;
+
+    /** Lowercased fence languages hidden when a rendered map_preview embed replaces the raw payload. */
+    hiddenCodeBlockLanguages?: string[];
 };
 
 function Markdown({
@@ -105,6 +108,7 @@ function Markdown({
     allowInlineActions,
     mmBlocksActionCookie,
     integrationFormat,
+    hiddenCodeBlockLanguages,
     enableFormatting,
     siteURL,
     team,
@@ -151,6 +155,7 @@ function Markdown({
         allowInlineActions,
         mmBlocksActionCookie,
         integrationFormat,
+        hiddenCodeBlockLanguages,
     });
 }
 

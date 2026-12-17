@@ -51,6 +51,9 @@ export type Options = Partial<{
 
     /** integration_format when using mmBlocksActionCookie. */
     integrationFormat: PostActionIntegrationFormat;
+
+    /** Lowercased fence languages hidden when a rendered map_preview embed replaces the raw payload. */
+    hiddenCodeBlockLanguages: string[];
 }>;
 
 type ProcessingInstruction = {
@@ -345,12 +348,17 @@ export default function messageHtmlToComponent(html: string, options: Options = 
             replaceChildren: false,
             shouldProcessNode: (node) => node.attribs && node.attribs['data-codeblock-code'],
             processNode: (node: any) => {
+                const language = (node.attribs['data-codeblock-language'] || '').toLowerCase();
+                const searchedContent = node.attribs['data-codeblock-searchedcontent'];
+                if (!searchedContent && language && options.hiddenCodeBlockLanguages?.includes(language)) {
+                    return null;
+                }
                 return (
                     <CodeBlock
                         key={node.attribs['data-codeblock-code']}
                         code={node.attribs['data-codeblock-code']}
                         language={node.attribs['data-codeblock-language']}
-                        searchedContent={node.attribs['data-codeblock-searchedcontent']}
+                        searchedContent={searchedContent}
                     />
                 );
             },

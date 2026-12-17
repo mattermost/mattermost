@@ -322,3 +322,14 @@ describe('convertPropsToReactStandard', () => {
         expect(convertPropsToReactStandard(inputProps)).toEqual(expected);
     });
 });
+
+describe('messageHtmlToComponent hiddenCodeBlockLanguages', () => {
+    test('hides matching code blocks unless search highlighting is present', () => {
+        const html = '<div data-codeblock-code="{&quot;type&quot;:&quot;Point&quot;}" data-codeblock-language="geojson" data-codeblock-searchedcontent=""></div>';
+        expect(messageHtmlToComponent(html, {hiddenCodeBlockLanguages: ['geojson']})).toBeNull();
+        expect(messageHtmlToComponent(html, {hiddenCodeBlockLanguages: ['cot']})).not.toBeNull();
+
+        const searchedHtml = '<div data-codeblock-code="{&quot;type&quot;:&quot;Point&quot;}" data-codeblock-language="geojson" data-codeblock-searchedcontent="&lt;span&gt;Point&lt;/span&gt;"></div>';
+        expect(messageHtmlToComponent(searchedHtml, {hiddenCodeBlockLanguages: ['geojson']})).not.toBeNull();
+    });
+});
