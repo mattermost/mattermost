@@ -530,6 +530,9 @@ type PostStore interface {
 	RefreshPostStats() error
 	RestoreContentFlaggedPost(post *model.Post, statusFieldId, contentFlaggingManagedFieldId string) error
 	PermanentDeleteAssociatedData(postIds []string) error
+	// TouchUpdateAt moves a live post's UpdateAt forward to updateAt, so it is picked up by anything
+	// that follows UpdateAt, such as shared channel sync. It changes nothing else: EditAt stays as it is.
+	TouchUpdateAt(postID string, updateAt int64) error
 }
 
 type UserStore interface {

@@ -160,6 +160,16 @@ func (scs *Service) ProcessSyncMessage(rctx request.CTX, syncMsg *model.SyncMsg,
 		}
 	}
 
+	var propertyValuesByPost map[string]*model.SyncPostPropertyValues
+	if len(syncMsg.PostPropertyValues) > 0 && scs.postPropertySyncEnabled() {
+		propertyValuesByPost = make(map[string]*model.SyncPostPropertyValues, len(syncMsg.PostPropertyValues))
+		for _, snapshot := range syncMsg.PostPropertyValues {
+			if snapshot != nil {
+				propertyValuesByPost[snapshot.PostId] = snapshot
+			}
+		}
+	}
+
 	for _, post := range syncMsg.Posts {
 		if syncMsg.ChannelId != post.ChannelId {
 			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "ChannelId mismatch",
@@ -202,8 +212,21 @@ func (scs *Service) ProcessSyncMessage(rctx request.CTX, syncMsg *model.SyncMsg,
 				mlog.String("remote", rc.Name),
 				mlog.Err(err),
 			)
-		} else if syncResp.PostsLastUpdateAt < rpost.UpdateAt {
-			syncResp.PostsLastUpdateAt = rpost.UpdateAt
+		} else {
+			if syncResp.PostsLastUpdateAt < rpost.UpdateAt {
+				syncResp.PostsLastUpdateAt = rpost.UpdateAt
+			}
+			if snapshot := propertyValuesByPost[post.Id]; snapshot != nil {
+				if err := scs.upsertSyncPostPropertyValues(rctx, rc, rpost, targetChannel, snapshot); err != nil {
+					syncResp.PostPropertyValueErrors = append(syncResp.PostPropertyValueErrors, post.Id)
+					scs.server.Log().LogM(mlog.MlvlSharedChannelServiceError, "Error upserting sync post property values",
+						mlog.String("post_id", post.Id),
+						mlog.String("channel_id", post.ChannelId),
+						mlog.String("remote", rc.Name),
+						mlog.Err(err),
+					)
+				}
+			}
 		}
 	}
 
@@ -521,6 +544,22 @@ func (scs *Service) guestAccountsEnabled() bool {
 	return *scs.server.Config().GuestAccountsSettings.Enable
 }
 
+// dropMetadataPropertyValues clears the property values a remote put in a post's metadata.
+func (scs *Service) dropMetadataPropertyValues(post *model.Post, rc *model.RemoteCluster) {
+	if post.Metadata == nil {
+		return
+	}
+	values := post.Metadata.GetPropertyValues()
+	if len(values) > 0 && !scs.postPropertySyncEnabled() {
+		scs.server.Log().Log(mlog.LvlSharedChannelServiceDebug, "Dropping property values from sync post",
+			mlog.String("post_id", post.Id),
+			mlog.String("remote_id", rc.RemoteId),
+			mlog.Int("value_count", len(values)),
+		)
+	}
+	post.Metadata.PropertyValues = nil
+}
+
 func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channel, rc *model.RemoteCluster, mentionTransforms map[string]string) (*model.Post, error) {
 	var appErr *model.AppError
 
@@ -555,17 +594,10 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			return nil, fmt.Errorf("post sync failed: %w", ErrRemoteIDMismatch)
 		}
 
-		// Post attribute values don't sync between servers yet: a remote's values name its own
-		// fields, and who may set them across servers isn't defined. Drop them so the post is
-		// created as if none were sent, until property sync covers post attributes.
-		if values := post.Metadata.GetPropertyValues(); len(values) > 0 {
-			scs.server.Log().Log(mlog.LvlSharedChannelServiceDebug, "Dropping property values from sync post",
-				mlog.String("post_id", post.Id),
-				mlog.String("remote_id", rc.RemoteId),
-				mlog.Int("value_count", len(values)),
-			)
-			post.Metadata.PropertyValues = nil
-		}
+		// Property values in the post's metadata are never applied: they carry the remote's field
+		// and option IDs. With SharedChannelsPostPropertySync on, values arrive as a separate
+		// snapshot matched by name, applied after the post is saved. Otherwise they don't sync.
+		scs.dropMetadataPropertyValues(post, rc)
 
 		// The post is federated (RemoteId set) and its author is verified above
 		// to belong to the remote, which already enforced mm_blocks_actions
@@ -621,12 +653,10 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 		// The sender re-sends each post on every sync, so only a content change
 		// updates the post; an update bumps UpdateAt and echoes the post back.
 		if contentChanged {
-			// Post attribute values don't sync between servers yet, as on create: UpdatePost
-			// takes the incoming metadata as is, so the remote's values would otherwise go out
-			// in `post_edited` without being saved.
-			if post.Metadata != nil {
-				post.Metadata.PropertyValues = nil
-			}
+			// As on create, the post's own metadata never carries values to apply: UpdatePost takes
+			// the incoming metadata as is, so the remote's values would otherwise go out in
+			// `post_edited` without being saved.
+			scs.dropMetadataPropertyValues(post, rc)
 			// The post is federated and remote-owned (verified above); the origin
 			// cluster already enforced both mm_blocks_actions and integration-prop
 			// authority, so allow the synced values through the UpdatePost freeze —

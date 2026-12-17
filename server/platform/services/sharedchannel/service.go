@@ -95,6 +95,11 @@ type AppIface interface {
 	SaveAcknowledgementsForPost(rctx request.CTX, postID string, userIDs []string) ([]*model.PostAcknowledgement, *model.AppError)
 	GetAcknowledgementsForPost(postID string) ([]*model.PostAcknowledgement, *model.AppError)
 	PreparePostForClient(rctx request.CTX, post *model.Post, opts *model.PreparePostForClientOpts) *model.Post
+	GetPropertyGroup(rctx request.CTX, name string) (*model.PropertyGroup, *model.AppError)
+	SearchPropertyFields(rctx request.CTX, groupID string, opts model.PropertyFieldSearchOpts) ([]*model.PropertyField, *model.AppError)
+	SearchPropertyValues(rctx request.CTX, groupID string, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, *model.AppError)
+	UpsertPropertyValues(rctx request.CTX, values []*model.PropertyValue, objectType, targetID, connectionID string) ([]*model.PropertyValue, *model.AppError)
+	DeletePropertyValue(rctx request.CTX, groupID, valueID string) *model.AppError
 }
 
 // errNotFound allows checking against Store.ErrNotFound errors without making Store a dependency.

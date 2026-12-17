@@ -118,6 +118,7 @@ func (a *App) CreatePropertyValue(rctx request.CTX, value *model.PropertyValue) 
 
 	a.invalidateUserPropertyValuesEpochs([]*model.PropertyValue{createdValue})
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, createdValue.GroupID, []*model.PropertyValue{createdValue}, nil)
+	a.notifyPostPropertyValuesChanged(rctx, createdValue.GroupID, postIDsOfPropertyValues([]*model.PropertyValue{createdValue})...)
 	return createdValue, nil
 }
 
@@ -141,6 +142,7 @@ func (a *App) CreatePropertyValues(rctx request.CTX, values []*model.PropertyVal
 	a.invalidateUserPropertyValuesEpochs(createdValues)
 	if len(createdValues) > 0 && createdValues[0] != nil {
 		a.runPropertyValuesHaveBeenUpdatedHook(rctx, createdValues[0].GroupID, createdValues, nil)
+		a.notifyPostPropertyValuesChanged(rctx, createdValues[0].GroupID, postIDsOfPropertyValues(createdValues)...)
 	}
 	return createdValues, nil
 }
@@ -199,6 +201,7 @@ func (a *App) UpdatePropertyValue(rctx request.CTX, groupID string, value *model
 
 	a.invalidateUserPropertyValuesEpochs([]*model.PropertyValue{updatedValue})
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, groupID, []*model.PropertyValue{updatedValue}, previous)
+	a.notifyPostPropertyValuesChanged(rctx, groupID, postIDsOfPropertyValues([]*model.PropertyValue{updatedValue})...)
 	return updatedValue, nil
 }
 
@@ -222,6 +225,7 @@ func (a *App) UpdatePropertyValues(rctx request.CTX, groupID string, values []*m
 
 	a.invalidateUserPropertyValuesEpochs(updatedValues)
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, groupID, updatedValues, previous)
+	a.notifyPostPropertyValuesChanged(rctx, groupID, postIDsOfPropertyValues(updatedValues)...)
 	return updatedValues, nil
 }
 
@@ -243,6 +247,7 @@ func (a *App) UpsertPropertyValue(rctx request.CTX, value *model.PropertyValue) 
 
 	a.invalidateUserPropertyValuesEpochs([]*model.PropertyValue{upsertedValue})
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, upsertedValue.GroupID, []*model.PropertyValue{upsertedValue}, previous)
+	a.notifyPostPropertyValuesChanged(rctx, upsertedValue.GroupID, postIDsOfPropertyValues([]*model.PropertyValue{upsertedValue})...)
 	return upsertedValue, nil
 }
 
@@ -377,6 +382,7 @@ func (a *App) UpsertPropertyValues(rctx request.CTX, values []*model.PropertyVal
 
 	a.invalidateUserPropertyValuesEpochs(result)
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, groupID, result, previous)
+	a.notifyPostPropertyValuesChanged(rctx, groupID, postIDsOfPropertyValues(result)...)
 
 	// Only publish websocket events for PSAv2 properties (those with an ObjectType)
 	if objectType != "" {
@@ -430,6 +436,7 @@ func (a *App) DeletePropertyValue(rctx request.CTX, groupID, valueID string) *mo
 
 	a.invalidateUserPropertyValuesEpoch(value.TargetType, value.TargetID)
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, groupID, nil, previous)
+	a.notifyPostPropertyValuesChanged(rctx, groupID, postIDsOfPropertyValues([]*model.PropertyValue{value})...)
 
 	teamID, channelID, appErr := a.resolveValueBroadcastParams(rctx, value.TargetType, value.TargetID)
 	if appErr != nil {
@@ -473,6 +480,9 @@ func (a *App) DeletePropertyValuesForTarget(rctx request.CTX, groupID, targetTyp
 
 	a.invalidateUserPropertyValuesEpoch(targetType, targetID)
 	a.runPropertyValuesHaveBeenUpdatedHook(rctx, groupID, nil, previous)
+	if targetType == model.PropertyValueTargetTypePost {
+		a.notifyPostPropertyValuesChanged(rctx, groupID, targetID)
+	}
 
 	teamID, channelID, appErr := a.resolveValueBroadcastParams(rctx, targetType, targetID)
 	if appErr != nil {

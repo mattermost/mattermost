@@ -324,6 +324,7 @@ func TestUpsertSyncPost(t *testing.T) {
 		mockServer := &MockServerIface{}
 		mockServer.On("GetStore").Return(mockStore)
 		mockServer.On("Log").Return(logger)
+		mockServer.On("Config").Return(propertySyncTestConfig(false)).Maybe()
 
 		mockApp := &MockAppIface{}
 
@@ -426,6 +427,7 @@ func TestUpsertSyncPost(t *testing.T) {
 			mockServer := &MockServerIface{}
 			mockServer.On("GetStore").Return(mockStore)
 			mockServer.On("Log").Return(logger)
+			mockServer.On("Config").Return(propertySyncTestConfig(false)).Maybe()
 
 			var created *model.Post
 			mockApp := &MockAppIface{}

@@ -243,6 +243,11 @@ type FeatureFlags struct {
 	// When on, a request whose Content-Type header exceeds 8 KiB is rejected with
 	// 431 before any handler parses it.
 	ContentTypeHeaderLimit bool
+
+	// SharedChannelsPostPropertySync syncs the values of post_attributes post properties between
+	// servers that share a channel, matching fields and options by name. When off, property values
+	// are neither sent nor accepted.
+	SharedChannelsPostPropertySync bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -334,6 +339,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.WebSocketFrameLimits = true
 
 	f.ContentTypeHeaderLimit = true
+
+	f.SharedChannelsPostPropertySync = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.
