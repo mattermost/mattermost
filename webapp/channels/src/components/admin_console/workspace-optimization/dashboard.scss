@@ -1,17 +1,17 @@
 .error {
-    color: var(--sys-error-text);
+    color: var(--error-text);
 }
 
 .info {
-    color: var(--sys-sidebar-text-active-border);
+    color: var(--button-bg);
 }
 
 .warning {
-    color: var(--sys-away-indicator-dark);
+    color: var(--admin-away-indicator-dark);
 }
 
 .ok {
-    color: var(--sys-online-indicator);
+    color: var(--online-indicator);
 }
 
 .scoreGraph {
@@ -36,32 +36,32 @@
         box-shadow: none;
         font-size: 12px;
         font-style: normal;
-        font-weight: bold;
+        font-weight: 600;
         line-height: 16px;
         text-align: center;
 
         &.error {
             @extend .error;
 
-            background-color: rgba(var(--sys-error-text-color-rgb), 0.16);
+            background-color: rgba(var(--error-text-color-rgb), 0.16);
         }
 
         &.info {
             @extend .info;
 
-            background-color: rgba(var(--sys-sidebar-text-active-border-rgb), 0.16);
+            background-color: rgba(var(--button-bg-rgb), 0.16);
         }
 
         &.warning {
             @extend .warning;
 
-            background-color: rgba(var(--sys-away-indicator-rgb), 0.16);
+            background-color: rgba(var(--away-indicator-rgb), 0.16);
         }
 
         &.ok {
             @extend .ok;
 
-            background-color: rgba(var(--sys-online-indicator-rgb), 0.16);
+            background-color: rgba(var(--online-indicator-rgb), 0.16);
         }
     }
 
@@ -88,13 +88,13 @@
             .alertImageScore {
                 @extend .scoreGraph;
 
-                background-color: rgba(var(--sys-error-text-color-rgb), 0.3);
+                background-color: rgba(var(--error-text-color-rgb), 0.3);
             }
 
             .successImageScore {
                 @extend .scoreGraph;
 
-                background-color: rgba(var(--sys-online-indicator-rgb), 0.3);
+                background-color: rgba(var(--online-indicator-rgb), 0.3);
             }
 
             .CircularChart {
@@ -103,19 +103,19 @@
                     margin: 5px auto;
 
                     &.warning .circle {
-                        stroke: var(--sys-away-indicator);
+                        stroke: var(--away-indicator);
                     }
 
                     &.success .circle {
-                        stroke: var(--sys-online-indicator);
+                        stroke: var(--online-indicator);
                     }
 
                     &.info .circle {
-                        stroke: var(--sys-sidebar-text-active-border);
+                        stroke: var(--button-bg);
                     }
 
                     &.error .circle {
-                        stroke: var(--sys-error-text);
+                        stroke: var(--error-text);
                     }
 
                     .circle {
@@ -192,8 +192,8 @@
         // Success / up-to-date sections: green leading pill like the former accordion.
         &--success {
             [class*='admin-panel-header__leading'] {
-                background-color: rgba(var(--sys-online-indicator-rgb), 0.16);
-                color: var(--sys-online-indicator);
+                background-color: rgba(var(--online-indicator-rgb), 0.16);
+                color: var(--online-indicator);
             }
         }
 
@@ -237,7 +237,7 @@
                     align-items: center;
                     margin-top: 0;
                     margin-bottom: var(--spacing-xxs);
-                    font-weight: bold;
+                    font-weight: 600;
                 }
 
                 i {
@@ -245,7 +245,7 @@
                     font-size: 20px;
 
                     &.warning {
-                        color: var(--sys-away-indicator);
+                        color: var(--away-indicator);
                     }
                 }
             }

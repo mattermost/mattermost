@@ -227,11 +227,12 @@ function ThreadMenu({
                 onClick={useCallback((e: React.MouseEvent | React.KeyboardEvent) => {
                     e.stopPropagation();
 
-                    copyToClipboard(`${getSiteURL()}/${team}/pl/${threadId}`);
-                    readAloud(formatMessage({
-                        id: 'threading.threadMenu.linkCopied',
-                        defaultMessage: 'Link copied',
-                    }));
+                    copyToClipboard(`${getSiteURL()}/${team}/pl/${threadId}`).then(() => {
+                        readAloud(formatMessage({
+                            id: 'threading.threadMenu.linkCopied',
+                            defaultMessage: 'Link copied',
+                        }));
+                    }).catch(() => {});
                 }, [team, threadId])}
             />
         </Menu.Container>

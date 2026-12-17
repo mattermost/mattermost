@@ -92,11 +92,18 @@ jobs:
       - generate-report-matrix
     permissions:
       actions: read
+      contents: read
       pull-requests: write
       checks: write
     strategy:
       matrix: ${{ fromJson(needs.generate-report-matrix.outputs.REPORT_MATRIX) }}
     steps:
+      - name: report/checkout-scripts
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+          path: ci-scripts
       - name: report/download-artifacts-from-PR-workflow
         uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
@@ -135,6 +142,19 @@ jobs:
           flaky_summary: true
           include_passed: true
           check_annotations: true
+
+      - name: Extract first-attempt output of retried tests
+        id: first-failures
+        if: steps.report.outputs.flaky_summary != '<table><tr><th>Test</th><th>Retries</th></tr></table>'
+        continue-on-error: true
+        env:
+          ARTIFACT: "${{ matrix.test.artifact }}"
+        run: |
+          python3 ci-scripts/.github/scripts/extract_first_failures.py \
+            "$ARTIFACT/gotestsum.json" \
+            "$RUNNER_TEMP/first-failures.json" \
+            "$GITHUB_STEP_SUMMARY"
+          echo "FILE=$RUNNER_TEMP/first-failures.json" >> "$GITHUB_OUTPUT"
 
       - name: Report retried tests to Mattermost channel (pull request)
         if: >-
@@ -249,17 +269,27 @@ jobs:
           FLAKY_SUMMARY: ${{ steps.report.outputs.flaky_summary }}
           PR_NUMBER: ${{ steps.incoming-pr.outputs.NUMBER }}
           REPO: ${{ github.repository }}
+          RUN_URL: ${{ inputs.workflow-url }}
+          FIRST_FAILURES_FILE: ${{ steps.first-failures.outputs.FILE }}
         run: |
-          PAYLOAD=$(jq -n \
+          if [[ -z "$FIRST_FAILURES_FILE" || ! -s "$FIRST_FAILURES_FILE" ]]; then
+            FIRST_FAILURES_FILE="$RUNNER_TEMP/first-failures-empty.json"
+            echo '[]' > "$FIRST_FAILURES_FILE"
+          fi
+
+          jq -n \
             --arg repo "$REPO" \
             --arg pr_number "$PR_NUMBER" \
             --arg flaky_summary "$FLAKY_SUMMARY" \
-            '{repo:$repo, pr_number:$pr_number, flaky_summary:$flaky_summary}')
+            --arg run_url "$RUN_URL" \
+            --slurpfile first_failures "$FIRST_FAILURES_FILE" \
+            '{repo:$repo, pr_number:$pr_number, flaky_summary:$flaky_summary, run_url:$run_url, first_failures:$first_failures[0]}' \
+            > "$RUNNER_TEMP/flaky-payload.json"
 
           curl -X POST -fsSL \
             --connect-timeout 5 \
             --max-time 30 \
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer $WEBHOOK_AUTH_TOKEN_FLAKY_TEST" \
-            -d "$PAYLOAD" \
+            --data-binary "@$RUNNER_TEMP/flaky-payload.json" \
             "$WEBHOOK_URL_FLAKY_TEST"

@@ -10,7 +10,7 @@
 
 ## Summary
 
-2 critical, 2 warnings, 1 info, 1 could not be evaluated
+2 critical, 2 warnings, 1 info, 1 couldn't run
 
 ## Critical
 
@@ -18,7 +18,7 @@
 
 PushNotificationServer http://push.example.com uses http://, so push notifications are sent in cleartext.
 
-**How to fix it:** Prefix PushNotificationServer with https:// and verify reachability from the app node.
+**How to fix it:** Prefix `PushNotificationServer` with `https://` and verify reachability from the app node.
 
 [Read the documentation](https://docs.mattermost.com/configure/environment-configuration-settings.html#push-notification-server)
 
@@ -26,7 +26,7 @@ PushNotificationServer http://push.example.com uses http://, so push notificatio
 
 Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15.
 
-**How to fix it:** Plan a staged upgrade to a supported release.
+**How to fix it:** Plan a staged upgrade to a supported release, listed at https://docs.mattermost.com/product-overview/mattermost-server-releases.html.
 
 ## Warning
 
@@ -40,10 +40,11 @@ The volume containing FileSettings.Directory has 9.0 GiB (9.00%) available of 10
 
 ## Info
 
-### \[experimental\] A rule in an area this build does not know `CUSTOM`
+### \[experimental\] A rule in an \`experimental\` area this build does not know `CUSTOM`
 
-Shown under its raw area name. Pasting `@channel` stays inert, and https://example.com/a_b stays linked.
+Shown under its raw area name. Pasting `@channel` stays inert, and https://example.com/a_b stays linked. `@all` is code, and a lone \` stays a backtick.
 
-## Could not evaluate
+## Couldn't run
 
-- **Host load is high on app-2.example.com** `NODE_HOST_LOAD_HIGH` (Info): Server diagnostics unavailable.
+- **Host load is high on app-2.example.com** `NODE_HOST_LOAD_HIGH` (Info): The server tried to collect the diagnostics this check needs, and failed. The error in the details says why, such as a missing permission or an unreadable path. Check the server logs from that time. If the error doesn't point to a cause on this server, report it with the logs.
+  - `error`: error while getting CPU statistics: open /proc/loadavg: permission denied

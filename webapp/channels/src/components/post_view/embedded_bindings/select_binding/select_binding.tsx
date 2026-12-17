@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import type {AppBinding} from '@mattermost/types/apps';
@@ -18,6 +17,7 @@ import PostContext from 'components/post_view/post_context';
 import MenuActionProvider from 'components/suggestion/menu_action_provider';
 
 import {createCallContext} from 'utils/apps';
+import {injectIntl} from 'utils/inject_intl';
 
 import type {HandleBindingClick, OpenAppsModal, PostEphemeralCallResponseForPost} from 'types/apps';
 

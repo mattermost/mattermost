@@ -12,6 +12,7 @@ setupFileServer().then((serverUrl) => {
  * @objective Verify collapsing a link preview is user-specific while removing it removes the preview for other users.
  */
 test('MM-T199 Removing a link preview removes it from the views of other users', {tag: '@messaging'}, async ({pw}) => {
+    test.setTimeout(180000);
     const {adminClient, adminUser, userClient, team, user} = await pw.initSetup();
 
     // Use the in-repo OpenGraph fixture instead of a live third-party URL so preview

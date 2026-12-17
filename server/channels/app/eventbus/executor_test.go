@@ -419,7 +419,7 @@ func TestActionTimeout(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("the action's own timeout replaces the default", func(t *testing.T) {
+	t.Run("a root call waits for the action's own timeout", func(t *testing.T) {
 		tb, _ := newBus(t)
 		action := createItemAction()
 		action.TimeoutSeconds = 5
@@ -428,6 +428,15 @@ func TestActionTimeout(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 			return nil, nil
 		}
-		require.NoError(t, execute(tb))
+		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), "")
+		require.NoError(t, err)
+	})
+
+	t.Run("a call from a delivery is capped at the default timeout", func(t *testing.T) {
+		tb, _ := newBus(t)
+		action := createItemAction()
+		action.TimeoutSeconds = 5
+		require.NoError(t, tb.RegisterAction(publisherID, action))
+		require.ErrorIs(t, execute(tb), model.ErrActionTimeout)
 	})
 }

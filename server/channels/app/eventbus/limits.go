@@ -21,7 +21,7 @@ const (
 	DefaultRootBurst       = model.PluginSettingsDefaultEventBusRootBurst
 
 	DefaultMaxQueueSize    = model.PluginSettingsDefaultEventBusMaxQueueSize
-	DefaultMaxWorkers      = model.SubscriptionWorkersMax
+	DefaultMaxWorkers      = model.PluginSettingsDefaultEventBusMaxWorkers
 	DefaultMaxQueueBytes   = 16 << 20
 	DefaultDeliveryTimeout = 30 * time.Second
 	DefaultMaxStuckCalls   = 2

@@ -50,8 +50,14 @@ test('Theme settings should be keyboard accessible', async ({axe, pw}) => {
     // * The theme section should be open
     await displaySettings.verifySectionIsExpanded('theme');
 
-    // * The Premade Themes option should be focused
-    await expect(page.getByLabel('Premade Themes')).toBeFocused();
+    // # Turn off OS sync using the keyboard to reach the manual theme picker
+    const sync = page.getByLabel('Sync with OS appearance');
+    await expect(sync).toBeFocused();
+    await expect(sync).toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(sync).not.toBeChecked();
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Premade themes')).toBeFocused();
 
     // * The theme section for premade themes should have no accessibility violations
     accessibilityScanResults = await ab.analyze();
@@ -71,18 +77,16 @@ test('Theme settings should be keyboard accessible', async ({axe, pw}) => {
     await page.keyboard.press('Tab');
 
     // Note: There's no "Apply to all your teams" option because this user is only on one team
-    await expect(page.getByRole('link', {name: 'See other themes'})).toBeFocused();
-    await page.keyboard.press('Tab');
     await expect(page.getByRole('button', {name: 'Save'})).toBeFocused();
 
     // # Go back to the premade/custom option
-    await page.getByLabel('Premade Themes').focus();
+    await page.getByLabel('Premade themes').focus();
 
     // # Switch to the custom theme section
     await page.keyboard.press('ArrowDown');
 
-    // * The Custom Theme option should be focused
-    await expect(page.getByLabel('Custom Theme')).toBeFocused();
+    // * The Custom theme option should be focused
+    await expect(page.getByLabel('Custom theme')).toBeFocused();
 
     // * Check the ARIA of the Sidebar Styles section
     await page.keyboard.press('Tab');

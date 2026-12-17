@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -96,9 +97,9 @@ func setupTestHelperWithBackingStore(tb testing.TB, backingStore config.BackingS
 	tempWorkspace, err := os.MkdirTemp("", "apptest")
 	require.NoError(tb, err)
 
-	memoryConfig := &model.Config{
-		SqlSettings: model.SafeDereference(sqlSettings),
-	}
+	// Before SetDefaults, which would leave SMTP empty.
+	memoryConfig := config.TestCustomDefaults()
+	memoryConfig.SqlSettings = model.SafeDereference(sqlSettings)
 	memoryConfig.SetDefaults()
 	*memoryConfig.ServiceSettings.LicenseFileLocation = filepath.Join(tempWorkspace, "license.json")
 	*memoryConfig.FileSettings.Directory = filepath.Join(tempWorkspace, "data")
@@ -110,10 +111,7 @@ func setupTestHelperWithBackingStore(tb testing.TB, backingStore config.BackingS
 	*memoryConfig.LogSettings.EnableSentry = false // disable error reporting during tests
 
 	// Check for environment variable override for console log level (useful for debugging tests)
-	consoleLevel := os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL")
-	if consoleLevel == "" {
-		consoleLevel = mlog.LvlDebug.Name
-	}
+	consoleLevel := cmp.Or(os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL"), mlog.LvlDebug.Name)
 	*memoryConfig.LogSettings.ConsoleLevel = consoleLevel
 	// Use a subdirectory within the logging root (from MM_LOG_PATH or default)
 	// to ensure the path is within the allowed logging root for security validation.
@@ -251,22 +249,29 @@ func setupTestHelperWithBackingStore(tb testing.TB, backingStore config.BackingS
 
 	th.LocalClient = th.CreateLocalClient(*memoryConfig.ServiceSettings.LocalModeSocketLocation)
 
-	tb.Cleanup(func() {
-		if th.IncludeCacheLayer {
-			// Clean all the caches
-			appErr := th.App.Srv().InvalidateAllCaches()
-			require.Nil(tb, appErr)
-		}
-
-		th.ShutdownApp()
-
-		if th.tempWorkspace != "" {
-			err := os.RemoveAll(th.tempWorkspace)
-			require.NoError(tb, err)
-		}
-	})
+	tb.Cleanup(func() { th.tearDown(tb) })
 
 	return th
+}
+
+func (th *TestHelper) tearDown(tb testing.TB) {
+	if th.IncludeCacheLayer {
+		// Clean all the caches
+		appErr := th.App.Srv().InvalidateAllCaches()
+		require.Nil(tb, appErr)
+	}
+
+	th.ShutdownApp()
+
+	if th.tempWorkspace != "" {
+		err := os.RemoveAll(th.tempWorkspace)
+		require.NoError(tb, err)
+	}
+
+	// The testing package keeps a parallel test's cleanups, and whatever they
+	// capture, reachable until every test in the package finishes. Drop the
+	// shut-down server so it doesn't stay in memory for the rest of the run.
+	*th = TestHelper{}
 }
 
 func getLicense(enterprise bool, cfg *model.Config) *model.License {
@@ -732,7 +737,7 @@ func (th *TestHelper) CreateTeamWithClient(tb testing.TB, client *model.Client4)
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        GenerateTestTeamName(),
-		Email:       th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -745,7 +750,7 @@ func (th *TestHelper) CreateUserWithClient(tb testing.TB, client *model.Client4)
 	id := model.NewId()
 
 	user := &model.User{
-		Email:     th.GenerateTestEmail(),
+		Email:     model.NewTestEmail(),
 		Username:  GenerateTestUsername(),
 		Nickname:  "nn_" + id,
 		FirstName: "f_" + id,
@@ -767,7 +772,7 @@ func (th *TestHelper) CreateUserWithClient(tb testing.TB, client *model.Client4)
 func (th *TestHelper) CreateUserWithAuth(tb testing.TB, authService string) *model.User {
 	id := model.NewId()
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		EmailVerified: true,
@@ -1062,13 +1067,6 @@ func (th *TestHelper) AddUserToChannel(tb testing.TB, user *model.User, channel 
 func (th *TestHelper) RemoveUserFromChannel(tb testing.TB, user *model.User, channel *model.Channel) {
 	err := th.App.RemoveUserFromChannel(th.Context, user.Id, "", channel)
 	require.Nil(tb, err)
-}
-
-func (th *TestHelper) GenerateTestEmail() string {
-	if *th.App.Config().EmailSettings.SMTPServer != "localhost" && os.Getenv("CI_INBUCKET_PORT") == "" {
-		return strings.ToLower("success+" + model.NewId() + "@simulator.amazonses.com")
-	}
-	return strings.ToLower(model.NewId() + "@localhost")
 }
 
 func (th *TestHelper) CreateGroup(tb testing.TB) *model.Group {

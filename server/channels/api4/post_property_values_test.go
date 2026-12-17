@@ -24,13 +24,22 @@ func setupPostPropertyTest(t *testing.T) *postPropertyTestHelper {
 		cfg.FeatureFlags.PostAttributes = true
 	}).InitBasic(t)
 
-	// access_control answers only to an Enterprise licence, in the API and in its hooks.
-	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 
 	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
 	require.Nil(t, appErr)
 
 	return &postPropertyTestHelper{TestHelper: th, groupID: group.ID}
+}
+
+func (th *postPropertyTestHelper) registerPSAv2Group(t *testing.T) *model.PropertyGroup {
+	t.Helper()
+	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{
+		Name:    "other_psa_v2_" + model.NewId(),
+		Version: model.PropertyGroupVersionV2,
+	})
+	require.Nil(t, appErr)
+	return group
 }
 
 func (th *postPropertyTestHelper) createField(t *testing.T, groupID, name string) *model.PropertyField {
@@ -133,17 +142,18 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 		th := setupPostPropertyTest(t)
 
 		t.Run("a comma-separated value is treated as a single, invalid group name", func(t *testing.T) {
+			otherGroup := th.registerPSAv2Group(t)
 			_, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
-				model.GetPostOptions{PropertyGroup: model.AccessControlPropertyGroupName + "," + model.BoardsPropertyGroupName})
+				model.GetPostOptions{PropertyGroup: model.AccessControlPropertyGroupName + "," + otherGroup.Name})
 			require.Error(t, err)
 			CheckNotFoundStatus(t, resp)
 		})
 
-		t.Run("the removed post_attributes group is a 404", func(t *testing.T) {
+		t.Run("the post_attributes group resolves", func(t *testing.T) {
 			_, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
-				model.GetPostOptions{PropertyGroup: "post_attributes"})
-			require.Error(t, err)
-			CheckNotFoundStatus(t, resp)
+				model.GetPostOptions{PropertyGroup: model.PostAttributesPropertyGroupName})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
 		})
 
 		t.Run("unknown group is a 404", func(t *testing.T) {
@@ -154,6 +164,9 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 		})
 
 		t.Run("session_attributes stays gated", func(t *testing.T) {
+			th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+			t.Cleanup(func() { th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)) })
+
 			_, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
 				model.GetPostOptions{PropertyGroup: model.SessionAttributesPropertyGroupName})
 			require.Error(t, err)
@@ -190,14 +203,13 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 
 	t.Run("accepts any PSAv2 group", func(t *testing.T) {
 		th := setupPostPropertyTest(t)
-		boards, appErr := th.App.GetPropertyGroup(th.Context, model.BoardsPropertyGroupName)
-		require.Nil(t, appErr)
+		otherGroup := th.registerPSAv2Group(t)
 
-		field := th.createField(t, boards.ID, "board-attr")
-		th.setValue(t, boards.ID, th.BasicPost.Id, field.ID, `"in-progress"`)
+		field := th.createField(t, otherGroup.ID, "other-attr")
+		th.setValue(t, otherGroup.ID, th.BasicPost.Id, field.ID, `"in-progress"`)
 
 		post, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
-			model.GetPostOptions{PropertyGroup: model.BoardsPropertyGroupName})
+			model.GetPostOptions{PropertyGroup: otherGroup.Name})
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.Len(t, post.Metadata.PropertyValues, 1)
@@ -264,8 +276,9 @@ func TestGetPostListWithPropertyGroups(t *testing.T) {
 		th := setupPostPropertyTest(t)
 
 		t.Run("a comma-separated value is treated as a single, invalid group name", func(t *testing.T) {
+			otherGroup := th.registerPSAv2Group(t)
 			_, resp, err := th.Client.GetPostsForChannelWithOpts(context.Background(), th.BasicChannel.Id, "",
-				model.GetPostsOptions{Page: 0, PerPage: 10, PropertyGroup: model.AccessControlPropertyGroupName + "," + model.BoardsPropertyGroupName})
+				model.GetPostsOptions{Page: 0, PerPage: 10, PropertyGroup: model.AccessControlPropertyGroupName + "," + otherGroup.Name})
 			require.Error(t, err)
 			CheckNotFoundStatus(t, resp)
 		})

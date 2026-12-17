@@ -6,7 +6,7 @@ import resolve from '@rollup/plugin-node-resolve';
 import {transform} from '@swc/core';
 import scss from 'rollup-plugin-scss';
 
-import packagejson from './package.json';
+import packagejson from './package.json' with {type: 'json'};
 
 const externals = [
     ...Object.keys(packagejson.dependencies || {}),

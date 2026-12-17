@@ -19,12 +19,16 @@ type ActionService struct {
 	api     plugin.API
 	support *eventBusSupport
 
+	// registerMu serializes Register, so a failed registration can't roll back a newer handler.
+	// ServeActionCall only takes mu, so calls are still dispatched during registration.
+	registerMu sync.Mutex
+
 	mu       sync.RWMutex
 	handlers map[string]actions.Handler
 }
 
-// Register registers an action with the server and, once that succeeds, its handler. Implement
-// the plugin's OnActionCall hook with ServeActionCall.
+// Register registers an action and its handler with the server. Implement the plugin's
+// OnActionCall hook with ServeActionCall.
 //
 // Minimum server version: 12.3
 func (a *ActionService) Register(descriptor model.ActionDescriptor, handler actions.Handler) error {
@@ -34,15 +38,28 @@ func (a *ActionService) Register(descriptor model.ActionDescriptor, handler acti
 	if err := a.support.check(a.api); err != nil {
 		return err
 	}
-	if err := a.api.RegisterAction(descriptor); err != nil {
-		return err
-	}
+	a.registerMu.Lock()
+	defer a.registerMu.Unlock()
+
+	// The handler is stored first, since calls can arrive as soon as the server has the action.
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	if a.handlers == nil {
 		a.handlers = map[string]actions.Handler{}
 	}
+	previous, hadPrevious := a.handlers[descriptor.Type]
 	a.handlers[descriptor.Type] = handler
+	a.mu.Unlock()
+
+	if err := a.api.RegisterAction(descriptor); err != nil {
+		a.mu.Lock()
+		if hadPrevious {
+			a.handlers[descriptor.Type] = previous
+		} else {
+			delete(a.handlers, descriptor.Type)
+		}
+		a.mu.Unlock()
+		return err
+	}
 	return nil
 }
 
@@ -55,10 +72,11 @@ func (a *ActionService) Register(descriptor model.ActionDescriptor, handler acti
 //
 // Minimum server version: 12.3
 func (a *ActionService) ExecuteRoot(req *model.ActionRequest) (actions.Fields, error) {
-	if err := a.support.check(a.api); err != nil {
-		return nil, err
+	out, err := events.ExecuteAction(a.api, req, "")
+	if supportErr := a.support.answered(!errors.Is(err, events.ErrUnsupported)); supportErr != nil {
+		return nil, supportErr
 	}
-	return events.ExecuteAction(a.api, req, "")
+	return out, err
 }
 
 // ServeActionCall dispatches a call to the handler registered for call.Action. Call it from the

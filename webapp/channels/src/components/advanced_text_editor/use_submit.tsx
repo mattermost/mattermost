@@ -83,6 +83,7 @@ const useSubmit = (
     isInEditMode?: boolean,
     postId?: string,
     propertyValues?: Array<{field_id: string; value: unknown}>,
+    isSubmitBlocked?: () => boolean,
 ) => {
     const getGroupMentions = useGroups(channelId, draft.message);
 
@@ -161,6 +162,11 @@ const useSubmit = (
     }, [dispatch, postFileIds, postId]);
 
     const doSubmit = useCallback(async (submittingDraft: PostDraft = draft, schedulingInfo?: SchedulingInfo, createPostOptions?: CreatePostOptions): Promise<SubmitResult> => {
+        if (isSubmitBlocked?.()) {
+            isDraftSubmitting.current = false;
+            return {skipped: true};
+        }
+
         if (submittingDraft.uploadsInProgress.length > 0) {
             isDraftSubmitting.current = false;
             return {skipped: true};
@@ -296,6 +302,7 @@ const useSubmit = (
         handleFileChange,
         editingPostRefocusId,
         propertyValues,
+        isSubmitBlocked,
     ]);
 
     const setUpdatedFileIds = useCallback((draft: PostDraft) => {

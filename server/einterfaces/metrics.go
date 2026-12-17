@@ -70,9 +70,21 @@ type MetricsInterface interface {
 	IncrementUserIndexCounter()
 	IncrementChannelIndexCounter()
 
+	// Bulk indexing job. Labels are bounded enums: backend (opensearch|elasticsearch),
+	// outcome, error class, entity (posts|channels|users|files) and phase.
+	ObserveSearchBulkRequestDuration(backend string, elapsed float64)
+	IncrementSearchBulkTransportErrors(backend, errorClass string)
+	IncrementSearchBulkInflightRequests(backend string)
+	DecrementSearchBulkInflightRequests(backend string)
+	AddSearchBulkItems(backend, result string, count int)
+	ObserveSearchIndexJobPhaseDuration(entity, phase string, elapsed float64)
+	AddSearchIndexJobDocs(entity, outcome string, count int)
+	IncrementSearchIndexJobDBRetries(entity string)
+	ObserveSearchIndexJobDuration(outcome string, elapsed float64)
+
 	IncrementPluginEventEmit(publisher string)
 	IncrementPluginEventDelivery(subscriber string)
-	IncrementPluginEventDrop(event, reason string)
+	IncrementPluginEventDrop(subscriber, event, reason string)
 	IncrementPluginEventTimeout(subscriber string)
 	IncrementPluginEventRefusal(limit string)
 

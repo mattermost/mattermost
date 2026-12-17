@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {IntlShape, MessageDescriptor, WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {AlertOutlineIcon, CheckIcon, CloseCircleIcon, InformationOutlineIcon} from '@mattermost/compass-icons/components';
@@ -45,6 +45,8 @@ import BetaTag from 'components/widgets/tag/beta_tag';
 import * as I18n from 'i18n/i18n';
 import {isUnlicensedAddOn} from 'utils/addons';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {mappingValueFromRoles, rolesFromMapping} from 'utils/policy_roles_adapter';
 
 import PluginMetadataPanel from './plugin_metadata_panel/plugin_metadata_panel';
@@ -603,7 +605,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
     };
 
     buildButtonSetting = (setting: AdminDefinitionSetting) => {
-        if (!this.props.schema || setting.type !== 'button') {
+        const schema = this.props.schema;
+        if (!schema || setting.type !== 'button') {
             return (<></>);
         }
 
@@ -655,7 +658,9 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 sourceUrlKey = setting.sourceUrlKey;
             }
 
-            setting.action(successCallback, error, this.state[sourceUrlKey]);
+            // Only unsaved changes need the on-screen config; without them the action uses the saved one.
+            const config = this.state.saveNeeded ? this.buildConfigFromState(schema) : undefined;
+            setting.action(successCallback, error, this.state[sourceUrlKey], config);
         };
 
         const helpText = renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));
@@ -1439,14 +1444,18 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         return null;
     };
 
+    // The config as it would be saved: the stored config with the on-screen values applied.
+    // It's cloned so that we aren't modifying data in the stores.
+    buildConfigFromState = (schema: AdminDefinitionSubSectionSchema) => {
+        return getConfigFromState(JSON.parse(JSON.stringify(this.props.config)), this.state, schema, this.isDisabled);
+    };
+
     doSubmit = async (getStateFromConfig: (config: Partial<AdminConfig>, schema: AdminDefinitionSubSectionSchema, roles?: Record<string, Role>) => Partial<State>) => {
         if (!this.props.schema) {
             return;
         }
 
-        // clone config so that we aren't modifying data in the stores
-        let config = JSON.parse(JSON.stringify(this.props.config));
-        config = getConfigFromState(config, this.state, this.props.schema, this.isDisabled);
+        const config = this.buildConfigFromState(this.props.schema);
 
         const {error} = await this.props.patchConfig(config);
         if (error) {

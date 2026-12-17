@@ -12,6 +12,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name, stays English; the common noun 'channel' is 'kanaal'."
@@ -86,10 +98,6 @@
   "post": {
     "target": "bericht",
     "note": "'post' is an anglicism. Use 'publiceren' only for system/integration posts, 'versturen' for user messages."
-  },
-  "message": {
-    "target": "bericht",
-    "note": "Plural: berichten."
   },
   "thread": {
     "target": "draadje",
@@ -173,14 +181,6 @@
     "target": "gast",
     "note": "Both 'gast' and 'gastgebruiker' are in use; 'gastgebruiker' appears in admin screens. Use 'gast' in short UI labels and 'gastgebruiker' when disambiguation from a visitor is needed."
   },
-  "member": {
-    "target": "lid",
-    "note": "Plural 'leden'; 'channel member' = 'kanaallid', 'team member' = 'teamlid'."
-  },
-  "user": {
-    "target": "gebruiker",
-    "note": "Plural 'gebruikers'."
-  },
   "system admin": {
     "target": "systeembeheerder",
     "note": "Plural 'systeembeheerders'."
@@ -202,13 +202,6 @@
   "sign out": {
     "target": "afmelden",
     "note": "Use for both 'sign out' and 'log out' ('Log Out' = 'Afmelden')."
-  },
-  "join": {
-    "target": "lid worden",
-    "note": "For channels/teams: 'lid worden (van)'. For calls use 'deelnemen (aan)'."
-  },
-  "leave": {
-    "target": "verlaten"
   },
   "archive": {
     "target": "archiveren",
@@ -232,10 +225,6 @@
   "favorite": {
     "target": "favoriet",
     "note": "Noun/adjective 'favoriet' (plural 'Favorieten' for the sidebar category); verb 'markeren als favoriet', 'unfavorite' = 'verwijderen uit favorieten'."
-  },
-  "search": {
-    "target": "zoeken",
-    "note": "Verb/label 'zoeken'; noun (a search) 'zoekopdracht'."
   },
   "integration": {
     "target": "integratie",
@@ -273,7 +262,7 @@
   },
   "permission": {
     "target": "recht",
-    "note": "Plural 'rechten'. Avoid 'machtigingen'/'permissies'/'toestemmingen', which appear inconsistently in older strings."
+    "note": "Plural 'rechten'. Avoid 'machtigingen'/'permissies'/'toestemmingen', which appear inconsistently in older strings. For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'toestemming', as the desktop app permission dialogs do; the advice above is for role capabilities."
   },
   "scheme": {
     "target": "schema",
@@ -294,30 +283,15 @@
     "target": "werkruimte",
     "note": "Majority rendering (78 vs 8 English); plural 'werkruimten'."
   },
-  "subscription": {
-    "target": "abonnement"
-  },
   "deactivate": {
     "target": "deactiveren",
     "note": "Past participle 'gedeactiveerd'."
-  },
-  "invite": {
-    "target": "uitnodigen",
-    "note": "Verb 'uitnodigen'; noun 'uitnodiging'."
-  },
-  "invitation": {
-    "target": "uitnodiging",
-    "note": "Plural 'uitnodigingen'; e-mail invitations = 'e-mailuitnodigingen' (note the 'e-mail' spelling)."
   },
   "sidebar": {
     "target": "zijbalk"
   },
   "unread": {
     "target": "ongelezen"
-  },
-  "attachment": {
-    "target": "bijlage",
-    "note": "Plural 'bijlagen'; verb 'attach' for files = 'toevoegen'/'bijvoegen', 'koppelen' otherwise."
   },
   "public channel": {
     "target": "publiek kanaal",
@@ -380,10 +354,6 @@
   "channel banner": {
     "target": "kanaalbanner"
   },
-  "keyword": {
-    "target": "trefwoord",
-    "note": "Plural 'trefwoorden'."
-  },
   "user group": {
     "target": "gebruikersgroep",
     "note": "Plural 'gebruikersgroepen'; plain 'group' = 'groep'."
@@ -439,14 +409,6 @@
     "target": "Off-Topic",
     "note": "Existing server translation keeps the English channel name."
   },
-  "read-only": {
-    "target": "alleen-lezen",
-    "note": "Predicative use: 'alleen lezen' ('Kanaal is alleen lezen')."
-  },
-  "server": {
-    "target": "server",
-    "note": "Plural 'servers'."
-  },
   "health dashboard": {
     "target": "Sitegezondheid",
     "note": "Same as the page title ('Site health'); capitalized as a page name: 'Sitegezondheid is niet ingeschakeld'."
@@ -469,5 +431,99 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "bord",
+    "note": "Plural: borden. The ordinary noun, unlike the product name Boards, which stays English. Compounds: bordkanaal, bordbladwijzer, bordattribuut. Existing strings mix in the anglicism board (Board channels, boardkanaal, Board-attributen); do not propagate it."
+  },
+  "post attribute": {
+    "target": "berichtattribuut",
+    "note": "Plural: berichtattributen. No precedent; built from post = bericht and attribute = attribuut. Distinct from gebruikersattribuut, the profile field."
+  },
+  "holdings": {
+    "target": "eigen waarden",
+    "note": "No precedent. Plural noun phrase: 'je eigen waarden', 'de eigen waarden van de lezer'. Avoid bezit or tegoeden, which read as possessions or balances."
+  },
+  "Manage Channel": {
+    "target": "Kanaal beheren",
+    "note": "Follows the permission names Kanaalleden beheren and Kanaalbanner beheren: object first, infinitive last. Same form in the System Console and Channel Settings."
+  },
+  "Channel Read Access": {
+    "target": "Leestoegang tot kanaal",
+    "note": "Built on leestoegang (lees- en/of schrijftoegang in existing strings). When quoted as a name mid-sentence, keep the capital: 'de actie Leestoegang tot kanaal'."
+  },
+  "Channel Write Access": {
+    "target": "Schrijftoegang tot kanaal",
+    "note": "Built on schrijftoegang (lees- en/of schrijftoegang in existing strings); parallel to Leestoegang tot kanaal."
+  },
+  "Extended Support Release": {
+    "target": "release met verlengde ondersteuning",
+    "note": "No precedent; the catalog uses release as a Dutch noun (een toekomstige release). Keep the acronym ESR as is, e.g. 'release met verlengde ondersteuning (ESR)'. Plural: releases met verlengde ondersteuning."
+  },
+  "release line": {
+    "target": "releasereeks",
+    "note": "No precedent. Plural: releasereeksen. Example: de releasereeks 10.5."
+  },
+  "bounds": {
+    "target": "grenzen",
+    "note": "No precedent. Plural noun: de grenzen van een veld. A bounds rule is een grensregel (plural grensregels). Not limiet, which the catalog uses for count limits (overschrijdt de ondersteunde limiet)."
+  },
+  "mutability": {
+    "target": "wijzigbaarheid",
+    "note": "No precedent. The System Console shows this setting as De waarde wijzigen; use wijzigbaarheid where the source names the property itself, e.g. grenzen en wijzigbaarheid."
+  },
+  "parent rule": {
+    "target": "bovenliggende regel",
+    "note": "Bovenliggend follows the catalog (bovenliggende waarde, bovenliggend beleid). Plural: bovenliggende regels."
+  },
+  "app node": {
+    "target": "app-knooppunt",
+    "note": "Follows knooppunt for node (Alle knooppunten, the health rules). Plural: app-knooppunten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "berichtopties",
+    "note": "Compound like berichtacties. Not berichtacties itself, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Support Packet",
+    "note": "Kept in English, as throughout the catalog: het Support Packet. Not 'ondersteuningspakket' or 'supportpakket'."
+  },
+  "revoke": {
+    "target": "intrekken",
+    "note": "Button 'Intrekken'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "beperkte sessie",
+    "note": "Plural: beperkte sessies. Sessie as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = beperkt as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (een export die tot kanalen is beperkt) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "sessiebereik",
+    "note": "Het sessiebereik; in running text also 'het bereik van de sessie'. Scope = bereik as in `model.access_policy.is_valid.scope.app_error` (bereikwaarde), `app.team.access_policies.reconcile_scope.app_error` (teambereik) and `app.export.export_version.scope_marshal.error` (team- en kanaalbereik); compounded with sessie like `admin.access_control.simulate_access.details.session_attributes` (Sessieattributen). Not the English 'scope' kept in the permission-scheme and scope-ID strings (`app.import.validate_scheme_import_data.null_scope.error`, `model.access_policy.is_valid.scope_id.app_error`). `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "serverclassificatieniveau",
+    "note": "Het serverclassificatieniveau, plural serverclassificatieniveaus. Classificatieniveau as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; server compounded solid like `about.serverVersion` (Serverversie) and `add_oauth_app.homepage.help` (serverconfiguratie). The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (globaal classificatieniveau); keep their classificatieniveau, not their 'globaal' wording."
+  },
+  "server level": {
+    "target": "serverniveau",
+    "note": "Het serverniveau. Short form of serverclassificatieniveau: level = niveau as in `admin.classification_markings.global_banner.level.missing_error`, server compounded solid like `about.serverVersion` (Serverversie). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
   }
 }

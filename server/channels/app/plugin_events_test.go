@@ -4,11 +4,13 @@
 package app
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -403,7 +405,7 @@ func newEventBusTestMetrics() *eventBusTestMetrics {
 	for method, args := range map[string]int{
 		"IncrementPluginEventEmit":     1,
 		"IncrementPluginEventDelivery": 1,
-		"IncrementPluginEventDrop":     2,
+		"IncrementPluginEventDrop":     3,
 		"IncrementPluginEventTimeout":  1,
 		"IncrementPluginEventRefusal":  1,
 	} {
@@ -813,7 +815,7 @@ func TestPluginEventBus(t *testing.T) {
 			emit(t, "fill")
 			emit(t, "overflow")
 			// A test paused past the delivery timeout reports the same drop as stuck.
-			drops := metrics.count("IncrementPluginEventDrop", itemEvent, "queue_full") + metrics.count("IncrementPluginEventDrop", itemEvent, "stuck")
+			drops := metrics.count("IncrementPluginEventDrop", eventSubscriberID, itemEvent, "queue_full") + metrics.count("IncrementPluginEventDrop", eventSubscriberID, itemEvent, "stuck")
 			assert.Equal(t, 1, drops)
 
 			release(t, "busy")
@@ -824,7 +826,7 @@ func TestPluginEventBus(t *testing.T) {
 
 		t.Run("a call past its timeout pauses the subscriber until it returns", func(t *testing.T) {
 			timeoutsBefore := metrics.count("IncrementPluginEventTimeout", eventSubscriberID)
-			stuckBefore := metrics.count("IncrementPluginEventDrop", itemEvent, "stuck")
+			stuckBefore := metrics.count("IncrementPluginEventDrop", eventSubscriberID, itemEvent, "stuck")
 			emit(t, "slow")
 			waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_slow")
 			require.Eventually(t, func() bool {
@@ -833,7 +835,7 @@ func TestPluginEventBus(t *testing.T) {
 
 			emit(t, "queued")
 			emit(t, "dropped")
-			assert.Equal(t, stuckBefore+1, metrics.count("IncrementPluginEventDrop", itemEvent, "stuck"))
+			assert.Equal(t, stuckBefore+1, metrics.count("IncrementPluginEventDrop", eventSubscriberID, itemEvent, "stuck"))
 			_, delivered := readPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_queued")
 			assert.False(t, delivered, "the paused worker holds queued deliveries until the call returns")
 
@@ -993,4 +995,19 @@ func TestPluginEventBusCauseKey(t *testing.T) {
 	th.App.ch.eventBusCauseKey.Store(nil)
 	require.NoError(t, th.App.ch.ensurePluginEventBusCauseKey())
 	assert.Equal(t, *key, *th.App.ch.eventBusCauseKey.Load(), "every node loads the same stored key")
+
+	for _, stored := range []string{"", "not hex"} {
+		t.Run("an unusable stored key is replaced: "+strconv.Quote(stored), func(t *testing.T) {
+			require.NoError(t, th.App.Srv().Store().System().SaveOrUpdate(&model.System{Name: model.SystemPluginEventBusCauseKey, Value: stored}))
+			th.App.ch.eventBusCauseKey.Store(nil)
+			require.NoError(t, th.App.ch.ensurePluginEventBusCauseKey())
+
+			replaced := th.App.ch.eventBusCauseKey.Load()
+			require.NotNil(t, replaced)
+			assert.Len(t, *replaced, 32)
+			saved, err := th.App.Srv().Store().System().GetByName(model.SystemPluginEventBusCauseKey)
+			require.NoError(t, err)
+			assert.Equal(t, hex.EncodeToString(*replaced), saved.Value, "other nodes load the replacement")
+		})
+	}
 }

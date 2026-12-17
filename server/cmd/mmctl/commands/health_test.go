@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"testing"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -191,7 +192,7 @@ func (s *MmctlUnitTestSuite) TestHealthCheckCmd() {
 		s.Require().NoError(err)
 
 		output := s.printedHealthFindings()
-		s.True(strings.HasPrefix(output, "Last evaluated: "), output)
+		s.True(strings.HasPrefix(output, "Last checked: "), output)
 		s.True(strings.HasSuffix(output, "\n\nNo open findings."), output)
 	})
 
@@ -242,7 +243,7 @@ func (s *MmctlUnitTestSuite) TestHealthRun() {
 		s.Require().NoError(err)
 
 		output := s.printedHealthFindings()
-		s.True(strings.HasPrefix(output, "Last evaluated: "), output)
+		s.True(strings.HasPrefix(output, "Last checked: "), output)
 		s.Contains(output, "Push notification server is not HTTPS")
 	})
 
@@ -347,7 +348,7 @@ func (s *MmctlUnitTestSuite) TestHealthRun() {
 
 func (s *MmctlUnitTestSuite) TestHealthPrintFindings() {
 	lastSeen := time.Date(2026, time.September, 24, 14, 2, 0, 0, time.Local)
-	evaluated := "Last evaluated: " + lastSeen.Format("2006-01-02 15:04 MST") + " (38 minutes ago)"
+	evaluated := "Last checked: " + lastSeen.Format("2006-01-02 15:04 MST") + " (38 minutes ago)"
 	opts := report.Options{GeneratedAt: lastSeen.Add(38 * time.Minute)}
 
 	s.Run("plain output", func() {
@@ -363,11 +364,11 @@ Critical
       The push server is http://push.example.com, so notifications are sent unencrypted.
       → Set Push Notification Server to an https:// URL.
 
-Could not evaluate
+Couldn't run
   Site URL is not HTTPS (Warning)
       Config section unavailable.
 
-1 critical, 1 could not be evaluated`, s.printedHealthFindings())
+1 critical, 1 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output has no code, state or fingerprint", func() {
@@ -416,12 +417,12 @@ Muted
 1 critical, 3 warnings`, s.printedHealthFindings())
 	})
 
-	s.Run("a muted finding shows its remediation, or that its check could not run", func() {
+	s.Run("a muted finding shows its remediation, or that its check could not run and why", func() {
 		printer.Clean()
 		printer.SetFormat(printer.FormatPlain)
 		findings := []*model.HealthFinding{
-			{Severity: "warning", State: "firing", Area: model.AreaCluster, Title: "Firing", Message: "Still a problem.", Remediation: "Fix it.", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
-			{Severity: "warning", State: "unknown", Area: model.AreaCluster, Title: "Unknown", Message: "Was a problem.", Remediation: "Fix it.", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			{Severity: "warning", State: "firing", Area: model.AreaCluster, Title: "Firing", Message: "Still a problem.", Remediation: "Fix it.", Details: map[string]string{"url": "http://chat.example.com"}, MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			{Severity: "warning", State: "unknown", Area: model.AreaCluster, Title: "Unknown", Message: "Was a problem.", Remediation: "Fix it.", Details: map[string]string{"error": "cannot allocate memory"}, MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
 		}
 
 		s.Require().NoError(printHealthFindings(&model.HealthFindingList{EvaluatedAt: lastSeen.UnixMilli(), Findings: findings}, false, opts))
@@ -432,8 +433,9 @@ Muted
   Firing (Warning)
       Still a problem.
       → Fix it.
-  Unknown (Warning, Could not evaluate)
+  Unknown (Warning, Couldn't run)
       Was a problem.
+      error: cannot allocate memory
 
 No open findings.`, s.printedHealthFindings())
 	})
@@ -470,7 +472,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(&model.HealthFindingList{Findings: []*model.HealthFinding{}}, false, opts))
 
-		s.Equal("Last evaluated: Not evaluated yet\n\nThe first health check runs within an hour of enabling the feature.", s.printedHealthFindings())
+		s.Equal("Last checked: Not checked yet\n\nNo health check has run yet.", s.printedHealthFindings())
 	})
 
 	s.Run("evaluation time comes from the server, not the shown findings", func() {
@@ -489,7 +491,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2*time.Hour + time.Minute)}))
 
-		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last evaluated: "+lastSeen.Format("2006-01-02 15:04 MST")+" (121 minutes ago). Evaluation appears to have stopped.\n"))
+		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last checked: "+lastSeen.Format("2006-01-02 15:04 MST")+" (121 minutes ago). Checks appear to have stopped running.\n"))
 	})
 
 	s.Run("evaluation two hours old is not reported as stopped", func() {
@@ -498,7 +500,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2 * time.Hour)}))
 
-		s.NotContains(s.printedHealthFindings(), "Evaluation appears to have stopped")
+		s.NotContains(s.printedHealthFindings(), "Checks appear to have stopped running")
 	})
 
 	s.Run("json output when never evaluated has an empty list", func() {
@@ -566,6 +568,7 @@ func healthTestPacketConfig() string {
 	cfg.ServiceSettings.SiteURL = model.NewPointer("https://chat.example.com")
 	cfg.GuestAccountsSettings.Enable = model.NewPointer(true)
 	cfg.EmailSettings.SMTPServer = model.NewPointer("smtp.example.com")
+	cfg.EmailSettings.SMTPPort = model.NewPointer("587")
 	cfg.EmailSettings.SendPushNotifications = model.NewPointer(true)
 	cfg.EmailSettings.PushNotificationServer = model.NewPointer("http://push.example.com")
 	cfg.EmailSettings.PushNotificationContents = model.NewPointer(model.IdLoadedNotification)
@@ -615,7 +618,7 @@ func healthTestRelease(tag string) http.HandlerFunc {
 
 // serveLatestRelease points the --packet latest release fetch at handler until the test ends,
 // and counts the requests that reach it.
-func (s *MmctlUnitTestSuite) serveLatestRelease(handler http.HandlerFunc) *atomic.Int32 {
+func serveLatestRelease(t testing.TB, handler http.HandlerFunc) *atomic.Int32 {
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
@@ -623,7 +626,7 @@ func (s *MmctlUnitTestSuite) serveLatestRelease(handler http.HandlerFunc) *atomi
 	}))
 	originalURL := healthLatestVersionURL
 	healthLatestVersionURL = server.URL
-	s.T().Cleanup(func() {
+	t.Cleanup(func() {
 		healthLatestVersionURL = originalURL
 		server.Close()
 	})
@@ -661,7 +664,7 @@ func healthTestFinding(findings []*model.HealthFinding, code string) *model.Heal
 }
 
 func (s *MmctlUnitTestSuite) TestHealthCheckPacket() {
-	s.serveLatestRelease(healthTestRelease("v12.4.0"))
+	serveLatestRelease(s.T(), healthTestRelease("v12.4.0"))
 	packetPath := s.writeHealthTestPacket(healthTestPacketFiles())
 	evaluatedAt := time.UnixMilli(healthTestPacketGeneratedAt).Format("2006-01-02 15:04 MST")
 	packetWithFilestoreDisk := func(totalMB, availableMB uint64) string {
@@ -706,21 +709,23 @@ Data collected: `+evaluatedAt+`
 
 Critical
   [Notifications] PushNotificationServer does not use https://
-      PushNotificationServer http://push.example.com uses http://, so push notifications are sent in cleartext.
-      → Prefix PushNotificationServer with https:// and verify reachability from the app node.
+      `+"`"+`PushNotificationServer`+"`"+` `+"`"+`http://push.example.com`+"`"+` uses `+"`"+`http://`+"`"+`, so push notifications are sent in cleartext.
+      → Prefix `+"`"+`PushNotificationServer`+"`"+` with `+"`"+`https://`+"`"+` and verify reachability from the app node.
   [Updates] Mattermost version is past end-of-life
-      Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15. No security patches ship for this release line. Upgrade to the latest release.
+      Running Mattermost `+"`"+`11.0.4`+"`"+`. Support for this release line ended on 2026-01-15. No security patches ship for this release line. Upgrade to the latest release.
       → Plan a staged upgrade to a supported Extended Support Release or the latest release. Supported versions are listed at https://docs.mattermost.com/product-overview/mattermost-server-releases.html.
 
-Could not evaluate
+Couldn't run
   GOMAXPROCS exceeds the container CPU limit on mm.example.com (Warning)
-      Server diagnostics unavailable.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host memory is running low on mm.example.com (Warning)
-      Server diagnostics unavailable.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
+  Server runs as root on mm.example.com (Warning)
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host load is high on mm.example.com (Info)
-      Server diagnostics unavailable.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
 
-2 critical, 3 could not be evaluated`, s.printedHealthFindings())
+2 critical, 4 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output localizes a full filestore disk finding", func() {
@@ -733,8 +738,8 @@ Could not evaluate
 		output := s.printedHealthFindings()
 		s.Contains(output, "\n  [Platform] File storage disk is nearly full on mm.example.com\n")
 		s.Contains(output, "\n\n3 critical, ")
-		s.Contains(output, "The volume containing FileSettings.Directory has 4.0 GiB (4.00%) available of 100.0 GiB. File uploads and other file operations can fail when the volume fills.")
-		s.Contains(output, "Immediately expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from FileSettings.Directory. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
+		s.Contains(output, "The volume containing `FileSettings.Directory` has 4.0 GiB (4.00%) available of 100.0 GiB. File uploads and other file operations can fail when the volume fills.")
+		s.Contains(output, "Immediately expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from `FileSettings.Directory`. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
 	})
 
 	s.Run("plain output localizes a low filestore disk finding", func() {
@@ -746,8 +751,8 @@ Could not evaluate
 
 		output := s.printedHealthFindings()
 		s.Contains(output, "Warning\n  [Platform] File storage disk space is low on mm.example.com")
-		s.Contains(output, "The volume containing FileSettings.Directory has 9.0 GiB (9.00%) available of 100.0 GiB.")
-		s.Contains(output, "Expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from FileSettings.Directory. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
+		s.Contains(output, "The volume containing `FileSettings.Directory` has 9.0 GiB (9.00%) available of 100.0 GiB.")
+		s.Contains(output, "Expand the volume or remove unrelated data from its filesystem; do not manually delete files managed by Mattermost from `FileSettings.Directory`. Keep at least 10% or 10 GiB available, and never less than 1 GiB.")
 	})
 
 	s.Run("an old packet is not reported as stopped evaluation", func() {
@@ -756,7 +761,7 @@ Could not evaluate
 
 		err := healthCheckPacketCmdF(s.healthPacketTestCommand(packetPath, false, false), []string{})
 		s.Require().NoError(err)
-		s.NotContains(s.printedHealthFindings(), "Evaluation appears to have stopped")
+		s.NotContains(s.printedHealthFindings(), "Checks appear to have stopped running")
 	})
 
 	s.Run("--include-resolved finds nothing resolved in a single evaluation", func() {
@@ -790,7 +795,7 @@ Could not evaluate
 		s.Require().True(ok)
 		s.Equal(int64(healthTestPacketGeneratedAt), list.EvaluatedAt)
 		findings := list.Findings
-		s.Require().Len(findings, 5)
+		s.Require().Len(findings, 6)
 		codes := make([]string, 0, len(findings))
 		for _, finding := range findings {
 			codes = append(codes, finding.Code)
@@ -800,6 +805,7 @@ Could not evaluate
 			"PUSH_BAD_SCHEME",
 			"NODE_HOST_MEMORY_LOW",
 			"NODE_GOMAXPROCS_ABOVE_CPU_LIMIT",
+			"PROCESS_RUNS_AS_ROOT",
 			"NODE_HOST_LOAD_HIGH",
 		}, codes)
 
@@ -816,7 +822,7 @@ Could not evaluate
 	supportedPacket := s.writeHealthTestPacket(supportedFiles)
 
 	s.Run("fetches the latest release the packet doesn't record", func() {
-		requests := s.serveLatestRelease(healthTestRelease("v" + latest))
+		requests := serveLatestRelease(s.T(), healthTestRelease("v"+latest))
 
 		findings := s.runHealthPacketJSON(supportedPacket)
 
@@ -825,7 +831,7 @@ Could not evaluate
 		behind := healthTestFinding(findings, "VERSION_BEHIND")
 		s.Require().NotNil(behind)
 		s.Equal("firing", behind.State)
-		s.Equal("Running "+running+". Latest is "+latest+", two or more releases newer.", behind.Message)
+		s.Equal("Running `"+running+"`. Latest is `"+latest+"`, two or more releases newer.", behind.Message)
 	})
 
 	requireVersionBehindUnknown := func(findings []*model.HealthFinding) {
@@ -838,7 +844,7 @@ Could not evaluate
 	}
 
 	s.Run("a failed fetch leaves version-behind findings unknown", func() {
-		s.serveLatestRelease(func(w http.ResponseWriter, _ *http.Request) {
+		serveLatestRelease(s.T(), func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusBadGateway)
 		})
 
@@ -849,7 +855,7 @@ Could not evaluate
 	})
 
 	s.Run("a timed out fetch leaves version-behind findings unknown", func() {
-		s.serveLatestRelease(func(_ http.ResponseWriter, r *http.Request) {
+		serveLatestRelease(s.T(), func(_ http.ResponseWriter, r *http.Request) {
 			select {
 			case <-r.Context().Done():
 			case <-time.After(5 * time.Second):
@@ -868,7 +874,7 @@ Could not evaluate
 	})
 
 	s.Run("an interrupted command stops the fetch", func() {
-		requests := s.serveLatestRelease(healthTestRelease("v" + latest))
+		requests := serveLatestRelease(s.T(), healthTestRelease("v"+latest))
 		printer.Clean()
 		printer.SetFormat(printer.FormatJSON)
 		cmd := s.healthPacketTestCommand(supportedPacket, false, false)
@@ -884,7 +890,7 @@ Could not evaluate
 	})
 
 	s.Run("a latest release the snapshot already records is not fetched", func() {
-		requests := s.serveLatestRelease(healthTestRelease("v99.0.0"))
+		requests := serveLatestRelease(s.T(), healthTestRelease("v99.0.0"))
 		snapshot := &healthcheck.Snapshot{}
 		snapshot.Version.Latest = "12.1.0"
 
@@ -930,8 +936,8 @@ Could not evaluate
 		s.Require().NotEqual(-1, index)
 		finding := list.Findings[index]
 		s.Equal("Posts table has many dead tuples", finding.Title)
-		s.Equal("The Posts table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), and its most recent vacuum was 15 days ago at 2026-09-10T10:00:00Z. Autovacuum does not appear to be keeping up with this table. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
-		s.Contains(finding.Remediation, "verify autovacuum is enabled")
+		s.Equal("The `Posts` table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), and its most recent vacuum was 15 days ago at 2026-09-10T10:00:00Z. Autovacuum does not appear to be keeping up with this table. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
+		s.Contains(finding.Remediation, "verify `autovacuum` is enabled")
 	})
 
 	s.Run("renders a Posts dead tuples finding after a recent vacuum", func() {
@@ -964,7 +970,7 @@ Could not evaluate
 		})
 		s.Require().NotEqual(-1, index)
 		finding := list.Findings[index]
-		s.Equal("The Posts table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), even though it was last vacuumed at 2026-09-25T09:00:00Z. Vacuum is running but most likely cannot remove them because something is holding back cleanup, such as a long-running or idle-in-transaction session, an inactive replication slot, or an abandoned prepared transaction. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
+		s.Equal("The `Posts` table has 200001 estimated dead tuples (40.0% of an estimated 500000 rows), even though it was last vacuumed at 2026-09-25T09:00:00Z. Vacuum is running but most likely cannot remove them because something is holding back cleanup, such as a long-running or idle-in-transaction session, an inactive replication slot, or an abandoned prepared transaction. Table and index bloat can degrade query performance and increase disk use.", finding.Message)
 		s.Contains(finding.Remediation, "pg_replication_slots")
 	})
 
@@ -1037,11 +1043,17 @@ func (s *MmctlUnitTestSuite) healthTestCommand(command *cobra.Command, flags ...
 }
 
 func (s *MmctlUnitTestSuite) TestHealthExport() {
-	s.serveLatestRelease(healthTestRelease("v12.4.0"))
+	serveLatestRelease(s.T(), healthTestRelease("v12.4.0"))
 	lastSeen := time.Now().Add(-5 * time.Minute)
 	exportList := func() *model.HealthFindingList {
 		list := healthTestList(lastSeen)
-		list.Findings = append(list.Findings, &model.HealthFinding{Severity: "warning", State: "firing", Area: model.AreaPlatform, Title: "Muted finding", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()})
+		list.Findings = append(list.Findings,
+			&model.HealthFinding{Severity: "warning", State: "firing", Area: model.AreaPlatform, Title: "Muted finding", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			&model.HealthFinding{
+				Severity: "warning", State: "unknown", Area: model.AreaPlatform, Title: "A container process was killed for running out of memory",
+				Details:    map[string]string{"error": "failed to get vm.page_purgeable_count: cannot allocate memory"},
+				LastSeenAt: lastSeen.UnixMilli(),
+			})
 		return list
 	}
 	expectFindings := func() {
@@ -1068,10 +1080,12 @@ func (s *MmctlUnitTestSuite) TestHealthExport() {
 		format string
 		want   []string
 	}{
-		{"html", []string{"<!DOCTYPE html>", "<title>mm_site_health_Acme_Corp_", "<dt>Site URL</dt>", "<dt>Licensed to</dt>"}},
-		{"md", []string{"# Health report\n", "- **Site URL:** https://chat.example.com\n", "- **License:** Enterprise Advanced Gov\n", "- **Licensed to:** Acme Corp\n"}},
+		{"html", []string{"<!DOCTYPE html>", "<title>mm_site_health_Acme_Corp_", "<dt>Site URL</dt>", "<dt>Licensed to</dt>",
+			"<dt><code>error</code></dt><dd>failed to get vm.page_purgeable_count: cannot allocate memory</dd>"}},
+		{"md", []string{"# Health report\n", "- **Site URL:** https://chat.example.com\n", "- **License:** Enterprise Advanced Gov\n", "- **Licensed to:** Acme Corp\n",
+			"  - `error`: failed to get vm.page\\_purgeable\\_count: cannot allocate memory\n"}},
 	} {
-		s.Run("online "+tc.format+" export includes resolved and muted findings", func() {
+		s.Run("online "+tc.format+" export includes resolved, muted and unknown findings with their error", func() {
 			printer.Clean()
 			printer.SetFormat(printer.FormatPlain)
 			expectFindings()

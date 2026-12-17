@@ -106,6 +106,27 @@ function userField(overrides: Partial<PropertyField> = {}): PropertyField {
     });
 }
 
+/*
+ * jsdom has no layout, so the popover is given one: the trigger sits at y=500,
+ * 20px tall, and any popover paper is 100px tall. The menu then ends at the
+ * trigger's top edge (top 400) when it opens above and starts at its bottom
+ * edge (top 520) when it opens below.
+ */
+function mockLayout() {
+    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+        const isTrigger = this.getAttribute('data-testid')?.startsWith('post-attribute-trigger-');
+        return {x: 0, y: isTrigger ? 500 : 0, top: isTrigger ? 500 : 0, bottom: isTrigger ? 520 : 0, left: 0, right: 100, width: 100, height: isTrigger ? 20 : 0, toJSON: () => ({})};
+    });
+    const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function(this: HTMLElement) {
+        return this.classList.contains('MuiPaper-root') ? 100 : 0;
+    });
+
+    return () => {
+        rect.mockRestore();
+        height.mockRestore();
+    };
+}
+
 describe('PostAttributesModalRow', () => {
     test('a writable set row renders a trigger and a trash button', () => {
         renderRow();
@@ -135,6 +156,18 @@ describe('PostAttributesModalRow', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
+    test("the modal's option menu keeps opening downward", async () => {
+        const restore = mockLayout();
+        renderRow();
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        const menu = screen.getByRole('menu');
+        expect(menu.closest('.MuiPaper-root')).toHaveStyle({top: '520px'});
+        restore();
+        expect(menu).not.toHaveClass('PostAttributesComposerChip__menu');
+    });
+
     test('a locked row renders the padlock, no trigger and no trash button', () => {
         renderRow({canEdit: false});
 
@@ -145,6 +178,23 @@ describe('PostAttributesModalRow', () => {
 
         // The value is still readable.
         expect(screen.getByText('SECRET')).toBeInTheDocument();
+    });
+
+    test("the padlock shows the lock's reason as a tooltip on hover", async () => {
+        renderRow({canEdit: false});
+
+        await userEvent.hover(screen.getByRole('img', {name: "You don't have permission to modify this attribute."}));
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent("You don't have permission to modify this attribute.");
+    });
+
+    test("the padlock shows the lock's reason as a tooltip on keyboard focus", async () => {
+        renderRow({canEdit: false});
+
+        await userEvent.tab();
+
+        expect(screen.getByRole('img', {name: "You don't have permission to modify this attribute."})).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent("You don't have permission to modify this attribute.");
     });
 
     test('the trash button is named after the attribute', () => {
@@ -268,6 +318,24 @@ describe('PostAttributesModalRow', () => {
             expect(screen.getByRole('combobox')).toBeInTheDocument();
             expect(screen.getByTestId('post-attribute-user-reviewer')).toHaveTextContent('alice');
             expect(screen.getByTestId('post-attribute-clear-reviewer')).toBeInTheDocument();
+        });
+
+        test("the user picker's combobox is named after the field", () => {
+            renderRow({
+                field: userField(),
+                value: makeValue({field_id: 'field_user', value: alice.id}),
+            });
+
+            expect(screen.getByRole('combobox', {name: 'Reviewer'})).toBeInTheDocument();
+        });
+
+        test("the multiuser picker's combobox is named after the field", () => {
+            renderRow({
+                field: userField({id: 'field_multiuser', name: 'reviewers', type: 'multiuser', attrs: {display_name: 'Reviewers'}}),
+                value: makeValue({field_id: 'field_multiuser', value: [alice.id]}),
+            });
+
+            expect(screen.getByRole('combobox', {name: 'Reviewers'})).toBeInTheDocument();
         });
 
         test('a writable multiuser row renders every stored user', () => {

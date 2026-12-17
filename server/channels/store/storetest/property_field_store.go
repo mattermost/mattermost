@@ -31,6 +31,7 @@ func TestPropertyFieldStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("GetFieldByName", func(t *testing.T) { testGetFieldByName(t, rctx, ss) })
 	t.Run("GetFieldByNameForObjectType", func(t *testing.T) { testGetFieldByNameForObjectType(t, rctx, ss) })
 	t.Run("UpdatePropertyField", func(t *testing.T) { testUpdatePropertyField(t, rctx, ss) })
+	t.Run("UpdatePropertyFieldAdvancesUpdateAt", func(t *testing.T) { testUpdatePropertyFieldAdvancesUpdateAt(t, rctx, ss, s) })
 	t.Run("UpdatePropertyFieldPermissions", func(t *testing.T) { testUpdatePropertyFieldPermissions(t, rctx, ss, s) })
 	t.Run("LegacyPermissionColumns", func(t *testing.T) { testPropertyFieldLegacyPermissionColumns(t, rctx, ss, s) })
 	t.Run("DeletePropertyField", func(t *testing.T) { testDeletePropertyField(t, rctx, ss, s) })
@@ -48,6 +49,7 @@ func TestPropertyFieldStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("GetLiveLinkedFieldsByObjectTypes", func(t *testing.T) { testGetLiveLinkedFieldsByObjectTypes(t, ss) })
 	t.Run("GetLiveUserFieldsByNames", func(t *testing.T) { testGetLiveUserFieldsByNames(t, ss) })
 	t.Run("OptionStorage", func(t *testing.T) { testPropertyFieldOptionStorage(t, rctx, ss, s) })
+	t.Run("PropertyFieldBounds", func(t *testing.T) { testPropertyFieldBounds(t, rctx, ss, s) })
 	t.Run("OptionEdges", func(t *testing.T) { testPropertyFieldOptionEdges(t, rctx, ss, s) })
 	t.Run("OptionHierarchy", func(t *testing.T) { testPropertyFieldOptionHierarchy(t, rctx, ss) })
 }
@@ -923,6 +925,33 @@ func testGetFieldByNameForObjectType(t *testing.T, rctx request.CTX, ss store.St
 		var enf *store.ErrNotFound
 		require.ErrorAs(t, err, &enf)
 	})
+}
+
+// testUpdatePropertyFieldAdvancesUpdateAt pins that an update moves UpdateAt forwards even when the
+// stored one is not behind the clock, as after a write in the same millisecond, and returns what it
+// stored. A compare-and-swap on UpdateAt only catches a concurrent update if both hold.
+func testUpdatePropertyFieldAdvancesUpdateAt(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	field := &model.PropertyField{
+		GroupID: model.NewId(),
+		Name:    "My property field",
+		Type:    model.PropertyFieldTypeText,
+	}
+	_, err := ss.PropertyField().Create(field)
+	require.NoError(t, err)
+
+	ahead := model.GetMillis() + time.Hour.Milliseconds()
+	_, err = s.GetMaster().Exec("UPDATE PropertyFields SET UpdateAt = $1 WHERE ID = $2", ahead, field.ID)
+	require.NoError(t, err)
+
+	field.Name = "Renamed"
+	updated, err := ss.PropertyField().Update(field.GroupID, []*model.PropertyField{field}, map[string]int64{field.ID: ahead})
+	require.NoError(t, err)
+	require.Len(t, updated, 1)
+	require.Greater(t, updated[0].UpdateAt, ahead)
+
+	stored, err := ss.PropertyField().Get(rctx, field.GroupID, field.ID)
+	require.NoError(t, err)
+	require.Equal(t, updated[0].UpdateAt, stored.UpdateAt)
 }
 
 func testUpdatePropertyField(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -4718,6 +4747,50 @@ func testPropertyFieldOptionStorage(t *testing.T, rctx request.CTX, ss store.Sto
 		require.JSONEq(t, string(written), string(readBack))
 		require.Zero(t, countOwnedOptions(t, field.ID))
 	})
+
+	t.Run("GetDeletedOptionIDs reports only soft-deleted options", func(t *testing.T) {
+		optA := map[string]any{"id": model.NewId(), "name": "A"}
+		optB := map[string]any{"id": model.NewId(), "name": "B"}
+		optC := map[string]any{"id": model.NewId(), "name": "C"}
+		field := newSelectField(t, "DeletedIDs", []any{optA, optB, optC})
+
+		field.Attrs = model.StringInterface{"options": []any{optA, optC}}
+		_, err := ss.PropertyField().Update("", []*model.PropertyField{field}, nil)
+		require.NoError(t, err)
+
+		neverStored := model.NewId()
+		got, err := ss.PropertyField().GetDeletedOptionIDs(field, []string{optA["id"].(string), optB["id"].(string), neverStored})
+		require.NoError(t, err)
+		require.Equal(t, []string{optB["id"].(string)}, got, "a live option and one never stored must not be reported")
+
+		got, err = ss.PropertyField().GetDeletedOptionIDs(field, nil)
+		require.NoError(t, err)
+		require.Empty(t, got)
+	})
+
+	t.Run("GetDeletedOptionIDs sees an option deleted on the link source", func(t *testing.T) {
+		optA := map[string]any{"id": model.NewId(), "name": "A"}
+		optB := map[string]any{"id": model.NewId(), "name": "B"}
+		template := newSelectField(t, "DeletedIDsTemplate", []any{optA, optB})
+		linked, err := ss.PropertyField().Create(&model.PropertyField{
+			GroupID:       groupID,
+			Name:          "DeletedIDsLinked-" + model.NewId(),
+			Type:          model.PropertyFieldTypeSelect,
+			ObjectType:    model.PropertyFieldObjectTypeUser,
+			TargetType:    string(model.PropertyFieldTargetLevelSystem),
+			LinkedFieldID: &template.ID,
+			Attrs:         model.StringInterface{"options": []any{optA, optB}},
+		})
+		require.NoError(t, err)
+
+		template.Attrs = model.StringInterface{"options": []any{optA}}
+		_, err = ss.PropertyField().Update("", []*model.PropertyField{template}, nil)
+		require.NoError(t, err)
+
+		got, err := ss.PropertyField().GetDeletedOptionIDs(linked, []string{optA["id"].(string), optB["id"].(string)})
+		require.NoError(t, err)
+		require.Equal(t, []string{optB["id"].(string)}, got)
+	})
 }
 
 func testPropertyFieldOptionEdges(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
@@ -6528,5 +6601,115 @@ func testGetLiveUserFieldsByNames(t *testing.T, ss store.Store) {
 		fields, err = ss.PropertyField().GetLiveUserFieldsByNames(f.groupID, []string{"nonexistent"})
 		require.NoError(t, err)
 		require.Empty(t, fields)
+	})
+}
+
+func testPropertyFieldBounds(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	groupID := model.NewId()
+	newRankField := func(name string) *model.PropertyField {
+		return &model.PropertyField{
+			GroupID:    groupID,
+			Name:       name,
+			Type:       model.PropertyFieldTypeRank,
+			ObjectType: model.PropertyFieldObjectTypeChannel,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "Low", "rank": 1},
+					map[string]any{"name": "High", "rank": 2},
+				},
+			},
+		}
+	}
+	get := func(t *testing.T, id string) *model.PropertyField {
+		t.Helper()
+		got, err := ss.PropertyField().Get(rctx, "", id)
+		require.NoError(t, err)
+		return got
+	}
+
+	rules := model.PropertyBounds{
+		{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf},
+		{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceSelf},
+	}
+
+	bounded := newRankField("Bounded")
+	bounded.Bounds = rules
+	bounded, err := ss.PropertyField().Create(bounded)
+	require.NoError(t, err)
+
+	locked := newRankField("Locked")
+	locked.Mutability = model.PropertyFieldMutabilityWriteOnce
+	locked, err = ss.PropertyField().Create(locked)
+	require.NoError(t, err)
+
+	plain, err := ss.PropertyField().Create(newRankField("Plain"))
+	require.NoError(t, err)
+
+	t.Run("rules and a lock read back as written", func(t *testing.T) {
+		require.Equal(t, rules, get(t, bounded.ID).Bounds)
+		require.Empty(t, get(t, bounded.ID).Mutability)
+		require.Nil(t, get(t, locked.ID).Bounds)
+		require.Equal(t, model.PropertyFieldMutabilityWriteOnce, get(t, locked.ID).Mutability)
+
+		var stored sql.NullString
+		require.NoError(t, s.GetMaster().Get(&stored,
+			"SELECT Mutability FROM PropertyFields WHERE ID = $1", locked.ID))
+		require.True(t, stored.Valid)
+		require.Equal(t, "write_once", stored.String)
+	})
+
+	t.Run("a field with neither reads back with nil bounds and empty mutability", func(t *testing.T) {
+		got := get(t, plain.ID)
+		require.Nil(t, got.Bounds)
+		require.Empty(t, got.Mutability)
+	})
+
+	t.Run("mutable reads back empty and is stored as NULL", func(t *testing.T) {
+		mutable := newRankField("Mutable on create")
+		mutable.Mutability = model.PropertyFieldMutabilityMutable
+		created, err := ss.PropertyField().Create(mutable)
+		require.NoError(t, err)
+		require.Empty(t, created.Mutability)
+		require.Empty(t, get(t, created.ID).Mutability)
+
+		var stored sql.NullString
+		require.NoError(t, s.GetMaster().Get(&stored,
+			"SELECT Mutability FROM PropertyFields WHERE ID = $1", created.ID))
+		require.False(t, stored.Valid)
+	})
+
+	t.Run("update clears empty bounds and mutable, in the returned fields too", func(t *testing.T) {
+		bounded.Bounds = model.PropertyBounds{}
+		locked.Mutability = model.PropertyFieldMutabilityMutable
+		updated, err := ss.PropertyField().Update("", []*model.PropertyField{bounded, locked}, nil)
+		require.NoError(t, err)
+		for _, f := range updated {
+			require.Nil(t, f.Bounds)
+			require.Empty(t, f.Mutability)
+		}
+		for _, id := range []string{bounded.ID, locked.ID} {
+			got := get(t, id)
+			require.Nil(t, got.Bounds)
+			require.Empty(t, got.Mutability)
+		}
+
+		var stored sql.NullString
+		require.NoError(t, s.GetMaster().Get(&stored,
+			"SELECT Mutability FROM PropertyFields WHERE ID = $1", locked.ID))
+		require.False(t, stored.Valid)
+	})
+
+	t.Run("update sets bounds and a lock", func(t *testing.T) {
+		plain.Bounds = rules
+		locked.Mutability = model.PropertyFieldMutabilitySetOnCreate
+		_, err := ss.PropertyField().Update("", []*model.PropertyField{plain, locked}, nil)
+		require.NoError(t, err)
+		gotPlain := get(t, plain.ID)
+		require.Equal(t, rules, gotPlain.Bounds)
+		require.Empty(t, gotPlain.Mutability)
+		gotLocked := get(t, locked.ID)
+		require.Nil(t, gotLocked.Bounds)
+		require.Equal(t, model.PropertyFieldMutabilitySetOnCreate, gotLocked.Mutability)
 	})
 }

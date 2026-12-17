@@ -80,6 +80,9 @@ type Channels struct {
 	managedCategoryGroupID string
 	managedCategoryFieldID string
 
+	importMarkerGroupID string
+	importMarkerFieldID string
+
 	AccountMigration einterfaces.AccountMigrationInterface
 	Compliance       einterfaces.ComplianceInterface
 	DataRetention    einterfaces.DataRetentionInterface
@@ -103,9 +106,10 @@ type Channels struct {
 	imgDecoder *imaging.Decoder
 	imgEncoder *imaging.Encoder
 
-	dndTask           leaderTask
-	postReminderTask  leaderTask
-	scheduledPostTask leaderTask
+	dndTask            clusterTask
+	postReminderTask   clusterTask
+	scheduledPostTask  clusterTask
+	inviteReminderTask clusterTask
 
 	healthCheckWorkers *jobs.Workers
 	cancelHealthCheck  context.CancelFunc
@@ -314,6 +318,7 @@ func (ch *Channels) Start() error {
 				ch.initPlugins(ctx, *cfg.PluginSettings.Directory, *ch.cfgSvc.Config().PluginSettings.ClientDirectory)
 			} else {
 				ch.ShutDownPlugins()
+				ch.revokeAllScopedSessions()
 			}
 		}
 	})
@@ -346,6 +351,7 @@ func (ch *Channels) Stop() error {
 	ch.dndTask.stop()
 	ch.postReminderTask.stop()
 	ch.scheduledPostTask.stop()
+	ch.inviteReminderTask.stop()
 	ch.stopHealthCheckWorkers()
 
 	close(ch.interruptQuitChan)
