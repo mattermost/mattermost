@@ -1605,6 +1605,25 @@ function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField
     };
 }
 
+// One custom profile attribute save sends both the property_field_* and the
+// custom_profile_attributes_* event, and the whole list comes back each time.
+let customProfileAttributeFieldsRefetchPending = false;
+
+function refetchCustomProfileAttributeFieldsWithJitter(): ThunkActionFunc<void> {
+    return (doDispatch) => {
+        if (customProfileAttributeFieldsRefetchPending) {
+            return;
+        }
+        customProfileAttributeFieldsRefetchPending = true;
+
+        const delay = PROPERTY_FIELD_REFETCH_MIN_DELAY_MS + (Math.random() * (PROPERTY_FIELD_REFETCH_MAX_DELAY_MS - PROPERTY_FIELD_REFETCH_MIN_DELAY_MS));
+        setTimeout(() => {
+            customProfileAttributeFieldsRefetchPending = false;
+            doDispatch(getCustomProfileAttributeFields());
+        }, delay);
+    };
+}
+
 /*
  * A custom profile attribute field event whose option list was withheld
  * (options_omitted). Caching the stripped definition would blank the options
@@ -1636,7 +1655,7 @@ function keepCachedCustomAttributeOptions(field: PropertyField, storeIfUncached 
         } else if (storeIfUncached) {
             doDispatch({type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED, data: field});
         }
-        doDispatch(getCustomProfileAttributeFields());
+        doDispatch(refetchCustomProfileAttributeFieldsWithJitter());
     };
 }
 

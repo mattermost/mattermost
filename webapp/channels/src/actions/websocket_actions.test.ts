@@ -2164,8 +2164,16 @@ describe('handleCustomAttributeCRUD', () => {
             ...event,
         });
 
+        // The refetch waits out a random delay. Flushing it after every test
+        // keeps one still pending from swallowing the next test's refetch.
         beforeEach(() => {
+            jest.useFakeTimers();
             jest.mocked(getCustomProfileAttributeFields).mockClear();
+        });
+
+        afterEach(() => {
+            jest.runOnlyPendingTimers();
+            jest.useRealTimers();
         });
 
         function seeded() {
@@ -2191,6 +2199,7 @@ describe('handleCustomAttributeCRUD', () => {
 
             // The seeded store has no roles, so this is a non-admin client. It
             // refetches anyway: the cached list may lack an option added since.
+            jest.runAllTimers();
             expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
         });
 
@@ -2205,6 +2214,7 @@ describe('handleCustomAttributeCRUD', () => {
             testStore.dispatch(action());
 
             expect(getCustomProfileAttributes(testStore.getState())[0].name).toEqual('Renamed');
+            jest.runAllTimers();
             expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
         });
 
@@ -2216,6 +2226,7 @@ describe('handleCustomAttributeCRUD', () => {
             } as unknown as WebSocketMessages.CPAFieldUpdated));
 
             expect(getCustomProfileAttributes(testStore.getState())[0].attrs?.options).toEqual([options[0]]);
+            jest.runAllTimers();
             expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
         });
     });

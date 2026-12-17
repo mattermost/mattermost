@@ -15,7 +15,7 @@ import {Client4} from 'mattermost-redux/client';
 import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/general';
 import {getPropertyFieldById} from 'mattermost-redux/selectors/entities/properties';
 
-import {handlePropertyFieldCreatedOrUpdated, handlePropertyFieldDeleted} from 'actions/websocket_actions';
+import {handleCustomAttributesUpdated, handlePropertyFieldCreatedOrUpdated, handlePropertyFieldDeleted} from 'actions/websocket_actions';
 import realConfigureStore from 'store';
 
 import {subscribeToAttributeFieldChanges} from 'components/admin_console/global_attributes/listing_events';
@@ -615,8 +615,8 @@ describe('property_field events for user attributes', () => {
         // the whole map and reloading it, then refetched: the cached list may lack
         // an option added since.
         expect(getCustomProfileAttributes(store.getState())[0].attrs.options).toEqual([{id: 'option_id_1', name: 'AURORA'}]);
-        expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
         jest.runAllTimers();
+        expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
         expect(fetchPropertyFields).toHaveBeenCalledTimes(scopeRefetches);
     });
 
@@ -628,6 +628,32 @@ describe('property_field events for user attributes', () => {
         const withheld = userAttribute({type: 'select', attrs: {options_omitted: true}});
         store.dispatch(handlePropertyFieldCreatedOrUpdated(updatedEvent(withheld)));
 
+        jest.runAllTimers();
+        expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+    });
+
+    test('both events of one withheld save give a single delayed refetch', () => {
+        // A custom profile attribute save sends the generic and the custom
+        // profile attribute event to every client. An immediate read could hit
+        // a replica that does not have the save yet.
+        const existing = userAttribute({
+            type: 'select',
+            attrs: {options: [{id: 'option_id_1', name: 'AURORA'}]},
+        });
+        const store = makeStore({[existing.id]: existing});
+
+        const withheld = userAttribute({type: 'select', name: 'renamed', attrs: {options_omitted: true}});
+        store.dispatch(handlePropertyFieldCreatedOrUpdated(updatedEvent(withheld)));
+        store.dispatch(handleCustomAttributesUpdated(wsMessage<WebSocketMessages.CPAFieldUpdated>({
+            event: WebSocketEvents.CPAFieldUpdated,
+            data: {field: withheld},
+        })));
+
+        expect(getCustomProfileAttributes(store.getState())[0].attrs.options).toEqual([{id: 'option_id_1', name: 'AURORA'}]);
+        jest.advanceTimersByTime(999);
+        expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
+
+        jest.runAllTimers();
         expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
     });
 });
