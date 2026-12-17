@@ -31,8 +31,13 @@ async function storedPasskeys(cdp: CDPSession, authenticatorId: string) {
 
 // Passkeys need the flag, a license, and a Site URL the browser can reach: testcontainers mode boots with an
 // internal http Site URL, which passkeys refuse (http is allowed only for localhost). ensureSiteUrl() skips against
-// an external server, whose own Site URL is the one the browser uses.
+// an external server, whose own Site URL is the one the browser uses. Container-runner mode has no usable URL: the
+// browser reaches the server at http://server:8065, which is neither https nor localhost.
 async function setupPasskeys(pw: PlaywrightExtended) {
+    test.skip(
+        testConfig.containerRunner,
+        'Passkeys need https or localhost; container-runner mode serves http://server:8065',
+    );
     await pw.ensureFeatureFlag('Passkeys', true);
     if (testConfig.useTestContainers) {
         await pw.ensureSiteUrl();
