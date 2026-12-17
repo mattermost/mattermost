@@ -63,3 +63,24 @@ func TestSplitMentionTerms(t *testing.T) {
 		})
 	}
 }
+
+func TestTrimMentionPrefixes(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		terms string
+		want  string
+	}{
+		{name: "empty", terms: "", want: ""},
+		{name: "no mentions", terms: `deploy "release notes" job*`, want: `deploy "release notes" job*`},
+		{name: "mention", terms: "@job", want: "job"},
+		{name: "mentions among words", terms: "@job @channel review", want: "job channel review"},
+		{name: "wildcard mention", terms: "@job*", want: "job*"},
+		{name: "email address", terms: "foo@job.com", want: "foo@job.com"},
+		{name: "quoted mention", terms: `"@job"`, want: `"@job"`},
+		{name: "mention inside a quoted phrase", terms: `"hello @job" @job`, want: `"hello @job" job`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, TrimMentionPrefixes(tc.terms))
+		})
+	}
+}

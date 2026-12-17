@@ -165,3 +165,24 @@ func MentionQuery(term string, messageQuery func(terms string) types.Query) type
 		},
 	}
 }
+
+// TrimMentionPrefixes removes the leading @ that model.ParseSearchParams keeps on
+// unquoted search terms. File search has no mentions, so it matches them as plain
+// words, as the database file search does.
+func TrimMentionPrefixes(terms string) string {
+	if !strings.Contains(terms, "@") {
+		return terms
+	}
+
+	words := strings.Split(terms, " ")
+	inQuote := false
+	for i, w := range words {
+		if !inQuote {
+			words[i] = strings.TrimPrefix(w, "@")
+		}
+		if strings.Count(w, `"`)%2 == 1 {
+			inQuote = !inQuote
+		}
+	}
+	return strings.Join(words, " ")
+}

@@ -1945,6 +1945,10 @@ func (os *OpensearchInterfaceImpl) SearchFiles(channels model.ChannelList, searc
 	var termQueries, notTermQueries []types.Query
 	var filters, notFilters []types.Query
 	for i, params := range searchParams {
+		// File search has no mentions, so @job matches files the way job does.
+		params.Terms = common.TrimMentionPrefixes(params.Terms)
+		params.ExcludedTerms = common.TrimMentionPrefixes(params.ExcludedTerms)
+
 		newTerms := []string{}
 		for term := range strings.SplitSeq(params.Terms, " ") {
 			if searchengine.EmailRegex.MatchString(term) {
