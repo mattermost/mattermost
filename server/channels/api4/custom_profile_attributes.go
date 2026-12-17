@@ -38,9 +38,11 @@ func listCPAFields(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Profile attributes are the system-wide user fields only.
 	pfs, appErr := c.App.SearchPropertyFields(rctx, group.ID, model.PropertyFieldSearchOpts{
 		GroupID:    group.ID,
 		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
 		PerPage:    model.AccessControlGroupFieldLimit + 5,
 	})
 	if appErr != nil {
