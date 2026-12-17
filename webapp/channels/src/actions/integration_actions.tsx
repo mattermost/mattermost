@@ -147,13 +147,13 @@ export function loadProfilesForOAuthApps(apps: OAuthApp[]): ActionFuncAsync {
     };
 }
 
-export function loadOutgoingOAuthConnectionsAndProfiles(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<null> {
+export function loadOutgoingOAuthConnectionsAndProfiles(teamId: string, fromId = '', limit = DEFAULT_PAGE_SIZE): ActionFuncAsync<OutgoingOAuthConnection[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getOutgoingOAuthConnections(teamId, page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOutgoingOAuthConnections(teamId, fromId, limit));
         if (data) {
             dispatch(loadProfilesForOutgoingOAuthConnections(data));
         }
-        return {data: null};
+        return {data, error};
     };
 }
 
