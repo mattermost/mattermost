@@ -281,7 +281,7 @@ See the [setting up TLS for Mattermost](/deployment-guide/server/setup-tls) for 
 </colgroup>
 <tbody>
 <tr>
-<td><p>Number of seconds over which the server closes active WebSocket connections during shutdown. Connections are closed in batches with WebSocket close code 1001 (Going Away), so clients reconnect gradually instead of all at once. Set it to <strong>0</strong> to skip the batched close. Connections then close only when the HTTP server stops, without the 1001 close frame.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>10</strong> seconds for new installations. Existing configurations that do not set this value are migrated to <strong>0</strong> seconds on upgrade.</p></td>
+<td><p>Number of seconds over which the server closes active WebSocket connections during shutdown. Connections are closed in batches with WebSocket close code 1001 (Going Away), so clients reconnect gradually instead of all at once. Set it to <strong>0</strong> to skip the batched close. The server then closes the remaining connections when it shuts down its WebSocket hubs, after the HTTP server has stopped, without the 1001 close frame.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>10</strong> seconds for new installations. Existing configurations that do not set this value are migrated to <strong>0</strong> seconds on upgrade.</p></td>
 <td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>WebSocketDrainSeconds</code> &gt; <code>10</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS</code></li></ul></td>
 </tr>
 </tbody>
