@@ -54,7 +54,7 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		assert.Equal(t, 15, *cfg2.ServiceSettings.ShutdownTimeoutSeconds)
 	})
 
-	t.Run("existing config.json missing shutdown keys migrates to 0, 0, 1 and persists for next start", func(t *testing.T) {
+	t.Run("existing config.json missing shutdown keys receives safe defaults and persists them", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "config.json")
 		legacyJSON := `{"ServiceSettings": {"SiteURL": "https://example.mattermost.com"}}`
 		require.NoError(t, os.WriteFile(path, []byte(legacyJSON), 0600))
@@ -69,20 +69,18 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		require.NotNil(t, cfg.ServiceSettings.ShutdownDelaySeconds)
 		require.NotNil(t, cfg.ServiceSettings.WebSocketDrainSeconds)
 		require.NotNil(t, cfg.ServiceSettings.ShutdownTimeoutSeconds)
-		assert.Equal(t, 0, *cfg.ServiceSettings.ShutdownDelaySeconds)
-		assert.Equal(t, 0, *cfg.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 1, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 5, *cfg.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 10, *cfg.ServiceSettings.WebSocketDrainSeconds)
+		assert.Equal(t, 15, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
 
-		// Migration must write the legacy values back to config.json.
 		onDisk := getActualFileConfig(t, path)
 		require.NotNil(t, onDisk.ServiceSettings.ShutdownDelaySeconds)
 		require.NotNil(t, onDisk.ServiceSettings.WebSocketDrainSeconds)
 		require.NotNil(t, onDisk.ServiceSettings.ShutdownTimeoutSeconds)
-		assert.Equal(t, 0, *onDisk.ServiceSettings.ShutdownDelaySeconds)
-		assert.Equal(t, 0, *onDisk.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 1, *onDisk.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 5, *onDisk.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 10, *onDisk.ServiceSettings.WebSocketDrainSeconds)
+		assert.Equal(t, 15, *onDisk.ServiceSettings.ShutdownTimeoutSeconds)
 
-		// Next start reads the migrated values and matches pre-drain behavior.
 		fs2, err := NewFileStore(path, false)
 		require.NoError(t, err)
 		store2, err := NewStoreFromBacking(fs2, nil, false)
@@ -90,12 +88,12 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 		defer store2.Close()
 
 		cfg2 := store2.Get()
-		assert.Equal(t, 0, *cfg2.ServiceSettings.ShutdownDelaySeconds)
-		assert.Equal(t, 0, *cfg2.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 1, *cfg2.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 5, *cfg2.ServiceSettings.ShutdownDelaySeconds)
+		assert.Equal(t, 10, *cfg2.ServiceSettings.WebSocketDrainSeconds)
+		assert.Equal(t, 15, *cfg2.ServiceSettings.ShutdownTimeoutSeconds)
 	})
 
-	t.Run("existing config.json with partial shutdown keys preserves set values and migrates missing ones", func(t *testing.T) {
+	t.Run("existing config.json with partial shutdown keys preserves set values and defaults missing ones", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "config.json")
 		partialJSON := `{"ServiceSettings": {"SiteURL": "https://example.mattermost.com", "ShutdownDelaySeconds": 3}}`
 		require.NoError(t, os.WriteFile(path, []byte(partialJSON), 0600))
@@ -108,8 +106,8 @@ func TestShutdownSettingsMigrationAndFreshDefaults(t *testing.T) {
 
 		cfg := store.Get()
 		assert.Equal(t, 3, *cfg.ServiceSettings.ShutdownDelaySeconds)
-		assert.Equal(t, 0, *cfg.ServiceSettings.WebSocketDrainSeconds)
-		assert.Equal(t, 1, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
+		assert.Equal(t, 10, *cfg.ServiceSettings.WebSocketDrainSeconds)
+		assert.Equal(t, 15, *cfg.ServiceSettings.ShutdownTimeoutSeconds)
 	})
 
 	t.Run("existing config.json with all shutdown keys set preserves explicit values", func(t *testing.T) {

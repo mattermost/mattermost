@@ -139,28 +139,6 @@ func Desanitize(actual, target *model.Config) {
 	}
 }
 
-const (
-	legacyShutdownDelaySeconds   = 0
-	legacyWebSocketDrainSeconds  = 0
-	legacyShutdownTimeoutSeconds = 1
-)
-
-// migrateLegacyShutdownSettings fills missing shutdown settings on an existing
-// configuration with the pre-drain behavior (0s delay, 0s WebSocket drain, 1s
-// HTTP shutdown timeout) so upgrades preserve existing shutdown timing while
-// fresh configs receive the safe defaults from SetDefaults.
-func migrateLegacyShutdownSettings(cfg *model.Config) {
-	if cfg.ServiceSettings.ShutdownDelaySeconds == nil {
-		cfg.ServiceSettings.ShutdownDelaySeconds = new(legacyShutdownDelaySeconds)
-	}
-	if cfg.ServiceSettings.WebSocketDrainSeconds == nil {
-		cfg.ServiceSettings.WebSocketDrainSeconds = new(legacyWebSocketDrainSeconds)
-	}
-	if cfg.ServiceSettings.ShutdownTimeoutSeconds == nil {
-		cfg.ServiceSettings.ShutdownTimeoutSeconds = new(legacyShutdownTimeoutSeconds)
-	}
-}
-
 // fixConfig patches invalid or missing data in the configuration.
 func fixConfig(cfg *model.Config) {
 	// Ensure SiteURL has no trailing slash.
