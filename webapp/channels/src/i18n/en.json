@@ -27675,6 +27675,10 @@
     "defaultMessage": "Passkey",
     "description": "Label of the login page button that signs in with a passkey."
   },
+  "login.passkeyFailed": {
+    "defaultMessage": "Couldn’t log in with your passkey. Try again.",
+    "description": "Login page error when passkey login fails and the server sent no message."
+  },
   "login.passkeyTimedOut": {
     "defaultMessage": "Your passkey sign-in timed out. Choose your passkey again.",
     "description": "Login page error when the passkey sign-in ceremony expired before the user chose a passkey."
