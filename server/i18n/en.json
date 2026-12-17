@@ -14525,7 +14525,7 @@
   {
     "id": "ent.elasticsearch.test_config.reenter_password",
     "translation": "The Search Server URL or Username has changed. Please re-enter the password to test connection.",
-    "description": "Admin console error on the Elasticsearch settings page: after changing the server URL or username, the admin must re-type the password before using the 'Test Connection' button. 'Search Server URL' and 'Username' are setting labels."
+    "description": "Admin console error from the Test Connection button on the System Console Search page: after changing the search server address or username, the admin must re-type the password before testing the connection. 'Search Server URL' and 'Username' refer to the Server Connection Address and Server Username settings on that page."
   },
   {
     "id": "ent.elasticsearch.update_posts_channel_type.error",
@@ -15647,12 +15647,12 @@
   {
     "id": "health.rule.db_no_search_replica.message",
     "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale.",
-    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the number of posts."
+    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
     "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale. Your license includes Elasticsearch, which takes search off the database entirely.",
-    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the number of posts. 'Elasticsearch' is a product name and should not be translated."
+    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the estimated number of posts, written as digits. 'Elasticsearch' is a product name and should not be translated."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
@@ -16212,7 +16212,7 @@
   {
     "id": "health.rule.ldap_probe_failed.message",
     "translation": "The LDAP test (connect, bind and a user search) failed, so LDAP sign-in and sync may be failing.",
-    "description": "Health dashboard finding detail when the AD/LDAP connection test run by the server failed. 'LdapServer', 'LdapPort', 'ConnectionSecurity' and the button label 'Test Connection' are config or product names and should not be translated."
+    "description": "Health dashboard finding detail when the AD/LDAP connection test failed on every server node that ran it; the test connects, binds and searches for a user. A separate message covers a failure on only some nodes."
   },
   {
     "id": "health.rule.ldap_probe_failed.message.partial",
@@ -16842,7 +16842,7 @@
   {
     "id": "health.rule.saml_probe_failed.message",
     "translation": "The SAML check of the IdP certificate and IdP URL failed, so SAML sign-in is likely broken.",
-    "description": "Health dashboard finding detail when the SAML configuration check run by the server failed: the IdP certificate is missing, invalid or expired, or the IdP URL is missing or invalid. 'IdpCertificateFile' and 'IdpURL' are config names and should not be translated."
+    "description": "Health dashboard finding detail when the SAML configuration check failed on every server node that ran it: the IdP certificate is missing, invalid or expired, or the IdP URL is missing or invalid. 'IdP' means identity provider. A separate message covers a failure on only some nodes."
   },
   {
     "id": "health.rule.saml_probe_failed.message.partial",
@@ -16892,7 +16892,7 @@
   {
     "id": "health.rule.scale_es_recommended.message",
     "translation": "The workspace has about {{.posts}} posts and search runs against the database. Elasticsearch is recommended above 2,500,000 posts and required above 5,000,000.",
-    "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the post count."
+    "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16907,7 +16907,7 @@
   {
     "id": "health.rule.scale_es_required.message",
     "translation": "The workspace has about {{.posts}} posts and search runs against the database. At this scale, expect slow searches, timeouts, and database CPU spikes.",
-    "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the post count."
+    "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
