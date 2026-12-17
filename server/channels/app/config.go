@@ -143,22 +143,31 @@ func (ch *Channels) ensurePluginEventBusCauseKey() error {
 		return nil
 	}
 
+	systems := ch.srv.Store().System()
 	load := func() ([]byte, error) {
-		value, err := ch.srv.Store().System().GetByName(model.SystemPluginEventBusCauseKey)
+		value, err := systems.GetByName(model.SystemPluginEventBusCauseKey)
 		if err != nil {
 			return nil, err
 		}
-		return hex.DecodeString(value.Value)
+		key, err := hex.DecodeString(value.Value)
+		if err != nil || len(key) == 0 {
+			// Remove the unusable key so a new one can be saved, unless another server already replaced it.
+			if _, delErr := systems.DeleteIfValueEquals(model.SystemPluginEventBusCauseKey, value.Value); delErr != nil {
+				return nil, delErr
+			}
+			return nil, errors.New("the stored plugin event bus cause key is unusable")
+		}
+		return key, nil
 	}
 
 	key, err := load()
-	if err != nil || len(key) == 0 {
+	if err != nil {
 		newKey := make([]byte, 32)
 		if _, err := rand.Reader.Read(newKey); err != nil {
 			return err
 		}
 		system := &model.System{Name: model.SystemPluginEventBusCauseKey, Value: hex.EncodeToString(newKey)}
-		if err := ch.srv.Store().System().Save(system); err != nil {
+		if err := systems.Save(system); err != nil {
 			// Another server saved a key first.
 			if key, err = load(); err != nil {
 				return err
@@ -406,10 +415,13 @@ func (a *App) HandleMessageExportConfig(cfg *model.Config, appCfg *model.Config)
 }
 
 func (s *Server) MailServiceConfig() *mail.SMTPConfig {
-	emailSettings := s.platform.Config().EmailSettings
-	hostname := utils.GetHostnameFromSiteURL(*s.platform.Config().ServiceSettings.SiteURL)
+	config := s.platform.Config()
+	return mailServiceConfigFrom(config.EmailSettings, *config.ServiceSettings.SiteURL)
+}
+
+func mailServiceConfigFrom(emailSettings model.EmailSettings, siteURL string) *mail.SMTPConfig {
 	cfg := mail.SMTPConfig{
-		Hostname:                          hostname,
+		Hostname:                          utils.GetHostnameFromSiteURL(siteURL),
 		ConnectionSecurity:                *emailSettings.ConnectionSecurity,
 		SkipServerCertificateVerification: *emailSettings.SkipServerCertificateVerification,
 		ServerName:                        *emailSettings.SMTPServer,

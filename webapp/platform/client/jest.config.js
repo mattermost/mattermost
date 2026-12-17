@@ -8,7 +8,12 @@ module.exports = {
         '^@mattermost/types/(.*)$': '<rootDir>/../types/src/$1',
     },
     testPathIgnorePatterns: ['/node_modules/', '/lib/'],
-    setupFiles: ['<rootDir>/setup_jest.ts'],
+    transformIgnorePatterns: [
+        'node_modules/(?!nock|@mswjs/interceptors|rettime|@open-draft/until)',
+    ],
+    transform: {
+        '^.+\\.(js|ts|mjs)$': 'babel-jest',
+    },
     collectCoverageFrom: [
         'src/**/*.{js,jsx,ts,tsx}',
     ],

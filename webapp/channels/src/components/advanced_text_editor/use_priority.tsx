@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -31,6 +31,7 @@ const usePriority = (
     focusTextbox: (keepFocus?: boolean) => void,
     shouldShowPreview: boolean,
     showIndividualCloseButton = true,
+    plusAnchor: HTMLElement | null = null,
 ) => {
     const dispatch = useDispatch();
     const rootId = draft.rootId;
@@ -153,20 +154,51 @@ const usePriority = (
         ) : undefined
     ), [hasPrioritySet, rootId, showIndividualCloseButton, shouldShowPreview, isValidPersistentNotifications, specialMentions, handleRemovePriority, draft]);
 
-    const additionalControl = useMemo(() =>
-        !rootId && isPostPriorityEnabled && (
+    const canSetPriority = Boolean(!rootId && isPostPriorityEnabled);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const openFromMenu = useCallback(() => {
+        setMenuOpen(true);
+    }, []);
+    const closeFromMenu = useCallback(() => {
+        setMenuOpen(false);
+        handlePostPriorityHide();
+    }, [handlePostPriorityHide]);
+
+    const additionalControl = useMemo(() => (
+        canSetPriority ? (
             <PostPriorityPicker
                 key='post-priority-picker-key'
+                presentation='button'
                 settings={draft.metadata?.priority}
                 onApply={handlePostPriorityApply}
                 onClose={handlePostPriorityHide}
                 disabled={shouldShowPreview}
             />
-        ), [rootId, isPostPriorityEnabled, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview]);
+        ) : null
+    ), [canSetPriority, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview]);
+
+    const menuPopover = canSetPriority ? (
+        <PostPriorityPicker
+            key='post-priority-menu-popover'
+            presentation='popover'
+            settings={draft.metadata?.priority}
+            onApply={(settings) => {
+                setMenuOpen(false);
+                handlePostPriorityApply(settings);
+            }}
+            onClose={closeFromMenu}
+            disabled={shouldShowPreview}
+            popoverOpen={menuOpen}
+            popoverAnchor={plusAnchor}
+        />
+    ) : null;
 
     return {
         labels,
         additionalControl,
+        menuPopover,
+        canSetPriority,
+        openFromMenu,
         isValidPersistentNotifications,
         onSubmitCheck,
         handleRemovePriority,

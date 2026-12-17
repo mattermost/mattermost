@@ -20,11 +20,11 @@
         min-width: 256px;
         box-sizing: border-box;
         padding: 16px;
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.08);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         border-radius: 4px;
         margin-top: 4px;
         margin-bottom: 24px;
-        background: var(--sys-center-channel-bg);
+        background: var(--center-channel-bg);
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 
         &.Filter__show {
@@ -34,7 +34,7 @@
         hr {
             padding: 0;
             margin: 8px -16px 8px -16px;
-            color: rgba(var(--sys-center-channel-color-rgb), 0.08);
+            color: rgba(var(--center-channel-color-rgb), 0.08);
         }
     }
 
@@ -45,9 +45,9 @@
 
         .Filter_title {
             padding: 8px;
-            color: var(--sys-center-channel-color);
+            color: var(--center-channel-color);
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 600;
             line-height: 14px;
         }
 
@@ -80,7 +80,7 @@
 
         .FilterList_name {
             padding-bottom: 12px;
-            color: rgba(var(--sys-center-channel-color-rgb), 0.5);
+            color: rgba(var(--center-channel-color-rgb), 0.5);
             font-size: 12px;
             font-weight: 600;
         }
@@ -94,31 +94,31 @@
         .filterListSelect {
             &__control {
                 min-height: 32px;
-                border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+                border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
                 border-radius: 4px;
-                background: var(--sys-center-channel-bg);
-                color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+                background: var(--center-channel-bg);
+                color: rgba(var(--center-channel-color-rgb), 0.75);
                 font-size: 12px;
 
                 &:hover {
-                    border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.48);
+                    border: 1px solid rgba(var(--center-channel-color-rgb), 0.48);
                 }
             }
 
             &__option {
-                background: var(--sys-center-channel-bg);
-                color: rgba(var(--sys-center-channel-color-rgb), 0.8);
+                background: var(--center-channel-bg);
+                color: rgba(var(--center-channel-color-rgb), 0.8);
                 cursor: pointer;
                 font-size: 12px;
 
                 &:hover {
-                    background: rgba(var(--sys-center-channel-color-rgb), 0.08);
+                    background: rgba(var(--center-channel-color-rgb), 0.08);
                 }
             }
 
             &__indicator {
                 padding: 9px;
-                color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+                color: rgba(var(--center-channel-color-rgb), 0.56);
                 cursor: pointer;
 
                 > svg {
@@ -128,7 +128,7 @@
             }
 
             &__indicator-separator {
-                background-color: rgba(var(--sys-center-channel-color-rgb), 0.16);
+                background-color: rgba(var(--center-channel-color-rgb), 0.16);
             }
 
             &__multi-value__remove {
@@ -141,7 +141,7 @@
         }
 
         .FilterList_checkbox {
-            color: rgba(var(--sys-center-channel-color-rgb), 0.8);
+            color: rgba(var(--center-channel-color-rgb), 0.8);
         }
     }
 }

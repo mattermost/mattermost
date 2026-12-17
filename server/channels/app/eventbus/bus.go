@@ -208,7 +208,7 @@ func (b *Bus) checkActive(pluginID string) (func() bool, error) {
 }
 
 func checkPublisher(pluginID string) error {
-	if pluginID == model.EventCorePublisherID {
+	if model.IsReservedPluginID(pluginID) {
 		return model.ErrEventDescriptorInvalid.Wrapf("publisher ID %q is reserved", pluginID)
 	}
 	return nil
@@ -281,6 +281,11 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		return model.ErrEventPayloadInvalid.Wrapf("%s: %v", event.FullName(), err)
 	}
 
+	// Without the key the deliveries couldn't carry a cause, so the emit fails instead of every
+	// delivery being dropped.
+	if err = b.causes.ready(); err != nil {
+		return err
+	}
 	claims, err := b.admitEmit(pluginID, event.Name, cause, opts)
 	if err != nil {
 		return err
@@ -302,6 +307,7 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		OriginUserSetBy:    claims.OriginBy,
 		Path:               claims.Path,
 		EmittedAt:          model.GetMillis(),
+		ExpiresAt:          claims.ExpiresAt,
 	}
 
 	if err := b.transport.Publish(env); err != nil {

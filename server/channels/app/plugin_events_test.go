@@ -4,11 +4,13 @@
 package app
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1040,4 +1042,19 @@ func TestPluginEventBusCauseKey(t *testing.T) {
 	th.App.ch.eventBusCauseKey.Store(nil)
 	require.NoError(t, th.App.ch.ensurePluginEventBusCauseKey())
 	assert.Equal(t, *key, *th.App.ch.eventBusCauseKey.Load(), "every node loads the same stored key")
+
+	for _, stored := range []string{"", "not hex"} {
+		t.Run("an unusable stored key is replaced: "+strconv.Quote(stored), func(t *testing.T) {
+			require.NoError(t, th.App.Srv().Store().System().SaveOrUpdate(&model.System{Name: model.SystemPluginEventBusCauseKey, Value: stored}))
+			th.App.ch.eventBusCauseKey.Store(nil)
+			require.NoError(t, th.App.ch.ensurePluginEventBusCauseKey())
+
+			replaced := th.App.ch.eventBusCauseKey.Load()
+			require.NotNil(t, replaced)
+			assert.Len(t, *replaced, 32)
+			saved, err := th.App.Srv().Store().System().GetByName(model.SystemPluginEventBusCauseKey)
+			require.NoError(t, err)
+			assert.Equal(t, hex.EncodeToString(*replaced), saved.Value, "other nodes load the replacement")
+		})
+	}
 }

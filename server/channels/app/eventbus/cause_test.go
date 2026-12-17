@@ -5,6 +5,7 @@ package eventbus
 
 import (
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -101,5 +102,37 @@ func TestCauseCodec(t *testing.T) {
 		require.ErrorIs(t, err, model.ErrEventCauseKeyUnavailable)
 		_, err = keyless.parse("x.y")
 		require.ErrorIs(t, err, model.ErrEventCauseKeyUnavailable)
+		require.ErrorIs(t, keyless.ready(), model.ErrEventCauseKeyUnavailable)
+		require.NoError(t, codec.ready())
 	})
+}
+
+func TestBusWithoutCauseKey(t *testing.T) {
+	var loaded atomic.Bool
+	tb := newActionBusWith(t, func(o *Options) {
+		// One token per plugin and a frozen clock, so recovery fails if a refusal spent it.
+		o.Settings = func() Settings { return Settings{RootRate: 1, RootBurst: 1} }
+		o.CauseKey = func() []byte {
+			if loaded.Load() {
+				return []byte("test-cause-key")
+			}
+			return nil
+		}
+	})
+	tb.registerItemEvents(t)
+	require.NoError(t, tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{}))
+
+	err := tb.Emit(publisherID, "item_created", itemPayload("x"), "", nil)
+	require.ErrorIs(t, err, model.ErrEventCauseKeyUnavailable, "a root emit fails instead of dropping its deliveries")
+	_, err = tb.ExecuteAction(subscriberID, createItemRequest(), "")
+	require.ErrorIs(t, err, model.ErrEventCauseKeyUnavailable)
+	assert.NotErrorIs(t, err, model.ErrActionCallFailed)
+	assert.Zero(t, tb.metrics.count("emit:"+publisherID))
+	assert.Empty(t, tb.hooks.actionCalls(publisherID))
+
+	loaded.Store(true)
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("x"), "", nil))
+	waitForDeliveries(t, tb.hooks, subscriberID, 1)
+	_, err = tb.ExecuteAction(subscriberID, createItemRequest(), "")
+	require.NoError(t, err, "neither refusal spent the root rate limit")
 }

@@ -61,8 +61,12 @@ var jobPermissions = map[string]jobTypePermissions{
 		create: model.PermissionCreateLdapSyncJob,
 	},
 	// The SessionHasPermissionTo*Job methods additionally allow channel and team admins for these job types.
-	model.JobTypeAccessControlSync:     systemJobPermissions,
-	model.JobTypeAccessControlTeamSync: systemJobPermissions,
+	model.JobTypeAccessControlSync: systemJobPermissions,
+	model.JobTypeAccessControlTeamSync: {
+		read:   model.PermissionManageTeamAccessRules,
+		manage: model.PermissionManageSystem,
+		create: model.PermissionManageSystem,
+	},
 
 	model.JobTypeMigrations:     generalJobPermissions,
 	model.JobTypePlugins:        generalJobPermissions,
@@ -76,10 +80,11 @@ var jobPermissions = map[string]jobTypePermissions{
 	model.JobTypeCloud:          generalJobPermissions,
 	model.JobTypeExtractContent: generalJobPermissions,
 
-	// No manage permission: like cancelling, a status update could cancel a run whose worker doesn't
+	// Site health shows runs to everyone who can read Site Statistics, system admins included. No
+	// manage permission: like cancelling, a status update could cancel a run whose worker doesn't
 	// watch for cancellation.
 	model.JobTypeHealthCheck: {
-		read:   model.PermissionManageSystem,
+		read:   model.PermissionSysconsoleReadReportingSiteStatistics,
 		create: model.PermissionManageSystem,
 	},
 
@@ -106,6 +111,11 @@ var jobPermissions = map[string]jobTypePermissions{
 	model.JobTypeAutoTranslationRecovery:       internalJobPermissions,
 	model.JobTypeCleanupExpiredAccessTokens:    internalJobPermissions,
 	model.JobTypeNotifyExpiringAccessTokens:    internalJobPermissions,
+}
+
+// jobReadPermission returns the permission required to read jobs of the type, or nil for unknown job types.
+func jobReadPermission(jobType string) *model.Permission {
+	return jobPermissions[jobType].read
 }
 
 // SessionHasPermissionToCreateJob returns whether the session may create the job and the permission

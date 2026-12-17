@@ -344,7 +344,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			PluginID:     m.pluginID,
 			OriginUserID: env.OriginUserID,
 			OriginBy:     env.OriginUserSetBy,
-			ExpiresAt:    b.now().Add(b.limits.TokenTTL).UnixMilli(),
+			ExpiresAt:    env.ExpiresAt,
 			Path:         env.Path,
 		})
 		if err != nil {

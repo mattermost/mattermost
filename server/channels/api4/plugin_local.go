@@ -17,7 +17,7 @@ import (
 const maxPluginPublicKeySize = 1 * 1024 * 1024
 
 func (api *API) InitPluginLocal() {
-	api.BaseRoutes.Plugins.Handle("", api.APILocal(uploadPlugin, handlerParamFileAPI)).Methods(http.MethodPost)
+	api.BaseRoutes.Plugins.Handle("", api.APILocal(uploadPlugin, handlerParamPluginUpload)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugins.Handle("", api.APILocal(getPlugins)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugins.Handle("/install_from_url", api.APILocal(installPluginFromURL)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugin.Handle("", api.APILocal(removePlugin)).Methods(http.MethodDelete)
@@ -58,9 +58,9 @@ func localGetPluginPublicKey(c *Context, w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	data, appErr := c.App.GetPublicKey(name)
-	if appErr != nil {
-		c.Err = appErr
+	data, err := c.App.GetPublicKey(name)
+	if err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -89,7 +89,7 @@ func localAddPluginPublicKey(c *Context, w http.ResponseWriter, r *http.Request)
 		return
 	}
 	name := files[0].Filename
-	model.AddEventParameterToAuditRec(auditRec, "name", name)
+	auditRec.AddEventParameter("name", name)
 
 	file, err := files[0].Open()
 	if err != nil {
@@ -98,8 +98,8 @@ func localAddPluginPublicKey(c *Context, w http.ResponseWriter, r *http.Request)
 	}
 	defer file.Close()
 
-	if appErr := c.App.AddPublicKey(name, file); appErr != nil {
-		c.Err = appErr
+	if err = c.App.AddPublicKey(name, file); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -116,15 +116,15 @@ func localDeletePluginPublicKey(c *Context, w http.ResponseWriter, r *http.Reque
 	defer c.LogAuditRec(auditRec)
 
 	name := mux.Vars(r)["public_key_name"]
-	model.AddEventParameterToAuditRec(auditRec, "name", name)
+	auditRec.AddEventParameter("name", name)
 
 	if !c.App.IsPluginPublicKeyFile(name) {
 		c.Err = model.NewAppError("localDeletePluginPublicKey", "api.plugin.public_key.not_found.app_error", map[string]any{"Name": name}, "", http.StatusNotFound)
 		return
 	}
 
-	if appErr := c.App.DeletePublicKey(name); appErr != nil {
-		c.Err = appErr
+	if err := c.App.DeletePublicKey(name); err != nil {
+		c.SetError(err)
 		return
 	}
 

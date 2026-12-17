@@ -22,6 +22,7 @@ const unknownLabel = "_unknown"
 type preparedCall struct {
 	action   model.ActionDescriptor
 	call     *model.ActionCall
+	timeout  time.Duration
 	onBehalf bool
 }
 
@@ -35,6 +36,9 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 	}
 	if req == nil || req.PluginID == "" || req.Action == "" {
 		return nil, model.ErrActionNotFound.Wrapf("a plugin ID and an action are required")
+	}
+	if err := b.causes.ready(); err != nil {
+		return nil, err
 	}
 
 	prepared, err := b.prepareCall(callerID, req, cause)
@@ -115,7 +119,9 @@ func (b *Bus) prepareCall(callerID string, req *model.ActionRequest, cause model
 		ExpiresAt:    inherited.ExpiresAt,
 		Path:         inherited.Path,
 	})
-	if err != nil {
+	if errors.Is(err, model.ErrEventCauseKeyUnavailable) {
+		return nil, err
+	} else if err != nil {
 		return nil, model.ErrActionCallFailed.Wrapf("%v", err)
 	}
 
@@ -139,12 +145,17 @@ func (b *Bus) prepareCall(callerID string, req *model.ActionRequest, cause model
 	if len(encoded) > model.ActionMaxBytes {
 		return nil, model.ErrActionFieldsInvalid.Wrapf("encoded request exceeds %d bytes", model.ActionMaxBytes)
 	}
-	return &preparedCall{action: action, call: call, onBehalf: actingAs == model.ActingAsOriginUser}, nil
+	return &preparedCall{
+		action:   action,
+		call:     call,
+		timeout:  b.actionTimeout(action, inherited.Kind),
+		onBehalf: actingAs == model.ActingAsOriginUser,
+	}, nil
 }
 
 // invokeAction calls the target and filters its results. It returns the call's result for metrics.
 func (b *Bus) invokeAction(req *model.ActionRequest, prepared *preparedCall) (*model.ActionResponse, string, error) {
-	result, outcome, err := b.callOnActionCall(req.PluginID, prepared.call, b.actionTimeout(prepared.action))
+	result, outcome, err := b.callOnActionCall(req.PluginID, prepared.call, prepared.timeout)
 	if err != nil {
 		return nil, outcome, err
 	}
@@ -219,11 +230,17 @@ func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claim
 	return actingUserID, actingAs, nil
 }
 
-func (b *Bus) actionTimeout(action model.ActionDescriptor) time.Duration {
-	if action.TimeoutSeconds > 0 {
-		return time.Duration(action.TimeoutSeconds) * time.Second
+// actionTimeout is the action's declared timeout, or the default. A call made from a delivery is
+// capped at the default, so its caller's OnEvent can return before the delivery times out.
+func (b *Bus) actionTimeout(action model.ActionDescriptor, kind causeKind) time.Duration {
+	if action.TimeoutSeconds <= 0 {
+		return b.limits.ActionTimeout
 	}
-	return b.limits.ActionTimeout
+	declared := time.Duration(action.TimeoutSeconds) * time.Second
+	if kind == causeKindDelivery {
+		return min(declared, b.limits.ActionTimeout)
+	}
+	return declared
 }
 
 // callOnActionCall calls the target and waits up to timeout. Plugin RPC calls can't be cancelled,

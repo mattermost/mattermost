@@ -55,7 +55,6 @@ var (
 	ErrEventCauseInvalid         = &EventBusError{ID: "event_bus.cause_invalid", Message: "event cause is invalid"}
 	ErrEventCauseExpired         = &EventBusError{ID: "event_bus.cause_expired", Message: "event cause has expired"}
 	ErrEventCauseKeyUnavailable  = &EventBusError{ID: "event_bus.cause_key_unavailable", Message: "the key that signs event causes is not loaded yet"}
-	ErrActionCauseRequired       = &EventBusError{ID: "event_bus.action_cause_required", Message: "an action call requires the delivery cause of the event being handled"}
 	ErrActionCallTokenNotAllowed = &EventBusError{ID: "event_bus.action_call_token_not_allowed", Message: "an action call cannot use the cause of another action call"}
 	ErrEventDepthExceeded        = &EventBusError{ID: "event_bus.depth_exceeded", Message: "event chain is too deep"}
 	ErrEventBudgetExhausted      = &EventBusError{ID: "event_bus.budget_exhausted", Message: "event trace budget is spent"}
@@ -82,9 +81,6 @@ func (g *EventGroup) IsValid() error {
 	}
 	return nil
 }
-
-// EventCorePublisherID is reserved for events the server publishes. No plugin may register under it.
-const EventCorePublisherID = "mattermost"
 
 type EventVisibility string
 
@@ -139,6 +135,9 @@ func (d *EventDescriptor) Validate() error {
 	default:
 		return ErrEventDescriptorInvalid.Wrapf("event %q has unknown visibility %q", d.Name, d.Visibility)
 	}
+	if len(d.AllowedSubscribers) > 0 && d.Visibility != EventVisibilityAllowlist {
+		return ErrEventDescriptorInvalid.Wrapf("event %q lists allowed subscribers but its visibility is %q", d.Name, d.Visibility)
+	}
 	for _, id := range d.AllowedSubscribers {
 		if !IsValidPluginId(id) {
 			return ErrEventDescriptorInvalid.Wrapf("event %q allows invalid subscriber %q", d.Name, id)
@@ -167,7 +166,7 @@ type ActionDescriptor struct {
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
 	AllowedCallers []string `json:"allowed_callers,omitempty"`
 	// TimeoutSeconds is the most the server will wait for OnActionCall; the server may cap it
-	// lower. Zero means the server default.
+	// lower, and does for calls made from OnEvent. Zero means the server default.
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
 
@@ -328,7 +327,7 @@ type SubscriptionOptions struct {
 
 const (
 	SubscriptionQueueSizeMax = 10000
-	SubscriptionWorkersMax   = 8
+	SubscriptionWorkersMax   = 24
 )
 
 // EventCause is an opaque token the server hands to plugins with each delivery and action

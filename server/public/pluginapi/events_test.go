@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -77,7 +78,9 @@ func TestEventBusUnsupportedServer(t *testing.T) {
 	api := &plugintest.API{}
 	t.Cleanup(func() { api.AssertExpectations(t) })
 	// A server without the event bus answers the new RPC methods with zero values.
-	api.On("ListEventContributions", (*model.EventCatalogOptions)(nil)).Return(nil, nil).Once()
+	api.On("ListEventContributions", (*model.EventCatalogOptions)(nil)).Return(nil, nil)
+	api.On("EmitEvent", "created", mock.Anything, model.EventCause(""), (*model.EmitOptions)(nil)).Return(nil, nil)
+	api.On("ExecuteAction", mock.Anything, model.EventCause("")).Return(nil, nil)
 	client := pluginapi.NewClient(api, &plugintest.Driver{})
 
 	require.ErrorIs(t, client.Events.Register(model.EventDescriptor{Name: "created"}), pluginapi.ErrEventBusUnsupported)
@@ -92,6 +95,50 @@ func TestEventBusUnsupportedServer(t *testing.T) {
 	require.ErrorIs(t, client.Actions.Register(model.ActionDescriptor{Type: "do"}, func(*actions.Context, actions.Fields) (actions.Fields, error) {
 		return nil, nil
 	}), pluginapi.ErrEventBusUnsupported)
+}
+
+func TestEventBusSupportDetection(t *testing.T) {
+	t.Run("a failed probe is asked again", func(t *testing.T) {
+		api := &plugintest.API{}
+		t.Cleanup(func() { api.AssertExpectations(t) })
+		// A failed RPC call answers with zero values, like a server without the event bus.
+		api.On("ListEventContributions", (*model.EventCatalogOptions)(nil)).Return(nil, nil).Once()
+		api.On("ListEventContributions", (*model.EventCatalogOptions)(nil)).Return(&model.EventCatalog{}, nil).Once()
+		api.On("RegisterEvent", mock.Anything).Return(nil).Twice()
+		client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+		require.ErrorIs(t, client.Events.Register(model.EventDescriptor{Name: "created"}), pluginapi.ErrEventBusUnsupported)
+		require.NoError(t, client.Events.Register(model.EventDescriptor{Name: "created"}))
+		require.NoError(t, client.Events.Register(model.EventDescriptor{Name: "created"}), "support is remembered once proven")
+	})
+
+	t.Run("calls that return a value are not probed", func(t *testing.T) {
+		api := &plugintest.API{}
+		t.Cleanup(func() { api.AssertExpectations(t) })
+		api.On("ListEventContributions", (*model.EventCatalogOptions)(nil)).Return(&model.EventCatalog{}, nil).Once()
+		api.On("EmitEvent", "created", mock.Anything, model.EventCause(""), (*model.EmitOptions)(nil)).Return(&model.EmitResult{}, nil).Once()
+		api.On("ExecuteAction", mock.Anything, model.EventCause("")).Return(&model.ActionResponse{}, nil).Once()
+		client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+		_, err := client.Events.Catalog()
+		require.NoError(t, err)
+		_, err = client.Events.EmitRoot("created", nil, nil)
+		require.NoError(t, err)
+		_, err = client.Actions.ExecuteRoot(&model.ActionRequest{PluginID: "other", Action: "do"})
+		require.NoError(t, err)
+	})
+
+	t.Run("a server error proves support", func(t *testing.T) {
+		api := &plugintest.API{}
+		t.Cleanup(func() { api.AssertExpectations(t) })
+		api.On("EmitEvent", "created", mock.Anything, model.EventCause(""), (*model.EmitOptions)(nil)).Return(nil, model.ErrEventBusDisabled).Once()
+		api.On("RegisterEvent", mock.Anything).Return(nil).Once()
+		client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+		_, err := client.Events.EmitRoot("created", nil, nil)
+		require.ErrorIs(t, err, model.ErrEventBusDisabled)
+		require.NoError(t, client.Events.Register(model.EventDescriptor{Name: "created"}), "no probe is needed")
+	})
 }
 
 func TestServeEvent(t *testing.T) {
@@ -230,5 +277,62 @@ func TestActionsRegisterAndServe(t *testing.T) {
 		appErr, ok := errors.AsType[*model.AppError](err)
 		require.True(t, ok)
 		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+	})
+
+	t.Run("the handler is ready before the server can call it", func(t *testing.T) {
+		client, api := newEventTestClient(t)
+		api.On("RegisterAction", descriptor).Run(func(mock.Arguments) {
+			_, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "create_page"})
+			assert.NoError(t, err, "a call that arrives during registration finds its handler")
+		}).Return(nil)
+		require.NoError(t, client.Actions.Register(descriptor, func(*actions.Context, actions.Fields) (actions.Fields, error) {
+			return nil, nil
+		}))
+	})
+
+	t.Run("a failed re-registration keeps the previous handler", func(t *testing.T) {
+		client, api := newEventTestClient(t)
+		api.On("RegisterAction", descriptor).Return(nil).Once()
+		api.On("RegisterAction", descriptor).Return(errors.New("rejected")).Once()
+		require.NoError(t, client.Actions.Register(descriptor, func(*actions.Context, actions.Fields) (actions.Fields, error) {
+			return actions.Fields{"v": actions.Text("first")}, nil
+		}))
+		require.Error(t, client.Actions.Register(descriptor, func(*actions.Context, actions.Fields) (actions.Fields, error) {
+			return actions.Fields{"v": actions.Text("second")}, nil
+		}))
+
+		result, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "create_page"})
+		require.NoError(t, err)
+		assert.Equal(t, "first", actions.Fields(result.Fields).Text("v"))
+	})
+
+	t.Run("a failed registration does not undo a later one", func(t *testing.T) {
+		client, api := newEventTestClient(t)
+		started, release := make(chan struct{}), make(chan struct{})
+		api.On("RegisterAction", descriptor).Run(func(mock.Arguments) {
+			close(started)
+			<-release
+		}).Return(errors.New("rejected")).Once()
+		api.On("RegisterAction", descriptor).Return(nil).Once()
+		handler := func(v string) actions.Handler {
+			return func(*actions.Context, actions.Fields) (actions.Fields, error) {
+				return actions.Fields{"v": actions.Text(v)}, nil
+			}
+		}
+
+		first := make(chan error)
+		go func() { first <- client.Actions.Register(descriptor, handler("first")) }()
+		<-started
+		second := make(chan error)
+		go func() { second <- client.Actions.Register(descriptor, handler("second")) }()
+		// Gives the second call time to overlap the first; it can't be observed while it waits.
+		time.Sleep(50 * time.Millisecond)
+		close(release)
+		require.Error(t, <-first)
+		require.NoError(t, <-second)
+
+		result, err := client.Actions.ServeActionCall(&plugin.Context{}, &model.ActionCall{Action: "create_page"})
+		require.NoError(t, err)
+		assert.Equal(t, "second", actions.Fields(result.Fields).Text("v"))
 	})
 }

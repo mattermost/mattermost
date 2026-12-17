@@ -12,7 +12,7 @@
 
         button.close {
             span {
-                color: rgba(63, 67, 80, 0.75) !important;
+                color: rgba(var(--center-channel-color-rgb), 0.72) !important;
             }
         }
     }
@@ -39,17 +39,17 @@
 
         .title {
             margin: 0 0 10px 0;
-            color: #3f4350;
+            color: var(--center-channel-color);
             font-family: Metropolis;
             font-size: 22px;
-            font-weight: 700;
+            font-weight: 600;
             line-height: 28px;
         }
 
         .subtitle {
             width: 90%;
             margin-bottom: 16px;
-            color: #3f4350;
+            color: var(--center-channel-color);
             font-size: 14px;
             font-style: normal;
             font-weight: normal;

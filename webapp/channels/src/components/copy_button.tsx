@@ -2,9 +2,11 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {useRef, useState} from 'react';
+import React, {useCallback} from 'react';
+import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
+import AlertCircleOutlineIcon from '@mattermost/compass-icons/components/alert-circle-outline';
 import CheckIcon from '@mattermost/compass-icons/components/check';
 import ContentCopyIcon from '@mattermost/compass-icons/components/content-copy';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -12,41 +14,42 @@ import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import type {IconButtonProps} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
-import {copyToClipboard} from 'utils/utils';
+import useCopyText from 'components/common/hooks/useCopyText';
 
 type Props = {
     content: string;
     isForText?: boolean;
     className?: string;
+    testId?: string;
+
+    // Tooltip and accessible name before copying, overriding isForText
+    label?: MessageDescriptor;
 
     // Render as a Compass IconButton instead of the inline code block control
     iconButtonProps?: Pick<IconButtonProps, 'size' | 'style' | 'padding'>;
 };
 
+const COPY_FEEDBACK_TIMEOUT = 2000;
+
 const CopyButton: React.FC<Props> = (props: Props) => {
     const intl = useIntl();
+    const {copiedRecently, copyError, onClick} = useCopyText({
+        text: props.content,
+        successCopyTimeout: COPY_FEEDBACK_TIMEOUT,
+    });
 
-    const [isCopied, setIsCopied] = useState(false);
-    const timerRef = useRef<NodeJS.Timeout | null>(null);
-
-    const copyText = (e: React.MouseEvent<HTMLElement, MouseEvent>): void => {
+    const copyText = useCallback((e: React.MouseEvent<HTMLElement, MouseEvent>): void => {
         e.preventDefault();
-        setIsCopied(true);
-
-        if (timerRef.current) {
-            clearTimeout(timerRef.current);
-        }
-
-        timerRef.current = setTimeout(() => {
-            setIsCopied(false);
-        }, 2000);
-
-        copyToClipboard(props.content);
-    };
+        onClick();
+    }, [onClick]);
 
     let tooltipMessage;
-    if (isCopied) {
+    if (copiedRecently) {
         tooltipMessage = messages.copied;
+    } else if (copyError) {
+        tooltipMessage = messages.copyFailed;
+    } else if (props.label) {
+        tooltipMessage = props.label;
     } else if (props.isForText) {
         tooltipMessage = messages.copyText;
     } else {
@@ -58,14 +61,23 @@ const CopyButton: React.FC<Props> = (props: Props) => {
     );
 
     if (props.iconButtonProps) {
+        let glyph = <ContentCopyIcon/>;
+        if (copiedRecently) {
+            glyph = <CheckIcon/>;
+        } else if (copyError) {
+            glyph = <AlertCircleOutlineIcon/>;
+        }
+
         return (
             <WithTooltip
                 title={tooltipText}
             >
                 <IconButton
                     {...props.iconButtonProps}
+                    data-testid={props.testId}
                     className={props.className}
-                    icon={<Icon glyph={isCopied ? <CheckIcon/> : <ContentCopyIcon/>}/>}
+                    destructive={copyError}
+                    icon={<Icon glyph={glyph}/>}
                     onClick={copyText}
                     aria-label={intl.formatMessage(tooltipMessage)}
                 />
@@ -74,6 +86,13 @@ const CopyButton: React.FC<Props> = (props: Props) => {
     }
 
     const spanClassName = classNames('post-code__clipboard', props.className);
+
+    let iconClassName = 'icon icon-content-copy';
+    if (copiedRecently) {
+        iconClassName = 'icon icon-check';
+    } else if (copyError) {
+        iconClassName = 'icon icon-alert-circle-outline';
+    }
 
     return (
         <WithTooltip
@@ -84,17 +103,9 @@ const CopyButton: React.FC<Props> = (props: Props) => {
                 onClick={copyText}
                 aria-label={intl.formatMessage(tooltipMessage)}
                 role='button'
+                data-testid={props.testId}
             >
-                {!isCopied &&
-                    <i
-                        className='icon icon-content-copy'
-                    />
-                }
-                {isCopied &&
-                    <i
-                        className='icon icon-check'
-                    />
-                }
+                <i className={iconClassName}/>
             </span>
         </WithTooltip>
     );
@@ -108,6 +119,10 @@ const messages = defineMessages({
     copyCode: {
         id: 'copy.code.message',
         defaultMessage: 'Copy code',
+    },
+    copyFailed: {
+        id: 'copy.failed.message',
+        defaultMessage: 'Copy failed',
     },
     copyText: {
         id: 'copy.text.message',

@@ -262,6 +262,7 @@ func (m *fakeMetrics) IncrementPluginEventDelivery(subscriber, event string) {
 
 func (m *fakeMetrics) IncrementPluginEventDrop(subscriber, event, reason string) {
 	m.inc("drop:" + reason)
+	m.inc("drop:" + subscriber + ":" + reason)
 	m.inc("drop:" + subscriber + ":" + event + ":" + reason)
 }
 
