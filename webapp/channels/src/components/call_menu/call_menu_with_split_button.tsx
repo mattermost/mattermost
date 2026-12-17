@@ -41,13 +41,10 @@ export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
     const primaryAction = props.disabled || props.connecting || inCall ? undefined : onJoinCall ?? onStartCall;
     const startReasonId = `${props.buttonId}-startUnavailableReason`;
 
-    // Neither half is ever natively disabled, so SplitButton isn't either: a disabled button drops keyboard focus to the
-    // page, and either half can have it when it turns unavailable, such as right after it is pressed or a menu row is
-    // chosen, or when the sidebar closes from the keyboard. Through asChild, Button is aria-disabled instead, with the
-    // same disabled style. It shows the spinner itself, as the SplitButton's loading would natively disable the
-    // chevron. The reason a call can't be started is its tooltip, which keyboard focus opens too, and its description,
-    // which a screen reader reads with it. The tooltip wraps the button even without a reason, so the button isn't
-    // remounted, losing focus, when a reason comes or goes.
+    // Keep both halves natively enabled so they retain keyboard focus when becoming unavailable. Through asChild,
+    // the primary uses aria-disabled and matching disabled styles instead. It renders the spinner itself, since
+    // SplitButton loading would disable the chevron. The tooltip and description expose an unavailable reason to
+    // mouse, keyboard, and screen-reader users. Keep the tooltip wrapper mounted regardless of reason to preserve focus.
     const primary = (
         <WithTooltip
             title={startReason ?? ''}
@@ -67,8 +64,6 @@ export const CallMenuWithSplitButton = (props: CallMenuButtonProps) => {
                     id={`${props.buttonId}-primary`}
                     type='button'
                     aria-busy={props.connecting || undefined}
-
-                    // Only In call is a state the button shows pressed.
                     aria-pressed={inCall || undefined}
                     aria-describedby={startReason ? startReasonId : undefined}
                     onClick={primaryAction}
