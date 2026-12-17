@@ -3439,6 +3439,52 @@ func TestCreateUserWithInitialPreferences(t *testing.T) {
 		assert.Equal(t, "true", gmASdmNoticeViewedPref.Value)
 	})
 
+	t.Run("new accounts follow the OS appearance only when the default allows it", func(t *testing.T) {
+		th.Server.platform.SetConfigReadOnlyFF(false)
+		defer th.Server.platform.SetConfigReadOnlyFF(true)
+		defer th.App.Srv().SetLicense(nil)
+		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ThemeSettings.DefaultFollowOSAppearance = true })
+
+		hasSyncPreference := func(t *testing.T, userID string) bool {
+			settings, err := th.App.Srv().Store().Preference().GetCategory(userID, model.PreferenceCategoryDisplaySettings)
+			require.NoError(t, err)
+			for _, setting := range settings {
+				if setting.Name == model.PreferenceNameSyncThemeWithOS {
+					require.Equal(t, "true", setting.Value)
+					return true
+				}
+			}
+			return false
+		}
+
+		for _, tc := range []struct {
+			name    string
+			license *model.License
+			follow  bool
+			synced  bool
+		}{
+			{"licensed, following by default", model.NewTestLicense(), true, true},
+			{"licensed, fixed theme by default", model.NewTestLicense(), false, false},
+			{"unlicensed ignores the setting", nil, false, true},
+			{"licensed without theme management ignores the setting", model.NewTestLicenseWithFalseDefaults("theme_management"), false, true},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				th.App.Srv().SetLicense(tc.license)
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ThemeSettings.DefaultFollowOSAppearance = tc.follow })
+
+				user := th.CreateUser(t)
+				guest := th.CreateGuest(t)
+				defer func() {
+					require.Nil(t, th.App.PermanentDeleteUser(th.Context, user))
+					require.Nil(t, th.App.PermanentDeleteUser(th.Context, guest))
+				}()
+
+				assert.Equal(t, tc.synced, hasSyncPreference(t, user.Id))
+				assert.Equal(t, tc.synced, hasSyncPreference(t, guest.Id))
+			})
+		}
+	})
+
 	t.Run("successfully create a guest user with initial tutorial and recommended steps preferences", func(t *testing.T) {
 		th.Server.platform.SetConfigReadOnlyFF(false)
 		defer th.Server.platform.SetConfigReadOnlyFF(true)

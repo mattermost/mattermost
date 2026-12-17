@@ -19070,6 +19070,16 @@
     "description": "Config validation error shown to system admins; 'full_name', 'nickname_full_name', and 'username' are literal option values for how teammate names are displayed."
   },
   {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Default Dark Theme must be indigo or onyx.",
+    "description": "Configuration validation error when ThemeSettings.DefaultDarkTheme isn't a built-in dark theme. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Default Light Theme must be denim, sapphire, or quartz.",
+    "description": "Configuration validation error when ThemeSettings.DefaultLightTheme isn't a built-in light theme. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
+  },
+  {
     "id": "model.config.is_valid.time_between_user_typing.app_error",
     "translation": "Time between user typing updates should not be set to less than 1000 milliseconds.",
     "description": "Config validation error shown to system admins for the minimum interval between 'user is typing' websocket updates, in milliseconds."
