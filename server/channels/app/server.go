@@ -177,6 +177,10 @@ type Server struct {
 
 	// latestVersionURLOverride overrides releases.LatestURL.
 	latestVersionURLOverride string
+
+	started     atomic.Bool
+	draining    atomic.Bool
+	dbReadiness *dbReadinessChecker
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -257,6 +261,14 @@ func NewServer(options ...Option) (*Server, error) {
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to parse SiteURL subpath")
 	}
+	s.dbReadiness = newDBReadinessChecker(
+		s.pingMasterDB,
+		dbReadinessCheckInterval,
+		dbReadinessCheckTimeout,
+		dbReadinessFailureThreshold,
+		s.Log(),
+	)
+	s.registerProbeRoutes()
 	s.Router = s.RootRouter.PathPrefix(subpath).Subrouter()
 
 	s.httpService = s.platform.HTTPService()
@@ -937,6 +949,7 @@ func (s *Server) StopHTTPServer() {
 
 func (s *Server) Shutdown() {
 	s.Log().Info("Stopping Server...")
+	s.SetDraining(true)
 
 	defer sentry.Flush(2 * time.Second)
 
@@ -966,6 +979,9 @@ func (s *Server) Shutdown() {
 
 	s.StopHTTPServer()
 	s.stopLocalModeServer()
+	if s.dbReadiness != nil {
+		s.dbReadiness.Stop()
+	}
 	// Push notification hub needs to be shutdown after HTTP server
 	// to prevent stray requests from generating a push notification after it's shut down.
 	s.StopPushNotificationsHubWorkers()
@@ -1307,7 +1323,7 @@ func (s *Server) Start() error {
 		}
 
 		s.RateLimiter = rateLimiter
-		handler = rateLimiter.RateLimitHandler(handler)
+		handler = bypassRateLimitForProbes(rateLimiter.RateLimitHandler(handler), handler)
 	}
 
 	// Creating a logger for logging errors from http.Server at error level
@@ -1474,6 +1490,11 @@ func (s *Server) Start() error {
 			mlog.Fatal(err.Error())
 		}
 	}
+
+	if s.dbReadiness != nil {
+		s.dbReadiness.Start()
+	}
+	s.started.Store(true)
 
 	return nil
 }
