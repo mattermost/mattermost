@@ -162,38 +162,77 @@ export type Theme = {
     codeTheme: string;
 };
 
-function getDefaultThemeKey(state: GlobalState): ThemeKey {
-    const key = getConfig(state).DefaultTheme;
-    return key && Object.hasOwn(Preferences.THEMES, key) ? key as ThemeKey : 'denim';
+// getPresetKey returns the key of a built-in theme, or undefined for a custom theme.
+export function getPresetKey(theme: Theme): ThemeKey | undefined {
+    const key = theme.type?.toLowerCase();
+    return key && Object.hasOwn(Preferences.THEMES, key) ? key as ThemeKey : undefined;
 }
 
-const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDefaultThemeKey(state)];
+function parseThemeObject(value: string): Record<string, unknown> | undefined {
+    let theme: unknown;
+    try {
+        theme = JSON.parse(value);
+    } catch {
+        return undefined;
+    }
+    return theme && typeof theme === 'object' && !Array.isArray(theme) ? theme as Record<string, unknown> : undefined;
+}
 
-// getDefaultSchemeThemeKey returns the configured default light or dark theme, or else the default theme if
+// parseConfiguredTheme reads a default theme setting (DefaultTheme, DefaultLightTheme or DefaultDarkTheme),
+// which holds a preset name or a custom theme as JSON. It returns undefined for any other value.
+export function parseConfiguredTheme(value: string | undefined): Theme | undefined {
+    const trimmed = value?.trim();
+    if (!trimmed) {
+        return undefined;
+    }
+    const key = trimmed.toLowerCase();
+    if (Object.hasOwn(Preferences.THEMES, key)) {
+        return Preferences.THEMES[key as ThemeKey];
+    }
+
+    const theme = parseThemeObject(trimmed);
+    if (!theme || Object.values(theme).some((color) => typeof color !== 'string')) {
+        return undefined;
+    }
+    return setThemeDefaults({...theme, type: 'custom'} as Partial<Theme>);
+}
+
+// resolveConfiguredTheme is parseConfiguredTheme, falling back to Denim (light) or Onyx (dark).
+export function resolveConfiguredTheme(value: string | undefined, scheme: ThemeScheme = 'light'): Theme {
+    return parseConfiguredTheme(value) ?? Preferences.THEMES[scheme === 'light' ? 'denim' : 'onyx'];
+}
+
+const getDefaultTheme: (state: GlobalState) => Theme = createSelector(
+    'getDefaultTheme',
+    (state: GlobalState) => getConfig(state).DefaultTheme,
+    (value) => resolveConfiguredTheme(value),
+);
+
+// getDefaultSchemeTheme returns the configured default light or dark theme, or else the default theme if
 // it has that scheme, or else Denim (light) or Onyx (dark).
-function getDefaultSchemeThemeKey(configured: string | undefined, defaultKey: ThemeKey, scheme: ThemeScheme): ThemeKey {
-    const key = configured?.trim().toLowerCase();
-    if (key && Object.hasOwn(Preferences.THEMES, key) && getThemeScheme(Preferences.THEMES[key as ThemeKey]) === scheme) {
-        return key as ThemeKey;
+function getDefaultSchemeTheme(configured: string | undefined, defaultTheme: Theme, scheme: ThemeScheme): Theme {
+    const theme = parseConfiguredTheme(configured);
+    if (theme && getThemeScheme(theme) === scheme) {
+        return theme;
     }
-    if (getThemeScheme(Preferences.THEMES[defaultKey]) === scheme) {
-        return defaultKey;
+    if (getThemeScheme(defaultTheme) === scheme) {
+        return defaultTheme;
     }
-    return scheme === 'light' ? 'denim' : 'onyx';
+    return resolveConfiguredTheme(undefined, scheme);
 }
 
 const getDefaultLightTheme: (state: GlobalState) => Theme = createSelector(
     'getDefaultLightTheme',
     (state: GlobalState) => getConfig(state).DefaultLightTheme,
-    getDefaultThemeKey,
-    (configured, defaultKey) => Preferences.THEMES[getDefaultSchemeThemeKey(configured, defaultKey, 'light')],
+    getDefaultTheme,
+    (configured, defaultTheme) => getDefaultSchemeTheme(configured, defaultTheme, 'light'),
 );
 
 const getDefaultDarkTheme: (state: GlobalState) => Theme = createSelector(
     'getDefaultDarkTheme',
     (state: GlobalState) => getConfig(state).DefaultDarkTheme,
-    getDefaultThemeKey,
-    (configured, defaultKey) => Preferences.THEMES[getDefaultSchemeThemeKey(configured, defaultKey, 'dark')],
+    getDefaultTheme,
+    (configured, defaultTheme) => getDefaultSchemeTheme(configured, defaultTheme, 'dark'),
 );
 
 function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
@@ -202,13 +241,8 @@ function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Them
     }
 
     // Older servers accepted malformed theme preferences. A bad slot shouldn't prevent loading the app.
-    let theme: unknown;
-    try {
-        theme = JSON.parse(preference.value);
-    } catch {
-        return defaultTheme;
-    }
-    if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
+    const theme = parseThemeObject(preference.value);
+    if (!theme) {
         return defaultTheme;
     }
 
@@ -277,7 +311,7 @@ export function getIsSystemThemeEnabled(state: GlobalState): boolean {
 export const getAllowedThemeKeys = createIdsSelector(
     'getAllowedThemeKeys',
     (state: GlobalState) => getConfig(state).AllowedThemes,
-    getDefaultThemeKey,
+    (state: GlobalState) => getPresetKey(getDefaultTheme(state)) ?? 'denim',
     (allowedThemes, defaultKey) => {
         const configured = allowedThemes?.split(',').map((theme) => theme.trim().toLowerCase()).filter(Boolean) || [];
         const keys = Object.keys(Preferences.THEMES) as ThemeKey[];
@@ -299,11 +333,14 @@ export function isThemeAllowed(theme: Theme, allowedKeys: ThemeKey[], allowCusto
     return builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom;
 }
 
-// getAllowedTheme returns the theme if policy allows it, or else an allowed preset of the given scheme,
-// preferring the fallback.
+// getAllowedTheme returns the theme if policy allows it, or else the fallback if it is the admin's custom
+// default theme, which is always allowed, or else an allowed preset of the given scheme, preferring the fallback.
 function getAllowedTheme(theme: Theme, fallback: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
     if (isThemeAllowed(theme, allowedKeys, allowCustom)) {
         return theme;
+    }
+    if (!getPresetKey(fallback)) {
+        return fallback;
     }
     const keys = filterThemeKeysForScheme(allowedKeys, scheme);
     if (keys.some((key) => Preferences.THEMES[key].type === fallback.type)) {
