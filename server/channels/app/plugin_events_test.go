@@ -208,8 +208,8 @@ func setupEventBusPlugins(t *testing.T, th *TestHelper, publisherID, subscriberI
 func readPluginRecord[T any](t *testing.T, th *TestHelper, pluginID, key string) (T, bool) {
 	t.Helper()
 	var value T
-	data, appErr := th.App.GetPluginKey(pluginID, key)
-	require.Nil(t, appErr)
+	data, err := th.App.GetPluginKey(pluginID, key)
+	require.NoError(t, err)
 	if data == nil {
 		return value, false
 	}
