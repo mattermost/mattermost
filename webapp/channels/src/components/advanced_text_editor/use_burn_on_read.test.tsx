@@ -49,7 +49,6 @@ describe('useBurnOnRead', () => {
         [Symbol.observable]: jest.fn(),
     });
 
-
     const createMockDraft = (type?: PostType): PostDraft => ({
         message: 'test message',
         fileInfos: [],
@@ -162,12 +161,10 @@ describe('useBurnOnRead', () => {
 
             expect(result.current.additionalControl).toBeDefined();
         });
-
     });
 
     describe('button visibility in threads', () => {
         it('should hide burn-on-read button in thread replies', () => {
-
             const draftWithRootId: PostDraft = {
                 ...createMockDraft(),
                 rootId: 'root-post-id',
@@ -209,7 +206,6 @@ describe('useBurnOnRead', () => {
 
     describe('label visibility', () => {
         it('should show label when burn-on-read is active', () => {
-
             const draftWithBoR = createMockDraft(PostTypes.BURN_ON_READ);
 
             const {result} = renderHook(
@@ -248,7 +244,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('should hide label in thread replies even if burn-on-read is active', () => {
-
             const draftWithBoRAndRootId: PostDraft = {
                 ...createMockDraft(PostTypes.BURN_ON_READ),
                 rootId: 'root-post-id',
@@ -273,7 +268,6 @@ describe('useBurnOnRead', () => {
     // flag and the fail-closed default are that hook's business — see its own tests.
     describe('render permission request', () => {
         it('asks about the draft channel', () => {
-
             renderHook(
                 () => useBurnOnRead(
                     createMockDraft(),
@@ -294,7 +288,6 @@ describe('useBurnOnRead', () => {
     // ordinary messages too, which is the plausible way to get this wrong.
     describe('send gating', () => {
         const renderSendable = (draftType?: PostType) => {
-
             const {result} = renderHook(
                 () => useBurnOnRead(
                     createMockDraft(draftType),
@@ -341,7 +334,6 @@ describe('useBurnOnRead', () => {
 
     describe('handlers', () => {
         it('should provide handleBurnOnReadApply handler', () => {
-
             const {result} = renderHook(
                 () => useBurnOnRead(
                     createMockDraft(),
@@ -358,7 +350,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('should provide handleRemoveBurnOnRead handler', () => {
-
             const {result} = renderHook(
                 () => useBurnOnRead(
                     createMockDraft(),
@@ -375,7 +366,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('does not turn burn-on-read on while it is blocked, from any caller', () => {
-
             const {result} = renderHook(
                 () => useBurnOnRead(
                     createMockDraft(),
@@ -394,7 +384,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('still turns burn-on-read off while it is blocked', () => {
-
             const {result} = renderHook(
                 () => useBurnOnRead(
                     createMockDraft(PostTypes.BURN_ON_READ),
@@ -413,7 +402,6 @@ describe('useBurnOnRead', () => {
         });
 
         it('turns burn-on-read on when nothing blocks it', () => {
-
             const {result} = renderHook(
                 () => useBurnOnRead(
                     createMockDraft(),
