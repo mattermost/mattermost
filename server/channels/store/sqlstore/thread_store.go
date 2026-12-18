@@ -815,6 +815,10 @@ func (s *SqlThreadStore) GetMembershipForUser(userId, postId string) (*model.Thr
 	return s.getMembershipForUser(s.GetReplica(), userId, postId)
 }
 
+func (s *SqlThreadStore) GetMembershipForUserFromMaster(userId, postId string) (*model.ThreadMembership, error) {
+	return s.getMembershipForUser(s.GetMaster(), userId, postId)
+}
+
 func (s *SqlThreadStore) getMembershipForUser(ex sqlxExecutor, userId, postId string) (*model.ThreadMembership, error) {
 	var membership model.ThreadMembership
 	query := s.getQueryBuilder().
@@ -841,6 +845,61 @@ func (s *SqlThreadStore) getMembershipForUser(ex sqlxExecutor, userId, postId st
 	}
 
 	return &membership, nil
+}
+
+// getMembershipForUserForUpdate is getMembershipForUser with a row lock, for
+// use inside a transaction that is about to rewrite the row. The lock makes
+// the read and the following update atomic against concurrent membership
+// writes to the same row.
+func (s *SqlThreadStore) getMembershipForUserForUpdate(ex sqlxExecutor, userId, postId string) (*model.ThreadMembership, error) {
+	var membership model.ThreadMembership
+	query := s.getQueryBuilder().
+		Select(
+			"PostId",
+			"UserId",
+			"Following",
+			"LastUpdated",
+			"LastViewed",
+			"UnreadMentions",
+		).
+		From("ThreadMemberships").
+		Where(sq.And{
+			sq.Eq{"PostId": postId},
+			sq.Eq{"UserId": userId},
+		}).
+		Suffix("FOR UPDATE")
+
+	err := ex.GetBuilder(&membership, query)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, store.NewErrNotFound("Thread", postId)
+		}
+		return nil, errors.Wrapf(err, "failed to get thread membership with userid=%s postid=%s", userId, postId)
+	}
+
+	return &membership, nil
+}
+
+// updateMembershipViewed writes only the viewed-related columns, so Following
+// is not changed. Unlike updateMembership it cannot overwrite a concurrent
+// follow or unfollow with the stale value from an earlier read.
+func (s *SqlThreadStore) updateMembershipViewed(ex sqlxExecutor, membership *model.ThreadMembership) (*model.ThreadMembership, error) {
+	query := s.getQueryBuilder().
+		Update("ThreadMemberships").
+		Set("LastViewed", membership.LastViewed).
+		Set("LastUpdated", membership.LastUpdated).
+		Set("UnreadMentions", membership.UnreadMentions).
+		Where(sq.And{
+			sq.Eq{"PostId": membership.PostId},
+			sq.Eq{"UserId": membership.UserId},
+		})
+
+	_, err := ex.ExecBuilder(query)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to update thread membership viewed state with postid=%s userid=%s", membership.PostId, membership.UserId)
+	}
+
+	return membership, nil
 }
 
 func (s *SqlThreadStore) DeleteMembershipForUser(userId string, postId string) error {
@@ -896,6 +955,45 @@ func (s *SqlThreadStore) MaintainMembership(userID, postID string, opts store.Th
 	return membership, nil
 }
 
+// MarkMembershipAsViewed sets LastViewed to now and clears UnreadMentions
+// on an existing membership in one transaction, returning the mention count
+// the transaction cleared. The row is locked before it is read, and the
+// mention-increment path in maintainMembershipTx locks the same row, so the
+// two writers serialize: a concurrent increment either commits before the
+// lock is taken (and is included in the cleared count) or reads after this
+// transaction commits (and increments from zero). Unlike MaintainMembership
+// it never inserts a
+// row, and its update writes only the viewed columns, so Following is never
+// changed here: a missing membership returns ErrNotFound and an explicit
+// unfollow is preserved.
+func (s *SqlThreadStore) MarkMembershipAsViewed(userID, postID string) (_ int64, _ *model.ThreadMembership, err error) {
+	trx, err := s.GetMaster().Begin()
+	if err != nil {
+		return 0, nil, errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(trx, &err)
+
+	membership, err := s.getMembershipForUserForUpdate(trx, userID, postID)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	previousUnreadMentions := membership.UnreadMentions
+	now := utils.MillisFromTime(time.Now())
+	membership.LastViewed = now
+	membership.UnreadMentions = 0
+	membership.LastUpdated = now
+	if _, err = s.updateMembershipViewed(trx, membership); err != nil {
+		return 0, nil, err
+	}
+
+	if err = trx.Commit(); err != nil {
+		return 0, nil, errors.Wrap(err, "commit_transaction")
+	}
+
+	return previousUnreadMentions, membership, nil
+}
+
 func (s *SqlThreadStore) MaintainMultipleFromImport(memberships []*model.ThreadMembership) (_ []*model.ThreadMembership, err error) {
 	trx, err := s.GetMaster().Begin()
 	if err != nil {
@@ -925,7 +1023,13 @@ func (s *SqlThreadStore) MaintainMultipleFromImport(memberships []*model.ThreadM
 }
 
 func (s *SqlThreadStore) maintainMembershipTx(trx *sqlxTxWrapper, userID, postID string, opts store.ThreadMembershipOpts) (_ *model.ThreadMembership, err error) {
-	membership, err := s.getMembershipForUser(trx, userID, postID)
+	// Lock the row for the read-modify-write below. Without the lock, a
+	// concurrent MarkMembershipAsViewed reset can commit between this read
+	// and the updateMembership write, and this write would then resurrect
+	// the pre-reset LastViewed and UnreadMentions (+1). Locking here makes
+	// the two writers serialize on the row: whichever commits second reads
+	// the first one's result.
+	membership, err := s.getMembershipForUserForUpdate(trx, userID, postID)
 	now := utils.MillisFromTime(time.Now())
 	// if membership exists, update it if:
 	// a. user started/stopped following a thread
@@ -1081,7 +1185,7 @@ func (s *SqlThreadStore) DeleteOrphanedRows(limit int) (deleted int64, err error
 }
 
 // return number of unread replies for a single thread
-func (s *SqlThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadMembership) (int64, error) {
+func (s *SqlThreadStore) GetThreadUnreadReplyCount(rctx request.CTX, threadMembership *model.ThreadMembership) (int64, error) {
 	query := s.getQueryBuilder().
 		Select("COUNT(Posts.Id)").
 		From("Posts").
@@ -1092,7 +1196,7 @@ func (s *SqlThreadStore) GetThreadUnreadReplyCount(threadMembership *model.Threa
 		})
 
 	var unreadReplies int64
-	err := s.GetReplica().GetBuilder(&unreadReplies, query)
+	err := s.DBXFromContext(rctx.Context()).GetBuilder(&unreadReplies, query)
 	if err != nil {
 		return 0, errors.Wrapf(err, "failed to count unread reply count for post id=%s", threadMembership.PostId)
 	}
