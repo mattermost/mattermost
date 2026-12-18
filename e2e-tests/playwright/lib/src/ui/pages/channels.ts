@@ -509,11 +509,13 @@ export default class ChannelsPage {
     }
 
     /**
-     * Logs the current user out via the user account menu.
+     * Logs the current user out via the user account menu, and waits for the full page reload that follows.
+     * The webapp routes to /login first and reloads only after purging its store, so a navigation started before
+     * the reload is interrupted by it.
      */
     async logout() {
         const menu = await this.openUserAccountMenu();
-        await menu.logout.click();
+        await Promise.all([this.page.waitForEvent('domcontentloaded'), menu.logout.click()]);
     }
 
     async openProfileModal() {
