@@ -2,10 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {MessageDescriptor} from 'react-intl';
-import {defineMessage} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 import {connect} from 'react-redux';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {PluginRedux, PluginSetting, PluginSettingSection} from '@mattermost/types/plugins';
 
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
@@ -34,6 +34,24 @@ import type {AdminDefinitionSetting, AdminDefinitionSubSectionSchema, AdminDefin
 
 type OwnProps = {match: {params: {plugin_id: string}}};
 
+const PluginDisabledSettingNotice = ({disabled}: {disabled?: boolean}) => {
+    if (disabled) {
+        return null;
+    }
+
+    return (
+        <SectionNotice
+            type='warning'
+            title={
+                <FormattedMessage
+                    id='admin.plugin.customSetting.pluginDisabledWarning'
+                    defaultMessage='In order to view this setting, enable the plugin.'
+                />
+            }
+        />
+    );
+};
+
 function makeGetPluginSchema() {
     return createSelector(
         'makeGetPluginSchema',
@@ -57,19 +75,16 @@ function makeGetPluginSchema() {
                 return settings.map((setting) => {
                     const key = setting.key.toLowerCase();
                     let component = null;
-                    let bannerType = '';
                     let type = setting.type;
-                    let displayName: string | MessageDescriptor = setting.display_name;
                     let isDisabled = it.any(it.stateIsFalse(pluginEnabledConfigKey), it.not(it.userHasWritePermissionOnResource('plugins')));
 
                     if (customComponents[key]) {
                         component = customComponents[key].component;
                         type = Constants.SettingsTypes.TYPE_CUSTOM;
                     } else if (setting.type === Constants.SettingsTypes.TYPE_CUSTOM) {
-                        // Show a warning banner to enable the plugin in order to display the custom component.
-                        type = Constants.SettingsTypes.TYPE_BANNER;
-                        displayName = defineMessage({id: 'admin.plugin.customSetting.pluginDisabledWarning', defaultMessage: 'In order to view this setting, enable the plugin.'});
-                        bannerType = 'warning';
+                        // Show a warning notice to enable the plugin in order to display the custom component.
+                        component = PluginDisabledSettingNotice;
+                        type = Constants.SettingsTypes.TYPE_CUSTOM;
                         isDisabled = it.any(
                             it.all(Boolean(plugin.active), it.stateIsTrue(pluginEnabledConfigKey)),
                             it.not(it.userHasWritePermissionOnResource('plugins')),
@@ -86,11 +101,10 @@ function makeGetPluginSchema() {
                         type,
                         key: 'PluginSettings.Plugins.' + escapedPluginId + '.' + key,
                         help_text_markdown: true,
-                        label: displayName,
+                        label: setting.display_name,
                         translate: Boolean(plugin.translate),
                         isDisabled,
                         isHidden,
-                        banner_type: bannerType,
                         component,
                         showTitle: customComponents[key] ? customComponents[key].options.showTitle : false,
                     } as AdminDefinitionSetting;
