@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -22,6 +23,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/healthchecktest"
@@ -111,6 +113,64 @@ func TestBuildHealthSnapshotMarksNodesThatDidNotReply(t *testing.T) {
 	leader, ok := snapshot.Leader()
 	require.True(t, ok)
 	assert.Equal(t, "id-2", leader.ClusterInfo.Id)
+}
+
+// replyingCluster is threeNodeCluster with the other two nodes replying with replies.
+type replyingCluster struct {
+	threeNodeCluster
+	replies map[string]*model.NodeDiagnostics
+}
+
+func (c *replyingCluster) CollectHealthDiagnostics(request.CTX) map[string]*model.NodeDiagnostics {
+	return c.replies
+}
+
+// Not parallel: it clears the latest-version cache that TestGetLatestVersion also uses.
+func TestBuildHealthSnapshotFlagsAPluginMissingOnAnotherNode(t *testing.T) {
+	cluster := &replyingCluster{}
+	th := SetupWithClusterMock(t, cluster, LatestVersionURL(latestVersionServer(t).URL))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.ClusterSettings.Enable = model.NewPointer(true)
+		cfg.ClusterSettings.ClusterName = model.NewPointer("production")
+	})
+	require.True(t, th.App.Srv().SetLicense(model.NewTestLicense("cluster")))
+	t.Cleanup(func() { th.App.Srv().SetLicense(nil) })
+
+	err := th.App.clearLatestVersionCache()
+	require.NoError(t, err)
+
+	bundle, err := os.Open(filepath.Join(server.GetPackagePath(), "tests", "testplugin.tar.gz"))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, bundle.Close()) })
+	manifest, appErr := th.App.InstallPlugin(bundle, true)
+	require.Nil(t, appErr)
+	require.Nil(t, th.App.EnablePlugin(manifest.Id))
+
+	local, err := th.App.Srv().Platform().GetSupportPacketDiagnostics(th.Context)
+	require.NoError(t, err)
+	require.Contains(t, local.Plugins, model.NodePlugin{ID: manifest.Id, Version: manifest.Version, State: model.PluginStateRunning})
+	withoutPlugins := *local
+	withoutPlugins.Plugins = []model.NodePlugin{}
+	cluster.replies = map[string]*model.NodeDiagnostics{"id-1": local, "id-3": &withoutPlugins}
+
+	snapshot, err := th.App.BuildHealthSnapshot(th.Context)
+	require.NoError(t, err)
+
+	engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: healthcheck.Builtin(), Now: time.Now})
+	drift := map[string]healthcheck.Result{}
+	for _, evaluation := range engine.Evaluate(snapshot) {
+		if evaluation.Code == "CLUSTER_PLUGIN_DRIFT" {
+			drift[evaluation.Result.Scope] = evaluation.Result
+		}
+	}
+
+	require.Len(t, drift, 4)
+	assert.Equal(t, healthcheck.StateFiring, drift[""].State)
+	assert.Equal(t, manifest.Id+" (node-3)", drift[""].Details["missing"])
+	assert.Equal(t, healthcheck.StateFiring, drift["node-3"].State)
+	assert.Equal(t, manifest.Id, drift["node-3"].Details["missing"])
+	assert.Equal(t, healthcheck.StateResolved, drift["node-1"].State)
+	assert.Equal(t, healthcheck.StateResolved, drift["node-2"].State)
 }
 
 // Not parallel: it clears the latest-version cache that TestGetLatestVersion also uses.
