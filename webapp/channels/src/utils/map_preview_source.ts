@@ -79,9 +79,22 @@ export function matchMapPreviewSources(
         return {byEmbed, hiddenCodes};
     }
 
+    const usedIndices = new Set<number>();
     const embedsByKind = new Map<string, PostEmbed[]>();
     for (const embed of renderedEmbeds) {
-        const kind = (embed.data as Partial<PostEmbedMapPreview> | undefined)?.kind?.toLowerCase();
+        const data = embed.data as Partial<PostEmbedMapPreview> | undefined;
+        const explicitIdx = data?.source_block_index;
+        if (typeof explicitIdx === 'number' && Number.isInteger(explicitIdx) && explicitIdx >= 0 && explicitIdx < blocks.length && !usedIndices.has(explicitIdx)) {
+            const block = blocks[explicitIdx];
+            usedIndices.add(explicitIdx);
+            byEmbed.set(embed, {
+                code: block.trimmedCode,
+                language: block.language,
+            });
+            hiddenCodes.push(block.trimmedCode);
+            continue;
+        }
+        const kind = data?.kind?.toLowerCase();
         if (!kind) {
             continue;
         }
@@ -92,7 +105,7 @@ export function matchMapPreviewSources(
 
     for (const [kind, kindEmbeds] of embedsByKind.entries()) {
         const acceptedLangs = new Set([kind, ...(mapPreviewLanguageAliases[kind] ?? [])]);
-        const matchingBlocks = blocks.filter((b) => acceptedLangs.has(b.lowerLang));
+        const matchingBlocks = blocks.filter((b, idx) => !usedIndices.has(idx) && acceptedLangs.has(b.lowerLang));
         if (!matchingBlocks.length) {
             continue;
         }

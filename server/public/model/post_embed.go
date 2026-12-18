@@ -52,8 +52,9 @@ type MapPreviewEmbedData struct {
 	Points         []EntityCardPin   `json:"points,omitempty"`
 	Rings          [][]EntityCardPin `json:"rings,omitempty"`
 	Lines          [][]EntityCardPin `json:"lines,omitempty"`
-	Summary        string            `json:"summary,omitempty"`
-	FeatureCount   int               `json:"feature_count,omitempty"`
+	Summary          string            `json:"summary,omitempty"`
+	FeatureCount     int               `json:"feature_count,omitempty"`
+	SourceBlockIndex *int              `json:"source_block_index,omitempty"`
 }
 
 // NormalizeEntityMapPreviewsProp rewrites previews as plain JSON values, the form the prop has
@@ -177,6 +178,10 @@ func normalizeMapPreviewEmbedData(raw MapPreviewEmbedData, postID string) *MapPr
 	}
 	if out.PostID == "" {
 		out.PostID = truncateUTF8(strings.TrimSpace(raw.PostID), 64)
+	}
+	if raw.SourceBlockIndex != nil && *raw.SourceBlockIndex >= 0 {
+		idx := *raw.SourceBlockIndex
+		out.SourceBlockIndex = &idx
 	}
 	if raw.FeatureCount > 0 {
 		out.FeatureCount = raw.FeatureCount

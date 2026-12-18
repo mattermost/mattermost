@@ -183,6 +183,7 @@ export type PostEmbedMapPreview = {
     rings?: EntityCardPin[][];
     summary?: string;
     feature_count?: number;
+    source_block_index?: number;
 };
 
 export type EntityCard = {
