@@ -2388,6 +2388,15 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		excludedTerms = strings.Replace(excludedTerms, c, " ", -1)
 	}
 
+	var termsWithoutMentions, excludedTermsWithoutMentions string
+	var mentionTerms, excludedMentionTerms []string
+	if !params.IsHashtag {
+		termsWithoutMentions, mentionTerms = splitMentionSearchTerms(terms)
+		excludedTermsWithoutMentions, excludedMentionTerms = splitMentionSearchTerms(excludedTerms)
+	}
+	terms = trimMentionPrefixes(terms)
+	excludedTerms = trimMentionPrefixes(excludedTerms)
+
 	if terms == "" && excludedTerms == "" {
 		// we've already confirmed that we have a channel or user to search for
 	} else if s.getFeatureFlags().CJKSearch && (model.ContainsCJK(terms) || model.ContainsCJK(excludedTerms)) {
@@ -2401,24 +2410,21 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		// It also adds complexity as we would only need that index for CJK deployments.
 		baseQuery = s.buildCJKSearchClause(baseQuery, searchType, terms, excludedTerms, params.OrTerms)
 	} else {
-		// Preserve internal hyphens (e.g. "t-shirt") as compound-word searches,
-		// while neutralizing malformed hyphen usage that would otherwise be
-		// passed to to_tsquery.
-		terms = neutralizeNonWordHyphens(terms)
-		excludedTerms = neutralizeNonWordHyphens(excludedTerms)
-
-		// Parse text for wildcards
-		terms = wildCardRegex.ReplaceAllLiteralString(terms, ":* ")
-		excludedTerms = wildCardRegex.ReplaceAllLiteralString(excludedTerms, ":* ")
-
-		terms = expandNumericTerms(terms)
-		excludedTerms = expandNumericTerms(excludedTerms)
-
-		// Replace spaces with to_tsquery symbols
-		replaceSpaces := func(input string, excludedInput bool) string {
+		// Convert search terms into to_tsquery syntax
+		toTsQuery := func(input string, excludedInput bool) string {
 			if input == "" {
 				return input
 			}
+
+			// Preserve internal hyphens (e.g. "t-shirt") as compound-word searches,
+			// while neutralizing malformed hyphen usage that would otherwise be
+			// passed to to_tsquery.
+			input = neutralizeNonWordHyphens(input)
+
+			// Parse text for wildcards
+			input = wildCardRegex.ReplaceAllLiteralString(input, ":* ")
+
+			input = expandNumericTerms(input)
 
 			// Remove extra spaces
 			input = strings.Join(strings.Fields(input), " ")
@@ -2438,15 +2444,51 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 			return input
 		}
 
-		tsQueryClause := replaceSpaces(terms, false)
-		excludedClause := replaceSpaces(excludedTerms, true)
-		if excludedClause != "" {
-			tsQueryClause += " &!(" + excludedClause + ")"
-		}
-
 		textSearchCfg := s.pgDefaultTextSearchConfig
 		searchClause := fmt.Sprintf("to_tsvector('%[1]s', %[2]s) @@  to_tsquery('%[1]s', ?)", textSearchCfg, searchType)
-		baseQuery = baseQuery.Where(searchClause, tsQueryClause)
+
+		if terms == "" || (len(mentionTerms) == 0 && len(excludedMentionTerms) == 0) {
+			tsQueryClause := toTsQuery(terms, false)
+			excludedClause := toTsQuery(excludedTerms, true)
+			if excludedClause != "" {
+				tsQueryClause += " &!(" + excludedClause + ")"
+			}
+			baseQuery = baseQuery.Where(searchClause, tsQueryClause)
+		} else {
+			// PostgreSQL's parser treats "@" as a blank, so to_tsquery alone would let "@job" match
+			// every post containing the word "job". The tsquery keeps the GIN index in use, and the
+			// regular expression narrows its matches down to posts that @-mention the name.
+			mentionClause := searchClause + " AND " + searchType + " ~* ?"
+			mentionArgs := func(term string) []any {
+				return []any{toTsQuery(mentionTermName(term), false), mentionTermPattern(term)}
+			}
+
+			if params.OrTerms {
+				clauses := sq.Or{}
+				for _, term := range mentionTerms {
+					clauses = append(clauses, sq.Expr("("+mentionClause+")", mentionArgs(term)...))
+				}
+				if termsWithoutMentions != "" {
+					clauses = append(clauses, sq.Expr(searchClause, toTsQuery(termsWithoutMentions, false)))
+				}
+				baseQuery = baseQuery.Where(clauses)
+			} else {
+				// A single tsquery of every term drops stop words instead of failing to match them.
+				baseQuery = baseQuery.Where(searchClause, toTsQuery(terms, false))
+				for _, term := range mentionTerms {
+					baseQuery = baseQuery.Where(searchType+" ~* ?", mentionTermPattern(term))
+				}
+			}
+
+			// Excluded terms apply once, outside the clauses above: "the &!(zzz)" reduces to "!'zzz'",
+			// which matches nearly every post.
+			if excludedTermsWithoutMentions != "" {
+				baseQuery = baseQuery.Where("NOT ("+searchClause+")", toTsQuery(excludedTermsWithoutMentions, true))
+			}
+			for _, term := range excludedMentionTerms {
+				baseQuery = baseQuery.Where("NOT ("+mentionClause+")", mentionArgs(term)...)
+			}
+		}
 	}
 
 	if params.ScopedChannels != nil {
@@ -3212,9 +3254,6 @@ func (s *SqlPostStore) SearchPostsForUser(rctx request.CTX, paramsList []*model.
 	pchan := make(chan store.StoreResult[*model.PostList], len(paramsList))
 
 	for _, params := range paramsList {
-		params.Terms = trimMentionPrefixes(params.Terms)
-		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
-
 		// remove any unquoted term that contains only non-alphanumeric chars
 		// ex: abcd "**" && abc     >>     abcd "**" abc
 		params.Terms = removeNonAlphaNumericUnquotedTerms(params.Terms, " ")
