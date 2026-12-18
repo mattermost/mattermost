@@ -32,6 +32,11 @@
                 flex-direction: column;
             }
 
+            // Scroll anchoring would push a section above view as it expands from Edit
+            .settings-content {
+                overflow-anchor: none;
+            }
+
             // Contain absolutely positioned children (e.g. sr-only live regions) so they don't overflow .modal-body
             @media screen and (min-width: 769px) {
                 .settings-content {
