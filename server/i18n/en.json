@@ -110,6 +110,11 @@
     "description": "API error for admins when team-membership access control (policy-managed team membership) is not enabled."
   },
   {
+    "id": "api.access_control_policy.team_permission_policies.feature_disabled",
+    "translation": "Team permission policies are not enabled. Existing team permission rules can be removed but not added or changed.",
+    "description": "API error when a team policy save adds or changes a team permission rule while the team permission policies feature (attribute-based access control) is turned off."
+  },
+  {
     "id": "api.acknowledgement.delete.archived_channel.app_error",
     "translation": "You cannot remove an acknowledgment in an archived channel.",
     "description": "API error when removing a message acknowledgment (the 'acknowledge' checkmark on priority posts) in an archived channel."

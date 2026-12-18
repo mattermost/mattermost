@@ -149,6 +149,11 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 	}
 
 	policy.Version = model.AccessControlPolicyVersionV0_3
+	// Enterprise SavePolicy bumps only channel policies that gain a permission rule, so
+	// team policies are bumped here.
+	if policy.Type == model.AccessControlPolicyTypeTeam && policy.HasPermissionRuleAction() {
+		policy.Version = model.AccessControlPolicyVersionV0_4
+	}
 	for i, rule := range policy.Rules {
 		for j, action := range rule.Actions {
 			if action == "*" {
