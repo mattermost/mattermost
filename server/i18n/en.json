@@ -15859,7 +15859,7 @@
   },
   {
     "id": "health.rule.env_unsupported_os.title",
-    "translation": "Server runs on an unsupported operating system",
+    "translation": "Server operating system is unsupported or will lose support",
     "description": "Health dashboard finding title when the Mattermost server runs on an operating system, Linux distribution or distribution version that Mattermost does not support, or will not support after the next upgrade."
   },
   {
