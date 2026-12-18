@@ -7,22 +7,22 @@ export const sharedMessages = defineMessages({
     title: {
         id: 'passkey_enrollment.title',
         defaultMessage: 'Add a passkey',
-        description: 'Title of the prompt shown after sign-in that offers to add a passkey.',
+        description: 'Title of the page that offers to add a passkey, shown after login.',
     },
     body: {
         id: 'passkey_enrollment.body',
-        defaultMessage: 'Sign in with your fingerprint, face or screen lock. A passkey also lets you sign in if your usual sign-in method is unavailable.',
-        description: 'Explanation shown in the prompt after sign-in that offers to add a passkey.',
+        defaultMessage: 'Log in with your fingerprint, face or screen lock. A passkey also lets you log in if your usual sign-in method is unavailable.',
+        description: 'Explanation on the page that offers to add a passkey, shown after login.',
     },
     add: {
         id: 'passkey_enrollment.add',
         defaultMessage: 'Add passkey',
-        description: 'Button in the prompt after sign-in that starts adding a passkey.',
+        description: 'Button, on the page shown after login, that starts adding a passkey.',
     },
     useExisting: {
         id: 'passkey_enrollment.useExisting',
-        defaultMessage: 'Use existing passkey',
-        description: 'Button in the prompt after sign-in for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate.',
+        defaultMessage: 'I already have a passkey',
+        description: 'Button, on the page shown after login, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate.',
     },
     noneRegistered: {
         id: 'passkey_enrollment.noneRegistered',

@@ -62,6 +62,66 @@ func (_m *PasskeyStore) GetByCredentialId(credentialID []byte) (*model.Passkey, 
 	return r0, r1
 }
 
+// GetCoverage provides a mock function with no fields
+func (_m *PasskeyStore) GetCoverage() (*model.PasskeyCoverage, error) {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCoverage")
+	}
+
+	var r0 *model.PasskeyCoverage
+	var r1 error
+	if rf, ok := ret.Get(0).(func() (*model.PasskeyCoverage, error)); ok {
+		return rf()
+	}
+	if rf, ok := ret.Get(0).(func() *model.PasskeyCoverage); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.PasskeyCoverage)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func() error); ok {
+		r1 = rf()
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// GetCoveragePage provides a mock function with given fields: afterUsername, limit
+func (_m *PasskeyStore) GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error) {
+	ret := _m.Called(afterUsername, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCoveragePage")
+	}
+
+	var r0 []*model.PasskeyCoverageRow
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, int) ([]*model.PasskeyCoverageRow, error)); ok {
+		return rf(afterUsername, limit)
+	}
+	if rf, ok := ret.Get(0).(func(string, int) []*model.PasskeyCoverageRow); ok {
+		r0 = rf(afterUsername, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.PasskeyCoverageRow)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, int) error); ok {
+		r1 = rf(afterUsername, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetForUser provides a mock function with given fields: userID
 func (_m *PasskeyStore) GetForUser(userID string) ([]*model.Passkey, error) {
 	ret := _m.Called(userID)
@@ -138,6 +198,24 @@ func (_m *PasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit int) (*mo
 	}
 
 	return r0, r1
+}
+
+// UpdateName provides a mock function with given fields: userID, passkeyID, name
+func (_m *PasskeyStore) UpdateName(userID string, passkeyID string, name string) error {
+	ret := _m.Called(userID, passkeyID, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateName")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string, string, string) error); ok {
+		r0 = rf(userID, passkeyID, name)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
 }
 
 // UpdateUsage provides a mock function with given fields: id, prevSignCount, signCount, lastUsedAt

@@ -9,7 +9,9 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"golang.org/x/net/idna"
@@ -85,6 +87,18 @@ func (p *Passkey) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// Auditable leaves out the WebAuthn credential id and user handle: Id already names the passkey, and
+// the audit log has no use for what the browser identifies it by.
+func (p *Passkey) Auditable() map[string]any {
+	return map[string]any{
+		"id":           p.Id,
+		"user_id":      p.UserId,
+		"name":         p.Name,
+		"create_at":    p.CreateAt,
+		"last_used_at": p.LastUsedAt,
+	}
+}
+
 func (p *Passkey) PreSave() {
 	if p.Id == "" {
 		p.Id = NewId()
@@ -114,6 +128,11 @@ func (p *Passkey) IsValid() *AppError {
 	return nil
 }
 
+// PasskeyPatch is the body that renames a passkey.
+type PasskeyPatch struct {
+	Name string `json:"name"`
+}
+
 // PasskeyRegistrationOptions is what the client needs to run a registration ceremony. Options is
 // the WebAuthn library's creation options, kept opaque here so this package does not import it.
 type PasskeyRegistrationOptions struct {
@@ -141,6 +160,59 @@ type PasskeyLoginOptions struct {
 type PasskeyLoginFinish struct {
 	CeremonyId string          `json:"ceremony_id"`
 	Credential json.RawMessage `json:"credential"`
+}
+
+// PasskeyCoverage counts the users who could add a passkey (active, not bots, not remote users;
+// guests included) and how many of them have none.
+type PasskeyCoverage struct {
+	Users               int64 `json:"users"`
+	UsersWithoutPasskey int64 `json:"users_without_passkey"`
+}
+
+// PasskeyCoverageColumns is the header of the coverage CSV export, in PasskeyCoverageRow.ToReport's order.
+var PasskeyCoverageColumns = []string{"Username", "Name", "Email", "AuthMethod", "PasskeyCount", "PasskeyLastUsed"}
+
+// PasskeyCoverageRow is one user in the coverage export.
+type PasskeyCoverageRow struct {
+	Username     string
+	FirstName    string
+	LastName     string
+	Email        string
+	AuthService  string
+	PasskeyCount int
+	LastUsedAt   int64 // latest LastUsedAt of the user's passkeys; 0 = none used yet
+}
+
+func (r *PasskeyCoverageRow) ToReport() []string {
+	authMethod := r.AuthService
+	if authMethod == "" {
+		authMethod = UserAuthServiceEmail
+	}
+	lastUsed := ""
+	if r.LastUsedAt > 0 {
+		lastUsed = time.UnixMilli(r.LastUsedAt).UTC().Format(time.RFC3339)
+	}
+	name := (&User{FirstName: r.FirstName, LastName: r.LastName}).GetFullName()
+	return []string{
+		// Not csvSafe: usernames ([a-z0-9._-]) can't hold parentheses, quotes, | or !, so none can call a
+		// function or carry a DDE payload. A leading '-' is still read as a formula, so a spreadsheet may show
+		// arithmetic or a cell reference (-1-1 as -2) or #NAME?, but the CSV keeps the exact value for scripts
+		// that key on this column.
+		r.Username,
+		csvSafe(name),
+		csvSafe(r.Email),
+		authMethod,
+		strconv.Itoa(r.PasskeyCount),
+		lastUsed,
+	}
+}
+
+// csvSafe stops a spreadsheet from running a user-supplied value as a formula when the export is opened.
+func csvSafe(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
 }
 
 // PasskeyRPID returns the WebAuthn relying-party ID for a Site URL and whether passkeys can work with it.

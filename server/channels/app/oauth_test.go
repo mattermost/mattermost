@@ -245,6 +245,44 @@ func TestGetOAuthAccessTokenForImplicitFlow(t *testing.T) {
 	})
 }
 
+func TestAllowOAuthAppAccessToUserPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableOAuthServiceProvider = true })
+
+	oapp, appErr := th.App.CreateOAuthApp(&model.OAuthApp{
+		Name:         "fakeoauthapp" + model.NewRandomString(10),
+		CreatorId:    th.BasicUser2.Id,
+		Homepage:     "https://nowhere.com",
+		Description:  "test",
+		CallbackUrls: []string{"https://nowhere.com"},
+		IsTrusted:    true,
+	})
+	require.Nil(t, appErr)
+
+	request := func(responseType string) *model.AuthorizeRequest {
+		return &model.AuthorizeRequest{
+			ResponseType: responseType,
+			ClientId:     oapp.Id,
+			RedirectURI:  oapp.CallbackUrls[0],
+			Scope:        "user",
+			State:        "123",
+		}
+	}
+	passkeyCtx := th.Context.WithSession(&model.Session{
+		UserId: th.BasicUser.Id,
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+
+	redirect, appErr := th.App.AllowOAuthAppAccessToUser(passkeyCtx, th.BasicUser.Id, request(model.AuthCodeResponseType))
+	require.Nil(t, appErr)
+	assert.Contains(t, redirect, "code=")
+
+	redirect, appErr = th.App.AllowOAuthAppAccessToUser(passkeyCtx, th.BasicUser.Id, request(model.ImplicitResponseType))
+	require.Nil(t, appErr)
+	assert.Contains(t, redirect, "access_token=")
+}
+
 func TestOAuthRevokeAccessToken(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
