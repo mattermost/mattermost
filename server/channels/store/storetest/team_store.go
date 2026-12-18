@@ -245,6 +245,63 @@ func testTeamStorePolicyEnforced(t *testing.T, rctx request.CTX, ss store.Store)
 		require.False(t, got.PolicyAutoAdd)
 	})
 
+	// Only a membership rule or an import makes the team membership-governed: a row
+	// holding only team permission rules leaves membership open.
+	saveTeamPolicyRow := func(id string, imports []string, rules ...model.AccessControlPolicyRule) {
+		_, err := ss.AccessControlPolicy().Save(rctx, &model.AccessControlPolicy{
+			ID:      id,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: model.AccessControlPolicyVersionV0_4,
+			Imports: imports,
+			Rules:   rules,
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { ss.AccessControlPolicy().Delete(rctx, id) })
+	}
+	posting := model.AccessControlPolicyRule{
+		Name:       "Channel posting",
+		Role:       model.TeamUserRoleId,
+		Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess},
+		Expression: "user.attributes.Clearance == \"Secret\"",
+	}
+
+	t.Run("team policy with only permission rules is not enforced", func(t *testing.T) {
+		team := saveTeam()
+		saveTeamPolicyRow(team.Id, nil, posting)
+		got, err := ss.Team().Get(team.Id)
+		require.NoError(t, err)
+		require.False(t, got.PolicyEnforced)
+
+		teams, err := ss.Team().GetAllPage(0, 1000, &model.TeamSearch{AllowOpenInvite: model.NewPointer(true), IncludePolicyEnforced: model.NewPointer(true)})
+		require.NoError(t, err)
+		for _, tm := range teams {
+			require.NotEqual(t, team.Id, tm.Id, "a permission-only team must not be listed as governed")
+		}
+	})
+
+	t.Run("team policy with a membership rule and permission rules is enforced", func(t *testing.T) {
+		team := saveTeam()
+		saveTeamPolicyRow(team.Id, nil, model.AccessControlPolicyRule{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"}, posting)
+		got, err := ss.Team().Get(team.Id)
+		require.NoError(t, err)
+		require.True(t, got.PolicyEnforced)
+	})
+
+	t.Run("team policy with only an import is enforced", func(t *testing.T) {
+		team := saveTeam()
+		_, err := ss.AccessControlPolicy().Save(rctx, &model.AccessControlPolicy{
+			ID:      team.Id,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: model.AccessControlPolicyVersionV0_3,
+			Imports: []string{model.NewId()},
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { ss.AccessControlPolicy().Delete(rctx, team.Id) })
+		got, err := ss.Team().Get(team.Id)
+		require.NoError(t, err)
+		require.True(t, got.PolicyEnforced)
+	})
+
 	// GetAllPage feeds the team directory listing; the directory visibility filter
 	// short-circuits on PolicyEnforced, so this listing path must hydrate it.
 	t.Run("GetAllPage hydrates PolicyEnforced", func(t *testing.T) {

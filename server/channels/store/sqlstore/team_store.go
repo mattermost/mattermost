@@ -235,9 +235,7 @@ func prefixedTeamSliceColumns(isSelect bool, prefix string) []string {
 	}
 
 	if isSelect {
-		// Type guard keeps team membership policies from colliding with channel/parent
-		// policies that happen to share an Id with a team.
-		columns = append(columns, fmt.Sprintf("EXISTS (SELECT 1 FROM AccessControlPolicies acp WHERE acp.ID = %s.Id AND acp.Type = 'team') AS PolicyEnforced", prefix))
+		columns = append(columns, teamMembershipPolicyExistsSQL(prefix)+" AS PolicyEnforced")
 		autoAdd := fmt.Sprintf("COALESCE((SELECT %s FROM AccessControlPolicies acp WHERE acp.ID = %s.Id AND acp.Type = 'team' LIMIT 1), false)", autoAddMembersExpr("acp"), prefix)
 		columns = append(columns, autoAdd+" AS PolicyAutoAdd")
 		// PolicyIsActive is the deprecated alias for PolicyAutoAdd; both report
@@ -248,11 +246,22 @@ func prefixedTeamSliceColumns(isSelect bool, prefix string) []string {
 	return columns
 }
 
-// teamPolicyEnforcedExpr matches teams governed by an access control policy,
-// mirroring the PolicyEnforced column's EXISTS subquery. tableName is the Teams
-// table name or alias used by the surrounding query.
+// teamMembershipPolicyExistsSQL is the condition behind a team's PolicyEnforced: the
+// team's policy row has a membership rule or imports a parent. A row that holds only
+// team permission rules doesn't govern membership. The type guard keeps team policies
+// from colliding with channel or parent policies that happen to share an Id with a team.
+// tableName is the Teams table name or alias used by the surrounding query.
+func teamMembershipPolicyExistsSQL(tableName string) string {
+	return fmt.Sprintf(`EXISTS (SELECT 1 FROM AccessControlPolicies acp WHERE acp.ID = %s.Id AND acp.Type = 'team'`+
+		` AND (acp.Data->'rules' @> '[{"actions": ["membership"]}]'::jsonb`+
+		` OR acp.Data->'rules' @> '[{"actions": ["*"]}]'::jsonb`+
+		` OR acp.Data->'imports'->0 IS NOT NULL))`, tableName)
+}
+
+// teamPolicyEnforcedExpr matches teams whose membership is governed by an access
+// control policy, mirroring the PolicyEnforced column.
 func teamPolicyEnforcedExpr(tableName string) sq.Sqlizer {
-	return sq.Expr(fmt.Sprintf("EXISTS (SELECT 1 FROM AccessControlPolicies acp WHERE acp.ID = %s.Id AND acp.Type = 'team')", tableName))
+	return sq.Expr(teamMembershipPolicyExistsSQL(tableName))
 }
 
 func newSqlTeamStore(sqlStore *SqlStore) store.TeamStore {

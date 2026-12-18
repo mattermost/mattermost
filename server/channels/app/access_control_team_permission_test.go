@@ -409,3 +409,83 @@ func TestCleanupTeamAccessControlPolicyKeepsPermissionRules(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestTeamPolicyEnforcedMembershipOnly(t *testing.T) {
+	th := Setup(t)
+
+	posting := model.AccessControlPolicyRule{
+		Name:       "Channel posting",
+		Role:       model.TeamUserRoleId,
+		Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess},
+		Expression: `user.attributes.Clearance == "Secret"`,
+	}
+	membership := model.AccessControlPolicyRule{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: `user.attributes.Program == "ALPHA"`}
+
+	newTeamWithPolicy := func(t *testing.T, imports []string, rules ...model.AccessControlPolicyRule) *model.Team {
+		t.Helper()
+		team := th.CreateTeam(t)
+		version := model.AccessControlPolicyVersionV0_3
+		for _, r := range rules {
+			if slices.ContainsFunc(r.Actions, model.IsPermissionAction) {
+				version = model.AccessControlPolicyVersionV0_4
+			}
+		}
+		_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+			ID:      team.Id,
+			Name:    team.DisplayName,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: version,
+			Imports: imports,
+			Rules:   rules,
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, team.Id) })
+		return team
+	}
+
+	listedAsGoverned := func(t *testing.T, teamID string) bool {
+		t.Helper()
+		// The test teams are invite-only, so an open-invite listing surfaces them
+		// only through the governed-team widening.
+		teams, _, appErr := th.App.SearchAllTeams(&model.TeamSearch{
+			AllowOpenInvite:       model.NewPointer(true),
+			IncludePolicyEnforced: model.NewPointer(true),
+		})
+		require.Nil(t, appErr)
+		return slices.ContainsFunc(teams, func(tm *model.Team) bool { return tm.Id == teamID })
+	}
+
+	t.Run("permission-only row does not govern membership", func(t *testing.T) {
+		team := newTeamWithPolicy(t, nil, posting)
+
+		got, appErr := th.App.GetTeam(team.Id)
+		require.Nil(t, appErr)
+		assert.False(t, got.PolicyEnforced)
+		assert.False(t, listedAsGoverned(t, team.Id))
+
+		_, appErr = th.App.PatchTeam(team.Id, &model.TeamPatch{GroupConstrained: model.NewPointer(true)})
+		require.Nil(t, appErr, "group sync must stay available on a team without a membership rule")
+	})
+
+	t.Run("membership rule governs membership", func(t *testing.T) {
+		team := newTeamWithPolicy(t, nil, membership, posting)
+
+		got, appErr := th.App.GetTeam(team.Id)
+		require.Nil(t, appErr)
+		assert.True(t, got.PolicyEnforced)
+		assert.True(t, listedAsGoverned(t, team.Id))
+
+		_, appErr = th.App.PatchTeam(team.Id, &model.TeamPatch{GroupConstrained: model.NewPointer(true)})
+		require.NotNil(t, appErr)
+		assert.Equal(t, "api.team.update.group_constrained.policy_exists", appErr.Id)
+	})
+
+	t.Run("imported parent governs membership", func(t *testing.T) {
+		team := newTeamWithPolicy(t, []string{model.NewId()}, posting)
+
+		got, appErr := th.App.GetTeam(team.Id)
+		require.Nil(t, appErr)
+		assert.True(t, got.PolicyEnforced)
+		assert.True(t, listedAsGoverned(t, team.Id))
+	})
+}
