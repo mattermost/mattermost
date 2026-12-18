@@ -61,44 +61,49 @@ func (a *App) StartPasskeyCoverageExport(rctx request.CTX) error {
 }
 
 // DeletePasskey removes one of the user's passkeys and ends every session it started, on any
-// client. A passkey that does not exist and one that belongs to someone else give the same 404, so
-// callers learn nothing about other users' passkeys.
+// client. It returns the passkey as it was and the ids of the sessions it ended, for the audit log.
+// A passkey that does not exist and one that belongs to someone else give the same 404, so callers
+// learn nothing about other users' passkeys.
 //
 // The passkey is deleted first so it cannot start new sessions. If ending a session then fails the
-// passkey stays deleted, the remaining sessions are still attempted and the caller gets a 500.
-// Sessions with no recorded passkey id are not matched here. Once the passkey is deleted the user
-// is emailed; a failure to send is logged and does not change the result.
-func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) error {
+// passkey stays deleted, the remaining sessions are still attempted and the caller gets a 500 along
+// with the passkey and the sessions that did end. Sessions with no recorded passkey id are not
+// matched here. Once the passkey is deleted the user is emailed, in words that say whether they or
+// someone else (actorID, a system admin) removed it; a failure to send is logged and does not
+// change the result.
+func (a *App) DeletePasskey(rctx request.CTX, actorID, userID, passkeyID string) (*model.Passkey, []string, error) {
 	// The store delete reports no name, and the removal email needs one.
 	passkey, err := a.userPasskey("DeletePasskey", userID, passkeyID)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	name := passkey.Name
 
 	if err = a.Srv().Store().Passkey().Delete(userID, passkeyID); err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
-			return model.NewAppError("DeletePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
+			return nil, nil, model.NewAppError("DeletePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
-		return model.NewAppError("DeletePasskey", "app.passkey.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return nil, nil, model.NewAppError("DeletePasskey", "app.passkey.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	// Deferred so it runs on every return below, after the sessions are revoked: a slow mail server
 	// must not keep them alive.
-	defer a.sendPasskeyRemovedEmail(rctx, userID, name)
+	defer a.sendPasskeyRemovedEmail(rctx, userID, passkey.Name, actorID == userID)
 
 	sessions, err := a.Srv().Store().Session().GetSessionsByPasskeyId(userID, passkeyID)
 	if err != nil {
-		return model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return passkey, nil, model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	ended := []string{}
 	var revokeErr error
 	for _, session := range sessions {
 		if appErr := a.RevokeSession(rctx, session); appErr != nil {
 			revokeErr = model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+			continue
 		}
+		ended = append(ended, session.Id)
 	}
-	return revokeErr
+	return passkey, ended, revokeErr
 }
 
 // RenamePasskey names one of the user's passkeys, after trimming surrounding spaces, and returns the
@@ -143,13 +148,13 @@ func (a *App) userPasskey(where, userID, passkeyID string) (*model.Passkey, erro
 	return nil, model.NewAppError(where, "app.passkey.not_found.app_error", nil, "", http.StatusNotFound)
 }
 
-func (a *App) sendPasskeyRemovedEmail(rctx request.CTX, userID, name string) {
+func (a *App) sendPasskeyRemovedEmail(rctx request.CTX, userID, name string, byOwner bool) {
 	user, appErr := a.GetUser(rctx, userID)
 	if appErr != nil {
 		rctx.Logger().Error("Unable to load user for passkey removed email", mlog.Err(appErr), mlog.String("user_id", userID))
 		return
 	}
-	if err := a.Srv().EmailService.SendPasskeyRemovedEmail(user.Email, user.Locale, a.GetSiteURL(), name); err != nil {
+	if err := a.Srv().EmailService.SendPasskeyRemovedEmail(user.Email, user.Locale, a.GetSiteURL(), name, byOwner); err != nil {
 		rctx.Logger().Error("Unable to send passkey removed email", mlog.Err(err), mlog.String("user_id", userID))
 	}
 }
@@ -512,8 +517,10 @@ func (a *App) FinishPasskeyRegistration(rctx request.CTX, session *model.Session
 }
 
 // FinishPasskeyLogin verifies the authenticator's response to a ceremony begun by BeginPasskeyLogin
-// and returns the passkey's user and the passkey that signed in (nil on every error) after the account
-// checks password sign-in applies. It creates no session, checks no MFA code and leaves the user's
+// and returns the passkey's user and the passkey that signed in after the account checks password
+// sign-in applies. Once the assertion is verified, a refusal (counter, account checks, recording the
+// use) still returns the user and passkey along with the error, so the audit record can name them;
+// any earlier error returns neither. It creates no session, checks no MFA code and leaves the user's
 // failed-attempt count alone: a failed assertion is not a failed password attempt, and a passkey
 // sign-in is not a reason to forgive earlier ones.
 func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential []byte) (*model.User, *model.Passkey, error) {
@@ -583,7 +590,7 @@ func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential
 	user := wu.(*passkeyUser).user
 
 	if appErr := checkPasskeyCounter(where, parsed, cred, passkey); appErr != nil {
-		return nil, nil, appErr
+		return user, passkey, appErr
 	}
 
 	maxAttempts := *a.Config().ServiceSettings.MaximumLoginAttempts
@@ -600,13 +607,13 @@ func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential
 			continue
 		}
 		if appErr, ok := errors.AsType[*model.AppError](err); ok {
-			return nil, nil, appErr
+			return user, passkey, appErr
 		}
-		return nil, nil, model.NewAppError(where, "app.passkey.finish_login.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return user, passkey, model.NewAppError(where, "app.passkey.finish_login.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if appErr := a.recordPasskeyUse(where, passkey, cred); appErr != nil {
-		return nil, nil, appErr
+		return user, passkey, appErr
 	}
 	return user, passkey, nil
 }
@@ -685,10 +692,12 @@ func passkeyCounterRegressed(where string, err error) error {
 }
 
 // FinishPasskeyVerification verifies the authenticator's response to a ceremony begun by
-// BeginPasskeyVerification against the passkeys the session's user has now, and records the use. The
-// ceremony must have been begun by the same session. It creates no session and leaves the
+// BeginPasskeyVerification against the passkeys the session's user has now, records the use and
+// returns the passkey. The ceremony must have been begun by the same session. Once the assertion is
+// verified, a refusal (counter, recording the use) still returns the passkey along with the error, so
+// the audit record can name it; any earlier error returns none. It creates no session and leaves the
 // failed-attempt count and MFA alone.
-func (a *App) FinishPasskeyVerification(rctx request.CTX, session *model.Session, ceremonyID string, credential []byte) error {
+func (a *App) FinishPasskeyVerification(rctx request.CTX, session *model.Session, ceremonyID string, credential []byte) (*model.Passkey, error) {
 	const where = "FinishPasskeyVerification"
 
 	invalidCeremony := func() *model.AppError {
@@ -697,31 +706,31 @@ func (a *App) FinishPasskeyVerification(rctx request.CTX, session *model.Session
 	token, appErr := a.ConsumeTokenOnce(model.TokenTypePasskeyVerification, ceremonyID)
 	if appErr != nil {
 		if appErr.StatusCode == http.StatusNotFound {
-			return invalidCeremony()
+			return nil, invalidCeremony()
 		}
-		return model.NewAppError(where, "app.passkey.finish_verification.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+		return nil, model.NewAppError(where, "app.passkey.finish_verification.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
 	}
 	var ceremony passkeyCeremony
 	if token.IsExpired() || json.Unmarshal([]byte(token.Extra), &ceremony) != nil || ceremony.SessionData == nil ||
 		ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
-		return invalidCeremony()
+		return nil, invalidCeremony()
 	}
 
 	parsed, err := protocol.ParseCredentialRequestResponseBytes(credential)
 	if err != nil {
-		return model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		return nil, model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 	}
 	user, appErr := a.GetUser(rctx, session.UserId)
 	if appErr != nil {
-		return appErr
+		return nil, appErr
 	}
 	passkeys, err := a.GetPasskeysForUser(user.Id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	rp, err := a.passkeyRelyingParty()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// A user's passkeys share one user handle, but passkeys saved before that was enforced may each
 	// carry their own, and the library refuses an assertion whose handle is not the one it is told, so
@@ -735,17 +744,17 @@ func (a *App) FinishPasskeyVerification(rctx request.CTX, session *model.Session
 		}
 	}
 	if passkey == nil {
-		return model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusUnauthorized)
+		return nil, model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusUnauthorized)
 	}
 	sessionData := *ceremony.SessionData
 	sessionData.UserID = passkey.UserHandle
 	cred, err := rp.ValidateLogin(&passkeyUser{user: user, handle: passkey.UserHandle, passkeys: []*model.Passkey{passkey}}, sessionData, parsed)
 	if err != nil {
-		return model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusUnauthorized).Wrap(err)
+		return nil, model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusUnauthorized).Wrap(err)
 	}
 
 	if appErr := checkPasskeyCounter(where, parsed, cred, passkey); appErr != nil {
-		return appErr
+		return passkey, appErr
 	}
-	return a.recordPasskeyUse(where, passkey, cred)
+	return passkey, a.recordPasskeyUse(where, passkey, cred)
 }

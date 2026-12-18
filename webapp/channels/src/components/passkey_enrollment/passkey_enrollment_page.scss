@@ -37,11 +37,16 @@
         padding-top: 40px;
     }
 
+    // Reversed so the primary action comes first; the error stays on top.
     .PasskeyEnrollmentPage__actions {
-        flex-direction: column;
+        flex-direction: column-reverse;
 
         button {
             width: 100%;
         }
+    }
+
+    .PasskeyEnrollmentPage__error {
+        order: 1;
     }
 }
