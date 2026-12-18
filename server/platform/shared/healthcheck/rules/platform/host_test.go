@@ -6,10 +6,13 @@ package platform
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/rules/internal/versions"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func listenOn(address string) func(*model.Config) {
@@ -32,10 +35,7 @@ func withoutSection(node *healthcheck.NodeSnapshot, section model.NodeSection) *
 func TestHostRules(t *testing.T) {
 	t.Parallel()
 
-	rules := []healthcheck.Rule{envUnsupportedOS, bindPrivilegedPort}
-	unsupported := func(os string) want {
-		return firing("health.rule.env_unsupported_os.message", map[string]string{"os": os})
-	}
+	rules := []healthcheck.Rule{bindPrivilegedPort}
 	privileged := func(port string) want {
 		return firing("health.rule.bind_privileged_port.message", map[string]string{"port": port})
 	}
@@ -51,113 +51,113 @@ func TestHostRules(t *testing.T) {
 		{
 			name:     "linux on a high port",
 			snapshot: configSnapshot(listenOn(":8065"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": resolved},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": resolved},
 		},
 		{
 			name:     "linux on 443",
 			snapshot: configSnapshot(listenOn(":443"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": privileged("443")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("443")},
 		},
 		{
 			name:     "linux on 80 with a host",
 			snapshot: configSnapshot(listenOn("0.0.0.0:80"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": privileged("80")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("80")},
 		},
 		{
 			name:     "linux on 1023",
 			snapshot: configSnapshot(listenOn("[::1]:1023"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": privileged("1023")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("1023")},
 		},
 		{
 			name:     "linux on 1024",
 			snapshot: configSnapshot(listenOn("[::1]:1024"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": resolved},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": resolved},
 		},
 		{
 			name:     "linux on an ephemeral port",
 			snapshot: configSnapshot(listenOn("localhost:0"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": resolved},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": resolved},
 		},
 		{
 			name:     "windows on 443",
 			snapshot: configSnapshot(listenOn(":443"), onOS("windows")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": unsupported("windows"), "BIND_PRIVILEGED_PORT": resolved},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": resolved},
 		},
 		{
 			name:     "darwin",
 			snapshot: configSnapshot(listenOn(":8065"), onOS("darwin")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": unsupported("darwin"), "BIND_PRIVILEGED_PORT": resolved},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": resolved},
 		},
 		{
 			name:     "server_host absent still evaluates the port from config",
 			snapshot: configSnapshot(listenOn(":443"), withoutSection(onOS("windows"), model.SectionServerHost)),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": diagUnknown, "BIND_PRIVILEGED_PORT": privileged("443")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("443")},
 		},
 		{
 			name:     "a failed hostname lookup does not hide the OS",
 			snapshot: configSnapshot(listenOn(":8065"), hostnameFailed),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": resolved},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": resolved},
 		},
 		{
 			name:     "empty OS",
 			snapshot: configSnapshot(listenOn(":443"), onOS("")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": diagUnknown, "BIND_PRIVILEGED_PORT": privileged("443")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("443")},
 		},
 		{
 			name:     "no leader diagnostics",
 			snapshot: configSnapshot(listenOn(":443"), &healthcheck.NodeSnapshot{IsLeader: true}),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": diagUnknown, "BIND_PRIVILEGED_PORT": privileged("443")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("443")},
 		},
 		{
 			name:     "config absent",
 			snapshot: healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{onOS("linux")}),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": configUnknown},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": configUnknown},
 		},
 		{
 			name: "listen address unreadable",
 			snapshot: configSnapshot(func(cfg *model.Config) {
 				cfg.ServiceSettings.ListenAddress = nil
 			}, onOS("linux")),
-			want: map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": configUnknown},
+			want: map[string]want{"BIND_PRIVILEGED_PORT": configUnknown},
 		},
 		{
 			name:     "empty listen address without TLS resolves to 80",
 			snapshot: configSnapshot(listenOn(""), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": privileged("80")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("80")},
 		},
 		{
 			name: "empty listen address with TLS resolves to 443",
 			snapshot: configSnapshot(all(listenOn(""), func(cfg *model.Config) {
 				cfg.ServiceSettings.ConnectionSecurity = new(model.ConnSecurityTLS)
 			}), onOS("linux")),
-			want: map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": privileged("443")},
+			want: map[string]want{"BIND_PRIVILEGED_PORT": privileged("443")},
 		},
 		{
 			name: "empty listen address with unreadable connection security",
 			snapshot: configSnapshot(all(listenOn(""), func(cfg *model.Config) {
 				cfg.ServiceSettings.ConnectionSecurity = nil
 			}), onOS("linux")),
-			want: map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": configUnknown},
+			want: map[string]want{"BIND_PRIVILEGED_PORT": configUnknown},
 		},
 		{
 			name:     "https service name",
 			snapshot: configSnapshot(listenOn(":https"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": privileged("443")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("443")},
 		},
 		{
 			name:     "http service name",
 			snapshot: configSnapshot(listenOn("localhost:http"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": privileged("80")},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": privileged("80")},
 		},
 		{
 			name:     "address without a port",
 			snapshot: configSnapshot(listenOn("8065"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": configUnknown},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": configUnknown},
 		},
 		{
 			name:     "non-numeric port",
 			snapshot: configSnapshot(listenOn(":mattermost"), onOS("linux")),
-			want:     map[string]want{"ENV_UNSUPPORTED_OS": resolved, "BIND_PRIVILEGED_PORT": configUnknown},
+			want:     map[string]want{"BIND_PRIVILEGED_PORT": configUnknown},
 		},
 	}
 
@@ -167,6 +167,154 @@ func TestHostRules(t *testing.T) {
 			assertRules(t, rules, tc.snapshot, tc.want)
 		})
 	}
+}
+
+var (
+	rocky8 = &model.SupportPacketOSRelease{ID: "rocky", VersionID: "8.10", PlatformID: "platform:el8", PrettyName: "Rocky Linux 8.10 (Green Obsidian)"}
+	rhel9  = &model.SupportPacketOSRelease{ID: "rhel", VersionID: "9.4", PlatformID: "platform:el9", PrettyName: "Red Hat Enterprise Linux 9.4 (Plow)"}
+)
+
+func osReleaseNode(hostname, version string, release *model.SupportPacketOSRelease) *healthcheck.NodeSnapshot {
+	return diagNode(hostname, false, func(diag *model.SupportPacketDiagnostics) {
+		diag.Server.Version = version
+		diag.Server.OSRelease = release
+	})
+}
+
+func TestEnvUnsupportedOS(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC)
+	lifecycles := []model.ReleaseLifecycle{
+		{MajorMinor: "12.3", EOLDate: time.Date(2027, time.April, 15, 0, 0, 0, 0, time.UTC)},
+		{MajorMinor: "12.0", EOLDate: time.Date(2027, time.January, 15, 0, 0, 0, 0, time.UTC)},
+		{MajorMinor: "11.11", EOLDate: time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC)},
+		{MajorMinor: "11.7", EOLDate: time.Date(2027, time.May, 15, 0, 0, 0, 0, time.UTC), ESR: true},
+		{MajorMinor: "10.11", EOLDate: time.Date(2026, time.August, 15, 0, 0, 0, 0, time.UTC), ESR: true},
+	}
+	before12 := lifecycles[2:]
+
+	notLinux := func(os string) want {
+		return firing("health.rule.env_unsupported_os.message", map[string]string{"os": os})
+	}
+	notListed := func(distro string) want {
+		return firing("health.rule.env_unsupported_os.message.distro", map[string]string{"distro": distro})
+	}
+	belowMinimum := func(distro, minimum string) want {
+		return firing("health.rule.env_unsupported_os.message.below_minimum", map[string]string{"distro": distro, "minimum": minimum})
+	}
+	dropped := func(distro, version string) want {
+		return firing("health.rule.env_unsupported_os.message.dropped", map[string]string{"distro": distro, "version": version})
+	}
+
+	withOS := func(os string) *healthcheck.NodeSnapshot {
+		return diagNode("app-1", false, func(diag *model.SupportPacketDiagnostics) {
+			diag.Server.OS = os
+		})
+	}
+	osReleaseFailed := osReleaseNode("app-1", "12.3.0", nil)
+	osReleaseFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while reading os-release")
+	hostnameFailed := osReleaseNode("app-1", "12.3.0", rhel9)
+	hostnameFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting hostname")
+
+	testCases := []struct {
+		name       string
+		node       *healthcheck.NodeSnapshot
+		current    string
+		lifecycles []model.ReleaseLifecycle
+		want       want
+	}{
+		{name: "windows", node: withOS("windows"), want: notLinux("windows")},
+		{name: "darwin", node: withOS("darwin"), want: notLinux("darwin")},
+
+		{name: "rhel 9", node: osReleaseNode("app-1", "12.3.0", rhel9), want: resolved},
+		{name: "almalinux 9 matches rhel by platform", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "almalinux", VersionID: "9.5", PlatformID: "platform:el9", PrettyName: "AlmaLinux 9.5 (Teal Serval)"}), want: resolved},
+		{name: "rhel 10", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "rhel", VersionID: "10.0", PlatformID: "platform:el10"}), want: resolved},
+		{name: "ubuntu 22.04", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: "22.04", PrettyName: "Ubuntu 22.04.5 LTS"}), want: resolved},
+		{name: "ubuntu 24.04", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: "24.04", PrettyName: "Ubuntu 24.04.1 LTS"}), want: resolved},
+		{name: "debian 12", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", VersionID: "12", PrettyName: "Debian GNU/Linux 12 (bookworm)"}), want: resolved},
+
+		{name: "fedora", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "fedora", VersionID: "40", PlatformID: "platform:f40", PrettyName: "Fedora Linux 40 (Server Edition)"}), want: notListed("Fedora Linux 40 (Server Edition)")},
+		{name: "arch without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "arch", PrettyName: "Arch Linux"}), want: notListed("Arch Linux")},
+		{name: "unlisted without a pretty name", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "opensuse-leap", VersionID: "15.6"}), want: notListed("opensuse-leap 15.6")},
+
+		{name: "ubuntu 20.04", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: "20.04", PrettyName: "Ubuntu 20.04.6 LTS"}), want: belowMinimum("Ubuntu 20.04.6 LTS", "22.04")},
+		{name: "debian 11", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", VersionID: "11", PrettyName: "Debian GNU/Linux 11 (bullseye)"}), want: belowMinimum("Debian GNU/Linux 11 (bullseye)", "12")},
+
+		{name: "rhel 8 running a release that dropped it", node: osReleaseNode("app-1", "12.1.0", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "rhel 8 on an ESR without a newer ESR is pointed at the latest release", node: osReleaseNode("app-1", "11.7.6", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "rhel 8 on a regular release is pointed at the latest release", node: osReleaseNode("app-1", "11.11.2", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "rhel 8 on an ESR whose next ESR still supports it", node: osReleaseNode("app-1", "10.11.9", rocky8), want: resolved},
+		{name: "rhel 8 before the drop is released", node: osReleaseNode("app-1", "11.11.2", rocky8), lifecycles: before12, want: resolved},
+		{name: "centos 7 shares rhel floors by id", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "centos", VersionID: "7", PrettyName: "CentOS Linux 7 (Core)"}), want: dropped("CentOS Linux 7 (Core)", "12.0")},
+		{name: "oracle linux 8 shares rhel floors by platform", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "ol", VersionID: "8.10", PlatformID: "platform:el8", PrettyName: "Oracle Linux Server 8.10"}), want: dropped("Oracle Linux Server 8.10", "12.0")},
+		{name: "node version missing falls back to the snapshot version", node: osReleaseNode("app-1", "", rocky8), current: "12.1.0", lifecycles: before12, want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "a line newer than the lifecycle table", node: osReleaseNode("app-1", "12.5.0", rocky8), lifecycles: []model.ReleaseLifecycle{}, want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+
+		{name: "os-release not collected", node: osReleaseNode("app-1", "12.3.0", nil), want: diagUnknown},
+		{name: "os-release failed", node: osReleaseFailed, want: diagError("error while reading os-release")},
+		{name: "a failed hostname lookup does not hide os-release", node: hostnameFailed, want: resolved},
+		{name: "default linux id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "linux"}), want: diagUnknown},
+		{name: "empty id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{}), want: diagUnknown},
+		{name: "listed distribution without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", PrettyName: "Debian GNU/Linux trixie/sid"}), want: diagUnknown},
+		{name: "server_host absent", node: withoutSection(withOS("windows"), model.SectionServerHost), want: diagUnknown},
+		{name: "empty OS", node: withOS(""), want: diagUnknown},
+		{name: "nil diagnostics", node: &healthcheck.NodeSnapshot{Hostname: "app-1"}, want: diagUnknown},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			table := lifecycles
+			if tc.lifecycles != nil {
+				table = tc.lifecycles
+			}
+			snapshot := healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{tc.node})
+			snapshot.Version.Current = tc.current
+			eval := healthcheck.SingleNode(evalEnvUnsupportedOS(supportedDistros, table, func() time.Time { return now }))
+			assertResult(t, tc.want, eval(snapshot, tc.node))
+		})
+	}
+
+	t.Run("every node is evaluated", func(t *testing.T) {
+		t.Parallel()
+
+		rule := envUnsupportedOS
+		rule.EvalNode = healthcheck.SingleNode(evalEnvUnsupportedOS(supportedDistros, lifecycles, func() time.Time { return now }))
+		registry := healthcheck.NewRegistry()
+		registry.Register(rule)
+		engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: registry})
+
+		leader := osReleaseNode("app-1", "11.7.6", rhel9)
+		leader.IsLeader = true
+		snapshot := healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{leader, osReleaseNode("app-2", "11.7.6", rocky8), osReleaseNode("app-3", "11.7.6", nil)})
+
+		results := map[string]healthcheck.Result{}
+		for _, evaluation := range engine.Evaluate(snapshot) {
+			results[evaluation.Result.Scope] = evaluation.Result
+		}
+		require.Len(t, results, 3)
+		assert.Equal(t, healthcheck.StateResolved, results["app-1"].State)
+		assert.Equal(t, healthcheck.StateFiring, results["app-2"].State)
+		assert.Equal(t, map[string]string{"distro": "Rocky Linux 8.10 (Green Obsidian)", "version": "12.0"}, results["app-2"].Details)
+		assert.Equal(t, healthcheck.StateUnknown, results["app-3"].State)
+	})
+
+	t.Run("every floor parses", func(t *testing.T) {
+		t.Parallel()
+
+		for id, floors := range supportedDistros {
+			for _, floor := range floors {
+				_, ok := parseDistroVersion(floor.minimum)
+				assert.True(t, ok, "%s minimum %q", id, floor.minimum)
+				if floor.from != "" {
+					_, ok = versions.ParseLine(floor.from)
+					assert.True(t, ok, "%s from %q", id, floor.from)
+				}
+			}
+		}
+	})
 }
 
 func fdNode(open, limit *int64) *healthcheck.NodeSnapshot {
