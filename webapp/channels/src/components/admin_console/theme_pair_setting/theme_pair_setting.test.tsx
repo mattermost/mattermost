@@ -165,6 +165,22 @@ describe('DefaultThemeSetting', () => {
 
         expect(onChange).toHaveBeenCalledWith('ThemeSettings.DefaultTheme', 'sapphire');
     });
+
+    test('switches the server default value, which shows as Denim, when the admin stops allowing Denim', () => {
+        const onChange = jest.fn();
+        renderWithContext(
+            <DefaultThemeSetting
+                id='ThemeSettings.DefaultTheme'
+                value='default'
+                config={configWith({DefaultTheme: 'default'})}
+                onChange={onChange}
+            />,
+        );
+
+        act(() => publishThemeSettings({allowed: ['indigo', 'sapphire']}));
+
+        expect(onChange).toHaveBeenCalledWith('ThemeSettings.DefaultTheme', 'sapphire');
+    });
 });
 
 describe('custom default themes', () => {

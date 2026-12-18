@@ -504,9 +504,9 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
     };
 
     // When the current theme stops being allowed, prefer an allowed theme of the same scheme. A custom theme
-    // is always allowed.
+    // is always allowed. An unset or unknown Default Theme ("default" on a new server) is Denim, so it switches too.
     const preferred = [...allowed.filter((key) => schemeKeys.includes(key)), ...allowed.filter((key) => !schemeKeys.includes(key))];
-    const [note, clearNote] = useAllowedValue(saved ?? '', preferred, setValue);
+    const [note, clearNote] = useAllowedValue(current ?? saved ?? '', preferred, setValue);
 
     // A saved theme that isn't allowed stays selectable, so the picker shows what is saved.
     const shown = !current || allowed.includes(current) ? allowed : [...allowed, current];
