@@ -106,10 +106,6 @@
     "target": "innlegg",
     "note": "Neuter: et innlegg, innlegget. 'melding' is also widely used where the English says post; both appear in the catalog. Prefer 'melding' in user-facing message-list strings and 'innlegg' in admin/permission strings, matching the surrounding keys."
   },
-  "message": {
-    "target": "melding",
-    "note": "Feminine/masculine: en melding, meldingen, meldinger."
-  },
   "thread": {
     "target": "tråd",
     "note": "Masculine: en tråd, tråden, tråder. The Threads view is 'Tråder'."
@@ -197,14 +193,6 @@
     "target": "gjest",
     "note": "Masculine: en gjest, gjesten, gjester. Guest access = 'gjestetilgang'."
   },
-  "member": {
-    "target": "medlem",
-    "note": "Neuter: et medlem, medlemmet, medlemmer."
-  },
-  "user": {
-    "target": "bruker",
-    "note": "Masculine: en bruker, brukeren, brukere."
-  },
   "system admin": {
     "target": "systemadministrator",
     "note": "Plural 'systemadministratorer'. Short 'systemadmin' appears twice; prefer the full form."
@@ -227,14 +215,6 @@
   "sign out": {
     "target": "logge ut",
     "note": "Button 'Logg ut'. Both 'sign out' and 'log out' = logge ut."
-  },
-  "join": {
-    "target": "bli med",
-    "note": "'Bli med i kanalen', 'bli med i teamet'. 'joined' = 'ble med'."
-  },
-  "leave": {
-    "target": "forlate",
-    "note": "Button 'Forlat kanal', 'Forlat team'."
   },
   "archive": {
     "target": "arkivere",
@@ -259,10 +239,6 @@
   "favorite": {
     "target": "favoritt",
     "note": "Sidebar category 'Favoritter'. Verb: 'Legg til i favoritter'; unfavorite: 'Fjern fra favoritter'."
-  },
-  "search": {
-    "target": "søk",
-    "note": "Noun 'søk', verb 'søke'; 'browse' = 'bla gjennom'."
   },
   "integration": {
     "target": "integrasjon"
@@ -319,19 +295,9 @@
     "target": "arbeidsområde",
     "note": "Neuter: arbeidsområdet, arbeidsområder."
   },
-  "subscription": {
-    "target": "abonnement"
-  },
   "deactivate": {
     "target": "deaktivere",
     "note": "Deactivated = 'deaktivert'."
-  },
-  "invite": {
-    "target": "invitere",
-    "note": "Verb; button 'Inviter'. As a noun use 'invitasjon'."
-  },
-  "invitation": {
-    "target": "invitasjon"
   },
   "sidebar": {
     "target": "sidefelt",
@@ -340,10 +306,6 @@
   "unread": {
     "target": "ulest",
     "note": "Plural/definite 'uleste'; the Unreads filter is 'Uleste'."
-  },
-  "attachment": {
-    "target": "vedlegg",
-    "note": "Neuter: et vedlegg, vedlegget, vedlegg."
   },
   "public channel": {
     "target": "åpen kanal",
@@ -406,10 +368,6 @@
     "target": "kanalbanner",
     "note": "Neuter: kanalbanneret. Form labels use 'Bannertekst', 'Farge på banner'."
   },
-  "keyword": {
-    "target": "nøkkelord",
-    "note": "Notification settings also use 'søkeord' once — prefer 'nøkkelord'."
-  },
   "user group": {
     "target": "brukergruppe",
     "note": "Bare 'group' = 'gruppe'."
@@ -464,14 +422,6 @@
   "Off-Topic": {
     "target": "Utenfor tema",
     "note": "Default channel name; no rendering exists yet in either catalog. Use consistently."
-  },
-  "read-only": {
-    "target": "skrivebeskyttet",
-    "note": "'Denne kanalen er skrivebeskyttet'."
-  },
-  "server": {
-    "target": "server",
-    "note": "Masculine: en server, serveren, servere. Not 'tjener'."
   },
   "health dashboard": {
     "target": "Systemhelse",
@@ -584,10 +534,18 @@
   },
   "server classification level": {
     "target": "serverens klassifiseringsnivå",
-    "note": "'klassifiseringsnivå' as in admin.classification_markings.levels.title, admin.classification_markings.error.duplicate_name, admin.classification_markings.levels.table.text.input and channel_settings.classification.level_label; 'serveren' as in the server term. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say 'globalt klassifiseringsnivå' or only mention the global banner: follow their 'klassifiseringsnivå', not 'globalt'. Label: 'Serverens klassifiseringsnivå'."
+    "note": "'klassifiseringsnivå' as in admin.classification_markings.levels.title, admin.classification_markings.error.duplicate_name, admin.classification_markings.levels.table.text.input and channel_settings.classification.level_label; 'serveren' the catalogs' word for server. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from 'Global classification level' and say 'globalt klassifiseringsnivå' or only mention the global banner: follow their 'klassifiseringsnivå', not 'globalt'. Label: 'Serverens klassifiseringsnivå'."
   },
   "server level": {
     "target": "servernivå",
-    "note": "No precedent for the term; built from its parts. 'server' as in the server term, and 'nivå' as in admin.classification_markings.global_banner.level.missing_error and 'klassifiseringsnivå' (admin.classification_markings.levels.title). Neuter: servernivået. Short for 'serverens klassifiseringsnivå' on the classification attribute."
+    "note": "No precedent for the term; built from its parts. 'server' the catalogs' word for server, and 'nivå' as in admin.classification_markings.global_banner.level.missing_error and 'klassifiseringsnivå' (admin.classification_markings.levels.title). Neuter: servernivået. Short for 'serverens klassifiseringsnivå' on the classification attribute."
+  },
+  "exposure report": {
+    "target": "eksponeringsrapport",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "identitetsleverandør",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 27 more. Departs from the English left in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error` and 2 more."
   }
 }

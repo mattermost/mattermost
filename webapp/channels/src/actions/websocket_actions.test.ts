@@ -30,6 +30,7 @@ import {
     getPostsAround,
     receivedNewPost,
 } from 'mattermost-redux/actions/posts';
+import {fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import {getUser} from 'mattermost-redux/actions/users';
@@ -101,6 +102,11 @@ jest.mock('mattermost-redux/actions/channel_categories', () => ({
 jest.mock('mattermost-redux/actions/status_profile_polling', () => ({
     ...jest.requireActual('mattermost-redux/actions/status_profile_polling'),
     batchFetchStatusesProfilesGroupsFromPosts: jest.fn(() => ({type: ''})),
+}));
+
+jest.mock('mattermost-redux/actions/properties', () => ({
+    ...jest.requireActual('mattermost-redux/actions/properties'),
+    fetchSystemPropertyValues: jest.fn(() => ({type: 'MOCK_FETCH_SYSTEM_PROPERTY_VALUES'})),
 }));
 
 jest.mock('mattermost-redux/actions/general', () => ({
@@ -235,6 +241,9 @@ let mockState = {
         },
         preferences: {
             myPreferences: {},
+        },
+        properties: {
+            values: {byTargetId: {}},
         },
         teams: {
             currentTeamId: 'currentTeamId',
@@ -1012,6 +1021,44 @@ describe('reconnect', () => {
 
         // Restore mock state
         mockState = clonedMockState;
+    });
+
+    describe('system property values', () => {
+        const cachedSystemValues = {entities: {properties: {values: {byTargetId: {system: {field1: {field_id: 'field1', value: 'opt_mid'}}}}}}};
+        const classificationMarkingsOn = {entities: {general: {config: {FeatureFlagClassificationMarkings: 'true'}}}};
+        let originalState: GlobalState;
+
+        beforeEach(() => {
+            originalState = mockState;
+            jest.mocked(fetchSystemPropertyValues).mockClear();
+        });
+
+        afterEach(() => {
+            mockState = originalState;
+        });
+
+        test('refetches cached system values with Classification Markings off', () => {
+            mockState = mergeObjects(mockState, cachedSystemValues);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+            expect(fetchSystemPropertyValues).toHaveBeenCalledWith('access_control');
+        });
+
+        test('fetches them once with Classification Markings on', () => {
+            mockState = mergeObjects(mergeObjects(mockState, cachedSystemValues), classificationMarkingsOn);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+        });
+
+        test('fetches nothing when no system values are cached', () => {
+            reconnect();
+
+            expect(fetchSystemPropertyValues).not.toHaveBeenCalled();
+        });
     });
 });
 
@@ -2103,6 +2150,84 @@ describe('handleCustomAttributeCRUD', () => {
             const user = testStore.getState().entities.users.profiles.user1;
             expect(user.custom_profile_attributes).toBeTruthy();
             expect(user.custom_profile_attributes![field1.id]).toEqual('some value');
+        });
+    });
+
+    describe('events that withhold the option list', () => {
+        const options = [{id: 'opt1', name: 'One'}, {id: 'opt2', name: 'Two'}];
+        const cached = {...field1, type: 'select', attrs: {options, options_count: 2}};
+        const withheld = (event: object) => ({
+            ...field1,
+            type: 'select',
+            name: 'Renamed',
+            attrs: {options: [], options_omitted: true},
+            ...event,
+        });
+
+        // The refetch waits out a random delay. Flushing it after every test
+        // keeps one still pending from swallowing the next test's refetch.
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.mocked(getCustomProfileAttributeFields).mockClear();
+        });
+
+        afterEach(() => {
+            jest.runOnlyPendingTimers();
+            jest.useRealTimers();
+        });
+
+        function seeded() {
+            return realConfigureStore({
+                entities: {general: {customProfileAttributes: {[field1.id]: cached}}},
+            } as unknown as DeepPartial<GlobalState>);
+        }
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event keeps the cached options, takes the new name and refetches', (_, action) => {
+            const testStore = seeded();
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            const stored = getCustomProfileAttributes(testStore.getState())[0];
+            expect(stored.name).toEqual('Renamed');
+            expect(stored.attrs?.options).toEqual(options);
+            expect(stored.attrs?.options_count).toEqual(2);
+
+            // The seeded store has no roles, so this is a non-admin client. It
+            // refetches anyway: the cached list may lack an option added since.
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event with no cached copy stores the field and refetches', (_, action) => {
+            const testStore = realConfigureStore(makeInitialState());
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].name).toEqual('Renamed');
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test('an event without the flag replaces the options', () => {
+            const testStore = seeded();
+
+            testStore.dispatch(handleCustomAttributesUpdated({
+                data: {field: {...cached, attrs: {options: [options[0]], options_count: 1}}},
+            } as unknown as WebSocketMessages.CPAFieldUpdated));
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].attrs?.options).toEqual([options[0]]);
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
         });
     });
 });

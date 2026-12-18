@@ -91,9 +91,6 @@
     "target": "投稿",
     "note": "Verb: 投稿する."
   },
-  "message": {
-    "target": "メッセージ"
-  },
   "thread": {
     "target": "スレッド"
   },
@@ -168,12 +165,6 @@
   "guest": {
     "target": "ゲスト"
   },
-  "member": {
-    "target": "メンバー"
-  },
-  "user": {
-    "target": "ユーザー"
-  },
   "system admin": {
     "target": "システム管理者"
   },
@@ -192,13 +183,6 @@
   },
   "sign out": {
     "target": "ログアウトする"
-  },
-  "join": {
-    "target": "参加する"
-  },
-  "leave": {
-    "target": "脱退する",
-    "note": "Existing: チームを脱退する, チャンネルから脱退する. One string uses 離脱する for groups; prefer 脱退する."
   },
   "archive": {
     "target": "アーカイブする",
@@ -222,10 +206,6 @@
   "favorite": {
     "target": "お気に入り",
     "note": "Verb: お気に入りに追加する; remove: お気に入りから削除する."
-  },
-  "search": {
-    "target": "検索",
-    "note": "Verb: 検索する."
   },
   "integration": {
     "target": "統合機能"
@@ -275,29 +255,15 @@
   "workspace": {
     "target": "ワークスペース"
   },
-  "subscription": {
-    "target": "サブスクリプション"
-  },
   "deactivate": {
     "target": "無効化する",
     "note": "Deactivated: 無効化済み. Existing also uses 無効にする; prefer 無効化する for accounts."
-  },
-  "invite": {
-    "target": "招待する",
-    "note": "Noun: 招待."
-  },
-  "invitation": {
-    "target": "招待"
   },
   "sidebar": {
     "target": "サイドバー"
   },
   "unread": {
     "target": "未読"
-  },
-  "attachment": {
-    "target": "添付ファイル",
-    "note": "Short label sometimes just 添付."
   },
   "public channel": {
     "target": "公開チャンネル"
@@ -353,9 +319,6 @@
   "channel banner": {
     "target": "チャンネルバナー"
   },
-  "keyword": {
-    "target": "キーワード"
-  },
   "user group": {
     "target": "ユーザーグループ"
   },
@@ -406,12 +369,6 @@
   "Off-Topic": {
     "target": "オフトピック",
     "note": "One webapp string contains the typo オフトピッック; correct form is オフトピック."
-  },
-  "read-only": {
-    "target": "読み取り専用"
-  },
-  "server": {
-    "target": "サーバー"
   },
   "health dashboard": {
     "target": "サイトヘルス",
@@ -527,5 +484,13 @@
   "server level": {
     "target": "サーバーレベル",
     "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so レベル follows 機密区分レベル in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (レベル alone); サーバー is this glossary's server."
+  },
+  "exposure report": {
+    "target": "閲覧範囲レポート",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "認証プロバイダー",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 25 more. Departs from '認証プロバイダ', without the long-vowel mark, in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and 1 more. Departs from 'IDプロバイダ(ー)' in `ent.saml.configure.certificate_parse_error.app_error` and `health.rule.saml_signature_sha1.message`. Departs from the English left in `model.config.is_valid.saml_idp_descriptor_url.app_error`."
   }
 }

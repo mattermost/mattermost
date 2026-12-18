@@ -1,0 +1,82 @@
+{"Time":"2026-12-11T06:35:30.618491672Z","Action":"start","Package":"example.com/flaky"}
+{"Time":"2026-12-11T06:35:30.620390561Z","Action":"run","Package":"example.com/flaky","Test":"TestTopLevelFlaky"}
+{"Time":"2026-12-11T06:35:30.620442913Z","Action":"output","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Output":"=== RUN   TestTopLevelFlaky\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620470294Z","Action":"output","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Output":"    flaky_test.go:17: setting up top-level\n"}
+{"Time":"2026-12-11T06:35:30.620474847Z","Action":"output","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Output":"    flaky_test.go:19: expected 1, got 2\n","OutputType":"error"}
+{"Time":"2026-12-11T06:35:30.620482207Z","Action":"output","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Output":"--- FAIL: TestTopLevelFlaky (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620484693Z","Action":"fail","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.620496062Z","Action":"run","Package":"example.com/flaky","Test":"TestParent"}
+{"Time":"2026-12-11T06:35:30.62049821Z","Action":"output","Package":"example.com/flaky","Test":"TestParent","Output":"=== RUN   TestParent\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.62050092Z","Action":"run","Package":"example.com/flaky","Test":"TestParent/ok"}
+{"Time":"2026-12-11T06:35:30.620502488Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/ok","Output":"=== RUN   TestParent/ok\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620506682Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/ok","Output":"--- PASS: TestParent/ok (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620509361Z","Action":"pass","Package":"example.com/flaky","Test":"TestParent/ok","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.620511909Z","Action":"run","Package":"example.com/flaky","Test":"TestParent/FlakySub"}
+{"Time":"2026-12-11T06:35:30.620513462Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/FlakySub","Output":"=== RUN   TestParent/FlakySub\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620529516Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/FlakySub","Output":"    flaky_test.go:26: sub log line\n"}
+{"Time":"2026-12-11T06:35:30.620550009Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/FlakySub","Output":"    flaky_test.go:28: subtest assertion failed\n","OutputType":"error"}
+{"Time":"2026-12-11T06:35:30.620554559Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/FlakySub","Output":"--- FAIL: TestParent/FlakySub (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620558186Z","Action":"fail","Package":"example.com/flaky","Test":"TestParent/FlakySub","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.62056054Z","Action":"output","Package":"example.com/flaky","Test":"TestParent","Output":"--- FAIL: TestParent (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620562562Z","Action":"fail","Package":"example.com/flaky","Test":"TestParent","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.620564123Z","Action":"run","Package":"example.com/flaky","Test":"TestStable"}
+{"Time":"2026-12-11T06:35:30.620565959Z","Action":"output","Package":"example.com/flaky","Test":"TestStable","Output":"=== RUN   TestStable\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620568734Z","Action":"output","Package":"example.com/flaky","Test":"TestStable","Output":"--- PASS: TestStable (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620570371Z","Action":"pass","Package":"example.com/flaky","Test":"TestStable","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.620572447Z","Action":"run","Package":"example.com/flaky","Test":"TestAlwaysFails"}
+{"Time":"2026-12-11T06:35:30.620573877Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"=== RUN   TestAlwaysFails\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620581831Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"    flaky_test.go:35: always broken\n","OutputType":"error"}
+{"Time":"2026-12-11T06:35:30.620584199Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"--- FAIL: TestAlwaysFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620586819Z","Action":"fail","Package":"example.com/flaky","Test":"TestAlwaysFails","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.620588996Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.620854435Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\texample.com/flaky\t0.002s\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.62087453Z","Action":"fail","Package":"example.com/flaky","Elapsed":0.002}
+{"Time":"2026-12-11T06:35:30.797537359Z","Action":"start","Package":"example.com/flaky"}
+{"Time":"2026-12-11T06:35:30.799029854Z","Action":"run","Package":"example.com/flaky","Test":"TestTopLevelFlaky"}
+{"Time":"2026-12-11T06:35:30.799087974Z","Action":"output","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Output":"=== RUN   TestTopLevelFlaky\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.799112096Z","Action":"output","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Output":"    flaky_test.go:17: setting up top-level\n"}
+{"Time":"2026-12-11T06:35:30.799117656Z","Action":"output","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Output":"--- PASS: TestTopLevelFlaky (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.799119999Z","Action":"pass","Package":"example.com/flaky","Test":"TestTopLevelFlaky","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.799125052Z","Action":"output","Package":"example.com/flaky","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.799413505Z","Action":"output","Package":"example.com/flaky","Output":"ok  \texample.com/flaky\t0.002s\n"}
+{"Time":"2026-12-11T06:35:30.799439824Z","Action":"pass","Package":"example.com/flaky","Elapsed":0.002}
+{"Time":"2026-12-11T06:35:30.93465281Z","Action":"start","Package":"example.com/flaky"}
+{"Time":"2026-12-11T06:35:30.936491715Z","Action":"run","Package":"example.com/flaky","Test":"TestParent"}
+{"Time":"2026-12-11T06:35:30.936541558Z","Action":"output","Package":"example.com/flaky","Test":"TestParent","Output":"=== RUN   TestParent\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.93657026Z","Action":"run","Package":"example.com/flaky","Test":"TestParent/FlakySub"}
+{"Time":"2026-12-11T06:35:30.936573015Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/FlakySub","Output":"=== RUN   TestParent/FlakySub\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.93657684Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/FlakySub","Output":"    flaky_test.go:26: sub log line\n"}
+{"Time":"2026-12-11T06:35:30.936581751Z","Action":"output","Package":"example.com/flaky","Test":"TestParent/FlakySub","Output":"--- PASS: TestParent/FlakySub (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.936583855Z","Action":"pass","Package":"example.com/flaky","Test":"TestParent/FlakySub","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.936589033Z","Action":"output","Package":"example.com/flaky","Test":"TestParent","Output":"--- PASS: TestParent (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.936591055Z","Action":"pass","Package":"example.com/flaky","Test":"TestParent","Elapsed":0}
+{"Time":"2026-12-11T06:35:30.936592709Z","Action":"output","Package":"example.com/flaky","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:30.936812415Z","Action":"output","Package":"example.com/flaky","Output":"ok  \texample.com/flaky\t0.002s\n"}
+{"Time":"2026-12-11T06:35:30.936846621Z","Action":"pass","Package":"example.com/flaky","Elapsed":0.002}
+{"Time":"2026-12-11T06:35:31.069885363Z","Action":"start","Package":"example.com/flaky"}
+{"Time":"2026-12-11T06:35:31.071533044Z","Action":"run","Package":"example.com/flaky","Test":"TestAlwaysFails"}
+{"Time":"2026-12-11T06:35:31.071563512Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"=== RUN   TestAlwaysFails\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.071576514Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"    flaky_test.go:35: always broken\n","OutputType":"error"}
+{"Time":"2026-12-11T06:35:31.071582607Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"--- FAIL: TestAlwaysFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.071584856Z","Action":"fail","Package":"example.com/flaky","Test":"TestAlwaysFails","Elapsed":0}
+{"Time":"2026-12-11T06:35:31.071590103Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.07206397Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\texample.com/flaky\t0.002s\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.07210467Z","Action":"fail","Package":"example.com/flaky","Elapsed":0.002}
+{"Time":"2026-12-11T06:35:31.206383651Z","Action":"start","Package":"example.com/flaky"}
+{"Time":"2026-12-11T06:35:31.208093398Z","Action":"run","Package":"example.com/flaky","Test":"TestAlwaysFails"}
+{"Time":"2026-12-11T06:35:31.20814994Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"=== RUN   TestAlwaysFails\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.208174361Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"    flaky_test.go:35: always broken\n","OutputType":"error"}
+{"Time":"2026-12-11T06:35:31.208180073Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"--- FAIL: TestAlwaysFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.208182356Z","Action":"fail","Package":"example.com/flaky","Test":"TestAlwaysFails","Elapsed":0}
+{"Time":"2026-12-11T06:35:31.20818769Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.208704731Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\texample.com/flaky\t0.002s\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.208733528Z","Action":"fail","Package":"example.com/flaky","Elapsed":0.002}
+{"Time":"2026-12-11T06:35:31.333544375Z","Action":"start","Package":"example.com/flaky"}
+{"Time":"2026-12-11T06:35:31.335702801Z","Action":"run","Package":"example.com/flaky","Test":"TestAlwaysFails"}
+{"Time":"2026-12-11T06:35:31.335739194Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"=== RUN   TestAlwaysFails\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.335757659Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"    flaky_test.go:35: always broken\n","OutputType":"error"}
+{"Time":"2026-12-11T06:35:31.335762572Z","Action":"output","Package":"example.com/flaky","Test":"TestAlwaysFails","Output":"--- FAIL: TestAlwaysFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.335765752Z","Action":"fail","Package":"example.com/flaky","Test":"TestAlwaysFails","Elapsed":0}
+{"Time":"2026-12-11T06:35:31.335770452Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.336101888Z","Action":"output","Package":"example.com/flaky","Output":"FAIL\texample.com/flaky\t0.002s\n","OutputType":"frame"}
+{"Time":"2026-12-11T06:35:31.336134424Z","Action":"fail","Package":"example.com/flaky","Elapsed":0.003}

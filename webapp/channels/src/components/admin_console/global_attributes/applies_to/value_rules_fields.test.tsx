@@ -96,6 +96,7 @@ describe('ValueRulesFields', () => {
                 renderFields({serverField: true, classification: true, value: limited});
 
                 expect(screen.getByText('This server has no classification level')).toBeInTheDocument();
+                expect(screen.getByText(/Set the server classification level on/)).toBeInTheDocument();
                 expect(screen.getByRole('link', {name: 'Classification Markings'})).toBeInTheDocument();
             });
 
@@ -160,6 +161,16 @@ describe('ValueRulesFields', () => {
             renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: false, attributeDisplayName: 'Program'});
             expect(screen.getByText(/A post can't be set above its channel\. In a channel with no program, posts have no limit/)).toBeInTheDocument();
         });
+
+        it('says it in full when the attribute has no name yet', () => {
+            const limited: ValueRules = {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent'};
+            const {unmount} = renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: true, attributeDisplayName: ' '});
+            expect(screen.getByText('A post can\'t be set above its channel. In a channel with no value for this attribute, posts can\'t be higher than the server.')).toBeInTheDocument();
+            unmount();
+
+            renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: false});
+            expect(screen.getByText('A post can\'t be set above its channel. In a channel with no value for this attribute, posts have no limit.')).toBeInTheDocument();
+        });
     });
 
     describe('Changing the value', () => {
@@ -170,18 +181,41 @@ describe('ValueRulesFields', () => {
                 'Can only be raised',
                 'Can only be lowered',
                 'Locked after it\'s first set',
+                'Set when the channel is created',
             ]);
             unmount();
 
             renderFields({ordered: false});
-            expect(await menuItems('channelValueChangeButton')).toEqual(['Can be changed at any time', 'Locked after it\'s first set']);
+            expect(await menuItems('channelValueChangeButton')).toEqual(['Can be changed at any time', 'Locked after it\'s first set', 'Set when the channel is created']);
         });
 
-        it('lists set-on-create on posts, disabled', async () => {
+        // The create dialog asks for set_on_create fields, so a channel can be given one.
+        it('offers set-on-create on channels and reports the pick', async () => {
+            renderFields();
+
+            await userEvent.click(screen.getByTestId('channelValueChangeButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Set when the channel is created'}));
+
+            expect(onChange).toHaveBeenCalledWith({...DEFAULT_VALUE_RULES, change: 'set_on_create'});
+        });
+
+        // The composer gives a new post its values, so a post can be given one.
+        it('offers set-on-create on posts and reports the pick', async () => {
             renderFields({resource: 'post', ordered: false});
 
-            expect(await menuItems('postValueChangeButton')).toContain('Set when posting only (not available yet)');
-            expect(screen.getByRole('menuitemradio', {name: 'Set when posting only (not available yet)'})).toHaveAttribute('aria-disabled', 'true');
+            await userEvent.click(screen.getByTestId('postValueChangeButton'));
+            const item = screen.getByRole('menuitemradio', {name: 'Set when posting'});
+            expect(item).not.toHaveAttribute('aria-disabled', 'true');
+            await userEvent.click(item);
+
+            expect(onChange).toHaveBeenCalledWith({...DEFAULT_VALUE_RULES, change: 'set_on_create'});
+        });
+
+        it('shows a stored post set-on-create as its choice, with its hint', () => {
+            renderFields({resource: 'post', value: parseValueRules({mutability: 'set_on_create'})});
+
+            expect(screen.getByTestId('postValueChangeButton')).toHaveTextContent('Set when posting');
+            expect(screen.getByText('Only the person creating the post can set it. A post created without a value can\'t be given one later.')).toBeInTheDocument();
         });
 
         it('shows the hint for the chosen setting', () => {
@@ -190,11 +224,11 @@ describe('ValueRulesFields', () => {
             expect(screen.getByText(/A channel created without a value can still be given one, once/)).toBeInTheDocument();
         });
 
-        it('labels a channel set-on-create lock, which the menu does not offer', () => {
+        it('shows a stored channel set-on-create as its choice, with its hint', () => {
             renderFields({value: parseValueRules({mutability: 'set_on_create'})});
 
-            expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Locked');
-            expect(screen.getByText(/Only the person creating the channel can set it/)).toBeInTheDocument();
+            expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Set when the channel is created');
+            expect(screen.getByText('Only the person creating the channel can set it. A channel created without a value can\'t be given one later, unless the attribute is required and the channel is unarchived.')).toBeInTheDocument();
         });
 
         it('labels rules set outside System Console', () => {
@@ -205,6 +239,7 @@ describe('ValueRulesFields', () => {
 
             expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Set outside System Console');
             expect(screen.getByTestId('channelValueChangeButton')).toHaveTextContent('Set outside System Console');
+            expect(screen.getByText('This rule was set outside System Console. Saving keeps it unless you pick another option.')).toBeInTheDocument();
         });
     });
 
