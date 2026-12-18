@@ -212,6 +212,7 @@ const pluginEventHandlers: Record<string, Record<string, (msg: WebSocketMessages
 let awaitingReconnectHello = false;
 let missedMessagesOnReconnect = false;
 let retriedMissingChannelPostsForId = '';
+let retriedMissingChannelPostsToken = 0;
 
 export function initialize() {
     if (!window.WebSocket) {
@@ -259,6 +260,7 @@ export function initialize() {
     awaitingReconnectHello = false;
     missedMessagesOnReconnect = false;
     retriedMissingChannelPostsForId = '';
+    retriedMissingChannelPostsToken++;
 
     WebSocketClient.addMessageListener(handleEvent);
     WebSocketClient.addFirstConnectListener(handleFirstConnect);
@@ -281,6 +283,7 @@ export function close() {
     awaitingReconnectHello = false;
     missedMessagesOnReconnect = false;
     retriedMissingChannelPostsForId = '';
+    retriedMissingChannelPostsToken++;
 }
 
 const pluginReconnectHandlers: Record<string, () => void> = {};
@@ -311,8 +314,14 @@ function handleReconnect() {
     const currentTeamId = getCurrentTeamId(state);
     const currentChannelId = getCurrentChannelId(state);
     if (currentTeamId && currentChannelId && !state.entities.posts.postsInChannel[currentChannelId]) {
+        const token = ++retriedMissingChannelPostsToken;
         retriedMissingChannelPostsForId = currentChannelId;
-        dispatch(getPosts(currentChannelId));
+        const clearRetriedChannel = () => {
+            if (retriedMissingChannelPostsToken === token) {
+                retriedMissingChannelPostsForId = '';
+            }
+        };
+        Promise.resolve(dispatch(getPosts(currentChannelId))).then(clearRetriedChannel, clearRetriedChannel);
     }
 }
 
@@ -476,6 +485,7 @@ function handleFirstConnect() {
     awaitingReconnectHello = false;
     missedMessagesOnReconnect = false;
     retriedMissingChannelPostsForId = '';
+    retriedMissingChannelPostsToken++;
 
     dispatch(batchActions([
         {

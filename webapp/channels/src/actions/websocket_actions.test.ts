@@ -1276,6 +1276,32 @@ describe('reconnect resync gating via hello and missed-message listeners', () =>
         expect(fetchMyCategories).toHaveBeenCalledTimes(1);
         expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
     });
+
+    test('clears getPosts suppression once the reconnect fetch settles so a later reconnect can retry', async () => {
+        mockState = {
+            ...mockState,
+            entities: {
+                ...mockState.entities,
+                posts: {
+                    ...mockState.entities.posts,
+                    postsInChannel: {},
+                },
+            },
+            websocket: {
+                ...mockState.websocket,
+                connectionId: 'conn-1',
+            },
+        };
+
+        reconnectListener();
+        expect(getPosts).toHaveBeenCalledTimes(1);
+
+        // Allow the dispatched getPosts promise to settle
+        await Promise.resolve();
+
+        reconnect();
+        expect(getPosts).toHaveBeenCalledTimes(2);
+    });
 });
 
 describe('handleChannelUpdatedEvent', () => {
