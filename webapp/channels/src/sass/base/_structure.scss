@@ -331,9 +331,7 @@ body.app__body #root {
 
 .rhs-open #channel_view.channel-view,
 .rhs-open-expanded #channel_view.channel.view {
-    // The RHS is a fixed 304px from 901px and no longer overlaps the center channel,
-    // so the center channel must tuck under it from 901px to hide its rounded corners.
-    @media screen and (min-width: 901px) {
+    @media screen and (min-width: 1200px) {
         padding-right: 20px;
         margin-right: -20px;
     }
