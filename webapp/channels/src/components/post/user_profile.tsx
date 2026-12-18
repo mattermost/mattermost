@@ -18,8 +18,9 @@ import type {TagSize} from 'components/widgets/tag/tag';
 
 import {fromAutoResponder, hasAiGeneratedMetadata, isFromWebhook} from 'utils/post_utils';
 
-// The BOT tag next to a name in the post header is 18px, like the attribute
-// chips under the name; everywhere else it keeps its default size.
+// The tags next to a name in the post header (BOT, GUEST, AUTOMATIC REPLY and
+// the imported-inactive tag) are 18px, like the attribute chips under the name;
+// everywhere else they keep their default size.
 const TAG_SIZE: TagSize = 'xs-plus';
 
 type Props = {
@@ -76,7 +77,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
         userProfile = (
             <UserProfile
                 userId={post.user_id}
-                botTagSize={TAG_SIZE}
+                tagSize={TAG_SIZE}
                 channelId={post.channel_id}
                 colorize={colorize}
                 hideGuestTag={hideGuestTag}
@@ -88,7 +89,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
         userProfile = (
             <UserProfile
                 userId={post.user_id}
-                botTagSize={TAG_SIZE}
+                tagSize={TAG_SIZE}
                 channelId={post.channel_id}
                 colorize={colorize}
                 hideGuestTag={hideGuestTag}
@@ -98,7 +99,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
         userProfile = (
             <UserProfile
                 userId={post.user_id}
-                botTagSize={TAG_SIZE}
+                tagSize={TAG_SIZE}
                 channelId={post.channel_id}
                 colorize={colorize}
                 hideGuestTag={hideGuestTag}
@@ -113,7 +114,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             userProfile = (
                 <UserProfile
                     userId={post.user_id}
-                    botTagSize={TAG_SIZE}
+                    tagSize={TAG_SIZE}
                     channelId={post.channel_id}
                     hideStatus={true}
                     hideGuestTag={hideGuestTag}
@@ -134,7 +135,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
                 <span className='auto-responder'>
                     <UserProfile
                         userId={post.user_id}
-                        botTagSize={TAG_SIZE}
+                        tagSize={TAG_SIZE}
                         channelId={post.channel_id}
                         hideStatus={true}
                         colorize={colorize}
@@ -143,6 +144,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             );
             botIndicator = (
                 <Tag
+                    size={TAG_SIZE}
                     text={
                         <FormattedMessage
                             id='post_info.auto_responder'
@@ -155,7 +157,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             userProfile = (
                 <UserProfile
                     userId={post.user_id}
-                    botTagSize={TAG_SIZE}
+                    tagSize={TAG_SIZE}
                     channelId={post.channel_id}
                     hideStatus={true}
                     hideGuestTag={hideGuestTag}

@@ -31,7 +31,7 @@ export type OwnProps = {
     hideGuestTag?: boolean;
     fromWebhook?: boolean;
     channelId?: Channel['id'];
-    botTagSize?: TagSize;
+    tagSize?: TagSize;
 };
 
 function makeMapStateToProps() {

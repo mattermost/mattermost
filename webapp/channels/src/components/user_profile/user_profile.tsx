@@ -35,7 +35,7 @@ export default function UserProfile({
     channelId,
     overwriteIcon,
     remoteNames,
-    botTagSize,
+    tagSize,
     actions,
 }: Props) {
     // Fetch remote info when component mounts for remote users
@@ -104,9 +104,9 @@ export default function UserProfile({
                 remoteNames={remoteNames}
             />
             }
-            {(user && user.is_bot) && <BotTag size={botTagSize}/>}
-            {(user && !hideGuestTag && isGuest(user.roles)) && <GuestTag/>}
-            {(user && user.props?.importedInactive === 'true') && <ImportedInactiveTag/>}
+            {(user && user.is_bot) && <BotTag size={tagSize}/>}
+            {(user && !hideGuestTag && isGuest(user.roles)) && <GuestTag size={tagSize}/>}
+            {(user && user.props?.importedInactive === 'true') && <ImportedInactiveTag size={tagSize}/>}
         </>
     );
 }
