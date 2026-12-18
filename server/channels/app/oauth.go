@@ -1289,7 +1289,9 @@ func (a *App) SwitchOAuthToEmail(rctx request.CTX, email, password, requesterId 
 		return "", model.NewAppError("SwitchOAuthToEmail", "api.user.oauth_to_email.not_oauth_user.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	if err := a.UpdatePassword(rctx, user, password); err != nil {
+	// Once the password is saved the account signs in with email, so carry on: the
+	// RevokeAllSessions below retries a failed revoke of the user's sessions.
+	if err := a.UpdatePassword(rctx, user, password); !passwordSaved(err) {
 		return "", err
 	}
 
