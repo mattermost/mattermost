@@ -831,6 +831,25 @@ func testSearchCJKSubstringMatching(t *testing.T, th *SearchTestHelper) {
 		th.checkPostInSearchResults(t, p1.Id, results.Posts)
 	})
 
+	t.Run("Should keep the @ of a mention mixed with CJK terms", func(t *testing.T) {
+		p1, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "你好 @job", "", model.PostTypeDefault, 0, false)
+		require.NoError(t, err)
+		_, err = th.createPost(th.User.Id, th.ChannelBasic.Id, "你好 job", "", model.PostTypeDefault, 0, false)
+		require.NoError(t, err)
+		defer th.deleteUserPosts(th.User.Id)
+
+		params := &model.SearchParams{Terms: "你好 @job"}
+		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, err)
+		require.Len(t, results.Posts, 1)
+		th.checkPostInSearchResults(t, p1.Id, results.Posts)
+
+		postList, err := th.Store.Post().Search(th.Team.Id, th.User.Id, &model.SearchParams{Terms: "你好 @job"})
+		require.NoError(t, err)
+		require.Len(t, postList.Posts, 1)
+		th.checkPostInSearchResults(t, p1.Id, postList.Posts)
+	})
+
 	t.Run("Should handle quoted CJK phrases", func(t *testing.T) {
 		p1, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "测试消息", "", model.PostTypeDefault, 0, false)
 		require.NoError(t, err)

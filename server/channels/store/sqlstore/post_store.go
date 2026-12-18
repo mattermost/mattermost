@@ -2394,8 +2394,6 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		termsWithoutMentions, mentionTerms = splitMentionSearchTerms(terms)
 		excludedTermsWithoutMentions, excludedMentionTerms = splitMentionSearchTerms(excludedTerms)
 	}
-	terms = trimMentionPrefixes(terms)
-	excludedTerms = trimMentionPrefixes(excludedTerms)
 
 	if terms == "" && excludedTerms == "" {
 		// we've already confirmed that we have a channel or user to search for
@@ -2410,6 +2408,9 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		// It also adds complexity as we would only need that index for CJK deployments.
 		baseQuery = s.buildCJKSearchClause(baseQuery, searchType, terms, excludedTerms, params.OrTerms)
 	} else {
+		terms = trimMentionPrefixes(terms)
+		excludedTerms = trimMentionPrefixes(excludedTerms)
+
 		toTsQuery := func(input string, excludedInput bool) string {
 			if input == "" {
 				return input
