@@ -301,8 +301,8 @@ func (a *App) GetOAuthAccessTokenForImplicitFlow(rctx request.CTX, userID string
 		return nil, model.NewAppError("GetOAuthAccessToken", "api.oauth.get_access_token.internal_saving.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	if appErr := a.removeOAuthGrantIfUserInactive(rctx, session); appErr != nil {
-		return nil, appErr
+	if err := a.removeOAuthGrantIfUserInactive(rctx, session); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	return session, nil
@@ -499,8 +499,8 @@ func (a *App) createNewAccessData(rctx request.CTX, oauthApp *model.OAuthApp, us
 		return nil, model.NewAppError("GetOAuthAccessToken", "api.oauth.get_access_token.internal_saving.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
-	if appErr := a.removeOAuthGrantIfUserInactive(rctx, session); appErr != nil {
-		return nil, appErr
+	if err := a.removeOAuthGrantIfUserInactive(rctx, session); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	refreshTokenResponse := accessData.RefreshToken
@@ -550,9 +550,9 @@ func (a *App) newSession(rctx request.CTX, app *model.OAuthApp, user *model.User
 // removeOAuthGrantIfUserInactive must run after every write of the grant, its session and its access
 // data, see checkSessionUserStillActive. Checking between the writes would let a deactivation that
 // lands after the check, but before the last write, leave that write behind.
-func (a *App) removeOAuthGrantIfUserInactive(rctx request.CTX, session *model.Session) *model.AppError {
-	appErr := a.checkSessionUserStillActive(rctx, session)
-	if appErr == nil {
+func (a *App) removeOAuthGrantIfUserInactive(rctx request.CTX, session *model.Session) error {
+	checkErr := a.checkSessionUserStillActive(rctx, session)
+	if checkErr == nil {
 		return nil
 	}
 
@@ -564,7 +564,7 @@ func (a *App) removeOAuthGrantIfUserInactive(rctx request.CTX, session *model.Se
 	}
 	a.ClearSessionCacheForUser(session.UserId)
 
-	return appErr
+	return checkErr
 }
 
 func (a *App) newSessionUpdateToken(rctx request.CTX, app *model.OAuthApp, accessData *model.AccessData, user *model.User, audience string) (*model.AccessResponse, *model.AppError) {
@@ -606,8 +606,8 @@ func (a *App) newSessionUpdateToken(rctx request.CTX, app *model.OAuthApp, acces
 		return nil, model.NewAppError("newSessionUpdateToken", "web.get_access_token.internal_saving.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	if appErr := a.removeOAuthGrantIfUserInactive(rctx, session); appErr != nil {
-		return nil, appErr
+	if err := a.removeOAuthGrantIfUserInactive(rctx, session); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	audienceStr := accessData.Audience

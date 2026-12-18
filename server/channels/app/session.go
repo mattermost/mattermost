@@ -63,7 +63,7 @@ func (a *App) createSession(rctx request.CTX, session *model.Session) (*model.Se
 	}
 
 	if err := a.revokeSessionIfUserInactive(rctx, session); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	return session, nil
@@ -71,7 +71,7 @@ func (a *App) createSession(rctx request.CTX, session *model.Session) (*model.Se
 
 // revokeSessionIfUserInactive must run after the session is stored and cached, see
 // checkSessionUserStillActive.
-func (a *App) revokeSessionIfUserInactive(rctx request.CTX, session *model.Session) *model.AppError {
+func (a *App) revokeSessionIfUserInactive(rctx request.CTX, session *model.Session) error {
 	if err := a.checkSessionUserStillActive(rctx, session); err != nil {
 		if revokeErr := a.ch.srv.platform.RevokeSession(rctx, session); revokeErr != nil {
 			rctx.Logger().Error("Failed to revoke session of an inactive user", mlog.String("session_id", session.Id), mlog.String("user_id", session.UserId), mlog.Err(revokeErr))
@@ -85,7 +85,7 @@ func (a *App) revokeSessionIfUserInactive(rctx request.CTX, session *model.Sessi
 // from the master database, bypassing the cache: a deactivation that commits before this read is
 // detected here, and one that commits after it revokes all of the user's sessions and clears their
 // session cache, including this one.
-func (a *App) checkSessionUserStillActive(rctx request.CTX, session *model.Session) *model.AppError {
+func (a *App) checkSessionUserStillActive(rctx request.CTX, session *model.Session) error {
 	users, err := a.Srv().Store().User().GetProfileByIds(RequestContextWithMaster(rctx), []string{session.UserId}, nil, false)
 	if err != nil {
 		return model.NewAppError("CreateSession", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -170,7 +170,8 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 		}
 
 		if loaded && !session.IsExpired() {
-			if appErr := a.cacheLoadedSession(rctx, session); appErr != nil {
+			if err := a.cacheLoadedSession(rctx, session); err != nil {
+				appErr := model.AsAppError(err)
 				return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "session_id="+session.Id, appErr.StatusCode).Wrap(appErr)
 			}
 		}
@@ -212,16 +213,16 @@ func (a *App) GetSession(token string) (*model.Session, *model.AppError) {
 // hit: the hit may have been read just before a revocation cleared the cache. A database read can
 // predate a revocation too, which is why the owner is checked after caching, see
 // checkSessionUserStillActive.
-func (a *App) cacheLoadedSession(rctx request.CTX, session *model.Session) *model.AppError {
+func (a *App) cacheLoadedSession(rctx request.CTX, session *model.Session) error {
 	if err := a.ch.srv.platform.AddSessionToCache(session); err != nil {
 		rctx.Logger().Error("Failed to add session to cache", mlog.Err(err))
 	}
 
-	if appErr := a.checkSessionUserStillActive(rctx, session); appErr != nil {
+	if checkErr := a.checkSessionUserStillActive(rctx, session); checkErr != nil {
 		if err := a.ch.srv.platform.RemoveSessionFromCache(session.Token); err != nil {
 			rctx.Logger().Error("Failed to remove session from cache", mlog.String("session_id", session.Id), mlog.Err(err))
 		}
-		return appErr
+		return checkErr
 	}
 	return nil
 }
@@ -844,8 +845,8 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 		a.ch.srv.Log().Error("Failed to add session to cache", mlog.String("session_id", session.Id), mlog.Err(err))
 	}
 
-	if appErr := a.revokeSessionIfUserInactive(rctx, session); appErr != nil {
-		return nil, appErr
+	if err := a.revokeSessionIfUserInactive(rctx, session); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	return session, nil
