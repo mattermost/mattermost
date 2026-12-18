@@ -882,7 +882,7 @@ func (h *Hub) Start() {
 
 				atomic.StoreInt64(&h.connectionCount, int64(connIndex.AllActive()))
 
-				if webConn.UserId == "" {
+				if webConn.UserId == "" || h.platform.IsDraining() {
 					continue
 				}
 

@@ -187,9 +187,10 @@ type Server struct {
 	draining    atomic.Bool
 	dbReadiness *dbReadinessChecker
 
-	shutdownDrainMu       sync.Mutex
-	shutdownDrainCancel   context.CancelFunc
-	shutdownDrainCanceled bool
+	shutdownDrainMu          sync.Mutex
+	shutdownDrainCancel      context.CancelFunc
+	shutdownDrainCanceled    bool
+	wsPostDrainHandoffWindow time.Duration // zero value uses defaultWebSocketPostDrainHandoffWindow; override in tests
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -939,10 +940,25 @@ func (s *Server) startInterClusterServices(license *model.License) error {
 	return nil
 }
 
-const TimeToWaitForConnectionsToCloseOnServerShutdown = time.Second
+const (
+	TimeToWaitForConnectionsToCloseOnServerShutdown = time.Second
 
-// CancelShutdownDrain cancels any in-progress shutdown delay or WebSocket drain,
-// allowing Shutdown() to proceed immediately to stopping HTTP and exiting.
+	// defaultWebSocketPostDrainHandoffWindow keeps inter-node communication and
+	// websocket hubs alive after HubDrain finishes so clients closed in the last
+	// drain batches (which sleep 3-5s before reconnecting) can resume their dead
+	// queues from surviving peers.
+	defaultWebSocketPostDrainHandoffWindow = 7 * time.Second
+)
+
+func (s *Server) postDrainHandoffWindow() time.Duration {
+	if s.wsPostDrainHandoffWindow > 0 {
+		return s.wsPostDrainHandoffWindow
+	}
+	return defaultWebSocketPostDrainHandoffWindow
+}
+
+// CancelShutdownDrain cancels any in-progress shutdown delay, WebSocket drain,
+// or post-drain handoff wait, allowing Shutdown() to proceed immediately.
 func (s *Server) CancelShutdownDrain() {
 	s.shutdownDrainMu.Lock()
 	s.shutdownDrainCanceled = true
@@ -1010,6 +1026,7 @@ func (s *Server) Shutdown() {
 	drainCtx, drainCancel := s.getShutdownDrainContext()
 	defer drainCancel()
 
+	var postDrainDeadline time.Time
 	if s.platform != nil && s.platform.Config() != nil {
 		shutdownDelay := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.ShutdownDelaySeconds)) * time.Second
 		if shutdownDelay > 0 {
@@ -1025,6 +1042,9 @@ func (s *Server) Shutdown() {
 		wsDrain := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.WebSocketDrainSeconds)) * time.Second
 		if wsDrain > 0 && drainCtx.Err() == nil {
 			s.platform.HubDrain(drainCtx, wsDrain)
+			if drainCtx.Err() == nil && s.platform.Cluster() != nil && model.SafeDereference(s.platform.Config().ClusterSettings.Enable) {
+				postDrainDeadline = time.Now().Add(s.postDrainHandoffWindow())
+			}
 		}
 	}
 
@@ -1078,6 +1098,18 @@ func (s *Server) Shutdown() {
 
 	// Before the cluster stops, so a run never collects without the other nodes.
 	s.Channels().stopHealthCheckWorkers()
+
+	if !postDrainDeadline.IsZero() && drainCtx.Err() == nil {
+		if remaining := time.Until(postDrainDeadline); remaining > 0 {
+			s.Log().Info("Waiting for post-drain WebSocket handoff window before stopping cluster communication", mlog.Duration("remaining", remaining))
+			timer := time.NewTimer(remaining)
+			select {
+			case <-drainCtx.Done():
+			case <-timer.C:
+			}
+			timer.Stop()
+		}
+	}
 
 	if s.platform.Cluster() != nil {
 		s.platform.Cluster().StopInterNodeCommunication()

@@ -5,11 +5,16 @@ package platform
 
 import (
 	"context"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
 func TestDrainConnectionsBatchScheduling(t *testing.T) {
@@ -131,5 +136,86 @@ func TestDrainConnectionsBatchScheduling(t *testing.T) {
 		)
 
 		assert.Len(t, closed, 3)
+	})
+}
+
+type countingWebConnCluster struct {
+	testlib.FakeClusterInterface
+	webConnCountCalls atomic.Int32
+}
+
+func (c *countingWebConnCluster) WebConnCountForUser(_ string) (int, *model.AppError) {
+	c.webConnCountCalls.Add(1)
+	return 0, nil
+}
+
+func TestHubUnregisterWhileDrainingSkipsClusterAndOffline(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	cluster := &countingWebConnCluster{}
+	th := SetupWithCluster(t, cluster).InitBasic(t)
+
+	wsServer := httptest.NewServer(dummyWebsocketHandler(t))
+	defer wsServer.Close()
+
+	session, err := th.Service.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+	})
+	require.NoError(t, err)
+
+	t.Run("skips WebConnCountForUser and SetStatusOffline while draining", func(t *testing.T) {
+		th.Service.SetStatusOnline(th.BasicUser.Id, false)
+		status, appErr := th.Service.GetStatus(th.BasicUser.Id)
+		require.Nil(t, appErr)
+		require.Equal(t, model.StatusOnline, status.Status)
+
+		wc := registerDummyWebConn(t, th, wsServer.Listener.Addr(), session)
+
+		require.Eventually(t, func() bool {
+			return th.Service.WebConnCountForUser(th.BasicUser.Id) == 1
+		}, 5*time.Second, 10*time.Millisecond)
+
+		th.Service.SetDraining(true)
+		t.Cleanup(func() {
+			th.Service.SetDraining(false)
+		})
+
+		// Close the connection so Pump stops writePump and unregisters from the hub.
+		wc.Close()
+		require.Eventually(t, func() bool {
+			return !wc.Active.Load()
+		}, 5*time.Second, 10*time.Millisecond)
+
+		// Give any async unregister work a chance to run if the draining guard failed.
+		assert.Never(t, func() bool {
+			return cluster.webConnCountCalls.Load() > 0
+		}, 200*time.Millisecond, 10*time.Millisecond, "WebConnCountForUser must not be called while draining")
+
+		status, appErr = th.Service.GetStatus(th.BasicUser.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.StatusOnline, status.Status, "user status must not be set offline while draining")
+
+		// The unregistered connection must remain inactive and resumable via CheckConn.
+		hub := th.Service.GetHubForUserId(th.BasicUser.Id)
+		require.NotNil(t, hub)
+		res, active := hub.CheckConn(th.BasicUser.Id, wc.GetConnectionID())
+		assert.False(t, active)
+		assert.NotNil(t, res)
+	})
+
+	t.Run("calls WebConnCountForUser when not draining", func(t *testing.T) {
+		th.Service.SetDraining(false)
+		cluster.webConnCountCalls.Store(0)
+
+		wc := registerDummyWebConn(t, th, wsServer.Listener.Addr(), session)
+
+		require.Eventually(t, func() bool {
+			return th.Service.WebConnCountForUser(th.BasicUser.Id) == 1
+		}, 5*time.Second, 10*time.Millisecond)
+
+		wc.Close()
+		require.Eventually(t, func() bool {
+			return cluster.webConnCountCalls.Load() == 1
+		}, 5*time.Second, 10*time.Millisecond, "WebConnCountForUser should be called when not draining")
 	})
 }

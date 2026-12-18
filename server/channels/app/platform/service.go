@@ -115,6 +115,7 @@ type PlatformService struct {
 
 	hubs     []*Hub
 	hashSeed maphash.Seed
+	draining atomic.Bool
 
 	// hubChannelIteration is EnableWebHubChannelIteration as read when the hubs started; changes take effect at the next restart.
 	hubChannelIteration bool
@@ -771,6 +772,16 @@ func (ps *PlatformService) FileBackend() filestore.FileBackend {
 
 func (ps *PlatformService) ExportFileBackend() filestore.FileBackend {
 	return ps.exportFilestore
+}
+
+// SetDraining sets whether the platform is draining traffic for shutdown.
+func (ps *PlatformService) SetDraining(draining bool) {
+	ps.draining.Store(draining)
+}
+
+// IsDraining reports whether the platform is currently draining traffic for shutdown.
+func (ps *PlatformService) IsDraining() bool {
+	return ps.draining.Load()
 }
 
 func (ps *PlatformService) initHTTPClients() {
