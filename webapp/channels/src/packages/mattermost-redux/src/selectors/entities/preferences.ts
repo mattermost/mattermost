@@ -326,28 +326,30 @@ export const getAllowedThemeKeys = createIdsSelector(
 );
 
 export function isThemeAllowed(theme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean): boolean {
-    const key = theme.type?.toLowerCase();
-    const builtIn = key && Object.hasOwn(Preferences.THEMES, key);
+    const key = getPresetKey(theme);
 
     // Custom themes saved by older clients may have no type.
-    return builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom;
+    return key ? allowedKeys.includes(key) : allowCustom;
 }
 
-// getAllowedTheme returns the theme if policy allows it, or else the fallback if it is the admin's custom
-// default theme, which is always allowed, or else an allowed preset of the given scheme, preferring the fallback.
+// getAllowedTheme returns the theme if policy allows it, or else the fallback, the admin's default theme of the
+// given scheme, if it is allowed, or else an allowed preset of the scheme. A custom default is always allowed.
 function getAllowedTheme(theme: Theme, fallback: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
     if (isThemeAllowed(theme, allowedKeys, allowCustom)) {
         return theme;
     }
-    if (!getPresetKey(fallback)) {
-        return fallback;
-    }
-    const keys = filterThemeKeysForScheme(allowedKeys, scheme);
-    if (keys.some((key) => Preferences.THEMES[key].type === fallback.type)) {
+    if (isThemeAllowed(fallback, allowedKeys, true)) {
         return fallback;
     }
 
-    return Preferences.THEMES[keys[0]];
+    return Preferences.THEMES[filterThemeKeysForScheme(allowedKeys, scheme)[0]];
+}
+
+// getAutomaticTheme returns the theme users who sync get for a scheme while its default (Default Light Theme
+// or Default Dark Theme) is Automatic, as getSyncedLightTheme and getSyncedDarkTheme work it out.
+export function getAutomaticTheme(defaultTheme: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[]): Theme {
+    const theme = getDefaultSchemeTheme(undefined, defaultTheme, scheme);
+    return getAllowedTheme(theme, theme, scheme, allowedKeys, false);
 }
 
 export const getAllowCustomThemes = (state: GlobalState) => getConfig(state).AllowCustomThemes === 'true';

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -14,12 +14,13 @@ import type {GlobalState} from '@mattermost/types/store';
 
 import {Preferences} from 'mattermost-redux/constants';
 import {getEnvironmentConfig} from 'mattermost-redux/selectors/entities/admin';
-import {getPresetKey, getThemeScheme, parseConfiguredTheme, resolveConfiguredTheme} from 'mattermost-redux/selectors/entities/preferences';
+import {getAutomaticTheme, getPresetKey, getThemeScheme, parseConfiguredTheme, resolveConfiguredTheme} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme, ThemeKey, ThemeScheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import CustomThemeChooser from 'components/user_settings/display/user_settings_theme/custom_theme_chooser/custom_theme_chooser';
 
-import {ALL_THEME_KEYS, DARK_THEME_KEYS, LIGHT_THEME_KEYS, allowedFromValue, asThemeKey, clearThemeSettings, publishThemeSettings, useLiveThemeSettings} from './allowed_themes_store';
+import {ALL_THEME_KEYS, DARK_THEME_KEYS, LIGHT_THEME_KEYS, allowedFromValue, clearThemeSettings, publishThemeSettings, useLiveThemeSettings} from './allowed_themes_store';
+import type {LiveThemeSettings} from './allowed_themes_store';
 
 import './theme_pair_setting.scss';
 
@@ -35,20 +36,7 @@ const AUTOMATIC_OPTION = 'automatic';
 // A custom theme is saved as JSON, in the format of a theme preference, and has one option in the pickers.
 const CUSTOM_OPTION = 'custom';
 
-// customThemeFrom returns the custom theme a setting holds, or undefined for a preset or any other value.
-export function customThemeFrom(value: string | undefined): Theme | undefined {
-    const theme = parseConfiguredTheme(value);
-    return theme && !getPresetKey(theme) ? theme : undefined;
-}
-
 const serializeCustomTheme = (theme: Theme) => JSON.stringify({...theme, type: 'custom'});
-
-const toOption = (value: string) => {
-    if (value === AUTOMATIC) {
-        return AUTOMATIC_OPTION;
-    }
-    return customThemeFrom(value) ? CUSTOM_OPTION : value;
-};
 
 // The presets' brand names, which aren't translated.
 const THEME_NAMES: Record<ThemeKey, string> = {
@@ -62,22 +50,6 @@ const THEME_NAMES: Record<ThemeKey, string> = {
 const themeName = (key: ThemeKey) => THEME_NAMES[key];
 
 const SCHEME_KEYS: Record<ThemeScheme, ThemeKey[]> = {light: LIGHT_THEME_KEYS, dark: DARK_THEME_KEYS};
-const SCHEME_FALLBACK: Record<ThemeScheme, ThemeKey> = {light: 'denim', dark: 'onyx'};
-
-// resolveAutomatic works out the theme users who sync get while a scheme's default is Automatic, as the
-// webapp does: the Default Theme if it has that scheme, or else Denim (light) or Onyx (dark). A preset is
-// replaced by the first allowed theme of the scheme if it isn't allowed. A custom Default Theme is always
-// allowed.
-export function resolveAutomatic(defaultTheme: Theme, allowed: ThemeKey[], scheme: ThemeScheme): Theme {
-    const defaultKey = getPresetKey(defaultTheme);
-    if (!defaultKey && getThemeScheme(defaultTheme) === scheme) {
-        return defaultTheme;
-    }
-    const schemeKeys = SCHEME_KEYS[scheme];
-    const key = defaultKey && schemeKeys.includes(defaultKey) ? defaultKey : SCHEME_FALLBACK[scheme];
-    const allowedOfScheme = allowed.filter((k) => schemeKeys.includes(k));
-    return Preferences.THEMES[allowedOfScheme.length && !allowedOfScheme.includes(key) ? allowedOfScheme[0] : key];
-}
 
 // ThemeSwatch is a square preview of a theme (16px, or 24px when large): its sidebar, center channel text
 // lines and button color.
@@ -206,15 +178,6 @@ const CustomThemeEditor = ({id, heading, theme, onChange}: EditorProps) => (
     </div>
 );
 
-// useCustomTheme remembers the last custom theme of a picker, so it comes back when the admin picks Custom again.
-function useCustomTheme(value: string | undefined) {
-    const [custom, setCustom] = useState(() => customThemeFrom(value));
-
-    // Starts from the colours of the theme shown when the admin first picks Custom.
-    const pick = (shown: Theme): Theme => custom ?? {...shown, type: 'custom'};
-    return [setCustom, pick] as const;
-}
-
 type SettingProps = {
     id: string;
     value?: string | string[];
@@ -280,7 +243,7 @@ export const AllowedThemesSetting = ({id, value, disabled, setByEnv, onChange}: 
 // note goes away. It does nothing when the page loads, so opening the page never changes the configuration,
 // and it leaves Automatic alone, which always resolves to an allowed theme, and a custom theme, which is
 // always allowed.
-function useAllowedValue(value: string, choices: ThemeKey[], onSwitch: (key: ThemeKey) => void) {
+function useAllowedValue(current: ThemeKey | undefined, choices: ThemeKey[], onSwitch: (key: ThemeKey) => void) {
     const intl = useIntl();
     const [switchedFrom, setSwitchedFrom] = useState<ThemeKey>();
     const choicesKey = choices.join(',');
@@ -296,15 +259,13 @@ function useAllowedValue(value: string, choices: ThemeKey[], onSwitch: (key: The
             onSwitch(switchedFrom);
             return;
         }
-        const key = asThemeKey(value);
-        if (!key || choices.includes(key) || !choices.length) {
+        if (!current || choices.includes(current) || !choices.length) {
             return;
         }
-        setSwitchedFrom((previous) => previous ?? key);
+        setSwitchedFrom((previous) => previous ?? current);
         onSwitch(choices[0]);
     }, [choicesKey]);
 
-    const current = asThemeKey(value);
     const note = switchedFrom && current && current !== switchedFrom ? intl.formatMessage(
         {id: 'admin.customization.themePair.switched', defaultMessage: '{previous} isn\'t allowed any more, so this is now {theme}.'},
         {previous: themeName(switchedFrom), theme: themeName(current)},
@@ -315,133 +276,118 @@ function useAllowedValue(value: string, choices: ThemeKey[], onSwitch: (key: The
     return [note, clear] as const;
 }
 
-// SyncThemesSetting edits ThemeSettings.DefaultLightTheme (its own key) and ThemeSettings.DefaultDarkTheme.
-// Each can be Automatic (empty), which follows the Default Theme, a preset of its scheme, or a custom theme
-// of its scheme.
-export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChange}: SettingProps) => {
+// useSchemePicker holds one picker of SyncThemesSetting, for Default Light Theme or Default Dark Theme: Automatic
+// (empty), which follows the Default Theme, a preset of its scheme, or a custom theme of its scheme. It returns
+// the props of its select and, while it holds a custom theme, of the colour editor.
+function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefined, live: LiveThemeSettings, disabled: boolean, onSave: (value: string) => void) {
     const intl = useIntl();
     const {themeLabel, customOption} = useThemeOptions();
-    const {allowed, defaultTheme} = useLiveThemeSettings(config);
-    const [themes, setThemes] = useState(() => ({
-        light: schemeValue(value as string | undefined, LIGHT_THEME_KEYS),
-        dark: schemeValue(config.ThemeSettings?.DefaultDarkTheme, DARK_THEME_KEYS),
-    }));
-    const [setLightCustom, pickLightCustom] = useCustomTheme(themes.light);
-    const [setDarkCustom, pickDarkCustom] = useCustomTheme(themes.dark);
+    const schemeKeys = SCHEME_KEYS[scheme];
+    const [value, setValue] = useState(() => schemeValue(saved, schemeKeys));
+    const theme = useMemo(() => parseConfiguredTheme(value), [value]);
+    const key = theme && getPresetKey(theme);
+    const custom = key ? undefined : theme;
+
+    // The last custom theme comes back when the admin picks Custom again. The first starts from the colours shown.
+    const [lastCustom, setLastCustom] = useState(custom);
+    const automatic = getAutomaticTheme(live.defaultTheme, scheme, live.allowed);
+    const nextCustom = lastCustom ?? {...(theme ?? automatic), type: 'custom'};
+
+    const choices = live.allowed.filter((k) => schemeKeys.includes(k));
+    const save = (next: string) => {
+        setValue(next);
+        onSave(next);
+    };
+    const saveCustom = (next: Theme) => {
+        setLastCustom(next);
+        save(serializeCustomTheme(next));
+    };
+    const [allowedNote, clearNote] = useAllowedValue(key, choices, save);
+
+    const schemeNote = custom && getThemeScheme(custom) !== scheme ? intl.formatMessage({
+        id: 'admin.customization.themePair.wrongScheme',
+        defaultMessage: '{scheme, select, dark {This theme is light. Choose a darker Center Channel BG.} other {This theme is dark. Choose a lighter Center Channel BG.}}',
+        description: 'Error under the Light or Dark default theme picker in the System Console when the custom theme has the other scheme. Scheme is dark for the Dark picker. Center Channel BG names the colour setting in the custom theme editor.',
+    }, {scheme}) : undefined;
+
+    // A saved theme that isn't allowed stays selectable, so the picker shows what is saved.
+    const keys = choices.length ? choices : schemeKeys;
+    const shown = key && !keys.includes(key) ? [...keys, key] : keys;
+    const options: PickerOption[] = [
+        {
+            value: AUTOMATIC_OPTION,
+            label: intl.formatMessage({id: 'admin.customization.themePair.automatic', defaultMessage: 'Automatic ({theme})'}, {theme: themeLabel(automatic)}),
+            theme: automatic,
+        },
+        ...shown.map(presetOption),
+        customOption(nextCustom),
+    ];
+
+    let option = value;
+    if (value === AUTOMATIC) {
+        option = AUTOMATIC_OPTION;
+    } else if (custom) {
+        option = CUSTOM_OPTION;
+    }
+
+    const fieldDisabled = disabled || !choices.length;
+    const field = {
+        id: `${id}_${scheme}`,
+        note: schemeNote ?? allowedNote,
+        noteIsError: Boolean(schemeNote),
+        value: option,
+        options,
+        disabled: fieldDisabled,
+        onChange: (picked: string) => {
+            clearNote();
+            if (picked === AUTOMATIC_OPTION) {
+                save(AUTOMATIC);
+            } else if (picked === CUSTOM_OPTION) {
+                saveCustom(nextCustom);
+            } else {
+                save(picked);
+            }
+        },
+    };
+    const editor = custom && !fieldDisabled ? {id: `${id}_${scheme}_custom`, theme: custom, onChange: saveCustom} : undefined;
+    return {field, editor};
+}
+
+// SyncThemesSetting edits ThemeSettings.DefaultLightTheme (its own key) and ThemeSettings.DefaultDarkTheme.
+export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChange}: SettingProps) => {
+    const live = useLiveThemeSettings(config);
 
     // The System Console passes setByEnv for this setting's own key, DefaultLightTheme, only.
     const darkSetByEnv = useSelector((state: GlobalState) => Boolean(getEnvironmentConfig(state)?.ThemeSettings?.DefaultDarkTheme));
 
-    const lightChoices = allowed.filter((key) => LIGHT_THEME_KEYS.includes(key));
-    const darkChoices = allowed.filter((key) => DARK_THEME_KEYS.includes(key));
-
-    const setLight = (light: string) => {
-        setThemes((prev) => ({...prev, light}));
-        onChange(id, light);
-    };
-    const setDark = (dark: string) => {
-        setThemes((prev) => ({...prev, dark}));
-        onChange(DARK_THEME_SETTING_KEY, dark);
-    };
-
-    const [lightNote, clearLightNote] = useAllowedValue(themes.light, lightChoices, setLight);
-    const [darkNote, clearDarkNote] = useAllowedValue(themes.dark, darkChoices, setDark);
-
-    const shownTheme = (selected: string, scheme: ThemeScheme) => parseConfiguredTheme(selected) ?? resolveAutomatic(defaultTheme, allowed, scheme);
-
-    const options = (choices: ThemeKey[], scheme: ThemeScheme, selected: string, pickCustom: (shown: Theme) => Theme) => {
-        const schemeKeys = SCHEME_KEYS[scheme];
-        const keys = choices.length ? choices : schemeKeys;
-
-        // A saved theme that isn't allowed stays selectable, so the picker shows what is saved.
-        const saved = asThemeKey(selected, schemeKeys);
-        const shown = saved && !keys.includes(saved) ? [...keys, saved] : keys;
-        const automatic = resolveAutomatic(defaultTheme, allowed, scheme);
-        return [
-            {
-                value: AUTOMATIC_OPTION,
-                label: intl.formatMessage({id: 'admin.customization.themePair.automatic', defaultMessage: 'Automatic ({theme})'}, {theme: themeLabel(automatic)}),
-                theme: automatic,
-            },
-            ...shown.map(presetOption),
-            customOption(pickCustom(shownTheme(selected, scheme))),
-        ];
-    };
-
-    const pickTheme = (picked: string, scheme: ThemeScheme, selected: string, pickCustom: (shown: Theme) => Theme, setCustom: (theme: Theme) => void) => {
-        if (picked === AUTOMATIC_OPTION) {
-            return AUTOMATIC;
-        }
-        if (picked === CUSTOM_OPTION) {
-            const custom = pickCustom(shownTheme(selected, scheme));
-            setCustom(custom);
-            return serializeCustomTheme(custom);
-        }
-        return picked;
-    };
-
-    const schemeNote = (selected: string, scheme: ThemeScheme) => {
-        const custom = customThemeFrom(selected);
-        if (!custom || getThemeScheme(custom) === scheme) {
-            return undefined;
-        }
-        return intl.formatMessage({
-            id: 'admin.customization.themePair.wrongScheme',
-            defaultMessage: '{scheme, select, dark {This theme is light. Choose a darker Center Channel BG.} other {This theme is dark. Choose a lighter Center Channel BG.}}',
-            description: 'Error under the Light or Dark default theme picker in the System Console when the custom theme has the other scheme. Scheme is dark for the Dark picker. Center Channel BG names the colour setting in the custom theme editor.',
-        }, {scheme});
-    };
-
-    const lightCustomTheme = customThemeFrom(themes.light);
-    const darkCustomTheme = customThemeFrom(themes.dark);
-    const lightSchemeNote = schemeNote(themes.light, 'light');
-    const darkSchemeNote = schemeNote(themes.dark, 'dark');
-    const lightDisabled = disabled || setByEnv || !lightChoices.length;
-    const darkDisabled = disabled || darkSetByEnv || !darkChoices.length;
+    const light = useSchemePicker(id, 'light', value as string | undefined, live, Boolean(disabled || setByEnv), (next) => onChange(id, next));
+    const dark = useSchemePicker(id, 'dark', config.ThemeSettings?.DefaultDarkTheme, live, Boolean(disabled || darkSetByEnv), (next) => onChange(DARK_THEME_SETTING_KEY, next));
 
     return (
         <div className='DefaultThemeSetting'>
             <div className='ThemePairSetting'>
                 <ThemeSelectField
-                    id={`${id}_light`}
+                    {...light.field}
                     caption={
                         <FormattedMessage
                             id='admin.customization.themePair.light'
                             defaultMessage='Light'
                         />
                     }
-                    note={lightSchemeNote ?? lightNote}
-                    noteIsError={Boolean(lightSchemeNote)}
-                    value={toOption(themes.light)}
-                    options={options(lightChoices, 'light', themes.light, pickLightCustom)}
-                    disabled={lightDisabled}
-                    onChange={(light) => {
-                        clearLightNote();
-                        setLight(pickTheme(light, 'light', themes.light, pickLightCustom, setLightCustom));
-                    }}
                 />
                 <ThemeSelectField
-                    id={`${id}_dark`}
+                    {...dark.field}
                     caption={
                         <FormattedMessage
                             id='admin.customization.themePair.dark'
                             defaultMessage='Dark'
                         />
                     }
-                    note={darkSchemeNote ?? darkNote}
-                    noteIsError={Boolean(darkSchemeNote)}
-                    value={toOption(themes.dark)}
-                    options={options(darkChoices, 'dark', themes.dark, pickDarkCustom)}
-                    disabled={darkDisabled}
-                    onChange={(dark) => {
-                        clearDarkNote();
-                        setDark(pickTheme(dark, 'dark', themes.dark, pickDarkCustom, setDarkCustom));
-                    }}
                 />
             </div>
-            {lightCustomTheme && !lightDisabled && (
+            {light.editor && (
                 <CustomThemeEditor
-                    id={`${id}_light_custom`}
+                    {...light.editor}
                     heading={
                         <FormattedMessage
                             id='admin.customization.themePair.customLight'
@@ -449,16 +395,11 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
                             description='Heading above the colour editor for a custom Light default theme in System Console > Site Configuration > Customization.'
                         />
                     }
-                    theme={lightCustomTheme}
-                    onChange={(theme) => {
-                        setLightCustom(theme);
-                        setLight(serializeCustomTheme(theme));
-                    }}
                 />
             )}
-            {darkCustomTheme && !darkDisabled && (
+            {dark.editor && (
                 <CustomThemeEditor
-                    id={`${id}_dark_custom`}
+                    {...dark.editor}
                     heading={
                         <FormattedMessage
                             id='admin.customization.themePair.customDark'
@@ -466,11 +407,6 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
                             description='Heading above the colour editor for a custom Dark default theme in System Console > Site Configuration > Customization.'
                         />
                     }
-                    theme={darkCustomTheme}
-                    onChange={(theme) => {
-                        setDarkCustom(theme);
-                        setDark(serializeCustomTheme(theme));
-                    }}
                 />
             )}
         </div>
@@ -480,7 +416,12 @@ export const SyncThemesSetting = ({id, value, disabled, setByEnv, config, onChan
 // schemeValue is the picker value of a Default Light Theme or Default Dark Theme: a preset of the scheme,
 // a custom theme, or else Automatic.
 function schemeValue(value: string | undefined, schemeKeys: ThemeKey[]): string {
-    return asThemeKey(value, schemeKeys) ?? (customThemeFrom(value) ? value!.trim() : AUTOMATIC);
+    const theme = parseConfiguredTheme(value);
+    const key = theme && getPresetKey(theme);
+    if (key) {
+        return schemeKeys.includes(key) ? key : AUTOMATIC;
+    }
+    return theme ? value!.trim() : AUTOMATIC;
 }
 
 // DefaultThemeSetting edits ThemeSettings.DefaultTheme, which can be any allowed preset or a custom theme.
@@ -488,31 +429,36 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
     const {customOption} = useThemeOptions();
     const {allowed} = useLiveThemeSettings(config);
     const saved = value as string | undefined;
-    const [setCustom, pickCustom] = useCustomTheme(saved);
-    const customTheme = customThemeFrom(saved);
-    const current = asThemeKey(saved) ?? (customTheme ? undefined : 'denim');
-    const currentTheme = customTheme ?? Preferences.THEMES[current!];
+
+    // An unset or unknown Default Theme ("default" on a new server) is Denim.
+    const currentTheme = useMemo(() => resolveConfiguredTheme(saved), [saved]);
+    const current = getPresetKey(currentTheme);
+    const customTheme = current ? undefined : currentTheme;
     const schemeKeys = SCHEME_KEYS[getThemeScheme(currentTheme)];
+
+    // The last custom theme comes back when the admin picks Custom again. The first starts from the colours shown.
+    const [lastCustom, setLastCustom] = useState(customTheme);
+    const nextCustom = lastCustom ?? {...currentTheme, type: 'custom'};
 
     const setValue = (next: string) => {
         publishThemeSettings({defaultTheme: resolveConfiguredTheme(next)});
         onChange(id, next);
     };
     const setCustomTheme = (theme: Theme) => {
-        setCustom(theme);
+        setLastCustom(theme);
         setValue(serializeCustomTheme(theme));
     };
 
     // When the current theme stops being allowed, prefer an allowed theme of the same scheme. A custom theme
-    // is always allowed. An unset or unknown Default Theme ("default" on a new server) is Denim, so it switches too.
+    // is always allowed.
     const preferred = [...allowed.filter((key) => schemeKeys.includes(key)), ...allowed.filter((key) => !schemeKeys.includes(key))];
-    const [note, clearNote] = useAllowedValue(current ?? saved ?? '', preferred, setValue);
+    const [note, clearNote] = useAllowedValue(current, preferred, setValue);
 
     // A saved theme that isn't allowed stays selectable, so the picker shows what is saved.
     const shown = !current || allowed.includes(current) ? allowed : [...allowed, current];
     const options = [
         ...shown.map(presetOption),
-        customOption(pickCustom(currentTheme)),
+        customOption(nextCustom),
     ];
 
     return (
@@ -527,7 +473,7 @@ export const DefaultThemeSetting = ({id, value, disabled, setByEnv, config, onCh
                     onChange={(picked) => {
                         clearNote();
                         if (picked === CUSTOM_OPTION) {
-                            setCustomTheme(pickCustom(currentTheme));
+                            setCustomTheme(nextCustom);
                         } else {
                             setValue(picked);
                         }

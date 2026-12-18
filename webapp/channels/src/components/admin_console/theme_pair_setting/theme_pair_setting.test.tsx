@@ -6,30 +6,31 @@ import React from 'react';
 import type {AdminConfig} from '@mattermost/types/config';
 
 import {Preferences} from 'mattermost-redux/constants';
+import {getAutomaticTheme} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 
 import {act, fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import {DARK_THEME_KEYS, LIGHT_THEME_KEYS, clearThemeSettings, publishThemeSettings} from './allowed_themes_store';
-import {DefaultThemeSetting, SyncThemesSetting, resolveAutomatic} from './theme_pair_setting';
+import {DefaultThemeSetting, SyncThemesSetting} from './theme_pair_setting';
 
 const configWith = (themeSettings: Record<string, unknown>) => ({ThemeSettings: themeSettings} as unknown as Partial<AdminConfig>);
 
 const brandLight = {...Preferences.THEMES.denim, type: 'custom', sidebarBg: '#7a1f3d', centerChannelBg: '#fff8f0'} as Theme;
 const brandDark = {...Preferences.THEMES.onyx, type: 'custom', sidebarBg: '#3d0f1f', centerChannelBg: '#1a1012'} as Theme;
 
-describe('resolveAutomatic', () => {
+describe('getAutomaticTheme', () => {
     test.each([
         ['the Default Theme when it has the scheme', Preferences.THEMES.quartz, [], 'light', Preferences.THEMES.quartz],
         ['the fallback when the Default Theme has the other scheme', Preferences.THEMES.indigo, [], 'light', Preferences.THEMES.denim],
         ['the Default Theme for dark', Preferences.THEMES.indigo, [], 'dark', Preferences.THEMES.indigo],
         ['the first allowed theme when the result is not allowed', Preferences.THEMES.quartz, ['sapphire', 'indigo'], 'light', Preferences.THEMES.sapphire],
-        ['the result when no theme of the scheme is allowed', Preferences.THEMES.quartz, ['indigo'], 'light', Preferences.THEMES.quartz],
+        ['a theme of the other scheme when no theme of the scheme is allowed, as users get', Preferences.THEMES.quartz, ['indigo'], 'light', Preferences.THEMES.indigo],
         ['a custom Default Theme of the scheme, even when presets are restricted', brandLight, ['sapphire', 'indigo'], 'light', brandLight],
         ['the fallback when a custom Default Theme has the other scheme', brandLight, [], 'dark', Preferences.THEMES.onyx],
     ] as const)('returns %s', (_, defaultTheme, allowed, scheme, expected) => {
         const allowedKeys = allowed.length ? [...allowed] : [...LIGHT_THEME_KEYS, ...DARK_THEME_KEYS];
-        expect(resolveAutomatic(defaultTheme, allowedKeys, scheme)).toBe(expected);
+        expect(getAutomaticTheme(defaultTheme, scheme, allowedKeys)).toBe(expected);
     });
 });
 

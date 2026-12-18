@@ -2758,27 +2758,29 @@ var (
 
 func (s *ThemeSettings) isValid() *AppError {
 	// Clients fall back to Denim for an unknown preset name, so only a custom theme is checked.
-	if s.DefaultTheme != nil && isThemeJSON(*s.DefaultTheme) {
-		if _, err := DecodeCustomTheme(strings.TrimSpace(*s.DefaultTheme)); err != nil {
-			return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_theme.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+	if s.DefaultTheme != nil {
+		if value := strings.TrimSpace(*s.DefaultTheme); strings.HasPrefix(value, "{") {
+			if _, err := DecodeCustomTheme(value); err != nil {
+				return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_theme.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+			}
 		}
 	}
-	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, LightThemePresets, false) {
+	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, false) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_light_theme.app_error", nil, "", http.StatusBadRequest)
 	}
-	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, DarkThemePresets, true) {
+	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, true) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_dark_theme.app_error", nil, "", http.StatusBadRequest)
 	}
 	return nil
 }
 
-func isThemeJSON(value string) bool {
-	return strings.HasPrefix(strings.TrimSpace(value), "{")
-}
-
-func isSchemeThemeOrEmpty(theme *string, presets []string, dark bool) bool {
+func isSchemeThemeOrEmpty(theme *string, dark bool) bool {
 	if theme == nil {
 		return true
+	}
+	presets := LightThemePresets
+	if dark {
+		presets = DarkThemePresets
 	}
 	value := strings.TrimSpace(*theme)
 	key := strings.ToLower(value)
@@ -2791,14 +2793,11 @@ func isSchemeThemeOrEmpty(theme *string, presets []string, dark bool) bool {
 
 // isDarkCustomTheme tells light themes from dark ones as the webapp's isDarkTheme does, by the brightness
 // of the center channel background. DecodeCustomTheme has checked that it is a hex color, and clients fill
-// a missing one with Denim's white.
+// a missing one with Denim's white, so it counts as light.
 func isDarkCustomTheme(theme map[string]string) bool {
 	hex := strings.TrimPrefix(theme["centerChannelBg"], "#")
 	if len(hex) == 3 {
 		hex = string([]byte{hex[0], hex[0], hex[1], hex[1], hex[2], hex[2]})
-	}
-	if len(hex) != 6 {
-		return false
 	}
 	rgb, err := strconv.ParseUint(hex, 16, 32)
 	if err != nil {
