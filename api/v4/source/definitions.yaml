@@ -763,9 +763,12 @@ components:
               items:
                 $ref: "#/components/schemas/PropertyFieldGrant"
             masking:
-              allOf:
+              oneOf:
                 - $ref: "#/components/schemas/PropertyFieldMasking"
-              nullable: true
+                - type: object
+                  title: "null"
+                  nullable: true
+                  enum: [null]
     PropertyFieldPermissions:
       type: object
       description: >
