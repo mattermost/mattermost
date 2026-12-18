@@ -339,6 +339,25 @@ func TestAnnouncementSettingsIsValid(t *testing.T) {
 	})
 }
 
+func TestThemeSettingsSetDefaultsDefaultTheme(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		value    *string
+		expected string
+	}{
+		{"unset", nil, "denim"},
+		{"saved by older servers", NewPointer("default"), "denim"},
+		{"preset", NewPointer("onyx"), "onyx"},
+		{"custom theme", NewPointer(`{"type":"custom"}`), `{"type":"custom"}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := ThemeSettings{DefaultTheme: tc.value}
+			s.SetDefaults()
+			assert.Equal(t, tc.expected, *s.DefaultTheme)
+		})
+	}
+}
+
 func TestThemeSettingsIsValid(t *testing.T) {
 	const (
 		lightCustom = `{"type":"custom","sidebarBg":"#1e325c","centerChannelBg":"#fafafa","buttonBg":"#e04B1c"}`

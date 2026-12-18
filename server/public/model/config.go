@@ -2725,8 +2725,9 @@ func (s *ThemeSettings) SetDefaults() {
 		s.EnableThemeSelection = new(true)
 	}
 
-	if s.DefaultTheme == nil {
-		s.DefaultTheme = new(TeamSettingsDefaultTeamText)
+	// Older servers saved "default", which isn't a theme name. Clients read it as Denim.
+	if s.DefaultTheme == nil || *s.DefaultTheme == "default" {
+		s.DefaultTheme = new("denim")
 	}
 
 	if s.DefaultFollowOSAppearance == nil {
