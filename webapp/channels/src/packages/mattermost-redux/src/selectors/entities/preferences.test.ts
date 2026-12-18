@@ -695,6 +695,121 @@ describe('Selectors.Preferences', () => {
             });
         });
 
+        describe('custom default themes', () => {
+            const brandLight = {sidebarBg: '#7A1F3D', centerChannelBg: '#fff8f0'};
+            const brandDark = {type: 'custom', sidebarBg: '#3d0f1f', centerChannelBg: '#1a1012'};
+            const json = (theme: object) => JSON.stringify(theme);
+
+            function withDefaults(preferences: Record<string, {value: string}>, defaults: {theme: string; light?: string; dark?: string; allowed?: string; custom?: string; selection?: string}) {
+                const state = stateWith(preferences, defaults.allowed, defaults.theme);
+                state.entities.general.config = {
+                    ...state.entities.general.config,
+                    DefaultLightTheme: defaults.light ?? '',
+                    DefaultDarkTheme: defaults.dark ?? '',
+                    AllowCustomThemes: defaults.custom ?? 'true',
+                    EnableThemeSelection: defaults.selection ?? 'true',
+                };
+                return state;
+            }
+            const synced = {'display_settings--sync_theme_with_os': {value: 'true'}};
+
+            it('resolves a preset name or theme JSON filled with the built-in defaults, and falls back for anything else', () => {
+                expect(Selectors.parseConfiguredTheme(' Onyx ')).toBe(Preferences.THEMES.onyx);
+                expect(Selectors.parseConfiguredTheme(json(brandLight))).toEqual({
+                    ...Preferences.THEMES.denim,
+                    type: 'custom',
+                    sidebarBg: '#7a1f3d',
+                    centerChannelBg: '#fff8f0',
+                });
+                expect(Selectors.parseConfiguredTheme(json({type: 'Onyx', centerChannelBg: '#fff8f0'}))).toMatchObject({type: 'custom', centerChannelBg: '#fff8f0'});
+                for (const value of [undefined, '', 'mattermost', '{bad', '[]', 'null', '{"sidebarBg":1}']) {
+                    expect(Selectors.parseConfiguredTheme(value)).toBeUndefined();
+                    expect(Selectors.resolveConfiguredTheme(value)).toBe(Preferences.THEMES.denim);
+                    expect(Selectors.resolveConfiguredTheme(value, 'dark')).toBe(Preferences.THEMES.onyx);
+                }
+            });
+
+            it('gives a custom Default Theme to users who have not chosen a theme, and to synced users for its scheme', () => {
+                const state = withDefaults({}, {theme: json(brandLight)});
+
+                expect(Selectors.getTheme(state)).toMatchObject({type: 'custom', sidebarBg: '#7a1f3d'});
+                expect(Selectors.getGlobalUserTheme(state)).toBe(Selectors.getTheme(state));
+
+                const syncedState = withDefaults(synced, {theme: json(brandLight)});
+                expect(Selectors.getTheme(syncedState)).toMatchObject({type: 'custom', sidebarBg: '#7a1f3d'});
+                syncedState.entities.general.systemDarkMode = true;
+                expect(Selectors.getTheme(syncedState)).toBe(Preferences.THEMES.onyx);
+            });
+
+            it('gives custom Default Light and Dark Themes to synced users, and ignores one of the wrong scheme', () => {
+                const state = withDefaults(synced, {theme: 'quartz', light: json(brandLight), dark: json(brandDark)});
+                expect(Selectors.getTheme(state)).toMatchObject({type: 'custom', centerChannelBg: '#fff8f0'});
+                state.entities.general.systemDarkMode = true;
+                expect(Selectors.getTheme(state)).toMatchObject({type: 'custom', centerChannelBg: '#1a1012'});
+
+                const swapped = withDefaults({}, {theme: 'quartz', light: json(brandDark), dark: json(brandLight)});
+                expect(Selectors.getLightTheme(swapped)).toBe(Preferences.THEMES.quartz);
+                expect(Selectors.getDarkTheme(swapped)).toBe(Preferences.THEMES.onyx);
+            });
+
+            it('never replaces a theme the user saved', () => {
+                const state = withDefaults({
+                    ...synced,
+                    'theme--': {value: json({type: 'Sapphire'})},
+                    'light_theme--': {value: json({type: 'Quartz'})},
+                }, {theme: json(brandLight), light: json(brandLight), dark: json(brandDark)});
+
+                expect(Selectors.getGlobalTheme(state)).toBe(Preferences.THEMES.sapphire);
+                expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.quartz);
+                state.entities.general.systemDarkMode = true;
+                expect(Selectors.getTheme(state)).toMatchObject({type: 'custom', centerChannelBg: '#1a1012'});
+            });
+
+            it('gives synced users an allowed preset of the other scheme when Allowed Themes has none of the scheme', () => {
+                const state = withDefaults(synced, {theme: 'denim', allowed: 'onyx'});
+
+                expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.onyx);
+            });
+
+            it('keeps a custom default that neither Allowed Themes nor Allow Custom Themes includes', () => {
+                const state = withDefaults(synced, {theme: 'quartz', light: json(brandLight), dark: json(brandDark), allowed: 'quartz,onyx', custom: 'false'});
+
+                expect(Selectors.getSyncedLightTheme(state)).toMatchObject({type: 'custom', centerChannelBg: '#fff8f0'});
+                state.entities.general.systemDarkMode = true;
+                expect(Selectors.getTheme(state)).toMatchObject({type: 'custom', centerChannelBg: '#1a1012'});
+            });
+
+            it('replaces a saved theme that is no longer allowed with the custom default', () => {
+                const state = withDefaults({
+                    ...synced,
+                    'light_theme--': {value: json({type: 'custom', sidebarBg: '#000000'})},
+                    'dark_theme--': {value: json({type: 'Indigo'})},
+                }, {theme: json(brandLight), dark: json(brandDark), allowed: 'denim,onyx', custom: 'false'});
+
+                expect(Selectors.getSyncedLightTheme(state)).toMatchObject({type: 'custom', sidebarBg: '#7a1f3d'});
+                expect(Selectors.getSyncedDarkTheme(state)).toMatchObject({type: 'custom', sidebarBg: '#3d0f1f'});
+            });
+
+            it('uses Denim as the preset fallback for an invalid Allowed Themes list when the default is custom', () => {
+                const state = withDefaults({}, {theme: json(brandDark), allowed: 'unknown'});
+
+                expect(Selectors.getAllowedThemeKeys(state)).toEqual(['denim']);
+            });
+
+            it('gives the custom default to users who have not chosen a theme while theme selection is disabled', () => {
+                const state = withDefaults(synced, {theme: json(brandDark), selection: 'false'});
+
+                expect(Selectors.getTheme(state)).toMatchObject({type: 'custom', centerChannelBg: '#1a1012'});
+            });
+
+            it('resolves the same custom default only once', () => {
+                const state = withDefaults({}, {theme: json(brandLight)});
+                const theme = Selectors.getTheme(state);
+
+                expect(Selectors.getTheme({...state, entities: {...state.entities, general: {...state.entities.general, config: {...state.entities.general.config}}}})).toBe(theme);
+            });
+        });
+
         it('treats a legacy null team theme as unset', () => {
             const state = stateWith({'theme--team1': {value: 'null'}, 'theme--': {value: '{"type":"Sapphire"}'}});
 

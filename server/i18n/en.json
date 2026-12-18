@@ -19292,13 +19292,18 @@
   },
   {
     "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
-    "translation": "Default Dark Theme must be indigo or onyx.",
-    "description": "Configuration validation error when ThemeSettings.DefaultDarkTheme isn't a built-in dark theme. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
+    "translation": "Default Dark Theme must be indigo, onyx, or a dark custom theme.",
+    "description": "Configuration validation error when ThemeSettings.DefaultDarkTheme is neither a built-in dark theme nor valid custom theme JSON with a dark center channel background. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
   },
   {
     "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
-    "translation": "Default Light Theme must be denim, sapphire, or quartz.",
-    "description": "Configuration validation error when ThemeSettings.DefaultLightTheme isn't a built-in light theme. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
+    "translation": "Default Light Theme must be denim, sapphire, quartz, or a light custom theme.",
+    "description": "Configuration validation error when ThemeSettings.DefaultLightTheme is neither a built-in light theme nor valid custom theme JSON with a light center channel background. Shown to an administrator saving the configuration, or logged when the server can't start. The lowercase theme keys are configuration values and must not be translated."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_theme.app_error",
+    "translation": "Default Theme must be a theme name or valid custom theme JSON, with every color in hex format.",
+    "description": "Configuration validation error when ThemeSettings.DefaultTheme holds custom theme JSON that can't be decoded or has an invalid color. Shown to an administrator saving the configuration, or logged when the server can't start."
   },
   {
     "id": "model.config.is_valid.time_between_user_typing.app_error",
