@@ -9,9 +9,11 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 // withDiscoverableChannelsFlag toggles the FeatureFlag for the duration of a
@@ -248,6 +250,203 @@ func TestGetMyChannelJoinRequests(t *testing.T) {
 	assert.Len(t, list.Requests, 2)
 }
 
+func TestGetMyChannelJoinRequest_ReturnsOwnPending(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channelA := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	channelB := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+
+	other := th.CreateUser(t)
+	th.LinkUserToTeam(t, other, th.BasicTeam)
+	_, reqA, appErr := th.App.RequestJoinChannel(th.Context, other.Id, channelA.Id, "msg a")
+	require.Nil(t, appErr)
+	require.NotNil(t, reqA)
+
+	t.Run("returns own pending request", func(t *testing.T) {
+		got, appErr := th.App.GetMyChannelJoinRequest(th.Context, other.Id, channelA.Id)
+		require.Nil(t, appErr)
+		require.NotNil(t, got)
+		assert.Equal(t, reqA.Id, got.Id)
+		assert.Equal(t, other.Id, got.UserId)
+		assert.Equal(t, channelA.Id, got.ChannelId)
+		assert.Equal(t, model.ChannelJoinRequestStatusPending, got.Status)
+		assert.Equal(t, "msg a", got.Message)
+	})
+
+	t.Run("different channel with no request returns nil", func(t *testing.T) {
+		got, appErr := th.App.GetMyChannelJoinRequest(th.Context, other.Id, channelB.Id)
+		require.Nil(t, appErr)
+		assert.Nil(t, got)
+	})
+
+	t.Run("different user on same channel returns nil", func(t *testing.T) {
+		stranger := th.CreateUser(t)
+		got, appErr := th.App.GetMyChannelJoinRequest(th.Context, stranger.Id, channelA.Id)
+		require.Nil(t, appErr)
+		assert.Nil(t, got)
+	})
+
+	t.Run("unknown ids return nil", func(t *testing.T) {
+		got, appErr := th.App.GetMyChannelJoinRequest(th.Context, model.NewId(), model.NewId())
+		require.Nil(t, appErr)
+		assert.Nil(t, got)
+	})
+}
+
+func TestGetMyChannelJoinRequest_NilAfterWithdraw(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channel := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	other := th.CreateUser(t)
+	th.LinkUserToTeam(t, other, th.BasicTeam)
+	_, req, appErr := th.App.RequestJoinChannel(th.Context, other.Id, channel.Id, "")
+	require.Nil(t, appErr)
+	require.NotNil(t, req)
+
+	got, appErr := th.App.GetMyChannelJoinRequest(th.Context, other.Id, channel.Id)
+	require.Nil(t, appErr)
+	require.NotNil(t, got)
+
+	_, appErr = th.App.WithdrawChannelJoinRequest(th.Context, req.Id, other.Id)
+	require.Nil(t, appErr)
+
+	got, appErr = th.App.GetMyChannelJoinRequest(th.Context, other.Id, channel.Id)
+	require.Nil(t, appErr)
+	assert.Nil(t, got, "withdrawn request is no longer pending")
+}
+
+func TestGetChannelJoinRequests_DefaultsToPendingAndScopesToChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	requestIDs := func(list *model.ChannelJoinRequestList) []string {
+		ids := make([]string, 0, len(list.Requests))
+		for _, r := range list.Requests {
+			ids = append(ids, r.Id)
+		}
+		return ids
+	}
+
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channelA := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	channelB := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+
+	u1 := th.CreateUser(t)
+	u2 := th.CreateUser(t)
+	u3 := th.CreateUser(t)
+	for _, u := range []*model.User{u1, u2, u3} {
+		th.LinkUserToTeam(t, u, th.BasicTeam)
+	}
+	_, r1, appErr := th.App.RequestJoinChannel(th.Context, u1.Id, channelA.Id, "one")
+	require.Nil(t, appErr)
+	_, r2, appErr := th.App.RequestJoinChannel(th.Context, u2.Id, channelA.Id, "two")
+	require.Nil(t, appErr)
+	_, r3, appErr := th.App.RequestJoinChannel(th.Context, u3.Id, channelA.Id, "three")
+	require.Nil(t, appErr)
+	_, rb, appErr := th.App.RequestJoinChannel(th.Context, u1.Id, channelB.Id, "other channel")
+	require.Nil(t, appErr)
+
+	// Deny r3 and withdraw r2 so only r1 stays pending on channel A.
+	_, appErr = th.App.UpdateChannelJoinRequest(th.Context, r3.Id, channelA.Id, &model.ChannelJoinRequestPatch{Status: model.ChannelJoinRequestStatusDenied}, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	_, appErr = th.App.WithdrawChannelJoinRequest(th.Context, r2.Id, u2.Id)
+	require.Nil(t, appErr)
+
+	t.Run("empty status defaults to pending and excludes other channels", func(t *testing.T) {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{})
+		require.Nil(t, appErr)
+		require.NotNil(t, list)
+		assert.EqualValues(t, 1, list.TotalCount)
+		assert.Equal(t, []string{r1.Id}, requestIDs(list))
+		assert.Equal(t, model.ChannelJoinRequestStatusPending, list.Requests[0].Status)
+		assert.Equal(t, channelA.Id, list.Requests[0].ChannelId)
+	})
+
+	t.Run("invalid status falls back to pending", func(t *testing.T) {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{Status: "bogus"})
+		require.Nil(t, appErr)
+		assert.Equal(t, []string{r1.Id}, requestIDs(list))
+	})
+
+	t.Run("explicit denied status is honoured", func(t *testing.T) {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{Status: model.ChannelJoinRequestStatusDenied})
+		require.Nil(t, appErr)
+		assert.EqualValues(t, 1, list.TotalCount)
+		assert.Equal(t, []string{r3.Id}, requestIDs(list))
+	})
+
+	t.Run("explicit withdrawn status is honoured", func(t *testing.T) {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{Status: model.ChannelJoinRequestStatusWithdrawn})
+		require.Nil(t, appErr)
+		assert.Equal(t, []string{r2.Id}, requestIDs(list))
+	})
+
+	t.Run("channel B only sees its own request", func(t *testing.T) {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, channelB.Id, model.GetChannelJoinRequestsOpts{})
+		require.Nil(t, appErr)
+		assert.EqualValues(t, 1, list.TotalCount)
+		assert.Equal(t, []string{rb.Id}, requestIDs(list))
+	})
+
+	t.Run("unknown channel returns empty list", func(t *testing.T) {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, model.NewId(), model.GetChannelJoinRequestsOpts{})
+		require.Nil(t, appErr)
+		require.NotNil(t, list)
+		assert.EqualValues(t, 0, list.TotalCount)
+		assert.Empty(t, list.Requests)
+	})
+}
+
+func TestGetChannelJoinRequests_Pagination(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	requestIDs := func(list *model.ChannelJoinRequestList) []string {
+		ids := make([]string, 0, len(list.Requests))
+		for _, r := range list.Requests {
+			ids = append(ids, r.Id)
+		}
+		return ids
+	}
+
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channel := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	want := []string{}
+	for range 3 {
+		u := th.CreateUser(t)
+		th.LinkUserToTeam(t, u, th.BasicTeam)
+		_, r, appErr := th.App.RequestJoinChannel(th.Context, u.Id, channel.Id, "")
+		require.Nil(t, appErr)
+		want = append(want, r.Id)
+	}
+
+	seen := []string{}
+	for page := range 3 {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, channel.Id, model.GetChannelJoinRequestsOpts{Page: page, PerPage: 1})
+		require.Nil(t, appErr)
+		assert.EqualValues(t, 3, list.TotalCount)
+		require.Len(t, list.Requests, 1)
+		seen = append(seen, list.Requests[0].Id)
+	}
+	assert.ElementsMatch(t, want, seen)
+
+	// Past the last page: empty but total preserved.
+	list, appErr := th.App.GetChannelJoinRequests(th.Context, channel.Id, model.GetChannelJoinRequestsOpts{Page: 3, PerPage: 1})
+	require.Nil(t, appErr)
+	assert.EqualValues(t, 3, list.TotalCount)
+	assert.Empty(t, list.Requests)
+
+	// Negative page is clamped to 0; non-positive PerPage uses the default.
+	list, appErr = th.App.GetChannelJoinRequests(th.Context, channel.Id, model.GetChannelJoinRequestsOpts{Page: -1, PerPage: 0})
+	require.Nil(t, appErr)
+	assert.EqualValues(t, 3, list.TotalCount)
+	assert.ElementsMatch(t, want, requestIDs(list))
+}
+
 func TestCountPendingChannelJoinRequests(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -368,6 +567,79 @@ func TestFilterDiscoverableChannelsByPolicy_GuestHidden(t *testing.T) {
 	out, appErr := th.App.FilterDiscoverableChannelsByPolicy(th.Context, []*model.Channel{channel}, guest.Id)
 	require.Nil(t, appErr)
 	assert.Empty(t, out, "guests must never see discoverable + policy-enforced channels")
+}
+
+func withMockAccessControl(t *testing.T, th *TestHelper) *eMocks.AccessControlServiceInterface {
+	t.Helper()
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	original := th.App.Srv().ch.AccessControl
+	th.App.Srv().ch.AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = original })
+	return mockACS
+}
+
+func TestEvaluateChannelMembership_NoServiceDenies(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	require.Nil(t, th.App.Srv().Channels().AccessControl)
+
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.Nil(t, appErr)
+	assert.False(t, ok)
+}
+
+func TestEvaluateChannelMembership_AllowAndDenyPassDecisionThrough(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	mockACS := withMockAccessControl(t, th)
+
+	matcher := mock.MatchedBy(func(r model.AccessRequest) bool {
+		return r.Subject.ID == th.BasicUser2.Id &&
+			r.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			r.Resource.ID == th.BasicChannel.Id &&
+			r.Action == "membership"
+	})
+	mockACS.On("AccessEvaluation", mock.Anything, matcher).Return(model.AccessDecision{Decision: true}, nil).Once()
+
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.Nil(t, appErr)
+	assert.True(t, ok)
+
+	mockACS.On("AccessEvaluation", mock.Anything, matcher).Return(model.AccessDecision{Decision: false}, nil).Once()
+	ok, appErr = th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.Nil(t, appErr)
+	assert.False(t, ok)
+
+	mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 2)
+}
+
+func TestEvaluateChannelMembership_PDPErrorReturned(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	mockACS := withMockAccessControl(t, th)
+
+	pdpErr := model.NewAppError("pdp", "test.pdp.error", nil, "", http.StatusInternalServerError)
+	// Decision true alongside an error must still be reported as denied.
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: true}, pdpErr).Once()
+
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "test.pdp.error", appErr.Id)
+	assert.False(t, ok)
+}
+
+func TestEvaluateChannelMembership_SubjectBuildErrorSkipsPDP(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	mockACS := withMockAccessControl(t, th)
+
+	ghost := &model.User{Id: model.NewId(), Roles: model.SystemUserRoleId}
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, ghost, th.BasicChannel)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.user.missing_account.const", appErr.Id)
+	assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+	assert.False(t, ok)
+	mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 }
 
 // markDiscoverableInMemory is a no-DB helper for visibility filter tests that
