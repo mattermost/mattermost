@@ -358,6 +358,32 @@ func TestThemeSettingsSetDefaultsDefaultTheme(t *testing.T) {
 	}
 }
 
+// TestIsDarkCustomTheme keeps the server's copy of the webapp's isDarkTheme in step with it: keep these cases
+// the same as the isDarkTheme cases in webapp/channels/src/packages/mattermost-redux/src/utils/theme_utils.test.ts.
+func TestIsDarkCustomTheme(t *testing.T) {
+	for _, tc := range []struct {
+		centerChannelBg string
+		dark            bool
+	}{
+		{"#ffffff", false},
+		{"#000000", true},
+		{"#fff", false},
+		{"#222", true},
+		{"#FAFAFA", false},
+		{"#7f7f7f", true},
+		{"#808080", false},
+		{"#0000ff", true},
+		{"#ffff00", false},
+	} {
+		t.Run(tc.centerChannelBg, func(t *testing.T) {
+			assert.Equal(t, tc.dark, isDarkCustomTheme(map[string]string{"centerChannelBg": tc.centerChannelBg}))
+		})
+	}
+
+	// Clients fill a missing background with Denim's white.
+	assert.False(t, isDarkCustomTheme(map[string]string{}))
+}
+
 func TestThemeSettingsIsValid(t *testing.T) {
 	const (
 		lightCustom = `{"type":"custom","sidebarBg":"#1e325c","centerChannelBg":"#fafafa","buttonBg":"#e04B1c"}`
