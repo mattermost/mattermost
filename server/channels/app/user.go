@@ -1316,7 +1316,7 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 			return nil, err
 		}
 	}
-	a.ReconcileWorkloadIdentitiesForOwner(rctx, ruser.Id)
+	a.WorkloadIdentity().ReconcileForOwner(rctx, ruser.Id)
 
 	if appErr := a.invalidateUserChannelMembersCaches(rctx, user.Id); appErr != nil {
 		rctx.Logger().Warn("Error while invalidating user channel members caches", mlog.Err(appErr))

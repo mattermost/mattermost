@@ -16,10 +16,9 @@ import (
 	"github.com/gorilla/schema"
 
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/exchange"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/oidc"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/trust"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
 const (
@@ -257,7 +256,7 @@ func wiBearerToken(r *http.Request) string {
 // workloadIdentityTokenExchange implements RFC 8693 token exchange at POST /api/v4/workload_identities/token.
 // Every refusal returns the exact same HTTP 400 status and opaque invalid_grant JSON body.
 func workloadIdentityTokenExchange(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.CheckWorkloadIdentityRateLimit(r) {
+	if !c.App.WorkloadIdentity().CheckRateLimit(r) {
 		writeOpaqueInvalidGrant(w)
 		return
 	}
@@ -279,12 +278,12 @@ func workloadIdentityTokenExchange(c *Context, w http.ResponseWriter, r *http.Re
 		}
 	}
 
-	if !c.App.CheckWorkloadIdentityTargetRateLimit(r, clientID) {
+	if !c.App.WorkloadIdentity().CheckTargetRateLimit(r, clientID) {
 		writeOpaqueInvalidGrant(w)
 		return
 	}
 
-	resp, err := c.App.WorkloadIdentityExchange(c.AppContext, exchange.Request{
+	resp, err := c.App.WorkloadIdentity().Exchange(c.AppContext, einterfaces.WorkloadExchangeRequest{
 		GrantType:        r.PostForm.Get("grant_type"),
 		SubjectToken:     r.PostForm.Get("subject_token"),
 		SubjectTokenType: r.PostForm.Get("subject_token_type"),
@@ -307,7 +306,7 @@ func workloadIdentityTokenExchange(c *Context, w http.ResponseWriter, r *http.Re
 // The raw webhook ID never leaves the server, and every auth refusal returns an identical opaque 401.
 func workloadIdentityWebhookPresent(c *Context, w http.ResponseWriter, r *http.Request) {
 	bindingID := mux.Vars(r)["binding_id"]
-	if !c.App.CheckWorkloadIdentityRateLimitForTarget(r, bindingID) {
+	if !c.App.WorkloadIdentity().CheckRateLimitForTarget(r, bindingID) {
 		writeOpaqueUnauthorized(w)
 		return
 	}
@@ -315,9 +314,9 @@ func workloadIdentityWebhookPresent(c *Context, w http.ResponseWriter, r *http.R
 	var binding *model.WorkloadTargetBinding
 	var err error
 	if clientID, clientSecret, ok := r.BasicAuth(); ok {
-		binding, err = c.App.WorkloadIdentityPresentWebhookClientCredentials(c.AppContext, bindingID, clientID, clientSecret, c.AppContext.IPAddress())
+		binding, err = c.App.WorkloadIdentity().PresentWebhookClientCredentials(c.AppContext, bindingID, clientID, clientSecret, c.AppContext.IPAddress())
 	} else {
-		binding, err = c.App.WorkloadIdentityPresentWebhook(c.AppContext, bindingID, wiBearerToken(r), c.AppContext.IPAddress())
+		binding, err = c.App.WorkloadIdentity().PresentWebhook(c.AppContext, bindingID, wiBearerToken(r), c.AppContext.IPAddress())
 	}
 	if err != nil {
 		writeOpaqueUnauthorized(w)
@@ -331,7 +330,7 @@ func workloadIdentityWebhookPresent(c *Context, w http.ResponseWriter, r *http.R
 		return
 	}
 
-	if appErr := c.App.WorkloadIdentityHandleVerifiedWebhook(c.AppContext, binding, payload); appErr != nil {
+	if appErr := c.App.WorkloadIdentity().HandleVerifiedWebhook(c.AppContext, binding, payload); appErr != nil {
 		statusCode := appErr.StatusCode
 		if statusCode == 0 {
 			statusCode = http.StatusBadRequest
@@ -484,19 +483,19 @@ func testWorkloadMethod(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if hasToken {
-		checks := c.App.WorkloadIdentityVerifier().DiagnoseWithAudienceRule(r.Context(), req.Token, issuer, audRule, built.Config)
+		checks, passed := c.App.WorkloadIdentity().DiagnoseOIDCToken(r.Context(), req.Token, issuer, audRule, built.Config)
 		writeWIJSON(w, http.StatusOK, map[string]any{
 			"mode":   "token",
 			"checks": checks,
-			"passed": oidc.ChecksPassed(checks),
+			"passed": passed,
 		})
 		return
 	}
-	checks := oidc.DiagnoseClaims(built.Config, audRule, req.Claims)
+	checks, passed := c.App.WorkloadIdentity().DiagnoseOIDCClaims(built.Config, audRule, req.Claims)
 	writeWIJSON(w, http.StatusOK, map[string]any{
 		"mode":   "claims",
 		"checks": checks,
-		"passed": oidc.ChecksPassed(checks),
+		"passed": passed,
 	})
 }
 

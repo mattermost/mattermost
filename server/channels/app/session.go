@@ -160,7 +160,7 @@ func (a *App) GetSessionWithContext(rctx request.CTX, token string) (*model.Sess
 			return nil, model.NewAppError("GetSession", "api.context.invalid_session.error", nil, "workload identities feature disabled", http.StatusUnauthorized)
 		}
 		if rctx.IPAddress() != "" {
-			if cidrErr := a.CheckWorkloadSessionCIDR(rctx, session); cidrErr != nil {
+			if cidrErr := a.WorkloadIdentity().CheckSessionCIDR(rctx, session); cidrErr != nil {
 				return nil, cidrErr
 			}
 		}
@@ -622,10 +622,10 @@ func (a *App) userAccessTokenExpiryPolicyApplies(rctx request.CTX, user *model.U
 	return bot.HasUserOwner(), nil
 }
 
-// enforceUserAccessTokenExpiryPolicy validates candidate against the maximum
+// EnforceUserAccessTokenExpiryPolicy validates candidate against the maximum
 // lifetime policy when it applies to user, a no-op otherwise (e.g. for
 // plugin-owned bots).
-func (a *App) enforceUserAccessTokenExpiryPolicy(rctx request.CTX, user *model.User, candidate *model.UserAccessToken) *model.AppError {
+func (a *App) EnforceUserAccessTokenExpiryPolicy(rctx request.CTX, user *model.User, candidate *model.UserAccessToken) *model.AppError {
 	validationErr := a.validateUserAccessTokenExpiry(candidate)
 	if validationErr == nil {
 		return nil
@@ -696,7 +696,7 @@ func (a *App) CreateUserAccessToken(rctx request.CTX, token *model.UserAccessTok
 		}
 	}
 
-	if appErr := a.enforceUserAccessTokenExpiryPolicy(rctx, user, token); appErr != nil {
+	if appErr := a.EnforceUserAccessTokenExpiryPolicy(rctx, user, token); appErr != nil {
 		return nil, appErr
 	}
 
@@ -780,7 +780,7 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 				if ident.ID != token.WorkloadIdentityId {
 					return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "workload_identity_mismatch", http.StatusUnauthorized)
 				}
-			} else if methodID, ok := a.isActiveGovernedStaticBotToken(rctx, ident, token); !ok {
+			} else if methodID, ok := a.WorkloadIdentity().IsActiveGovernedStaticBotToken(rctx, ident, token); !ok {
 				return nil, model.NewAppError("createSessionForUserAccessToken", "app.user_access_token.invalid_or_missing", nil, "static_token_refused_for_workload_bot", http.StatusUnauthorized)
 			} else {
 				workloadIdentityID = ident.ID
@@ -1020,7 +1020,7 @@ func (a *App) RotateUserAccessToken(rctx request.CTX, token *model.UserAccessTok
 		UserId:    token.UserId,
 		ExpiresAt: expiresAt,
 	}
-	if appErr := a.enforceUserAccessTokenExpiryPolicy(rctx, user, rotated); appErr != nil {
+	if appErr := a.EnforceUserAccessTokenExpiryPolicy(rctx, user, rotated); appErr != nil {
 		return nil, appErr
 	}
 

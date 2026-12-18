@@ -178,9 +178,6 @@ type Server struct {
 
 	// latestVersionURLOverride overrides releases.LatestURL.
 	latestVersionURLOverride string
-
-	wiRuntimeMu sync.Mutex
-	wiRuntime   *workloadIdentityRuntime
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -2030,7 +2027,7 @@ func (s *Server) initJobs() {
 
 	s.Jobs.RegisterJobType(
 		model.JobTypeWorkloadIdentityGovernance,
-		workload_identity_governance.MakeWorker(s.Jobs, New(ServerConnector(s.Channels())).RunWorkloadIdentityGovernance),
+		workload_identity_governance.MakeWorker(s.Jobs, New(ServerConnector(s.Channels())).WorkloadIdentity().RunGovernance),
 		workload_identity_governance.MakeScheduler(s.Jobs),
 	)
 

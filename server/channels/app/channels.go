@@ -87,6 +87,7 @@ type Channels struct {
 	Notification     einterfaces.NotificationInterface
 	Ldap             einterfaces.LdapInterface
 	AccessControl    einterfaces.AccessControlServiceInterface
+	WorkloadIdentity einterfaces.WorkloadIdentityInterface
 	Intune           einterfaces.IntuneInterface
 
 	attributeViewRefreshMut   sync.Mutex
@@ -200,6 +201,10 @@ func NewChannels(s *Server) (*Channels, error) {
 				}
 			}
 		})
+	}
+
+	if workloadIdentityInterface != nil {
+		ch.WorkloadIdentity = workloadIdentityInterface(New(ServerConnector(ch)))
 	}
 
 	if accessControlServiceInterface != nil {

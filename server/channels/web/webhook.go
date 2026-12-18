@@ -55,7 +55,7 @@ func incomingWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	managed, authErr := c.App.CheckIncomingWebhookWorkloadAuth(c.AppContext, id, r)
+	managed, authErr := c.App.WorkloadIdentity().CheckIncomingWebhookAuth(c.AppContext, id, r)
 	managedByWorkloadIdentity = managed
 	if managed {
 		errCtx = map[string]any{}

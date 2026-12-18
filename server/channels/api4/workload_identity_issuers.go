@@ -140,7 +140,7 @@ func createWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIErr(w, http.StatusInternalServerError, "Failed to save trusted issuer.")
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIssuerCreate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIssuerCreate, c.AppContext.Session().UserId, map[string]any{
 		"issuer_id": issuer.ID,
 	})
 	writeWIJSON(w, http.StatusCreated, &issuer)
@@ -224,8 +224,8 @@ func updateWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "issuer not found")
 		return
 	}
-	c.App.WorkloadIdentityKeySource().Invalidate(existing.ID)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIssuerUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateIssuerKeys(existing.ID)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIssuerUpdate, c.AppContext.Session().UserId, map[string]any{
 		"issuer_id": existing.ID,
 	})
 	writeWIJSON(w, http.StatusOK, existing)
@@ -254,7 +254,7 @@ func testWorkloadIssuerConfig(c *Context, w http.ResponseWriter, r *http.Request
 		writeWIJSON(w, http.StatusOK, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
-	keyCount, testErr := c.App.WorkloadIdentityKeySource().TestConnection(r.Context(), &issuer)
+	keyCount, testErr := c.App.WorkloadIdentity().TestIssuerConnection(r.Context(), &issuer)
 	if testErr != nil {
 		writeWIJSON(w, http.StatusOK, map[string]any{"ok": false, "error": testErr.Error()})
 		return
@@ -272,7 +272,7 @@ func testWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "issuer not found")
 		return
 	}
-	keyCount, testErr := c.App.WorkloadIdentityKeySource().TestConnection(r.Context(), issuer)
+	keyCount, testErr := c.App.WorkloadIdentity().TestIssuerConnection(r.Context(), issuer)
 	issuer.LastTestedAt = model.GetMillis()
 	if testErr != nil {
 		issuer.LastTestError = testErr.Error()
@@ -304,7 +304,7 @@ func deleteWorkloadIssuer(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "issuer not found")
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIssuerDelete, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIssuerDelete, c.AppContext.Session().UserId, map[string]any{
 		"issuer_id": id,
 	})
 	w.WriteHeader(http.StatusNoContent)

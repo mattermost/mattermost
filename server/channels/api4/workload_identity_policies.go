@@ -12,9 +12,7 @@ import (
 	"github.com/gorilla/mux"
 
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/exchange"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/owners"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/policy"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
 const (
@@ -79,7 +77,7 @@ func withDraftWorkloadPolicy(policies []*model.WorkloadPolicy, draft *model.Work
 	return out
 }
 
-func validateWorkloadPolicy(pol *model.WorkloadPolicy) error {
+func validateWorkloadPolicy(wi einterfaces.WorkloadIdentityInterface, pol *model.WorkloadPolicy) error {
 	if strings.TrimSpace(pol.Name) == "" {
 		return fmt.Errorf("name is required")
 	}
@@ -112,7 +110,7 @@ func validateWorkloadPolicy(pol *model.WorkloadPolicy) error {
 			return fmt.Errorf("unknown method type %q", m)
 		}
 	}
-	if err := policy.ValidateCIDRs(pol.AllowedCIDRs); err != nil {
+	if err := wi.ValidateCIDRs(pol.AllowedCIDRs); err != nil {
 		return err
 	}
 
@@ -130,8 +128,8 @@ func validateWorkloadPolicy(pol *model.WorkloadPolicy) error {
 	}
 
 	tr := pol.TokenRules
-	if tr.DefaultLifetimeSecs < int(exchange.MinTokenLifetime.Seconds()) {
-		return fmt.Errorf("default token lifetime must be at least %d seconds", int(exchange.MinTokenLifetime.Seconds()))
+	if tr.DefaultLifetimeSecs < model.WorkloadMinTokenLifetimeSecs {
+		return fmt.Errorf("default token lifetime must be at least %d seconds", model.WorkloadMinTokenLifetimeSecs)
 	}
 	if tr.MaxLifetimeSecs > wiMaxPolicyLifetimeSecs {
 		return fmt.Errorf("maximum token lifetime cannot exceed %d seconds", wiMaxPolicyLifetimeSecs)
@@ -156,7 +154,7 @@ func listWorkloadPolicies(c *Context, w http.ResponseWriter, _ *http.Request) {
 	if !wiRequireAdmin(c) {
 		return
 	}
-	if err := c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext); err != nil {
+	if err := c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext); err != nil {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -186,7 +184,7 @@ func createWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !decodeWIJSON(w, r, &in) {
 		return
 	}
-	if err := c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext); err != nil {
+	if err := c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext); err != nil {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -203,7 +201,7 @@ func createWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 	in.CreatedBy = c.AppContext.Session().UserId
 	in.CreatedAt = now
 	in.UpdatedAt = now
-	if err := validateWorkloadPolicy(&in); err != nil {
+	if err := validateWorkloadPolicy(c.App.WorkloadIdentity(), &in); err != nil {
 		writeWIErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -211,8 +209,8 @@ func createWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.App.WorkloadIdentityInvalidateAllBotSessions(c.AppContext)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadPolicyCreate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateAllBotSessions(c.AppContext)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadPolicyCreate, c.AppContext.Session().UserId, map[string]any{
 		"policy_id": in.ID,
 	})
 	writeWIJSON(w, http.StatusCreated, &in)
@@ -222,7 +220,7 @@ func getWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !wiRequireAdmin(c) {
 		return
 	}
-	_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
+	_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
 	pol, err := c.App.Srv().Store().WorkloadIdentity().GetPolicy(c.AppContext, mux.Vars(r)["policy_id"])
 	if err != nil {
 		writeWIStoreErr(w, err, "policy not found")
@@ -235,7 +233,7 @@ func updateWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !wiRequireAdmin(c) {
 		return
 	}
-	_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
+	_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
 	ws := c.App.Srv().Store().WorkloadIdentity()
 	existing, err := ws.GetPolicy(c.AppContext, mux.Vars(r)["policy_id"])
 	if err != nil {
@@ -258,7 +256,7 @@ func updateWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		in.Name = existing.Name
 		in.AppliesTo = existing.AppliesTo
 	}
-	if err := validateWorkloadPolicy(&in); err != nil {
+	if err := validateWorkloadPolicy(c.App.WorkloadIdentity(), &in); err != nil {
 		writeWIErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -266,8 +264,8 @@ func updateWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "policy not found")
 		return
 	}
-	c.App.WorkloadIdentityInvalidateAllBotSessions(c.AppContext)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadPolicyUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateAllBotSessions(c.AppContext)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadPolicyUpdate, c.AppContext.Session().UserId, map[string]any{
 		"policy_id": in.ID,
 	})
 	writeWIJSON(w, http.StatusOK, &in)
@@ -292,8 +290,8 @@ func deleteWorkloadPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
 		writeWIStoreErr(w, err, "policy not found")
 		return
 	}
-	c.App.WorkloadIdentityInvalidateAllBotSessions(c.AppContext)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadPolicyDelete, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateAllBotSessions(c.AppContext)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadPolicyDelete, c.AppContext.Session().UserId, map[string]any{
 		"policy_id": id,
 	})
 	w.WriteHeader(http.StatusNoContent)
@@ -307,7 +305,7 @@ func testWorkloadPolicies(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !decodeWIJSON(w, r, &req) {
 		return
 	}
-	_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
+	_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
 	ws := c.App.Srv().Store().WorkloadIdentity()
 	policies, err := ws.ListPolicies(c.AppContext)
 	if err != nil {
@@ -344,7 +342,7 @@ func testWorkloadPolicies(c *Context, w http.ResponseWriter, r *http.Request) {
 	now := model.GetMillis()
 	rows := make([]workloadPolicyTestRow, 0, len(identities))
 	for _, id := range identities {
-		pol, pErr := c.App.WorkloadIdentityDecidingPolicy(c.AppContext, policies, id, target)
+		pol, pErr := c.App.WorkloadIdentity().DecidingPolicy(c.AppContext, policies, id, target)
 		if pErr != nil {
 			writeWIErr(w, http.StatusInternalServerError, pErr.Error())
 			return
@@ -364,18 +362,7 @@ func testWorkloadPolicies(c *Context, w http.ResponseWriter, r *http.Request) {
 						activeOwners++
 					}
 				}
-				proj := owners.Evaluate(owners.Input{
-					Status:           id.Status,
-					StatusReason:     id.StatusReason,
-					SuspendedByAdmin: id.SuspendedByAdmin,
-					DegradedSince:    id.DegradedSince,
-					ActiveOwners:     activeOwners,
-					TotalOwners:      len(idOwners),
-					Rules:            pol.OwnerRules,
-					NowMillis:        now,
-				})
-				row.ProjectedStatus = proj.Status
-				row.ProjectedReason = proj.Reason
+				row.ProjectedStatus, row.ProjectedReason = c.App.WorkloadIdentity().ProjectOwnerStatus(id, activeOwners, len(idOwners), pol.OwnerRules, now)
 			}
 
 			// Check if any enabled auth methods would be disallowed under this policy.

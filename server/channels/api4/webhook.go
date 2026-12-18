@@ -89,7 +89,7 @@ func createIncomingHook(c *Context, w http.ResponseWriter, r *http.Request) {
 	// UseWorkloadIdentity is server-managed via the Workload Identities API.
 	hook.UseWorkloadIdentity = false
 
-	if policyErr := c.App.CheckLegacyCreationWorkloadPolicy(c.AppContext, model.TargetKindIncomingWebhook, model.WorkloadAuthMethodWebhookSecret); policyErr != nil {
+	if policyErr := c.App.WorkloadIdentity().CheckLegacyCreationPolicy(c.AppContext, model.TargetKindIncomingWebhook, model.WorkloadAuthMethodWebhookSecret); policyErr != nil {
 		c.Err = policyErr
 		return
 	}
@@ -257,7 +257,7 @@ func getIncomingHooks(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c.App.HydrateWebhookWorkloadIdentities(c.AppContext, hooks)
+	c.App.WorkloadIdentity().HydrateWebhooks(c.AppContext, hooks)
 
 	if c.Params.IncludeTotalCount {
 		totalCount, appErr := c.App.GetIncomingWebhooksCount(teamID, userID)
@@ -338,7 +338,7 @@ func getIncomingHook(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.Success()
 	c.LogAudit("success")
 
-	c.App.HydrateWebhookWorkloadIdentities(c.AppContext, []*model.IncomingWebhook{hook})
+	c.App.WorkloadIdentity().HydrateWebhooks(c.AppContext, []*model.IncomingWebhook{hook})
 
 	if err := json.NewEncoder(w).Encode(hook); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))

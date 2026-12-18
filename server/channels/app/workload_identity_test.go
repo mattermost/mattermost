@@ -1,7 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package app
+//go:build enterprise
+
+package app_test
 
 import (
 	"net/http"
@@ -13,13 +15,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	_ "github.com/mattermost/enterprise/workload_identity"
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/exchange"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/testissuer"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib/testissuer"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
 func TestWorkloadIdentityAppEnforcement(t *testing.T) {
-	th := SetupConfig(t, func(cfg *model.Config) {
+	th := app.SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.WorkloadIdentities = true
 		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "127.0.0.1 localhost"
 		*cfg.ServiceSettings.EnableIncomingWebhooks = true
@@ -32,7 +36,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 
 	rctx := th.Context
 	ws := th.App.Srv().Store().WorkloadIdentity()
-	require.NoError(t, th.App.EnsureWorkloadIdentityDefaultPolicy(rctx))
+	require.NoError(t, th.App.WorkloadIdentity().EnsureDefaultPolicy(rctx))
 
 	now := model.GetMillis()
 	issuer := &model.WorkloadIssuer{
@@ -52,7 +56,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 
 	// Create a bot inline with UseWorkloadIdentity = true (no static PAT created).
 	require.True(t, th.App.Config().FeatureFlags.IsWorkloadIdentitiesEnabled(), "feature flag must be enabled")
-	bot, appErr := th.App.WorkloadIdentityInlineCreateBot(rctx, th.SystemAdminUser.Id, "wi-app-bot", "WI App Bot", "test")
+	bot, appErr := th.App.WorkloadIdentity().InlineCreateBot(rctx, th.SystemAdminUser.Id, "wi-app-bot", "WI App Bot", "test")
 	require.Nil(t, appErr)
 	assert.True(t, bot.UseWorkloadIdentity)
 	reloadedBot, bErr := th.App.Srv().Store().Bot().Get(bot.UserId, true)
@@ -74,7 +78,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 		Description: "pre-existing static",
 	})
 	require.NoError(t, err)
-	_, appErr = th.App.createSessionForUserAccessToken(rctx, roguePAT.Token)
+	_, appErr = th.App.GetSessionWithContext(rctx, roguePAT.Token)
 	require.NotNil(t, appErr)
 	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
 
@@ -126,22 +130,22 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	exchResp, err := th.App.WorkloadIdentityExchange(rctx, exchange.Request{
+	exchResp, err := th.App.WorkloadIdentity().Exchange(rctx, einterfaces.WorkloadExchangeRequest{
 		ClientID:         ident.ID,
 		SubjectToken:     jwt1,
-		SubjectTokenType: exchange.TokenTypeJWT,
-		GrantType:        exchange.GrantTypeTokenExchange,
+		SubjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
+		GrantType:        "urn:ietf:params:oauth:grant-type:token-exchange",
 		RemoteAddress:    "127.0.0.1",
 	})
 	require.NoError(t, err)
 	require.NotEmpty(t, exchResp.AccessToken)
 
-	sess, appErr := th.App.createSessionForUserAccessToken(rctx, exchResp.AccessToken)
+	sess, appErr := th.App.GetSessionWithContext(rctx, exchResp.AccessToken)
 	require.Nil(t, appErr)
 	assert.Equal(t, bot.UserId, sess.UserId)
 
 	// Inline webhook creation sets UseWorkloadIdentity = true and enforces Bearer JWT on /hooks/{id}.
-	hook, appErr := th.App.WorkloadIdentityInlineCreateWebhook(rctx, th.SystemAdminUser.Id, WorkloadIdentityWebhookOptions{
+	hook, appErr := th.App.WorkloadIdentity().InlineCreateWebhook(rctx, th.SystemAdminUser.Id, einterfaces.WorkloadIdentityWebhookOptions{
 		ChannelID:   th.BasicChannel.Id,
 		DisplayName: "WI Hook",
 	})
@@ -162,7 +166,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 
 	// Unauthenticated request to managed webhook is refused with opaque 401.
 	reqNoAuth := httptest.NewRequest(http.MethodPost, "/hooks/"+hook.Id, nil)
-	managed, authErr := th.App.CheckIncomingWebhookWorkloadAuth(rctx, hook.Id, reqNoAuth)
+	managed, authErr := th.App.WorkloadIdentity().CheckIncomingWebhookAuth(rctx, hook.Id, reqNoAuth)
 	assert.True(t, managed)
 	require.NotNil(t, authErr)
 	assert.Equal(t, http.StatusUnauthorized, authErr.StatusCode)
@@ -178,7 +182,7 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	require.NoError(t, err)
 	reqAuth := httptest.NewRequest(http.MethodPost, "/hooks/"+hook.Id, nil)
 	reqAuth.Header.Set("Authorization", "Bearer "+hookJWT)
-	managed, authErr = th.App.CheckIncomingWebhookWorkloadAuth(rctx, hook.Id, reqAuth)
+	managed, authErr = th.App.WorkloadIdentity().CheckIncomingWebhookAuth(rctx, hook.Id, reqAuth)
 	assert.True(t, managed)
 	assert.Nil(t, authErr)
 
@@ -207,15 +211,15 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	require.NoError(t, ws.CreateMethod(rctx, staticMethod))
 
 	// Verify static token age uses UserAccessTokens.CreateAt (45 days old).
-	createdAt, _, err := th.App.EvaluateStaticTokenCompliance(rctx, ident, staticMethod, true)
+	createdAt, _, _, err := th.App.WorkloadIdentity().EvaluateStaticTokenCompliance(rctx, ident, staticMethod, true)
 	require.NoError(t, err)
 	assert.Equal(t, adoptedPAT.CreateAt, createdAt)
 
-	_, appErr = th.App.WorkloadIdentitySuspend(rctx, ident.ID, true)
+	_, appErr = th.App.WorkloadIdentity().Suspend(rctx, ident.ID, true)
 	require.Nil(t, appErr)
 
 	// Exchange-issued token now rejected.
-	_, appErr = th.App.createSessionForUserAccessToken(rctx, exchResp.AccessToken)
+	_, appErr = th.App.GetSessionWithContext(rctx, exchResp.AccessToken)
 	require.NotNil(t, appErr)
 	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
 
@@ -225,9 +229,9 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, patErr.StatusCode)
 
 	// Resume and verify previously minted hookJWT is still refused due to TokensRevokedBefore.
-	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID, true)
+	_, appErr = th.App.WorkloadIdentity().Resume(rctx, ident.ID, true)
 	require.Nil(t, appErr)
-	managed, authErr = th.App.CheckIncomingWebhookWorkloadAuth(rctx, hook.Id, reqAuth)
+	managed, authErr = th.App.WorkloadIdentity().CheckIncomingWebhookAuth(rctx, hook.Id, reqAuth)
 	assert.True(t, managed)
 	require.NotNil(t, authErr)
 	assert.Equal(t, http.StatusUnauthorized, authErr.StatusCode)
@@ -252,16 +256,16 @@ func TestWorkloadIdentityAppEnforcement(t *testing.T) {
 }
 
 func TestWorkloadIdentitySessionCIDRAndInvalidation(t *testing.T) {
-	th := SetupConfig(t, func(cfg *model.Config) {
+	th := app.SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.WorkloadIdentities = true
 		*cfg.ServiceSettings.EnableUserAccessTokens = true
 	}).InitBasic(t)
 
 	rctx := th.Context
 	ws := th.App.Srv().Store().WorkloadIdentity()
-	require.NoError(t, th.App.EnsureWorkloadIdentityDefaultPolicy(rctx))
+	require.NoError(t, th.App.WorkloadIdentity().EnsureDefaultPolicy(rctx))
 
-	bot, appErr := th.App.WorkloadIdentityInlineCreateBot(rctx, th.SystemAdminUser.Id, "cidrbot", "CIDR Bot", "")
+	bot, appErr := th.App.WorkloadIdentity().InlineCreateBot(rctx, th.SystemAdminUser.Id, "cidrbot", "CIDR Bot", "")
 	require.Nil(t, appErr)
 
 	now := model.GetMillis()
@@ -335,14 +339,14 @@ func TestWorkloadIdentitySessionCIDRAndInvalidation(t *testing.T) {
 	// Disabling the static_token method and invalidating bot sessions immediately blocks even the allowed IP.
 	method.Enabled = false
 	require.NoError(t, ws.UpdateMethod(rctx, method))
-	th.App.WorkloadIdentityInvalidateBotSessions(rctx, ident.ID)
+	th.App.WorkloadIdentity().InvalidateBotSessions(rctx, ident.ID)
 	_, appErr = th.App.GetSessionWithContext(allowedCtx, pat.Token)
 	require.NotNil(t, appErr)
 	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
 }
 
 func TestWorkloadIdentityReviewRegressions(t *testing.T) {
-	th := SetupConfig(t, func(cfg *model.Config) {
+	th := app.SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.WorkloadIdentities = true
 		*cfg.ServiceSettings.EnableUserAccessTokens = true
 		*cfg.ServiceSettings.EnableIncomingWebhooks = true
@@ -392,10 +396,10 @@ func TestWorkloadIdentityReviewRegressions(t *testing.T) {
 		AddedAt:    now,
 	}))
 
-	_, appErr = th.App.WorkloadIdentitySuspend(rctx, ident.ID, true)
+	_, appErr = th.App.WorkloadIdentity().Suspend(rctx, ident.ID, true)
 	require.Nil(t, appErr)
 
-	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID, false)
+	_, appErr = th.App.WorkloadIdentity().Resume(rctx, ident.ID, false)
 	require.NotNil(t, appErr)
 	assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
 
@@ -412,7 +416,7 @@ func TestWorkloadIdentityReviewRegressions(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
 
 	// Admin can resume, and then setting ExpiresAt in the past blocks cached sessions.
-	_, appErr = th.App.WorkloadIdentityResume(rctx, ident.ID, true)
+	_, appErr = th.App.WorkloadIdentity().Resume(rctx, ident.ID, true)
 	require.Nil(t, appErr)
 	sess, appErr := th.App.GetSessionWithContext(rctx.WithIPAddress("127.0.0.1"), pat.Token)
 	require.Nil(t, appErr)
@@ -420,7 +424,7 @@ func TestWorkloadIdentityReviewRegressions(t *testing.T) {
 
 	ident.ExpiresAt = now - 1000
 	require.NoError(t, ws.UpdateIdentity(rctx, ident))
-	th.App.InvalidateWorkloadSessionPolicyCache(ident.ID)
+	th.App.WorkloadIdentity().InvalidateSessionPolicyCache(ident.ID)
 	_, appErr = th.App.GetSessionWithContext(rctx.WithIPAddress("127.0.0.1"), pat.Token)
 	require.NotNil(t, appErr)
 	assert.Equal(t, http.StatusUnauthorized, appErr.StatusCode)

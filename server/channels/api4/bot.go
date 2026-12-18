@@ -57,7 +57,7 @@ func createBot(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if policyErr := c.App.CheckLegacyCreationWorkloadPolicy(c.AppContext, model.TargetKindBotLogin, model.WorkloadAuthMethodStaticToken); policyErr != nil {
+	if policyErr := c.App.WorkloadIdentity().CheckLegacyCreationPolicy(c.AppContext, model.TargetKindBotLogin, model.WorkloadAuthMethodStaticToken); policyErr != nil {
 		c.Err = policyErr
 		return
 	}
@@ -153,7 +153,7 @@ func getBot(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c.App.HydrateBotWorkloadIdentities(c.AppContext, []*model.Bot{bot})
+	c.App.WorkloadIdentity().HydrateBots(c.AppContext, []*model.Bot{bot})
 
 	if err := json.NewEncoder(w).Encode(bot); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -192,7 +192,7 @@ func getBots(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c.App.HydrateBotWorkloadIdentities(c.AppContext, bots)
+	c.App.WorkloadIdentity().HydrateBots(c.AppContext, bots)
 
 	if err := json.NewEncoder(w).Encode(bots); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))

@@ -346,3 +346,16 @@ func TruncateWorkloadSubject(sub string) string {
 	}
 	return string(runes[:maxLen-1]) + "…"
 }
+
+// WorkloadMinTokenLifetimeSecs is the shortest lifetime, in seconds, a workload policy may set for issued tokens.
+const WorkloadMinTokenLifetimeSecs = 15
+
+// WorkloadOIDCCheck is one step of a dry-run trust evaluation.
+type WorkloadOIDCCheck struct {
+	Key      string   `json:"key,omitempty"`
+	Name     string   `json:"name"`
+	Result   string   `json:"result"`
+	Detail   string   `json:"detail"`
+	Expected []string `json:"expected,omitempty"`
+	Actual   []string `json:"actual,omitempty"`
+}

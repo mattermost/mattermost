@@ -6923,6 +6923,11 @@
     "description": "API error returned when a requested workload identity, issuer, policy, method, or binding does not exist."
   },
   {
+    "id": "api.workload_identity.policy_error.app_error",
+    "translation": "Unable to evaluate the workload identity policy.",
+    "description": "API error returned when creating a legacy bot or incoming webhook fails because the governing workload identity policy could not be read."
+  },
+  {
     "id": "api.workload_identity.policy_refused.app_error",
     "translation": "This action is refused by the governing workload identity policy.",
     "description": "API error returned when an enforced workload identity policy blocks creating a legacy bot or webhook."
@@ -7156,6 +7161,11 @@
     "id": "app.bot.createbot.reserved_username.app_error",
     "translation": "This username is reserved for a system-owned bot.",
     "description": "API error when an admin or integration tries to create a bot with a username reserved for a built-in, system-owned bot (e.g. the system or feedback bots)."
+  },
+  {
+    "id": "app.bot.get.app_error",
+    "translation": "Unable to get the bot account.",
+    "description": "Error returned when loading the bot account fails while creating a user access token for it."
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
@@ -13841,6 +13851,11 @@
     "id": "app.webhooks.update_outgoing.app_error",
     "translation": "Unable to update the webhook.",
     "description": "API error when saving changes to an outgoing webhook fails."
+  },
+  {
+    "id": "app.workload_identity.unavailable",
+    "translation": "Workload identities are not available on this server.",
+    "description": "Error returned when a workload identity operation is requested on a server where the workload identities service is not linked (the enterprise module is absent)."
   },
   {
     "id": "basic_security_check.url.too_long_error",

@@ -25,6 +25,8 @@ import (
 	// Needed to ensure the init() method in the EE gets run
 	_ "github.com/mattermost/enterprise/oauth/office365"
 	// Needed to ensure the init() method in the EE gets run
+	// Needed to ensure the init() method in the EE gets run
+	_ "github.com/mattermost/enterprise/workload_identity"
 	_ "github.com/mattermost/enterprise/saml"
 	// Needed to ensure the init() method in the EE gets run
 	_ "github.com/mattermost/enterprise/oauth/openid"

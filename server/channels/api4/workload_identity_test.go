@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+//go:build enterprise
+
 package api4
 
 import (
@@ -20,8 +22,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	_ "github.com/mattermost/enterprise/workload_identity"
 	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/testissuer"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib/testissuer"
 )
 
 type wiTestHelper struct {

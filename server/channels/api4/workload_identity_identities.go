@@ -18,6 +18,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/app/workloadidentity/trust"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
 const wiStaticSourceBotToken = "bot_token"
@@ -150,7 +151,7 @@ func buildWorkloadIdentityView(c *Context, identity *model.WorkloadIdentity) (*w
 	if err != nil {
 		return nil, err
 	}
-	view.Bindings = c.App.WorkloadIdentityPopulateBindingViews(bindings)
+	view.Bindings = c.App.WorkloadIdentity().PopulateBindingViews(bindings)
 	return view, nil
 }
 
@@ -317,7 +318,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			writeWIErr(w, http.StatusBadRequest, "bot username is reserved for a built-in system bot")
 			return
 		}
-		bot, appErr := c.App.WorkloadIdentityInlineCreateBot(
+		bot, appErr := c.App.WorkloadIdentity().InlineCreateBot(
 			c.AppContext,
 			actor,
 			strings.TrimSpace(req.CreateBot.Username),
@@ -432,7 +433,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
+	_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
 
 	now := model.GetMillis()
 	labels := req.Labels
@@ -475,7 +476,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		if req.BotUserID == "" && len(req.CreateWebhooks) > 0 {
 			target = model.TargetKindIncomingWebhook
 		}
-		if pol, dErr := c.App.WorkloadIdentityDecidingPolicy(c.AppContext, policies, identity, target); dErr == nil && pol != nil {
+		if pol, dErr := c.App.WorkloadIdentity().DecidingPolicy(c.AppContext, policies, identity, target); dErr == nil && pol != nil {
 			if pol.Mode == model.WorkloadPolicyModeEnforce && pol.OwnerRules.MinOwners > 1 && len(owners) < pol.OwnerRules.MinOwners {
 				rollback()
 				writeWIErr(w, http.StatusBadRequest, fmt.Sprintf("policy %q requires at least %d owners", pol.Name, pol.OwnerRules.MinOwners))
@@ -542,7 +543,7 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 			}
 			allowedChannelIDs = append(allowedChannelIDs, extraCh.Id)
 		}
-		hook, hErr := c.App.WorkloadIdentityInlineCreateWebhook(c.AppContext, actor, app.WorkloadIdentityWebhookOptions{
+		hook, hErr := c.App.WorkloadIdentity().InlineCreateWebhook(c.AppContext, actor, einterfaces.WorkloadIdentityWebhookOptions{
 			ChannelID:       ch.Id,
 			DisplayName:     wh.DisplayName,
 			Description:     wh.Description,
@@ -605,11 +606,11 @@ func createWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		issuedCred = cred
 	}
 
-	if err := c.App.WorkloadIdentityExchangeService(c.AppContext).Reconcile(c.AppContext.Context(), identity); err != nil {
+	if err := c.App.WorkloadIdentity().ReconcileIdentity(c.AppContext, identity); err != nil {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityCreate, actor, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityCreate, actor, map[string]any{
 		"identity_id": identity.ID,
 	})
 	view, vErr := buildWorkloadIdentityView(c, identity)
@@ -673,8 +674,8 @@ func updateWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		writeWIStoreErr(w, err, "identity not found")
 		return
 	}
-	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateSessionPolicyCache(identity.ID)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 	})
 	writeWorkloadIdentityView(c, w, identity, http.StatusOK)
@@ -685,7 +686,7 @@ func deleteWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 	if identity == nil {
 		return
 	}
-	if appErr := c.App.WorkloadIdentityRevokeAllTokens(c.AppContext, identity.ID); appErr != nil {
+	if appErr := c.App.WorkloadIdentity().RevokeAllTokens(c.AppContext, identity.ID); appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
 	}
@@ -711,8 +712,8 @@ func deleteWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 		writeWIStoreErr(w, err, "identity not found")
 		return
 	}
-	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityDelete, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateSessionPolicyCache(identity.ID)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityDelete, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 	})
 	w.WriteHeader(http.StatusNoContent)
@@ -751,12 +752,12 @@ func addWorkloadIdentityOwner(c *Context, w http.ResponseWriter, r *http.Request
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	if err := c.App.WorkloadIdentityExchangeService(c.AppContext).Reconcile(c.AppContext.Context(), identity); err != nil {
+	if err := c.App.WorkloadIdentity().ReconcileIdentity(c.AppContext, identity); err != nil {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateSessionPolicyCache(identity.ID)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
 		"action":        "add_owner",
 		"identity_id":   identity.ID,
 		"owner_user_id": user.Id,
@@ -774,12 +775,12 @@ func removeWorkloadIdentityOwner(c *Context, w http.ResponseWriter, r *http.Requ
 		writeWIErr(w, http.StatusInternalServerError, "failed to remove owner")
 		return
 	}
-	if err := c.App.WorkloadIdentityExchangeService(c.AppContext).Reconcile(c.AppContext.Context(), identity); err != nil {
+	if err := c.App.WorkloadIdentity().ReconcileIdentity(c.AppContext, identity); err != nil {
 		writeWIErr(w, http.StatusInternalServerError, "failed to reconcile identity")
 		return
 	}
-	c.App.InvalidateWorkloadSessionPolicyCache(identity.ID)
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().InvalidateSessionPolicyCache(identity.ID)
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
 		"action":        "remove_owner",
 		"identity_id":   identity.ID,
 		"owner_user_id": removedUID,
@@ -793,12 +794,12 @@ func suspendWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request)
 		return
 	}
 	byAdmin := wiHasAdminPerm(c)
-	updated, appErr := c.App.WorkloadIdentitySuspend(c.AppContext, identity.ID, byAdmin)
+	updated, appErr := c.App.WorkloadIdentity().Suspend(c.AppContext, identity.ID, byAdmin)
 	if appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentitySuspend, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentitySuspend, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 		"by_admin":    byAdmin,
 	})
@@ -810,12 +811,12 @@ func resumeWorkloadIdentity(c *Context, w http.ResponseWriter, r *http.Request) 
 	if identity == nil {
 		return
 	}
-	updated, appErr := c.App.WorkloadIdentityResume(c.AppContext, identity.ID, wiHasAdminPerm(c))
+	updated, appErr := c.App.WorkloadIdentity().Resume(c.AppContext, identity.ID, wiHasAdminPerm(c))
 	if appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityResume, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityResume, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 	})
 	writeWorkloadIdentityView(c, w, updated, http.StatusOK)
@@ -826,11 +827,11 @@ func endWorkloadIdentityTokens(c *Context, w http.ResponseWriter, r *http.Reques
 	if identity == nil {
 		return
 	}
-	if appErr := c.App.WorkloadIdentityRevokeAllTokens(c.AppContext, identity.ID); appErr != nil {
+	if appErr := c.App.WorkloadIdentity().RevokeAllTokens(c.AppContext, identity.ID); appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityRevokeAll, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityRevokeAll, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 	})
 	reloaded, err := c.App.Srv().Store().WorkloadIdentity().GetIdentity(c.AppContext, identity.ID)
@@ -896,18 +897,18 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 				SecretHash:   hash,
 			},
 		}
-		_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
-		_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, method, true)
+		_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
+		_, enforced, reason, evalErr := c.App.WorkloadIdentity().EvaluateStaticTokenCompliance(c.AppContext, identity, method, true)
 		if evalErr != nil {
 			return nil, http.StatusInternalServerError, "failed to evaluate policy"
 		}
-		if decision.Enforced() {
-			return nil, http.StatusBadRequest, decision.Reason()
+		if enforced {
+			return nil, http.StatusBadRequest, reason
 		}
 		if err := ws.CreateMethod(c.AppContext, method); err != nil {
 			return nil, http.StatusInternalServerError, err.Error()
 		}
-		c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadMethodCreate, actor, map[string]any{
+		c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadMethodCreate, actor, map[string]any{
 			"identity_id": identity.ID,
 			"method_id":   method.ID,
 			"kind":        "client_credentials",
@@ -942,13 +943,13 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 				CreatedAt:  now,
 				UpdatedAt:  now,
 			}
-			_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
-			_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, probe, true)
+			_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
+			_, enforced, reason, evalErr := c.App.WorkloadIdentity().EvaluateStaticTokenCompliance(c.AppContext, identity, probe, true)
 			if evalErr != nil {
 				return nil, http.StatusInternalServerError, "failed to evaluate policy"
 			}
-			if decision.Enforced() {
-				return nil, http.StatusBadRequest, decision.Reason()
+			if enforced {
+				return nil, http.StatusBadRequest, reason
 			}
 			candidate := &model.UserAccessToken{
 				Token:       model.NewId(),
@@ -957,7 +958,7 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 				CreateAt:    now,
 				ExpiresAt:   in.ExpiresAt,
 			}
-			if expErr := c.App.EnforceWorkloadBotTokenExpiryPolicy(c.AppContext, identity.BotUserID, candidate); expErr != nil {
+			if expErr := c.App.WorkloadIdentity().EnforceBotTokenExpiryPolicy(c.AppContext, identity.BotUserID, candidate); expErr != nil {
 				return nil, expErr.StatusCode, expErr.Message
 			}
 			saved, sErr := c.App.Srv().Store().UserAccessToken().Save(candidate)
@@ -1007,13 +1008,13 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 			},
 		}
 		if !in.CreateToken {
-			_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
-			_, decision, evalErr := c.App.EvaluateStaticTokenCompliance(c.AppContext, identity, method, true)
+			_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
+			_, enforced, reason, evalErr := c.App.WorkloadIdentity().EvaluateStaticTokenCompliance(c.AppContext, identity, method, true)
 			if evalErr != nil {
 				return nil, http.StatusInternalServerError, "failed to evaluate policy"
 			}
-			if decision.Enforced() {
-				return nil, http.StatusBadRequest, decision.Reason()
+			if enforced {
+				return nil, http.StatusBadRequest, reason
 			}
 		}
 		if err := ws.CreateMethod(c.AppContext, method); err != nil {
@@ -1022,7 +1023,7 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 			}
 			return nil, http.StatusInternalServerError, err.Error()
 		}
-		c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadMethodCreate, actor, map[string]any{
+		c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadMethodCreate, actor, map[string]any{
 			"identity_id": identity.ID,
 			"token_id":    tok.Id,
 			"kind":        "static_token",
@@ -1081,7 +1082,7 @@ func wiCreateMethodForIdentity(c *Context, identity *model.WorkloadIdentity, in 
 		if err := ws.CreateMethod(c.AppContext, method); err != nil {
 			return nil, http.StatusInternalServerError, "failed to create authentication method"
 		}
-		c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadMethodCreate, actor, map[string]any{
+		c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadMethodCreate, actor, map[string]any{
 			"identity_id": identity.ID,
 			"method_id":   method.ID,
 			"type":        string(model.WorkloadAuthMethodOIDCFederation),
@@ -1221,9 +1222,9 @@ func updateWorkloadIdentityMethod(c *Context, w http.ResponseWriter, r *http.Req
 		wiSyncWebhookSecretEnforcement(c, method, !method.Enabled)
 	}
 	if method.Type == model.WorkloadAuthMethodStaticToken && (req.Enabled != nil || req.ExpiresAt != nil) {
-		c.App.WorkloadIdentityInvalidateBotSessions(c.AppContext, identity.ID)
+		c.App.WorkloadIdentity().InvalidateBotSessions(c.AppContext, identity.ID)
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadMethodUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadMethodUpdate, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 		"method_id":   method.ID,
 	})
@@ -1280,7 +1281,7 @@ func rotateWorkloadIdentityMethod(c *Context, w http.ResponseWriter, r *http.Req
 		writeWIStoreErr(w, err, "method not found")
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadMethodUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadMethodUpdate, c.AppContext.Session().UserId, map[string]any{
 		"action":        "rotate_client_secret",
 		"identity_id":   identity.ID,
 		"method_id":     method.ID,
@@ -1315,12 +1316,12 @@ func setWorkloadIdentityBindingEnforcement(c *Context, w http.ResponseWriter, r 
 			return
 		}
 	}
-	updated, appErr := c.App.WorkloadIdentitySetWebhookEnforcement(c.AppContext, identity.ID, bindingID, req.UseWorkloadIdentity)
+	updated, appErr := c.App.WorkloadIdentity().SetWebhookEnforcement(c.AppContext, identity.ID, bindingID, req.UseWorkloadIdentity)
 	if appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
 		"action":                "set_webhook_enforcement",
 		"identity_id":           identity.ID,
 		"binding_id":            updated.ID,
@@ -1354,9 +1355,9 @@ func deleteWorkloadIdentityMethod(c *Context, w http.ResponseWriter, r *http.Req
 		wiSyncWebhookSecretEnforcement(c, method, true)
 	}
 	if method.Type == model.WorkloadAuthMethodStaticToken {
-		c.App.WorkloadIdentityInvalidateBotSessions(c.AppContext, identity.ID)
+		c.App.WorkloadIdentity().InvalidateBotSessions(c.AppContext, identity.ID)
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadMethodDelete, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadMethodDelete, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 		"method_id":   method.ID,
 	})
@@ -1499,7 +1500,7 @@ func createWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 				return
 			}
 			// Workload-identity webhooks are always channel-locked to their default channel plus any approved allowed_channel_ids.
-			hook, hErr := c.App.WorkloadIdentityInlineCreateWebhook(c.AppContext, actor, app.WorkloadIdentityWebhookOptions{
+			hook, hErr := c.App.WorkloadIdentity().InlineCreateWebhook(c.AppContext, actor, einterfaces.WorkloadIdentityWebhookOptions{
 				ChannelID:       ch.Id,
 				DisplayName:     req.CreateWebhook.DisplayName,
 				Description:     req.CreateWebhook.Description,
@@ -1558,11 +1559,11 @@ func createWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 		writeWIErr(w, http.StatusInternalServerError, "failed to create target binding")
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadTargetCreate, actor, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadTargetCreate, actor, map[string]any{
 		"identity_id": identity.ID,
 		"binding_id":  b.ID,
 	})
-	writeWIJSON(w, http.StatusCreated, c.App.WorkloadIdentityPopulateBindingView(b))
+	writeWIJSON(w, http.StatusCreated, c.App.WorkloadIdentity().PopulateBindingView(b))
 }
 
 func deleteWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -1596,7 +1597,7 @@ func deleteWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 			return
 		}
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadTargetDelete, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadTargetDelete, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 		"binding_id":  binding.ID,
 	})
@@ -1618,16 +1619,16 @@ func rotateWorkloadIdentityBinding(c *Context, w http.ResponseWriter, r *http.Re
 		c.SetPermissionError(model.PermissionManageOwnIncomingWebhooks)
 		return
 	}
-	updated, appErr := c.App.WorkloadIdentityRotateWebhookBinding(c.AppContext, c.AppContext.Session().UserId, identity.ID, binding.ID)
+	updated, appErr := c.App.WorkloadIdentity().RotateWebhookBinding(c.AppContext, c.AppContext.Session().UserId, identity.ID, binding.ID)
 	if appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadTargetRotate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadTargetRotate, c.AppContext.Session().UserId, map[string]any{
 		"identity_id": identity.ID,
 		"binding_id":  binding.ID,
 	})
-	writeWIJSON(w, http.StatusOK, c.App.WorkloadIdentityPopulateBindingView(updated))
+	writeWIJSON(w, http.StatusOK, c.App.WorkloadIdentity().PopulateBindingView(updated))
 }
 
 func getWorkloadIdentityPolicy(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -1635,7 +1636,7 @@ func getWorkloadIdentityPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 	if identity == nil {
 		return
 	}
-	_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
+	_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
 	policies, err := c.App.Srv().Store().WorkloadIdentity().ListPolicies(c.AppContext)
 	if err != nil {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
@@ -1643,9 +1644,9 @@ func getWorkloadIdentityPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 	}
 	target := model.TargetKind(r.URL.Query().Get("target_kind"))
 	if !target.Valid() {
-		target = c.App.WorkloadIdentityPrimaryTargetKind(c.AppContext, identity)
+		target = c.App.WorkloadIdentity().PrimaryTargetKind(c.AppContext, identity)
 	}
-	pol, err := c.App.WorkloadIdentityDecidingPolicy(c.AppContext, policies, identity, target)
+	pol, err := c.App.WorkloadIdentity().DecidingPolicy(c.AppContext, policies, identity, target)
 	if err != nil {
 		writeWIErr(w, http.StatusInternalServerError, err.Error())
 		return
@@ -1672,11 +1673,11 @@ func setWorkloadIdentityBotEnforcement(c *Context, w http.ResponseWriter, r *htt
 		writeWIErr(w, http.StatusForbidden, "only administrators can disable bot enforcement")
 		return
 	}
-	if _, appErr := c.App.WorkloadIdentitySetBotEnforcement(c.AppContext, identity.ID, req.UseWorkloadIdentity); appErr != nil {
+	if _, appErr := c.App.WorkloadIdentity().SetBotEnforcement(c.AppContext, identity.ID, req.UseWorkloadIdentity); appErr != nil {
 		writeWIErr(w, appErr.StatusCode, appErr.Message)
 		return
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadIdentityUpdate, c.AppContext.Session().UserId, map[string]any{
 		"action":                "set_bot_enforcement",
 		"identity_id":           identity.ID,
 		"use_workload_identity": req.UseWorkloadIdentity,
@@ -1780,7 +1781,7 @@ func listUnmanagedWorkloadObjects(c *Context, w http.ResponseWriter, _ *http.Req
 	}
 	webhooks := make([]workloadUnmanagedWebhook, 0, len(hooks))
 	for _, h := range hooks {
-		ref, rErr := c.App.WorkloadIdentityWebhookHMACRef(h.Id)
+		ref, rErr := c.App.WorkloadIdentity().WebhookHMACRef(h.Id)
 		if rErr != nil {
 			writeWIErr(w, http.StatusInternalServerError, "failed to compute webhook reference")
 			return
@@ -1793,7 +1794,7 @@ func listUnmanagedWorkloadObjects(c *Context, w http.ResponseWriter, _ *http.Req
 		})
 	}
 	minOwners := 1
-	_ = c.App.EnsureWorkloadIdentityDefaultPolicy(c.AppContext)
+	_ = c.App.WorkloadIdentity().EnsureDefaultPolicy(c.AppContext)
 	if policies, pErr := c.App.Srv().Store().WorkloadIdentity().ListPolicies(c.AppContext); pErr == nil {
 		for _, p := range policies {
 			if p.BuiltIn && p.Mode == model.WorkloadPolicyModeEnforce && p.OwnerRules.MinOwners > minOwners {
@@ -1834,7 +1835,7 @@ func adoptUnmanagedWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 	ref := mux.Vars(r)["ref"]
 	var matched *model.IncomingWebhook
 	for _, h := range hooks {
-		hRef, rErr := c.App.WorkloadIdentityWebhookHMACRef(h.Id)
+		hRef, rErr := c.App.WorkloadIdentity().WebhookHMACRef(h.Id)
 		if rErr != nil {
 			writeWIErr(w, http.StatusInternalServerError, "failed to compute webhook reference")
 			return
@@ -1873,12 +1874,12 @@ func adoptUnmanagedWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !matched.UseWorkloadIdentity {
 		_ = wiCreateWebhookSecretMethod(c, ws, identity.ID, c.AppContext.Session().UserId, matched, now)
 	}
-	c.App.WorkloadIdentityAudit(c.AppContext, model.AuditEventWorkloadTargetCreate, c.AppContext.Session().UserId, map[string]any{
+	c.App.WorkloadIdentity().Audit(c.AppContext, model.AuditEventWorkloadTargetCreate, c.AppContext.Session().UserId, map[string]any{
 		"action":      "adopt_webhook",
 		"identity_id": identity.ID,
 		"binding_id":  b.ID,
 	})
-	writeWIJSON(w, http.StatusCreated, c.App.WorkloadIdentityPopulateBindingView(b))
+	writeWIJSON(w, http.StatusCreated, c.App.WorkloadIdentity().PopulateBindingView(b))
 }
 
 func listManagedWorkloadObjects(c *Context, w http.ResponseWriter, _ *http.Request) {
