@@ -5,6 +5,7 @@ package app
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -285,5 +286,126 @@ func TestCheckTeamPermissionSelfAccessMasking(t *testing.T) {
 		_, appErr := th.App.enforceAccessControlPolicyWriteGuards(th.Context, policy, teamAdmin.Id, true)
 		require.NotNil(t, appErr)
 		assert.Equal(t, "app.pap.save_policy.masked_value_not_held", appErr.Id)
+	})
+}
+
+func TestCleanupTeamAccessControlPolicyKeepsPermissionRules(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	membership := model.AccessControlPolicyRule{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: `user.attributes.Program == "ALPHA"`}
+	posting := model.AccessControlPolicyRule{
+		Name:       "Channel posting",
+		Role:       model.TeamUserRoleId,
+		Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess},
+		Expression: `user.attributes.Clearance == "Secret"`,
+	}
+
+	parent, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+		ID:      model.NewId(),
+		Name:    "Parent",
+		Type:    model.AccessControlPolicyTypeParent,
+		Version: model.AccessControlPolicyVersionV0_3,
+		Rules:   []model.AccessControlPolicyRule{membership},
+	})
+	require.NoError(t, err)
+
+	// teamWithPolicy creates a team whose stored policy has the given rules and imports the parent.
+	teamWithPolicy := func(t *testing.T, rules ...model.AccessControlPolicyRule) *model.Team {
+		t.Helper()
+		team := th.CreateTeam(t)
+		version := model.AccessControlPolicyVersionV0_3
+		for _, r := range rules {
+			if slices.ContainsFunc(r.Actions, model.IsPermissionAction) {
+				version = model.AccessControlPolicyVersionV0_4
+			}
+		}
+		_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+			ID:      team.Id,
+			Name:    team.DisplayName,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: version,
+			Imports: []string{parent.ID},
+			Rules:   rules,
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, team.Id) })
+		return team
+	}
+	storedPolicy := func(t *testing.T, teamID string) (*model.AccessControlPolicy, error) {
+		t.Helper()
+		return th.App.Srv().Store().AccessControlPolicy().Get(th.Context, teamID)
+	}
+	withoutService := func(t *testing.T) {
+		th.App.Srv().Channels().AccessControl = nil
+	}
+
+	t.Run("archive keeps only the permission rules and restore brings them back", func(t *testing.T) {
+		withoutService(t)
+		team := teamWithPolicy(t, membership, posting)
+
+		require.Nil(t, th.App.SoftDeleteTeam(team.Id))
+		policy, err := storedPolicy(t, team.Id)
+		require.NoError(t, err)
+		require.Len(t, policy.Rules, 1)
+		assert.Equal(t, posting.Name, policy.Rules[0].Name)
+		assert.Empty(t, policy.Imports, "the membership imports are dropped")
+		assert.Nil(t, policy.MembershipRule())
+
+		require.Nil(t, th.App.RestoreTeam(team.Id))
+		policy, err = storedPolicy(t, team.Id)
+		require.NoError(t, err)
+		require.Len(t, policy.Rules, 1)
+		assert.Equal(t, posting.Name, policy.Rules[0].Name)
+	})
+
+	t.Run("archive saves the trimmed policy through the service", func(t *testing.T) {
+		team := teamWithPolicy(t, membership, posting)
+		stored, err := storedPolicy(t, team.Id)
+		require.NoError(t, err)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = nil })
+		mockACS.On("GetPolicy", mock.Anything, team.Id).Return(stored, nil).Once()
+		mockACS.On("SavePolicy", mock.Anything, mock.MatchedBy(func(p *model.AccessControlPolicy) bool {
+			return p.ID == team.Id && len(p.Imports) == 0 && len(p.Rules) == 1 && p.Rules[0].Name == posting.Name
+		})).Return(stored, nil).Once()
+
+		require.Nil(t, th.App.SoftDeleteTeam(team.Id))
+		mockACS.AssertExpectations(t)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("archive falls back to the store when the service reports the operation unsupported", func(t *testing.T) {
+		team := teamWithPolicy(t, membership, posting)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = nil })
+		mockACS.On("GetPolicy", mock.Anything, team.Id).Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotImplemented)).Once()
+
+		require.Nil(t, th.App.SoftDeleteTeam(team.Id))
+		policy, err := storedPolicy(t, team.Id)
+		require.NoError(t, err)
+		require.Len(t, policy.Rules, 1)
+		assert.Equal(t, posting.Name, policy.Rules[0].Name)
+	})
+
+	t.Run("archive of a team with only a membership rule deletes the row", func(t *testing.T) {
+		withoutService(t)
+		team := teamWithPolicy(t, membership)
+
+		require.Nil(t, th.App.SoftDeleteTeam(team.Id))
+		_, err := storedPolicy(t, team.Id)
+		require.Error(t, err)
+	})
+
+	t.Run("permanent delete removes the row, also without the service", func(t *testing.T) {
+		withoutService(t)
+		team := teamWithPolicy(t, membership, posting)
+
+		require.Nil(t, th.App.PermanentDeleteTeam(th.Context, team))
+		_, err := storedPolicy(t, team.Id)
+		require.Error(t, err)
 	})
 }
