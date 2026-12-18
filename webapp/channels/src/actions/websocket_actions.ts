@@ -253,7 +253,7 @@ export function initialize() {
 
     WebSocketClient.addMessageListener(handleEvent);
     WebSocketClient.addFirstConnectListener(handleFirstConnect);
-    WebSocketClient.addReconnectListener(reconnect);
+    WebSocketClient.addReconnectListener(handleReconnect);
     WebSocketClient.addMissedMessageListener(restart);
     WebSocketClient.addCloseListener(handleClose);
 
@@ -265,7 +265,7 @@ export function close() {
 
     WebSocketClient.removeMessageListener(handleEvent);
     WebSocketClient.removeFirstConnectListener(handleFirstConnect);
-    WebSocketClient.removeReconnectListener(reconnect);
+    WebSocketClient.removeReconnectListener(handleReconnect);
     WebSocketClient.removeMissedMessageListener(restart);
     WebSocketClient.removeCloseListener(handleClose);
 }
@@ -280,14 +280,28 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
     Reflect.deleteProperty(pluginReconnectHandlers, pluginId);
 }
 
+// When the server resumes a reopened socket it replays the missed events, so the thread syncs wait
+// for restart(), which runs only when it could not resume. A socket opened after close() runs no
+// resync of its own, so restart() still has to run all of it.
+let resyncedOnReconnect = false;
+
+function handleReconnect() {
+    resyncedOnReconnect = true;
+    reconnect({skipThreadSync: true});
+}
+
 function restart() {
-    reconnect();
+    if (resyncedOnReconnect) {
+        syncThreadsInMyTeams();
+    } else {
+        reconnect();
+    }
 
     // We fetch the client config again on the server restart.
     dispatch(getClientConfig());
 }
 
-export function reconnect() {
+export function reconnect({skipThreadSync = false} = {}) {
     // eslint-disable-next-line
     console.log('Reconnecting WebSocket');
 
@@ -301,7 +315,6 @@ export function reconnect() {
     const state = getState();
     const currentTeamId = getCurrentTeamId(state);
     if (currentTeamId) {
-        const currentUserId = getCurrentUserId(state);
         const currentChannelId = getCurrentChannelId(state);
         const mostRecentId = getMostRecentPostIdInChannel(state, currentChannelId);
         const mostRecentPost = mostRecentId && getPost(state, mostRecentId);
@@ -335,18 +348,9 @@ export function reconnect() {
             dispatch(StatusActions.addVisibleUsersInCurrentChannelAndSelfToStatusPoll());
         }
 
-        const crtEnabled = isCollapsedThreadsEnabled(state);
-        dispatch(TeamActions.getMyTeamUnreads(crtEnabled));
-        if (crtEnabled) {
-            const teams = getMyTeams(state);
-            syncThreads(currentTeamId, currentUserId);
-
-            for (const team of teams) {
-                if (team.id === currentTeamId) {
-                    continue;
-                }
-                syncThreads(team.id, currentUserId);
-            }
+        dispatch(TeamActions.getMyTeamUnreads(isCollapsedThreadsEnabled(state)));
+        if (!skipThreadSync) {
+            syncThreadsInMyTeams();
         }
 
         // Re-syncing the current channel and team ids.
@@ -404,6 +408,22 @@ export function reconnect() {
     dispatch(clearErrors());
 }
 
+function syncThreadsInMyTeams() {
+    const state = getState();
+    const currentTeamId = getCurrentTeamId(state);
+    if (!currentTeamId || !isCollapsedThreadsEnabled(state)) {
+        return;
+    }
+
+    const currentUserId = getCurrentUserId(state);
+    syncThreads(currentTeamId, currentUserId);
+    for (const team of getMyTeams(state)) {
+        if (team.id !== currentTeamId) {
+            syncThreads(team.id, currentUserId);
+        }
+    }
+}
+
 function syncThreads(teamId: string, userId: string) {
     const state = getState();
     const newestThread = getNewestThreadInTeam(state, teamId);
@@ -436,6 +456,8 @@ export function unregisterAllPluginWebSocketEvents(pluginId: string) {
 }
 
 function handleFirstConnect() {
+    resyncedOnReconnect = false;
+
     dispatch(batchActions([
         {
             type: GeneralTypes.WEBSOCKET_SUCCESS,
