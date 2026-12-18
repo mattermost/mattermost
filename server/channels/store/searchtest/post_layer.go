@@ -831,23 +831,41 @@ func testSearchCJKSubstringMatching(t *testing.T, th *SearchTestHelper) {
 		th.checkPostInSearchResults(t, p1.Id, results.Posts)
 	})
 
-	t.Run("Should keep the @ of a mention mixed with CJK terms", func(t *testing.T) {
-		p1, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "你好 @job", "", model.PostTypeDefault, 0, false)
-		require.NoError(t, err)
-		_, err = th.createPost(th.User.Id, th.ChannelBasic.Id, "你好 job", "", model.PostTypeDefault, 0, false)
-		require.NoError(t, err)
+	t.Run("Should match only @-mentions mixed with CJK terms", func(t *testing.T) {
+		createPost := func(message string) string {
+			post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, message, "", model.PostTypeDefault, 0, false)
+			require.NoError(t, err)
+			return post.Id
+		}
+		mention := createPost("你好 @job")
+		plainWord := createPost("你好 job")
+		longerName := createPost("你好 @jobs-bot")
+		email := createPost("你好 foo@job.com")
+		other := createPost("再见")
 		defer th.deleteUserPosts(th.User.Id)
 
-		params := &model.SearchParams{Terms: "你好 @job"}
-		results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
-		require.NoError(t, err)
-		require.Len(t, results.Posts, 1)
-		th.checkPostInSearchResults(t, p1.Id, results.Posts)
+		for _, tc := range []struct {
+			name          string
+			terms         string
+			excludedTerms string
+			orTerms       bool
+			expected      []string
+		}{
+			{name: "mention and a CJK word", terms: "你好 @job", expected: []string{mention}},
+			{name: "mention or a CJK word", terms: "再见 @job", orTerms: true, expected: []string{mention, other}},
+			{name: "CJK word excluding a mention", terms: "你好", excludedTerms: "@job", expected: []string{plainWord, longerName, email}},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				params := &model.SearchParams{Terms: tc.terms, ExcludedTerms: tc.excludedTerms, OrTerms: tc.orTerms}
+				results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+				require.NoError(t, err)
+				require.ElementsMatch(t, tc.expected, slices.Collect(maps.Keys(results.Posts)))
+			})
+		}
 
 		postList, err := th.Store.Post().Search(th.Team.Id, th.User.Id, &model.SearchParams{Terms: "你好 @job"})
 		require.NoError(t, err)
-		require.Len(t, postList.Posts, 1)
-		th.checkPostInSearchResults(t, p1.Id, postList.Posts)
+		require.ElementsMatch(t, []string{mention}, slices.Collect(maps.Keys(postList.Posts)))
 	})
 
 	t.Run("Should handle quoted CJK phrases", func(t *testing.T) {
@@ -1977,7 +1995,7 @@ func testSearchMentionTermsInDatabase(t *testing.T, th *SearchTestHelper) {
 	dotted := createPost("ping @testjob.smith")
 	underscore := createPost("ping @testjob_x")
 	hyphen := createPost("ask @testjob-bot to deploy")
-	createPost("mail foo@testjob.com")
+	email := createPost("mail foo@testjob.com")
 	plainWord := createPost("the testjob has completed")
 	allMention := createPost("heads up @all, deploy is done")
 	keyword := createPost("the release finished")
@@ -2006,6 +2024,7 @@ func testSearchMentionTermsInDatabase(t *testing.T, th *SearchTestHelper) {
 		{name: "stop word mention or a word", terms: `"@all" release`, orTerms: true, expected: []string{keyword}},
 		{name: "mention excluding a word", terms: "@testjob", excludedTerms: "deploy", expected: []string{mention, endOfSentence, afterPeriod, italic, trailingHyphen}},
 		{name: "word excluding a mention", terms: "deploy", excludedTerms: "@testjob", expected: []string{hyphen, allMention}},
+		{name: "only an excluded mention", excludedTerms: "@testjob", expected: []string{dotted, underscore, hyphen, email, plainWord, allMention, keyword}},
 		{name: "words or'd excluding a mention", terms: "release deploy", excludedTerms: "@testjob", orTerms: true, expected: []string{keyword, hyphen, allMention}},
 		{name: "mention or a stop word excluding an unrelated word", terms: `"@testjob" the`, excludedTerms: "zzz", orTerms: true, expected: mentions},
 		{name: "mention or a word excluding a stop word", terms: `"@testjob" release`, excludedTerms: "the", orTerms: true, expected: append([]string{keyword}, mentions...)},

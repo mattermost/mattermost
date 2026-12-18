@@ -2309,35 +2309,35 @@ func splitCJKSearchTerms(input string) []string {
 	return terms
 }
 
-// buildCJKSearchClause builds LIKE WHERE clauses for CJK search terms.
-func (s *SqlPostStore) buildCJKSearchClause(baseQuery sq.SelectBuilder, searchType, terms, excludedTerms string, orTerms bool) sq.SelectBuilder {
+// buildCJKSearchClause builds LIKE WHERE clauses for CJK search terms, and matches the
+// mention terms from splitMentionSearchTerms with mentionTermPattern.
+func (s *SqlPostStore) buildCJKSearchClause(baseQuery sq.SelectBuilder, searchType, terms, excludedTerms string, mentionTerms, excludedMentionTerms []string, orTerms bool) sq.SelectBuilder {
 	escapeChar := "\\"
 
-	if terms != "" {
-		parsedTerms := splitCJKSearchTerms(terms)
-		if orTerms {
-			ors := sq.Or{}
-			for _, term := range parsedTerms {
-				sanitized := sanitizeSearchTerm(term, escapeChar)
-				ors = append(ors, sq.Like{searchType: "%" + sanitized + "%"})
-			}
-			if len(ors) > 0 {
-				baseQuery = baseQuery.Where(ors)
-			}
-		} else {
-			for _, term := range parsedTerms {
-				sanitized := sanitizeSearchTerm(term, escapeChar)
-				baseQuery = baseQuery.Where(sq.Like{searchType: "%" + sanitized + "%"})
-			}
+	var matches sq.Or
+	for _, term := range splitCJKSearchTerms(terms) {
+		sanitized := sanitizeSearchTerm(term, escapeChar)
+		matches = append(matches, sq.Like{searchType: "%" + sanitized + "%"})
+	}
+	for _, term := range mentionTerms {
+		matches = append(matches, sq.Expr(searchType+" ~* ?", mentionTermPattern(term)))
+	}
+	if orTerms {
+		if len(matches) > 0 {
+			baseQuery = baseQuery.Where(matches)
+		}
+	} else {
+		for _, match := range matches {
+			baseQuery = baseQuery.Where(match)
 		}
 	}
 
-	if excludedTerms != "" {
-		parsedExcluded := splitCJKSearchTerms(excludedTerms)
-		for _, term := range parsedExcluded {
-			sanitized := sanitizeSearchTerm(term, escapeChar)
-			baseQuery = baseQuery.Where(sq.NotLike{searchType: "%" + sanitized + "%"})
-		}
+	for _, term := range splitCJKSearchTerms(excludedTerms) {
+		sanitized := sanitizeSearchTerm(term, escapeChar)
+		baseQuery = baseQuery.Where(sq.NotLike{searchType: "%" + sanitized + "%"})
+	}
+	for _, term := range excludedMentionTerms {
+		baseQuery = baseQuery.Where("NOT ("+searchType+" ~* ?)", mentionTermPattern(term))
 	}
 
 	return baseQuery
@@ -2388,6 +2388,13 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		excludedTerms = strings.Replace(excludedTerms, c, " ", -1)
 	}
 
+	termsWithoutMentions, excludedTermsWithoutMentions := terms, excludedTerms
+	var mentionTerms, excludedMentionTerms []string
+	if !params.IsHashtag {
+		termsWithoutMentions, mentionTerms = splitMentionSearchTerms(terms)
+		excludedTermsWithoutMentions, excludedMentionTerms = splitMentionSearchTerms(excludedTerms)
+	}
+
 	if terms == "" && excludedTerms == "" {
 		// we've already confirmed that we have a channel or user to search for
 	} else if s.getFeatureFlags().CJKSearch && (model.ContainsCJK(terms) || model.ContainsCJK(excludedTerms)) {
@@ -2399,14 +2406,8 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		// Some managed PostgreSQL services do not support pg_bigm, so we cannot rely on it
 		// for all deployments. LIKE-based matching works with vanilla PostgreSQL.
 		// It also adds complexity as we would only need that index for CJK deployments.
-		baseQuery = s.buildCJKSearchClause(baseQuery, searchType, terms, excludedTerms, params.OrTerms)
+		baseQuery = s.buildCJKSearchClause(baseQuery, searchType, termsWithoutMentions, excludedTermsWithoutMentions, mentionTerms, excludedMentionTerms, params.OrTerms)
 	} else {
-		var termsWithoutMentions, excludedTermsWithoutMentions string
-		var mentionTerms, excludedMentionTerms []string
-		if !params.IsHashtag {
-			termsWithoutMentions, mentionTerms = splitMentionSearchTerms(terms)
-			excludedTermsWithoutMentions, excludedMentionTerms = splitMentionSearchTerms(excludedTerms)
-		}
 		terms = trimMentionPrefixes(terms)
 		excludedTerms = trimMentionPrefixes(excludedTerms)
 
@@ -2446,7 +2447,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		textSearchCfg := s.pgDefaultTextSearchConfig
 		searchClause := fmt.Sprintf("to_tsvector('%[1]s', %[2]s) @@  to_tsquery('%[1]s', ?)", textSearchCfg, searchType)
 
-		if terms == "" || (len(mentionTerms) == 0 && len(excludedMentionTerms) == 0) {
+		if len(mentionTerms) == 0 && len(excludedMentionTerms) == 0 {
 			tsQueryClause := toTsQuery(terms, false)
 			excludedClause := toTsQuery(excludedTerms, true)
 			if excludedClause != "" {
@@ -2472,8 +2473,10 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 				if termsWithoutMentions != "" {
 					clauses = append(clauses, sq.Expr(searchClause, toTsQuery(termsWithoutMentions, false)))
 				}
-				baseQuery = baseQuery.Where(clauses)
-			} else {
+				if len(clauses) > 0 {
+					baseQuery = baseQuery.Where(clauses)
+				}
+			} else if terms != "" {
 				// A single tsquery of every term drops stop words instead of failing to match them.
 				baseQuery = baseQuery.Where(searchClause, toTsQuery(terms, false))
 				for _, term := range mentionTerms {
