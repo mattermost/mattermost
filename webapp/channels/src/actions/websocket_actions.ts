@@ -211,6 +211,7 @@ const pluginEventHandlers: Record<string, Record<string, (msg: WebSocketMessages
 
 let awaitingReconnectHello = false;
 let missedMessagesOnReconnect = false;
+let retriedMissingChannelPostsForId = '';
 
 export function initialize() {
     if (!window.WebSocket) {
@@ -257,6 +258,7 @@ export function initialize() {
 
     awaitingReconnectHello = false;
     missedMessagesOnReconnect = false;
+    retriedMissingChannelPostsForId = '';
 
     WebSocketClient.addMessageListener(handleEvent);
     WebSocketClient.addFirstConnectListener(handleFirstConnect);
@@ -278,6 +280,7 @@ export function close() {
 
     awaitingReconnectHello = false;
     missedMessagesOnReconnect = false;
+    retriedMissingChannelPostsForId = '';
 }
 
 const pluginReconnectHandlers: Record<string, () => void> = {};
@@ -292,6 +295,7 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
 
 function handleReconnect() {
     awaitingReconnectHello = true;
+    retriedMissingChannelPostsForId = '';
 
     dispatch(batchActions([
         {
@@ -301,6 +305,15 @@ function handleReconnect() {
         resetWsErrorCount(),
         clearErrors(),
     ]));
+
+    // A lossless WebSocket resume does not replay a failed initial REST post load.
+    const state = getState();
+    const currentTeamId = getCurrentTeamId(state);
+    const currentChannelId = getCurrentChannelId(state);
+    if (currentTeamId && currentChannelId && !state.entities.posts.postsInChannel[currentChannelId]) {
+        retriedMissingChannelPostsForId = currentChannelId;
+        dispatch(getPosts(currentChannelId));
+    }
 }
 
 function restart() {
@@ -347,11 +360,12 @@ export function reconnect() {
 
         if (mostRecentPost) {
             dispatch(syncPostsInChannel(currentChannelId, mostRecentPost.create_at));
-        } else if (currentChannelId) {
+        } else if (currentChannelId && currentChannelId !== retriedMissingChannelPostsForId) {
             // if network timed-out the first time when loading a channel
             // we can request for getPosts again when socket is connected
             dispatch(getPosts(currentChannelId));
         }
+        retriedMissingChannelPostsForId = '';
 
         const enabledUserStatuses = getIsUserStatusesConfigEnabled(state);
         if (enabledUserStatuses) {
@@ -461,6 +475,7 @@ export function unregisterAllPluginWebSocketEvents(pluginId: string) {
 function handleFirstConnect() {
     awaitingReconnectHello = false;
     missedMessagesOnReconnect = false;
+    retriedMissingChannelPostsForId = '';
 
     dispatch(batchActions([
         {
@@ -2154,6 +2169,8 @@ function handleHelloEvent(msg: WebSocketMessages.Hello) {
 
     if (shouldResync) {
         reconnect();
+    } else {
+        retriedMissingChannelPostsForId = '';
     }
 }
 

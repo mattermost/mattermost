@@ -26,6 +26,7 @@ import {fetchAllMyChannelMembers, getChannelMember} from 'mattermost-redux/actio
 import {getClientConfig, getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {getGroup} from 'mattermost-redux/actions/groups';
 import {
+    getPosts,
     getPostThreads,
     getPostsAround,
     receivedNewPost,
@@ -91,6 +92,7 @@ import {
 
 jest.mock('mattermost-redux/actions/posts', () => ({
     ...jest.requireActual('mattermost-redux/actions/posts'),
+    getPosts: jest.fn(() => ({type: 'GET_POSTS'})),
     getPostThreads: jest.fn(() => ({type: 'GET_THREADS_FOR_POSTS'})),
     getPostsAround: jest.fn(() => ({type: 'GET_POSTS_AROUND'})),
     getMentionsAndStatusesForPosts: jest.fn(),
@@ -1092,6 +1094,7 @@ describe('reconnect resync gating via hello and missed-message listeners', () =>
         }
 
         jest.mocked(store.dispatch).mockClear();
+        jest.mocked(getPosts).mockClear();
         jest.mocked(syncPostsInChannel).mockClear();
         jest.mocked(fetchMyCategories).mockClear();
         jest.mocked(reconcileChannelReadAccess).mockClear();
@@ -1220,6 +1223,58 @@ describe('reconnect resync gating via hello and missed-message listeners', () =>
         expect(fetchMyCategories).toHaveBeenCalledTimes(1);
         expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
         expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+    });
+
+    test('retries getPosts on lossless reconnect when current channel has no cached posts without running full resync', () => {
+        mockState = {
+            ...mockState,
+            entities: {
+                ...mockState.entities,
+                posts: {
+                    ...mockState.entities.posts,
+                    postsInChannel: {},
+                },
+            },
+            websocket: {
+                ...mockState.websocket,
+                connectionId: 'conn-1',
+            },
+        };
+
+        reconnectListener();
+
+        expect(getPosts).toHaveBeenCalledTimes(1);
+        expect(getPosts).toHaveBeenCalledWith('otherChannel');
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        expect(fetchAllMyChannelMembers).not.toHaveBeenCalled();
+    });
+
+    test('does not double-fire getPosts when current channel has no cached posts and connection_id changes on restart', () => {
+        mockState = {
+            ...mockState,
+            entities: {
+                ...mockState.entities,
+                posts: {
+                    ...mockState.entities.posts,
+                    postsInChannel: {},
+                },
+            },
+            websocket: {
+                ...mockState.websocket,
+                connectionId: 'conn-1',
+            },
+        };
+
+        reconnectListener();
+        missedMessageListener();
+        messageListener(helloMessage('conn-2', 0));
+
+        expect(getPosts).toHaveBeenCalledTimes(1);
+        expect(getPosts).toHaveBeenCalledWith('otherChannel');
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
     });
 });
 
