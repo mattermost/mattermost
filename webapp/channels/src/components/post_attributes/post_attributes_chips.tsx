@@ -9,16 +9,18 @@ import {
     offset,
     safePolygon,
     shift,
+    useClick,
     useDismiss,
     useFloating,
     useFocus,
     useHover,
     useInteractions,
     useMergeRefs,
+    useRole,
 } from '@floating-ui/react';
 import type {OpenChangeReason} from '@floating-ui/react';
 import classNames from 'classnames';
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useId, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
@@ -47,6 +49,7 @@ type Props = {
 
 function PostAttributesChips({post, channel}: Props) {
     const {formatMessage} = useIntl();
+    const cardTitleId = useId();
     const dispatch = useDispatch();
     const fields = usePostAttributeFields(channel);
     const values = usePostAttributeValues(post.id);
@@ -118,8 +121,9 @@ function PostAttributesChips({post, channel}: Props) {
         ],
     });
 
-    // Focus opens the card too, and Escape closes it, so a keyboard user can
-    // reach the card's Edit button.
+    // Focus, Enter and Space open the card too, and Escape closes it, so a
+    // keyboard user can reach the card's Edit button. The dialog role tells a
+    // screen reader that the row opens the card and whether it is open.
     const {getReferenceProps, getFloatingProps} = useInteractions([
         useHover(context, {
             enabled: hasHidden,
@@ -134,7 +138,9 @@ function PostAttributesChips({post, channel}: Props) {
             }),
         }),
         useFocus(context, {enabled: hasHidden}),
+        useClick(context, {enabled: hasHidden}),
         useDismiss(context, {enabled: hasHidden}),
+        useRole(context, {enabled: hasHidden, role: 'dialog'}),
     ]);
 
     const rowRefs = useMergeRefs([refs.setReference, rowRef]);
@@ -185,6 +191,15 @@ function PostAttributesChips({post, channel}: Props) {
                     data-testid='post-attributes-chips'
                     ref={rowRefs}
                     tabIndex={hasHidden ? 0 : undefined}
+                    role={hasHidden ? 'button' : undefined}
+                    aria-label={hasHidden ? formatMessage(
+                        {
+                            id: 'post_attributes.chips.show_all',
+                            defaultMessage: 'Show all {count, number} attributes',
+                            description: 'Accessible label (screen readers only) on the row of attribute chips under a post when some of them do not fit; activating it opens a card listing every attribute. {count} is the number of attributes.',
+                        },
+                        {count: visible.length},
+                    ) : undefined}
                     {...getReferenceProps()}
                 >
                     {shown.map(({field, value}) => value && (
@@ -243,11 +258,13 @@ function PostAttributesChips({post, channel}: Props) {
                             className='PostAttributesHoverCard__anchor'
                             style={floatingStyles}
                             data-testid='post-attributes-card'
+                            aria-labelledby={cardTitleId}
                             {...getFloatingProps()}
                         >
                             <PostAttributesHoverCard
                                 attributes={visible}
                                 onEdit={handleEdit}
+                                titleId={cardTitleId}
                             />
                         </div>
                     </FloatingFocusManager>

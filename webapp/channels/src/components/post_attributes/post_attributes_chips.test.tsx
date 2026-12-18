@@ -1157,16 +1157,16 @@ describe('PostAttributesChips', () => {
             expect(overflowCount()).toBe(1);
         });
 
-        test('carries no role and no accessible name', () => {
+        // A keyboard user reaches its Edit button, so it is a dialog the row opens,
+        // named by its heading, rather than a preview hidden from assistive technology.
+        test('is a dialog named by its heading', () => {
             open(FOUR_FIELDS, FOUR_VALUES);
 
             const card = screen.getByTestId('post-attributes-card');
 
-            expect(card).not.toHaveAttribute('role');
+            expect(screen.getByRole('dialog', {name: 'Attributes'})).toBe(card);
             expect(card).not.toHaveAttribute('aria-label');
-            expect(card).not.toHaveAttribute('aria-labelledby');
             expect(card).not.toHaveAttribute('aria-hidden');
-            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         });
 
         // Portalled so it escapes the post's stacking and overflow contexts.
@@ -1541,6 +1541,35 @@ describe('PostAttributesChips', () => {
                 expect(screen.getByTestId('post-attributes-chips')).toHaveAttribute('tabindex', '0');
             });
 
+            test('makes the row a button that says it opens the card, and whether it is open', () => {
+                renderThree();
+
+                const row = screen.getByRole('button', {name: 'Show all 3 attributes'});
+                expect(row).toBe(screen.getByTestId('post-attributes-chips'));
+                expect(row).toHaveAttribute('aria-haspopup', 'dialog');
+                expect(row).toHaveAttribute('aria-expanded', 'false');
+
+                fireEvent.mouseEnter(row);
+                rest();
+
+                expect(screen.getByRole('dialog')).toBe(screen.getByTestId('post-attributes-card'));
+                expect(row).toHaveAttribute('aria-expanded', 'true');
+                expect(row).toHaveAttribute('aria-controls', screen.getByRole('dialog').id);
+            });
+
+            test('opens the card again with Enter after Escape closed it', async () => {
+                renderThree();
+
+                await user().tab();
+                await user().keyboard('{Escape}');
+                expect(screen.queryByTestId('post-attributes-card')).not.toBeInTheDocument();
+                expect(screen.getByTestId('post-attributes-chips')).toHaveFocus();
+
+                await user().keyboard('{Enter}');
+
+                expect(screen.getByTestId('post-attributes-card')).toBeInTheDocument();
+            });
+
             test('leaves the chips with no tooltip of their own, native or otherwise', () => {
                 renderThree();
 
@@ -1579,6 +1608,10 @@ describe('PostAttributesChips', () => {
                 expect(screen.getAllByTestId('select-property')).toHaveLength(3);
                 expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
                 expect(row).not.toHaveAttribute('tabindex');
+                expect(row).not.toHaveAttribute('role');
+                expect(row).not.toHaveAttribute('aria-label');
+                expect(row).not.toHaveAttribute('aria-expanded');
+                expect(row).not.toHaveAttribute('aria-haspopup');
 
                 fireEvent.mouseEnter(row);
                 fireEvent.mouseMove(row);

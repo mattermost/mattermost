@@ -29323,6 +29323,10 @@
     "defaultMessage": "+{count, number}",
     "description": "Visible text of the overflow badge after the attribute chips under a post, for chips that do not fit. {count} is the number of hidden attributes."
   },
+  "post_attributes.chips.show_all": {
+    "defaultMessage": "Show all {count, number} attributes",
+    "description": "Accessible label (screen readers only) on the row of attribute chips under a post when some of them do not fit; activating it opens a card listing every attribute. {count} is the number of attributes."
+  },
   "post_attributes.chips.unavailable": {
     "defaultMessage": "Attributes unavailable",
     "description": "Message shown in place of the attribute chips under a post when the attributes could not be loaded."

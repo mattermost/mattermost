@@ -14,16 +14,22 @@ import './post_attributes_hover_card.scss';
 type Props = {
     attributes: PostAttribute[];
     onEdit: () => void;
+
+    // The id of the "Attributes" heading, which names the dialog the card sits in.
+    titleId: string;
 };
 
 /**
  * The hover card: every attribute the post carries, as plain text.
  */
-export default function PostAttributesHoverCard({attributes, onEdit}: Props) {
+export default function PostAttributesHoverCard({attributes, onEdit, titleId}: Props) {
     return (
         <div className='PostAttributesHoverCard'>
             <div className='PostAttributesHoverCard__header'>
-                <span className='PostAttributesHoverCard__title'>
+                <span
+                    id={titleId}
+                    className='PostAttributesHoverCard__title'
+                >
                     <FormattedMessage
                         id='post_attributes.card.title'
                         defaultMessage='Attributes'
