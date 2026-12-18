@@ -4522,6 +4522,34 @@ func TestGenerateMfaSecret(t *testing.T) {
 	CheckUnauthorizedStatus(t, resp)
 }
 
+func TestUserMfaPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicense("mfa"))
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMultifactorAuthentication = true })
+
+	user := th.CreateUser(t)
+	oldSecret, appErr := th.App.GenerateMfaSecret(th.Context, user.Id)
+	require.Nil(t, appErr)
+	require.NoError(t, th.Server.Store().User().UpdateMfaActive(user.Id, true))
+
+	client := passkeySessionClient(t, th, user)
+
+	newSecret, _, err := client.GenerateMfaSecret(context.Background(), user.Id)
+	require.NoError(t, err)
+	require.NotEqual(t, oldSecret.Secret, newSecret.Secret)
+
+	_, err = client.UpdateUserMfa(context.Background(), user.Id, "", false)
+	require.NoError(t, err)
+
+	th.App.InvalidateCacheForUser(user.Id)
+	stored, appErr := th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+	require.False(t, stored.MfaActive)
+	require.Empty(t, stored.MfaSecret)
+}
+
 func TestUpdateUserPassword(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -6728,6 +6756,22 @@ func assertInvalidToken(t *testing.T, th *TestHelper, token *model.UserAccessTok
 	CheckUnauthorizedStatus(t, resp)
 }
 
+// passkeySessionClient returns a client whose session records a passkey sign-in for user.
+// It turns passkey login on, since the server refuses passkey sessions while it is off.
+func passkeySessionClient(t *testing.T, th *TestHelper, user *model.User) *model.Client4 {
+	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: user.Id,
+		Roles:  user.GetRawRoles(),
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	client.SetToken(session.Token)
+	return client
+}
+
 func TestCreateUserAccessToken(t *testing.T) {
 	mainHelper.Parallel(t)
 
@@ -6915,6 +6959,19 @@ func TestCreateUserAccessToken(t *testing.T) {
 		_, resp, err := th.Client.CreateUserAccessToken(context.Background(), th.BasicUser.Id, "test token", 0)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("create access token as passkey session", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+		user, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		require.Nil(t, appErr)
+
+		rtoken, _, err := passkeySessionClient(t, th, user).CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
+		require.NoError(t, err)
+		assertToken(t, th, rtoken, user.Id)
 	})
 
 	t.Run("create access token for bot created by user", func(t *testing.T) {
@@ -7960,6 +8017,24 @@ func TestEnableUserAccessToken(t *testing.T) {
 		assertToken(t, th, token, th.BasicUser.Id)
 	})
 
+	t.Run("enable own token as passkey session", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+		user, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		require.Nil(t, appErr)
+
+		token, _, err := th.Client.CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
+		require.NoError(t, err)
+		_, err = th.Client.DisableUserAccessToken(context.Background(), token.Id)
+		require.NoError(t, err)
+
+		_, err = passkeySessionClient(t, th, user).EnableUserAccessToken(context.Background(), token.Id)
+		require.NoError(t, err)
+		assertToken(t, th, token, user.Id)
+	})
+
 	t.Run("enable token belonging to another user", func(t *testing.T) {
 		mainHelper.Parallel(t)
 		th := Setup(t).InitBasic(t)
@@ -8182,6 +8257,23 @@ func TestRotateUserAccessToken(t *testing.T) {
 		// Old secret must no longer authenticate.
 		oldToken := &model.UserAccessToken{Token: oldSecret}
 		assertInvalidToken(t, th, oldToken)
+	})
+
+	t.Run("rotate own token as passkey session", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+		user, appErr := th.App.UpdateUserRoles(th.Context, th.BasicUser.Id, model.SystemUserRoleId+" "+model.SystemUserAccessTokenRoleId, false)
+		require.Nil(t, appErr)
+
+		token, _, err := th.Client.CreateUserAccessToken(context.Background(), user.Id, "test token", 0)
+		require.NoError(t, err)
+
+		newToken, _, err := passkeySessionClient(t, th, user).RotateUserAccessToken(context.Background(), token.Id, 0)
+		require.NoError(t, err)
+		assertToken(t, th, newToken, user.Id)
+		assertInvalidToken(t, th, token)
 	})
 
 	t.Run("rotate token without permission", func(t *testing.T) {

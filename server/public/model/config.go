@@ -121,6 +121,9 @@ const (
 	DefaultMessageEditorMarkdown = "markdown"
 	DefaultMessageEditorRichText = "rich_text"
 
+	PasskeyEnrollmentPromptAfterLogin = "after_login"
+	PasskeyEnrollmentPromptNever      = "never"
+
 	EmailBatchingBufferSize = 256
 	EmailBatchingInterval   = 30
 
@@ -453,6 +456,7 @@ type ServiceSettings struct {
 	EnableMultifactorAuthentication        *bool    `access:"authentication_mfa"`
 	EnforceMultifactorAuthentication       *bool    `access:"authentication_mfa"`
 	EnablePasskeyEnrollment                *bool    `access:"authentication_passkeys"`
+	PasskeyEnrollmentPrompt                *string  `access:"authentication_passkeys"`
 	EnablePasskeyLogin                     *bool    `access:"authentication_passkeys"`
 	EnableUserAccessTokens                 *bool    `access:"integrations_integration_management"`
 	MaximumPersonalAccessTokenLifetimeDays *int     `access:"integrations_integration_management"`
@@ -650,6 +654,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.EnablePasskeyEnrollment == nil {
 		s.EnablePasskeyEnrollment = new(false)
+	}
+
+	if s.PasskeyEnrollmentPrompt == nil {
+		s.PasskeyEnrollmentPrompt = new(PasskeyEnrollmentPromptAfterLogin)
 	}
 
 	if s.EnablePasskeyLogin == nil {
@@ -5496,6 +5504,10 @@ func (s *ServiceSettings) isValid() *AppError {
 
 	if *s.DefaultMessageEditor != DefaultMessageEditorMarkdown && *s.DefaultMessageEditor != DefaultMessageEditorRichText {
 		return NewAppError("Config.IsValid", "model.config.is_valid.default_message_editor.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *s.PasskeyEnrollmentPrompt != PasskeyEnrollmentPromptAfterLogin && *s.PasskeyEnrollmentPrompt != PasskeyEnrollmentPromptNever {
+		return NewAppError("Config.IsValid", "model.config.is_valid.passkey_enrollment_prompt.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if *s.PersistentNotificationIntervalMinutes < 2 {
