@@ -653,6 +653,43 @@ func (_m *ThreadStore) MarkAsRead(userID string, threadID string, timestamp int6
 	return r0
 }
 
+// MarkMembershipAsViewed provides a mock function with given fields: userID, postID
+func (_m *ThreadStore) MarkMembershipAsViewed(userID string, postID string) (int64, *model.ThreadMembership, error) {
+	ret := _m.Called(userID, postID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MarkMembershipAsViewed")
+	}
+
+	var r0 int64
+	var r1 *model.ThreadMembership
+	var r2 error
+	if rf, ok := ret.Get(0).(func(string, string) (int64, *model.ThreadMembership, error)); ok {
+		return rf(userID, postID)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) int64); ok {
+		r0 = rf(userID, postID)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) *model.ThreadMembership); ok {
+		r1 = rf(userID, postID)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.ThreadMembership)
+		}
+	}
+
+	if rf, ok := ret.Get(2).(func(string, string) error); ok {
+		r2 = rf(userID, postID)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
+}
+
 // PermanentDeleteBatchForRetentionPolicies provides a mock function with given fields: retentionPolicyBatchConfigs, cursor
 func (_m *ThreadStore) PermanentDeleteBatchForRetentionPolicies(retentionPolicyBatchConfigs model.RetentionPolicyBatchConfigs, cursor model.RetentionPolicyCursor) (int64, model.RetentionPolicyCursor, error) {
 	ret := _m.Called(retentionPolicyBatchConfigs, cursor)

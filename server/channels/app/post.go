@@ -5,6 +5,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -584,6 +585,24 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 
 	// Make sure poster is following the thread
 	if *a.Config().ServiceSettings.ThreadAutoFollow && rpost.RootId != "" {
+		// Capture whether the poster was already following this thread
+		// before auto-follow flips or inserts the row, for the unread
+		// accounting in SendNotifications (authorFollowingBeforePostKey).
+		followingBefore := false
+		captureFollowingBefore := true
+		if existing, err := a.Srv().Store().Thread().GetMembershipForUserFromMaster(user.Id, rpost.RootId); err == nil {
+			followingBefore = existing != nil && existing.Following
+		} else {
+			var nfErr *store.ErrNotFound
+			if !errors.As(err, &nfErr) {
+				captureFollowingBefore = false
+				rctx.Logger().Warn("Failed to read thread membership before auto-follow", mlog.Err(err))
+			}
+		}
+		if captureFollowingBefore {
+			rctx = rctx.WithContext(context.WithValue(rctx.Context(), authorFollowingBeforePostKey{}, followingBefore))
+		}
+
 		_, err := a.Srv().Store().Thread().MaintainMembership(user.Id, rpost.RootId, store.ThreadMembershipOpts{
 			Following:       true,
 			UpdateFollowing: true,

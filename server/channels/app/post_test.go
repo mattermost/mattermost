@@ -4570,7 +4570,7 @@ func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
 		require.EqualValues(t, 1, after.UnreadMentions, "an auto-responder reply must not clear unread mentions")
 	})
 
-	t.Run("should follow the thread when auto-follow fails without a membership", func(t *testing.T) {
+	t.Run("should not create a membership when auto-follow fails without a membership", func(t *testing.T) {
 		bot := th.CreateBot(t)
 		botUser, appErr := th.App.GetUser(th.Context, bot.UserId)
 		require.Nil(t, appErr)
@@ -4588,7 +4588,7 @@ func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
 		th.App.Srv().SetStore(&failingAutoFollowStore{Store: originalStore, threads: threads})
 		t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
 
-		reply, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+		_, _, appErr = th.App.CreatePost(th.Context, &model.Post{
 			ChannelId: channel.Id,
 			UserId:    bot.UserId,
 			RootId:    root.Id,
@@ -4597,10 +4597,8 @@ func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
 		require.Nil(t, appErr, "a failed auto-follow only logs a warning in CreatePost")
 		require.True(t, threads.injectedFailure(), "the auto-follow in CreatePost must have failed exactly as injected")
 
-		membership, appErr := th.App.GetThreadMembershipForUser(bot.UserId, root.Id)
-		require.Nil(t, appErr)
-		require.True(t, membership.Following, "the reply must not leave an unfollowed membership behind")
-		assertOwnReplyRead(t, bot.UserId, root.Id, reply)
+		_, appErr = th.App.GetThreadMembershipForUser(bot.UserId, root.Id)
+		require.NotNil(t, appErr, "the reply must not leave any membership row behind")
 	})
 }
 

@@ -10627,6 +10627,167 @@ func TestThreadReadChangedForOwnReplyNeverCounted(t *testing.T) {
 	require.GreaterOrEqual(t, int64(data["timestamp"].(float64)), reply.CreateAt)
 }
 
+func TestThreadReadChangedForOwnReplyRefollowed(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.ThreadAutoFollow = true
+		*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+	})
+
+	// CRT off for the replying user so the reply-author fallback sends the event.
+	err := th.App.Srv().Store().Preference().Save(model.Preferences{{
+		UserId:   th.BasicUser.Id,
+		Category: model.PreferenceCategoryDisplaySettings,
+		Name:     model.PreferenceNameCollapsedThreadsEnabled,
+		Value:    "off",
+	}})
+	require.NoError(t, err)
+	defer func() {
+		delErr := th.App.Srv().Store().Preference().Delete(th.BasicUser.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameCollapsedThreadsEnabled)
+		require.NoError(t, delErr)
+	}()
+
+	wsClient := th.CreateConnectedWebSocketClient(t)
+
+	rpost, _ := postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, Message: "root post"})
+
+	// Follow the thread by replying once, then explicitly unfollow it. The
+	// unfollow preserves LastViewed, so LastViewed alone cannot prove the
+	// thread was counted after the unfollow.
+	postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, RootId: rpost.Id, Message: "first reply"})
+
+	// Drain the read event from the first reply so the capture below can
+	// only match the re-following reply.
+drain:
+	for {
+		select {
+		case <-wsClient.EventChannel:
+		case <-time.After(200 * time.Millisecond):
+			break drain
+		}
+	}
+
+	require.Nil(t, th.App.UpdateThreadFollowForUser(th.BasicUser.Id, th.BasicTeam.Id, rpost.Id, false))
+
+	for _, message := range []string{"reply while unfollowed one", "reply while unfollowed two"} {
+		_, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser2.Id,
+			RootId:    rpost.Id,
+			Message:   message,
+		}, th.BasicChannel, model.CreatePostFlags{})
+		require.Nil(t, appErr)
+	}
+
+	membership, appErr := th.App.GetThreadMembershipForUser(th.BasicUser.Id, rpost.Id)
+	require.Nil(t, appErr)
+	require.False(t, membership.Following)
+	require.Positive(t, membership.LastViewed)
+
+	reply, _ := postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, RootId: rpost.Id, Message: "reply that re-follows"})
+
+	var readEvent *model.WebSocketEvent
+	func() {
+		for {
+			select {
+			case ev := <-wsClient.EventChannel:
+				if ev.EventType() == model.WebsocketEventThreadReadChanged && ev.GetData()["thread_id"] == rpost.Id {
+					readEvent = ev
+					return
+				}
+			case <-time.After(2 * time.Second):
+				return
+			}
+		}
+	}()
+
+	require.NotNil(t, readEvent, "author should receive a thread read changed event for their own reply")
+	data := readEvent.GetData()
+	require.EqualValues(t, 0, data["previous_unread_replies"], "a re-followed thread was never counted while unfollowed")
+	require.EqualValues(t, 0, data["previous_unread_mentions"])
+	require.GreaterOrEqual(t, int64(data["timestamp"].(float64)), reply.CreateAt)
+}
+
+func TestThreadUpdatedForAutomatedOwnReplyPreservesMentionCount(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.ThreadAutoFollow = true
+		*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+	})
+
+	wsClient := th.CreateConnectedWebSocketClient(t)
+
+	rpost, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser2.Id,
+		Message:   "root post",
+	}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+
+	// Leave one unread mention for the author, who now follows the thread.
+	_, _, appErr = th.App.CreatePost(th.Context, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser2.Id,
+		RootId:    rpost.Id,
+		Message:   "@" + th.BasicUser.Username + " take a look",
+	}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+
+	// Drain the thread_updated event from the seed mention so the capture
+	// below can only match the plugin reply event.
+drain:
+	for {
+		select {
+		case <-wsClient.EventChannel:
+		case <-time.After(200 * time.Millisecond):
+			break drain
+		}
+	}
+
+	// A non-silent plugin reply as the author with a channel mention. The
+	// author is removed from their own mentions, so their membership is not
+	// incremented, and the preserved count must be reported unchanged.
+	_, _, appErr = th.App.CreatePost(th.Context, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser.Id,
+		RootId:    rpost.Id,
+		Message:   "@channel plugin reply",
+	}, th.BasicChannel, model.CreatePostFlags{FromPlugin: true})
+	require.Nil(t, appErr)
+
+	var updatedEvent *model.WebSocketEvent
+	func() {
+		for {
+			select {
+			case ev := <-wsClient.EventChannel:
+				if ev.EventType() == model.WebsocketEventThreadUpdated {
+					if threadData, ok := ev.GetData()["thread"].(string); ok {
+						thread := &model.ThreadResponse{}
+						if json.Unmarshal([]byte(threadData), thread) == nil && thread.Post.Id == rpost.Id {
+							updatedEvent = ev
+							return
+						}
+					}
+				}
+			case <-time.After(2 * time.Second):
+				return
+			}
+		}
+	}()
+
+	require.NotNil(t, updatedEvent, "author should receive a thread updated event for the plugin reply")
+	data := updatedEvent.GetData()
+	require.EqualValues(t, 1, data["previous_unread_mentions"], "an automated own reply must not turn an unchanged mention count into a positive delta")
+
+	thread := &model.ThreadResponse{}
+	require.NoError(t, json.Unmarshal([]byte(data["thread"].(string)), thread))
+	require.EqualValues(t, 1, thread.UnreadMentions, "the automated reply must preserve unread mentions")
+}
+
 func TestThreadCounts(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

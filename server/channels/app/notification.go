@@ -853,7 +853,13 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 						previousUnreadMentions = userThread.UnreadMentions
 						previousUnreadReplies = max(userThread.UnreadReplies-1, 0)
 
-						if mentions.isUserMentioned(uid) {
+						// Only subtract when this post incremented the recipient:
+						// the author is removed from their own mentions, so
+						// their post never increments their membership, even
+						// for @channel. Subtracting there would turn an
+						// unchanged count into a positive client delta when
+						// the author branch below preserves their state.
+						if uid != post.UserId && mentions.isUserMentioned(uid) {
 							previousUnreadMentions = max(userThread.UnreadMentions-1, 0)
 						}
 					}
@@ -861,11 +867,12 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 					// set LastViewed to now for commenter, unless an automated
 					// reply posted on their behalf (see isAutomatedReply).
 					if uid == post.UserId && !isAutomatedReply {
-						opts := store.ThreadMembershipOpts{
-							UpdateViewedTimestamp: true,
-						}
-						// should set unread mentions, and unread replies to 0
-						_, err = a.Srv().Store().Thread().MaintainMembership(uid, post.RootId, opts)
+						// should set unread mentions, and unread replies to 0.
+						// The cleared mention count comes from the same
+						// transaction as the reset, so a concurrent mention
+						// cannot make the published previous count stale.
+						var clearedMentions int64
+						clearedMentions, _, err = a.Srv().Store().Thread().MarkMembershipAsViewed(uid, post.RootId)
 						if err != nil {
 							a.CountNotificationReason(model.NotificationStatusError, model.NotificationTypeWebsocket, model.NotificationReasonFetchError, model.NotificationNoPlatform)
 							rctx.Logger().LogM(mlog.MlvlNotificationError, "Failed to update thread membership",
@@ -880,6 +887,7 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 							return nil, errors.Wrapf(err, "cannot maintain thread membership %q for user %q", post.RootId, uid)
 						}
 						threadReadForAuthor = true
+						previousUnreadMentions = clearedMentions
 						userThread.UnreadMentions = 0
 						userThread.UnreadReplies = 0
 					}
@@ -955,6 +963,21 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	return mentionedUsersList, nil
 }
 
+// authorFollowingBeforePostKey carries, from CreatePost, whether the reply
+// author was already following the thread before auto-follow ran for this
+// reply. It is the only reliable signal for re-followed memberships: once
+// auto-follow flips an explicit unfollow to following, the row itself no
+// longer shows that clients never counted the thread.
+type authorFollowingBeforePostKey struct{}
+
+func authorFollowingBeforePost(rctx request.CTX) (bool, bool) {
+	if rctx.Context() == nil {
+		return false, false
+	}
+	following, ok := rctx.Context().Value(authorFollowingBeforePostKey{}).(bool)
+	return following, ok
+}
+
 // markThreadReadForReplyAuthor marks the thread as read for the author of a
 // reply and sends the change to the author's clients. membership is the
 // author's membership read from the primary earlier in SendNotifications, or
@@ -982,23 +1005,42 @@ func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, t
 		}
 	}
 
+	if membership == nil {
+		// Auto-follow did not create a membership for this reply, for
+		// example because it failed in CreatePost. Write nothing: inserting
+		// here would fabricate a row (unfollowed with the old opts, or
+		// following against a concurrent explicit unfollow that landed
+		// after the read above), and clients never counted a thread the
+		// author was not following.
+		return
+	}
+
+	// Clients only counted this thread in their unread totals if the author
+	// was already following it before this reply. CreatePost captures that
+	// state from the primary before auto-follow can flip or insert the row
+	// (see authorFollowingBeforePostKey); a re-followed explicit unfollow
+	// therefore still counts as never counted, even though its preserved
+	// LastViewed is positive. Without that signal (SendNotifications called
+	// outside CreatePost), judge from this primary membership alone, never
+	// from replica-derived follower lists: a row inserted by auto-follow
+	// for this reply has LastUpdated at or after the post, has never been
+	// viewed, and has no unread mentions, while the LastViewed and
+	// UnreadMentions checks keep a pre-existing membership that a concurrent
+	// mention touched during this post in the counted case.
+	countedBefore := false
+	if following, ok := authorFollowingBeforePost(rctx); ok {
+		countedBefore = following
+	} else {
+		countedBefore = membership.Following &&
+			(membership.LastUpdated < post.CreateAt || membership.LastViewed > 0 || membership.UnreadMentions > 0)
+	}
+
 	previousUnreadMentions := int64(0)
 	previousUnreadReplies := int64(0)
-	// Clients only counted this thread in their unread totals if the author
-	// was already following it before this reply. Judge that from this
-	// primary membership alone, never from replica-derived follower lists:
-	// a membership inserted by auto-follow for this reply has
-	// LastUpdated at or after the post, has never been viewed, and has no
-	// unread mentions. The LastViewed and UnreadMentions checks keep a
-	// pre-existing membership that a concurrent mention touched during this
-	// post (LastUpdated advances on mention increments) in the counted case.
-	// An author who is not following was never counted either. Sending the
-	// stored counts in the never-counted cases would decrement the badge
-	// for a thread the client never counted.
-	if membership != nil && membership.Following &&
-		(membership.LastUpdated < post.CreateAt || membership.LastViewed > 0 || membership.UnreadMentions > 0) {
+	if countedBefore {
 		// The author is removed from the mentions of their own post, so this
-		// reply did not add to their unread mentions.
+		// reply did not add to their unread mentions. The exact cleared
+		// count is read again inside the reset transaction below.
 		previousUnreadMentions = membership.UnreadMentions
 
 		// Count on the primary so that the reply being handled is included,
@@ -1014,24 +1056,17 @@ func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, t
 		previousUnreadReplies = max(unreadReplies, 0)
 	}
 
-	opts := store.ThreadMembershipOpts{
-		UpdateViewedTimestamp: true,
-	}
-	if membership == nil {
-		// Auto-follow did not create a membership for this reply, for
-		// example because it failed in CreatePost. Inserting with only
-		// UpdateViewedTimestamp would create a row with Following=false,
-		// which other paths read as an explicit unfollow. The author just
-		// replied, so follow the thread as CreatePost intended. An existing
-		// unfollowed row keeps Following=false above, because this branch
-		// only runs when there is no row.
-		opts.Following = true
-		opts.UpdateFollowing = true
-	}
-	updated, err := a.Srv().Store().Thread().MaintainMembership(post.UserId, post.RootId, opts)
+	// Reset on the existing row only. This preserves Following exactly as
+	// it stands (including an explicit unfollow) and returns the mention
+	// count the transaction actually cleared, so a mention committing
+	// concurrently cannot make the published previous count stale.
+	clearedMentions, updated, err := a.Srv().Store().Thread().MarkMembershipAsViewed(post.UserId, post.RootId)
 	if err != nil {
 		logFailure("Failed to mark the thread as read for its author", err)
 		return
+	}
+	if countedBefore {
+		previousUnreadMentions = clearedMentions
 	}
 
 	message := model.NewWebSocketEvent(model.WebsocketEventThreadReadChanged, teamID, post.ChannelId, post.UserId, nil, "")

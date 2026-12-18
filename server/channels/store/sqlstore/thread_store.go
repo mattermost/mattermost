@@ -898,6 +898,42 @@ func (s *SqlThreadStore) MaintainMembership(userID, postID string, opts store.Th
 	return membership, nil
 }
 
+// MarkMembershipAsViewed sets LastViewed to now and clears UnreadMentions
+// on an existing membership in one transaction, returning the mention count
+// the transaction cleared. Reading the count in the same transaction as the
+// reset keeps the returned previous count exact even if a concurrent reply
+// increments mentions while the caller is deciding. Unlike
+// MaintainMembership it never inserts a row and never changes Following, so
+// a missing membership returns ErrNotFound and an explicit unfollow is
+// preserved.
+func (s *SqlThreadStore) MarkMembershipAsViewed(userID, postID string) (_ int64, _ *model.ThreadMembership, err error) {
+	trx, err := s.GetMaster().Begin()
+	if err != nil {
+		return 0, nil, errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(trx, &err)
+
+	membership, err := s.getMembershipForUser(trx, userID, postID)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	previousUnreadMentions := membership.UnreadMentions
+	now := utils.MillisFromTime(time.Now())
+	membership.LastViewed = now
+	membership.UnreadMentions = 0
+	membership.LastUpdated = now
+	if _, err = s.updateMembership(trx, membership); err != nil {
+		return 0, nil, err
+	}
+
+	if err = trx.Commit(); err != nil {
+		return 0, nil, errors.Wrap(err, "commit_transaction")
+	}
+
+	return previousUnreadMentions, membership, nil
+}
+
 func (s *SqlThreadStore) MaintainMultipleFromImport(memberships []*model.ThreadMembership) (_ []*model.ThreadMembership, err error) {
 	trx, err := s.GetMaster().Begin()
 	if err != nil {

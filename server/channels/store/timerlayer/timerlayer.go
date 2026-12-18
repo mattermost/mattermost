@@ -14259,6 +14259,22 @@ func (s *TimerLayerThreadStore) MarkAsRead(userID string, threadID string, times
 	return err
 }
 
+func (s *TimerLayerThreadStore) MarkMembershipAsViewed(userID string, postID string) (int64, *model.ThreadMembership, error) {
+	start := time.Now()
+
+	result, resultVar1, err := s.ThreadStore.MarkMembershipAsViewed(userID, postID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ThreadStore.MarkMembershipAsViewed", success, elapsed)
+	}
+	return result, resultVar1, err
+}
+
 func (s *TimerLayerThreadStore) PermanentDeleteBatchForRetentionPolicies(retentionPolicyBatchConfigs model.RetentionPolicyBatchConfigs, cursor model.RetentionPolicyCursor) (int64, model.RetentionPolicyCursor, error) {
 	start := time.Now()
 
