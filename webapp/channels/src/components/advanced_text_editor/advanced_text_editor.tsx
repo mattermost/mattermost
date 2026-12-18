@@ -732,7 +732,11 @@ const AdvancedTextEditor = ({
             setPlusMenuForcedOpen(true);
             return;
         }
-        setPlusMenuForcedOpen(undefined);
+
+        // Force-close: releasing with undefined keeps the menu's last open state
+        // (menu.tsx), so Jump/Previous off the plus tip would leave + open over
+        // the destination card. Next already closes via dismiss; match that here.
+        setPlusMenuForcedOpen(false);
     }, []);
 
     useEffect(() => {
