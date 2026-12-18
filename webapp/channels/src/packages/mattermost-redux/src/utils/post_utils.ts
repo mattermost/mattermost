@@ -275,12 +275,47 @@ export function shouldUpdatePost(receivedPost: Post, storedPost?: Post): boolean
             return true;
         }
 
+        // The server resolves ~channel mentions for each viewer on every fetch, so losing read
+        // access to a mentioned channel drops its mention without touching update_at. Keeping the
+        // stored post would go on showing that channel's display name and link.
+        if (channelMentionsDiffer(storedPost.props?.channel_mentions, receivedPost.props?.channel_mentions)) {
+            return true;
+        }
+
         // The stored post is the same as the one we've received
         return false;
     }
 
     // The stored post is older than the one we've received
     return true;
+}
+
+// Compares only what a ~channel mention renders: the display name and the team it links to.
+// Websocket events also carry the channel id, which fetches leave out, and that alone is no change.
+function channelMentionsDiffer(stored: unknown, received: unknown): boolean {
+    const storedMentions = asChannelMentions(stored);
+    const receivedMentions = asChannelMentions(received);
+
+    const names = Object.keys(storedMentions);
+    if (names.length !== Object.keys(receivedMentions).length) {
+        return true;
+    }
+
+    return names.some((name) => !Object.hasOwn(receivedMentions, name) ||
+        renderedChannelMention(storedMentions[name]) !== renderedChannelMention(receivedMentions[name]));
+}
+
+function asChannelMentions(mentions: unknown): Record<string, unknown> {
+    return typeof mentions === 'object' && mentions ? mentions as Record<string, unknown> : {};
+}
+
+function renderedChannelMention(mention: unknown): string {
+    if (typeof mention === 'object' && mention) {
+        const {display_name: displayName, team_name: teamName} = mention as Record<string, unknown>;
+        return JSON.stringify([displayName, teamName]);
+    }
+
+    return JSON.stringify(mention);
 }
 
 export function ensureString(v: unknown) {
