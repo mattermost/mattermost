@@ -10658,14 +10658,17 @@ func TestThreadReadChangedForOwnReplyRefollowed(t *testing.T) {
 	// thread was counted after the unfollow.
 	postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, RootId: rpost.Id, Message: "first reply"})
 
-	// Drain the read event from the first reply so the capture below can
-	// only match the re-following reply.
-drain:
-	for {
+	// Consume the first reply's read event (waiting for it explicitly, so a
+	// slow WebSocket delivery cannot leave it queued for the capture below).
+	seedConsumed := false
+	for !seedConsumed {
 		select {
-		case <-wsClient.EventChannel:
-		case <-time.After(200 * time.Millisecond):
-			break drain
+		case ev := <-wsClient.EventChannel:
+			if ev.EventType() == model.WebsocketEventThreadReadChanged && ev.GetData()["thread_id"] == rpost.Id {
+				seedConsumed = true
+			}
+		case <-time.After(2 * time.Second):
+			require.True(t, seedConsumed, "timed out waiting for the first reply read event")
 		}
 	}
 
@@ -10737,14 +10740,23 @@ func TestThreadUpdatedForAutomatedOwnReplyPreservesMentionCount(t *testing.T) {
 	}, th.BasicChannel, model.CreatePostFlags{})
 	require.Nil(t, appErr)
 
-	// Drain the thread_updated event from the seed mention so the capture
-	// below can only match the plugin reply event.
-drain:
-	for {
+	// Consume the seed mention's thread_updated event (waiting for it
+	// explicitly, so a slow WebSocket delivery cannot leave it queued for
+	// the capture below, where it would match the same thread).
+	seedConsumed := false
+	for !seedConsumed {
 		select {
-		case <-wsClient.EventChannel:
-		case <-time.After(200 * time.Millisecond):
-			break drain
+		case ev := <-wsClient.EventChannel:
+			if ev.EventType() == model.WebsocketEventThreadUpdated {
+				if threadData, ok := ev.GetData()["thread"].(string); ok {
+					thread := &model.ThreadResponse{}
+					if json.Unmarshal([]byte(threadData), thread) == nil && thread.Post.Id == rpost.Id {
+						seedConsumed = true
+					}
+				}
+			}
+		case <-time.After(2 * time.Second):
+			require.True(t, seedConsumed, "timed out waiting for the seed mention thread updated event")
 		}
 	}
 

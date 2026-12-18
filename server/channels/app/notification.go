@@ -856,10 +856,15 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 						// Only subtract when this post incremented the recipient:
 						// the author is removed from their own mentions, so
 						// their post never increments their membership, even
-						// for @channel. Subtracting there would turn an
-						// unchanged count into a positive client delta when
-						// the author branch below preserves their state.
-						if uid != post.UserId && mentions.isUserMentioned(uid) {
+						// for @channel, and subtracting would turn an unchanged
+						// count into a positive client delta when the author
+						// branch below preserves their state. Webhook authors
+						// are the exception: self-mention removal does not
+						// apply to them, so a webhook reply does increment
+						// the owner's membership and must subtract. The
+						// automated-reply exclusion from mark-read above is
+						// unaffected.
+						if mentions.isUserMentioned(uid) && (uid != post.UserId || post.GetProp(model.PostPropsFromWebhook) == "true") {
 							previousUnreadMentions = max(userThread.UnreadMentions-1, 0)
 						}
 					}

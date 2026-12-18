@@ -845,6 +845,61 @@ func (s *SqlThreadStore) getMembershipForUser(ex sqlxExecutor, userId, postId st
 	return &membership, nil
 }
 
+// getMembershipForUserForUpdate is getMembershipForUser with a row lock, for
+// use inside a transaction that is about to rewrite the row. The lock makes
+// the read and the following update atomic against concurrent membership
+// writes to the same row.
+func (s *SqlThreadStore) getMembershipForUserForUpdate(ex sqlxExecutor, userId, postId string) (*model.ThreadMembership, error) {
+	var membership model.ThreadMembership
+	query := s.getQueryBuilder().
+		Select(
+			"PostId",
+			"UserId",
+			"Following",
+			"LastUpdated",
+			"LastViewed",
+			"UnreadMentions",
+		).
+		From("ThreadMemberships").
+		Where(sq.And{
+			sq.Eq{"PostId": postId},
+			sq.Eq{"UserId": userId},
+		}).
+		Suffix("FOR UPDATE")
+
+	err := ex.GetBuilder(&membership, query)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, store.NewErrNotFound("Thread", postId)
+		}
+		return nil, errors.Wrapf(err, "failed to get thread membership with userid=%s postid=%s", userId, postId)
+	}
+
+	return &membership, nil
+}
+
+// updateMembershipViewed writes only the viewed-related columns, so Following
+// is not changed. Unlike updateMembership it cannot overwrite a concurrent
+// follow or unfollow with the stale value from an earlier read.
+func (s *SqlThreadStore) updateMembershipViewed(ex sqlxExecutor, membership *model.ThreadMembership) (*model.ThreadMembership, error) {
+	query := s.getQueryBuilder().
+		Update("ThreadMemberships").
+		Set("LastViewed", membership.LastViewed).
+		Set("LastUpdated", membership.LastUpdated).
+		Set("UnreadMentions", membership.UnreadMentions).
+		Where(sq.And{
+			sq.Eq{"PostId": membership.PostId},
+			sq.Eq{"UserId": membership.UserId},
+		})
+
+	_, err := ex.ExecBuilder(query)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to update thread membership viewed state with postid=%s userid=%s", membership.PostId, membership.UserId)
+	}
+
+	return membership, nil
+}
+
 func (s *SqlThreadStore) DeleteMembershipForUser(userId string, postId string) error {
 	query := s.getQueryBuilder().
 		Delete("ThreadMemberships").
@@ -900,12 +955,14 @@ func (s *SqlThreadStore) MaintainMembership(userID, postID string, opts store.Th
 
 // MarkMembershipAsViewed sets LastViewed to now and clears UnreadMentions
 // on an existing membership in one transaction, returning the mention count
-// the transaction cleared. Reading the count in the same transaction as the
-// reset keeps the returned previous count exact even if a concurrent reply
-// increments mentions while the caller is deciding. Unlike
-// MaintainMembership it never inserts a row and never changes Following, so
-// a missing membership returns ErrNotFound and an explicit unfollow is
-// preserved.
+// the transaction cleared. The row is locked before it is read, so the
+// returned count is exactly the count the reset clears, even if a concurrent
+// reply increments mentions while the caller is deciding: such an increment
+// either commits before the lock is taken (and is included) or waits for
+// this transaction to commit. Unlike MaintainMembership it never inserts a
+// row, and its update writes only the viewed columns, so Following is never
+// changed here: a missing membership returns ErrNotFound and an explicit
+// unfollow is preserved.
 func (s *SqlThreadStore) MarkMembershipAsViewed(userID, postID string) (_ int64, _ *model.ThreadMembership, err error) {
 	trx, err := s.GetMaster().Begin()
 	if err != nil {
@@ -913,7 +970,7 @@ func (s *SqlThreadStore) MarkMembershipAsViewed(userID, postID string) (_ int64,
 	}
 	defer finalizeTransactionX(trx, &err)
 
-	membership, err := s.getMembershipForUser(trx, userID, postID)
+	membership, err := s.getMembershipForUserForUpdate(trx, userID, postID)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -923,7 +980,7 @@ func (s *SqlThreadStore) MarkMembershipAsViewed(userID, postID string) (_ int64,
 	membership.LastViewed = now
 	membership.UnreadMentions = 0
 	membership.LastUpdated = now
-	if _, err = s.updateMembership(trx, membership); err != nil {
+	if _, err = s.updateMembershipViewed(trx, membership); err != nil {
 		return 0, nil, err
 	}
 
