@@ -129,7 +129,7 @@ jest.mock('mattermost-redux/actions/general', () => ({
 
 jest.mock('mattermost-redux/actions/threads', () => ({
     ...jest.requireActual('mattermost-redux/actions/threads'),
-    getCountsAndThreadsSince: jest.fn((userId, teamId) => ({type: 'MOCK_GET_COUNTS_AND_THREADS_SINCE', teamId})),
+    getCountsAndThreadsSince: jest.fn(() => ({type: 'MOCK_GET_COUNTS_AND_THREADS_SINCE'})),
 }));
 
 jest.mock('mattermost-redux/actions/groups', () => ({
@@ -1082,17 +1082,12 @@ describe('reconnect', () => {
 
 describe('resync when the websocket reconnects', () => {
     class FakeSocket {
-        static CONNECTING = 0;
-        static OPEN = 1;
-        static CLOSING = 2;
-        static CLOSED = 3;
         static instances: FakeSocket[] = [];
 
-        readyState = FakeSocket.CONNECTING;
+        readyState: number = WebSocket.CONNECTING;
         onopen: (() => void) | null = null;
         onclose: ((event: CloseEvent) => void) | null = null;
         onmessage: ((event: {data: string}) => void) | null = null;
-        onerror: (() => void) | null = null;
 
         constructor(public url: string) {
             FakeSocket.instances.push(this);
@@ -1101,24 +1096,21 @@ describe('resync when the websocket reconnects', () => {
         send() {}
 
         close() {
-            this.readyState = FakeSocket.CLOSED;
+            this.readyState = WebSocket.CLOSED;
         }
 
         open() {
-            this.readyState = FakeSocket.OPEN;
+            this.readyState = WebSocket.OPEN;
             this.onopen?.();
         }
 
         drop() {
-            this.readyState = FakeSocket.CLOSED;
+            this.readyState = WebSocket.CLOSED;
             this.onclose?.(new CloseEvent('close', {code: 1006}));
         }
 
         hello(connectionId: string) {
             this.onmessage?.({data: JSON.stringify({event: WebSocketEvents.Hello, seq: 0, data: {connection_id: connectionId}})});
-
-            // The store's dispatch is mocked, so apply what the hello's SET_CONNECTION_ID would.
-            mockState = mergeObjects(mockState, {websocket: {connectionId}});
         }
     }
 
@@ -1142,7 +1134,6 @@ describe('resync when the websocket reconnects', () => {
         },
     };
 
-    const originalWebSocket = window.WebSocket;
     let originalState: GlobalState;
 
     function latestSocket() {
@@ -1153,11 +1144,14 @@ describe('resync when the websocket reconnects', () => {
         return jest.mocked(getCountsAndThreadsSince).mock.calls.map(([, teamId]) => teamId);
     }
 
-    // Connects, then drops the socket and waits for the client to open a new one.
-    function connectThenReopen() {
+    // Connects, then drops the socket and waits for the client to open a new one. Without a
+    // connection id, the first socket drops before its hello.
+    function connectThenReopen(firstConnectionId?: string) {
         initializeWebSocket();
         latestSocket().open();
-        latestSocket().hello('connection1');
+        if (firstConnectionId) {
+            latestSocket().hello(firstConnectionId);
+        }
 
         latestSocket().drop();
         jest.advanceTimersByTime(10000);
@@ -1167,8 +1161,7 @@ describe('resync when the websocket reconnects', () => {
     beforeEach(() => {
         jest.useFakeTimers();
         FakeSocket.instances = [];
-        window.WebSocket = FakeSocket as unknown as typeof WebSocket;
-        mockWebSocketClient = new WebSocketClient();
+        mockWebSocketClient = new WebSocketClient({newWebSocketFn: (url) => new FakeSocket(url) as unknown as WebSocket});
         originalState = mockState;
         mockState = mergeObjects(mockState, crtWithThreadsInTwoTeams);
     });
@@ -1176,12 +1169,11 @@ describe('resync when the websocket reconnects', () => {
     afterEach(() => {
         closeWebSocket();
         jest.useRealTimers();
-        window.WebSocket = originalWebSocket;
         mockState = originalState;
     });
 
     test('should skip the thread syncs when the server resumes the connection', () => {
-        connectThenReopen();
+        connectThenReopen('connection1');
 
         expect(fetchMyCategories).toHaveBeenCalledTimes(1);
         expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
@@ -1190,7 +1182,7 @@ describe('resync when the websocket reconnects', () => {
     });
 
     test('should resync again after the hello, but sync threads once, when the server restarted', () => {
-        connectThenReopen();
+        connectThenReopen('connection1');
         latestSocket().hello('connection2');
 
         expect(fetchMyCategories).toHaveBeenCalledTimes(2);
@@ -1200,11 +1192,7 @@ describe('resync when the websocket reconnects', () => {
     });
 
     test('should sync threads on a reconnect when the first socket dropped before its hello', () => {
-        initializeWebSocket();
-        latestSocket().open();
-        latestSocket().drop();
-        jest.advanceTimersByTime(10000);
-        latestSocket().open();
+        connectThenReopen();
         latestSocket().hello('connection1');
 
         expect(fetchMyCategories).toHaveBeenCalledTimes(1);

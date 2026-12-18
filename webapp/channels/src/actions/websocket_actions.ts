@@ -167,7 +167,6 @@ import {openModal, closeModal} from 'actions/views/modals';
 import {closeRightHandSide} from 'actions/views/rhs';
 import {resetWsErrorCount} from 'actions/views/system';
 import {updateThreadLastOpened} from 'actions/views/threads';
-import {getConnectionId} from 'selectors/general';
 import {getCurrentLocale} from 'selectors/i18n';
 import {getSelectedChannelId, getSelectedPost} from 'selectors/rhs';
 import {isThreadOpen, isThreadManuallyUnread} from 'selectors/views/threads';
@@ -282,10 +281,9 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
 }
 
 // When the server resumes a reopened socket it replays the missed events, so the thread syncs wait
-// for restart(), which runs only when it could not resume. restart() needs an earlier hello's
-// connection id, so without one the reconnect syncs threads itself.
+// for restart(), which runs only when it could not resume.
 function handleReconnect() {
-    reconnect({skipThreadSync: Boolean(getConnectionId(getState()))});
+    reconnect({skipThreadSync: WebSocketClient.hasConnectionId()});
 }
 
 // The hello arrives only once the server has registered the new connection, while the reconnect
@@ -312,6 +310,7 @@ export function reconnect({skipThreadSync = false} = {}) {
     const state = getState();
     const currentTeamId = getCurrentTeamId(state);
     if (currentTeamId) {
+        const currentUserId = getCurrentUserId(state);
         const currentChannelId = getCurrentChannelId(state);
         const mostRecentId = getMostRecentPostIdInChannel(state, currentChannelId);
         const mostRecentPost = mostRecentId && getPost(state, mostRecentId);
@@ -345,9 +344,18 @@ export function reconnect({skipThreadSync = false} = {}) {
             dispatch(StatusActions.addVisibleUsersInCurrentChannelAndSelfToStatusPoll());
         }
 
-        dispatch(TeamActions.getMyTeamUnreads(isCollapsedThreadsEnabled(state)));
-        if (!skipThreadSync) {
-            syncThreadsInMyTeams();
+        const crtEnabled = isCollapsedThreadsEnabled(state);
+        dispatch(TeamActions.getMyTeamUnreads(crtEnabled));
+        if (crtEnabled && !skipThreadSync) {
+            const teams = getMyTeams(state);
+            syncThreads(currentTeamId, currentUserId);
+
+            for (const team of teams) {
+                if (team.id === currentTeamId) {
+                    continue;
+                }
+                syncThreads(team.id, currentUserId);
+            }
         }
 
         // Re-syncing the current channel and team ids.
@@ -403,22 +411,6 @@ export function reconnect({skipThreadSync = false} = {}) {
 
     dispatch(resetWsErrorCount());
     dispatch(clearErrors());
-}
-
-function syncThreadsInMyTeams() {
-    const state = getState();
-    const currentTeamId = getCurrentTeamId(state);
-    if (!currentTeamId || !isCollapsedThreadsEnabled(state)) {
-        return;
-    }
-
-    const currentUserId = getCurrentUserId(state);
-    syncThreads(currentTeamId, currentUserId);
-    for (const team of getMyTeams(state)) {
-        if (team.id !== currentTeamId) {
-            syncThreads(team.id, currentUserId);
-        }
-    }
 }
 
 function syncThreads(teamId: string, userId: string) {
