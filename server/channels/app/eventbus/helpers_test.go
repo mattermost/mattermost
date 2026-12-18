@@ -279,6 +279,14 @@ func (m *fakeMetrics) IncrementPluginEventActionCall(caller, target, action, res
 	m.inc("action:" + caller + ">" + target + "/" + action + ":" + result)
 }
 
+func (m *fakeMetrics) ObservePluginEventActionCallDuration(target, action string, seconds float64) {
+	m.observe("action_duration:"+target+"/"+action, seconds)
+}
+
+func (m *fakeMetrics) ObservePluginEventFanout(publisher, event string, subscribers int) {
+	m.observe("fanout:"+publisher+":"+event, float64(subscribers))
+}
+
 func (m *fakeMetrics) ObservePluginEventQueueWait(subscriber string, seconds float64) {
 	m.observe("queue_wait:"+subscriber, seconds)
 }
@@ -293,6 +301,10 @@ func (m *fakeMetrics) SetPluginEventQueueDepth(subscriber string, depth int) {
 
 func (m *fakeMetrics) SetPluginEventStuckCalls(subscriber string, calls int) {
 	m.setGauge("stuck:"+subscriber, calls)
+}
+
+func (m *fakeMetrics) SetPluginEventStuckActionCalls(target string, calls int) {
+	m.setGauge("stuck_actions:"+target, calls)
 }
 
 func (m *fakeMetrics) ResetPluginEventSubscriber(subscriber string) {

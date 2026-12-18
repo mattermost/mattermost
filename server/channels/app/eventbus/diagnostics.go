@@ -69,20 +69,24 @@ type SubscriberStats struct {
 
 // Diagnostics is a snapshot of the bus on this node.
 type Diagnostics struct {
-	Enabled        bool                           `json:"enabled" yaml:"enabled"`
-	Registrations  map[string]PluginRegistrations `json:"registrations" yaml:"registrations"`
-	Subscribers    map[string]SubscriberStats     `json:"subscribers" yaml:"subscribers"`
-	RecentRefusals []Refusal                      `json:"recent_refusals" yaml:"recent_refusals"`
+	Enabled       bool                           `json:"enabled" yaml:"enabled"`
+	Registrations map[string]PluginRegistrations `json:"registrations" yaml:"registrations"`
+	Subscribers   map[string]SubscriberStats     `json:"subscribers" yaml:"subscribers"`
+	// StuckActionCalls counts, per target plugin, action calls past their timeout that have not
+	// returned. Targets with none are left out.
+	StuckActionCalls map[string]int `json:"stuck_action_calls" yaml:"stuck_action_calls"`
+	RecentRefusals   []Refusal      `json:"recent_refusals" yaml:"recent_refusals"`
 }
 
-// Diagnostics returns what each plugin registered, each subscriber's queue, and the most recent
-// refusals. It works whether or not the bus is enabled.
+// Diagnostics returns what each plugin registered, each subscriber's queue, the targets with
+// stuck action calls, and the most recent refusals. It works whether or not the bus is enabled.
 func (b *Bus) Diagnostics() *Diagnostics {
 	return &Diagnostics{
-		Enabled:        b.isEnabled(),
-		Registrations:  b.registry.counts(),
-		Subscribers:    b.subs.stats(),
-		RecentRefusals: b.refusals.list(),
+		Enabled:          b.isEnabled(),
+		Registrations:    b.registry.counts(),
+		Subscribers:      b.subs.stats(),
+		StuckActionCalls: b.stuckActions.snapshot(),
+		RecentRefusals:   b.refusals.list(),
 	}
 }
 

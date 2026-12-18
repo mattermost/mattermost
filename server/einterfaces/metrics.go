@@ -88,10 +88,13 @@ type MetricsInterface interface {
 	IncrementPluginEventTimeout(subscriber, event string)
 	IncrementPluginEventRefusal(pluginID, limit string)
 	IncrementPluginEventActionCall(caller, target, action, result string)
+	ObservePluginEventActionCallDuration(target, action string, elapsed float64)
+	ObservePluginEventFanout(publisher, event string, subscribers float64)
 	ObservePluginEventQueueWait(subscriber string, elapsed float64)
 	ObservePluginEventDeliveryLatency(subscriber, event string, elapsed float64)
 	SetPluginEventQueueDepth(subscriber string, depth float64)
 	SetPluginEventStuckCalls(subscriber string, calls float64)
+	SetPluginEventStuckActionCalls(target string, calls float64)
 	ResetPluginEventSubscriber(subscriber string)
 
 	ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64)

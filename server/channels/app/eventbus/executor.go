@@ -53,7 +53,9 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 
 	start := time.Now()
 	resp, result, err := b.invokeAction(req, prepared)
+	duration := time.Since(start)
 	b.metrics.IncrementPluginEventActionCall(callerID, req.PluginID, req.Action, result)
+	b.metrics.ObservePluginEventActionCallDuration(req.PluginID, req.Action, duration.Seconds())
 
 	call := prepared.call
 	if prepared.onBehalf {
@@ -68,7 +70,7 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 			mlog.String("trace_id", call.TraceID),
 			mlog.Int("hop", call.Hop),
 			mlog.String("result", result),
-			mlog.Duration("duration", time.Since(start)),
+			mlog.Duration("duration", duration),
 		)
 	}
 	return resp, err

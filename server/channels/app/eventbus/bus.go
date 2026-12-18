@@ -57,11 +57,20 @@ type Metrics interface {
 	IncrementPluginEventRefusal(pluginID, limit string)
 	// IncrementPluginEventActionCall counts an action call by its result, one of the ActionResult* values.
 	IncrementPluginEventActionCall(caller, target, action, result string)
+	// ObservePluginEventActionCallDuration observes how long a call that reached the target took,
+	// up to its timeout.
+	ObservePluginEventActionCallDuration(target, action string, seconds float64)
+	// ObservePluginEventFanout observes how many subscribers matched an emitted event when it was
+	// dispatched, whether or not their deliveries were then queued.
+	ObservePluginEventFanout(publisher, event string, subscribers int)
 	ObservePluginEventQueueWait(subscriber string, seconds float64)
 	// ObservePluginEventDeliveryLatency observes the time from emit until OnEvent returned or timed out.
 	ObservePluginEventDeliveryLatency(subscriber, event string, seconds float64)
 	SetPluginEventQueueDepth(subscriber string, depth int)
 	SetPluginEventStuckCalls(subscriber string, calls int)
+	// SetPluginEventStuckActionCalls reports the target's action calls past their timeout that have
+	// not returned.
+	SetPluginEventStuckActionCalls(target string, calls int)
 	// ResetPluginEventSubscriber removes the subscriber's gauges once its queue is gone.
 	ResetPluginEventSubscriber(subscriber string)
 }
@@ -83,10 +92,13 @@ func (noopMetrics) IncrementPluginEventDrop(string, string, string)             
 func (noopMetrics) IncrementPluginEventTimeout(string, string)                    {}
 func (noopMetrics) IncrementPluginEventRefusal(string, string)                    {}
 func (noopMetrics) IncrementPluginEventActionCall(string, string, string, string) {}
+func (noopMetrics) ObservePluginEventActionCallDuration(string, string, float64)  {}
+func (noopMetrics) ObservePluginEventFanout(string, string, int)                  {}
 func (noopMetrics) ObservePluginEventQueueWait(string, float64)                   {}
 func (noopMetrics) ObservePluginEventDeliveryLatency(string, string, float64)     {}
 func (noopMetrics) SetPluginEventQueueDepth(string, int)                          {}
 func (noopMetrics) SetPluginEventStuckCalls(string, int)                          {}
+func (noopMetrics) SetPluginEventStuckActionCalls(string, int)                    {}
 func (noopMetrics) ResetPluginEventSubscriber(string)                             {}
 
 type Options struct {
@@ -177,8 +189,8 @@ func New(opts Options) (*Bus, error) {
 		traces:       newExpiringCounter(opts.Now),
 		calls:        newExpiringCounter(opts.Now),
 		rootLimiter:  newRootLimiter(opts.Now),
-		stuckActions: newKeyCounter(),
-		handling:     newKeyCounter(),
+		stuckActions: newKeyCounter(opts.Metrics.SetPluginEventStuckActionCalls),
+		handling:     newKeyCounter(nil),
 		registry:     newRegistry(),
 		subs:         newSubscriptionSet(opts.Metrics),
 		transport:    newMemoryTransport(),

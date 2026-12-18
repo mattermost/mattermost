@@ -107,6 +107,58 @@ func TestStuckCallsGauge(t *testing.T) {
 	}, 5*time.Second, 5*time.Millisecond, "the gauge drops once the call returns")
 }
 
+func TestFanoutIsObservedAtDispatch(t *testing.T) {
+	tb := newTestBus(t, 0)
+	tb.registerItemEvents(t)
+	event := publisherID + "/item_created"
+	for _, pluginID := range []string{subscriberID, publisher2ID} {
+		require.NoError(t, tb.SetSubscriptions(pluginID, []model.EventSubscription{{ID: "s", Event: event}}, model.SubscriptionOptions{}))
+	}
+
+	release := make(chan struct{})
+	defer close(release)
+	tb.hooks.setOnEvent(func(string, *model.EventDelivery) error {
+		<-release
+		return nil
+	})
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("a"), "", nil))
+	require.NoError(t, tb.Emit(publisherID, "item_deleted", itemPayload("b"), "", nil))
+
+	require.Eventually(t, func() bool {
+		return len(tb.metrics.observed("fanout:"+publisherID+":"+event)) == 1 &&
+			len(tb.metrics.observed("fanout:"+publisherID+":"+publisherID+"/item_deleted")) == 1
+	}, 5*time.Second, 5*time.Millisecond, "fan-out is observed while the deliveries are still pending")
+	assert.Equal(t, []float64{2}, tb.metrics.observed("fanout:"+publisherID+":"+event))
+	assert.Equal(t, []float64{0}, tb.metrics.observed("fanout:"+publisherID+":"+publisherID+"/item_deleted"), "an event nobody subscribes to has no fan-out")
+}
+
+func TestStuckActionCallsAreReported(t *testing.T) {
+	tb := newActionBusWith(t, func(o *Options) {
+		o.Limits = Limits{ActionTimeout: 20 * time.Millisecond}
+	})
+	release := make(chan struct{})
+	tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
+		<-release
+		return &model.ActionResult{}, nil
+	}
+	_, err := tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
+	require.ErrorIs(t, err, model.ErrActionTimeout)
+
+	stuck, _ := tb.metrics.gauge("stuck_actions:" + publisherID)
+	assert.Equal(t, 1, stuck)
+	assert.Equal(t, map[string]int{publisherID: 1}, tb.Diagnostics().StuckActionCalls)
+	durations := tb.metrics.observed("action_duration:" + publisherID + "/create_item")
+	require.Len(t, durations, 1)
+	assert.GreaterOrEqual(t, durations[0], 0.02, "a timed-out call is observed at its timeout")
+
+	close(release)
+	require.Eventually(t, func() bool {
+		stuck, ok := tb.metrics.gauge("stuck_actions:" + publisherID)
+		return ok && stuck == 0
+	}, 5*time.Second, 5*time.Millisecond, "the gauge drops once the call returns")
+	assert.Empty(t, tb.Diagnostics().StuckActionCalls)
+}
+
 func TestActionCallMetricsAndAudit(t *testing.T) {
 	const originUserID = "originuserid0000000000000a"
 	call := func(tb *testBus, req *model.ActionRequest, origin string) error {
@@ -121,6 +173,7 @@ func TestActionCallMetricsAndAudit(t *testing.T) {
 		tb := newActionBus(t)
 		require.NoError(t, call(tb, createItemRequest(), ""))
 		assert.Equal(t, 1, tb.metrics.count(key(publisherID, "create_item", ActionResultOK)))
+		assert.Len(t, tb.metrics.observed("action_duration:"+publisherID+"/create_item"), 1)
 		assert.Empty(t, tb.hooks.actionAuditsRecorded())
 	})
 
@@ -164,6 +217,7 @@ func TestActionCallMetricsAndAudit(t *testing.T) {
 		require.ErrorIs(t, call(tb, &model.ActionRequest{PluginID: "com.example.made-up", Action: "anything"}, ""), model.ErrActionNotFound)
 		assert.Equal(t, 1, tb.metrics.count(key(unknownLabel, unknownLabel, ActionResultRefused)))
 		assert.Empty(t, tb.hooks.actionAuditsRecorded(), "a refused call is never audited")
+		assert.Empty(t, tb.metrics.observed("action_duration:"+publisherID+"/create_item"), "a refused call has no duration")
 	})
 }
 

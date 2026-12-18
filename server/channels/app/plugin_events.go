@@ -213,6 +213,18 @@ func (m *eventBusMetrics) IncrementPluginEventActionCall(caller, target, action,
 	}
 }
 
+func (m *eventBusMetrics) ObservePluginEventActionCallDuration(target, action string, seconds float64) {
+	if mi := m.metrics(); mi != nil {
+		mi.ObservePluginEventActionCallDuration(target, action, seconds)
+	}
+}
+
+func (m *eventBusMetrics) ObservePluginEventFanout(publisher, event string, subscribers int) {
+	if mi := m.metrics(); mi != nil {
+		mi.ObservePluginEventFanout(publisher, event, float64(subscribers))
+	}
+}
+
 func (m *eventBusMetrics) ObservePluginEventQueueWait(subscriber string, seconds float64) {
 	if mi := m.metrics(); mi != nil {
 		mi.ObservePluginEventQueueWait(subscriber, seconds)
@@ -234,6 +246,12 @@ func (m *eventBusMetrics) SetPluginEventQueueDepth(subscriber string, depth int)
 func (m *eventBusMetrics) SetPluginEventStuckCalls(subscriber string, calls int) {
 	if mi := m.metrics(); mi != nil {
 		mi.SetPluginEventStuckCalls(subscriber, float64(calls))
+	}
+}
+
+func (m *eventBusMetrics) SetPluginEventStuckActionCalls(target string, calls int) {
+	if mi := m.metrics(); mi != nil {
+		mi.SetPluginEventStuckActionCalls(target, float64(calls))
 	}
 }
 

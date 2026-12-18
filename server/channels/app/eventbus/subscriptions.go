@@ -331,7 +331,9 @@ func (s *subscriptionSet) current(pluginID string, matched []*model.EventSubscri
 // dispatch is the transport consumer: it matches the envelope and queues one delivery per
 // subscriber without blocking.
 func (b *Bus) dispatch(env *eventEnvelope) {
-	for _, m := range b.subs.match(env) {
+	matches := b.subs.match(env)
+	b.metrics.ObservePluginEventFanout(env.PublisherID, env.fullName(), len(matches))
+	for _, m := range matches {
 		ids := make([]string, len(m.matched))
 		for i, sub := range m.matched {
 			ids[i] = sub.ID

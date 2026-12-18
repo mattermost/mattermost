@@ -207,6 +207,9 @@ func TestPluginEventBusMetrics(t *testing.T) {
 	mi.ObservePluginEventDeliveryLatency(subscriber, event, 0.5)
 	mi.SetPluginEventQueueDepth(subscriber, 3)
 	mi.SetPluginEventStuckCalls(subscriber, 2)
+	mi.ObservePluginEventActionCallDuration(publisher, "create_item", 0.1)
+	mi.ObservePluginEventFanout(publisher, event, 2)
+	mi.SetPluginEventStuckActionCalls(publisher, 1)
 
 	// series maps each event bus metric family to its series, keyed by their sorted labels.
 	series := func(t *testing.T) map[string]map[string]*prometheusModels.Metric {
@@ -243,14 +246,17 @@ func TestPluginEventBusMetrics(t *testing.T) {
 		"mattermost_plugin_event_action_calls_total": {"action=create_item,plugin_id=" + subscriber + ",result=ok,target_plugin_id=" + publisher, 1},
 		"mattermost_plugin_event_queue_depth":        {"plugin_id=" + subscriber, 3},
 		"mattermost_plugin_event_stuck_calls":        {"plugin_id=" + subscriber, 2},
+		"mattermost_plugin_event_stuck_action_calls": {"target_plugin_id=" + publisher, 1},
 	} {
 		metric := got[name][want.labels]
 		require.NotNil(t, metric, "%s has a series with %s; got %v", name, want.labels, got[name])
 		assert.Equal(t, want.value, metric.GetCounter().GetValue()+metric.GetGauge().GetValue(), name)
 	}
 	for name, labels := range map[string]string{
-		"mattermost_plugin_event_queue_wait_seconds":       "plugin_id=" + subscriber,
-		"mattermost_plugin_event_delivery_latency_seconds": "event=" + event + ",plugin_id=" + subscriber,
+		"mattermost_plugin_event_queue_wait_seconds":           "plugin_id=" + subscriber,
+		"mattermost_plugin_event_delivery_latency_seconds":     "event=" + event + ",plugin_id=" + subscriber,
+		"mattermost_plugin_event_action_call_duration_seconds": "action=create_item,target_plugin_id=" + publisher,
+		"mattermost_plugin_event_fanout":                       "event=" + event + ",plugin_id=" + publisher,
 	} {
 		metric := got[name][labels]
 		require.NotNil(t, metric, "%s has a series with %s; got %v", name, labels, got[name])

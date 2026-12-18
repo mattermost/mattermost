@@ -404,17 +404,20 @@ type eventBusTestMetrics struct {
 // eventBusMetricMethods are the event bus methods of einterfaces.MetricsInterface and their
 // argument counts.
 var eventBusMetricMethods = map[string]int{
-	"IncrementPluginEventEmit":          2,
-	"IncrementPluginEventDelivery":      2,
-	"IncrementPluginEventDrop":          3,
-	"IncrementPluginEventTimeout":       2,
-	"IncrementPluginEventRefusal":       2,
-	"IncrementPluginEventActionCall":    4,
-	"ObservePluginEventQueueWait":       2,
-	"ObservePluginEventDeliveryLatency": 3,
-	"SetPluginEventQueueDepth":          2,
-	"SetPluginEventStuckCalls":          2,
-	"ResetPluginEventSubscriber":        1,
+	"IncrementPluginEventEmit":             2,
+	"IncrementPluginEventDelivery":         2,
+	"IncrementPluginEventDrop":             3,
+	"IncrementPluginEventTimeout":          2,
+	"IncrementPluginEventRefusal":          2,
+	"IncrementPluginEventActionCall":       4,
+	"ObservePluginEventActionCallDuration": 3,
+	"ObservePluginEventFanout":             3,
+	"ObservePluginEventQueueWait":          2,
+	"ObservePluginEventDeliveryLatency":    3,
+	"SetPluginEventQueueDepth":             2,
+	"SetPluginEventStuckCalls":             2,
+	"SetPluginEventStuckActionCalls":       2,
+	"ResetPluginEventSubscriber":           1,
 }
 
 func newEventBusTestMetrics() *eventBusTestMetrics {

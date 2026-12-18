@@ -583,9 +583,19 @@ func (_m *MetricsInterface) ObservePluginAPIDuration(pluginID string, apiName st
 	_m.Called(pluginID, apiName, success, elapsed)
 }
 
+// ObservePluginEventActionCallDuration provides a mock function with given fields: target, action, elapsed
+func (_m *MetricsInterface) ObservePluginEventActionCallDuration(target string, action string, elapsed float64) {
+	_m.Called(target, action, elapsed)
+}
+
 // ObservePluginEventDeliveryLatency provides a mock function with given fields: subscriber, event, elapsed
 func (_m *MetricsInterface) ObservePluginEventDeliveryLatency(subscriber string, event string, elapsed float64) {
 	_m.Called(subscriber, event, elapsed)
+}
+
+// ObservePluginEventFanout provides a mock function with given fields: publisher, event, subscribers
+func (_m *MetricsInterface) ObservePluginEventFanout(publisher string, event string, subscribers float64) {
+	_m.Called(publisher, event, subscribers)
 }
 
 // ObservePluginEventQueueWait provides a mock function with given fields: subscriber, elapsed
@@ -706,6 +716,11 @@ func (_m *MetricsInterface) SetAutoTranslateQueueDepth(depth float64) {
 // SetPluginEventQueueDepth provides a mock function with given fields: subscriber, depth
 func (_m *MetricsInterface) SetPluginEventQueueDepth(subscriber string, depth float64) {
 	_m.Called(subscriber, depth)
+}
+
+// SetPluginEventStuckActionCalls provides a mock function with given fields: target, calls
+func (_m *MetricsInterface) SetPluginEventStuckActionCalls(target string, calls float64) {
+	_m.Called(target, calls)
 }
 
 // SetPluginEventStuckCalls provides a mock function with given fields: subscriber, calls

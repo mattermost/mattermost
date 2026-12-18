@@ -55,6 +55,9 @@ const (
 // delivery timeout, plus time spent queued.
 var pluginEventBuckets = []float64{.001, .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30, 60}
 
+// pluginEventFanoutBuckets count the subscribers an event matched; most events reach a few.
+var pluginEventFanoutBuckets = []float64{0, 1, 2, 4, 8, 16, 32}
+
 type MetricsInterfaceImpl struct {
 	Platform *platform.PlatformService
 
@@ -190,11 +193,14 @@ type MetricsInterfaceImpl struct {
 	PluginEventTimeoutCounter  *prometheus.CounterVec
 	PluginEventRefusalCounter  *prometheus.CounterVec
 
-	PluginEventActionCallCounter        *prometheus.CounterVec
-	PluginEventQueueWaitHistogram       *prometheus.HistogramVec
-	PluginEventDeliveryLatencyHistogram *prometheus.HistogramVec
-	PluginEventQueueDepthGauge          *prometheus.GaugeVec
-	PluginEventStuckCallsGauge          *prometheus.GaugeVec
+	PluginEventActionCallCounter           *prometheus.CounterVec
+	PluginEventActionCallDurationHistogram *prometheus.HistogramVec
+	PluginEventFanoutHistogram             *prometheus.HistogramVec
+	PluginEventQueueWaitHistogram          *prometheus.HistogramVec
+	PluginEventDeliveryLatencyHistogram    *prometheus.HistogramVec
+	PluginEventQueueDepthGauge             *prometheus.GaugeVec
+	PluginEventStuckCallsGauge             *prometheus.GaugeVec
+	PluginEventStuckActionCallsGauge       *prometheus.GaugeVec
 
 	PluginHookTimeHistogram            *prometheus.HistogramVec
 	PluginMultiHookTimeHistogram       *prometheus.HistogramVec
@@ -1106,6 +1112,30 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 	)
 	m.Registry.MustRegister(m.PluginEventActionCallCounter)
 
+	m.PluginEventActionCallDurationHistogram = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemPlugin,
+			Name:      "event_action_call_duration_seconds",
+			Help:      "Time plugin event bus action calls that reached the target took, up to their timeout, by target and action, in seconds.",
+			Buckets:   pluginEventBuckets,
+		}),
+		[]string{"target_plugin_id", "action"},
+	)
+	m.Registry.MustRegister(m.PluginEventActionCallDurationHistogram)
+
+	m.PluginEventFanoutHistogram = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemPlugin,
+			Name:      "event_fanout",
+			Help:      "The number of subscribers each emitted plugin event matched, by publisher and event.",
+			Buckets:   pluginEventFanoutBuckets,
+		}),
+		[]string{"plugin_id", "event"},
+	)
+	m.Registry.MustRegister(m.PluginEventFanoutHistogram)
+
 	m.PluginEventQueueWaitHistogram = prometheus.NewHistogramVec(
 		withLabels(prometheus.HistogramOpts{
 			Namespace: MetricsNamespace,
@@ -1153,6 +1183,18 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		[]string{"plugin_id"},
 	)
 	m.Registry.MustRegister(m.PluginEventStuckCallsGauge)
+
+	m.PluginEventStuckActionCallsGauge = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_stuck_action_calls",
+			Help:        "The number of each target plugin's action calls past their timeout that have not returned.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"target_plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventStuckActionCallsGauge)
 
 	m.PluginHookTimeHistogram = prometheus.NewHistogramVec(
 		withLabels(prometheus.HistogramOpts{
@@ -2376,6 +2418,14 @@ func (mi *MetricsInterfaceImpl) IncrementPluginEventActionCall(caller, target, a
 	mi.PluginEventActionCallCounter.With(prometheus.Labels{"plugin_id": caller, "target_plugin_id": target, "action": action, "result": result}).Inc()
 }
 
+func (mi *MetricsInterfaceImpl) ObservePluginEventActionCallDuration(target, action string, elapsed float64) {
+	mi.PluginEventActionCallDurationHistogram.With(prometheus.Labels{"target_plugin_id": target, "action": action}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) ObservePluginEventFanout(publisher, event string, subscribers float64) {
+	mi.PluginEventFanoutHistogram.With(prometheus.Labels{"plugin_id": publisher, "event": event}).Observe(subscribers)
+}
+
 func (mi *MetricsInterfaceImpl) ObservePluginEventQueueWait(subscriber string, elapsed float64) {
 	mi.PluginEventQueueWaitHistogram.With(prometheus.Labels{"plugin_id": subscriber}).Observe(elapsed)
 }
@@ -2390,6 +2440,10 @@ func (mi *MetricsInterfaceImpl) SetPluginEventQueueDepth(subscriber string, dept
 
 func (mi *MetricsInterfaceImpl) SetPluginEventStuckCalls(subscriber string, calls float64) {
 	mi.PluginEventStuckCallsGauge.With(prometheus.Labels{"plugin_id": subscriber}).Set(calls)
+}
+
+func (mi *MetricsInterfaceImpl) SetPluginEventStuckActionCalls(target string, calls float64) {
+	mi.PluginEventStuckActionCallsGauge.With(prometheus.Labels{"target_plugin_id": target}).Set(calls)
 }
 
 func (mi *MetricsInterfaceImpl) ResetPluginEventSubscriber(subscriber string) {

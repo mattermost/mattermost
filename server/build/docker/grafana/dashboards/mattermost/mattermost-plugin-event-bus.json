@@ -962,7 +962,7 @@
     {
       "type": "timeseries",
       "title": "Fan-out",
-      "description": "Deliveries per emit for the selected publishers' events. Grows with the number of matching subscribers.",
+      "description": "Subscribers matched per emit for the selected publishers' events, counted when each event is dispatched. Gaps mean nothing was emitted.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1018,8 +1018,8 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(mattermost_plugin_event_deliveries_total{instance=~\"$instance\",event=~\"$event\",event=~\"(${plugin_id:regex})/.+\"}[$__rate_interval])) / clamp_min(sum(rate(mattermost_plugin_event_emits_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])), 1e-9)",
-          "legendFormat": "deliveries per emit",
+          "expr": "sum(rate(mattermost_plugin_event_fanout_sum{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) / (sum(rate(mattermost_plugin_event_fanout_count{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) > 0)",
+          "legendFormat": "subscribers per emit",
           "refId": "A",
           "range": true
         }
@@ -2135,7 +2135,7 @@
       "id": 37,
       "gridPos": {
         "h": 8,
-        "w": 24,
+        "w": 8,
         "x": 0,
         "y": 87
       },
@@ -2185,6 +2185,154 @@
           "editorMode": "code",
           "expr": "sum by (plugin_id, target_plugin_id, action, result) (rate(mattermost_plugin_event_action_calls_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",result!=\"ok\"}[$__rate_interval]))",
           "legendFormat": "{{plugin_id}} > {{target_plugin_id}}/{{action}}: {{result}}",
+          "refId": "A",
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Action call duration p95 by route",
+      "description": "How long calls that reached the target took, up to their timeout, by target and action. Plugin filter applies to the target.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 47,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 87
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le, target_plugin_id, action) (rate(mattermost_plugin_event_action_call_duration_seconds_bucket{instance=~\"$instance\",target_plugin_id=~\"$plugin_id\"}[$__rate_interval])))",
+          "legendFormat": "{{target_plugin_id}}/{{action}}",
+          "refId": "A",
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Stuck action calls by target",
+      "description": "Action calls past their timeout that haven't returned. A target is refused new calls at MaxStuckActionCalls. Plugin filter applies to the target.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 48,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 87
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "line+area"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (target_plugin_id) (mattermost_plugin_event_stuck_action_calls{instance=~\"$instance\",target_plugin_id=~\"$plugin_id\"})",
+          "legendFormat": "{{target_plugin_id}}",
           "refId": "A",
           "range": true
         }
