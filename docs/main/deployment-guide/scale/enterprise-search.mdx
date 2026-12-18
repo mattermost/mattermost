@@ -166,7 +166,7 @@ From Mattermost v12.4, a search for `@username` on Elasticsearch or OpenSearch, 
 
 Messages indexed before the upgrade keep the earlier behavior until they're indexed again. To make `@username` searches exact for older messages, run a [bulk index](/administration-guide/configure/environment-configuration-settings#bulk-indexing) of all posts.
 
-When the server starts, Mattermost adds the fields that @mention search uses to your existing post indexes. If it can't update an index, the search engine doesn't start and search falls back to the database. The server log shows `Search engine watcher: Start() failed, will retry` with an error that begins `Failed to add the mention search fields to the existing`. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the cluster, restart Mattermost, and rebuild them with a bulk index.
+When the server starts, Mattermost adds the fields that @mention search uses to your existing post indexes. If it can't update an index, the search engine doesn't start, and search falls back to the database unless `SqlSettings.DisableDatabaseSearch` is `true`, in which case searches return no results. The server log shows `Search engine watcher: Start() failed, will retry` with an error that begins `Failed to add the mention search fields to the existing`. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the cluster, restart Mattermost, and rebuild them with a bulk index.
 
 ## Required Permissions For Mattermost Service Account
 
