@@ -2913,6 +2913,28 @@ func TestUserUnicodeNames(t *testing.T) {
 	})
 }
 
+func TestUpdateUserAuthPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.SystemAdminUser.Id,
+		Roles:  th.SystemAdminUser.Roles,
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+	require.Nil(t, appErr)
+	client := th.CreateClient()
+	client.AuthToken = session.Token
+	client.AuthType = model.HeaderBearer
+
+	authData := "admin-own@test.com"
+	ruser, resp, err := client.UpdateUserAuth(context.Background(), th.SystemAdminUser.Id, &model.UserAuth{AuthData: &authData, AuthService: model.UserAuthServiceSaml})
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+	require.Equal(t, model.UserAuthServiceSaml, ruser.AuthService)
+}
+
 func TestUpdateUserAuth(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -6673,6 +6695,30 @@ func TestSwitchAccount(t *testing.T) {
 		appToken, tokenErr := th.App.Srv().Store().Token().GetByToken(values.Get("email_token"))
 		require.NoError(t, tokenErr)
 		require.Equal(t, th.BasicUser.Email, appToken.Extra)
+	})
+
+	t.Run("Passkey session can switch sign-in method", func(t *testing.T) {
+		setupUserAuth(t, model.UserAuthServiceGitlab, true)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+		})
+		require.Nil(t, appErr)
+		passkey := th.CreateClient()
+		passkey.AuthToken = session.Token
+		passkey.AuthType = model.HeaderBearer
+
+		sr := &model.SwitchRequest{
+			CurrentService: model.UserAuthServiceGitlab,
+			NewService:     model.UserAuthServiceEmail,
+			Email:          th.BasicUser.Email,
+			NewPassword:    th.BasicUser.Password,
+		}
+
+		link, _, err := passkey.SwitchAccountType(context.Background(), sr)
+		require.NoError(t, err)
+		require.Equal(t, "/login?extra=signin_change", link)
 	})
 }
 
