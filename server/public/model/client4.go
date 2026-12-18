@@ -2029,8 +2029,9 @@ func (c *Client4) RevokeUserAccessToken(ctx context.Context, tokenId string) (*R
 	return BuildResponse(r), nil
 }
 
-// GetPasskeysForUser returns the passkeys registered to the user, oldest first. Credential
-// material is never returned. Only the user themselves may list their passkeys.
+// GetPasskeysForUser returns the passkeys registered to the user, oldest first. Each passkey's
+// credential ID and user handle are returned, but never its public key. Only the user themselves may
+// list their passkeys.
 func (c *Client4) GetPasskeysForUser(ctx context.Context, userID string) ([]*Passkey, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.userRoute(userID).Join("passkeys"), "")
 	if err != nil {
@@ -2070,6 +2071,28 @@ func (c *Client4) FinishPasskeyRegistration(ctx context.Context, userID string, 
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[*Passkey](r)
+}
+
+// BeginPasskeyVerification starts a ceremony that proves this device holds one of the user's own
+// passkeys, so a client can record the device as enrolled. Only the user themselves may do this.
+func (c *Client4) BeginPasskeyVerification(ctx context.Context, userID string) (*PasskeyLoginOptions, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.userRoute(userID).Join("passkeys", "verification", "begin"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyLoginOptions](r)
+}
+
+// FinishPasskeyVerification completes the ceremony begun by BeginPasskeyVerification from the same
+// session. Unlike FinishPasskeyLogin, it starts no session.
+func (c *Client4) FinishPasskeyVerification(ctx context.Context, userID string, finish *PasskeyLoginFinish) (*Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.userRoute(userID).Join("passkeys", "verification", "finish"), finish)
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
 }
 
 // BeginPasskeyLogin starts a usernameless passkey sign-in ceremony and returns the options to hand

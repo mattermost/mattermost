@@ -9,6 +9,10 @@ export type Passkey = {
 
     // 0 means the passkey has never been used to sign in.
     last_used_at: number;
+
+    // base64url, as the browser's credential manager knows them.
+    credential_id: string;
+    user_handle: string;
 };
 
 // The WebAuthn JSON forms are declared here rather than taken from lib.dom, which has them only
