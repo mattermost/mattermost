@@ -120,6 +120,7 @@ type Hub struct {
 	stop               chan struct{}
 	didStop            chan struct{}
 	stopOnce           sync.Once
+	deferOfflineOnStop bool
 	stoppedUserIDs     []string
 	invalidateUser     chan *webConnInvalidateUserMessage
 	invalidateAll      chan struct{}
@@ -220,6 +221,9 @@ func (ps *PlatformService) HasOtherLiveClusterNodes() bool {
 		if myID != "" && info.Id == myID {
 			continue
 		}
+		if info.IPAddress == "" {
+			continue
+		}
 		otherNodes++
 	}
 	if myID == "" {
@@ -263,17 +267,24 @@ func (ps *PlatformService) ReconcileStoppedUserStatuses(stoppedAt time.Time, wai
 			continue
 		}
 		if clusterCnt == 0 {
-			ps.QueueSetStatusOffline(userID, false)
+			ps.SetStatusOffline(userID, false, false)
 		}
 	}
 }
 
 // HubStop stops all the hubs.
 func (ps *PlatformService) HubStop() {
+	ps.HubStopWithDeferOffline(ps.HasOtherLiveClusterNodes())
+}
+
+// HubStopWithDeferOffline stops all hubs using a single caller-supplied
+// decision for whether to defer offline status updates for cluster
+// reconciliation.
+func (ps *PlatformService) HubStopWithDeferOffline(deferOffline bool) {
 	ps.logger.Info("stopping websocket hub connections")
 
 	for _, hub := range ps.hubs {
-		hub.Stop()
+		hub.StopWithDeferOffline(deferOffline)
 	}
 }
 
@@ -839,7 +850,14 @@ func (h *Hub) ProcessAsync(f func()) {
 
 // Stop stops the hub. It is safe to call multiple times.
 func (h *Hub) Stop() {
+	h.StopWithDeferOffline(h.platform.HasOtherLiveClusterNodes())
+}
+
+// StopWithDeferOffline stops the hub using the given deferOffline decision.
+// It is safe to call multiple times.
+func (h *Hub) StopWithDeferOffline(deferOffline bool) {
 	h.stopOnce.Do(func() {
+		h.deferOfflineOnStop = deferOffline
 		close(h.stop)
 		<-h.didStop
 		// Ensure that all remaining elements are processed
@@ -1136,7 +1154,7 @@ func (h *Hub) Start() {
 				}
 				reply <- active
 			case <-h.stop:
-				otherNodesLive := h.platform.HasOtherLiveClusterNodes()
+				otherNodesLive := h.deferOfflineOnStop
 				var seen map[string]struct{}
 				if otherNodesLive {
 					seen = make(map[string]struct{})

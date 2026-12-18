@@ -86,11 +86,23 @@ func TestHasOtherLiveClusterNodes(t *testing.T) {
 			want: true,
 		},
 		{
+			name: "database-only peer registration is ignored",
+			cluster: &statusClusterMock{
+				FakeClusterInterface: &testlib.FakeClusterInterface{},
+				id:                   "node-1",
+				infos: []*model.ClusterInfo{
+					{Id: "node-1", IPAddress: "10.0.0.1"},
+					{Id: "node-2", IPAddress: ""},
+				},
+			},
+			want: false,
+		},
+		{
 			name: "empty cluster id with single node",
 			cluster: &statusClusterMock{
 				FakeClusterInterface: &testlib.FakeClusterInterface{},
 				id:                   "",
-				infos:                []*model.ClusterInfo{{Id: ""}},
+				infos:                []*model.ClusterInfo{{Id: "", IPAddress: "10.0.0.1"}},
 			},
 			want: false,
 		},
@@ -99,7 +111,7 @@ func TestHasOtherLiveClusterNodes(t *testing.T) {
 			cluster: &statusClusterMock{
 				FakeClusterInterface: &testlib.FakeClusterInterface{},
 				id:                   "",
-				infos:                []*model.ClusterInfo{{Id: ""}, {Id: ""}},
+				infos:                []*model.ClusterInfo{{Id: "", IPAddress: "10.0.0.1"}, {Id: "", IPAddress: "10.0.0.2"}},
 			},
 			want: true,
 		},
@@ -173,13 +185,12 @@ func TestHubStopClusterStatusReconciliation(t *testing.T) {
 			assert.Equal(t, model.StatusOnline, st.Status, "user %s should remain online right after HubStop", uid)
 		}
 
-		// Reconcile with a short test wait: only userDisconnected should become offline.
+		// Reconcile with a short test wait: only userDisconnected should become offline synchronously.
 		th.Service.ReconcileStoppedUserStatuses(stoppedAt, 20*time.Millisecond)
 
-		require.Eventually(t, func() bool {
-			st, appErr := th.Service.GetStatus(userDisconnected)
-			return appErr == nil && st.Status == model.StatusOffline
-		}, 2*time.Second, 20*time.Millisecond, "disconnected user should be marked offline after reconciliation")
+		stDisconnected, appErr := th.Service.GetStatus(userDisconnected)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.StatusOffline, stDisconnected.Status)
 
 		stReconnected, appErr := th.Service.GetStatus(userReconnected)
 		require.Nil(t, appErr)

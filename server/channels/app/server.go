@@ -1060,7 +1060,7 @@ func (s *Server) Shutdown() {
 	var hubStoppedAt time.Time
 	reconcileClusterStatuses := s.platform.HasOtherLiveClusterNodes()
 	if reconcileClusterStatuses {
-		s.platform.HubStop()
+		s.platform.HubStopWithDeferOffline(true)
 		hubStoppedAt = time.Now()
 	}
 

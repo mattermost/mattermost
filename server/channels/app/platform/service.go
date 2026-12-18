@@ -631,7 +631,7 @@ func (ps *PlatformService) Shutdown() error {
 		defer ps.clusterIFace.Shutdown()
 	}
 
-	ps.HubStop()
+	ps.HubStopWithDeferOffline(false)
 
 	// Shutdown status processor.
 	// Must be done after hub shutdown.
