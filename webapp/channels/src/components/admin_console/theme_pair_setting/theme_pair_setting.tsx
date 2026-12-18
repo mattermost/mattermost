@@ -213,6 +213,7 @@ export const AllowedThemesSetting = ({id, value, disabled, setByEnv, config, onC
         // Every preset allowed is saved as an empty list, which also allows presets added later.
         onChange(id, keys.length === ALL_THEME_KEYS.length ? [] : keys);
     };
+
     // missingScheme returns the preset users who sync get for a scheme with no allowed preset, which then has
     // the other scheme. A custom Light or Dark default covers its scheme, so there is nothing to warn about.
     const missingScheme = (scheme: ThemeScheme) => {
