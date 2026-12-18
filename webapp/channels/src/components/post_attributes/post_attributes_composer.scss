@@ -60,9 +60,10 @@
 
     // A compact x-small `IconButton` is 20px, taller than the chip's 16px of
     // content, so the × is cut down to the content height to not make the chip
-    // taller. Two classes, so it outranks the button's own single-class size
-    // whatever order the sheets load in.
-    .PostAttributesComposerChip__remove {
+    // taller. Compass sets that size with two classes (size and padding), so
+    // this takes three, through the row, to outrank it whatever order the
+    // sheets load in: the production bundle loads Compass's after this one.
+    .PostAttributesComposer & .PostAttributesComposerChip__remove {
         width: 16px;
         height: 16px;
         flex-shrink: 0;
