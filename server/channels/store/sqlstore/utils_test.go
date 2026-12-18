@@ -277,7 +277,7 @@ func TestMentionTermPattern(t *testing.T) {
 	}{
 		{
 			term:       "@job",
-			matches:    []string{"@job can you review this?", "Thanks @JOB.", "thanks @job...", "end.@job", "(@job)", "@job: done"},
+			matches:    []string{"@job can you review this?", "Thanks @JOB.", "thanks @job...", "end.@job", "(@job)", "@job: done", "_@job_ please review", "__@job__", "@job_", "@job-"},
 			mismatches: []string{"The job has completed", "two jobs failed", "Ask @jobs-bot", "ping @job.smith", "ping @job_x", "mail foo@job.com", "x_@job"},
 		},
 		{

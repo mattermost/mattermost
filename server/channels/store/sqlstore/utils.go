@@ -184,13 +184,14 @@ func mentionTermName(term string) string {
 
 // mentionTermPattern returns a PostgreSQL regular expression matching posts that @-mention
 // the name in term. Names are made of letters, digits, '.', '-' and '_', so "@job" doesn't
-// match "@jobs-bot", "@job_x" or "@job.smith", while trailing periods ending a sentence, as
-// in "thanks @job.", don't count. As in notifications, the @ must not follow a letter, digit
-// or '_', so "foo@job.com" doesn't match. A * matches any run of name characters.
+// match "@jobs-bot", "@job_x" or "@job.smith". As in notifications, a run of '.', '-' or '_'
+// right after the name doesn't count, as in "thanks @job." or "@job-", and neither do
+// underscores right before the @, as in "_@job_". Otherwise the @ must not follow a letter,
+// digit or '_', so "foo@job.com" doesn't match. A * matches any run of name characters.
 func mentionTermPattern(term string) string {
 	const nameChar = `[[:alnum:]._-]`
 	name := strings.ReplaceAll(regexp.QuoteMeta(mentionTermName(term)), `\*`, nameChar+"*")
-	return `(^|[^[:alnum:]_])@` + name + `\.*([^[:alnum:]._-]|$)`
+	return `(^|[^[:alnum:]_])_*@` + name + `[._-]*([^[:alnum:]._-]|$)`
 }
 
 // containsAlphaNumericChar returns true in case any letter or digit is present, false otherwise

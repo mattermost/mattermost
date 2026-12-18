@@ -1972,6 +1972,8 @@ func testSearchMentionTermsInDatabase(t *testing.T, th *SearchTestHelper) {
 	endOfSentence := createPost("Thanks @TESTJOB.")
 	ellipsis := createPost("the deploy is waiting on @testjob...")
 	afterPeriod := createPost("done.@testjob")
+	italic := createPost("_@testjob_ please look")
+	trailingHyphen := createPost("over to @testjob-")
 	dotted := createPost("ping @testjob.smith")
 	underscore := createPost("ping @testjob_x")
 	hyphen := createPost("ask @testjob-bot to deploy")
@@ -1981,7 +1983,7 @@ func testSearchMentionTermsInDatabase(t *testing.T, th *SearchTestHelper) {
 	keyword := createPost("the release finished")
 	defer th.deleteUserPosts(th.User.Id)
 
-	mentions := []string{mention, endOfSentence, ellipsis, afterPeriod}
+	mentions := []string{mention, endOfSentence, ellipsis, afterPeriod, italic, trailingHyphen}
 
 	for _, tc := range []struct {
 		name          string
@@ -2002,7 +2004,7 @@ func testSearchMentionTermsInDatabase(t *testing.T, th *SearchTestHelper) {
 		{name: "mentions or'd together", terms: `"@testjob" "@testjob-bot"`, orTerms: true, expected: append([]string{hyphen}, mentions...)},
 		{name: "mention or a stop word", terms: `"@testjob" the`, orTerms: true, expected: mentions},
 		{name: "stop word mention or a word", terms: `"@all" release`, orTerms: true, expected: []string{keyword}},
-		{name: "mention excluding a word", terms: "@testjob", excludedTerms: "deploy", expected: []string{mention, endOfSentence, afterPeriod}},
+		{name: "mention excluding a word", terms: "@testjob", excludedTerms: "deploy", expected: []string{mention, endOfSentence, afterPeriod, italic, trailingHyphen}},
 		{name: "word excluding a mention", terms: "deploy", excludedTerms: "@testjob", expected: []string{hyphen, allMention}},
 		{name: "words or'd excluding a mention", terms: "release deploy", excludedTerms: "@testjob", orTerms: true, expected: []string{keyword, hyphen, allMention}},
 		{name: "mention or a stop word excluding an unrelated word", terms: `"@testjob" the`, excludedTerms: "zzz", orTerms: true, expected: mentions},
