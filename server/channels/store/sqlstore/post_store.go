@@ -2388,13 +2388,6 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		excludedTerms = strings.Replace(excludedTerms, c, " ", -1)
 	}
 
-	var termsWithoutMentions, excludedTermsWithoutMentions string
-	var mentionTerms, excludedMentionTerms []string
-	if !params.IsHashtag {
-		termsWithoutMentions, mentionTerms = splitMentionSearchTerms(terms)
-		excludedTermsWithoutMentions, excludedMentionTerms = splitMentionSearchTerms(excludedTerms)
-	}
-
 	if terms == "" && excludedTerms == "" {
 		// we've already confirmed that we have a channel or user to search for
 	} else if s.getFeatureFlags().CJKSearch && (model.ContainsCJK(terms) || model.ContainsCJK(excludedTerms)) {
@@ -2408,6 +2401,12 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		// It also adds complexity as we would only need that index for CJK deployments.
 		baseQuery = s.buildCJKSearchClause(baseQuery, searchType, terms, excludedTerms, params.OrTerms)
 	} else {
+		var termsWithoutMentions, excludedTermsWithoutMentions string
+		var mentionTerms, excludedMentionTerms []string
+		if !params.IsHashtag {
+			termsWithoutMentions, mentionTerms = splitMentionSearchTerms(terms)
+			excludedTermsWithoutMentions, excludedMentionTerms = splitMentionSearchTerms(excludedTerms)
+		}
 		terms = trimMentionPrefixes(terms)
 		excludedTerms = trimMentionPrefixes(excludedTerms)
 

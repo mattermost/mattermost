@@ -171,9 +171,6 @@ func splitMentionSearchTerms(input string) (string, []string) {
 	}
 	splitUnquoted(input[last:])
 
-	if len(mentionTerms) == 0 {
-		return input, nil
-	}
 	return strings.Join(rest, " "), mentionTerms
 }
 
