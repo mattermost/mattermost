@@ -145,10 +145,10 @@ func (h *eventBusHooks) AuditActOnBehalf(pluginID, event, userID, traceID string
 	a := New(ServerConnector(h.ch))
 	rec := a.MakeAuditRecord(rctx, model.AuditEventPluginEventBusActOnBehalf, model.AuditStatusSuccess)
 	rec.EventData.Parameters = map[string]any{
-		"plugin_id":      pluginID,
-		"event":          event,
-		"origin_user_id": userID,
-		"trace_id":       traceID,
+		"plugin_id": pluginID,
+		"event":     event,
+		"user_id":   userID,
+		"trace_id":  traceID,
 	}
 	a.LogAuditRec(rctx, rec, nil)
 }

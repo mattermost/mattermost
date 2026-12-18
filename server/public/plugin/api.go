@@ -2142,7 +2142,8 @@ type API interface {
 	// starts a new chain; the cause of an action call is refused. Each delivery cause allows a
 	// limited number of calls, and new chains share the EmitEvent root rate limit. The acting
 	// user the target sees is the caller's bot, unless ActingUserID names the chain's origin
-	// user. A call that runs past its timeout returns model.ErrActionTimeout.
+	// user, or any active user if an admin granted the caller the right to act on behalf of users.
+	// A call that runs past its timeout returns model.ErrActionTimeout.
 	//
 	// Experimental: may change before GA.
 	//

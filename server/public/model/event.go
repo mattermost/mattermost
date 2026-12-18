@@ -166,7 +166,9 @@ type ActionDescriptor struct {
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
 	AllowedCallers []string `json:"allowed_callers,omitempty"`
 	// TimeoutSeconds is the most the server will wait for OnActionCall; the server may cap it
-	// lower, and does for calls made from OnEvent. Zero means the server default.
+	// lower, and does for calls made while the caller's OnEvent is still running. Calls made later
+	// with the same delivery cause, such as from work the subscriber queued, are not capped. Zero
+	// means the server default.
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
 
@@ -371,9 +373,10 @@ type ActionRequest struct {
 	Action   string                `json:"action"`
 	Fields   map[string]EventValue `json:"fields"`
 	// ActingUserID is the requested acting user: empty or the caller's bot, or the chain's origin
-	// user. A call that starts a new chain may name any active user instead, if an admin listed
-	// the caller in PluginSettings.EventBusActOnBehalfPluginIds; that user becomes the chain's
-	// origin and the call is audited. Any other user is refused.
+	// user. If an admin listed the caller in PluginSettings.EventBusActOnBehalfPluginIds, it may
+	// name any active user instead, and the call is audited. On a call that starts a new chain,
+	// that user becomes the chain's origin; on a call that continues one, the chain keeps its
+	// origin. Any other user is refused.
 	ActingUserID string `json:"acting_user_id,omitempty"`
 	// Attributes are unvalidated claims from the caller, passed to the target as is. Targets must
 	// not rely on them for identity or authorization. See ValidateActionAttributes for limits.
@@ -388,6 +391,9 @@ const (
 	ActingAsBot ActingUserKind = "bot"
 	// ActingAsOriginUser means the acting user is the user the chain was started on behalf of.
 	ActingAsOriginUser ActingUserKind = "origin_user"
+	// ActingAsGrantedUser means the caller, which an admin granted the right to act on behalf of
+	// users, named a user other than the chain's origin. CallerPluginID vouches for the user.
+	ActingAsGrantedUser ActingUserKind = "granted_user"
 )
 
 // ActionCall is what the target plugin receives in OnActionCall. The server sets
@@ -403,7 +409,8 @@ type ActionCall struct {
 	Hop     int    `json:"hop"`
 	// Attributes are the caller's unvalidated claims; don't use them for identity or authorization.
 	Attributes map[string]string `json:"attributes,omitempty"`
-	// ActingAs says whether ActingUserID is the caller's bot or the chain's origin user.
+	// ActingAs says whether ActingUserID is the caller's bot, the chain's origin user, or a user
+	// the caller was granted to act as.
 	ActingAs ActingUserKind `json:"acting_as"`
 	// OriginUserID is the user the chain was started on behalf of, and OriginUserSetBy the
 	// plugin that started it. Both are empty when the chain has no origin user.

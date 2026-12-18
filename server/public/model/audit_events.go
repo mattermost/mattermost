@@ -5,7 +5,7 @@ package model
 
 // Plugin Event Bus
 const (
-	AuditEventPluginEventBusActOnBehalf = "pluginEventBusActOnBehalf" // a plugin started an event bus chain on behalf of a user
+	AuditEventPluginEventBusActOnBehalf = "pluginEventBusActOnBehalf" // a plugin started an event bus chain or called an action on behalf of a user
 )
 
 // Access Control & Security
