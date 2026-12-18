@@ -92,6 +92,10 @@
         }
     }
 
+    &__disabledSettingNotice:not(:last-child) {
+        margin-bottom: var(--spacing-xl);
+    }
+
     &__description {
         margin: 0;
         color: rgba(var(--center-channel-color-rgb), 0.75);

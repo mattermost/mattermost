@@ -40,15 +40,17 @@ const PluginDisabledSettingNotice = ({disabled}: {disabled?: boolean}) => {
     }
 
     return (
-        <SectionNotice
-            type='warning'
-            title={
-                <FormattedMessage
-                    id='admin.plugin.customSetting.pluginDisabledWarning'
-                    defaultMessage='In order to view this setting, enable the plugin.'
-                />
-            }
-        />
+        <div className='PluginMetadataPanel__disabledSettingNotice'>
+            <SectionNotice
+                type='warning'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.customSetting.pluginDisabledWarning'
+                        defaultMessage='In order to view this setting, enable the plugin.'
+                    />
+                }
+            />
+        </div>
     );
 };
 
@@ -72,43 +74,68 @@ function makeGetPluginSchema() {
             const pluginEnabledConfigKey = getPluginEnabledConfigKey(plugin.id);
 
             const parsePluginSettings = (settings: PluginSetting[]) => {
-                return settings.map((setting) => {
+                let firstMissingCustomSetting: AdminDefinitionSetting | null = null;
+                const parsedSettings: AdminDefinitionSetting[] = [];
+
+                for (const setting of settings) {
                     const key = setting.key.toLowerCase();
-                    let component = null;
-                    let type = setting.type;
-                    let isDisabled = it.any(it.stateIsFalse(pluginEnabledConfigKey), it.not(it.userHasWritePermissionOnResource('plugins')));
-
-                    if (customComponents[key]) {
-                        component = customComponents[key].component;
-                        type = Constants.SettingsTypes.TYPE_CUSTOM;
-                    } else if (setting.type === Constants.SettingsTypes.TYPE_CUSTOM) {
-                        // Show a warning notice to enable the plugin in order to display the custom component.
-                        component = PluginDisabledSettingNotice;
-                        type = Constants.SettingsTypes.TYPE_CUSTOM;
-                        isDisabled = it.any(
-                            it.all(Boolean(plugin.active), it.stateIsTrue(pluginEnabledConfigKey)),
-                            it.not(it.userHasWritePermissionOnResource('plugins')),
-                        );
-                    }
-
                     const isHidden = () => {
                         return (isCloudLicense && setting.hosting === 'on-prem') ||
                             (!isCloudLicense && setting.hosting === 'cloud');
                     };
 
-                    return {
-                        ...setting,
-                        type,
-                        key: 'PluginSettings.Plugins.' + escapedPluginId + '.' + key,
-                        help_text_markdown: true,
-                        label: setting.display_name,
-                        translate: Boolean(plugin.translate),
-                        isDisabled,
-                        isHidden,
-                        component,
-                        showTitle: customComponents[key] ? customComponents[key].options.showTitle : false,
-                    } as AdminDefinitionSetting;
-                });
+                    if (customComponents[key]) {
+                        parsedSettings.push({
+                            ...setting,
+                            type: Constants.SettingsTypes.TYPE_CUSTOM,
+                            key: 'PluginSettings.Plugins.' + escapedPluginId + '.' + key,
+                            help_text_markdown: true,
+                            label: setting.display_name,
+                            translate: Boolean(plugin.translate),
+                            isDisabled: it.any(it.stateIsFalse(pluginEnabledConfigKey), it.not(it.userHasWritePermissionOnResource('plugins'))),
+                            isHidden,
+                            component: customComponents[key].component,
+                            showTitle: customComponents[key].options.showTitle,
+                        } as AdminDefinitionSetting);
+                    } else if (setting.type === Constants.SettingsTypes.TYPE_CUSTOM) {
+                        if (!isHidden() && !firstMissingCustomSetting) {
+                            firstMissingCustomSetting = {
+                                ...setting,
+                                type: Constants.SettingsTypes.TYPE_CUSTOM,
+                                key: 'PluginSettings.Plugins.' + escapedPluginId + '.' + key,
+                                help_text_markdown: true,
+                                label: setting.display_name,
+                                translate: Boolean(plugin.translate),
+                                isDisabled: it.any(
+                                    it.all(Boolean(plugin.active), it.stateIsTrue(pluginEnabledConfigKey)),
+                                    it.not(it.userHasWritePermissionOnResource('plugins')),
+                                ),
+                                isHidden,
+                                component: PluginDisabledSettingNotice,
+                                showTitle: false,
+                            } as AdminDefinitionSetting;
+                        }
+                    } else {
+                        parsedSettings.push({
+                            ...setting,
+                            type: setting.type,
+                            key: 'PluginSettings.Plugins.' + escapedPluginId + '.' + key,
+                            help_text_markdown: true,
+                            label: setting.display_name,
+                            translate: Boolean(plugin.translate),
+                            isDisabled: it.any(it.stateIsFalse(pluginEnabledConfigKey), it.not(it.userHasWritePermissionOnResource('plugins'))),
+                            isHidden,
+                            component: null,
+                            showTitle: false,
+                        } as AdminDefinitionSetting);
+                    }
+                }
+
+                if (firstMissingCustomSetting) {
+                    parsedSettings.unshift(firstMissingCustomSetting);
+                }
+
+                return parsedSettings;
             };
 
             const parsePluginSettingSections = (sections: PluginSettingSection[]) => {

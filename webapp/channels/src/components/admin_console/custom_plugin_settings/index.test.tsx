@@ -502,7 +502,7 @@ describe('custom plugin sections and settings', () => {
             state,
         );
 
-        expect(screen.getAllByText('In order to view this setting, enable the plugin.')).toHaveLength(2);
+        expect(screen.getAllByText('In order to view this setting, enable the plugin.')).toHaveLength(1);
         expect(screen.getByText('Section 1')).toBeInTheDocument();
     });
 
