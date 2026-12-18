@@ -210,6 +210,22 @@ describe('collapsing the settings pane on mobile', () => {
     });
 });
 
+describe('scrolling the settings pane', () => {
+    it('scrolls the settings pane back to the top when the tab changes', async () => {
+        renderWithContext(<UserSettingsModal {...baseProps}/>, baseState);
+
+        await userEvent.click(screen.getByRole('tab', {name: 'display'}));
+
+        const settingsContent = document.querySelector('.settings-content') as HTMLElement;
+        settingsContent.scrollTop = 400;
+
+        await userEvent.click(screen.getByRole('tab', {name: 'sidebar'}));
+
+        expect(screen.getByRole('tab', {name: 'sidebar'})).toHaveAttribute('aria-selected', 'true');
+        expect(settingsContent.scrollTop).toBe(0);
+    });
+});
+
 describe('plugin tabs use the correct icon', () => {
     it('use power plug when no icon', () => {
         const uiName = 'plugin_a';
