@@ -225,6 +225,12 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
             spaceKeyDownOnItem.current = !event.defaultPrevented;
         }
 
+        // MUI clicks the item on Enter even when the caller prevented the default. A caller that handled Enter itself,
+        // such as a submenu trigger opening its submenu, must not also activate the item.
+        if (event.key === 'Enter' && event.defaultPrevented) {
+            (event as KeyboardEvent<HTMLLIElement> & {defaultMuiPrevented?: boolean}).defaultMuiPrevented = true;
+        }
+
         if (event.defaultPrevented) {
             return;
         }

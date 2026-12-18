@@ -919,6 +919,40 @@ describe('Menu — submenu keyboard navigation', () => {
         await userEvent.keyboard('{End}{Home}');
         expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus();
     });
+
+    test('Enter on a submenu trigger opens the submenu and keeps the parent menu open', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'submenu-enter-button',
+                    'aria-label': 'submenu enter button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'submenu-enter-menu',
+                    'aria-label': 'submenu enter menu',
+                }}
+            >
+                <SubMenu
+                    id='submenu-enter-trigger'
+                    menuId='submenu-enter-submenu'
+                    labels={<span>{'Move to'}</span>}
+                >
+                    <MenuItem labels={<span>{'Favorites'}</span>}/>
+                </SubMenu>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('submenu enter button'));
+        const trigger = await screen.findByRole('menuitem', {name: 'Move to'});
+        await waitFor(() => expect(trigger).toHaveFocus());
+
+        await userEvent.keyboard('{Enter}');
+
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus());
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByLabelText('submenu enter button', {selector: 'button'})).toHaveAttribute('aria-expanded', 'true');
+    });
 });
 
 describe('Menu — compass keyboard navigation', () => {
