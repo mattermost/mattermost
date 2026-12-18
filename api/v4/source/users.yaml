@@ -2726,8 +2726,8 @@
         - users
       summary: Get a user's passkeys
       description: >
-        Get the passkeys registered to a user, oldest first. Only the passkey's
-        name and timestamps are returned, never any credential material.
+        Get the passkeys registered to a user, oldest first. Each passkey's name,
+        timestamps, credential ID and user handle are returned, never its public key.
 
 
         Passkeys are available only when the `Passkeys` feature flag is on and the
@@ -2977,6 +2977,175 @@
                 $ref: "#/components/schemas/AppError"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/users/{user_id}/passkeys/verification/begin":
+    post:
+      tags:
+        - users
+      summary: Begin confirming this device holds one of the user's passkeys
+      description: >
+        Start a check that the device the logged-in user is on can use one of
+        their passkeys, so a client that offers to add a passkey can record the
+        device as already enrolled instead of adding a duplicate. Returns a
+        ceremony ID and the WebAuthn `PublicKeyCredentialRequestOptions` to pass
+        to `navigator.credentials.get()`. The options list the user's passkeys as
+        the only acceptable credentials and require user verification. Finish with
+        `POST /api/v4/users/{user_id}/passkeys/verification/finish`, using the same
+        session, within 5 minutes. A user with no passkeys gets 400 with
+        `app.passkey.none_registered.app_error`.
+
+
+        Available only when the `Passkeys` feature flag is on, the server has an
+        Enterprise or higher license, the Site URL is usable (as for
+        `POST /api/v4/users/{user_id}/passkeys/registration/begin`) and "Enable
+        passkey enrollment" is on. "Enable passkey login" does not matter, because
+        this creates no session. Otherwise the endpoint responds with 501.
+
+
+        Rate limited per client address like `POST /api/v4/users/login` when rate
+        limiting is enabled (5 requests per second, bursts of 10, in this endpoint's
+        own bucket per client address); a client over the limit gets 429 with a
+        plain-text body.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403. Unlike registration,
+        no recent sign-in is needed.
+      operationId: BeginPasskeyVerification
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verification started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ceremony_id:
+                    description: Identifies this verification; pass it to the finish request
+                    type: string
+                  options:
+                    description: The WebAuthn `PublicKeyCredentialRequestOptions` in JSON
+                      form, with binary fields base64url-encoded
+                    type: object
+        "400":
+          description: The user has no passkeys (`app.passkey.none_registered.app_error`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/users/{user_id}/passkeys/verification/finish":
+    post:
+      tags:
+        - users
+      summary: Finish confirming this device holds one of the user's passkeys
+      description: >
+        Complete a check started with
+        `POST /api/v4/users/{user_id}/passkeys/verification/begin`. The request
+        must come from the same session that began it, within 5 minutes. On
+        success the passkey the device used is recorded as used (its signature
+        counter and last-used time are updated). No session is created, no cookies
+        are set and no response header carries a token, and failed-attempt counts
+        and multi-factor authentication are not touched.
+
+
+        A ceremony can be finished once; a failed attempt uses it up and the client
+        must begin again. The credential must be one of the user's passkeys as they
+        are now. `app.passkey.counter_regressed.app_error` means the
+        authenticator's signature counter went backwards, which can indicate a
+        cloned authenticator; the check is refused. A counter that stays at 0 is
+        accepted, as synced passkeys do not count.
+
+
+        The same availability conditions as the begin request apply (501
+        otherwise), and it is rate limited with the same settings as the begin
+        request, in its own separate bucket per client address (429).
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403.
+      operationId: FinishPasskeyVerification
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ceremony_id
+                - credential
+              properties:
+                ceremony_id:
+                  description: The `ceremony_id` returned by the begin request
+                  type: string
+                credential:
+                  description: The browser's assertion response (the result of
+                    `navigator.credentials.get()`) in WebAuthn JSON form
+                  type: object
+        required: true
+      responses:
+        "200":
+          description: Passkey verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          description: >
+            The request body is invalid, or `ceremony_id` or `credential` is
+            missing. Also returned when the ceremony is unknown, already used,
+            expired or begun by another session
+            (`app.passkey.ceremony_invalid.app_error`), or the credential cannot be
+            parsed (`app.passkey.invalid_credential.app_error`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          description: >
+            The request has no valid session, the assertion failed verification or
+            the credential is not one of the user's passkeys
+            (`app.passkey.invalid_credential.app_error`), or the signature counter
+            went backwards (`app.passkey.counter_regressed.app_error`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
         "403":
           $ref: "#/components/responses/Forbidden"
         "429":

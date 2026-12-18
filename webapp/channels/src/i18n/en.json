@@ -29319,6 +29319,42 @@
     "defaultMessage": "1-50",
     "description": "Company size option '1-50' employees in the Start Trial form dropdown; keep the numeric range."
   },
+  "passkey_enrollment_prompt.notNow": {
+    "defaultMessage": "Not now",
+    "description": "Button in the post-sign-in passkey prompt that dismisses it until the next sign-in."
+  },
+  "passkey_enrollment_prompt.recentLoginRequired": {
+    "defaultMessage": "For your security, sign out and sign back in, then add your passkey within 10 minutes.",
+    "description": "Error shown in the passkey prompt when adding a passkey is refused because the user did not sign in recently enough."
+  },
+  "passkey_enrollment.add": {
+    "defaultMessage": "Add passkey",
+    "description": "Button in the prompt after sign-in that starts adding a passkey."
+  },
+  "passkey_enrollment.body": {
+    "defaultMessage": "Sign in with your fingerprint, face or screen lock. A passkey also lets you sign in if your usual sign-in method is unavailable.",
+    "description": "Explanation shown in the prompt after sign-in that offers to add a passkey."
+  },
+  "passkey_enrollment.counterRegressed": {
+    "defaultMessage": "This passkey couldn't be confirmed. Its security key or device may have been copied. Remove it from your account and add a new one.",
+    "description": "Error shown when the user checks an existing passkey and the server refuses it because its security key or device looks cloned."
+  },
+  "passkey_enrollment.invalidCredential": {
+    "defaultMessage": "That passkey doesn't belong to your account on this server. Choose another, or add a new one.",
+    "description": "Error shown when the passkey the user chose is not one of their account's passkeys."
+  },
+  "passkey_enrollment.noneRegistered": {
+    "defaultMessage": "You don't have a passkey for this account yet. Add one instead.",
+    "description": "Error shown when the user says they already have a passkey but their account has none."
+  },
+  "passkey_enrollment.title": {
+    "defaultMessage": "Add a passkey",
+    "description": "Title of the prompt shown after sign-in that offers to add a passkey."
+  },
+  "passkey_enrollment.useExisting": {
+    "defaultMessage": "Use existing passkey",
+    "description": "Button in the prompt after sign-in for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
+  },
   "password_form.change": {
     "defaultMessage": "Change my password",
     "description": "Submit button label on the password reset form that saves the new password."
@@ -36079,6 +36115,10 @@
     "defaultMessage": "Delete",
     "description": "Confirm button of the dialog for deleting a passkey."
   },
+  "user.settings.passkeys.deleteForgetOnDevice": {
+    "defaultMessage": "If it's saved on this device, we'll ask your browser to remove it too.",
+    "description": "Second sentence of the passkey delete dialog, shown only in browsers that can be asked to remove a passkey; the browser may ignore the request."
+  },
   "user.settings.passkeys.deleteLabel": {
     "defaultMessage": "Delete passkey {name}",
     "description": "Accessible name of the Delete button on one row of the passkey list; {name} is the passkey name the user gave it."
@@ -36090,6 +36130,10 @@
   "user.settings.passkeys.deleteTitle": {
     "defaultMessage": "Delete passkey?",
     "description": "Title of the confirmation dialog for deleting a passkey."
+  },
+  "user.settings.passkeys.description": {
+    "defaultMessage": "Passkeys let you sign in with your fingerprint, face, screen lock or a security key instead of your password.",
+    "description": "Introduction at the top of the expanded Passkeys section in Profile > Security."
   },
   "user.settings.passkeys.lastUsed": {
     "defaultMessage": "Last used {date}",

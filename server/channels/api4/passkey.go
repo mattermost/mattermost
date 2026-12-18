@@ -19,6 +19,8 @@ func (api *API) InitPasskey() {
 	api.BaseRoutes.User.Handle("/passkeys", api.APISessionRequired(getPasskeys)).Methods(http.MethodGet)
 	api.BaseRoutes.User.Handle("/passkeys/registration/begin", api.RateLimitedHandler(api.APISessionRequired(beginPasskeyRegistration), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.User.Handle("/passkeys/registration/finish", api.RateLimitedHandler(api.APISessionRequired(finishPasskeyRegistration), loginRateLimit())).Methods(http.MethodPost)
+	api.BaseRoutes.User.Handle("/passkeys/verification/begin", api.RateLimitedHandler(api.APISessionRequired(beginPasskeyVerification), loginRateLimit())).Methods(http.MethodPost)
+	api.BaseRoutes.User.Handle("/passkeys/verification/finish", api.RateLimitedHandler(api.APISessionRequired(finishPasskeyVerification), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/passkey/begin", api.RateLimitedHandler(api.APIHandler(beginPasskeyLogin), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/passkey/finish", api.RateLimitedHandler(api.APIHandler(finishPasskeyLogin), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/sessions/revoke/passkey", api.APISessionRequired(revokePasskeySessions)).Methods(http.MethodPost)
@@ -229,6 +231,53 @@ func finishPasskeyRegistration(c *Context, w http.ResponseWriter, r *http.Reques
 	if err := json.NewEncoder(w).Encode(passkey); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// beginPasskeyVerification and finishPasskeyVerification check that this device holds one of the
+// caller's own passkeys, so the post-login prompt can record it as enrolled. They sit behind the
+// enrollment gate because only that prompt uses them. Finishing starts no session, so nothing here
+// needs login enabled. Like registration, the ceremony is bound to the request's own session.
+func beginPasskeyVerification(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeyEnrollment(c) {
+		return
+	}
+
+	options, err := c.App.BeginPasskeyVerification(c.AppContext, c.AppContext.Session())
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(options); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+func finishPasskeyVerification(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeyEnrollment(c) {
+		return
+	}
+
+	var finish model.PasskeyLoginFinish
+	if err := json.NewDecoder(r.Body).Decode(&finish); err != nil {
+		c.SetInvalidParamWithErr("passkey", err)
+		return
+	}
+	if finish.CeremonyId == "" {
+		c.SetInvalidParam("ceremony_id")
+		return
+	}
+	if len(finish.Credential) == 0 {
+		c.SetInvalidParam("credential")
+		return
+	}
+
+	if err := c.App.FinishPasskeyVerification(c.AppContext, c.AppContext.Session(), finish.CeremonyId, finish.Credential); err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	ReturnStatusOK(w)
 }
 
 func getPasskeys(c *Context, w http.ResponseWriter, r *http.Request) {
