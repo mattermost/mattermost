@@ -4967,7 +4967,7 @@ components:
           description: >
             The policy format version, which sets how the policy is validated.
             The server sets it on save: `v0.3`, or `v0.4` for a `channel`
-            policy with permission rules. Older policies can have `v0.1` or
+            or `team` policy with permission rules. Older policies can have `v0.1` or
             `v0.2`; `v0.5` is for plugin-owned policies.
         roles:
           type: array
@@ -4976,7 +4976,7 @@ components:
           description: >
             The system role a `permission` policy applies to, such as
             `system_guest`, `system_user` or `system_admin`. A `permission`
-            policy must have exactly one role.
+            policy must have exactly one role, and it can't be a team role.
         imports:
           type: array
           items:
@@ -4997,7 +4997,8 @@ components:
           enum: ["", team]
           description: >
             Empty for a system-wide policy, or `team` for a policy owned by one
-            team, such as a `parent` policy created for that team.
+            team, such as a `parent` policy created for that team. A
+            `permission` policy must leave it empty.
         scope_id:
           type: string
           description: The ID of the team when `scope` is `team`.
@@ -5016,26 +5017,29 @@ components:
           maxLength: 128
           description: >
             A label for the rule. Required for permission rules in a `channel`
-            policy, where it must be unique within the policy. A membership
-            rule has no name.
+            or `team` policy, where it must be unique within the policy. A
+            membership rule has no name.
         role:
           type: string
-          enum: [channel_guest, channel_user, channel_admin]
+          enum: [channel_guest, channel_user, channel_admin, team_guest, team_user, team_admin, system_bot]
           description: >
-            The channel role a permission rule in a `channel` policy applies
-            to. Required for those rules, and must be empty on a membership
-            rule.
+            The role a permission rule applies to: a channel role in a
+            `channel` policy, or `team_guest`, `team_user`, `team_admin` or
+            `system_bot` in a `team` policy. Required for those rules, and must
+            be empty on a membership rule.
         actions:
           type: array
           items:
             type: string
-            enum: [membership, upload_file_attachment, download_file_attachment, create_burn_on_read_post]
+            enum: [membership, upload_file_attachment, download_file_attachment, channel_read_access, channel_write_access, channel_management_access, create_burn_on_read_post]
           description: >
             The actions the rule governs: `membership` (who can be a member;
             alone in its rule in a `channel` policy), or
             `upload_file_attachment`, `download_file_attachment`, and
             `create_burn_on_read_post` (who can send burn-on-read posts;
-            requires server version 12.1 or later).
+            requires server version 12.1 or later). A `team` policy can also
+            use `channel_read_access`, `channel_write_access` and
+            `channel_management_access`.
         expression:
           type: string
           description: >
