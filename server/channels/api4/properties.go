@@ -49,6 +49,7 @@ func (api *API) InitProperties() {
 		api.BaseRoutes.PropertyFields.Handle("", api.APISessionRequired(getPropertyFields)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertyFieldsSearch.Handle("", api.APISessionRequired(searchPropertyFields)).Methods(http.MethodPost)
 		api.BaseRoutes.GlobalAttributesSearch.Handle("", api.APISessionRequired(searchGlobalAttributeListing)).Methods(http.MethodPost)
+		api.BaseRoutes.GlobalAttributesOrder.Handle("", api.APISessionRequired(reorderGlobalAttributes)).Methods(http.MethodPut)
 		api.BaseRoutes.PropertyValues.Handle("", api.APISessionRequired(getPropertyValues)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertySystemValues.Handle("", api.APISessionRequired(getSystemPropertyValues)).Methods(http.MethodGet)
 
@@ -819,7 +820,8 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Permission branching (session-bound): options-only patches use a
-	// narrower permission than full edits.
+	// narrower permission than full edits. sort_order here still requires
+	// field.write; only the listing reorder endpoint exempts it.
 	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged || boundsChanged, optionsChanged)
 	if isOptionsOnly && !existingField.Type.SupportsOptions() {
 		isOptionsOnly = false

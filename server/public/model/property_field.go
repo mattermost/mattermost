@@ -999,6 +999,73 @@ func PropertyFieldSuppliesOptions(attrs StringInterface) bool {
 	return propertyFieldOptionCount(attrs) > 0
 }
 
+// accessControlInertAttrs are the attrs keys no access control decision or
+// cache reads. A key belongs here only after checking that no policy, attribute
+// view or ABAC cache depends on it; every other key is treated as one that does.
+var accessControlInertAttrs = []string{PropertyFieldAttrSortOrder}
+
+// propertyFieldChange compares updated with existing. changed reports whether
+// they differ at all, and outside whether any difference lies beyond the attrs
+// keys named in scoped, which covers every non-attrs member of the field.
+func propertyFieldChange(existing, updated *PropertyField, scoped []string) (changed, outside bool) {
+	if existing.Name != updated.Name ||
+		existing.Type != updated.Type ||
+		existing.TargetID != updated.TargetID ||
+		existing.TargetType != updated.TargetType ||
+		existing.ObjectType != updated.ObjectType ||
+		existing.Protected != updated.Protected ||
+		existing.DeleteAt != updated.DeleteAt {
+		return true, true
+	}
+	if !equalStringPointers(existing.LinkedFieldID, updated.LinkedFieldID) {
+		return true, true
+	}
+
+	// A permissions-bearing change decides who may read or write the definition
+	// itself, so it is never a scoped change however the rest compares.
+	// Compared as the patch handler compares them, so the two agree on an echo.
+	if !PermissionsEqual(existing.Permissions, updated.Permissions) {
+		return true, true
+	}
+	// Nil bounds and empty mutability mean "not stated" (an older plugin or a
+	// v2-shaped write that doesn't know these settings), so they count as unchanged.
+	if updated.Bounds != nil && !PropertyBoundsEqual(existing.Bounds, updated.Bounds) {
+		return true, true
+	}
+	if updated.Mutability != "" && updated.Mutability != existing.Mutability.OrMutable() {
+		return true, true
+	}
+	if !equalPermissionLevelPointers(existing.PermissionField, updated.PermissionField) ||
+		!equalPermissionLevelPointers(existing.PermissionValues, updated.PermissionValues) ||
+		!equalPermissionLevelPointers(existing.PermissionOptions, updated.PermissionOptions) {
+		return true, true
+	}
+
+	// Compared key by key rather than whole-map so that a differing scoped key
+	// does not mask a differing sibling.
+	for key := range attrKeyUnion(existing.Attrs, updated.Attrs) {
+		if reflect.DeepEqual(existing.Attrs[key], updated.Attrs[key]) {
+			continue
+		}
+		changed = true
+		if !slices.Contains(scoped, key) {
+			return true, true
+		}
+	}
+
+	return changed, false
+}
+
+// propertyFieldChangeIsConfinedTo reports whether updated differs from existing
+// and every difference lies in the named attrs keys.
+func propertyFieldChangeIsConfinedTo(existing, updated *PropertyField, scoped ...string) bool {
+	if existing == nil || updated == nil {
+		return false
+	}
+	changed, outside := propertyFieldChange(existing, updated, scoped)
+	return changed && !outside
+}
+
 // PropertyFieldInlineOptions extracts the options from an attrs map as
 // []map[string]any. The canonical shape is []any of map[string]any (from JSON
 // deserialization, EnsureOptionIDs, or the attribute validation hook's option
@@ -1084,56 +1151,26 @@ func PropertyFieldOptionsEqualInOrder(a, b StringInterface) bool {
 // Ambiguity resolves to false, which is the stricter answer: a caller that lands
 // here is then held to field.write.
 func PropertyFieldChangeIsOptionsOnly(existing, updated *PropertyField) bool {
-	if existing == nil || updated == nil {
-		return false
-	}
-	if existing.Name != updated.Name ||
-		existing.Type != updated.Type ||
-		existing.TargetID != updated.TargetID ||
-		existing.TargetType != updated.TargetType ||
-		existing.ObjectType != updated.ObjectType ||
-		existing.Protected != updated.Protected ||
-		existing.DeleteAt != updated.DeleteAt {
-		return false
-	}
-	if !equalStringPointers(existing.LinkedFieldID, updated.LinkedFieldID) {
-		return false
-	}
-	// A permissions-bearing change decides who may read or write the definition
-	// itself, so it is never an option-only change however the rest compares.
-	// Compared as the patch handler compares them, so the two agree on an echo.
-	if !PermissionsEqual(existing.Permissions, updated.Permissions) {
-		return false
-	}
-	// Nil bounds and empty mutability mean "not stated" (an older plugin or a
-	// v2-shaped write that doesn't know these settings), so they count as unchanged.
-	if updated.Bounds != nil && !PropertyBoundsEqual(existing.Bounds, updated.Bounds) {
-		return false
-	}
-	if updated.Mutability != "" && updated.Mutability != existing.Mutability.OrMutable() {
-		return false
-	}
-	if !equalPermissionLevelPointers(existing.PermissionField, updated.PermissionField) ||
-		!equalPermissionLevelPointers(existing.PermissionValues, updated.PermissionValues) ||
-		!equalPermissionLevelPointers(existing.PermissionOptions, updated.PermissionOptions) {
-		return false
-	}
+	return propertyFieldChangeIsConfinedTo(existing, updated, PropertyFieldAttributeOptions)
+}
 
-	// Every attr except the option list has to match. Compared key by key rather
-	// than whole-map so that a differing option list does not mask a differing
-	// sibling key.
-	optionsDiffer := false
-	for key := range attrKeyUnion(existing.Attrs, updated.Attrs) {
-		if reflect.DeepEqual(existing.Attrs[key], updated.Attrs[key]) {
-			continue
-		}
-		if key != PropertyFieldAttributeOptions {
-			return false
-		}
-		optionsDiffer = true
-	}
+// PropertyFieldChangeIsSortOrderOnly reports whether updated differs from
+// existing in nothing but attrs.sort_order, with the same ambiguity rule as
+// PropertyFieldChangeIsOptionsOnly.
+func PropertyFieldChangeIsSortOrderOnly(existing, updated *PropertyField) bool {
+	return propertyFieldChangeIsConfinedTo(existing, updated, PropertyFieldAttrSortOrder)
+}
 
-	return optionsDiffer
+// PropertyFieldChangeAffectsAccessControl reports whether replacing old with
+// updated can change an access control outcome, so that policy and attribute
+// caches have to be dropped. It fails closed: a missing side, or any difference
+// outside accessControlInertAttrs, reports true.
+func PropertyFieldChangeAffectsAccessControl(old, updated *PropertyField) bool {
+	if old == nil || updated == nil {
+		return true
+	}
+	changed, outside := propertyFieldChange(old, updated, accessControlInertAttrs)
+	return changed && outside
 }
 
 func attrKeyUnion(a, b StringInterface) map[string]struct{} {

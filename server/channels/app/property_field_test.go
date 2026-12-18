@@ -1329,6 +1329,8 @@ func TestPropertyFieldAccessControlSignalling(t *testing.T) {
 		mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, f1.ID).Return().Once()
 		mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, f2.ID).Return().Once()
 
+		f1.Name = "renamed_" + model.NewId()
+		f2.Name = "renamed_" + model.NewId()
 		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{f1, f2}, false, "")
 		require.Nil(t, appErr)
 
@@ -1653,6 +1655,18 @@ func TestPropertyFieldRankGate(t *testing.T) {
 		updated, _, appErr := th.App.UpdatePropertyField(th.Context, groupID, created, false, "")
 		require.Nil(t, appErr)
 		assert.Equal(t, model.PropertyFieldTypeRank, updated.Type)
+	})
+
+	t.Run("allows editing an existing rank field when the flag is off", func(t *testing.T) {
+		setRankFlag(t, true)
+		created, appErr := th.App.CreatePropertyField(th.Context, rankField(), false, "")
+		require.Nil(t, appErr)
+
+		setRankFlag(t, false)
+		created.Attrs[model.PropertyFieldAttrSortOrder] = float64(3)
+		updated, _, appErr := th.App.UpdatePropertyField(th.Context, groupID, created, false, "")
+		require.Nil(t, appErr)
+		assert.EqualValues(t, float64(3), updated.Attrs[model.PropertyFieldAttrSortOrder])
 	})
 }
 
@@ -2831,5 +2845,167 @@ func TestCreatePropertyField_PostAttributesPerTargetLimit(t *testing.T) {
 	t.Run("a full channel does not consume another channel's allowance", func(t *testing.T) {
 		_, appErr := th.App.CreatePropertyField(th.Context, makeField(model.NewId()), false, "")
 		require.Nil(t, appErr)
+	})
+}
+
+func TestUpdatePropertyFieldsInvalidation(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	groupID := registerTestPropertyGroup(t, th)
+
+	newSelectField := func(t *testing.T) *model.PropertyField {
+		t.Helper()
+		created, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "select_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "Air"}, map[string]any{"name": "Sea"}},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		stored, err := th.Store.PropertyField().Get(th.Context, groupID, created.ID)
+		require.NoError(t, err)
+		return stored
+	}
+
+	markViewsFresh := func() {
+		ch := th.App.Srv().Channels()
+		ch.attributeViewRefreshMut.Lock()
+		ch.attributeViewRefreshLast = time.Now()
+		ch.attributeViewRefreshMut.Unlock()
+	}
+	viewsStillFresh := func() bool {
+		ch := th.App.Srv().Channels()
+		ch.attributeViewRefreshMut.Lock()
+		defer ch.attributeViewRefreshMut.Unlock()
+		return !ch.attributeViewRefreshLast.IsZero()
+	}
+
+	setupMock := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		t.Helper()
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = nil })
+		return mockACS
+	}
+
+	t.Run("a sort_order-only update drops no access control cache and still sends the event", func(t *testing.T) {
+		field := newSelectField(t)
+		mockACS := setupMock(t)
+		messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPropertyFieldUpdated})
+		defer closeWS()
+		markViewsFresh()
+
+		field.Attrs[model.PropertyFieldAttrSortOrder] = float64(4)
+		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+
+		mockACS.AssertNotCalled(t, "OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything)
+		assert.True(t, viewsStillFresh(), "the attribute views must not be marked stale")
+
+		select {
+		case event := <-messages:
+			assert.Equal(t, model.WebsocketEventPropertyFieldUpdated, event.EventType())
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "the property_field_updated event was not published")
+		}
+	})
+
+	t.Run("a display name change drops the caches as before", func(t *testing.T) {
+		field := newSelectField(t)
+		mockACS := setupMock(t)
+		mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, field.ID).Return().Once()
+		markViewsFresh()
+
+		field.Attrs[model.PropertyFieldAttrDisplayName] = "Programs"
+		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+
+		mockACS.AssertExpectations(t)
+		assert.False(t, viewsStillFresh(), "the attribute views must be marked stale")
+	})
+
+	t.Run("a batch with one affecting field drops the caches for every field in it", func(t *testing.T) {
+		inert := newSelectField(t)
+		affecting := newSelectField(t)
+		mockACS := setupMock(t)
+		mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, inert.ID).Return().Once()
+		mockACS.On("OnPropertyFieldOptionsChanged", mock.Anything, affecting.ID).Return().Once()
+		markViewsFresh()
+
+		inert.Attrs[model.PropertyFieldAttrSortOrder] = float64(2)
+		affecting.Name = "renamed_" + model.NewId()
+		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{inert, affecting}, false, "")
+		require.Nil(t, appErr)
+
+		mockACS.AssertExpectations(t)
+		assert.False(t, viewsStillFresh())
+	})
+
+	t.Run("a batch of only sort_order changes drops nothing", func(t *testing.T) {
+		first := newSelectField(t)
+		second := newSelectField(t)
+		mockACS := setupMock(t)
+		markViewsFresh()
+
+		first.Attrs[model.PropertyFieldAttrSortOrder] = float64(1)
+		second.Attrs[model.PropertyFieldAttrSortOrder] = float64(0)
+		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{first, second}, false, "")
+		require.Nil(t, appErr)
+
+		mockACS.AssertNotCalled(t, "OnPropertyFieldOptionsChanged", mock.Anything, mock.Anything)
+		assert.True(t, viewsStillFresh())
+	})
+}
+
+func TestUpdatePropertyFieldsExpectedUpdateAt(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	groupID := registerTestPropertyGroup(t, th)
+
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		GroupID:    groupID,
+		Name:       "expected_" + model.NewId(),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+	}, false, "")
+	require.Nil(t, appErr)
+
+	t.Run("an UpdateAt that no longer matches is a conflict and writes nothing", func(t *testing.T) {
+		stale := *field
+		stale.Attrs = model.StringInterface{model.PropertyFieldAttrSortOrder: float64(8)}
+
+		_, _, err := th.App.updatePropertyFields(th.Context, groupID, []*model.PropertyField{&stale}, false, "", map[string]int64{field.ID: field.UpdateAt - 1})
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+
+		stored, getErr := th.Store.PropertyField().Get(th.Context, groupID, field.ID)
+		require.NoError(t, getErr)
+		assert.NotContains(t, stored.Attrs, model.PropertyFieldAttrSortOrder)
+	})
+
+	t.Run("a field missing from the expected set is a conflict", func(t *testing.T) {
+		_, _, err := th.App.updatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "", map[string]int64{})
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+	})
+
+	t.Run("a matching UpdateAt writes", func(t *testing.T) {
+		updated := *field
+		updated.Attrs = model.StringInterface{model.PropertyFieldAttrSortOrder: float64(8)}
+
+		written, _, err := th.App.updatePropertyFields(th.Context, groupID, []*model.PropertyField{&updated}, false, "", map[string]int64{field.ID: field.UpdateAt})
+		require.NoError(t, err)
+		require.Len(t, written, 1)
+		assert.EqualValues(t, float64(8), written[0].Attrs[model.PropertyFieldAttrSortOrder])
 	})
 }
