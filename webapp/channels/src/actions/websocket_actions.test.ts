@@ -20,10 +20,10 @@ import type {Job, JobStatus} from '@mattermost/types/jobs';
 import type {Post} from '@mattermost/types/posts';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {ChannelTypes, CloudTypes, JobTypes, PostTypes, RenderPermissionTypes, TeamTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, CloudTypes, GeneralTypes, JobTypes, PostTypes, RenderPermissionTypes, TeamTypes} from 'mattermost-redux/action_types';
 import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
-import {getChannelMember} from 'mattermost-redux/actions/channels';
-import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
+import {fetchAllMyChannelMembers, getChannelMember} from 'mattermost-redux/actions/channels';
+import {getClientConfig, getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {getGroup} from 'mattermost-redux/actions/groups';
 import {
     getPostThreads,
@@ -47,6 +47,7 @@ import store from 'stores/redux_store';
 
 import {invalidateAccessControlAttributesCache} from 'components/common/hooks/useAccessControlAttributes';
 
+import WebSocketClient from 'client/web_websocket_client';
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {defaultIntl} from 'tests/helpers/intl-test-helper';
 import configureStore from 'tests/test_store';
@@ -57,6 +58,7 @@ import {setIntl} from 'utils/i18n';
 import type {GlobalState} from 'types/store';
 
 import {
+    close,
     handleChannelUpdatedEvent,
     handleChannelAccessControlUpdatedEvent,
     handleChannelMemberUpdatedEvent,
@@ -73,6 +75,7 @@ import {
     handleUserAddedEvent,
     handleUserRemovedEvent,
     handleLeaveTeamEvent,
+    initialize,
     reconnect,
     handleAppsPluginEnabled,
     handleAppsPluginDisabled,
@@ -111,6 +114,7 @@ jest.mock('mattermost-redux/actions/properties', () => ({
 
 jest.mock('mattermost-redux/actions/general', () => ({
     ...jest.requireActual('mattermost-redux/actions/general'),
+    getClientConfig: jest.fn(() => ({type: 'MOCK_GET_CLIENT_CONFIG'})),
     getCustomProfileAttributeFields: jest.fn(() => ({type: 'CUSTOM_PROFILE_ATTRIBUTE_FIELDS_RECEIVED'})),
 }));
 
@@ -1059,6 +1063,163 @@ describe('reconnect', () => {
 
             expect(fetchSystemPropertyValues).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('reconnect resync gating via hello and missed-message listeners', () => {
+    let originalState: GlobalState;
+    let originalWebSocket: typeof window.WebSocket;
+    let firstConnectListener: () => void;
+    let reconnectListener: () => void;
+    let missedMessageListener: () => void;
+    let messageListener: (msg: WebSocketMessage) => void;
+
+    const helloMessage = (connectionId: string, seq: number): WebSocketMessages.Hello => wsMessage<WebSocketMessages.Hello>({
+        event: WebSocketEvents.Hello,
+        seq,
+        data: {
+            server_version: '10.0.0',
+            connection_id: connectionId,
+            server_hostname: 'pod-1',
+        },
+    });
+
+    beforeEach(() => {
+        originalState = mockState;
+        originalWebSocket = window.WebSocket;
+        if (!window.WebSocket) {
+            window.WebSocket = jest.fn() as unknown as typeof WebSocket;
+        }
+
+        jest.mocked(store.dispatch).mockClear();
+        jest.mocked(syncPostsInChannel).mockClear();
+        jest.mocked(fetchMyCategories).mockClear();
+        jest.mocked(reconcileChannelReadAccess).mockClear();
+        jest.mocked(fetchAllMyChannelMembers).mockClear();
+        jest.mocked(getClientConfig).mockClear();
+
+        jest.spyOn(WebSocketClient, 'initialize').mockImplementation(() => {});
+        jest.spyOn(WebSocketClient, 'close').mockImplementation(() => {});
+        jest.spyOn(WebSocketClient, 'addFirstConnectListener').mockImplementation((listener) => {
+            firstConnectListener = listener;
+        });
+        jest.spyOn(WebSocketClient, 'addReconnectListener').mockImplementation((listener) => {
+            reconnectListener = listener;
+        });
+        jest.spyOn(WebSocketClient, 'addMissedMessageListener').mockImplementation((listener) => {
+            missedMessageListener = listener;
+        });
+        jest.spyOn(WebSocketClient, 'addMessageListener').mockImplementation((listener) => {
+            messageListener = listener;
+        });
+
+        initialize();
+    });
+
+    afterEach(() => {
+        close();
+        mockState = originalState;
+        window.WebSocket = originalWebSocket;
+        jest.restoreAllMocks();
+    });
+
+    test('does not run heavy REST resync on initial connect hello', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: ''}});
+
+        firstConnectListener();
+        messageListener(helloMessage('conn-1', 0));
+
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        expect(fetchAllMyChannelMembers).not.toHaveBeenCalled();
+        expect(getClientConfig).not.toHaveBeenCalled();
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: GeneralTypes.SET_CONNECTION_ID,
+            payload: {connectionId: 'conn-1'},
+        });
+    });
+
+    test('skips heavy REST resync on reconnect when hello returns the same connection_id and continuous sequence', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: 'conn-1'}});
+
+        reconnectListener();
+        messageListener(helloMessage('conn-1', 12));
+
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        expect(fetchAllMyChannelMembers).not.toHaveBeenCalled();
+        expect(getClientConfig).not.toHaveBeenCalled();
+
+        // Still marks the socket connected and clears error state
+        expect(store.dispatch).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'BATCHING_REDUCER.BATCH',
+            payload: expect.arrayContaining([
+                expect.objectContaining({type: GeneralTypes.WEBSOCKET_SUCCESS}),
+                {type: ActionTypes.RESET_WS_ERROR_COUNT},
+            ]),
+        }));
+    });
+
+    test('runs heavy REST resync once (no double-fire) when connection_id changes on server restart', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: 'conn-1'}});
+
+        // Matches WebSocketClient order: onopen -> reconnectListener, then onmessage(hello) -> missedMessageListener -> messageListener
+        reconnectListener();
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+
+        missedMessageListener();
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+
+        messageListener(helloMessage('conn-2', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: GeneralTypes.SET_CONNECTION_ID,
+            payload: {connectionId: 'conn-2'},
+        });
+    });
+
+    test('runs heavy REST resync once when sequence resets to 0 on the same connection_id', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: 'conn-1'}});
+
+        reconnectListener();
+        messageListener(helloMessage('conn-1', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+    });
+
+    test('runs heavy REST resync once when initial connect failed before hello and reconnect establishes a new connection', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: ''}});
+
+        reconnectListener();
+        messageListener(helloMessage('conn-1', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
+    });
+
+    test('runs heavy REST resync once on reconnect when hello omits connection_id', () => {
+        mockState = mergeObjects(mockState, {websocket: {connectionId: ''}});
+
+        reconnectListener();
+        messageListener(helloMessage('', 0));
+
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(reconcileChannelReadAccess).toHaveBeenCalledTimes(1);
+        expect(fetchAllMyChannelMembers).toHaveBeenCalledTimes(1);
     });
 });
 

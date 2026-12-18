@@ -167,6 +167,7 @@ import {openModal, closeModal} from 'actions/views/modals';
 import {closeRightHandSide} from 'actions/views/rhs';
 import {resetWsErrorCount} from 'actions/views/system';
 import {updateThreadLastOpened} from 'actions/views/threads';
+import {getConnectionId} from 'selectors/general';
 import {getCurrentLocale} from 'selectors/i18n';
 import {getSelectedChannelId, getSelectedPost} from 'selectors/rhs';
 import {isThreadOpen, isThreadManuallyUnread} from 'selectors/views/threads';
@@ -207,6 +208,9 @@ const getState = store.getState;
 const MAX_WEBSOCKET_FAILS = 7;
 
 const pluginEventHandlers: Record<string, Record<string, (msg: WebSocketMessages.Unknown) => void>> = {};
+
+let awaitingReconnectHello = false;
+let missedMessagesOnReconnect = false;
 
 export function initialize() {
     if (!window.WebSocket) {
@@ -251,9 +255,12 @@ export function initialize() {
 
     connUrl += Client4.getUrlVersion() + '/websocket';
 
+    awaitingReconnectHello = false;
+    missedMessagesOnReconnect = false;
+
     WebSocketClient.addMessageListener(handleEvent);
     WebSocketClient.addFirstConnectListener(handleFirstConnect);
-    WebSocketClient.addReconnectListener(reconnect);
+    WebSocketClient.addReconnectListener(handleReconnect);
     WebSocketClient.addMissedMessageListener(restart);
     WebSocketClient.addCloseListener(handleClose);
 
@@ -265,9 +272,12 @@ export function close() {
 
     WebSocketClient.removeMessageListener(handleEvent);
     WebSocketClient.removeFirstConnectListener(handleFirstConnect);
-    WebSocketClient.removeReconnectListener(reconnect);
+    WebSocketClient.removeReconnectListener(handleReconnect);
     WebSocketClient.removeMissedMessageListener(restart);
     WebSocketClient.removeCloseListener(handleClose);
+
+    awaitingReconnectHello = false;
+    missedMessagesOnReconnect = false;
 }
 
 const pluginReconnectHandlers: Record<string, () => void> = {};
@@ -280,8 +290,21 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
     Reflect.deleteProperty(pluginReconnectHandlers, pluginId);
 }
 
+function handleReconnect() {
+    awaitingReconnectHello = true;
+
+    dispatch(batchActions([
+        {
+            type: GeneralTypes.WEBSOCKET_SUCCESS,
+            timestamp: Date.now(),
+        },
+        resetWsErrorCount(),
+        clearErrors(),
+    ]));
+}
+
 function restart() {
-    reconnect();
+    missedMessagesOnReconnect = true;
 
     // We fetch the client config again on the server restart.
     dispatch(getClientConfig());
@@ -436,6 +459,9 @@ export function unregisterAllPluginWebSocketEvents(pluginId: string) {
 }
 
 function handleFirstConnect() {
+    awaitingReconnectHello = false;
+    missedMessagesOnReconnect = false;
+
     dispatch(batchActions([
         {
             type: GeneralTypes.WEBSOCKET_SUCCESS,
@@ -2109,9 +2135,26 @@ export function handleStatusChangedEvent(msg: WebSocketMessages.StatusChanged) {
 }
 
 function handleHelloEvent(msg: WebSocketMessages.Hello) {
+    const prevConnectionId = getConnectionId(getState()) || '';
+    const nextConnectionId = msg.data.connection_id;
+
     dispatch(setServerVersion(msg.data.server_version));
-    dispatch(setConnectionId(msg.data.connection_id));
+    dispatch(setConnectionId(nextConnectionId));
     dispatch(setServerHostname(msg.data.server_hostname));
+
+    // Only run the heavy REST resync when the connection actually reset or missed events,
+    // rather than on every WebSocket reopen when reliable WebSockets resume the same stream.
+    const connectionIdChanged = Boolean(prevConnectionId) && prevConnectionId !== nextConnectionId;
+    const sequenceReset = Boolean(prevConnectionId) && msg.seq === 0;
+    const firstConnectionAfterReconnect = awaitingReconnectHello && (!nextConnectionId || prevConnectionId !== nextConnectionId);
+    const shouldResync = missedMessagesOnReconnect || connectionIdChanged || sequenceReset || firstConnectionAfterReconnect;
+
+    awaitingReconnectHello = false;
+    missedMessagesOnReconnect = false;
+
+    if (shouldResync) {
+        reconnect();
+    }
 }
 
 function handleReactionAddedEvent(msg: WebSocketMessages.PostReaction) {
