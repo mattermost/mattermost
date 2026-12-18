@@ -181,7 +181,7 @@ func TestPostToAttachmentsEntries(t *testing.T) {
 		expectedFileInfos          []*model.FileInfo
 		expectedDeleteFileMessages []PostExport
 		ignoreDeleted              bool
-		editedInThisJob            bool
+		editedSinceLastExport      bool
 		expectError                bool
 	}{
 		{
@@ -381,7 +381,7 @@ func TestPostToAttachmentsEntries(t *testing.T) {
 					FileInfo:    &model.FileInfo{Id: "12345", Name: "test", Path: "filename.txt", DeleteAt: 2},
 				},
 			},
-			editedInThisJob: true,
+			editedSinceLastExport: true,
 		},
 	}
 
@@ -396,7 +396,7 @@ func TestPostToAttachmentsEntries(t *testing.T) {
 					call.Return(tc.attachments, nil)
 				})
 			}
-			files, uploadStarts, uploadStops, deleteFileMessages, err := postToAttachmentsEntries(&tc.post, NewMessageExportStore(mockStore), tc.ignoreDeleted, tc.editedInThisJob)
+			files, uploadStarts, uploadStops, deleteFileMessages, err := postToAttachmentsEntries(&tc.post, NewMessageExportStore(mockStore), tc.ignoreDeleted, tc.editedSinceLastExport)
 			if tc.expectError {
 				assert.Error(t, err)
 			} else {
