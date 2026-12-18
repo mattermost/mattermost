@@ -1116,6 +1116,9 @@ describe('resync when the websocket reconnects', () => {
 
         hello(connectionId: string) {
             this.onmessage?.({data: JSON.stringify({event: WebSocketEvents.Hello, seq: 0, data: {connection_id: connectionId}})});
+
+            // The store's dispatch is mocked, so apply what the hello's SET_CONNECTION_ID would.
+            mockState = mergeObjects(mockState, {websocket: {connectionId}});
         }
     }
 
@@ -1194,6 +1197,19 @@ describe('resync when the websocket reconnects', () => {
         expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
         expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
         expect(getClientConfig).toHaveBeenCalledTimes(1);
+    });
+
+    test('should sync threads on a reconnect when the first socket dropped before its hello', () => {
+        initializeWebSocket();
+        latestSocket().open();
+        latestSocket().drop();
+        jest.advanceTimersByTime(10000);
+        latestSocket().open();
+        latestSocket().hello('connection1');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
+        expect(getClientConfig).not.toHaveBeenCalled();
     });
 
     test('should run the whole resync when a socket opened after close gets a new connection id', () => {

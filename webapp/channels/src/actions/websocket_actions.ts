@@ -167,6 +167,7 @@ import {openModal, closeModal} from 'actions/views/modals';
 import {closeRightHandSide} from 'actions/views/rhs';
 import {resetWsErrorCount} from 'actions/views/system';
 import {updateThreadLastOpened} from 'actions/views/threads';
+import {getConnectionId} from 'selectors/general';
 import {getCurrentLocale} from 'selectors/i18n';
 import {getSelectedChannelId, getSelectedPost} from 'selectors/rhs';
 import {isThreadOpen, isThreadManuallyUnread} from 'selectors/views/threads';
@@ -281,13 +282,14 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
 }
 
 // When the server resumes a reopened socket it replays the missed events, so the thread syncs wait
-// for restart(), which runs only when it could not resume. A socket opened after close() runs no
-// resync of its own, so restart() still has to run all of it.
+// for restart(), which runs only when it could not resume. restart() needs an earlier hello's
+// connection id, so without one the reconnect syncs threads itself. A socket opened after close()
+// runs no resync of its own, so restart() still has to run all of it.
 let resyncedOnReconnect = false;
 
 function handleReconnect() {
     resyncedOnReconnect = true;
-    reconnect({skipThreadSync: true});
+    reconnect({skipThreadSync: Boolean(getConnectionId(getState()))});
 }
 
 function restart() {
