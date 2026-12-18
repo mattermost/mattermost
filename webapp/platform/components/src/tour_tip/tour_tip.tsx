@@ -81,6 +81,10 @@ type Props = {
     pulsatingDotPlacement?: Omit<Placement, 'auto' | 'auto-end'>;
     pulsatingDotTranslate?: {x: number; y: number};
 
+    // Opt-in ~32px closed-dot hit target. Prefer for tips whose anchor can absorb the
+    // extra hit area; corner-placed tips should keep expansion over the control.
+    enlargedPulsatingDotHitArea?: boolean;
+
     // When the tip card is open, position against this element instead of the pulsating dot
     // (e.g. an open menu the tip should sit beside and point at).
     floatingReferenceId?: string;
@@ -128,6 +132,7 @@ export const TourTip = ({
     handlePunchOut,
     pulsatingDotTranslate,
     pulsatingDotPlacement,
+    enlargedPulsatingDotHitArea = false,
     floatingReferenceId,
     entrance = 'scale',
     nextBtn,
@@ -394,7 +399,10 @@ export const TourTip = ({
                 id='tipButton'
                 ref={setTipButtonReference}
                 onClick={handleOpen}
-                className='tour-tip__pulsating-dot-ctr'
+                className={classNames(
+                    'tour-tip__pulsating-dot-ctr',
+                    {'tour-tip__pulsating-dot-ctr--enlarged-hit': enlargedPulsatingDotHitArea},
+                )}
                 data-pulsating-dot-placement={pulsatingDotPlacement || 'right'}
                 style={{
                     transform: pulsatingDotTranslate ?

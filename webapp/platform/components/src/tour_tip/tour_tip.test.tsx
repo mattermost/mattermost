@@ -151,6 +151,25 @@ describe('TourTip', () => {
         });
     });
 
+    test('opts into the enlarged pulsating-dot hit area only when requested', () => {
+        const {rerender} = renderTourTip();
+        expect(document.getElementById('tipButton')).not.toHaveClass('tour-tip__pulsating-dot-ctr--enlarged-hit');
+
+        rerender(wrapIntl(
+            <TourTip
+                show={false}
+                screen={<span>{'Tip body'}</span>}
+                title={<span>{'Tip title'}</span>}
+                step={0}
+                overlayPunchOut={null}
+                singleTip={true}
+                showOptOut={false}
+                enlargedPulsatingDotHitArea={true}
+            />,
+        ));
+        expect(document.getElementById('tipButton')).toHaveClass('tour-tip__pulsating-dot-ctr--enlarged-hit');
+    });
+
     test('keeps the tip open when floatingReferenceId is provided', async () => {
         const menu = document.createElement('div');
         menu.id = 'tour-tip-menu-anchor';

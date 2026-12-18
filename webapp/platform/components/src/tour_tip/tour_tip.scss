@@ -59,10 +59,15 @@ $z-index-tour-tips-backdrop: 1250;
         height: 14px;
         cursor: pointer;
 
-        // Larger hit target (~32×32) without growing the floating-ui reference box.
-        &::after {
+        // Opt-in larger hit target without growing the floating-ui reference box.
+        // Expands into the anchor (left/bottom) rather than past a top-end corner, so a
+        // corner-placed composer + tip does not steal clicks from the next control.
+        &--enlarged-hit::after {
             position: absolute;
-            inset: -9px;
+            top: -9px;
+            right: 0;
+            bottom: -9px;
+            left: -18px;
             content: '';
         }
     }

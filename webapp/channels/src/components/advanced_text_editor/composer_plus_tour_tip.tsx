@@ -112,6 +112,7 @@ const ComposerPlusTourTip = ({
 
                 // Center the 12px core on the + button's top-right corner (32px control).
                 pulsatingDotTranslate={{x: 7, y: -7}}
+                enlargedPulsatingDotHitArea={true}
                 step={1}
                 singleTip={true}
                 showOptOut={false}
