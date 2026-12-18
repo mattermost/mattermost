@@ -136,7 +136,8 @@ func (h *eventBusHooks) UserIsActive(userID string) bool {
 }
 
 func (h *eventBusHooks) CanActOnBehalf(pluginID string) bool {
-	return slices.Contains(h.ch.cfgSvc.Config().PluginSettings.EventBusActOnBehalfPluginIds, pluginID)
+	allowed := h.ch.cfgSvc.Config().PluginSettings.EventBusActOnBehalfPluginIds
+	return slices.Contains(allowed, pluginID) || slices.Contains(allowed, model.EventBusActOnBehalfAllPlugins)
 }
 
 func (h *eventBusHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {
