@@ -308,7 +308,6 @@ func TestHealthSnapshotRepliesMatchPacket(t *testing.T) {
 	live.Config = offline.Snapshot.Config
 	live.Stats = offline.Snapshot.Stats
 	live.Jobs = offline.Snapshot.Jobs
-	live.Plugins = offline.Snapshot.Plugins
 	live.Version = offline.Snapshot.Version
 	live.Sections = offline.Snapshot.Sections
 

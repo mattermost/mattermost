@@ -258,26 +258,6 @@ func (s *Snapshot) EnabledPluginIDs() []string {
 	return ids
 }
 
-func (s *Snapshot) PluginEnabled(id string) (bool, bool) {
-	if !s.Has(model.SectionPlugins) || s == nil || s.Plugins == nil {
-		return false, false
-	}
-
-	for _, manifest := range s.Plugins.Enabled {
-		if manifest.Id == id {
-			return true, true
-		}
-	}
-
-	for _, manifest := range s.Plugins.Disabled {
-		if manifest.Id == id {
-			return false, true
-		}
-	}
-
-	return false, false
-}
-
 func isCollectedJobType(jobType string) bool {
 	return slices.Contains(collectedJobTypes, jobType)
 }

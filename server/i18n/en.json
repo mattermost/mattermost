@@ -15141,11 +15141,6 @@
     "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
-    "id": "health.reason.plugins_unavailable",
-    "translation": "This server didn't report its plugin list for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
-    "description": "Health dashboard reason shown when a health check could not run because the plugin list it inspects was not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
-  },
-  {
     "id": "health.reason.rule_panicked",
     "translation": "The check failed unexpectedly and couldn't finish. This is a bug: report it to Mattermost with the server logs from that time.",
     "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown. It tells the admin this is a bug to report to Mattermost together with the server logs."

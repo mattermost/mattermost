@@ -36,7 +36,7 @@ func pluginNodes(plugins ...[]model.NodePlugin) []*healthcheck.NodeSnapshot {
 			diag.Server.BuildHash = "abc123"
 		})
 		if list == nil {
-			delete(node.Diagnostics.Errors, model.SectionNodePlugins)
+			delete(node.Diagnostics.Errors, model.SectionPlugins)
 		}
 		node.Diagnostics.Plugins = list
 		nodes = append(nodes, node)
@@ -82,7 +82,7 @@ func TestPluginDrift(t *testing.T) {
 	starting := []model.NodePlugin{running(callsID, "1.0.0"), {ID: jiraID, Version: "4.0.0", State: model.PluginStateStarting}}
 
 	failed := pluginNodes(both, both, both)
-	failed[1].Diagnostics.Errors[model.SectionNodePlugins] = errors.New("unable to get plugin statuses")
+	failed[1].Diagnostics.Errors[model.SectionPlugins] = errors.New("unable to get plugin statuses")
 	failedUnknown := want{state: healthcheck.StateUnknown, messageID: healthcheck.ReasonDiagnosticsFailed, details: map[string]string{"error": "unable to get plugin statuses"}}
 
 	unlicensed := pluginNodes(both, both, callsOnly)

@@ -102,7 +102,7 @@ func evalPluginDriftGlobal(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 	for _, node := range nodes {
 		if _, ok := node.Plugins(); !ok {
-			return node.Unavailable(model.SectionNodePlugins)
+			return node.Unavailable(model.SectionPlugins)
 		}
 	}
 	// Prepackaged plugin versions differ legitimately between builds; CLUSTER_VERSION_SKEW
@@ -152,7 +152,7 @@ func evalPluginDriftNode(s *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) h
 		return healthcheck.Resolved()
 	}
 	if _, ok := n.Plugins(); !ok {
-		return n.Unavailable(model.SectionNodePlugins)
+		return n.Unavailable(model.SectionPlugins)
 	}
 	reporting := s.NodesWithPlugins()
 	if len(reporting) < 2 {

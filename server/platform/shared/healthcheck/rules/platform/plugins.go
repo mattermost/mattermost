@@ -79,16 +79,12 @@ func evalPluginHealthOff(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 }
 
-// evalPluginNotRunning reads each node's own plugin list where the node reported one, so a
-// plugin stopped on any node fires whichever node runs the check. A plugin a node does not
-// list is missing there, which CLUSTER_PLUGIN_DRIFT reports, or a leftover state entry. When
-// nothing fires but a node did not report its list, the result is unknown, since that node may
-// have a plugin stopped.
+// evalPluginNotRunning reads each node's own plugin list, so a plugin stopped on any node fires
+// whichever node runs the check. A plugin a node does not list is missing there, which
+// CLUSTER_PLUGIN_DRIFT reports, or a leftover state entry. When nothing fires but a node did not
+// report its list, the result is unknown, since that node may have a plugin stopped.
 func evalPluginNotRunning(s *healthcheck.Snapshot) healthcheck.Result {
 	reporting := s.NodesWithPlugins()
-	if len(reporting) == 0 {
-		return evalPluginNotRunningLocal(s)
-	}
 
 	var ids, perNode []string
 	for _, id := range s.EnabledPluginIDs() {
@@ -105,40 +101,20 @@ func evalPluginNotRunning(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 
 	switch {
-	case len(ids) == 0 && len(reporting) < len(s.Nodes()):
-		for _, node := range s.Nodes() {
-			if _, ok := node.Plugins(); !ok {
-				return node.Unavailable(model.SectionNodePlugins)
-			}
-		}
-		fallthrough
-	case len(ids) == 0:
-		return healthcheck.Resolved()
-	case len(s.Nodes()) == 1:
+	case len(ids) > 0 && len(s.Nodes()) == 1:
 		// A single node gives the result a Support Packet of it gives.
 		return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message")).WithDetail("plugins", strings.Join(ids, ", "))
-	default:
+	case len(ids) > 0:
 		return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message.nodes")).WithDetail("plugins", strings.Join(perNode, "; "))
 	}
-}
 
-// evalPluginNotRunningLocal reads the collecting node's plugin list, which marks a plugin
-// enabled only while it runs, so enabled-but-listed-disabled means it stopped.
-func evalPluginNotRunningLocal(s *healthcheck.Snapshot) healthcheck.Result {
-	if !s.Has(model.SectionPlugins) {
-		return healthcheck.Unknown(healthcheck.ReasonPluginsUnavailable)
-	}
-
-	var notRunning []string
-	for _, id := range s.EnabledPluginIDs() {
-		// A plugin in neither list is a leftover state entry for an uninstalled plugin.
-		if running, listed := s.PluginEnabled(id); listed && !running {
-			notRunning = append(notRunning, id)
+	for _, node := range s.Nodes() {
+		if _, ok := node.Plugins(); !ok {
+			return node.Unavailable(model.SectionPlugins)
 		}
 	}
-
-	if len(notRunning) == 0 {
-		return healthcheck.Resolved()
+	if len(reporting) == 0 {
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	}
-	return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message")).WithDetail("plugins", strings.Join(notRunning, ", "))
+	return healthcheck.Resolved()
 }

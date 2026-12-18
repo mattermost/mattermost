@@ -261,7 +261,7 @@ func TestReadSnapshotFields(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, idLoaded)
 
-	for _, section := range []model.WorkspaceSection{model.SectionConfig, model.SectionStats, model.SectionJobs, model.SectionPlugins} {
+	for _, section := range []model.WorkspaceSection{model.SectionConfig, model.SectionStats, model.SectionJobs} {
 		assert.True(t, s.Has(section), "section %q", section)
 	}
 	present, _ := s.SectionErr(model.SectionVersion)
@@ -274,10 +274,6 @@ func TestReadSnapshotFields(t *testing.T) {
 	users, ok := s.Stat(func(stats *model.SupportPacketStats) *int64 { return stats.RegisteredUsers })
 	require.True(t, ok)
 	assert.Equal(t, int64(312), users)
-
-	enabled, ok := s.PluginEnabled("com.mattermost.calls")
-	require.True(t, ok)
-	assert.True(t, enabled)
 
 	jobs, ok := s.JobsFor(model.JobTypeDataRetention)
 	require.True(t, ok)
@@ -693,7 +689,7 @@ func TestReadGenerationErrors(t *testing.T) {
 
 	require.Len(t, p.Warnings, 1)
 	assert.Equal(t, "The server reported errors while generating the packet, so some data may be missing: 1 error occurred:\n\t* failed to get plugin list for Support Packet", p.Warnings[0])
-	assert.True(t, p.Snapshot.Has(model.SectionPlugins))
+	assert.True(t, p.Snapshot.Nodes()[0].Has(model.SectionPlugins))
 }
 
 func TestReadInvalidPackets(t *testing.T) {
@@ -1044,7 +1040,7 @@ func TestReadNodePlugins(t *testing.T) {
 		drift, p := pluginResults(t, files, "CLUSTER_PLUGIN_DRIFT")
 		assert.Empty(t, p.Warnings)
 		for _, node := range p.Snapshot.Nodes() {
-			recorded, _ := node.SectionErr(model.SectionNodePlugins)
+			recorded, _ := node.SectionErr(model.SectionPlugins)
 			assert.False(t, recorded, node.Hostname)
 		}
 		require.Len(t, drift, 4)
@@ -1063,7 +1059,7 @@ func TestReadNodePlugins(t *testing.T) {
 		assert.Contains(t, p.Warnings[0], "failed to parse "+path.Join(app2, model.SupportPacketPluginsFileName))
 
 		for _, node := range p.Snapshot.Nodes() {
-			_, err := node.SectionErr(model.SectionNodePlugins)
+			_, err := node.SectionErr(model.SectionPlugins)
 			if node.Hostname == app2 {
 				assert.Error(t, err)
 			} else {

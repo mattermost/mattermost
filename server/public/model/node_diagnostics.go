@@ -21,7 +21,7 @@ type NodeDiagnostics struct {
 	// Config is the node's sanitized config, as in its sanitized_config.json.
 	Config *SupportPacketConfig `json:"config,omitempty"`
 	// Plugins lists the plugins installed on the node. Whether it was collected is recorded
-	// under SectionNodePlugins, since an empty list is valid.
+	// under SectionPlugins, since an empty list is valid.
 	Plugins []NodePlugin `json:"plugins,omitempty"`
 }
 

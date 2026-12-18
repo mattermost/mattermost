@@ -91,7 +91,7 @@ func (n *NodeSnapshot) Unavailable(section model.NodeSection) Result {
 // them: it did not reply, its build predates per-node plugin lists, its plugins are off, or
 // collecting them, or in a Support Packet reading its plugins.json, failed.
 func (n *NodeSnapshot) Plugins() (plugins []model.NodePlugin, ok bool) {
-	if !n.Has(model.SectionNodePlugins) {
+	if !n.Has(model.SectionPlugins) {
 		return nil, false
 	}
 

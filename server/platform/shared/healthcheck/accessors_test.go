@@ -130,7 +130,6 @@ func TestAccessorsReturnFalseWhenSectionAbsent(t *testing.T) {
 	snapshot := &Snapshot{
 		Config:   &model.SupportPacketConfig{Config: cfg},
 		Jobs:     &model.SupportPacketJobList{},
-		Plugins:  &model.SupportPacketPluginList{},
 		Sections: map[model.WorkspaceSection]error{},
 	}
 
@@ -144,8 +143,7 @@ func TestAccessorsReturnFalseWhenSectionAbsent(t *testing.T) {
 	require.False(t, ok)
 	_, ok = snapshot.JobsFor(model.JobTypeLdapSync)
 	require.False(t, ok)
-	_, ok = snapshot.PluginEnabled("com.mattermost.calls")
-	require.False(t, ok)
+	require.Nil(t, snapshot.EnabledPluginIDs())
 }
 
 func TestConfigInt64(t *testing.T) {
@@ -364,34 +362,54 @@ func TestLicenseAllows(t *testing.T) {
 	}
 }
 
-func TestPluginEnabled(t *testing.T) {
+func TestPluginAccessors(t *testing.T) {
 	t.Parallel()
 
-	newSnapshot := func() *Snapshot {
-		return &Snapshot{
-			Sections: map[model.WorkspaceSection]error{model.SectionPlugins: nil},
-			Plugins: &model.SupportPacketPluginList{
-				Enabled:  []model.Manifest{{Id: "com.enabled"}},
-				Disabled: []model.Manifest{{Id: "com.disabled"}},
-			},
-		}
+	cfg := &model.Config{}
+	cfg.SetDefaults()
+	cfg.PluginSettings.PluginStates = map[string]*model.PluginState{
+		"com.b": {Enable: true},
+		"com.a": {Enable: true},
+		"com.c": {Enable: false},
+		"com.d": nil,
+	}
+	reporting := &NodeSnapshot{
+		Hostname: "node-1",
+		Diagnostics: &model.NodeDiagnostics{
+			Errors:  model.SectionErrors{model.SectionPlugins: nil},
+			Plugins: []model.NodePlugin{{ID: "com.a", Version: "1.0.0", State: model.PluginStateRunning}},
+		},
+	}
+	silent := &NodeSnapshot{Hostname: "node-2", Diagnostics: &model.NodeDiagnostics{Errors: model.SectionErrors{}}}
+	snapshot := &Snapshot{
+		Config:   &model.SupportPacketConfig{Config: cfg},
+		Sections: map[model.WorkspaceSection]error{model.SectionConfig: nil},
+		nodes:    []*NodeSnapshot{reporting, silent},
 	}
 
-	t.Run("enabled plugin", func(t *testing.T) {
-		enabled, ok := newSnapshot().PluginEnabled("com.enabled")
-		require.True(t, ok)
-		require.True(t, enabled)
+	t.Run("enabled plugin IDs are sorted and skip disabled or nil states", func(t *testing.T) {
+		assert.Equal(t, []string{"com.a", "com.b"}, snapshot.EnabledPluginIDs())
 	})
 
-	t.Run("disabled plugin", func(t *testing.T) {
-		enabled, ok := newSnapshot().PluginEnabled("com.disabled")
+	t.Run("plugins enabled", func(t *testing.T) {
+		enabled, ok := snapshot.PluginsEnabled()
 		require.True(t, ok)
-		require.False(t, enabled)
+		assert.True(t, enabled)
 	})
 
-	t.Run("unknown plugin", func(t *testing.T) {
-		_, ok := newSnapshot().PluginEnabled("com.unknown")
-		require.False(t, ok)
+	t.Run("only nodes that reported their plugins", func(t *testing.T) {
+		assert.Equal(t, []*NodeSnapshot{reporting}, snapshot.NodesWithPlugins())
+	})
+
+	t.Run("a plugin on a node", func(t *testing.T) {
+		plugin, ok := reporting.Plugin("com.a")
+		require.True(t, ok)
+		assert.Equal(t, "1.0.0", plugin.Version)
+
+		_, ok = reporting.Plugin("com.b")
+		assert.False(t, ok)
+		_, ok = silent.Plugin("com.a")
+		assert.False(t, ok)
 	})
 }
 

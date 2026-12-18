@@ -139,7 +139,6 @@ func readPacket(z *budgetedFS) (*Packet, error) {
 	if snapshot.Jobs != nil && snapshot.Jobs.JobSummary != nil {
 		snapshot.Sections[model.SectionJobSummary] = nil
 	}
-	snapshot.Plugins = readSection[model.SupportPacketPluginList](z, snapshot.Sections, model.SectionPlugins, model.SupportPacketPluginsFileName, json.Unmarshal)
 
 	var metadata model.PacketMetadata
 	found, err := z.readMember(model.PacketMetadataFileName, &metadata, yaml.Unmarshal)
@@ -244,12 +243,12 @@ func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []str
 		found, err := z.readMember(path.Join(dir, model.SupportPacketPluginsFileName), &plugins, json.Unmarshal)
 		switch {
 		case err != nil:
-			errs[model.SectionNodePlugins] = err
+			errs[model.SectionPlugins] = err
 			warnings = append(warnings, fmt.Sprintf("%s. The node is left out of the plugin checks.", err))
 		case found:
 			node.Diagnostics.Plugins = nodePlugins(&plugins)
 		default:
-			delete(errs, model.SectionNodePlugins)
+			delete(errs, model.SectionPlugins)
 		}
 
 		var cfg model.SupportPacketConfig

@@ -430,9 +430,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	var plugins []model.NodePlugin
 	if env := ps.pluginsEnvironment(); env == nil {
 		// With plugins off there is no list to report, which is not the same as an empty one.
-		delete(sectionErrors, model.SectionNodePlugins)
+		delete(sectionErrors, model.SectionPlugins)
 	} else if plugins, err = nodePlugins(env); err != nil {
-		fail(model.SectionNodePlugins, err)
+		fail(model.SectionPlugins, err)
 	}
 
 	collectProbes()

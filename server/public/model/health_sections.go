@@ -29,12 +29,10 @@ const (
 	SectionSMTPProbe        NodeSection = "smtp_probe"
 	SectionOAuthProbes      NodeSection = "oauth_probes"
 	SectionPushProbe        NodeSection = "push_probe"
-	// SectionNodePlugins is the node's own plugin list; SectionPlugins is the collecting node's.
-	SectionNodePlugins NodeSection = "node_plugins"
+	SectionPlugins          NodeSection = "plugins"
 
 	SectionStats   WorkspaceSection = "stats"
 	SectionJobs    WorkspaceSection = "jobs"
-	SectionPlugins WorkspaceSection = "plugins"
 	SectionConfig  WorkspaceSection = "config"
 	SectionVersion WorkspaceSection = "version"
 	// SectionJobSummary is collected separately from SectionJobs so a failed summary does not hide the per-type job lists.
@@ -64,7 +62,7 @@ func AllNodeSections() []NodeSection {
 		SectionSMTPProbe,
 		SectionOAuthProbes,
 		SectionPushProbe,
-		SectionNodePlugins,
+		SectionPlugins,
 	}
 }
 
@@ -73,7 +71,6 @@ func AllWorkspaceSections() []WorkspaceSection {
 		SectionStats,
 		SectionJobs,
 		SectionJobSummary,
-		SectionPlugins,
 		SectionConfig,
 		SectionVersion,
 	}

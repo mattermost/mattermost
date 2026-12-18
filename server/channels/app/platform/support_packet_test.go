@@ -1430,7 +1430,7 @@ func TestGetSupportPacketDiagnosticsNodePlugins(t *testing.T) {
 		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
 		require.NoError(t, err)
 
-		_, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		_, recorded := nodeDiagnostics.Errors[model.SectionPlugins]
 		assert.False(t, recorded)
 		assert.Nil(t, nodeDiagnostics.Plugins)
 	})
@@ -1443,7 +1443,7 @@ func TestGetSupportPacketDiagnosticsNodePlugins(t *testing.T) {
 		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
 		require.NoError(t, err)
 
-		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionPlugins]
 		require.True(t, recorded)
 		require.NoError(t, sectionErr)
 		assert.Equal(t, []model.NodePlugin{{ID: "com.example.plugin", Version: "1.2.3", State: model.PluginStateNotRunning}}, nodeDiagnostics.Plugins)
@@ -1462,7 +1462,7 @@ func TestGetSupportPacketDiagnosticsNodePlugins(t *testing.T) {
 		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
 		require.NoError(t, err)
 
-		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionPlugins]
 		require.True(t, recorded)
 		require.NoError(t, sectionErr)
 		assert.Empty(t, nodeDiagnostics.Plugins)
@@ -1474,7 +1474,7 @@ func TestGetSupportPacketDiagnosticsNodePlugins(t *testing.T) {
 		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
 		require.Error(t, err)
 
-		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionPlugins]
 		require.True(t, recorded)
 		assert.ErrorContains(t, sectionErr, "error while getting plugin statuses")
 	})

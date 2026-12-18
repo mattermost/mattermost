@@ -222,14 +222,10 @@ func TestBuildHealthSnapshotSectionFailureIsolationWithPartialStats(t *testing.T
 
 	require.NotNil(t, snapshot.Config)
 	require.NotNil(t, snapshot.Jobs)
-	require.NotNil(t, snapshot.Plugins)
 	ok, sectionErr = snapshot.SectionErr(model.SectionConfig)
 	require.True(t, ok)
 	require.NoError(t, sectionErr)
 	ok, sectionErr = snapshot.SectionErr(model.SectionJobs)
-	require.True(t, ok)
-	require.NoError(t, sectionErr)
-	ok, sectionErr = snapshot.SectionErr(model.SectionPlugins)
 	require.True(t, ok)
 	require.NoError(t, sectionErr)
 }
