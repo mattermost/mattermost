@@ -13,6 +13,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "Product name; keep in English. The common noun 'channel' is translated as 'kanał'."
@@ -88,10 +100,6 @@
   "post": {
     "target": "post",
     "note": "Majority rendering is the loanword 'post' (masculine; plural 'posty'). 'wpis' appears sporadically — avoid it for consistency."
-  },
-  "message": {
-    "target": "wiadomość",
-    "note": "Feminine. Plural 'wiadomości'."
   },
   "thread": {
     "target": "wątek",
@@ -179,14 +187,6 @@
     "target": "gość",
     "note": "Masculine. Plural 'goście'; genitive plural 'gości'. 'Guest access' → 'dostęp dla gości'."
   },
-  "member": {
-    "target": "członek",
-    "note": "Masculine personal. Plural 'członkowie'; genitive 'członka'. 'channel member' → 'członek kanału'."
-  },
-  "user": {
-    "target": "użytkownik",
-    "note": "Plural 'użytkownicy'."
-  },
   "system admin": {
     "target": "administrator systemu",
     "note": "Plural 'administratorzy systemu'. Use consistently for 'System Administrator' too."
@@ -208,14 +208,6 @@
   "sign out": {
     "target": "wylogować się",
     "note": "Button 'Wyloguj się'. Translate 'log out' and 'sign out' identically."
-  },
-  "join": {
-    "target": "dołączyć",
-    "note": "Button 'Dołącz'. 'joined the channel' → 'dołączył(a) do kanału'."
-  },
-  "leave": {
-    "target": "opuścić",
-    "note": "Button 'Opuść'. 'left the channel' → 'opuścił(a) kanał'."
   },
   "archive": {
     "target": "zarchiwizować",
@@ -240,10 +232,6 @@
   "favorite": {
     "target": "ulubiony",
     "note": "Adjective/noun 'ulubiony'; sidebar category 'Ulubione'; verb → 'dodaj do ulubionych', 'unfavorite' → 'usuń z ulubionych'."
-  },
-  "search": {
-    "target": "wyszukiwanie",
-    "note": "Noun 'wyszukiwanie'; verb/button 'Szukaj' or 'wyszukaj'."
   },
   "integration": {
     "target": "integracja",
@@ -282,7 +270,7 @@
   },
   "permission": {
     "target": "uprawnienie",
-    "note": "Neuter. Plural 'uprawnienia'. Majority rendering; avoid 'pozwolenie' seen sporadically."
+    "note": "Neuter. Plural 'uprawnienia'. Majority rendering; avoid 'pozwolenie' seen sporadically. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schemat",
@@ -303,21 +291,9 @@
     "target": "obszar roboczy",
     "note": "Majority rendering; 'przestrzeń robocza' also occurs — prefer 'obszar roboczy'. Locative 'w obszarze roboczym'."
   },
-  "subscription": {
-    "target": "subskrypcja",
-    "note": "Majority rendering; 'abonament' appears once in billing — prefer 'subskrypcja'."
-  },
   "deactivate": {
     "target": "dezaktywować",
     "note": "Button 'Dezaktywuj'; 'deactivated' → 'dezaktywowany'."
-  },
-  "invite": {
-    "target": "zaprosić",
-    "note": "Verb 'zaprosić' (button 'Zaproś'); noun uses 'zaproszenie'."
-  },
-  "invitation": {
-    "target": "zaproszenie",
-    "note": "Neuter. Plural 'zaproszenia'."
   },
   "sidebar": {
     "target": "pasek boczny",
@@ -326,10 +302,6 @@
   "unread": {
     "target": "nieprzeczytane",
     "note": "Adjective; agrees in gender/number ('nieprzeczytana wiadomość', 'nieprzeczytane kanały'). Category label 'Unreads' → 'Nieprzeczytane'."
-  },
-  "attachment": {
-    "target": "załącznik",
-    "note": "Masculine. Plural 'załączniki'."
   },
   "public channel": {
     "target": "kanał publiczny"
@@ -390,10 +362,6 @@
   "channel banner": {
     "target": "baner kanału"
   },
-  "keyword": {
-    "target": "słowo kluczowe",
-    "note": "Plural 'słowa kluczowe'."
-  },
   "user group": {
     "target": "grupa użytkowników",
     "note": "Plain 'group' in this sense is also 'grupa'."
@@ -448,14 +416,6 @@
   "Off-Topic": {
     "target": "Pogawędki"
   },
-  "read-only": {
-    "target": "tylko do odczytu",
-    "note": "Avoid hyphenated 'tylko-do-odczytu' seen in a few legacy strings; standard Polish is unhyphenated."
-  },
-  "server": {
-    "target": "serwer",
-    "note": "Masculine. Locative 'na serwerze'; genitive 'serwera'."
-  },
   "health dashboard": {
     "target": "panel kondycji witryny",
     "note": "Masculine; locative 'w panelu kondycji witryny'. The page and menu title is 'Kondycja witryny'."
@@ -478,5 +438,107 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "tablica",
+    "note": "Feminine. Plural 'tablice'; genitive 'tablicy'/'tablic' ('atrybut tablicy', 'Atrybuty tablic', 'kanał tablicy'), as the catalog already renders it. The ordinary noun, lowercase; the product name Boards stays in English."
+  },
+  "post attribute": {
+    "target": "atrybut posta",
+    "note": "Masculine. Plural 'atrybuty posta' / 'atrybuty postów'. Built from the glossary targets 'atrybut' and 'post'; the catalog uses both genitives 'posta' and 'postu', prefer 'posta'. Not 'atrybut użytkownika', which is the profile field."
+  },
+  "holdings": {
+    "target": "posiadane wartości",
+    "note": "No precedent in the catalog. Plural only, feminine ('posiadanych wartości', 'z posiadanymi wartościami'). Name the user where needed: 'wartości posiadane przez użytkownika'. Avoid 'zasoby' or 'udziały', which read as assets or shares."
+  },
+  "Manage Channel": {
+    "target": "Zarządzanie kanałem",
+    "note": "Verbal noun in sentence case, the same in the System Console and Channel Settings. Existing permission names mix 'Zarządzaj ...' and 'Zarządzanie ...' and often copy English Title Case ('Zarządzaj Członkami Kanału'); do not follow that capitalization. The ordinary verb phrase 'Manage channel settings' stays 'Zarządzaj ustawieniami kanału'."
+  },
+  "Channel Read Access": {
+    "target": "Dostęp do odczytu kanału",
+    "note": "From the catalog's 'dostęp do odczytu'. Sentence case in every context; inflect only the head noun ('dostępu do odczytu kanału')."
+  },
+  "Channel Write Access": {
+    "target": "Dostęp do zapisu w kanale",
+    "note": "From the catalog's 'dostęp do zapisu w ...'. Sentence case in every context; inflect only the head noun ('dostępu do zapisu w kanale')."
+  },
+  "Extended Support Release": {
+    "target": "wydanie z rozszerzonym wsparciem",
+    "note": "No precedent in the catalog; 'wydanie' follows 'informacje o wydaniu' and 'wsparcie' the catalog's support wording. Neuter; inflect only 'wydanie' ('wydania z rozszerzonym wsparciem'). The acronym ESR stays as is: 'wydanie z rozszerzonym wsparciem (ESR)'."
+  },
+  "release line": {
+    "target": "linia wydań",
+    "note": "No precedent in the catalog. Feminine; plural 'linie wydań', genitive 'linii wydań'. Not 'wersja', which is a single version rather than the series."
+  },
+  "bounds": {
+    "target": "ograniczenia",
+    "note": "No precedent. Plural only: ograniczenia pola, genitive ograniczeń. A bounds rule is reguła ograniczenia. Not limit, which the catalog uses for count limits (przekracza obsługiwany limit)."
+  },
+  "mutability": {
+    "target": "możliwość zmiany",
+    "note": "No precedent. The System Console shows this setting as Zmiana wartości; use możliwość zmiany where the source names the property itself, e.g. ograniczenia i możliwość zmiany. Feminine; inflect only możliwość. Not zmienność, which reads as variability."
+  },
+  "parent rule": {
+    "target": "reguła nadrzędna",
+    "note": "Nadrzędny follows the catalog (wartość nadrzędna, nadrzędna polityka członkostwa). Feminine; plural reguły nadrzędne, genitive reguły nadrzędnej."
+  },
+  "app node": {
+    "target": "węzeł aplikacji",
+    "note": "Follows the catalog (health check: węzły aplikacji). Masculine; inflect only węzeł: plural węzły aplikacji, locative na węźle aplikacji. Aplikacja is the application server, never the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "opcje wiadomości",
+    "note": "Opcje follows the catalog (Opcje, opcje formatowania). Plural; inflect only opcje, e.g. genitive opcji wiadomości. Not akcje wiadomości, which is the Message actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "pakiet wsparcia",
+    "note": "Not 'pakiet pomocy technicznej'."
+  },
+  "revoke": {
+    "target": "odwołać",
+    "note": "Button 'Odwołaj'. Not 'Anuluj' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "sesja o ograniczonym zakresie",
+    "note": "No catalog translates the strings that use the term yet (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`). Built from the parts: 'sesja', as in `api.context.session_expired.app_error`, `app.session.save.app_error`, `app.session.extend_session_expiry.app_error` and `app.session.get_lru_sessions.app_error`; and 'zakres' for scope, which the catalogs use consistently, as in `model.access_policy.is_valid.scope.app_error`, `app.import.import_scheme.scope_change.error`, `app.role.send_updated_role_event.unknown_scope` and `app.export.export_version.scope_marshal.error`. Feminine; inflect only 'sesja': plural 'sesje o ograniczonym zakresie', genitive 'sesji o ograniczonym zakresie'."
+  },
+  "session scope": {
+    "target": "zakres sesji",
+    "note": "No catalog translates the strings that use the term yet (`model.session_scope.is_valid.*`). 'Zakres' + genitive as in 'zakres schematu' (`app.import.validate_scheme_import_data.unknown_scheme.error`, `app.import.validate_scheme_import_data.null_scope.error`) and 'zakresu zespołu' (`app.team.access_policies.reconcile_scope.app_error`); 'sesji' as in `app.session.set_extra_session_prop.app_error`. Masculine; inflect only 'zakres' ('zakresu sesji'). Pairs with 'sesja o ograniczonym zakresie'."
+  },
+  "server classification level": {
+    "target": "poziom klasyfikacji serwera",
+    "note": "'Poziom klasyfikacji' as in `channel_settings.classification.level_label`, `channel_modal.classification.level_label`, `admin.classification_markings.levels.title` and `admin.classification_markings.global_banner.level.description`; 'serwera' as in `admin.logs.title` and `about.serverVersion`. The five keys whose English now says \"server classification level\" (`admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title`, `admin.classification_markings.global_banner.section_description`) still say 'poziom klasyfikacji globalnej' or 'baner globalny': their translations predate the rename from \"Global classification level\". Keep their 'poziom klasyfikacji', drop 'globalnej'. Masculine; inflect only 'poziom' ('poziomu klasyfikacji serwera')."
+  },
+  "server level": {
+    "target": "poziom serwera",
+    "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of 'poziom klasyfikacji serwera': 'poziom' as in `channel_settings.classification.level_label`, 'serwera' as in `admin.logs.title`. Inflect only 'poziom': 'powyżej poziomu serwera'."
+  },
+  "exposure report": {
+    "target": "raport ekspozycji",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "dostawca tożsamości",
+    "note": "As in `admin.saml.idpMetadataUrlTitle`, `admin.saml.publicCertificateFileDesc` and 15 more. Departs from 'zarządca tożsamości' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 7 more: 'zarządca' is an administrator, not the provider that issues identities. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 2 more."
   }
 }

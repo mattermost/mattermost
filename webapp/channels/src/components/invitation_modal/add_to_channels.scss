@@ -40,16 +40,16 @@
         }
 
         svg {
-            &:hover {
-                fill: rgba(var(--center-channel-color-rgb), 0.75);
-            }
-
             position: relative;
             top: 3px;
             width: 24px;
             height: 24px;
             cursor: pointer;
             fill: rgba(var(--center-channel-color-rgb), 0.75);
+
+            &:hover {
+                fill: rgba(var(--center-channel-color-rgb), 0.75);
+            }
         }
 
         .help-text {

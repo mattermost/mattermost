@@ -8,12 +8,15 @@ export default class AddPeopleToChannelModal {
     readonly container: Locator;
 
     readonly closeButton;
+    readonly addButton;
     readonly alreadyInChannelLabel;
 
     constructor(container: Locator) {
         this.container = container;
 
         this.closeButton = container.getByRole('button', {name: 'Close'});
+        // Exact match, since each selected user gets a "Remove <username>" button and usernames are random.
+        this.addButton = container.getByRole('button', {name: 'Add', exact: true});
         this.alreadyInChannelLabel = container.getByText('Already in channel');
     }
 

@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -13,14 +14,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/utils/timeutils"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
 )
 
@@ -398,6 +402,90 @@ func TestUpdateConfig(t *testing.T) {
 		require.NotContains(t, plugins, "com.example.installed")
 		require.Equal(t, map[string]any{"key": "uninstalled"}, plugins["com.example.uninstalled"])
 		require.Equal(t, map[string]any{"key": "new"}, plugins["com.example.replaced"])
+	})
+}
+
+func TestSaveConfigAllowedThemes(t *testing.T) {
+	legacy := []string{" old-theme ", ""}
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.ThemeSettings.AllowedThemes = legacy
+	})
+	client := th.SystemAdminClient
+	ctx := t.Context()
+
+	t.Run("unchanged legacy list does not block unrelated edits", func(t *testing.T) {
+		cfg, _, err := client.PatchConfig(ctx, &model.Config{TeamSettings: model.TeamSettings{SiteName: new("Patched site")}})
+		require.NoError(t, err)
+		require.Equal(t, legacy, cfg.ThemeSettings.AllowedThemes)
+		require.Equal(t, "Patched site", *cfg.TeamSettings.SiteName)
+
+		// The System Console trims entries and drops blanks when submitting a form.
+		cfg.ThemeSettings.AllowedThemes = []string{"old-theme"}
+		cfg.TeamSettings.SiteName = new("Updated site")
+		cfg, _, err = client.UpdateConfig(ctx, cfg)
+		require.NoError(t, err)
+		require.Equal(t, []string{"old-theme"}, cfg.ThemeSettings.AllowedThemes)
+		require.Equal(t, "Updated site", *cfg.TeamSettings.SiteName)
+	})
+
+	t.Run("changed all-unrecognized list is rejected by update and patch", func(t *testing.T) {
+		invalid := []string{" default ", "", "missing"}
+		cfg, _, err := client.GetConfig(ctx)
+		require.NoError(t, err)
+		before := cfg.ThemeSettings.AllowedThemes
+		cfg.ThemeSettings.AllowedThemes = invalid
+		_, resp, err := client.UpdateConfig(ctx, cfg)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.save_config.allowed_themes.app_error")
+
+		_, resp, err = client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{AllowedThemes: invalid}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.save_config.allowed_themes.app_error")
+		require.Equal(t, before, th.App.Config().ThemeSettings.AllowedThemes)
+	})
+
+	t.Run("can correct a legacy list", func(t *testing.T) {
+		themes := []string{"unknown", "  ONYX "}
+		cfg, _, err := client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{AllowedThemes: themes}})
+		require.NoError(t, err)
+		require.Equal(t, themes, cfg.ThemeSettings.AllowedThemes)
+	})
+}
+
+func TestSaveConfigDefaultSchemeThemes(t *testing.T) {
+	th := Setup(t)
+	client := th.SystemAdminClient
+	ctx := t.Context()
+
+	t.Run("a preset of the other scheme is rejected by update and patch", func(t *testing.T) {
+		cfg, _, err := client.GetConfig(ctx)
+		require.NoError(t, err)
+		cfg.ThemeSettings.DefaultLightTheme = new("onyx")
+		_, resp, err := client.UpdateConfig(ctx, cfg)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_light_theme.app_error")
+
+		_, resp, err = client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{DefaultDarkTheme: new("denim")}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_dark_theme.app_error")
+		require.Empty(t, *th.App.Config().ThemeSettings.DefaultLightTheme)
+		require.Empty(t, *th.App.Config().ThemeSettings.DefaultDarkTheme)
+	})
+
+	t.Run("presets of the matching scheme are saved", func(t *testing.T) {
+		cfg, _, err := client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{
+			DefaultFollowOSAppearance: new(false),
+			DefaultLightTheme:         new("sapphire"),
+			DefaultDarkTheme:          new("indigo"),
+		}})
+		require.NoError(t, err)
+		require.False(t, *cfg.ThemeSettings.DefaultFollowOSAppearance)
+		require.Equal(t, "sapphire", *cfg.ThemeSettings.DefaultLightTheme)
+		require.Equal(t, "indigo", *cfg.ThemeSettings.DefaultDarkTheme)
 	})
 }
 
@@ -924,6 +1012,491 @@ func TestUpdateConfigRecoveryEmailSettingsCustomRoleWithoutManageSystem(t *testi
 	})
 }
 
+// unsetElasticsearchConnectionURLEnvOverride clears the CI-provided Elasticsearch URL override so the test can control that setting.
+func unsetElasticsearchConnectionURLEnvOverride(t *testing.T) {
+	t.Helper()
+	t.Setenv("MM_ELASTICSEARCHSETTINGS_CONNECTIONURL", "")
+	require.NoError(t, os.Unsetenv("MM_ELASTICSEARCHSETTINGS_CONNECTIONURL"))
+}
+
+func TestUpdateConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
+	unsetElasticsearchConnectionURLEnvOverride(t)
+	th := Setup(t)
+	th.LoginSystemManager(t)
+
+	const (
+		baselineMaxFileSize    = int64(50 * 1024 * 1024)
+		baselineTimeout        = int64(30000)
+		baselinePartSize       = int64(model.FileSettingsDefaultS3UploadPartSizeBytes)
+		baselineStorageClass   = model.StorageClassStandard
+		baselinePresignExpires = int64(3600)
+		baselineMaxIdleConns   = 50
+		baselineIgnoredPurge   = ".baseline*"
+
+		changedMaxFileSize    = int64(75 * 1024 * 1024)
+		changedTimeout        = int64(45000)
+		changedPartSize       = int64(model.FileSettingsDefaultS3UploadPartSizeBytes * 2)
+		changedStorageClass   = model.StorageClassStandardIA
+		changedPresignExpires = int64(7200)
+		changedMaxIdleConns   = 60
+		changedIgnoredPurge   = ".changed*"
+	)
+
+	origSQLDataSource := *th.App.Config().SqlSettings.DataSource
+
+	resetConfig := func(t *testing.T) {
+		t.Helper()
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ExperimentalSettings.RestrictSystemAdmin = false
+
+			// FileSettings main store (protected)
+			*cfg.FileSettings.DriverName = model.ImageDriverLocal
+			*cfg.FileSettings.Directory = "./baseline-data/"
+			*cfg.FileSettings.AmazonS3AccessKeyId = "baseline-s3-key"
+			*cfg.FileSettings.AmazonS3SecretAccessKey = "baseline-s3-secret"
+			*cfg.FileSettings.AmazonS3Bucket = "baseline-s3-bucket"
+			*cfg.FileSettings.AmazonS3PathPrefix = "baseline-s3-prefix"
+			*cfg.FileSettings.AmazonS3Region = "us-east-1"
+			*cfg.FileSettings.AmazonS3Endpoint = "baseline-s3.example.com"
+			*cfg.FileSettings.AmazonS3SSL = true
+			*cfg.FileSettings.AmazonS3SignV2 = false
+			*cfg.FileSettings.AmazonS3SSE = false
+			*cfg.FileSettings.AmazonS3Trace = false
+			*cfg.FileSettings.AzureStorageAccount = "baselineacct"
+			*cfg.FileSettings.AzureAuthMode = model.AzureAuthModeSharedKey
+			*cfg.FileSettings.AzureAccessKey = "baseline-azure-key"
+			*cfg.FileSettings.AzureContainer = "baseline-container"
+			*cfg.FileSettings.AzurePathPrefix = "baseline-azure-prefix"
+			*cfg.FileSettings.AzureCloud = model.AzureCloudCommercial
+			*cfg.FileSettings.AzureEndpoint = "https://baseline-azure.example.com/"
+			*cfg.FileSettings.AzureSSL = true
+
+			// FileSettings export store (protected)
+			*cfg.FileSettings.DedicatedExportStore = false
+			*cfg.FileSettings.ExportDriverName = model.ImageDriverLocal
+			*cfg.FileSettings.ExportDirectory = "./baseline-export/"
+			*cfg.FileSettings.ExportAmazonS3AccessKeyId = "baseline-exp-s3-key"
+			*cfg.FileSettings.ExportAmazonS3SecretAccessKey = "baseline-exp-s3-secret"
+			*cfg.FileSettings.ExportAmazonS3Bucket = "baseline-exp-s3-bucket"
+			*cfg.FileSettings.ExportAmazonS3PathPrefix = "baseline-exp-s3-prefix"
+			*cfg.FileSettings.ExportAmazonS3Region = "us-east-1"
+			*cfg.FileSettings.ExportAmazonS3Endpoint = "baseline-exp-s3.example.com"
+			*cfg.FileSettings.ExportAmazonS3SSL = true
+			*cfg.FileSettings.ExportAmazonS3SignV2 = false
+			*cfg.FileSettings.ExportAmazonS3SSE = false
+			*cfg.FileSettings.ExportAmazonS3Trace = false
+			*cfg.FileSettings.ExportAzureStorageAccount = "baselineexpacct"
+			*cfg.FileSettings.ExportAzureAuthMode = model.AzureAuthModeSharedKey
+			*cfg.FileSettings.ExportAzureAccessKey = "baseline-exp-azure-key"
+			*cfg.FileSettings.ExportAzureContainer = "baseline-exp-container"
+			*cfg.FileSettings.ExportAzurePathPrefix = "baseline-exp-azure-prefix"
+			*cfg.FileSettings.ExportAzureCloud = model.AzureCloudCommercial
+			*cfg.FileSettings.ExportAzureEndpoint = "https://baseline-exp-azure.example.com/"
+			*cfg.FileSettings.ExportAzureSSL = true
+
+			// FileSettings unrestricted
+			*cfg.FileSettings.MaxFileSize = baselineMaxFileSize
+			*cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.AmazonS3UploadPartSizeBytes = baselinePartSize
+			*cfg.FileSettings.AmazonS3StorageClass = baselineStorageClass
+			*cfg.FileSettings.AzureRequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds = baselinePresignExpires
+			*cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes = baselinePartSize
+			*cfg.FileSettings.ExportAmazonS3StorageClass = baselineStorageClass
+			*cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds = baselineTimeout
+			*cfg.FileSettings.ExportAzurePresignExpiresSeconds = baselinePresignExpires
+
+			// SqlSettings (protected + unrestricted)
+			*cfg.SqlSettings.DriverName = model.DatabaseDriverPostgres
+			*cfg.SqlSettings.DataSource = origSQLDataSource
+			cfg.SqlSettings.DataSourceReplicas = []string{"postgres://baseline-replica:5432/mm"}
+			cfg.SqlSettings.DataSourceSearchReplicas = []string{"postgres://baseline-search:5432/mm"}
+			cfg.SqlSettings.ReplicaLagSettings = []*model.ReplicaLagSettings{{
+				DataSource: new("postgres://baseline-lag:5432/mm"),
+			}}
+			*cfg.SqlSettings.MaxIdleConns = baselineMaxIdleConns
+
+			// ElasticsearchSettings (protected + unrestricted)
+			*cfg.ElasticsearchSettings.ConnectionURL = "http://baseline-es.example.com:9200"
+			*cfg.ElasticsearchSettings.Backend = model.ElasticsearchSettingsESBackend
+			*cfg.ElasticsearchSettings.Username = "baseline-es-user"
+			*cfg.ElasticsearchSettings.Password = "baseline-es-pass"
+			*cfg.ElasticsearchSettings.Sniff = false
+			*cfg.ElasticsearchSettings.SkipTLSVerification = false
+			*cfg.ElasticsearchSettings.CA = "/baseline/ca.pem"
+			*cfg.ElasticsearchSettings.ClientCert = "/baseline/cert.pem"
+			*cfg.ElasticsearchSettings.ClientKey = "/baseline/key.pem"
+			*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = baselineIgnoredPurge
+		})
+	}
+
+	applyChanges := func(cfg *model.Config, changeSQLDriver bool) {
+		// FileSettings main store (protected)
+		cfg.FileSettings.DriverName = new(model.ImageDriverS3)
+		cfg.FileSettings.Directory = new("./changed-data/")
+		cfg.FileSettings.AmazonS3AccessKeyId = new("changed-s3-key")
+		cfg.FileSettings.AmazonS3SecretAccessKey = new("changed-s3-secret")
+		cfg.FileSettings.AmazonS3Bucket = new("changed-s3-bucket")
+		cfg.FileSettings.AmazonS3PathPrefix = new("changed-s3-prefix")
+		cfg.FileSettings.AmazonS3Region = new("us-west-2")
+		cfg.FileSettings.AmazonS3Endpoint = new("changed-s3.example.com")
+		cfg.FileSettings.AmazonS3SSL = new(false)
+		cfg.FileSettings.AmazonS3SignV2 = new(true)
+		cfg.FileSettings.AmazonS3SSE = new(true)
+		cfg.FileSettings.AmazonS3Trace = new(true)
+		cfg.FileSettings.AzureStorageAccount = new("changedacct")
+		cfg.FileSettings.AzureAuthMode = new(model.AzureAuthModeDefaultCredential)
+		cfg.FileSettings.AzureAccessKey = new("changed-azure-key")
+		cfg.FileSettings.AzureContainer = new("changed-container")
+		cfg.FileSettings.AzurePathPrefix = new("changed-azure-prefix")
+		cfg.FileSettings.AzureCloud = new(model.AzureCloudGovernment)
+		cfg.FileSettings.AzureEndpoint = new("https://changed-azure.example.com/")
+		cfg.FileSettings.AzureSSL = new(false)
+
+		// FileSettings export store (protected)
+		cfg.FileSettings.DedicatedExportStore = new(true)
+		cfg.FileSettings.ExportDriverName = new(model.ImageDriverS3)
+		cfg.FileSettings.ExportDirectory = new("./changed-export/")
+		cfg.FileSettings.ExportAmazonS3AccessKeyId = new("changed-exp-s3-key")
+		cfg.FileSettings.ExportAmazonS3SecretAccessKey = new("changed-exp-s3-secret")
+		cfg.FileSettings.ExportAmazonS3Bucket = new("changed-exp-s3-bucket")
+		cfg.FileSettings.ExportAmazonS3PathPrefix = new("changed-exp-s3-prefix")
+		cfg.FileSettings.ExportAmazonS3Region = new("us-west-2")
+		cfg.FileSettings.ExportAmazonS3Endpoint = new("changed-exp-s3.example.com")
+		cfg.FileSettings.ExportAmazonS3SSL = new(false)
+		cfg.FileSettings.ExportAmazonS3SignV2 = new(true)
+		cfg.FileSettings.ExportAmazonS3SSE = new(true)
+		cfg.FileSettings.ExportAmazonS3Trace = new(true)
+		cfg.FileSettings.ExportAzureStorageAccount = new("changedexpacct")
+		cfg.FileSettings.ExportAzureAuthMode = new(model.AzureAuthModeDefaultCredential)
+		cfg.FileSettings.ExportAzureAccessKey = new("changed-exp-azure-key")
+		cfg.FileSettings.ExportAzureContainer = new("changed-exp-container")
+		cfg.FileSettings.ExportAzurePathPrefix = new("changed-exp-azure-prefix")
+		cfg.FileSettings.ExportAzureCloud = new(model.AzureCloudGovernment)
+		cfg.FileSettings.ExportAzureEndpoint = new("https://changed-exp-azure.example.com/")
+		cfg.FileSettings.ExportAzureSSL = new(false)
+
+		// FileSettings unrestricted
+		cfg.FileSettings.MaxFileSize = new(changedMaxFileSize)
+		cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.AmazonS3UploadPartSizeBytes = new(changedPartSize)
+		cfg.FileSettings.AmazonS3StorageClass = new(changedStorageClass)
+		cfg.FileSettings.AzureRequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds = new(changedPresignExpires)
+		cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes = new(changedPartSize)
+		cfg.FileSettings.ExportAmazonS3StorageClass = new(changedStorageClass)
+		cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds = new(changedTimeout)
+		cfg.FileSettings.ExportAzurePresignExpiresSeconds = new(changedPresignExpires)
+
+		// SqlSettings (protected + unrestricted)
+		if changeSQLDriver {
+			cfg.SqlSettings.DriverName = new("other-driver")
+		}
+		cfg.SqlSettings.DataSource = new("postgres://attacker:pass@other-host:5432/db?sslmode=disable")
+		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://changed-replica:5432/mm"}
+		cfg.SqlSettings.DataSourceSearchReplicas = []string{"postgres://changed-search:5432/mm"}
+		cfg.SqlSettings.ReplicaLagSettings = []*model.ReplicaLagSettings{{
+			DataSource: new("postgres://changed-lag:5432/mm"),
+		}}
+		cfg.SqlSettings.MaxIdleConns = new(changedMaxIdleConns)
+
+		// ElasticsearchSettings (protected + unrestricted)
+		cfg.ElasticsearchSettings.ConnectionURL = new("http://changed-es.example.com:9200")
+		cfg.ElasticsearchSettings.Backend = new(model.ElasticsearchSettingsOSBackend)
+		cfg.ElasticsearchSettings.Username = new("changed-es-user")
+		cfg.ElasticsearchSettings.Password = new("changed-es-pass")
+		cfg.ElasticsearchSettings.Sniff = new(true)
+		cfg.ElasticsearchSettings.SkipTLSVerification = new(true)
+		cfg.ElasticsearchSettings.CA = new("/changed/ca.pem")
+		cfg.ElasticsearchSettings.ClientCert = new("/changed/cert.pem")
+		cfg.ElasticsearchSettings.ClientKey = new("/changed/key.pem")
+		cfg.ElasticsearchSettings.IgnoredPurgeIndexes = new(changedIgnoredPurge)
+	}
+
+	assertUnrestrictedChanged := func(t *testing.T, cfg *model.Config) {
+		t.Helper()
+		assert.Equal(t, changedMaxFileSize, *cfg.FileSettings.MaxFileSize)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.AmazonS3RequestTimeoutMilliseconds)
+		assert.Equal(t, changedPartSize, *cfg.FileSettings.AmazonS3UploadPartSizeBytes)
+		assert.Equal(t, changedStorageClass, *cfg.FileSettings.AmazonS3StorageClass)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.AzureRequestTimeoutMilliseconds)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.ExportAmazonS3RequestTimeoutMilliseconds)
+		assert.Equal(t, changedPresignExpires, *cfg.FileSettings.ExportAmazonS3PresignExpiresSeconds)
+		assert.Equal(t, changedPartSize, *cfg.FileSettings.ExportAmazonS3UploadPartSizeBytes)
+		assert.Equal(t, changedStorageClass, *cfg.FileSettings.ExportAmazonS3StorageClass)
+		assert.Equal(t, changedTimeout, *cfg.FileSettings.ExportAzureRequestTimeoutMilliseconds)
+		assert.Equal(t, changedPresignExpires, *cfg.FileSettings.ExportAzurePresignExpiresSeconds)
+		assert.Equal(t, changedMaxIdleConns, *cfg.SqlSettings.MaxIdleConns)
+		assert.Equal(t, changedIgnoredPurge, *cfg.ElasticsearchSettings.IgnoredPurgeIndexes)
+	}
+
+	assertProtectedUnchanged := func(t *testing.T, cfg *model.Config) {
+		t.Helper()
+		assert.Equal(t, model.ImageDriverLocal, *cfg.FileSettings.DriverName)
+		assert.Equal(t, "./baseline-data/", *cfg.FileSettings.Directory)
+		assert.Equal(t, "baseline-s3-key", *cfg.FileSettings.AmazonS3AccessKeyId)
+		assert.Equal(t, "baseline-s3-secret", *cfg.FileSettings.AmazonS3SecretAccessKey)
+		assert.Equal(t, "baseline-s3-bucket", *cfg.FileSettings.AmazonS3Bucket)
+		assert.Equal(t, "baseline-s3-prefix", *cfg.FileSettings.AmazonS3PathPrefix)
+		assert.Equal(t, "us-east-1", *cfg.FileSettings.AmazonS3Region)
+		assert.Equal(t, "baseline-s3.example.com", *cfg.FileSettings.AmazonS3Endpoint)
+		assert.True(t, *cfg.FileSettings.AmazonS3SSL)
+		assert.False(t, *cfg.FileSettings.AmazonS3SignV2)
+		assert.False(t, *cfg.FileSettings.AmazonS3SSE)
+		assert.False(t, *cfg.FileSettings.AmazonS3Trace)
+		assert.Equal(t, "baselineacct", *cfg.FileSettings.AzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeSharedKey, *cfg.FileSettings.AzureAuthMode)
+		assert.Equal(t, "baseline-azure-key", *cfg.FileSettings.AzureAccessKey)
+		assert.Equal(t, "baseline-container", *cfg.FileSettings.AzureContainer)
+		assert.Equal(t, "baseline-azure-prefix", *cfg.FileSettings.AzurePathPrefix)
+		assert.Equal(t, model.AzureCloudCommercial, *cfg.FileSettings.AzureCloud)
+		assert.Equal(t, "https://baseline-azure.example.com/", *cfg.FileSettings.AzureEndpoint)
+		assert.True(t, *cfg.FileSettings.AzureSSL)
+
+		assert.False(t, *cfg.FileSettings.DedicatedExportStore)
+		assert.Equal(t, model.ImageDriverLocal, *cfg.FileSettings.ExportDriverName)
+		assert.Equal(t, "./baseline-export/", *cfg.FileSettings.ExportDirectory)
+		assert.Equal(t, "baseline-exp-s3-key", *cfg.FileSettings.ExportAmazonS3AccessKeyId)
+		assert.Equal(t, "baseline-exp-s3-secret", *cfg.FileSettings.ExportAmazonS3SecretAccessKey)
+		assert.Equal(t, "baseline-exp-s3-bucket", *cfg.FileSettings.ExportAmazonS3Bucket)
+		assert.Equal(t, "baseline-exp-s3-prefix", *cfg.FileSettings.ExportAmazonS3PathPrefix)
+		assert.Equal(t, "us-east-1", *cfg.FileSettings.ExportAmazonS3Region)
+		assert.Equal(t, "baseline-exp-s3.example.com", *cfg.FileSettings.ExportAmazonS3Endpoint)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3SSL)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3SignV2)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3SSE)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3Trace)
+		assert.Equal(t, "baselineexpacct", *cfg.FileSettings.ExportAzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeSharedKey, *cfg.FileSettings.ExportAzureAuthMode)
+		assert.Equal(t, "baseline-exp-azure-key", *cfg.FileSettings.ExportAzureAccessKey)
+		assert.Equal(t, "baseline-exp-container", *cfg.FileSettings.ExportAzureContainer)
+		assert.Equal(t, "baseline-exp-azure-prefix", *cfg.FileSettings.ExportAzurePathPrefix)
+		assert.Equal(t, model.AzureCloudCommercial, *cfg.FileSettings.ExportAzureCloud)
+		assert.Equal(t, "https://baseline-exp-azure.example.com/", *cfg.FileSettings.ExportAzureEndpoint)
+		assert.True(t, *cfg.FileSettings.ExportAzureSSL)
+
+		assert.Equal(t, model.DatabaseDriverPostgres, *cfg.SqlSettings.DriverName)
+		assert.Equal(t, origSQLDataSource, *cfg.SqlSettings.DataSource)
+		assert.Equal(t, []string{"postgres://baseline-replica:5432/mm"}, cfg.SqlSettings.DataSourceReplicas)
+		assert.Equal(t, []string{"postgres://baseline-search:5432/mm"}, cfg.SqlSettings.DataSourceSearchReplicas)
+		require.Len(t, cfg.SqlSettings.ReplicaLagSettings, 1)
+		assert.Equal(t, "postgres://baseline-lag:5432/mm", *cfg.SqlSettings.ReplicaLagSettings[0].DataSource)
+
+		assert.Equal(t, "http://baseline-es.example.com:9200", *cfg.ElasticsearchSettings.ConnectionURL)
+		assert.Equal(t, model.ElasticsearchSettingsESBackend, *cfg.ElasticsearchSettings.Backend)
+		assert.Equal(t, "baseline-es-user", *cfg.ElasticsearchSettings.Username)
+		assert.Equal(t, "baseline-es-pass", *cfg.ElasticsearchSettings.Password)
+		assert.False(t, *cfg.ElasticsearchSettings.Sniff)
+		assert.False(t, *cfg.ElasticsearchSettings.SkipTLSVerification)
+		assert.Equal(t, "/baseline/ca.pem", *cfg.ElasticsearchSettings.CA)
+		assert.Equal(t, "/baseline/cert.pem", *cfg.ElasticsearchSettings.ClientCert)
+		assert.Equal(t, "/baseline/key.pem", *cfg.ElasticsearchSettings.ClientKey)
+	}
+
+	assertProtectedChanged := func(t *testing.T, cfg *model.Config) {
+		t.Helper()
+		assert.Equal(t, model.ImageDriverS3, *cfg.FileSettings.DriverName)
+		assert.Equal(t, "./changed-data/", *cfg.FileSettings.Directory)
+		assert.Equal(t, "changed-s3-key", *cfg.FileSettings.AmazonS3AccessKeyId)
+		assert.Equal(t, "changed-s3-secret", *cfg.FileSettings.AmazonS3SecretAccessKey)
+		assert.Equal(t, "changed-s3-bucket", *cfg.FileSettings.AmazonS3Bucket)
+		assert.Equal(t, "changed-s3-prefix", *cfg.FileSettings.AmazonS3PathPrefix)
+		assert.Equal(t, "us-west-2", *cfg.FileSettings.AmazonS3Region)
+		assert.Equal(t, "changed-s3.example.com", *cfg.FileSettings.AmazonS3Endpoint)
+		assert.False(t, *cfg.FileSettings.AmazonS3SSL)
+		assert.True(t, *cfg.FileSettings.AmazonS3SignV2)
+		assert.True(t, *cfg.FileSettings.AmazonS3SSE)
+		assert.True(t, *cfg.FileSettings.AmazonS3Trace)
+		assert.Equal(t, "changedacct", *cfg.FileSettings.AzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeDefaultCredential, *cfg.FileSettings.AzureAuthMode)
+		assert.Equal(t, "changed-azure-key", *cfg.FileSettings.AzureAccessKey)
+		assert.Equal(t, "changed-container", *cfg.FileSettings.AzureContainer)
+		assert.Equal(t, "changed-azure-prefix", *cfg.FileSettings.AzurePathPrefix)
+		assert.Equal(t, model.AzureCloudGovernment, *cfg.FileSettings.AzureCloud)
+		assert.Equal(t, "https://changed-azure.example.com/", *cfg.FileSettings.AzureEndpoint)
+		assert.False(t, *cfg.FileSettings.AzureSSL)
+
+		assert.True(t, *cfg.FileSettings.DedicatedExportStore)
+		assert.Equal(t, model.ImageDriverS3, *cfg.FileSettings.ExportDriverName)
+		assert.Equal(t, "./changed-export/", *cfg.FileSettings.ExportDirectory)
+		assert.Equal(t, "changed-exp-s3-key", *cfg.FileSettings.ExportAmazonS3AccessKeyId)
+		assert.Equal(t, "changed-exp-s3-secret", *cfg.FileSettings.ExportAmazonS3SecretAccessKey)
+		assert.Equal(t, "changed-exp-s3-bucket", *cfg.FileSettings.ExportAmazonS3Bucket)
+		assert.Equal(t, "changed-exp-s3-prefix", *cfg.FileSettings.ExportAmazonS3PathPrefix)
+		assert.Equal(t, "us-west-2", *cfg.FileSettings.ExportAmazonS3Region)
+		assert.Equal(t, "changed-exp-s3.example.com", *cfg.FileSettings.ExportAmazonS3Endpoint)
+		assert.False(t, *cfg.FileSettings.ExportAmazonS3SSL)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3SignV2)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3SSE)
+		assert.True(t, *cfg.FileSettings.ExportAmazonS3Trace)
+		assert.Equal(t, "changedexpacct", *cfg.FileSettings.ExportAzureStorageAccount)
+		assert.Equal(t, model.AzureAuthModeDefaultCredential, *cfg.FileSettings.ExportAzureAuthMode)
+		assert.Equal(t, "changed-exp-azure-key", *cfg.FileSettings.ExportAzureAccessKey)
+		assert.Equal(t, "changed-exp-container", *cfg.FileSettings.ExportAzureContainer)
+		assert.Equal(t, "changed-exp-azure-prefix", *cfg.FileSettings.ExportAzurePathPrefix)
+		assert.Equal(t, model.AzureCloudGovernment, *cfg.FileSettings.ExportAzureCloud)
+		assert.Equal(t, "https://changed-exp-azure.example.com/", *cfg.FileSettings.ExportAzureEndpoint)
+		assert.False(t, *cfg.FileSettings.ExportAzureSSL)
+
+		assert.Equal(t, "postgres://attacker:pass@other-host:5432/db?sslmode=disable", *cfg.SqlSettings.DataSource)
+		assert.Equal(t, []string{"postgres://changed-replica:5432/mm"}, cfg.SqlSettings.DataSourceReplicas)
+		assert.Equal(t, []string{"postgres://changed-search:5432/mm"}, cfg.SqlSettings.DataSourceSearchReplicas)
+		require.Len(t, cfg.SqlSettings.ReplicaLagSettings, 1)
+		assert.Equal(t, "postgres://changed-lag:5432/mm", *cfg.SqlSettings.ReplicaLagSettings[0].DataSource)
+
+		assert.Equal(t, "http://changed-es.example.com:9200", *cfg.ElasticsearchSettings.ConnectionURL)
+		assert.Equal(t, model.ElasticsearchSettingsOSBackend, *cfg.ElasticsearchSettings.Backend)
+		assert.Equal(t, "changed-es-user", *cfg.ElasticsearchSettings.Username)
+		assert.Equal(t, "changed-es-pass", *cfg.ElasticsearchSettings.Password)
+		assert.True(t, *cfg.ElasticsearchSettings.Sniff)
+		assert.True(t, *cfg.ElasticsearchSettings.SkipTLSVerification)
+		assert.Equal(t, "/changed/ca.pem", *cfg.ElasticsearchSettings.CA)
+		assert.Equal(t, "/changed/cert.pem", *cfg.ElasticsearchSettings.ClientCert)
+		assert.Equal(t, "/changed/key.pem", *cfg.ElasticsearchSettings.ClientKey)
+	}
+
+	t.Run("system manager update ignores protected fields and writes unrestricted fields", func(t *testing.T) {
+		resetConfig(t)
+		t.Cleanup(func() { resetConfig(t) })
+
+		cfg, _, err := th.SystemManagerClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		applyChanges(cfg, true)
+
+		_, resp, err := th.SystemManagerClient.UpdateConfig(context.Background(), cfg)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		serverCfg := th.App.Config()
+		assertUnrestrictedChanged(t, serverCfg)
+		assertProtectedUnchanged(t, serverCfg)
+	})
+
+	t.Run("system manager patch ignores protected fields and writes unrestricted fields", func(t *testing.T) {
+		resetConfig(t)
+		t.Cleanup(func() { resetConfig(t) })
+
+		patch := &model.Config{}
+		applyChanges(patch, true)
+
+		_, resp, err := th.SystemManagerClient.PatchConfig(context.Background(), patch)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		serverCfg := th.App.Config()
+		assertUnrestrictedChanged(t, serverCfg)
+		assertProtectedUnchanged(t, serverCfg)
+	})
+
+	t.Run("system manager read access is unaffected", func(t *testing.T) {
+		resetConfig(t)
+		t.Cleanup(func() { resetConfig(t) })
+
+		cfg, _, err := th.SystemManagerClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, model.ImageDriverLocal, *cfg.FileSettings.DriverName)
+		assert.Equal(t, "./baseline-data/", *cfg.FileSettings.Directory)
+		assert.Equal(t, model.FakeSetting, *cfg.FileSettings.AmazonS3SecretAccessKey)
+		assert.Equal(t, model.DatabaseDriverPostgres, *cfg.SqlSettings.DriverName)
+		assert.Equal(t, "http://baseline-es.example.com:9200", *cfg.ElasticsearchSettings.ConnectionURL)
+		assert.Equal(t, model.FakeSetting, *cfg.ElasticsearchSettings.Password)
+	})
+
+	for name, client := range map[string]*model.Client4{
+		"system admin": th.SystemAdminClient,
+		"local mode":   th.LocalClient,
+	} {
+		t.Run(name+" update changes protected fields", func(t *testing.T) {
+			resetConfig(t)
+			t.Cleanup(func() { resetConfig(t) })
+
+			cfg, _, err := client.GetConfig(context.Background())
+			require.NoError(t, err)
+			applyChanges(cfg, false)
+
+			_, resp, err := client.UpdateConfig(context.Background(), cfg)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			serverCfg := th.App.Config()
+			assertUnrestrictedChanged(t, serverCfg)
+			assertProtectedChanged(t, serverCfg)
+		})
+
+		t.Run(name+" patch changes protected fields", func(t *testing.T) {
+			resetConfig(t)
+			t.Cleanup(func() { resetConfig(t) })
+
+			patch := &model.Config{}
+			applyChanges(patch, false)
+
+			_, resp, err := client.PatchConfig(context.Background(), patch)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			serverCfg := th.App.Config()
+			assertUnrestrictedChanged(t, serverCfg)
+			assertProtectedChanged(t, serverCfg)
+		})
+
+		t.Run(name+" patch reaches SqlSettings.DriverName validation", func(t *testing.T) {
+			resetConfig(t)
+			t.Cleanup(func() { resetConfig(t) })
+
+			patch := &model.Config{
+				SqlSettings: model.SqlSettings{
+					DriverName: new("other-driver"),
+				},
+			}
+			_, resp, err := client.PatchConfig(context.Background(), patch)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+		})
+	}
+}
+
+func TestRestoreHistoricalConfigBackendConnectionSettingsRequireManageSystem(t *testing.T) {
+	unsetElasticsearchConnectionURLEnvOverride(t)
+	th := SetupWithDatabaseConfigStore(t)
+	th.LoginSystemManager(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.FileSettings.Directory = "./old-data/"
+		*cfg.FileSettings.MaxFileSize = int64(50 * 1024 * 1024)
+		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://old-replica:5432/mm"}
+		*cfg.SqlSettings.MaxIdleConns = 40
+		*cfg.ElasticsearchSettings.ConnectionURL = "http://old-es.example.com:9200"
+		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".old*"
+	})
+	history, err := th.App.GetConfigHistory(0, 1)
+	require.NoError(t, err)
+	require.Len(t, history, 1)
+	oldConfigID := history[0].Id
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.FileSettings.Directory = "./new-data/"
+		*cfg.FileSettings.MaxFileSize = int64(80 * 1024 * 1024)
+		cfg.SqlSettings.DataSourceReplicas = []string{"postgres://new-replica:5432/mm"}
+		*cfg.SqlSettings.MaxIdleConns = 60
+		*cfg.ElasticsearchSettings.ConnectionURL = "http://new-es.example.com:9200"
+		*cfg.ElasticsearchSettings.IgnoredPurgeIndexes = ".new*"
+	})
+
+	_, resp, err := th.SystemManagerClient.RestoreHistoricalConfig(context.Background(), oldConfigID, false)
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+
+	serverCfg := th.App.Config()
+	assert.Equal(t, "./new-data/", *serverCfg.FileSettings.Directory)
+	assert.Equal(t, int64(50*1024*1024), *serverCfg.FileSettings.MaxFileSize)
+	assert.Equal(t, []string{"postgres://new-replica:5432/mm"}, serverCfg.SqlSettings.DataSourceReplicas)
+	assert.Equal(t, 40, *serverCfg.SqlSettings.MaxIdleConns)
+	assert.Equal(t, "http://new-es.example.com:9200", *serverCfg.ElasticsearchSettings.ConnectionURL)
+	assert.Equal(t, ".old*", *serverCfg.ElasticsearchSettings.IgnoredPurgeIndexes)
+}
+
 func TestEnableSecurityFixAlertFollowsSiteNoticesPermissions(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
@@ -1007,6 +1580,209 @@ func TestEnableSecurityFixAlertFollowsSiteNoticesPermissions(t *testing.T) {
 
 		disableSecurityFixAlert(t, th.SystemAdminClient)
 		assert.True(t, *th.App.Config().ServiceSettings.EnableSecurityFixAlert)
+	})
+}
+
+func TestPasskeySettingsFollowPasskeysPermissions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	grant := func(t *testing.T, permissionIDs ...string) {
+		t.Helper()
+		for _, permissionID := range permissionIDs {
+			th.AddPermissionToRole(t, permissionID, model.SystemUserRoleId)
+			t.Cleanup(func() { th.RemovePermissionFromRole(t, permissionID, model.SystemUserRoleId) })
+		}
+	}
+
+	reset := func(t *testing.T) {
+		restore := func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+		}
+		restore()
+		t.Cleanup(restore)
+	}
+
+	enablePasskeyLogin := func(t *testing.T) {
+		t.Helper()
+		_, resp, err := th.Client.PatchConfig(context.Background(), &model.Config{
+			ServiceSettings: model.ServiceSettings{EnablePasskeyLogin: new(true)},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	}
+
+	t.Run("MFA permissions neither read nor write it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadAuthenticationMfa.Id, model.PermissionSysconsoleWriteAuthenticationMfa.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Nil(t, cfg.ServiceSettings.EnablePasskeyLogin)
+
+		enablePasskeyLogin(t)
+		assert.False(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+	})
+
+	t.Run("Passkeys write permission writes it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadAuthenticationPasskeys.Id, model.PermissionSysconsoleWriteAuthenticationPasskeys.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		require.NotNil(t, cfg.ServiceSettings.EnablePasskeyLogin)
+
+		enablePasskeyLogin(t)
+		assert.True(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+	})
+}
+
+func TestSiteHealthAutomaticChecksPermissions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	grant := func(t *testing.T, permissionIDs ...string) {
+		t.Helper()
+		for _, permissionID := range permissionIDs {
+			th.AddPermissionToRole(t, permissionID, model.SystemUserRoleId)
+			t.Cleanup(func() { th.RemovePermissionFromRole(t, permissionID, model.SystemUserRoleId) })
+		}
+	}
+
+	restoreDefaults := func() {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.SiteHealthSettings.EnableAutomaticChecks = true
+			*cfg.ExperimentalSettings.RestrictSystemAdmin = false
+		})
+	}
+
+	reset := func(t *testing.T) {
+		restoreDefaults()
+		t.Cleanup(restoreDefaults)
+	}
+
+	turnOff := func(t *testing.T, client *model.Client4) {
+		t.Helper()
+		_, resp, err := client.PatchConfig(context.Background(), &model.Config{
+			SiteHealthSettings: model.SiteHealthSettings{EnableAutomaticChecks: new(false)},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	}
+
+	t.Run("other System Console permissions neither read nor write it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadEnvironmentSMTP.Id, model.PermissionSysconsoleWriteEnvironmentSMTP.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Nil(t, cfg.SiteHealthSettings.EnableAutomaticChecks)
+
+		turnOff(t, th.Client)
+		assert.True(t, *th.App.Config().SiteHealthSettings.EnableAutomaticChecks)
+	})
+
+	t.Run("Site Statistics read permission reads it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadReportingSiteStatistics.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		require.NotNil(t, cfg.SiteHealthSettings.EnableAutomaticChecks)
+		assert.True(t, *cfg.SiteHealthSettings.EnableAutomaticChecks)
+	})
+
+	t.Run("Site Statistics write permission doesn't write it without manage_system", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadReportingSiteStatistics.Id, model.PermissionSysconsoleWriteReportingSiteStatistics.Id)
+
+		turnOff(t, th.Client)
+		assert.True(t, *th.App.Config().SiteHealthSettings.EnableAutomaticChecks)
+	})
+
+	t.Run("system admin writes it", func(t *testing.T) {
+		reset(t)
+
+		turnOff(t, th.SystemAdminClient)
+		assert.False(t, *th.App.Config().SiteHealthSettings.EnableAutomaticChecks)
+	})
+
+	t.Run("RestrictSystemAdmin keeps system admins from writing it, but not local mode", func(t *testing.T) {
+		reset(t)
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ExperimentalSettings.RestrictSystemAdmin = true })
+
+		turnOff(t, th.SystemAdminClient)
+		assert.True(t, *th.App.Config().SiteHealthSettings.EnableAutomaticChecks)
+
+		turnOff(t, th.LocalClient)
+		assert.False(t, *th.App.Config().SiteHealthSettings.EnableAutomaticChecks)
+	})
+
+	t.Run("hidden on Cloud", func(t *testing.T) {
+		reset(t)
+		th.App.Srv().SetLicense(model.NewTestLicense("cloud"))
+		t.Cleanup(func() { require.Nil(t, th.App.Srv().RemoveLicense()) })
+
+		cfg, _, err := th.SystemAdminClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Nil(t, cfg.SiteHealthSettings.EnableAutomaticChecks)
+	})
+}
+
+func TestDisableDatabaseSearchFollowsSearchPagePermissions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	grant := func(t *testing.T, permissionIDs ...string) {
+		t.Helper()
+		for _, permissionID := range permissionIDs {
+			th.AddPermissionToRole(t, permissionID, model.SystemUserRoleId)
+			t.Cleanup(func() { th.RemovePermissionFromRole(t, permissionID, model.SystemUserRoleId) })
+		}
+	}
+
+	reset := func(t *testing.T) {
+		restoreDefaults := func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.SqlSettings.DisableDatabaseSearch = false })
+		}
+		restoreDefaults()
+		t.Cleanup(restoreDefaults)
+	}
+
+	disableDatabaseSearch := func(t *testing.T) {
+		t.Helper()
+		_, resp, err := th.Client.PatchConfig(context.Background(), &model.Config{
+			SqlSettings: model.SqlSettings{DisableDatabaseSearch: new(true)},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	}
+
+	t.Run("Database permissions neither read nor write it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadEnvironmentDatabase.Id, model.PermissionSysconsoleWriteEnvironmentDatabase.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		assert.Nil(t, cfg.SqlSettings.DisableDatabaseSearch)
+
+		disableDatabaseSearch(t)
+		assert.False(t, *th.App.Config().SqlSettings.DisableDatabaseSearch)
+	})
+
+	t.Run("Elasticsearch read permission reads it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadEnvironmentElasticsearch.Id)
+
+		cfg, _, err := th.Client.GetConfig(context.Background())
+		require.NoError(t, err)
+		require.NotNil(t, cfg.SqlSettings.DisableDatabaseSearch)
+		assert.False(t, *cfg.SqlSettings.DisableDatabaseSearch)
+	})
+
+	t.Run("Elasticsearch write permission writes it", func(t *testing.T) {
+		reset(t)
+		grant(t, model.PermissionSysconsoleReadEnvironmentElasticsearch.Id, model.PermissionSysconsoleWriteEnvironmentElasticsearch.Id)
+
+		disableDatabaseSearch(t)
+		assert.True(t, *th.App.Config().SqlSettings.DisableDatabaseSearch)
 	})
 }
 
@@ -1135,6 +1911,8 @@ func TestGetClientConfig(t *testing.T) {
 
 		require.NotEmpty(t, config["Version"], "config not returned correctly")
 		require.Equal(t, testKey, config["GoogleDeveloperKey"])
+		require.Contains(t, config, "FileLevel")
+		require.Contains(t, config, "BuildDate")
 	})
 
 	t.Run("without session", func(t *testing.T) {
@@ -1149,6 +1927,8 @@ func TestGetClientConfig(t *testing.T) {
 
 		require.NotEmpty(t, config["Version"], "config not returned correctly")
 		require.Empty(t, config["GoogleDeveloperKey"], "config should be missing developer key")
+		require.NotContains(t, config, "FileLevel", "logging settings should not be exposed before login")
+		require.NotContains(t, config, "BuildDate", "build details should not be exposed before login")
 	})
 
 	t.Run("format=old (backward compatibility)", func(t *testing.T) {
@@ -1538,6 +2318,93 @@ func TestPatchConfig(t *testing.T) {
 	})
 }
 
+func TestConfigNilPluginStateEntry(t *testing.T) {
+	const installedPluginID = "testplugin"
+	const arbitraryPluginID = "com.example.someplugin"
+
+	patchWithNilState := func(t *testing.T, th *TestHelper, pluginID string) (*model.Config, *model.Response, error) {
+		patch := &model.Config{PluginSettings: model.PluginSettings{
+			PluginStates: map[string]*model.PluginState{pluginID: nil},
+		}}
+		return th.SystemAdminClient.PatchConfig(context.Background(), patch)
+	}
+
+	updateWithNilState := func(t *testing.T, th *TestHelper, pluginID string) (*model.Config, *model.Response, error) {
+		cfg, _, err := th.SystemAdminClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		cfg.PluginSettings.PluginStates[pluginID] = nil
+		return th.SystemAdminClient.UpdateConfig(context.Background(), cfg)
+	}
+
+	testCases := []struct {
+		name            string
+		pluginID        string
+		installPlugin   bool
+		saveWithNilFunc func(t *testing.T, th *TestHelper, pluginID string) (*model.Config, *model.Response, error)
+	}{
+		{name: "patch config, arbitrary plugin id", pluginID: arbitraryPluginID, saveWithNilFunc: patchWithNilState},
+		{name: "patch config, installed plugin", pluginID: installedPluginID, installPlugin: true, saveWithNilFunc: patchWithNilState},
+		{name: "update config, arbitrary plugin id", pluginID: arbitraryPluginID, saveWithNilFunc: updateWithNilState},
+		{name: "update config, installed plugin", pluginID: installedPluginID, installPlugin: true, saveWithNilFunc: updateWithNilState},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			th := Setup(t)
+
+			if tc.installPlugin {
+				th.App.UpdateConfig(func(cfg *model.Config) {
+					*cfg.PluginSettings.Enable = true
+					*cfg.PluginSettings.EnableUploads = true
+					*cfg.PluginSettings.RequirePluginSignature = false
+				})
+
+				path, _ := fileutils.FindDir("tests")
+				tarData, err := os.ReadFile(filepath.Join(path, "testplugin.tar.gz"))
+				require.NoError(t, err)
+
+				manifest, _, err := th.SystemAdminClient.UploadPlugin(context.Background(), bytes.NewReader(tarData))
+				require.NoError(t, err)
+				t.Cleanup(func() { os.RemoveAll("plugins/" + installedPluginID) })
+				require.Equal(t, installedPluginID, manifest.Id)
+
+				_, err = th.SystemAdminClient.EnablePlugin(context.Background(), installedPluginID)
+				require.NoError(t, err)
+			}
+
+			returnedCfg, resp, err := tc.saveWithNilFunc(t, th, tc.pluginID)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			_, present := returnedCfg.PluginSettings.PluginStates[tc.pluginID]
+			assert.False(t, present, "returned config should not contain a nil plugin state entry")
+
+			_, _, err = th.SystemAdminClient.GetConfig(context.Background())
+			require.NoError(t, err, "server should remain available after saving the config")
+
+			storedStates := th.App.Config().PluginSettings.PluginStates
+			_, present = storedStates[tc.pluginID]
+			assert.False(t, present, "stored config should not contain a nil plugin state entry")
+			for id, state := range storedStates {
+				assert.NotNilf(t, state, "stored PluginStates[%q] must not be nil", id)
+			}
+
+			if tc.installPlugin {
+				statuses, _, err := th.SystemAdminClient.GetPluginStatuses(context.Background())
+				require.NoError(t, err)
+				var found bool
+				for _, status := range statuses {
+					if status.PluginId == installedPluginID {
+						found = true
+						assert.Equal(t, model.PluginStateNotRunning, status.State)
+					}
+				}
+				assert.True(t, found, "installed plugin should still be reported")
+			}
+		})
+	}
+}
+
 func TestMigrateConfig(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
@@ -1713,6 +2580,126 @@ func TestGetConfigHistory(t *testing.T) {
 	})
 }
 
+func TestSupportPacketConfigHistory(t *testing.T) {
+	th := setupConfigHistory(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.SqlSettings.DataSourceSearchReplicas = []string{"postgres://replica-user:replica-password@search-replica:5432/mattermost?sslmode=disable"}
+	})
+
+	noCPUProfile := time.Duration(0)
+	generate := func(t *testing.T) model.SupportPacketConfigHistory {
+		t.Helper()
+		for _, file := range th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
+			if file.Filename == model.SupportPacketConfigHistoryFileName {
+				var history model.SupportPacketConfigHistory
+				require.NoError(t, json.Unmarshal(file.Body, &history))
+				return history
+			}
+		}
+		require.FailNow(t, "the Support Packet has no "+model.SupportPacketConfigHistoryFileName)
+		return nil
+	}
+
+	t.Run("lists the changes sanitized as sanitized_config.json is", func(t *testing.T) {
+		latest, err := th.App.GetConfigHistory(0, 1)
+		require.NoError(t, err)
+		require.Len(t, latest, 1)
+
+		history := generate(t)
+		require.GreaterOrEqual(t, len(history), 2)
+		assert.Equal(t, latest[0].Id, history[0].Id)
+		assert.True(t, history[0].Active)
+		for _, entry := range history {
+			savedAt, parseErr := timeutils.ParseFormatedMillis(entry.SavedAt)
+			require.NoError(t, parseErr)
+			assert.Equal(t, entry.CreateAt, savedAt)
+		}
+
+		replicas := findConfigChange(history[0].Changes, "SqlSettings.DataSourceSearchReplicas")
+		require.NotNil(t, replicas)
+		newReplicas, ok := replicas.NewValue.([]any)
+		require.True(t, ok, "unexpected value %#v", replicas.NewValue)
+		require.Len(t, newReplicas, 1)
+		assert.Contains(t, newReplicas[0], "search-replica:5432", "the host should stay visible, as in sanitized_config.json")
+		assert.NotContains(t, newReplicas[0], "replica-password")
+
+		siteName := findConfigChange(history[1].Changes, "TeamSettings.SiteName")
+		require.NotNil(t, siteName)
+		assert.Equal(t, "Old Site", siteName.OldValue)
+		assert.Equal(t, "New Site", siteName.NewValue)
+
+		smtpPassword := findConfigChange(history[1].Changes, "EmailSettings.SMTPPassword")
+		require.NotNil(t, smtpPassword, "a changed sensitive setting should be listed")
+		assert.Equal(t, model.FakeSetting, smtpPassword.OldValue)
+		assert.Equal(t, model.FakeSetting, smtpPassword.NewValue)
+	})
+
+	t.Run("lists only the ten latest configurations", func(t *testing.T) {
+		for i := range 11 {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.TeamSettings.SiteName = fmt.Sprintf("Site %d", i)
+			})
+		}
+
+		history := generate(t)
+		require.Len(t, history, 10)
+		siteName := findConfigChange(history[9].Changes, "TeamSettings.SiteName")
+		require.NotNil(t, siteName, "the oldest configuration listed should still list its changes")
+		assert.Equal(t, "Site 0", siteName.OldValue)
+		assert.Equal(t, "Site 1", siteName.NewValue)
+	})
+
+	t.Run("lists only the configurations saved in the last 14 days", func(t *testing.T) {
+		entries, err := th.App.GetConfigHistory(0, 100)
+		require.NoError(t, err)
+		require.Greater(t, len(entries), 3)
+
+		db := th.Server.Store().GetInternalMasterDB()
+		age := func(t *testing.T, entries []*config.HistoryEntry, by time.Duration) {
+			t.Helper()
+			for _, entry := range entries {
+				_, err := db.Exec("UPDATE Configurations SET CreateAt = CreateAt - $1 WHERE Id = $2", by.Milliseconds(), entry.Id)
+				require.NoError(t, err)
+			}
+		}
+		fifteenDays := 15 * 24 * time.Hour
+
+		age(t, entries[2:], fifteenDays)
+		defer age(t, entries[2:], -fifteenDays)
+
+		history := generate(t)
+		require.Len(t, history, 2)
+		assert.Equal(t, entries[0].Id, history[0].Id)
+		assert.Equal(t, entries[1].Id, history[1].Id)
+		siteName := findConfigChange(history[1].Changes, "TeamSettings.SiteName")
+		require.NotNil(t, siteName, "the oldest configuration listed should still list its changes")
+		assert.Equal(t, "Site 8", siteName.OldValue)
+		assert.Equal(t, "Site 9", siteName.NewValue)
+
+		age(t, entries[:2], fifteenDays)
+		defer age(t, entries[:2], -fifteenDays)
+
+		history = generate(t)
+		assert.NotNil(t, history, "the file should be included when nothing was saved recently")
+		assert.Empty(t, history)
+	})
+}
+
+func TestSupportPacketConfigHistoryNotSupported(t *testing.T) {
+	th := Setup(t)
+
+	noCPUProfile := time.Duration(0)
+	var filenames []string
+	for _, file := range th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
+		filenames = append(filenames, file.Filename)
+		if file.Filename == model.SupportPacketErrorFile {
+			assert.NotContains(t, string(file.Body), "configuration history", "a configuration store without history should not add a warning")
+		}
+	}
+	assert.Contains(t, filenames, model.SupportPacketJobsFileName, "the rest of the packet should still be generated")
+	assert.NotContains(t, filenames, model.SupportPacketConfigHistoryFileName, "a configuration store without history should have no "+model.SupportPacketConfigHistoryFileName)
+}
+
 func TestGetHistoricalConfig(t *testing.T) {
 	th := setupConfigHistory(t)
 
@@ -1838,6 +2825,26 @@ func TestRestoreHistoricalConfig(t *testing.T) {
 		assert.Equal(t, latest[0].Id, dryRunLatest[0].Id, "a dry run should save nothing")
 	}, "lists the changes without saving them in a dry run")
 
+	t.Run("invalid historical theme list is rejected by both dry run and restore", func(t *testing.T) {
+		previous := th.App.Config().ThemeSettings.AllowedThemes
+		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.ThemeSettings.AllowedThemes = previous })
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.ThemeSettings.AllowedThemes = []string{"old-theme"} })
+		legacy, err := th.App.GetConfigHistory(0, 1)
+		require.NoError(t, err)
+		require.Len(t, legacy, 1)
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.ThemeSettings.AllowedThemes = []string{"denim"} })
+
+		th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+			for _, dryRun := range []bool{true, false} {
+				_, resp, err := client.RestoreHistoricalConfig(t.Context(), legacy[0].Id, dryRun)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, "app.save_config.allowed_themes.app_error")
+				require.Equal(t, []string{"denim"}, th.App.Config().ThemeSettings.AllowedThemes)
+			}
+		})
+	})
+
 	t.Run("rejects an invalid or empty dry_run value", func(t *testing.T) {
 		saveNewConfig()
 
@@ -1891,6 +2898,167 @@ func TestRestoreHistoricalConfig(t *testing.T) {
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 	}, "unknown or invalid id")
+}
+
+func TestPluginDirectoriesCannotBeChangedThroughAPI(t *testing.T) {
+	th := SetupWithDatabaseConfigStore(t)
+	ctx := t.Context()
+
+	originalDirectory := *th.App.Config().PluginSettings.Directory
+	originalClientDirectory := *th.App.Config().PluginSettings.ClientDirectory
+	resetDirectories := func() {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.PluginSettings.Directory = originalDirectory
+			*cfg.PluginSettings.ClientDirectory = originalClientDirectory
+		})
+	}
+	t.Cleanup(resetDirectories)
+
+	th.LoginBasic(t)
+	for _, permission := range []string{model.PermissionSysconsoleReadPlugins.Id, model.PermissionSysconsoleWritePlugins.Id} {
+		th.AddPermissionToRole(t, permission, model.SystemUserRoleId)
+		t.Cleanup(func() { th.RemovePermissionFromRole(t, permission, model.SystemUserRoleId) })
+	}
+
+	fields := []struct {
+		name  string
+		field func(cfg *model.Config) **string
+	}{
+		{"Directory", func(cfg *model.Config) **string { return &cfg.PluginSettings.Directory }},
+		{"ClientDirectory", func(cfg *model.Config) **string { return &cfg.PluginSettings.ClientDirectory }},
+	}
+	clients := []struct {
+		name   string
+		client *model.Client4
+	}{
+		{"system admin", th.SystemAdminClient},
+		{"user with plugin settings write permission", th.Client},
+	}
+
+	t.Run("update keeps the stored value", func(t *testing.T) {
+		for _, f := range fields {
+			for _, c := range clients {
+				t.Run(f.name+"/"+c.name, func(t *testing.T) {
+					defer resetDirectories()
+					original := **f.field(th.App.Config())
+
+					cfg, _, err := c.client.GetConfig(ctx)
+					require.NoError(t, err)
+					*f.field(cfg) = new(t.TempDir())
+
+					updated, _, err := c.client.UpdateConfig(ctx, cfg)
+					require.NoError(t, err)
+					assert.Equal(t, original, **f.field(th.App.Config()))
+					require.NotNil(t, *f.field(updated))
+					assert.Equal(t, original, **f.field(updated))
+				})
+			}
+		}
+	})
+
+	t.Run("patch rejects a different value", func(t *testing.T) {
+		for _, f := range fields {
+			for _, c := range clients {
+				t.Run(f.name+"/"+c.name, func(t *testing.T) {
+					defer resetDirectories()
+					original := **f.field(th.App.Config())
+
+					patch := &model.Config{}
+					*f.field(patch) = new(t.TempDir())
+					_, resp, err := c.client.PatchConfig(ctx, patch)
+					require.Error(t, err)
+					CheckForbiddenStatus(t, resp)
+					CheckErrorID(t, err, "api.config.update_config.not_allowed_security.app_error")
+					assert.Equal(t, original, **f.field(th.App.Config()))
+				})
+			}
+		}
+	})
+
+	t.Run("patch accepts the current value", func(t *testing.T) {
+		for _, f := range fields {
+			for _, c := range clients {
+				t.Run(f.name+"/"+c.name, func(t *testing.T) {
+					original := **f.field(th.App.Config())
+
+					patch := &model.Config{}
+					*f.field(patch) = new(original)
+					_, resp, err := c.client.PatchConfig(ctx, patch)
+					require.NoError(t, err)
+					CheckOKStatus(t, resp)
+					assert.Equal(t, original, **f.field(th.App.Config()))
+				})
+			}
+		}
+	})
+
+	t.Run("local mode can change them", func(t *testing.T) {
+		for _, f := range fields {
+			t.Run(f.name+"/update", func(t *testing.T) {
+				defer resetDirectories()
+				newDirectory := t.TempDir()
+
+				cfg, _, err := th.LocalClient.GetConfig(ctx)
+				require.NoError(t, err)
+				*f.field(cfg) = new(newDirectory)
+
+				_, _, err = th.LocalClient.UpdateConfig(ctx, cfg)
+				require.NoError(t, err)
+				assert.Equal(t, newDirectory, **f.field(th.App.Config()))
+			})
+
+			t.Run(f.name+"/patch", func(t *testing.T) {
+				defer resetDirectories()
+				newDirectory := t.TempDir()
+
+				patch := &model.Config{}
+				*f.field(patch) = new(newDirectory)
+				_, _, err := th.LocalClient.PatchConfig(ctx, patch)
+				require.NoError(t, err)
+				assert.Equal(t, newDirectory, **f.field(th.App.Config()))
+			})
+		}
+	})
+
+	t.Run("restore keeps the current values, except in local mode", func(t *testing.T) {
+		defer resetDirectories()
+		oldDirectory, oldClientDirectory := t.TempDir(), t.TempDir()
+		newDirectory, newClientDirectory := t.TempDir(), t.TempDir()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.PluginSettings.Directory = oldDirectory
+			*cfg.PluginSettings.ClientDirectory = oldClientDirectory
+		})
+		saved, err := th.App.GetConfigHistory(0, 1)
+		require.NoError(t, err)
+		require.Len(t, saved, 1)
+		setNewDirectories := func() {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.PluginSettings.Directory = newDirectory
+				*cfg.PluginSettings.ClientDirectory = newClientDirectory
+			})
+		}
+
+		for _, c := range clients {
+			t.Run(c.name, func(t *testing.T) {
+				setNewDirectories()
+
+				_, _, err := c.client.RestoreHistoricalConfig(ctx, saved[0].Id, false)
+				require.NoError(t, err)
+				assert.Equal(t, newDirectory, *th.App.Config().PluginSettings.Directory)
+				assert.Equal(t, newClientDirectory, *th.App.Config().PluginSettings.ClientDirectory)
+			})
+		}
+
+		t.Run("local mode", func(t *testing.T) {
+			setNewDirectories()
+
+			_, _, err := th.LocalClient.RestoreHistoricalConfig(ctx, saved[0].Id, false)
+			require.NoError(t, err)
+			assert.Equal(t, oldDirectory, *th.App.Config().PluginSettings.Directory)
+			assert.Equal(t, oldClientDirectory, *th.App.Config().PluginSettings.ClientDirectory)
+		})
+	})
 }
 
 func TestConfigHistoryNotSupported(t *testing.T) {

@@ -46,7 +46,7 @@ func TestPermissionsGrantValueWriteAccessControl(t *testing.T) {
 
 	t.Run("plugin with a value.write grant may write", func(t *testing.T) {
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "GrantWrite", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -57,7 +57,7 @@ func TestPermissionsGrantValueWriteAccessControl(t *testing.T) {
 
 	t.Run("plugin with only a value.read grant may not write", func(t *testing.T) {
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "GrantReadOnly", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionValueRead}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionValueRead}},
 		}))
 		require.NoError(t, err)
 
@@ -69,7 +69,7 @@ func TestPermissionsGrantValueWriteAccessControl(t *testing.T) {
 
 	t.Run("a plugin not named in grants may not write, even though the field has grants", func(t *testing.T) {
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "GrantOther", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -81,7 +81,7 @@ func TestPermissionsGrantValueWriteAccessControl(t *testing.T) {
 
 	t.Run("a wildcard plugin grant admits an arbitrary plugin id", func(t *testing.T) {
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "GrantWildcard", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "*"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "*", Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -92,7 +92,7 @@ func TestPermissionsGrantValueWriteAccessControl(t *testing.T) {
 
 	t.Run("a scoped grant admits the matching scope and refuses another scope or none", func(t *testing.T) {
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "GrantScoped", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Scopes: []string{"entra"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Scopes: []string{"entra"}, Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -111,7 +111,7 @@ func TestPermissionsGrantValueWriteAccessControl(t *testing.T) {
 
 	t.Run("permissions supersede legacy protected and source_plugin_id", func(t *testing.T) {
 		field := grantsField(th.CPAGroupID, "GrantOverLegacy", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionValueWrite}},
 		})
 		field.Attrs = model.StringInterface{
 			model.PropertyAttrsProtected: true,
@@ -131,7 +131,7 @@ func TestPermissionsGrantValueWriteAccessControl(t *testing.T) {
 		t.Cleanup(func() { th.service.setLadderCheckerForTests(nil) })
 
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "GrantHumanLadder", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -293,7 +293,7 @@ func TestPermissionsDeleteAllFieldValuesAccessControl(t *testing.T) {
 	})
 
 	pluginGrant := func(actions ...string) []model.Grant {
-		return []model.Grant{{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: actions}}
+		return []model.Grant{{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: actions}}
 	}
 	bothActions := []string{model.PropertyActionFieldWrite, model.PropertyActionValueWrite}
 	remaining := func(t *testing.T, fieldID string) int {
@@ -346,8 +346,8 @@ func TestPermissionsDeleteAllFieldValuesAccessControl(t *testing.T) {
 
 	t.Run("a scoped value.write grant admits only a caller acting as that scope", func(t *testing.T) {
 		field := grantsField(th.CPAGroupID, "DeleteAll-Scoped", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionFieldWrite}},
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Scopes: []string{"entra"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionFieldWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Scopes: []string{"entra"}, Allow: []string{model.PropertyActionValueWrite}},
 		})
 		created, err := th.service.CreatePropertyField(th.Context, field)
 		require.NoError(t, err)
@@ -541,7 +541,7 @@ func TestPermissionsGrantFieldWriteAndDeleteAccessControl(t *testing.T) {
 
 	t.Run("a field.write grant may update the definition and delete the field", func(t *testing.T) {
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "FieldWriteGrant", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionFieldWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionFieldWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -556,7 +556,7 @@ func TestPermissionsGrantFieldWriteAndDeleteAccessControl(t *testing.T) {
 
 	t.Run("a value.write-only grant may neither update the definition nor delete the field", func(t *testing.T) {
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "ValueWriteOnlyGrant", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -590,7 +590,7 @@ func TestPermissionsReadAccessControl(t *testing.T) {
 		})
 
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "ChannelValueRead", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "creator-plugin"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "creator-plugin", Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -619,7 +619,7 @@ func TestPermissionsReadAccessControl(t *testing.T) {
 		})
 
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "GrantValueRead", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"}, Allow: []string{model.PropertyActionValueRead, model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner", Allow: []string{model.PropertyActionValueRead, model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 
@@ -692,7 +692,7 @@ func TestPermissionsReadAccessControl(t *testing.T) {
 		th.service.setPluginCheckerForTests(func(pluginID string) bool { return pluginID == "creator-plugin" })
 
 		created, err := th.service.CreatePropertyField(th.Context, grantsField(th.CPAGroupID, "NilCheckerField", []model.Grant{
-			{Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "creator-plugin"}, Allow: []string{model.PropertyActionValueWrite}},
+			{Type: model.PropertyOwnerTypePlugin, ID: "creator-plugin", Allow: []string{model.PropertyActionValueWrite}},
 		}))
 		require.NoError(t, err)
 

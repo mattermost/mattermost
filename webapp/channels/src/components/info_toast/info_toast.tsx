@@ -6,6 +6,8 @@ import React, {useEffect, useCallback, useRef, type JSX} from 'react';
 import {useIntl} from 'react-intl';
 import {CSSTransition} from 'react-transition-group';
 
+import {useReadout} from 'hooks/useReadout';
+
 import './info_toast.scss';
 
 const VALID_POSITIONS = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'] as const;
@@ -26,6 +28,7 @@ type Props = {
 function InfoToast({content, onExited, className, position = DEFAULT_POSITION}: Props): JSX.Element {
     const {formatMessage} = useIntl();
     const nodeRef = useRef<HTMLDivElement>(null);
+    const readAloud = useReadout();
 
     // Validate position and fallback to default if invalid
     const validatedPosition = VALID_POSITIONS.includes(position) ? position : DEFAULT_POSITION;
@@ -40,6 +43,12 @@ function InfoToast({content, onExited, className, position = DEFAULT_POSITION}: 
     }, [content.undo, onExited]);
 
     const toastContainerClassname = classNames('info-toast', `info-toast--${validatedPosition}`, className);
+
+    // Announce through the always-mounted Readout region: a live region inserted
+    // with its text already in it is not announced by every screen reader.
+    useEffect(() => {
+        readAloud(content.message);
+    }, [readAloud, content.message]);
 
     useEffect(() => {
         const timer = setTimeout(() => {

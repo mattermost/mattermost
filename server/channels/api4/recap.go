@@ -36,7 +36,7 @@ func addRecapChannelIDsToAuditRec(auditRec *model.AuditRecord, recap *model.Reca
 	if len(recap.Channels) == 0 {
 		return
 	}
-	model.AddEventParameterToAuditRec(auditRec, "channel_ids", recapChannelIDs(recap))
+	auditRec.AddEventParameter("channel_ids", recapChannelIDs(recap))
 }
 
 func recapChannelIDs(recap *model.Recap) []string {
@@ -131,9 +131,9 @@ func createRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventCreateRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "channel_ids", req.ChannelIds)
-	model.AddEventParameterToAuditRec(auditRec, "title", req.Title)
-	model.AddEventParameterToAuditRec(auditRec, "agent_id", req.AgentID)
+	auditRec.AddEventParameter("channel_ids", req.ChannelIds)
+	auditRec.AddEventParameter("title", req.Title)
+	auditRec.AddEventParameter("agent_id", req.AgentID)
 
 	recap, err := c.App.CreateRecap(c.AppContext, req.Title, req.ChannelIds, req.AgentID)
 	if err != nil {
@@ -164,7 +164,7 @@ func getRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventGetRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "recap_id", c.Params.RecapId)
+	auditRec.AddEventParameter("recap_id", c.Params.RecapId)
 
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
@@ -231,7 +231,7 @@ func markRecapAsRead(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventMarkRecapAsRead, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "recap_id", c.Params.RecapId)
+	auditRec.AddEventParameter("recap_id", c.Params.RecapId)
 
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
@@ -302,7 +302,7 @@ func regenerateRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventRegenerateRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "recap_id", c.Params.RecapId)
+	auditRec.AddEventParameter("recap_id", c.Params.RecapId)
 
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)

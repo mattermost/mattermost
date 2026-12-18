@@ -179,10 +179,6 @@ func (os *OpensearchInterfaceImpl) Start(ctx context.Context) *model.AppError {
 		if common.HasAnalysisPlugin(os.plugins, "analysis-smartcn") {
 			opts = append(opts, common.WithSmartCNAnalyzer())
 		}
-
-		if len(opts) == 0 {
-			os.Platform.Log().Warn("EnableCJKAnalyzers is set but no CJK analyzer plugins found installed. Please review opensearch settings.")
-		}
 	}
 
 	// Set up posts index template.
@@ -196,6 +192,22 @@ func (os *OpensearchInterfaceImpl) Start(ctx context.Context) *model.AppError {
 	})
 	if err != nil {
 		return model.NewAppError("Opensearch.start", "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed", map[string]any{"Backend": model.ElasticsearchSettingsOSBackend}, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	// Post indexes created before the mentions mappings joined the template don't
+	// have them. Without them, newly indexed posts would map mentions dynamically as
+	// analyzed text, which can't be changed later without a reindex, so stop here.
+	mappingBuf, err := json.Marshal(types.TypeMapping{Properties: common.PostMentionsProperties()})
+	if err != nil {
+		return model.NewAppError("Opensearch.start", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	_, err = os.client.Indices.Mapping.Put(ctx, opensearchapi.MappingPutReq{
+		Indices: []string{*os.Platform.Config().ElasticsearchSettings.IndexPrefix + common.IndexBasePosts + "*"},
+		Body:    bytes.NewReader(mappingBuf),
+		Params:  opensearchapi.MappingPutParams{AllowNoIndices: new(true)},
+	})
+	if err != nil {
+		return model.NewAppError("Opensearch.start", "ent.elasticsearch.start.post_mappings_update_failed", map[string]any{"Backend": model.ElasticsearchSettingsOSBackend}, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	// Set up channels index template.
@@ -407,24 +419,11 @@ func (os *OpensearchInterfaceImpl) getFieldVariants(fieldName string, query stri
 	variants := []string{fieldName}
 
 	if os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers == nil ||
-		!*os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers ||
-		!model.ContainsCJK(query) {
+		!*os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers {
 		return variants
 	}
 
-	if common.HasAnalysisPlugin(os.plugins, "analysis-nori") {
-		variants = append(variants, fieldName+".nori")
-	}
-
-	if common.HasAnalysisPlugin(os.plugins, "analysis-kuromoji") {
-		variants = append(variants, fieldName+".kuromoji")
-	}
-
-	if common.HasAnalysisPlugin(os.plugins, "analysis-smartcn") {
-		variants = append(variants, fieldName+".smartcn")
-	}
-
-	return variants
+	return append(variants, common.CJKFieldVariants(fieldName, query, os.plugins)...)
 }
 
 func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError) {
@@ -573,26 +572,43 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 				notTermQueries = append(notTermQueries, query)
 			}
 		} else {
-			if params.Terms != "" {
-				elements := []types.Query{
+			messageElements := func(terms string) []types.Query {
+				return []types.Query{
 					{
 						SimpleQueryString: &types.SimpleQueryStringQuery{
-							Query:           params.Terms,
-							Fields:          os.getFieldVariants("message", params.Terms),
+							Query:           terms,
+							Fields:          os.getFieldVariants("message", terms),
 							DefaultOperator: &termOperator,
 						},
 					}, {
 						SimpleQueryString: &types.SimpleQueryStringQuery{
-							Query:           params.Terms,
-							Fields:          os.getFieldVariants("attachments", params.Terms),
+							Query:           terms,
+							Fields:          os.getFieldVariants("attachments", terms),
 							DefaultOperator: &termOperator,
-						},
-					}, {
-						Term: map[string]types.TermQuery{
-							"urls": {Value: params.Terms},
 						},
 					},
 				}
+			}
+			messageQuery := func(terms string) types.Query {
+				return types.Query{Bool: &types.BoolQuery{Should: messageElements(terms)}}
+			}
+			textElements := func(terms string) []types.Query {
+				return append(messageElements(terms), types.Query{
+					Term: map[string]types.TermQuery{
+						"urls": {Value: strings.ToLower(terms), CaseInsensitive: new(true)},
+					},
+				})
+			}
+
+			mentionTerms, terms := common.SplitMentionTerms(params.Terms)
+			for _, term := range mentionTerms {
+				query := common.MentionQuery(term, messageQuery)
+				termQueries = append(termQueries, query)
+				highlightQueries = append(highlightQueries, query)
+			}
+
+			if terms != "" {
+				elements := textElements(terms)
 				query := types.Query{
 					Bool: &types.BoolQuery{Should: append([]types.Query(nil), elements...)},
 				}
@@ -600,7 +616,7 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 				termQueries = append(termQueries, query)
 
 				hashtagTerms := []string{}
-				for term := range strings.SplitSeq(params.Terms, " ") {
+				for term := range strings.SplitSeq(terms, " ") {
 					hashtagTerms = append(hashtagTerms, "#"+term)
 				}
 
@@ -618,30 +634,13 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 				highlightQueries = append(highlightQueries, highlightQuery)
 			}
 
-			if params.ExcludedTerms != "" {
-				query := types.Query{
-					Bool: &types.BoolQuery{Should: []types.Query{
-						{
-							SimpleQueryString: &types.SimpleQueryStringQuery{
-								Query:           params.ExcludedTerms,
-								Fields:          os.getFieldVariants("message", params.ExcludedTerms),
-								DefaultOperator: &termOperator,
-							},
-						}, {
-							SimpleQueryString: &types.SimpleQueryStringQuery{
-								Query:           params.ExcludedTerms,
-								Fields:          os.getFieldVariants("attachments", params.ExcludedTerms),
-								DefaultOperator: &termOperator,
-							},
-						}, {
-							Term: map[string]types.TermQuery{
-								"urls": {Value: params.ExcludedTerms},
-							},
-						},
-					}},
-				}
+			excludedMentionTerms, excludedTerms := common.SplitMentionTerms(params.ExcludedTerms)
+			for _, term := range excludedMentionTerms {
+				notTermQueries = append(notTermQueries, common.MentionQuery(term, messageQuery))
+			}
 
-				notTermQueries = append(notTermQueries, query)
+			if excludedTerms != "" {
+				notTermQueries = append(notTermQueries, types.Query{Bool: &types.BoolQuery{Should: textElements(excludedTerms)}})
 			}
 		}
 	}
@@ -668,7 +667,10 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 
 	// Build channel access filter, optionally including non-member public channels.
 	cfg := os.Platform.Config()
-	includePublicChannels := model.SafeDereference(cfg.ElasticsearchSettings.EnableSearchPublicChannelsWithoutMembership) &&
+	// A scoped search passes exactly the scope's channels; widening it to other
+	// public channels on their teams would read past the scope.
+	includePublicChannels := searchParams[0].ScopedChannels == nil &&
+		model.SafeDereference(cfg.ElasticsearchSettings.EnableSearchPublicChannelsWithoutMembership) &&
 		!model.SafeDereference(cfg.ComplianceSettings.Enable)
 
 	var channelFilter types.Query
@@ -1257,6 +1259,12 @@ func (os *OpensearchInterfaceImpl) SearchChannels(teamId, userID string, term st
 			},
 		})
 	}
+
+	// Hidden channels are indexed but never returned. must_not keeps documents
+	// indexed before the field existed.
+	query.MustNot = append(query.MustNot, types.Query{
+		Term: map[string]types.TermQuery{"hidden_from_channel_list": {Value: true}},
+	})
 
 	buf, err := json.Marshal(search.Request{
 		Query: &types.Query{Bool: query},
@@ -1938,6 +1946,10 @@ func (os *OpensearchInterfaceImpl) SearchFiles(channels model.ChannelList, searc
 	var termQueries, notTermQueries []types.Query
 	var filters, notFilters []types.Query
 	for i, params := range searchParams {
+		// File search has no mentions, so @job matches files the way job does.
+		params.Terms = common.TrimMentionPrefixes(params.Terms)
+		params.ExcludedTerms = common.TrimMentionPrefixes(params.ExcludedTerms)
+
 		newTerms := []string{}
 		for term := range strings.SplitSeq(params.Terms, " ") {
 			if searchengine.EmailRegex.MatchString(term) {

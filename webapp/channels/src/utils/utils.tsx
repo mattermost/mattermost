@@ -8,10 +8,9 @@ import type {Locale} from 'date-fns';
 import isNil from 'lodash/isNil';
 import moment from 'moment';
 import React from 'react';
-import type {LinkHTMLAttributes} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 
-import {isFirefox, isSafari} from '@mattermost/shared/utils/user_agent';
+import {isSafari} from '@mattermost/shared/utils/user_agent';
 import type {Channel} from '@mattermost/types/channels';
 import type {Address} from '@mattermost/types/cloud';
 import type {FileInfo} from '@mattermost/types/files';
@@ -29,7 +28,6 @@ import {
 import {getPost as getPostAction} from 'mattermost-redux/actions/posts';
 import {getTeamByName as getTeamByNameAction} from 'mattermost-redux/actions/teams';
 import {Client4} from 'mattermost-redux/client';
-import {Preferences} from 'mattermost-redux/constants';
 import {
     getChannel,
     getChannelsNameMapInTeam,
@@ -44,7 +42,7 @@ import {
     isTeamSameWithCurrentTeam,
 } from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUser, getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import {blendColors, changeOpacity} from 'mattermost-redux/utils/theme_utils';
+import {blendColors, changeOpacity, isDarkTheme} from 'mattermost-redux/utils/theme_utils';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
 import {searchForTerm} from 'actions/post_actions';
@@ -357,9 +355,40 @@ export function toRgbValues(hexStr: string): string {
     return rgbaStr;
 }
 
-export function applyTheme(theme: Theme) {
-    DesktopApp.updateTheme({...theme, isUsingSystemTheme: false});
+export function applyTheme(theme: Theme, isUsingSystemTheme = false) {
+    updateDesktopTheme(theme, isUsingSystemTheme);
+    applyThemeStyles(theme);
+}
 
+export function updateDesktopTheme(theme: Theme, isUsingSystemTheme: boolean) {
+    DesktopApp.updateTheme({...theme, isUsingSystemTheme});
+}
+
+// getAdminSidebarColors derives the System Console sidebar's colours from the theme's center channel colours, so that
+// the sidebar follows the theme without taking on a brightly coloured team sidebar. It's dark in every theme: a
+// darkened text colour in light themes, and a shade just off the background in dark ones.
+export function getAdminSidebarColors(theme: Theme): {bg: string; text: string; activeBorder: string} {
+    const dark = isDarkTheme(theme);
+
+    return {
+        bg: dark ? blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.02, true) : blendColors(theme.centerChannelColor, '#000000', 0.5, true),
+        text: dark ? theme.centerChannelColor : '#ffffff',
+        activeBorder: blendColors(theme.buttonBg, '#ffffff', 0.3, true),
+    };
+}
+
+// getAdminConsoleBg is the canvas behind System Console panels. It sits just off the background in light themes and
+// below the panels in dark ones, so the panels look raised rather than sunken.
+export function getAdminConsoleBg(theme: Theme): string {
+    if (isDarkTheme(theme)) {
+        return blendColors(theme.centerChannelBg, '#000000', 0.15, true);
+    }
+
+    return blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.06, true);
+}
+
+// A local preview must not change the Desktop app's native appearance.
+export function applyThemeStyles(theme: Theme) {
     if (theme.centerChannelColor) {
         changeCss('.app__body .markdown__table tbody tr:nth-child(2n)', 'background:' + changeOpacity(theme.centerChannelColor, 0.07));
         changeCss('.app__body .channel-header__info .header-dropdown__icon', 'color:' + changeOpacity(theme.centerChannelColor, 0.75));
@@ -375,8 +404,8 @@ export function applyTheme(theme: Theme) {
         changeCss('body.app__body, .app__body .custom-textarea', 'color:' + theme.centerChannelColor);
         changeCss('.app__body .input-group-addon', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.1));
         changeCss('@media(min-width: 768px){.app__body .post-list__table .post-list__content .dropdown-menu a:hover, .dropdown-menu > li > button:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.1));
-        changeCss('.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .MenuItem > div:hover, .SubMenuItemContainer:not(.hasDivider):hover, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.1));
-        changeCss('.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .app__body .MenuWrapper .MenuItem > div:hover, .app__body .MenuWrapper .SubMenuItemContainer:not(.hasDivider):hover, .app__body .MenuWrapper .SubMenuItemContainer:not(.hasDivider):focus, .app__body .MenuWrapper .SubMenuItemContainer:focus, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover', 'background-color:' + changeOpacity(theme.centerChannelColor, 0.1));
+        changeCss('.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .MenuItem > div:hover, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.1));
+        changeCss('.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .app__body .MenuWrapper .MenuItem > div:hover, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover', 'background-color:' + changeOpacity(theme.centerChannelColor, 0.1));
         changeCss('.app__body .attachment .attachment__content, .app__body .attachment-actions button', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.16));
         changeCss('.app__body .attachment-actions button:focus, .app__body .attachment-actions button:hover', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.5));
         changeCss('.app__body .attachment-actions button:focus, .app__body .attachment-actions button:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.03));
@@ -398,7 +427,7 @@ export function applyTheme(theme: Theme) {
         changeCss('.app__body .sidebar--right', 'color:' + theme.centerChannelColor);
         changeCss('.app__body .modal .settings-modal .settings-table .settings-content .appearance-section .theme-elements__body', 'background:' + changeOpacity(theme.centerChannelColor, 0.05));
         changeCss('body', 'scrollbar-arrow-color:' + theme.centerChannelColor);
-        changeCss('.app__body .post.post--compact .post-image__column .post-image__details svg, .app__body .modal .about-modal .about-modal__logo svg, .app__body .status svg, .app__body .edit-post__actions .icon svg', 'fill:' + theme.centerChannelColor);
+        changeCss('.app__body .post.post--compact .post-image__column .post-image__details svg, .app__body .modal .about-modal .about-modal__logo svg, .app__body .edit-post__actions .icon svg', 'fill:' + theme.centerChannelColor);
         changeCss('.app__body .post-list__new-messages-below', 'background:' + changeColor(theme.centerChannelColor, 0.5));
         changeCss('.app__body .emoji-picker', 'color:' + theme.centerChannelColor);
         changeCss('.app__body .emoji-picker', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.2));
@@ -435,6 +464,8 @@ export function applyTheme(theme: Theme) {
         theme.codeTheme = Constants.DEFAULT_CODE_THEME;
     }
     updateCodeTheme(theme.codeTheme);
+
+    const adminSidebar = getAdminSidebarColors(theme);
 
     cssVars({
         variables: {
@@ -492,6 +523,18 @@ export function applyTheme(theme: Theme) {
             'error-text': theme.errorTextColor,
             'mention-highlight-bg': theme.mentionHighlightBg,
             'mention-highlight-link': theme.mentionHighlightLink,
+
+            // System Console sidebar
+            'admin-sidebar-bg': adminSidebar.bg,
+            'admin-sidebar-bg-rgb': toRgbValues(adminSidebar.bg),
+            'admin-sidebar-text': adminSidebar.text,
+            'admin-sidebar-text-rgb': toRgbValues(adminSidebar.text),
+            'admin-sidebar-text-active-border': adminSidebar.activeBorder,
+            'admin-sidebar-text-active-border-rgb': toRgbValues(adminSidebar.activeBorder),
+            'admin-console-bg': getAdminConsoleBg(theme),
+
+            // Lets the System Console draw native controls (checkboxes, radios, scrollbars) to match the theme
+            'admin-color-scheme': isDarkTheme(theme) ? 'dark' : 'light',
 
             // Legacy variables with baked in opacity, do not use!
             'sidebar-text-08': changeOpacity(theme.sidebarText, 0.08),
@@ -556,10 +599,6 @@ export function applyTheme(theme: Theme) {
     });
 }
 
-export function resetTheme() {
-    applyTheme(Preferences.THEMES.denim);
-}
-
 function changeCss(className: string, classValue: string) {
     let styleEl: HTMLStyleElement = document.querySelector('style[data-class="' + className + '"]')!;
     if (!styleEl) {
@@ -595,39 +634,56 @@ function changeCss(className: string, classValue: string) {
     }
 }
 
+let currentCodeTheme: {link: HTMLLinkElement; name: string} | undefined;
+
 function updateCodeTheme(codeTheme: string) {
-    let cssPath = '';
-    Constants.THEME_ELEMENTS.forEach((element) => {
-        if (element.id === 'codeTheme') {
-            element.themes?.forEach((theme) => {
-                if (codeTheme === theme.id) {
-                    cssPath = theme.cssURL!;
-                }
-            });
+    const link = document.querySelector<HTMLLinkElement>('link.code_theme');
+    if (!link || (currentCodeTheme?.link === link && currentCodeTheme.name === codeTheme)) {
+        return;
+    }
+
+    const cssPath = Constants.THEME_ELEMENTS.find((element) => element.id === 'codeTheme')?.themes?.find((theme) => theme.id === codeTheme)?.cssURL;
+    if (!cssPath) {
+        return;
+    }
+
+    const request = {link, name: codeTheme};
+    currentCodeTheme = request;
+    changeCss('code.hljs', 'visibility: hidden');
+
+    const recover = () => {
+        if (currentCodeTheme === request) {
+            currentCodeTheme = undefined; // Allow another attempt at the same theme.
+            changeCss('code.hljs', 'visibility: visible');
         }
-    });
+    };
 
-    const link: HTMLLinkElement = document.querySelector('link.code_theme')!;
-    if (link && cssPath !== (link.attributes as LinkHTMLAttributes<HTMLLinkElement>).href) {
-        changeCss('code.hljs', 'visibility: hidden');
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', cssPath, true);
+    xhr.onerror = recover;
+    xhr.onload = () => {
+        if (currentCodeTheme !== request) {
+            return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+            recover();
+            return;
+        }
 
-        const xmlHTTP = new XMLHttpRequest();
-
-        xmlHTTP.open('GET', cssPath, true);
-        xmlHTTP.onload = function onLoad() {
-            link.href = cssPath;
-
-            if (isFirefox()) {
-                link.addEventListener('load', () => {
-                    changeCss('code.hljs', 'visibility: visible');
-                }, {once: true});
-            } else {
+        // Each attempt owns its link events as well as its XHR. A late load or error from
+        // the first A in an A → B → A switch must not complete the second A.
+        const stylesheet = link.cloneNode(false) as HTMLLinkElement;
+        request.link = stylesheet;
+        stylesheet.onerror = recover;
+        stylesheet.onload = () => {
+            if (currentCodeTheme === request) {
                 changeCss('code.hljs', 'visibility: visible');
             }
         };
-
-        xmlHTTP.send();
-    }
+        stylesheet.href = cssPath;
+        link.replaceWith(stylesheet);
+    };
+    xhr.send();
 }
 
 export function placeCaretAtEnd(el: HTMLInputElement | HTMLTextAreaElement) {
@@ -1404,11 +1460,11 @@ export function removePrefixFromLocalStorage(prefix: string) {
     }
 }
 
-export function copyToClipboard(data: string) {
+export async function copyToClipboard(data: string): Promise<void> {
     // Attempt to use the newer clipboard API when possible
     const clipboard = navigator.clipboard;
     if (clipboard) {
-        clipboard.writeText(data);
+        await clipboard.writeText(data);
         return;
     }
 
@@ -1428,8 +1484,13 @@ export function copyToClipboard(data: string) {
     textArea.value = data;
     document.body.appendChild(textArea);
     textArea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textArea);
+    try {
+        if (!document.execCommand('copy')) {
+            throw new Error('Unable to copy to the clipboard');
+        }
+    } finally {
+        document.body.removeChild(textArea);
+    }
 }
 
 export function moveCursorToEnd(e: React.MouseEvent | React.FocusEvent) {
@@ -1581,12 +1642,17 @@ export function numberToFixedDynamic(num: number, places: number): string {
 
 export function getDatePickerLocalesForDateFns(locale: string, loadedLocales: Record<string, Locale>) {
     if (locale && locale !== 'en' && !loadedLocales[locale]) {
-        try {
-            /* eslint-disable global-require, @typescript-eslint/no-require-imports */
-            loadedLocales[locale] = require(`date-fns/locale/${locale}/index.js`);
-            /* eslint-enable global-require, @typescript-eslint/no-require-imports */
-        } catch (e) {
-            console.log(e); // eslint-disable-line no-console
+        // date-fns names some locales by their language alone, such as pt for
+        // pt-PT and nb for nb-NO, so fall back from the tag to its language.
+        for (const tag of new Set([locale, locale.split('-')[0]])) {
+            try {
+                /* eslint-disable global-require, @typescript-eslint/no-require-imports */
+                loadedLocales[locale] = require(`date-fns/locale/${tag}/index.js`);
+                /* eslint-enable global-require, @typescript-eslint/no-require-imports */
+                break;
+            } catch {
+                // Try the next tag.
+            }
         }
     }
 

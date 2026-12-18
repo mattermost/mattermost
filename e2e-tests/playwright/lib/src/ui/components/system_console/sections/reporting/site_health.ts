@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import Switch from '@/ui/components/switch';
+
 function escapeRegExp(text: string) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -25,6 +27,7 @@ export class SiteHealthFinding {
 
     // Expanded detail
     readonly remediationHeading: Locator;
+    readonly remediation: Locator;
     readonly openSettingLink: Locator;
     readonly docsLink: Locator;
     readonly goToSettingButton: Locator;
@@ -35,12 +38,13 @@ export class SiteHealthFinding {
         this.header = container.getByRole('button', {name: new RegExp(`^${escapeRegExp(title)}`)});
         this.severityBadge = container.getByTestId('healthFindingBadge');
         this.area = container.getByTestId('healthFindingArea');
-        this.trend = container.getByText(/^(Firing for|Resolved|Unevaluated for) /);
+        this.trend = container.getByText(/^(Open for|Resolved|Couldn't run for) /);
         this.mutedBy = container.getByTestId('healthFindingMutedBy');
         this.muteButton = container.getByRole('button', {name: 'Mute', exact: true});
         this.unmuteButton = container.getByRole('button', {name: 'Unmute', exact: true});
 
         this.remediationHeading = container.getByRole('heading', {name: 'How to fix it'});
+        this.remediation = this.remediationHeading.locator('xpath=following-sibling::p[1]');
         this.openSettingLink = container.getByRole('link', {name: 'Open this setting in the System Console'});
         this.docsLink = container.getByRole('link', {name: 'Read the documentation'});
         this.goToSettingButton = container.getByRole('button', {name: 'Go to setting'});
@@ -111,6 +115,9 @@ export class SiteHealthArea {
 export default class SiteHealth {
     readonly container: Locator;
 
+    readonly automaticChecksSwitch: Switch;
+    readonly automaticChecksOff: Locator;
+
     readonly notEvaluated: Locator;
     readonly lastEvaluated: Locator;
     readonly lastEvaluatedTime: Locator;
@@ -128,8 +135,14 @@ export default class SiteHealth {
     constructor(container: Locator) {
         this.container = container;
 
-        this.notEvaluated = container.getByText('Not evaluated yet', {exact: true});
-        this.lastEvaluated = container.getByText(/^Last evaluated /);
+        this.automaticChecksSwitch = new Switch(container, 'healthDashboardAutomaticChecks');
+        this.automaticChecksOff = container.getByText(
+            'Automatic checks are off. Findings show the last run and may be out of date.',
+            {exact: true},
+        );
+
+        this.notEvaluated = container.getByText('Not checked yet', {exact: true});
+        this.lastEvaluated = container.getByText(/^Last checked /);
         this.lastEvaluatedTime = this.lastEvaluated.locator('time');
         this.rerunButton = container.getByRole('button', {name: 'Re-run checks'});
         this.runningButton = container.getByRole('button', {name: 'Running checks…'});
@@ -147,7 +160,7 @@ export default class SiteHealth {
     }
 
     async toBeVisible() {
-        await expect(this.container.getByTestId('admin-console-header')).toHaveText('Site health');
+        await expect(this.container.getByTestId('admin-console-header')).toHaveText('Site Health');
         await expect(this.notEvaluated.or(this.lastEvaluated)).toBeVisible();
     }
 
@@ -169,7 +182,7 @@ export default class SiteHealth {
 
     /** Starts a run with Re-run checks and waits until the page shows its findings. */
     async runChecks() {
-        // Last evaluated and the findings load together, so a new time means the new findings are shown.
+        // Last checked and the findings load together, so a new time means the new findings are shown.
         const before = (await this.lastEvaluatedTime.count())
             ? await this.lastEvaluatedTime.getAttribute('datetime')
             : null;
@@ -180,6 +193,6 @@ export default class SiteHealth {
             await expect(this.lastEvaluatedTime).toBeVisible({timeout: 60000});
         }
         await expect(this.rerunButton).toBeEnabled();
-        await expect(this.lastEvaluated).toHaveText('Last evaluated just now');
+        await expect(this.lastEvaluated).toHaveText('Last checked just now');
     }
 }

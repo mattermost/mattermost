@@ -30,6 +30,7 @@ import {
     getPostsAround,
     receivedNewPost,
 } from 'mattermost-redux/actions/posts';
+import {fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import {getUser} from 'mattermost-redux/actions/users';
@@ -101,6 +102,11 @@ jest.mock('mattermost-redux/actions/channel_categories', () => ({
 jest.mock('mattermost-redux/actions/status_profile_polling', () => ({
     ...jest.requireActual('mattermost-redux/actions/status_profile_polling'),
     batchFetchStatusesProfilesGroupsFromPosts: jest.fn(() => ({type: ''})),
+}));
+
+jest.mock('mattermost-redux/actions/properties', () => ({
+    ...jest.requireActual('mattermost-redux/actions/properties'),
+    fetchSystemPropertyValues: jest.fn(() => ({type: 'MOCK_FETCH_SYSTEM_PROPERTY_VALUES'})),
 }));
 
 jest.mock('mattermost-redux/actions/general', () => ({
@@ -235,6 +241,9 @@ let mockState = {
         },
         preferences: {
             myPreferences: {},
+        },
+        properties: {
+            values: {byTargetId: {}},
         },
         teams: {
             currentTeamId: 'currentTeamId',
@@ -1013,6 +1022,44 @@ describe('reconnect', () => {
         // Restore mock state
         mockState = clonedMockState;
     });
+
+    describe('system property values', () => {
+        const cachedSystemValues = {entities: {properties: {values: {byTargetId: {system: {field1: {field_id: 'field1', value: 'opt_mid'}}}}}}};
+        const classificationMarkingsOn = {entities: {general: {config: {FeatureFlagClassificationMarkings: 'true'}}}};
+        let originalState: GlobalState;
+
+        beforeEach(() => {
+            originalState = mockState;
+            jest.mocked(fetchSystemPropertyValues).mockClear();
+        });
+
+        afterEach(() => {
+            mockState = originalState;
+        });
+
+        test('refetches cached system values with Classification Markings off', () => {
+            mockState = mergeObjects(mockState, cachedSystemValues);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+            expect(fetchSystemPropertyValues).toHaveBeenCalledWith('access_control');
+        });
+
+        test('fetches them once with Classification Markings on', () => {
+            mockState = mergeObjects(mergeObjects(mockState, cachedSystemValues), classificationMarkingsOn);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+        });
+
+        test('fetches nothing when no system values are cached', () => {
+            reconnect();
+
+            expect(fetchSystemPropertyValues).not.toHaveBeenCalled();
+        });
+    });
 });
 
 describe('handleChannelUpdatedEvent', () => {
@@ -1140,13 +1187,17 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('dispatches RECEIVED_CHANNEL with parsed channel and invalidates attribute cache', () => {
-        // Current channel differs from the updated channel, so no post reconciliation.
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel'}}));
         const channel = {
             id: 'channel-ac-1',
             team_id: 'team-1',
             policy_enforced: true,
         };
+
+        // Current channel differs from the updated channel, so no post reconciliation.
+        const testStore = configureStore(withPermissionPolicies({channels: {
+            currentChannelId: 'other-channel',
+            channels: {[channel.id]: {...channel, policy_enforced: false}},
+        }}));
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
             data: {
                 channel: JSON.stringify(channel),
@@ -1178,8 +1229,8 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('refetches the posts when the updated channel is the one being viewed', () => {
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
         const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}}}));
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
@@ -1189,18 +1240,31 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('updates the channel but drops no render state when permission policies are disabled', () => {
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
         const testStore = configureStore({
             entities: {
                 general: {config: {FeatureFlagPermissionPolicies: 'false'}},
-                channels: {currentChannelId: 'channel-ac-1'},
+                channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}},
             },
         });
-        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
         const types = testStore.getActions().map((a) => a.type);
         expect(types).toEqual([ChannelTypes.RECEIVED_CHANNEL]);
+    });
+
+    // The channel was dropped when read access went. Re-adding it here would bring back
+    // the record without the membership, so the reconcile restores both together.
+    test('does not re-add a channel the client dropped, and leaves it to the reconcile', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel', channels: {}}}));
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+
+        testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
+
+        const types = testStore.getActions().map((a) => a.type);
+        expect(types).not.toContain(ChannelTypes.RECEIVED_CHANNEL);
+        expect(types).toContain('MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER');
     });
 
     test('does nothing without the channel when permission policies are disabled', () => {
@@ -1213,8 +1277,8 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
         expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
     });
 
-    test('only reconciles when the server left the channel out for a denied member', () => {
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
+    test('refetches posts and reconciles when the server left the channel out for a denied member', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-in-view'}}));
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
             broadcast: {channel_id: 'channel-ac-1'},
             data: {channel: ''},
@@ -1222,9 +1286,14 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(msg));
 
-        // No channel record to store, and nothing to refetch from a channel the member
-        // can no longer read; the reconcile drops it.
-        expect(testStore.getActions()).toEqual([{type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'}]);
+        // No channel record to store; the reconcile drops the channel. Posts in every channel
+        // are dropped and the one in view refetched, because a ~mention of the denied channel
+        // anywhere still shows the name and link it resolved to before.
+        expect(testStore.getActions()).toEqual([
+            {type: PostTypes.RESET_POSTS_IN_CHANNEL},
+            {type: 'MOCK_LOAD_UNREADS', channelId: 'channel-in-view'},
+            {type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'},
+        ]);
         expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
     });
 });
@@ -1343,6 +1412,12 @@ describe('handleCloudSubscriptionChanged', () => {
 });
 
 describe('handlePluginEnabled/handlePluginDisabled', () => {
+    // The load status bookkeeping is covered with the plugin loader, not by these tests.
+    const pluginDispatchCalls = () => jest.mocked(store.dispatch).mock.calls.filter(([action]) => {
+        const type = (action as unknown as AnyAction)?.type;
+        return type !== ActionTypes.PLUGIN_LOADS_STARTED && type !== ActionTypes.PLUGIN_LOADS_FINISHED;
+    });
+
     const windowWithPlugins = window as unknown as {plugins: Record<string, {initialize: jest.Mock}>};
 
     const origError = console.error;
@@ -1401,18 +1476,18 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
             expect((document.getElementsByTagName as jest.Mock)()[0].appendChild).toHaveBeenCalledTimes(1);
             expect(mockScript.dataset.pluginVersion).toBe(manifest.version);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(1);
+            expect(pluginDispatchCalls()).toHaveLength(1);
 
-            let dispatchArg = jest.mocked(store.dispatch).mock.calls[0][0] as unknown as AnyAction;
+            let dispatchArg = pluginDispatchCalls()[0][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
             // Assert handlePluginEnabled is idempotent
             handlePluginEnabled(wsMessage<WebSocketMessages.Plugin>({data: {manifest}}));
 
-            expect(store.dispatch).toHaveBeenCalledTimes(2);
+            expect(pluginDispatchCalls()).toHaveLength(2);
 
-            dispatchArg = jest.mocked(store.dispatch).mock.calls[1][0] as unknown as AnyAction;
+            dispatchArg = pluginDispatchCalls()[1][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
@@ -1442,7 +1517,7 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
             expect(document.getElementsByTagName).toHaveBeenCalledTimes(1);
             expect((document.getElementsByTagName as jest.Mock)()[0].appendChild).toHaveBeenCalledTimes(1);
 
-            let dispatchArg = jest.mocked(store.dispatch).mock.calls[0][0] as unknown as AnyAction;
+            let dispatchArg = pluginDispatchCalls()[0][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
@@ -1456,21 +1531,21 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
 
             expect(document.createElement).toHaveBeenCalledTimes(2);
 
-            dispatchArg = jest.mocked(store.dispatch).mock.calls[1][0] as unknown as AnyAction;
+            dispatchArg = pluginDispatchCalls()[1][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifestv2);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(4);
-            const dispatchRemovedArg = jest.mocked(store.dispatch).mock.calls[2][0] as unknown as (dispatch: typeof store.dispatch) => void;
+            expect(pluginDispatchCalls()).toHaveLength(4);
+            const dispatchRemovedArg = pluginDispatchCalls()[2][0] as unknown as (dispatch: typeof store.dispatch) => void;
             expect(typeof dispatchRemovedArg).toBe('function');
             dispatchRemovedArg(store.dispatch);
 
-            dispatchArg = jest.mocked(store.dispatch).mock.calls[3][0] as unknown as AnyAction;
+            dispatchArg = pluginDispatchCalls()[3][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifestv2);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(6);
-            const dispatchReceivedArg4 = jest.mocked(store.dispatch).mock.calls[5][0] as unknown as AnyAction;
+            expect(pluginDispatchCalls()).toHaveLength(6);
+            const dispatchReceivedArg4 = pluginDispatchCalls()[5][0] as unknown as AnyAction;
 
             expect(dispatchReceivedArg4.type).toBe(ActionTypes.REMOVED_WEBAPP_PLUGIN);
             expect(dispatchReceivedArg4.data).toBe(manifestv2);
@@ -1536,19 +1611,19 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
             // Assert handlePluginDisabled is idempotent
             handlePluginDisabled(wsMessage<WebSocketMessages.Plugin>({data: {manifest}}));
 
-            expect(store.dispatch).toHaveBeenCalledTimes(3);
+            expect(pluginDispatchCalls()).toHaveLength(3);
 
-            const dispatchArg = jest.mocked(store.dispatch).mock.calls[0][0] as unknown as AnyAction;
+            const dispatchArg = pluginDispatchCalls()[0][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
-            const dispatchRemovedArg = jest.mocked(store.dispatch).mock.calls[1][0] as unknown as (dispatch: typeof store.dispatch) => void;
+            const dispatchRemovedArg = pluginDispatchCalls()[1][0] as unknown as (dispatch: typeof store.dispatch) => void;
 
             expect(typeof dispatchRemovedArg).toBe('function');
             dispatchRemovedArg(store.dispatch);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(5);
-            const dispatchReceivedArg3 = jest.mocked(store.dispatch).mock.calls[4][0] as unknown as AnyAction;
+            expect(pluginDispatchCalls()).toHaveLength(5);
+            const dispatchReceivedArg3 = pluginDispatchCalls()[4][0] as unknown as AnyAction;
             expect(dispatchReceivedArg3.type).toBe(ActionTypes.REMOVED_WEBAPP_PLUGIN);
             expect(dispatchReceivedArg3.data).toBe(manifest);
 
@@ -2097,6 +2172,84 @@ describe('handleCustomAttributeCRUD', () => {
             const user = testStore.getState().entities.users.profiles.user1;
             expect(user.custom_profile_attributes).toBeTruthy();
             expect(user.custom_profile_attributes![field1.id]).toEqual('some value');
+        });
+    });
+
+    describe('events that withhold the option list', () => {
+        const options = [{id: 'opt1', name: 'One'}, {id: 'opt2', name: 'Two'}];
+        const cached = {...field1, type: 'select', attrs: {options, options_count: 2}};
+        const withheld = (event: object) => ({
+            ...field1,
+            type: 'select',
+            name: 'Renamed',
+            attrs: {options: [], options_omitted: true},
+            ...event,
+        });
+
+        // The refetch waits out a random delay. Flushing it after every test
+        // keeps one still pending from swallowing the next test's refetch.
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.mocked(getCustomProfileAttributeFields).mockClear();
+        });
+
+        afterEach(() => {
+            jest.runOnlyPendingTimers();
+            jest.useRealTimers();
+        });
+
+        function seeded() {
+            return realConfigureStore({
+                entities: {general: {customProfileAttributes: {[field1.id]: cached}}},
+            } as unknown as DeepPartial<GlobalState>);
+        }
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event keeps the cached options, takes the new name and refetches', (_, action) => {
+            const testStore = seeded();
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            const stored = getCustomProfileAttributes(testStore.getState())[0];
+            expect(stored.name).toEqual('Renamed');
+            expect(stored.attrs?.options).toEqual(options);
+            expect(stored.attrs?.options_count).toEqual(2);
+
+            // The seeded store has no roles, so this is a non-admin client. It
+            // refetches anyway: the cached list may lack an option added since.
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event with no cached copy stores the field and refetches', (_, action) => {
+            const testStore = realConfigureStore(makeInitialState());
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].name).toEqual('Renamed');
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test('an event without the flag replaces the options', () => {
+            const testStore = seeded();
+
+            testStore.dispatch(handleCustomAttributesUpdated({
+                data: {field: {...cached, attrs: {options: [options[0]], options_count: 1}}},
+            } as unknown as WebSocketMessages.CPAFieldUpdated));
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].attrs?.options).toEqual([options[0]]);
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
         });
     });
 });

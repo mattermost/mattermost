@@ -124,8 +124,20 @@ describe('LoggedIn mapStateToProps', () => {
                 isCurrentChannelManuallyUnread: false,
                 mfaRequired: false,
                 showTermsOfService: false,
+                passkeyEnrollmentPromptEnabled: false,
                 customProfileAttributesEnabled: true,
             });
+        });
+
+        it.each([
+            ['the prompt is after_login', 'true', 'after_login', true],
+            ['the prompt is never', 'true', 'never', false],
+        ] as const)('should send users to the enrollment page only when %s', (_name, enrollment, prompt, want) => {
+            const state = mergeObjects(baseState, {
+                entities: {general: {config: {PasskeyEnrollmentEnabled: enrollment, PasskeyEnrollmentPrompt: prompt}}},
+            });
+
+            expect(mapStateToProps(state, baseProps).passkeyEnrollmentPromptEnabled).toBe(want);
         });
     });
 });

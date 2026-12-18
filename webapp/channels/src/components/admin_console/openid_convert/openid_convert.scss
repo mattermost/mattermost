@@ -1,12 +1,10 @@
-@use 'utils/variables';
-
 .OpenIdConvert {
     display: grid;
     padding: 0;
-    border: 1px solid rgba(87, 158, 255, 0.24);
+    border: 1px solid rgba(var(--button-bg-rgb), 0.24);
     border-radius: 4px;
     margin-bottom: 25px;
-    background-color: rgba(87, 158, 255, 0.08);
+    background-color: rgba(var(--button-bg-rgb), 0.08);
     font-family: Open Sans;
     font-style: normal;
     font-weight: normal;
@@ -26,7 +24,7 @@
     flex: 0 0 60px;
     align-items: center;
     padding: 4 0 4px;
-    border-top: 1px solid alpha-color(variables.$black, 0.1);
+    border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
     gap: 10px;
 }
 

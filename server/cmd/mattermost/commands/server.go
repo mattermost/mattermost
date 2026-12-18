@@ -118,6 +118,13 @@ func runServer(configStore *config.Store, interruptChan chan os.Signal) error {
 	signal.Notify(interruptChan, syscall.SIGINT, syscall.SIGTERM)
 	<-interruptChan
 
+	// A second SIGINT/SIGTERM skips the shutdown delay and WebSocket drain.
+	go func() {
+		<-interruptChan
+		mlog.Info("Received second shutdown signal; skipping shutdown delay and WebSocket drain")
+		server.CancelShutdownDrain()
+	}()
+
 	return nil
 }
 

@@ -274,11 +274,6 @@ All Mattermost bulk export data files will begin with a `Version` object as the 
     <td>The user’s localization configuration.</td>
   </tr>
   <tr class="row-odd">
-    <td valign="middle">use_markdown_preview</td>
-    <td valign="middle">bool</td>
-    <td><kbd>"true"</kbd> if the user has enabled markdown preview in the message input box.</td>
-  </tr>
-  <tr class="row-odd">
     <td valign="middle">use_formatting</td>
     <td valign="middle">bool</td>
     <td><kbd>"true"</kbd> if the user has enabled post formatting for links, emoji, text styles, and line breaks.</td>
@@ -291,7 +286,22 @@ All Mattermost bulk export data files will begin with a `Version` object as the 
   <tr class="row-odd">
     <td valign="middle">theme</td>
     <td valign="middle">string</td>
-    <td>The user’s theme. Formatted as a Mattermost theme string.</td>
+    <td>The user’s theme when OS appearance sync is off. Formatted as a Mattermost theme string.</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">light_theme</td>
+    <td valign="middle">string</td>
+    <td>The saved light-mode theme as a Mattermost theme JSON string, if set.</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">dark_theme</td>
+    <td valign="middle">string</td>
+    <td>The saved dark-mode theme as a Mattermost theme JSON string, if set.</td>
+  </tr>
+  <tr class="row-odd">
+    <td valign="middle">sync_theme_with_os</td>
+    <td valign="middle">string</td>
+    <td>The saved OS sync preference. Only <kbd>"true"</kbd> enables sync. Omitted if unset.</td>
   </tr>
   <tr class="row-odd">
     <td valign="middle">military_time</td>

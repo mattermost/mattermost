@@ -17,6 +17,8 @@ New attributes should use one of Mattermost's built-in groups, such as `access_c
 
 The built-in `access_control` group (`model.AccessControlPropertyGroupName`) holds user attributes, Global Attribute templates and channel attributes, and it's the only group that access control policies read. A field that access control decisions depend on, such as an attribute used in an [attribute-based access control](/administration-guide/manage/admin/attribute-based-access-control) policy, must be in the `access_control` group. Working with it needs a Mattermost Entry, Enterprise or Enterprise Advanced license. The old name `custom_profile_attributes` is refused by both `RegisterPropertyGroup` and `GetPropertyGroup`.
 
+From Mattermost v12.2, `access_control` is a version 3 group, the only one so far. A version 3 group works like a version 2 group, except that each field has a `permissions` object. See [Control who can use a field](#control-who-can-use-a-field). In earlier versions, `access_control` is a version 2 group.
+
 #### Custom groups (deprecated)
 
 Custom groups are deprecated. They're part of version 1 of the property system, so don't create one for new fields. Existing custom groups keep working.
@@ -25,12 +27,12 @@ A plugin creates a custom group with `RegisterPropertyGroup`. Calling it again w
 
 Custom groups are version 1 groups, which limits what they can do:
 
-- **No REST access.** The REST API's `/api/v4/properties/groups/...` routes serve only version 2 groups. A plugin's web app reads and writes its data through the plugin's own HTTP endpoints (`ServeHTTP`), not through the core REST API.
+- **No REST access.** The REST API's `/api/v4/properties/groups/...` routes serve only version 2 and version 3 groups. A plugin's web app reads and writes its data through the plugin's own HTTP endpoints (`ServeHTTP`), not through the core REST API.
 - **No object type.** Fields in a version 1 group must leave `ObjectType` empty. A field with an `ObjectType` is refused.
 - **Options live on the field.** A field's options are read and written as part of the field, in `Attrs["options"]`. The option methods, such as `GetPropertyFieldOptions`, refuse fields in a version 1 group.
 - **No field events.** Changes to fields in a version 1 group don't send the property field websocket events. See [React to changes](#react-to-changes).
 - **Values aren't checked against the field.** Mattermost stores any JSON value. The plugin decides what a valid value is.
-- **No access control.** Policies can't use fields in a custom group.
+- **No access control.** Policies can't use fields in a custom group, and Mattermost doesn't check who reads or writes them. Fields in a custom group can't carry [permissions](#control-who-can-use-a-field).
 
 ### Fields
 
@@ -67,7 +69,7 @@ Following the same convention in your own group keeps your data easy to read for
 
 ### Object type and target type
 
-In a version 2 group such as `access_control`, a field has two separate settings:
+In a version 2 or version 3 group such as `access_control`, a field has two separate settings:
 
 - **`ObjectType`** says what kind of object the field's values belong to, such as `user` or `channel`. The special object type `template` marks a template (see the next section).
 - **`TargetType`** and **`TargetID`** say where the field is defined: `system` (with an empty `TargetID`), or a specific `team` or `channel` (with its ID as `TargetID`).
@@ -86,13 +88,22 @@ The rules for linked fields:
 - Set `LinkedFieldID` to an empty string to unlink a field.
 - A template can't be deleted while fields still link to it.
 
+### Control who can use a field
+
+Settings on each field decide who can change the field, who can read and change its options, and who can read and change its values:
+
+- From Mattermost v12.2, each field in a version 3 group, such as `access_control`, has a `permissions` object. Mattermost checks it for every caller, your plugin included, so set it when you create a field.
+- In earlier versions, the `access_control` group uses the `protected`, `access_mode` and `owners` attributes, and the `permission_field`, `permission_values` and `permission_options` levels.
+
+See [Control who can use a property field](/developers/integrate/plugins/components/server/property-field-permissions).
+
 ### Options and hierarchies
 
 `select`, `multiselect`, `rank` and `graph` fields have options. Each option has an `id`, a `name` and an optional `color`. When you create a field, list its options in `Attrs["options"]`; Mattermost assigns an ID to every option that doesn't have one.
 
 In a `graph` field, each option can name the options directly above it in `parents`, by name. A hierarchical attribute such as an organization chart is a `graph` field. An option can have up to 100 parents, a hierarchy can be up to 100 levels deep, and a `graph` field can hold up to 100,000 options. A field can't be converted to or from `graph`. To learn how access rules use hierarchies, see [Hierarchical attributes](/administration-guide/manage/admin/abac-policy-expressions#hierarchical-attributes).
 
-A field read lists at most 1,000 options in `Attrs["options"]`. A field with more has `Attrs["options_omitted"]` set to `true` and the number of options in `Attrs["options_count"]`. From Mattermost v12.0, read the options of such a field one page at a time with `GetPropertyFieldOptions`, and change them with `CreatePropertyFieldOptions`, `UpdatePropertyFieldOptions` and `DeletePropertyFieldOptions`. These methods work only on fields in version 2 groups such as `access_control`.
+A field read lists at most 1,000 options in `Attrs["options"]`. A field with more has `Attrs["options_omitted"]` set to `true` and the number of options in `Attrs["options_count"]`. From Mattermost v12.0, read the options of such a field one page at a time with `GetPropertyFieldOptions`, and change them with `CreatePropertyFieldOptions`, `UpdatePropertyFieldOptions` and `DeletePropertyFieldOptions`. These methods work only on fields in version 2 and version 3 groups such as `access_control`.
 
 ## Use the plugin API
 
@@ -261,7 +272,7 @@ The write methods take up to 200 options per call, and each call succeeds or fai
 
 There are no server plugin hooks for property changes.
 
-A web app plugin can listen to the websocket events that Mattermost sends when fields and values in version 2 groups change, with [`registerWebSocketEventHandler`](/developers/integrate/reference/webapp#registerWebSocketEventHandler):
+A web app plugin can listen to the websocket events that Mattermost sends when fields and values in version 2 and version 3 groups change, with [`registerWebSocketEventHandler`](/developers/integrate/reference/webapp#registerWebSocketEventHandler):
 
 | Event | Data |
 |---|---|
@@ -270,10 +281,10 @@ A web app plugin can listen to the websocket events that Mattermost sends when f
 | `property_field_deleted` | `field_id`, `object_type` |
 | `property_values_updated` | `object_type`, `target_id`, and `values`: the changed values, as a JSON string. When all of a field's values are deleted at once, the event has `field_id` and an empty `values` list instead. |
 
-Field events are sent whenever a field in a version 2 group changes, to the team or channel the field is defined for, or to everyone for a system field. They aren't sent for fields in version 1 groups. `property_values_updated` is sent for value changes made through the REST API and by Mattermost itself, and when values are deleted; creating or updating values through the plugin API doesn't send it. If your web app needs to know about changes your server plugin makes, send your own event with [`PublishWebSocketEvent`](/developers/integrate/reference/server#API.PublishWebSocketEvent).
+Field events are sent whenever a field in a version 2 or version 3 group changes, to the team or channel the field is defined for, or to everyone for a system field. They aren't sent for fields in version 1 groups. `property_values_updated` is sent for value changes made through the REST API and by Mattermost itself, and when values are deleted; creating or updating values through the plugin API doesn't send it. If your web app needs to know about changes your server plugin makes, send your own event with [`PublishWebSocketEvent`](/developers/integrate/reference/server#API.PublishWebSocketEvent).
 
 Treat an event as a signal to refresh: read the field or values again to get what the current user is allowed to see.
 
 ## Use the REST API
 
-The REST API works with version 2 groups such as `access_control`. See the [properties endpoints](/api/reference/properties) in the API reference. The [custom profile attributes endpoints](/api/reference/custom-profile-attributes) are deprecated; use the properties endpoints in the `access_control` group instead.
+The REST API works with version 2 and version 3 groups such as `access_control`. See the [properties endpoints](/api/reference/properties) in the API reference. The [custom profile attributes endpoints](/api/reference/custom-profile-attributes) are deprecated; use the properties endpoints in the `access_control` group instead.

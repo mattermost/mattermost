@@ -4,6 +4,7 @@
 package sharedchannel
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -67,6 +68,9 @@ type AppIface interface {
 	AddUserToChannel(rctx request.CTX, user *model.User, channel *model.Channel, skipTeamMemberIntegrityCheck bool) (*model.ChannelMember, *model.AppError)
 	AddUserToTeamByTeamId(rctx request.CTX, teamId string, user *model.User) *model.AppError
 	RemoveUserFromChannel(rctx request.CTX, userID string, removerUserId string, channel *model.Channel) *model.AppError
+	PromoteGuestToUser(rctx request.CTX, user *model.User, requestorId string) *model.AppError
+	DemoteUserToGuest(rctx request.CTX, user *model.User) *model.AppError
+	UpdateActive(rctx request.CTX, user *model.User, active bool) (*model.User, *model.AppError)
 	PermanentDeleteChannel(rctx request.CTX, channel *model.Channel) *model.AppError
 	CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError)
 	GetSystemBot(rctx request.CTX) (*model.Bot, *model.AppError)
@@ -482,10 +486,7 @@ func (scs *Service) postChannelSharedWithWorkspace(channel *model.Channel, peer 
 	if channel == nil || peer == nil {
 		return
 	}
-	workspaceName := remoteClusterDisplayName(peer)
-	if workspaceName == "" {
-		workspaceName = peer.RemoteId
-	}
+	workspaceName := cmp.Or(remoteClusterDisplayName(peer), peer.RemoteId)
 	props := model.StringInterface{
 		model.PostPropsSharedChannelState:         model.SharedChannelStatePostValueShared,
 		model.PostPropsSharedChannelWorkspaceName: workspaceName,

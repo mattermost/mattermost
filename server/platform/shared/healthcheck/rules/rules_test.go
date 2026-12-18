@@ -41,6 +41,9 @@ func TestBuiltinRegistry(t *testing.T) {
 		"SAML_ENCRYPT_OFF",
 		"SAML_ID_IS_EMAIL",
 		"SAML_ID_MUTABLE",
+		"INTUNE_SAML_NO_ID_ATTRIBUTE",
+		"INTUNE_SAML_ID_NOT_OBJECT_ID",
+		"INTUNE_LDAP_ID_NOT_AAD_OBJECT_ID",
 		"SESSION_EXTEND_OFF",
 		"OPEN_SIGNUP_UNVERIFIED",
 
@@ -52,7 +55,10 @@ func TestBuiltinRegistry(t *testing.T) {
 		"CLUSTER_CONFIG_WRITABLE",
 		"CLUSTER_NOT_ENABLED",
 		"CLUSTER_NOT_ENABLED_AT_SCALE",
+		"CLUSTER_NO_NAME",
+		"CLUSTER_NOT_LICENSED",
 		"CLUSTER_VERSION_SKEW",
+		"CLUSTER_CONFIG_DRIFT",
 		"NODE_NOT_RESPONDING",
 
 		// compliance
@@ -64,6 +70,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		// database
 		"DB_HA_FAILOVER_STORM_RISK",
 		"DB_POSTGRES_UNSUPPORTED",
+		"DB_MYSQL_UNSUPPORTED",
 		"DB_POOL_SATURATED",
 		"DB_POSTS_DEAD_TUPLES",
 		"DB_REPLICA_UNUSED",
@@ -121,6 +128,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"PLUGINS_OFF",
 		"PLUGIN_HEALTH_OFF",
 		"PLUGIN_NOT_RUNNING",
+		"PROCESS_RUNS_AS_ROOT",
 		"RATELIMIT_OFF_LARGE",
 		"RATELIMIT_STORE_SMALL",
 		"SITE_URL_EMPTY",
@@ -138,6 +146,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"ES_LIVE_BATCH_TOO_HIGH",
 		"ES_VERSION_UNSUPPORTED",
 		"ES_MISSING_ICU",
+		"ES_CJK_PLUGINS_MISSING",
 		"ES_SKIP_TLS_VERIFY",
 
 		// version
@@ -157,6 +166,9 @@ func TestBuiltinRulesOnCloud(t *testing.T) {
 	}
 
 	assert.ElementsMatch(t, []string{
+		"INTUNE_LDAP_ID_NOT_AAD_OBJECT_ID",
+		"INTUNE_SAML_ID_NOT_OBJECT_ID",
+		"INTUNE_SAML_NO_ID_ATTRIBUTE",
 		"LDAP_ID_IS_EMAIL",
 		"LDAP_PORT_PLAIN_MISMATCH",
 		"LDAP_PORT_TLS_MISMATCH",
@@ -226,7 +238,7 @@ func TestNodeNotRespondingSuppressesNodeUnknowns(t *testing.T) {
 
 	store := healthcheck.NewMemoryStore()
 	reconciler := healthcheck.NewReconciler(healthcheck.ReconcilerOpts{Store: store, Now: func() time.Time { return now }})
-	_, err := reconciler.Reconcile(evaluations)
+	_, err := reconciler.Reconcile(evaluations, s.Hostnames())
 	require.NoError(t, err)
 
 	findings, err := store.List(model.HealthFindingFilter{Muted: model.MutedIncluded})

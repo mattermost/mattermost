@@ -7,8 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,7 +18,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 )
 
 func TestSessionAttributesFieldEditing(t *testing.T) {
@@ -91,6 +96,42 @@ func TestSessionAttributesFieldEditing(t *testing.T) {
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 	})
+
+	t.Run("cannot tune ttl/grace on request-scoped fields", func(t *testing.T) {
+		fieldsByName := make(map[string]*model.PropertyField, len(fields))
+		for _, f := range fields {
+			fieldsByName[f.Name] = f
+		}
+		for _, name := range []string{
+			model.SessionAttributesPropertyFieldIPAddress,
+			model.SessionAttributesPropertyFieldUserAgentOS,
+			model.SessionAttributesPropertyFieldTLSDDeviceID,
+		} {
+			target := fieldsByName[name]
+			require.NotNil(t, target, name)
+
+			patched, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), groupName, objectType, target.ID, &model.PropertyFieldPatch{
+				Attrs: &model.StringInterface{model.SAAttrEnabled: true},
+			})
+			require.NoError(t, err, name)
+			CheckOKStatus(t, resp)
+			require.Equal(t, true, patched.Attrs[model.SAAttrEnabled], name)
+
+			_, resp, err = th.SystemAdminClient.PatchPropertyField(context.Background(), groupName, objectType, target.ID, &model.PropertyFieldPatch{
+				Attrs: &model.StringInterface{model.SAAttrTTLSeconds: 120},
+			})
+			require.Error(t, err, name)
+			CheckForbiddenStatus(t, resp)
+			CheckErrorID(t, err, "app.session_attributes.field_immutable.app_error")
+
+			_, resp, err = th.SystemAdminClient.PatchPropertyField(context.Background(), groupName, objectType, target.ID, &model.PropertyFieldPatch{
+				Attrs: &model.StringInterface{model.SAAttrGracePeriodSeconds: 120},
+			})
+			require.Error(t, err, name)
+			CheckForbiddenStatus(t, resp)
+			CheckErrorID(t, err, "app.session_attributes.field_immutable.app_error")
+		}
+	})
 }
 
 func TestSessionAttributesFeatureFlagGate(t *testing.T) {
@@ -129,9 +170,13 @@ func TestSessionAttributesFeatureFlagGate(t *testing.T) {
 func TestPropertyRoutesWithClassificationMarkingsFlag(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	// Routes should be available when ClassificationMarkings=true even with IntegratedBoards=false
+	// Routes should be available when ClassificationMarkings=true alone, with
+	// every other peer property flag off.
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = false
+		cfg.FeatureFlags.ManagedChannelCategories = false
+		cfg.FeatureFlags.SessionAttributes = false
+		cfg.FeatureFlags.PostAttributes = false
+		cfg.FeatureFlags.ChannelAttributes = false
 		cfg.FeatureFlags.ClassificationMarkings = true
 	}).InitBasic(t)
 
@@ -171,15 +216,14 @@ func TestPropertyRoutesWithPostAttributesFlag(t *testing.T) {
 	// in server.go); only the generic Properties API route registration is
 	// gated by the OR condition in InitProperties.
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false
+		cfg.FeatureFlags.ChannelAttributes = false
 		cfg.FeatureFlags.PostAttributes = true
 	}).InitBasic(t)
 
-	// access_control answers only to an Enterprise licence.
-	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 
 	groupName := model.AccessControlPropertyGroupName
 
@@ -241,7 +285,6 @@ func TestPropertyRoutesAbsentWithoutGateFlags(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false
@@ -295,7 +338,6 @@ func TestPropertyRoutesWithChannelAttributesFlag(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false
@@ -329,9 +371,7 @@ func TestPropertyRoutesWithChannelAttributesFlag(t *testing.T) {
 
 func TestCreatePropertyField(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	// Register a property group for testing
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties", Version: model.PropertyGroupVersionV2})
@@ -367,7 +407,7 @@ func TestCreatePropertyField(t *testing.T) {
 		CheckBadRequestStatus(t, resp)
 	})
 
-	t.Run("non-admin should have permissions forced to the post defaults", func(t *testing.T) {
+	t.Run("non-admin should have permissions forced to member", func(t *testing.T) {
 		th.LoginBasic(t)
 
 		sysadminLevel := model.PermissionLevelSysadmin
@@ -385,12 +425,11 @@ func TestCreatePropertyField(t *testing.T) {
 		require.NoError(t, err)
 		CheckCreatedStatus(t, resp)
 
-		// Non-admin should have permissions forced to the defaults: member for
-		// the definition slots, creator for a post field's values
+		// Non-admin should have permissions forced to member
 		require.NotNil(t, createdField.PermissionField)
 		require.Equal(t, model.PermissionLevelMember, *createdField.PermissionField)
 		require.NotNil(t, createdField.PermissionValues)
-		require.Equal(t, model.PermissionLevelCreator, *createdField.PermissionValues)
+		require.Equal(t, model.PermissionLevelMember, *createdField.PermissionValues)
 		require.NotNil(t, createdField.PermissionOptions)
 		require.Equal(t, model.PermissionLevelMember, *createdField.PermissionOptions)
 	})
@@ -410,18 +449,17 @@ func TestCreatePropertyField(t *testing.T) {
 		// for the definition slots, so those default to sysadmin: a globally
 		// scoped field must not be renameable, retypeable or deletable by
 		// everyone. Values are the exception -- they are gated by the value's
-		// own target rather than the field's, so they keep the object type's
-		// default, creator for a post field, and stay writable by the people
-		// the value's target admits.
+		// own target rather than the field's, so they keep the member default
+		// and stay writable by the people the value's target admits.
 		require.NotNil(t, createdField.PermissionField)
 		require.Equal(t, model.PermissionLevelSysadmin, *createdField.PermissionField)
 		require.NotNil(t, createdField.PermissionValues)
-		require.Equal(t, model.PermissionLevelCreator, *createdField.PermissionValues)
+		require.Equal(t, model.PermissionLevelMember, *createdField.PermissionValues)
 		require.NotNil(t, createdField.PermissionOptions)
 		require.Equal(t, model.PermissionLevelSysadmin, *createdField.PermissionOptions)
 	})
 
-	t.Run("admin should get the post defaults on a channel target when not specified", func(t *testing.T) {
+	t.Run("admin should get member defaults on a channel target when not specified", func(t *testing.T) {
 		field := &model.PropertyField{
 			Name:       model.NewId(),
 			Type:       model.PropertyFieldTypeText,
@@ -434,12 +472,11 @@ func TestCreatePropertyField(t *testing.T) {
 		CheckCreatedStatus(t, resp)
 
 		// A narrower target keeps the object type default on all three slots:
-		// member for the definition slots, which there resolves to channel
-		// membership rather than everyone, and creator for a post field's values.
+		// the member level there resolves to channel membership, not everyone.
 		require.NotNil(t, createdField.PermissionField)
 		require.Equal(t, model.PermissionLevelMember, *createdField.PermissionField)
 		require.NotNil(t, createdField.PermissionValues)
-		require.Equal(t, model.PermissionLevelCreator, *createdField.PermissionValues)
+		require.Equal(t, model.PermissionLevelMember, *createdField.PermissionValues)
 		require.NotNil(t, createdField.PermissionOptions)
 		require.Equal(t, model.PermissionLevelMember, *createdField.PermissionOptions)
 	})
@@ -562,7 +599,7 @@ func TestCreatePropertyField(t *testing.T) {
 			CheckCreatedStatus(t, resp)
 
 			require.Equal(t, model.PermissionLevelAdmin, *created.PermissionField)
-			require.Equal(t, model.PermissionLevelCreator, *created.PermissionValues)
+			require.Equal(t, model.PermissionLevelMember, *created.PermissionValues)
 			require.Equal(t, model.PermissionLevelMember, *created.PermissionOptions)
 		})
 
@@ -654,7 +691,7 @@ func TestCreatePropertyField(t *testing.T) {
 		CheckCreatedStatus(t, resp)
 
 		require.Equal(t, model.PermissionLevelMember, *created.PermissionField)
-		require.Equal(t, model.PermissionLevelCreator, *created.PermissionValues)
+		require.Equal(t, model.PermissionLevelMember, *created.PermissionValues)
 		require.Equal(t, model.PermissionLevelMember, *created.PermissionOptions)
 	})
 
@@ -1291,9 +1328,8 @@ func TestCreatePropertyField(t *testing.T) {
 		// Only a caller who administers the field's scope may configure
 		// permission levels; everyone else has all three pinned to the object
 		// type's default, so a submitted creator level is discarded rather
-		// than honoured. For a post field creator is also the values default,
-		// so the definition slots are what show the discard. th.BasicUser is a
-		// plain channel_user in th.BasicChannel here.
+		// than honoured. th.BasicUser is a plain channel_user in
+		// th.BasicChannel here.
 		th.LoginBasic(t)
 
 		creatorLevel := model.PermissionLevelCreator
@@ -1312,7 +1348,7 @@ func TestCreatePropertyField(t *testing.T) {
 		CheckCreatedStatus(t, resp)
 
 		require.Equal(t, model.PermissionLevelMember, *created.PermissionField)
-		require.Equal(t, model.PermissionLevelCreator, *created.PermissionValues)
+		require.Equal(t, model.PermissionLevelMember, *created.PermissionValues)
 		require.Equal(t, model.PermissionLevelMember, *created.PermissionOptions)
 	})
 
@@ -1410,7 +1446,6 @@ func TestCreatePropertyField(t *testing.T) {
 func TestServePropertyFieldPermissionsPayload(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
 	}).InitBasic(t)
 
@@ -1652,9 +1687,7 @@ func findPropertyFieldByID(fields []*model.PropertyField, id string) *model.Prop
 
 func TestGetPropertyFields(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	// Register property groups for testing
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_get", Version: model.PropertyGroupVersionV2})
@@ -2264,9 +2297,7 @@ func TestGetPropertyFields(t *testing.T) {
 
 func TestGetPropertyFieldsScopeAccess(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_scope", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -2374,9 +2405,7 @@ func TestGetPropertyFieldsScopeAccess(t *testing.T) {
 
 func TestGetPropertyFieldsFiltering(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_filter", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -2501,9 +2530,7 @@ func TestGetPropertyFieldsFiltering(t *testing.T) {
 
 func TestSearchPropertyFields(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_search", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -2953,7 +2980,6 @@ func TestSearchPropertyFields(t *testing.T) {
 func TestPatchPropertyField(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldRank = true
 	}).InitBasic(t)
 
@@ -4167,12 +4193,499 @@ func TestPatchPropertyField(t *testing.T) {
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 	})
+
+	t.Run("a masked caller's response lists only the options they hold", func(t *testing.T) {
+		maskedGroup, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_patch_masked", Version: model.PropertyGroupVersionV3})
+		require.Nil(t, appErr)
+
+		field, alphaID := createMaskedSelectField(t, th, maskedGroup.ID, model.NewId())
+
+		newName := model.NewId()
+		patched, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), maskedGroup.Name, model.PropertyFieldObjectTypeUser, field.ID, &model.PropertyFieldPatch{
+			Name:  &newName,
+			Attrs: &model.StringInterface{model.PropertyFieldAttributeOptions: field.Attrs[model.PropertyFieldAttributeOptions]},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, newName, patched.Name)
+		require.Equal(t, []string{"Alpha"}, inlineOptionNames(t, patched))
+		require.Equal(t, alphaID, patched.Attrs[model.PropertyFieldAttributeOptions].([]any)[0].(map[string]any)["id"])
+
+		requireOptionNamesStored(t, th, maskedGroup.ID, field.ID, "Alpha", "Beta")
+	})
+
+	t.Run("a masked caller's edits keep the options they cannot see", func(t *testing.T) {
+		maskedGroup, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_patch_masked_keeps", Version: model.PropertyGroupVersionV3})
+		require.Nil(t, appErr)
+
+		requireMaskedPatchKeepsHiddenOptions(t, th, maskedGroup.ID, model.NewId, func(fieldID string, patch *model.PropertyFieldPatch) (*model.PropertyField, *model.Response, error) {
+			return th.SystemAdminClient.PatchPropertyField(context.Background(), maskedGroup.Name, model.PropertyFieldObjectTypeUser, fieldID, patch)
+		})
+	})
+}
+
+// createMaskedSelectField stores a select field with options Alpha and Beta
+// whose masking applies to every caller, and gives the system admin a value
+// holding only Alpha, so the admin's view of the field lists Alpha alone.
+// It returns the stored field and Alpha's option ID.
+func createMaskedSelectField(t *testing.T, th *TestHelper, groupID, name string) (*model.PropertyField, string) {
+	t.Helper()
+
+	stored := createMaskedOptionsField(t, th, groupID, name, model.PropertyFieldTypeSelect, model.PermissionLevelSysadmin, []string{"Alpha", "Beta"}, []string{"Alpha"})
+	return stored, optionIDsByName(t, stored)["Alpha"]
+}
+
+// createMaskedOptionsField stores a field of fieldType with one option per name,
+// whose masking applies to every caller, and gives the system admin a value
+// holding only the options named in held, so the admin's view lists just those.
+// A select field holds a single option, so held has one entry for it. optionWrite
+// is the level that may change the option list; field.write stays sysadmin.
+func createMaskedOptionsField(t *testing.T, th *TestHelper, groupID, name string, fieldType model.PropertyFieldType, optionWrite model.PermissionLevel, names, held []string) *model.PropertyField {
+	t.Helper()
+
+	options := make([]any, 0, len(names))
+	for _, n := range names {
+		options = append(options, map[string]any{"id": model.NewId(), "name": n})
+	}
+
+	// The local-admin caller holds field.write on the new field; the system
+	// admin is not exempt from the masking either way.
+	rctx := app.RequestContextWithCallerID(th.Context, model.CallerIDLocalAdmin)
+	created, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+		GroupID:    groupID,
+		Name:       name,
+		Type:       fieldType,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: "system",
+		Attrs:      model.StringInterface{model.PropertyFieldAttributeOptions: options},
+		Permissions: &model.Permissions{
+			Restrictions: &model.Restrictions{
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+				Value:  model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelSysadmin},
+				Option: model.ReadWrite{Read: model.PermissionLevelMember, Write: optionWrite},
+			},
+			Masking: &model.Masking{},
+		},
+	}, false, "")
+	require.Nil(t, appErr)
+
+	// Many cases share one server, and a group caps its fields per object type.
+	t.Cleanup(func() { _ = th.App.DeletePropertyField(rctx, groupID, created.ID, true, "") })
+
+	stored, err := th.Store.PropertyField().Get(th.Context, groupID, created.ID)
+	require.NoError(t, err)
+	ids := optionIDsByName(t, stored)
+
+	heldIDs := make([]string, 0, len(held))
+	for _, n := range held {
+		require.NotEmpty(t, ids[n])
+		heldIDs = append(heldIDs, ids[n])
+	}
+	value, err := json.Marshal(heldIDs)
+	require.NoError(t, err)
+	if fieldType == model.PropertyFieldTypeSelect {
+		value, err = json.Marshal(heldIDs[0])
+		require.NoError(t, err)
+	}
+
+	_, err = th.Store.PropertyValue().Create(&model.PropertyValue{
+		GroupID:    groupID,
+		FieldID:    stored.ID,
+		TargetType: "user",
+		TargetID:   th.SystemAdminUser.Id,
+		Value:      value,
+	})
+	require.NoError(t, err)
+	return stored
+}
+
+// patchMaskedFieldFn sends a field PATCH as the system admin through one of the
+// two endpoints that serve it.
+type patchMaskedFieldFn func(fieldID string, patch *model.PropertyFieldPatch) (*model.PropertyField, *model.Response, error)
+
+// requireMaskedPatchKeepsHiddenOptions runs the PATCH cases a masked admin hits
+// against one endpoint: edits that leave the options alone keep every stored
+// option, and any real change to the list is refused. The field's name is a
+// fresh newName each time.
+func requireMaskedPatchKeepsHiddenOptions(t *testing.T, th *TestHelper, groupID string, newName func() string, patch patchMaskedFieldFn) {
+	t.Helper()
+
+	options := func(items ...map[string]any) *model.StringInterface {
+		list := make([]any, 0, len(items))
+		for _, item := range items {
+			list = append(list, item)
+		}
+		return &model.StringInterface{model.PropertyFieldAttributeOptions: list}
+	}
+	servedOption := func(t *testing.T, field *model.PropertyField, name string) map[string]any {
+		t.Helper()
+		for _, o := range field.Attrs[model.PropertyFieldAttributeOptions].([]any) {
+			if entry := o.(map[string]any); entry["name"] == name {
+				return entry
+			}
+		}
+		require.Failf(t, "option not found", "%s", name)
+		return nil
+	}
+	newField := func(t *testing.T, holdsNothing bool) *model.PropertyField {
+		t.Helper()
+		field, _ := createMaskedSelectField(t, th, groupID, newName())
+		if holdsNothing {
+			require.NoError(t, th.Store.PropertyValue().DeleteForTarget(groupID, "user", th.SystemAdminUser.Id))
+		}
+		return field
+	}
+
+	t.Run("a rename that sends back the served options keeps the hidden ones", func(t *testing.T) {
+		field := newField(t, false)
+		name := newName()
+		patched, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &name, Attrs: options(servedOption(t, field, "Alpha"))})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, name, patched.Name)
+		require.Equal(t, []string{"Alpha"}, inlineOptionNames(t, patched))
+		requireOptionNamesStored(t, th, groupID, field.ID, "Alpha", "Beta")
+	})
+
+	t.Run("a rename without options keeps the hidden ones", func(t *testing.T) {
+		for name, holdsNothing := range map[string]bool{"holding one option": false, "holding none": true} {
+			t.Run(name, func(t *testing.T) {
+				field := newField(t, holdsNothing)
+				renamed := newName()
+				patched, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &renamed})
+				require.NoError(t, err)
+				CheckOKStatus(t, resp)
+				require.Equal(t, renamed, patched.Name)
+				if holdsNothing {
+					require.Empty(t, inlineOptionNames(t, patched))
+				} else {
+					require.Equal(t, []string{"Alpha"}, inlineOptionNames(t, patched))
+				}
+				requireOptionNamesStored(t, th, groupID, field.ID, "Alpha", "Beta")
+			})
+		}
+	})
+
+	t.Run("a caller who holds nothing renames and sends an empty list", func(t *testing.T) {
+		field := newField(t, true)
+		name := newName()
+		patched, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &name, Attrs: options()})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, name, patched.Name)
+		requireOptionNamesStored(t, th, groupID, field.ID, "Alpha", "Beta")
+	})
+
+	t.Run("a change to the options is refused and nothing is stored", func(t *testing.T) {
+		changes := map[string]func(t *testing.T, field *model.PropertyField) *model.StringInterface{
+			"an added option": func(t *testing.T, field *model.PropertyField) *model.StringInterface {
+				return options(servedOption(t, field, "Alpha"), map[string]any{"id": model.NewId(), "name": "Gamma"})
+			},
+			"the held option removed": func(t *testing.T, field *model.PropertyField) *model.StringInterface {
+				return options()
+			},
+			"the held option relabelled": func(t *testing.T, field *model.PropertyField) *model.StringInterface {
+				return options(map[string]any{"id": servedOption(t, field, "Alpha")["id"], "name": "Renamed"})
+			},
+		}
+		for name, change := range changes {
+			t.Run(name, func(t *testing.T) {
+				field := newField(t, false)
+				renamed := newName()
+				_, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &renamed, Attrs: change(t, field)})
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+
+				stored, storeErr := th.Store.PropertyField().Get(th.Context, groupID, field.ID)
+				require.NoError(t, storeErr)
+				require.Equal(t, field.Name, stored.Name)
+				requireOptionNamesStored(t, th, groupID, field.ID, "Alpha", "Beta")
+			})
+		}
+	})
+
+	t.Run("a caller who holds nothing is refused a non-empty list", func(t *testing.T) {
+		field := newField(t, true)
+		renamed := newName()
+		_, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &renamed, Attrs: options(map[string]any{"id": model.NewId(), "name": "Gamma"})})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		requireOptionNamesStored(t, th, groupID, field.ID, "Alpha", "Beta")
+	})
+
+	t.Run("an echo of the served options alone needs only field.write", func(t *testing.T) {
+		// Option.Write none: nobody may write options, so only a patch that
+		// is not an options change can pass.
+		field := createMaskedOptionsField(t, th, groupID, newName(), model.PropertyFieldTypeSelect, model.PermissionLevelNone, []string{"Alpha", "Beta"}, []string{"Alpha"})
+		patched, resp, err := patch(field.ID, &model.PropertyFieldPatch{Attrs: options(servedOption(t, field, "Alpha"))})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []string{"Alpha"}, inlineOptionNames(t, patched))
+		requireOptionNamesStored(t, th, groupID, field.ID, "Alpha", "Beta")
+	})
+
+	// reorderServed renames the field so the caller has a served view, then
+	// sends that view back in reverse order, with or without a rename. Every
+	// case is refused, so it also checks that nothing was stored.
+	reorderServed := func(t *testing.T, optionWrite model.PermissionLevel, withRename bool) (*model.Response, error) {
+		t.Helper()
+		field := createMaskedOptionsField(t, th, groupID, newName(), model.PropertyFieldTypeMultiselect, optionWrite, []string{"Alpha", "Beta", "Gamma"}, []string{"Alpha", "Beta"})
+		first := newName()
+		served, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &first})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.ElementsMatch(t, []string{"Alpha", "Beta"}, inlineOptionNames(t, served))
+
+		p := &model.PropertyFieldPatch{Attrs: options(servedOption(t, served, "Beta"), servedOption(t, served, "Alpha"))}
+		if withRename {
+			renamed := newName()
+			p.Name = &renamed
+		}
+		_, resp, err = patch(field.ID, p)
+		stored, storeErr := th.Store.PropertyField().Get(th.Context, groupID, field.ID)
+		require.NoError(t, storeErr)
+		require.Equal(t, first, stored.Name)
+		require.Equal(t, []string{"Alpha", "Beta", "Gamma"}, inlineOptionNames(t, stored))
+		return resp, err
+	}
+
+	t.Run("a reorder of the served list with a rename is refused", func(t *testing.T) {
+		resp, err := reorderServed(t, model.PermissionLevelSysadmin, true)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("a reorder of the served list alone is refused even with option.write", func(t *testing.T) {
+		resp, err := reorderServed(t, model.PermissionLevelSysadmin, false)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("a caller who sees every option is refused a reorder with a rename", func(t *testing.T) {
+		// The view matches the stored list, so nothing is restored and the hook
+		// alone has to see the reorder.
+		field := createMaskedOptionsField(t, th, groupID, newName(), model.PropertyFieldTypeMultiselect, model.PermissionLevelSysadmin, []string{"Alpha", "Beta"}, []string{"Alpha", "Beta"})
+		first := newName()
+		served, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &first})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		renamed := newName()
+		_, resp, err = patch(field.ID, &model.PropertyFieldPatch{Name: &renamed, Attrs: options(servedOption(t, served, "Beta"), servedOption(t, served, "Alpha"))})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		stored, storeErr := th.Store.PropertyField().Get(th.Context, groupID, field.ID)
+		require.NoError(t, storeErr)
+		require.Equal(t, first, stored.Name)
+		require.Equal(t, []string{"Alpha", "Beta"}, inlineOptionNames(t, stored))
+	})
+
+	t.Run("a console save of the served attrs with a new name keeps the hidden options", func(t *testing.T) {
+		field := newField(t, false)
+		first := newName()
+		served, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &first})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		name := newName()
+		attrs := model.StringInterface{}
+		maps.Copy(attrs, served.Attrs)
+		patched, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &name, Type: &served.Type, Attrs: &attrs})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, name, patched.Name)
+		requireOptionNamesStored(t, th, groupID, field.ID, "Alpha", "Beta")
+	})
+}
+
+// TestPatchMaskedFieldAuditPriorState checks that a masked caller's field PATCH
+// is audited against the field as stored, so the record shows every option the
+// edit was applied over rather than the few the caller was served.
+func TestPatchMaskedFieldAuditPriorState(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, logFile := setupEphemeralModeAuditTest(t)
+
+	requirePriorOptionNames := func(t *testing.T, eventName string, names ...string) {
+		t.Helper()
+		entry := readAuditEntry(t, th, logFile, eventName, th.SystemAdminUser.Id)
+		prior := entry.Raw["event"].(map[string]any)["prior_state"].(map[string]any)
+		var got []string
+		for _, o := range prior["attrs"].(map[string]any)[model.PropertyFieldAttributeOptions].([]any) {
+			got = append(got, o.(map[string]any)["name"].(string))
+		}
+		require.ElementsMatch(t, names, got)
+	}
+
+	t.Run("generic endpoint", func(t *testing.T) {
+		group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_patch_masked_audit", Version: model.PropertyGroupVersionV3})
+		require.Nil(t, appErr)
+		field, _ := createMaskedSelectField(t, th, group.ID, model.NewId())
+
+		newName := model.NewId()
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, field.ID, &model.PropertyFieldPatch{Name: &newName})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		requirePriorOptionNames(t, model.AuditEventPatchPropertyField, "Alpha", "Beta")
+	})
+
+	t.Run("custom profile attribute endpoint", func(t *testing.T) {
+		group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+		field, _ := createMaskedSelectField(t, th, group.ID, celSafeName())
+
+		newName := celSafeName()
+		_, resp, err := th.SystemAdminClient.PatchCPAField(context.Background(), field.ID, &model.PropertyFieldPatch{Name: &newName})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		requirePriorOptionNames(t, model.AuditEventPatchCPAField, "Alpha", "Beta")
+	})
+}
+
+// replicaLagFieldStore simulates a read replica that has not yet received an
+// update: while lagging is set, a field read not pinned to the primary database
+// returns the field with a stale name.
+type replicaLagFieldStore struct {
+	store.PropertyFieldStore
+	lagging *atomic.Bool
+	// stalePermissions, with lagging, also serves a value read level the
+	// field no longer has, as if a permissions change had not replicated yet.
+	stalePermissions atomic.Bool
+}
+
+func (s *replicaLagFieldStore) stale(rctx request.CTX, field *model.PropertyField) *model.PropertyField {
+	if !s.lagging.Load() || sqlstore.HasMaster(rctx.Context()) {
+		return field
+	}
+	c := *field
+	c.Name = "stale_" + field.Name
+	if s.stalePermissions.Load() && field.Permissions != nil && field.Permissions.Restrictions != nil {
+		p := *field.Permissions
+		r := *p.Restrictions
+		r.Value.Read = model.PermissionLevelSysadmin
+		p.Restrictions = &r
+		c.Permissions = &p
+	}
+	return &c
+}
+
+func (s *replicaLagFieldStore) Get(rctx request.CTX, groupID, id string) (*model.PropertyField, error) {
+	field, err := s.PropertyFieldStore.Get(rctx, groupID, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.stale(rctx, field), nil
+}
+
+func (s *replicaLagFieldStore) GetMany(rctx request.CTX, groupID string, ids []string) ([]*model.PropertyField, error) {
+	fields, err := s.PropertyFieldStore.GetMany(rctx, groupID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, field := range fields {
+		fields[i] = s.stale(rctx, field)
+	}
+	return fields, nil
+}
+
+type replicaLagPropertyStore struct {
+	store.Store
+	fields *replicaLagFieldStore
+}
+
+func (s *replicaLagPropertyStore) PropertyField() store.PropertyFieldStore {
+	return s.fields
+}
+
+// TestMaskedPatchResponseReadsFromPrimary checks that the response to a field
+// PATCH reflects the update just written even when a replica has not received it
+// yet, and is still the caller's masked view.
+func TestMaskedPatchResponseReadsFromPrimary(t *testing.T) {
+	dbStore, dbSettings, searchEngine := setupStores(t)
+	var lagging atomic.Bool
+	wrapped := &replicaLagPropertyStore{Store: dbStore, fields: &replicaLagFieldStore{PropertyFieldStore: dbStore.PropertyField(), lagging: &lagging}}
+	th := setupTestHelper(t, wrapped, dbSettings, searchEngine, false, true, func(cfg *model.Config) {
+		cfg.FeatureFlags.ManagedChannelCategories = true
+		cfg.FeatureFlags.PropertyFieldRank = true
+	}, nil)
+	th.InitLogin(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	requireRenameServedFromPrimary := func(t *testing.T, patch patchMaskedFieldFn, groupID string, newName func() string) {
+		t.Helper()
+		field, alphaID := createMaskedSelectField(t, th, groupID, newName())
+
+		lagging.Store(true)
+		t.Cleanup(func() { lagging.Store(false) })
+
+		renamed := newName()
+		patched, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &renamed})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, renamed, patched.Name, "the response must show the update, not the replica's copy")
+		require.Equal(t, []string{"Alpha"}, inlineOptionNames(t, patched))
+		require.Equal(t, alphaID, patched.Attrs[model.PropertyFieldAttributeOptions].([]any)[0].(map[string]any)["id"])
+	}
+
+	t.Run("generic endpoint", func(t *testing.T) {
+		group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_patch_masked_primary", Version: model.PropertyGroupVersionV3})
+		require.Nil(t, appErr)
+		requireRenameServedFromPrimary(t, func(fieldID string, patch *model.PropertyFieldPatch) (*model.PropertyField, *model.Response, error) {
+			return th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, fieldID, patch)
+		}, group.ID, model.NewId)
+	})
+
+	t.Run("a rename does not write back a replica's stale permissions", func(t *testing.T) {
+		// The handler carries the permissions of the view it read onto the
+		// field it writes, so a view read from a lagging replica would put the
+		// old permissions back.
+		group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_patch_stale_permissions", Version: model.PropertyGroupVersionV3})
+		require.Nil(t, appErr)
+		field, _ := createMaskedSelectField(t, th, group.ID, model.NewId())
+		require.Equal(t, model.PermissionLevelMember, field.Permissions.Restrictions.Value.Read)
+
+		lagging.Store(true)
+		wrapped.fields.stalePermissions.Store(true)
+		t.Cleanup(func() {
+			lagging.Store(false)
+			wrapped.fields.stalePermissions.Store(false)
+		})
+
+		renamed := model.NewId()
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, field.ID, &model.PropertyFieldPatch{Name: &renamed})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		stored, storeErr := th.Store.PropertyField().Get(sqlstore.RequestContextWithMaster(th.Context), group.ID, field.ID)
+		require.NoError(t, storeErr)
+		require.Equal(t, renamed, stored.Name)
+		require.Equal(t, model.PermissionLevelMember, stored.Permissions.Restrictions.Value.Read)
+	})
+
+	t.Run("custom profile attribute endpoint", func(t *testing.T) {
+		group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+		requireRenameServedFromPrimary(t, func(fieldID string, patch *model.PropertyFieldPatch) (*model.PropertyField, *model.Response, error) {
+			return th.SystemAdminClient.PatchCPAField(context.Background(), fieldID, patch)
+		}, group.ID, celSafeName)
+	})
+}
+
+// requireOptionNamesStored fails unless the field's stored option list holds
+// exactly names, which is the check that an edit made through a masked view
+// deleted nothing.
+func requireOptionNamesStored(t *testing.T, th *TestHelper, groupID, fieldID string, names ...string) {
+	t.Helper()
+	stored, err := th.Store.PropertyField().Get(th.Context, groupID, fieldID)
+	require.NoError(t, err)
+	require.ElementsMatch(t, names, inlineOptionNames(t, stored))
 }
 
 func TestPropertyFieldPermissionsLockout(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
 	}).InitBasic(t)
 
@@ -4407,6 +4920,35 @@ func TestPropertyFieldPermissionsLockout(t *testing.T) {
 		require.Equal(t, created.Permissions.Restrictions, patched.Permissions.Restrictions)
 	})
 
+	t.Run("a reorder of the options needs only option.write", func(t *testing.T) {
+		air, sea := model.NewId(), model.NewId()
+		created, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			GroupID:    group.ID,
+			ObjectType: "post",
+			TargetType: "channel",
+			TargetID:   th.BasicChannel.Id,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []map[string]any{{"id": air, "name": "Air"}, {"id": sea, "name": "Sea"}},
+			},
+			Permissions: &model.Permissions{Restrictions: restrictions(model.PermissionLevelSysadmin)},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		th.LoginBasic(t)
+		reordered := &model.StringInterface{
+			model.PropertyFieldAttributeOptions: []map[string]any{{"id": sea, "name": "Sea"}, {"id": air, "name": "Air"}},
+		}
+		_, resp, err := th.Client.PatchPropertyField(context.Background(), group.Name, "post", created.ID, &model.PropertyFieldPatch{Attrs: reordered})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		stored, err := th.Store.PropertyField().Get(th.Context, group.ID, created.ID)
+		require.NoError(t, err)
+		require.Equal(t, []string{"Sea", "Air"}, inlineOptionNames(t, stored))
+	})
+
 	t.Run("callers outside the HTTP API may still leave field.write at none", func(t *testing.T) {
 		pluginID := "com.example.lockout"
 		pluginAPI := app.NewPluginAPI(th.App, th.Context, &model.Manifest{Id: pluginID})
@@ -4500,9 +5042,7 @@ func TestPermissionsLockOutSystemAdmins(t *testing.T) {
 
 func TestDeletePropertyField(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	// Register property groups for testing
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_delete", Version: model.PropertyGroupVersionV2})
@@ -4892,9 +5432,7 @@ func TestIsOptionsOnlyPatch(t *testing.T) {
 
 func TestGetPropertyValues(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_values_get", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -5533,7 +6071,7 @@ func TestPatchPropertyValuesPostCreator(t *testing.T) {
 		id := model.NewId()
 		guestPassword := model.NewTestPassword()
 		guest, appErr := th.App.CreateGuest(th.Context, &model.User{
-			Email:         "success+" + id + "@simulator.amazonses.com",
+			Email:         model.NewTestEmail(),
 			Username:      "un_" + id,
 			Nickname:      "nn_" + id,
 			Password:      guestPassword,
@@ -5573,9 +6111,7 @@ func TestPatchPropertyValuesPostCreator(t *testing.T) {
 
 func TestPatchPropertyValues(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_values_patch", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -5638,16 +6174,11 @@ func TestPatchPropertyValues(t *testing.T) {
 		CheckUnauthorizedStatus(t, resp)
 	})
 
-	// A system target defaults the definition slots to sysadmin, but a post
-	// field's values default to creator: they are gated by the post, so the
-	// post's author may write them and another channel member may not.
-	t.Run("the post's author can set values on a system-scoped field created with default levels", func(t *testing.T) {
+	// A system target defaults every slot to sysadmin, values included, so a
+	// field created with omitted levels is sysadmin-only end to end. Callers
+	// that want members to write values must pin permission_values themselves.
+	t.Run("member can set values on a system-scoped field created with default levels", func(t *testing.T) {
 		th.LoginBasic(t)
-
-		// th.BasicPost is created before th.BasicUser joins the team, so it is
-		// not theirs; this post is.
-		ownPost, _, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "mine"})
-		require.NoError(t, err)
 
 		created, resp, err := th.SystemAdminClient.CreatePropertyField(context.Background(), group.Name, "post", &model.PropertyField{
 			Name:       model.NewId(),
@@ -5659,18 +6190,9 @@ func TestPatchPropertyValues(t *testing.T) {
 		require.NotNil(t, created.PermissionField)
 		require.Equal(t, model.PermissionLevelSysadmin, *created.PermissionField)
 		require.NotNil(t, created.PermissionValues)
-		require.Equal(t, model.PermissionLevelCreator, *created.PermissionValues)
+		require.Equal(t, model.PermissionLevelMember, *created.PermissionValues)
 
-		// Another member of the post's channel is refused: at member they would not be.
-		otherMember := th.CreateClient()
-		th.LoginBasic2WithClient(t, otherMember)
-		_, resp, err = otherMember.PatchPropertyValues(context.Background(), group.Name, "post", ownPost.Id, []model.PropertyValuePatchItem{
-			{FieldID: created.ID, Value: json.RawMessage(`"not mine"`)},
-		})
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
-
-		values, resp, err := th.Client.PatchPropertyValues(context.Background(), group.Name, "post", ownPost.Id, []model.PropertyValuePatchItem{
+		values, resp, err := th.Client.PatchPropertyValues(context.Background(), group.Name, "post", targetID, []model.PropertyValuePatchItem{
 			{FieldID: created.ID, Value: json.RawMessage(`"annotated"`)},
 		})
 		require.NoError(t, err)
@@ -5689,7 +6211,7 @@ func TestPatchPropertyValues(t *testing.T) {
 		CheckCreatedStatus(t, resp)
 		require.Equal(t, model.PermissionLevelSysadmin, *sysadminValues.PermissionValues)
 
-		_, resp, err = th.Client.PatchPropertyValues(context.Background(), group.Name, "post", ownPost.Id, []model.PropertyValuePatchItem{
+		_, resp, err = th.Client.PatchPropertyValues(context.Background(), group.Name, "post", targetID, []model.PropertyValuePatchItem{
 			{FieldID: sysadminValues.ID, Value: json.RawMessage(`"annotated"`)},
 		})
 		require.Error(t, err)
@@ -6088,9 +6610,7 @@ func TestPatchPropertyValues(t *testing.T) {
 
 func TestGetPropertyValuesUserTargetAccess(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_user_get_access", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -6170,9 +6690,7 @@ func TestGetPropertyValuesUserTargetAccess(t *testing.T) {
 
 func TestPatchPropertyValuesUserTargetAccess(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_user_patch_access", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -6233,9 +6751,7 @@ func TestPatchPropertyValuesUserTargetAccess(t *testing.T) {
 
 func TestPatchPropertyValuesBotTargetAccess(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	defaultPerms := th.SaveDefaultRolePermissions(t)
@@ -6333,9 +6849,7 @@ func TestPatchPropertyValuesBotTargetAccess(t *testing.T) {
 
 func TestGetPropertyValuesChannelTargetAccess(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_chan_get_access", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, appErr)
@@ -6452,9 +6966,7 @@ func TestGetPropertyValuesChannelTargetAccess(t *testing.T) {
 
 func TestPatchPropertyValuesChannelTargetAccess(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_chan_patch_access", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, appErr)
@@ -6697,7 +7209,6 @@ func TestPatchPropertyValuesChannelAdminTier(t *testing.T) {
 	// ChannelAttributes is the only enabled gate flag, so this also asserts it
 	// opens the channel *value* routes and not just the field routes.
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false
@@ -6856,9 +7367,7 @@ func TestPatchPropertyValuesChannelAdminTier(t *testing.T) {
 
 func TestCreatePropertyFieldTeamScopedBroadcast(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_team_broadcast", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -7134,9 +7643,7 @@ func TestPropertyValuesUpdatedPayloadShapes(t *testing.T) {
 
 func TestPatchPropertyValuesChannelObjectTypeBroadcast(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_channel_val_broadcast", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -7188,9 +7695,7 @@ func TestPatchPropertyValuesChannelObjectTypeBroadcast(t *testing.T) {
 
 func TestPatchPropertyValuesUserObjectTypeBroadcast(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_user_val_broadcast", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -7242,9 +7747,7 @@ func TestPatchPropertyValuesUserObjectTypeBroadcast(t *testing.T) {
 
 func TestUpsertPropertyValuesPSAv1OptOut(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	// PSAv1 fields must live in a v1 group; the marker v2 field uses a separate v2 group.
 	psav1Group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_psav1_optout_v1", Version: model.PropertyGroupVersionV1})
@@ -7324,9 +7827,7 @@ func TestUpsertPropertyValuesPSAv1OptOut(t *testing.T) {
 
 func TestPatchPropertyValuesMultiValuePayload(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_multi_val_payload", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -7398,9 +7899,7 @@ func TestPatchPropertyValuesMultiValuePayload(t *testing.T) {
 }
 func TestLinkedProperties(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_linked_properties", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -8036,13 +8535,48 @@ func TestLinkedProperties(t *testing.T) {
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
 	})
+
+	t.Run("patch PermissionValues to admin on a linked channel field takes effect", func(t *testing.T) {
+		sourceField := &model.PropertyField{
+			Name:              model.NewId(),
+			Type:              model.PropertyFieldTypeText,
+			GroupID:           group.ID,
+			ObjectType:        model.PropertyFieldObjectTypeTemplate,
+			TargetType:        "system",
+			PermissionField:   &sysadminLevel,
+			PermissionValues:  &sysadminLevel,
+			PermissionOptions: &sysadminLevel,
+		}
+		createdSource, appErr := th.App.CreatePropertyField(th.Context, sourceField, false, "")
+		require.Nil(t, appErr)
+
+		sourceID := createdSource.ID
+		linkedField := &model.PropertyField{
+			Name:             model.NewId(),
+			Type:             model.PropertyFieldTypeText,
+			GroupID:          group.ID,
+			ObjectType:       model.PropertyFieldObjectTypeChannel,
+			TargetType:       "system",
+			LinkedFieldID:    &sourceID,
+			PermissionField:  &sysadminLevel,
+			PermissionValues: &sysadminLevel,
+		}
+		createdLinked, appErr := th.App.CreatePropertyField(th.Context, linkedField, false, "")
+		require.Nil(t, appErr)
+
+		adminLevel := model.PermissionLevelAdmin
+		patch := &model.PropertyFieldPatch{PermissionValues: &adminLevel}
+		updated, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", createdLinked.ID, patch)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.NotNil(t, updated.PermissionValues)
+		require.Equal(t, model.PermissionLevelAdmin, *updated.PermissionValues)
+	})
 }
 
 func TestSystemObjectType(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, err := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_system_object_type", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, err)
@@ -8372,7 +8906,7 @@ func TestPatchPropertyValuesChangePolicy(t *testing.T) {
 		resp, err = patch(t, field, `"OTHER"`)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
-		CheckErrorID(t, err, "app.property_value.change_policy.never.app_error")
+		CheckErrorID(t, err, "app.property_value.write_once.app_error")
 	})
 
 	t.Run("raise_only: down is forbidden and up is allowed", func(t *testing.T) {
@@ -8402,12 +8936,132 @@ func TestPatchPropertyValuesChangePolicy(t *testing.T) {
 		resp, err = patch(t, field, fmt.Sprintf("%q", optionID(0)))
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
-		CheckErrorID(t, err, "app.property_value.change_policy.raise_only.app_error")
+		CheckErrorID(t, err, "app.property_value.bounds_violated.app_error")
 
 		resp, err = patch(t, field, fmt.Sprintf("%q", optionID(2)))
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 	})
+
+	t.Run("a field patch sending change_policy null is refused and keeps the lock", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, model.StringInterface{
+			model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever,
+		})
+
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{
+				model.PropertyFieldAttrChangePolicy: nil,
+				model.PropertyFieldAttrEditable:     nil,
+			},
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.patch.change_policy_null.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
+	})
+
+	t.Run("a field patch sending editable null is refused and keeps the lock", func(t *testing.T) {
+		field := createField(t, model.PropertyFieldTypeText, model.StringInterface{
+			model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever,
+		})
+
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+			Attrs: &model.StringInterface{model.PropertyFieldAttrEditable: nil},
+		})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.patch.change_policy_null.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, stored.Mutability)
+	})
+
+	// The System Console's patch states change_policy alone, relying on the
+	// server to clear the editable=false a previous "never" stored and to
+	// stamp it for a new "never".
+	for _, tc := range []struct{ from, to string }{
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyAny},
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyRaiseOnly},
+		{model.PropertyFieldChangePolicyNever, model.PropertyFieldChangePolicyLowerOnly},
+		{model.PropertyFieldChangePolicyAny, model.PropertyFieldChangePolicyNever},
+	} {
+		t.Run(fmt.Sprintf("a field patch stating only change_policy moves %s to %s", tc.from, tc.to), func(t *testing.T) {
+			field := createField(t, model.PropertyFieldTypeRank, model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "LOW", "rank": 1},
+					map[string]any{"name": "HIGH", "rank": 2},
+				},
+				model.PropertyFieldAttrChangePolicy: tc.from,
+			})
+			if tc.from == model.PropertyFieldChangePolicyNever {
+				require.Equal(t, false, field.Attrs[model.PropertyFieldAttrEditable])
+			}
+
+			_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, "channel", field.ID, &model.PropertyFieldPatch{
+				Attrs: &model.StringInterface{model.PropertyFieldAttrChangePolicy: tc.to},
+			})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+			require.Nil(t, appErr)
+			assert.Equal(t, tc.to, model.GetPropertyFieldChangePolicy(stored))
+			assert.Equal(t, tc.to, model.PropertyFieldChangePolicyFromSettings(stored.Mutability, stored.Bounds))
+			if tc.to == model.PropertyFieldChangePolicyNever {
+				assert.Equal(t, false, stored.Attrs[model.PropertyFieldAttrEditable])
+			} else {
+				assert.NotContains(t, stored.Attrs, model.PropertyFieldAttrEditable)
+			}
+		})
+	}
+}
+
+func TestPatchPropertyValuesWriteOnce(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
+		cfg.FeatureFlags.PropertyFieldBounds = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	memberLevel := model.PermissionLevelMember
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		Name:              "attr_" + model.NewId(),
+		Type:              model.PropertyFieldTypeText,
+		GroupID:           group.ID,
+		ObjectType:        "channel",
+		TargetType:        "system",
+		Mutability:        model.PropertyFieldMutabilityWriteOnce,
+		PermissionField:   &memberLevel,
+		PermissionValues:  &memberLevel,
+		PermissionOptions: &memberLevel,
+	}, false, "")
+	require.Nil(t, appErr)
+
+	patch := func(raw string) (*model.Response, error) {
+		items := []model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(raw)}}
+		_, resp, err := th.Client.PatchPropertyValues(context.Background(), group.Name, "channel", th.BasicChannel.Id, items)
+		return resp, err
+	}
+
+	th.LoginBasic(t)
+
+	resp, err := patch(`"first"`)
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+
+	resp, err = patch(`"second"`)
+	require.Error(t, err)
+	CheckForbiddenStatus(t, resp)
+	CheckErrorID(t, err, "app.property_value.write_once.app_error")
 }
 
 // End-to-end proof of the DM/GM rule against the REAL access_control group,
@@ -8750,6 +9404,232 @@ func TestChannelAttributesRequireEnterpriseAdvanced(t *testing.T) {
 	})
 }
 
+func TestPostAttributesRequireEnterpriseAdvanced(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PostAttributes = true
+	}).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	groupName := model.AccessControlPropertyGroupName
+	field, _, err := th.SystemAdminClient.CreatePropertyField(context.Background(), groupName, model.PropertyFieldObjectTypePost, &model.PropertyField{
+		Name:       celSafeName(),
+		Type:       model.PropertyFieldTypeText,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+	})
+	require.NoError(t, err)
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+	t.Cleanup(func() { th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)) })
+
+	requireRefused := func(t *testing.T, resp *model.Response, err error) {
+		t.Helper()
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.property.post_attributes.license.app_error")
+		require.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+	}
+
+	t.Run("creating a post field is refused", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.CreatePropertyField(context.Background(), groupName, model.PropertyFieldObjectTypePost, &model.PropertyField{
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeText,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		})
+		requireRefused(t, resp, err)
+	})
+
+	t.Run("listing post fields is refused", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.GetPropertyFields(context.Background(), groupName, model.PropertyFieldObjectTypePost, model.PropertyFieldSearch{
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			PerPage:    100,
+		})
+		requireRefused(t, resp, err)
+	})
+
+	t.Run("reading post values is refused", func(t *testing.T) {
+		_, resp, err := th.Client.GetPropertyValues(context.Background(), groupName, model.PropertyFieldObjectTypePost, th.BasicPost.Id, model.PropertyValueSearch{PerPage: 100})
+		requireRefused(t, resp, err)
+	})
+
+	t.Run("writing post values is refused", func(t *testing.T) {
+		_, resp, err := th.Client.PatchPropertyValues(context.Background(), groupName, model.PropertyFieldObjectTypePost, th.BasicPost.Id, []model.PropertyValuePatchItem{
+			{FieldID: field.ID, Value: json.RawMessage(`"x"`)},
+		})
+		requireRefused(t, resp, err)
+	})
+
+	t.Run("searching post fields alongside user fields is refused", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.SearchPropertyFields(context.Background(), groupName, model.PropertyFieldSearch{
+			ObjectTypes: []string{model.PropertyFieldObjectTypeUser, model.PropertyFieldObjectTypePost},
+			TargetType:  string(model.PropertyFieldTargetLevelSystem),
+			PerPage:     100,
+		})
+		requireRefused(t, resp, err)
+	})
+
+	t.Run("patching and deleting a post field are refused and leave it untouched", func(t *testing.T) {
+		newName := celSafeName()
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), groupName, model.PropertyFieldObjectTypePost, field.ID, &model.PropertyFieldPatch{Name: &newName})
+		requireRefused(t, resp, err)
+
+		resp, err = th.SystemAdminClient.DeletePropertyField(context.Background(), groupName, model.PropertyFieldObjectTypePost, field.ID)
+		requireRefused(t, resp, err)
+
+		stored, appErr := th.App.GetPropertyField(th.Context, field.GroupID, field.ID)
+		require.Nil(t, appErr)
+		assert.Equal(t, field.Name, stored.Name)
+		assert.Zero(t, stored.DeleteAt)
+	})
+
+	t.Run("post field options are refused", func(t *testing.T) {
+		_, resp, err := th.SystemAdminClient.GetPropertyFieldOptions(context.Background(), groupName, model.PropertyFieldObjectTypePost, field.ID, 0, "", model.PropertyFieldOptionsMaxPerRequest)
+		requireRefused(t, resp, err)
+
+		_, resp, err = th.SystemAdminClient.CreatePropertyFieldOptions(context.Background(), groupName, model.PropertyFieldObjectTypePost, field.ID, []*model.PropertyFieldOption{
+			{Name: "x"},
+		})
+		requireRefused(t, resp, err)
+	})
+
+	t.Run("a template serving a post field is refused", func(t *testing.T) {
+		group, appErr := th.App.GetPropertyGroup(th.Context, groupName)
+		require.Nil(t, appErr)
+		template, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeSelect,
+			GroupID:    group.ID,
+			ObjectType: model.PropertyFieldObjectTypeTemplate,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "alpha"}},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		_, appErr = th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:          celSafeName(),
+			Type:          model.PropertyFieldTypeSelect,
+			GroupID:       group.ID,
+			ObjectType:    model.PropertyFieldObjectTypePost,
+			TargetType:    string(model.PropertyFieldTargetLevelSystem),
+			LinkedFieldID: &template.ID,
+		}, false, "")
+		require.Nil(t, appErr)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+		_, resp, err := th.SystemAdminClient.GetPropertyFieldOptions(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID, 0, "", model.PropertyFieldOptionsMaxPerRequest)
+		requireRefused(t, resp, err)
+
+		_, resp, err = th.SystemAdminClient.PatchPropertyField(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID, &model.PropertyFieldPatch{Attrs: &model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "beta"}},
+		}})
+		requireRefused(t, resp, err)
+
+		resp, err = th.SystemAdminClient.DeletePropertyField(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID)
+		requireRefused(t, resp, err)
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, template.ID)
+		require.Nil(t, appErr)
+		assert.Zero(t, stored.DeleteAt)
+	})
+
+	t.Run("a template serving both a channel and a post field is refused", func(t *testing.T) {
+		group, appErr := th.App.GetPropertyGroup(th.Context, groupName)
+		require.Nil(t, appErr)
+		template, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeSelect,
+			GroupID:    group.ID,
+			ObjectType: model.PropertyFieldObjectTypeTemplate,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "alpha"}},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		linkedIDs := make([]string, 0, 2)
+		for _, objectType := range []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost} {
+			linked, linkErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+				Name:          celSafeName(),
+				Type:          model.PropertyFieldTypeSelect,
+				GroupID:       group.ID,
+				ObjectType:    objectType,
+				TargetType:    string(model.PropertyFieldTargetLevelSystem),
+				LinkedFieldID: &template.ID,
+			}, false, "")
+			require.Nil(t, linkErr)
+			linkedIDs = append(linkedIDs, linked.ID)
+		}
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+		dependents, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{
+			ObjectTypes:   []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost},
+			LinkedFieldID: template.ID,
+			PerPage:       10,
+		})
+		require.Nil(t, appErr)
+		dependentIDs := make([]string, 0, len(dependents))
+		for _, d := range dependents {
+			dependentIDs = append(dependentIDs, d.ID)
+		}
+		assert.ElementsMatch(t, linkedIDs, dependentIDs)
+
+		// Either error ID is correct: the gate names whichever dependent the search returns first.
+		requireTemplateRefused := func(t *testing.T, resp *model.Response, err error) {
+			t.Helper()
+			var refusal *model.AppError
+			require.ErrorAs(t, err, &refusal)
+			assert.Contains(t, []string{
+				"api.property.channel_attributes.license.app_error",
+				"api.property.post_attributes.license.app_error",
+			}, refusal.Id)
+			require.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+		}
+
+		_, resp, err := th.SystemAdminClient.GetPropertyFieldOptions(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID, 0, "", model.PropertyFieldOptionsMaxPerRequest)
+		requireTemplateRefused(t, resp, err)
+
+		_, resp, err = th.SystemAdminClient.PatchPropertyField(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID, &model.PropertyFieldPatch{Attrs: &model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "beta"}},
+		}})
+		requireTemplateRefused(t, resp, err)
+
+		resp, err = th.SystemAdminClient.DeletePropertyField(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID)
+		requireTemplateRefused(t, resp, err)
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, template.ID)
+		require.Nil(t, appErr)
+		assert.Zero(t, stored.DeleteAt)
+	})
+
+	t.Run("user attributes in the same group are unaffected", func(t *testing.T) {
+		_, _, err := th.SystemAdminClient.GetPropertyFields(context.Background(), groupName, model.PropertyFieldObjectTypeUser, model.PropertyFieldSearch{
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			PerPage:    100,
+		})
+		require.NoError(t, err)
+	})
+
+	t.Run("Enterprise Advanced is admitted", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		defer th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+		fields, _, err := th.SystemAdminClient.GetPropertyFields(context.Background(), groupName, model.PropertyFieldObjectTypePost, model.PropertyFieldSearch{
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			PerPage:    100,
+		})
+		require.NoError(t, err)
+		ids := make([]string, 0, len(fields))
+		for _, f := range fields {
+			ids = append(ids, f.ID)
+		}
+		assert.Contains(t, ids, field.ID)
+	})
+}
+
 // isOptionsOnlyPatch decides which permission a patch is gated on at this
 // layer; model.PropertyFieldChangeIsOptionsOnly decides the same thing inside
 // the enforcement hook, which never sees the patch and has to compare the
@@ -8900,9 +9780,7 @@ func TestOptionsOnlyPatchAgreesWithFieldComparison(t *testing.T) {
 
 func TestPatchPropertyFieldLegacyAttrs(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 
 	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_legacy_attrs", Version: model.PropertyGroupVersionV2})
 	require.Nil(t, appErr)
@@ -9211,7 +10089,6 @@ func TestPatchAccessControlFieldPermissionsEcho(t *testing.T) {
 func TestPatchPropertyFieldNullGrantsEcho(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
 	}).InitBasic(t)
 
@@ -9320,6 +10197,31 @@ func TestPatchPropertyFieldNullGrantsEcho(t *testing.T) {
 		require.Nil(t, appErr)
 		require.Nil(t, stored.Permissions.Grants)
 		require.Equal(t, field.Attrs[model.PropertyFieldAttributeOptions], stored.Attrs[model.PropertyFieldAttributeOptions])
+	})
+}
+
+func TestImportMarkerFieldIsLocked(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.BulkImportPropertyGroupName)
+	require.Nil(t, appErr)
+	field, err := th.App.Srv().Store().PropertyField().GetFieldByNameForObjectType(th.Context, group.ID, "", model.PropertyFieldObjectTypeUser, model.BulkImportPendingRunPropertyField)
+	require.NoError(t, err)
+	require.True(t, field.Protected)
+
+	t.Run("system admin cannot write a marker value", func(t *testing.T) {
+		items := []model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"forged"`)}}
+		_, resp, err := th.SystemAdminClient.PatchPropertyValues(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, th.BasicUser.Id, items)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("system admin cannot edit the marker field", func(t *testing.T) {
+		patch := &model.PropertyFieldPatch{Name: model.NewPointer("renamed")}
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, field.ID, patch)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 	})
 }
 
@@ -9567,5 +10469,901 @@ func TestCreatePropertyFieldRequiredChannelsMissingValuesGate(t *testing.T) {
 		}, false, "")
 		require.NotNil(t, appErr)
 		assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+	})
+}
+
+// TestChannelFieldRequiredUnfillable covers the fillable-by-channel-creators
+// rule over REST: a channel attribute only system admins (or nobody) can set
+// can't be made required, and the refusal answers before the channel scan's
+// 409 would.
+func TestChannelFieldRequiredUnfillable(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	level := func(l model.PermissionLevel) *model.PermissionLevel { return &l }
+
+	newField := func(t *testing.T, values *model.PermissionLevel) *model.PropertyField {
+		t.Helper()
+		field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:             "a" + model.NewId(),
+			Type:             model.PropertyFieldTypeText,
+			GroupID:          group.ID,
+			ObjectType:       model.PropertyFieldObjectTypeChannel,
+			TargetType:       "system",
+			PermissionValues: values,
+		}, false, "")
+		require.Nil(t, appErr)
+		return field
+	}
+
+	for _, tc := range []struct {
+		name  string
+		level model.PermissionLevel
+	}{
+		{name: "sysadmin", level: model.PermissionLevelSysadmin},
+		{name: "none", level: model.PermissionLevelNone},
+	} {
+		t.Run("creating a required "+tc.name+"-level field is refused", func(t *testing.T) {
+			_, resp, err := th.SystemAdminClient.CreatePropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeChannel, &model.PropertyField{
+				Name:             "a" + model.NewId(),
+				Type:             model.PropertyFieldTypeText,
+				ObjectType:       model.PropertyFieldObjectTypeChannel,
+				TargetType:       "system",
+				PermissionValues: level(tc.level),
+				Attrs:            model.StringInterface{"required": true},
+			})
+			require.Error(t, err)
+			CheckErrorID(t, err, "app.property_field.required_unfillable.app_error")
+			CheckBadRequestStatus(t, resp)
+		})
+
+		t.Run("marking a "+tc.name+"-level field required is refused", func(t *testing.T) {
+			field := newField(t, level(tc.level))
+
+			patch := &model.PropertyFieldPatch{Attrs: &model.StringInterface{"required": true}}
+			_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeChannel, field.ID, patch)
+			require.Error(t, err)
+			CheckErrorID(t, err, "app.property_field.required_unfillable.app_error")
+			CheckBadRequestStatus(t, resp)
+
+			reloaded, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+			require.Nil(t, appErr)
+			require.False(t, model.IsPropertyFieldRequired(reloaded))
+		})
+	}
+
+	t.Run("marking an admin-level field required reaches the channel scan", func(t *testing.T) {
+		field := newField(t, level(model.PermissionLevelAdmin))
+
+		patch := &model.PropertyFieldPatch{Attrs: &model.StringInterface{"required": true}}
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeChannel, field.ID, patch)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.property_field.required.channels_missing_values.app_error")
+		require.Equal(t, http.StatusConflict, resp.StatusCode)
+	})
+
+	t.Run("without an Enterprise Advanced license the rule is off", func(t *testing.T) {
+		field := newField(t, level(model.PermissionLevelSysadmin))
+
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+		defer th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+		// The REST API refuses channel attributes outright without that
+		// license; the plugin API and other app callers reach this path.
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		updated, _, appErr := th.App.UpdatePropertyField(th.Context, group.ID, field, false, "")
+		require.Nil(t, appErr)
+		require.True(t, model.IsPropertyFieldRequired(updated))
+	})
+
+	t.Run("lowering a required field to sysadmin is refused", func(t *testing.T) {
+		field := newField(t, level(model.PermissionLevelAdmin))
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		_, err := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+		require.NoError(t, err)
+
+		lowered := *field.Permissions
+		restrictions := *lowered.Restrictions
+		restrictions.Value.Write = model.PermissionLevelSysadmin
+		lowered.Restrictions = &restrictions
+		b, err := json.Marshal(&lowered)
+		require.NoError(t, err)
+		var permissionsPatch model.PermissionsPatch
+		require.NoError(t, json.Unmarshal(b, &permissionsPatch))
+		patch := &model.PropertyFieldPatch{Permissions: &permissionsPatch}
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeChannel, field.ID, patch)
+		require.Error(t, err)
+		CheckErrorID(t, err, "app.property_field.required_unfillable.app_error")
+		CheckBadRequestStatus(t, resp)
+	})
+}
+
+func TestPropertyFieldBoundsEndpoints(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
+		cfg.FeatureFlags.PropertyFieldBounds = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	selfRule := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
+
+	newRankField := func(bounds model.PropertyBounds) *model.PropertyField {
+		return &model.PropertyField{
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeRank,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Bounds:     bounds,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []map[string]any{
+					{"id": model.NewId(), "name": "Low", "rank": 1},
+					{"id": model.NewId(), "name": "High", "rank": 2},
+				},
+			},
+		}
+	}
+
+	setFlags := func(permissionsV3, bounds bool) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PropertyFieldPermissionsV3 = permissionsV3
+			cfg.FeatureFlags.PropertyFieldBounds = bounds
+		})
+	}
+	defer setFlags(true, true)
+
+	create := func(t *testing.T, field *model.PropertyField) *model.PropertyField {
+		t.Helper()
+		created, resp, err := th.SystemAdminClient.CreatePropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, field)
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+		return created
+	}
+
+	patch := func(fieldID string, p *model.PropertyFieldPatch) (*model.PropertyField, *model.Response, error) {
+		return th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, fieldID, p)
+	}
+
+	t.Run("a v3 create carries the rule back, and leaves mutable out", func(t *testing.T) {
+		created := create(t, newRankField(model.PropertyBounds{selfRule}))
+		require.Equal(t, model.PropertyBounds{selfRule}, created.Bounds)
+		require.Empty(t, created.Mutability)
+	})
+
+	t.Run("a v3 patch keeps, replaces and clears bounds, and sets mutability", func(t *testing.T) {
+		created := create(t, newRankField(model.PropertyBounds{selfRule}))
+
+		renamed, resp, err := patch(created.ID, &model.PropertyFieldPatch{Name: model.NewPointer(celSafeName())})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, model.PropertyBounds{selfRule}, renamed.Bounds)
+
+		cleared, resp, err := patch(created.ID, &model.PropertyFieldPatch{Bounds: &model.PropertyBounds{}})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Empty(t, cleared.Bounds)
+
+		locked, resp, err := patch(created.ID, &model.PropertyFieldPatch{Mutability: model.NewPointer(model.PropertyFieldMutabilityWriteOnce)})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, model.PropertyFieldMutabilityWriteOnce, locked.Mutability)
+
+		unlocked, resp, err := patch(created.ID, &model.PropertyFieldPatch{Mutability: model.NewPointer(model.PropertyFieldMutability(""))})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Empty(t, unlocked.Mutability)
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, created.ID)
+		require.Nil(t, appErr)
+		require.Empty(t, stored.Mutability)
+	})
+
+	t.Run("with the flag off a v3 patch adding a rule surfaces the save refusal", func(t *testing.T) {
+		created := create(t, newRankField(nil))
+
+		setFlags(true, false)
+		defer setFlags(true, true)
+
+		_, resp, err := patch(created.ID, &model.PropertyFieldPatch{Bounds: &model.PropertyBounds{selfRule}})
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.property_field.bounds_disabled.app_error")
+	})
+
+	t.Run("a group not served as v3 refuses bounds and mutability", func(t *testing.T) {
+		created := create(t, newRankField(nil))
+
+		setFlags(false, true)
+		defer setFlags(true, true)
+
+		_, resp, err := th.SystemAdminClient.CreatePropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, newRankField(model.PropertyBounds{selfRule}))
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.bounds_not_supported.app_error")
+
+		mutable := newRankField(nil)
+		mutable.Mutability = model.PropertyFieldMutabilityWriteOnce
+		_, resp, err = th.SystemAdminClient.CreatePropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, mutable)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.bounds_not_supported.app_error")
+
+		_, resp, err = patch(created.ID, &model.PropertyFieldPatch{Mutability: model.NewPointer(model.PropertyFieldMutabilityWriteOnce)})
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.bounds_not_supported.app_error")
+	})
+
+	t.Run("with permissions v3 off the app path refuses adding a rule or a lock, and still edits and clears one", func(t *testing.T) {
+		kept := create(t, newRankField(model.PropertyBounds{selfRule}))
+
+		setFlags(false, true)
+		defer setFlags(true, true)
+
+		// A plugin reaches the app directly; the REST refusal above never sees it.
+		appField := func(bounds model.PropertyBounds, mutability model.PropertyFieldMutability) *model.PropertyField {
+			f := newRankField(bounds)
+			f.GroupID = group.ID
+			f.ObjectType = model.PropertyFieldObjectTypeUser
+			f.Mutability = mutability
+			return f
+		}
+		_, appErr := th.App.CreatePropertyField(th.Context, appField(model.PropertyBounds{selfRule}, ""), false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
+
+		_, appErr = th.App.CreatePropertyField(th.Context, appField(nil, model.PropertyFieldMutabilityWriteOnce), false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
+
+		// Only adding is gated: a rename keeps the stored rule, and clearing works.
+		renamed := *kept
+		renamed.Name = celSafeName()
+		renamed.Bounds = nil
+		updated, _, appErr := th.App.UpdatePropertyField(th.Context, group.ID, &renamed, false, "")
+		require.Nil(t, appErr)
+		require.Equal(t, model.PropertyBounds{selfRule}, updated.Bounds)
+
+		cleared := *updated
+		cleared.Bounds = model.PropertyBounds{}
+		updated, _, appErr = th.App.UpdatePropertyField(th.Context, group.ID, &cleared, false, "")
+		require.Nil(t, appErr)
+		require.Empty(t, updated.Bounds)
+	})
+}
+
+func TestPatchPropertyFieldBoundsPermission(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
+		cfg.FeatureFlags.PropertyFieldBounds = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_v3_bounds_permission", Version: model.PropertyGroupVersionV3})
+	require.Nil(t, appErr)
+
+	selfRule := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
+
+	// th.BasicUser, a member of th.BasicChannel, holds option.write on the
+	// field but not field.write.
+	newField := func(t *testing.T, bounds model.PropertyBounds) *model.PropertyField {
+		t.Helper()
+		created, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       model.NewId(),
+			Type:       model.PropertyFieldTypeRank,
+			GroupID:    group.ID,
+			ObjectType: "post",
+			TargetType: "channel",
+			TargetID:   th.BasicChannel.Id,
+			Bounds:     bounds,
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []map[string]any{
+					{"id": model.NewId(), "name": "Low", "rank": 1},
+				},
+			},
+			Permissions: &model.Permissions{Restrictions: &model.Restrictions{
+				Value:  model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelMember},
+				Option: model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelMember},
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			}},
+		}, false, "")
+		require.Nil(t, appErr)
+		return created
+	}
+
+	newOptions := func() *model.StringInterface {
+		return &model.StringInterface{
+			model.PropertyFieldAttributeOptions: []map[string]any{{"id": model.NewId(), "name": "High", "rank": 2}},
+		}
+	}
+
+	th.LoginBasic(t)
+
+	t.Run("sending back the stored bounds and mutability with new options needs only option.write", func(t *testing.T) {
+		field := newField(t, model.PropertyBounds{selfRule})
+
+		patched, resp, err := th.Client.PatchPropertyField(context.Background(), group.Name, "post", field.ID, &model.PropertyFieldPatch{
+			Attrs:      newOptions(),
+			Bounds:     &model.PropertyBounds{selfRule},
+			Mutability: model.NewPointer(model.PropertyFieldMutabilityMutable),
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, model.PropertyBounds{selfRule}, patched.Bounds)
+	})
+
+	t.Run("a changed rule alongside new options needs field.write", func(t *testing.T) {
+		field := newField(t, model.PropertyBounds{selfRule})
+
+		_, resp, err := th.Client.PatchPropertyField(context.Background(), group.Name, "post", field.ID, &model.PropertyFieldPatch{
+			Attrs:  newOptions(),
+			Bounds: &model.PropertyBounds{},
+		})
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.update.no_field_permission.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		require.Equal(t, model.PropertyBounds{selfRule}, stored.Bounds)
+	})
+
+	t.Run("a changed mutability alongside new options needs field.write", func(t *testing.T) {
+		field := newField(t, nil)
+
+		_, resp, err := th.Client.PatchPropertyField(context.Background(), group.Name, "post", field.ID, &model.PropertyFieldPatch{
+			Attrs:      newOptions(),
+			Mutability: model.NewPointer(model.PropertyFieldMutabilityWriteOnce),
+		})
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.update.no_field_permission.app_error")
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, field.ID)
+		require.Nil(t, appErr)
+		require.Empty(t, stored.Mutability)
+	})
+}
+
+// A v3 group other than access_control carries bounds too, so the flag gate
+// must reach it through the server's registered hooks.
+func TestBoundsHookCoversEveryV3Group(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
+		cfg.FeatureFlags.PropertyFieldBounds = false
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_v3_bounds_hook", Version: model.PropertyGroupVersionV3})
+	require.Nil(t, appErr)
+
+	selfRule := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
+	newField := func(objectType string, fieldType model.PropertyFieldType) *model.PropertyField {
+		return &model.PropertyField{
+			Name:       model.NewId(),
+			Type:       fieldType,
+			GroupID:    group.ID,
+			ObjectType: objectType,
+			TargetType: "channel",
+			TargetID:   th.BasicChannel.Id,
+			Permissions: &model.Permissions{Restrictions: &model.Restrictions{
+				Value:  model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelMember},
+				Option: model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelMember},
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			}},
+		}
+	}
+
+	t.Run("with the flag off, a rule on create is refused", func(t *testing.T) {
+		field := newField("post", model.PropertyFieldTypeRank)
+		field.Bounds = model.PropertyBounds{selfRule}
+		_, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
+	})
+
+	t.Run("with the flag off, an existing field cannot become write_once", func(t *testing.T) {
+		created, appErr := th.App.CreatePropertyField(th.Context, newField("post", model.PropertyFieldTypeText), false, "")
+		require.Nil(t, appErr)
+
+		created.Mutability = model.PropertyFieldMutabilityWriteOnce
+		_, _, appErr = th.App.UpdatePropertyField(th.Context, group.ID, created, false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
+	})
+
+	t.Run("with the flag off, set_on_create is refused", func(t *testing.T) {
+		field := newField("channel", model.PropertyFieldTypeText)
+		field.Mutability = model.PropertyFieldMutabilitySetOnCreate
+		_, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
+	})
+
+	t.Run("with the flag on, set_on_create is refused outside access_control", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = true })
+		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = false })
+
+		// No channel or post creation writes this group's values, so the lock could never be satisfied.
+		field := newField("channel", model.PropertyFieldTypeText)
+		field.Mutability = model.PropertyFieldMutabilitySetOnCreate
+		_, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.property_field.is_valid.app_error", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("with the flag on, a rule on create is stored", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = true })
+		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = false })
+
+		field := newField("post", model.PropertyFieldTypeRank)
+		field.Bounds = model.PropertyBounds{selfRule}
+		created, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.Nil(t, appErr)
+		require.Equal(t, model.PropertyBounds{selfRule}, created.Bounds)
+	})
+
+	t.Run("with the flag on, a write_once value can't be changed", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = true })
+		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = false })
+
+		field := newField("channel", model.PropertyFieldTypeText)
+		field.Mutability = model.PropertyFieldMutabilityWriteOnce
+		created, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.Nil(t, appErr)
+
+		write := func(raw string) *model.AppError {
+			_, writeErr := th.App.UpsertPropertyValue(th.Context, &model.PropertyValue{
+				GroupID:    group.ID,
+				FieldID:    created.ID,
+				TargetType: "channel",
+				TargetID:   th.BasicChannel.Id,
+				Value:      json.RawMessage(raw),
+			})
+			return writeErr
+		}
+		require.Nil(t, write(`"first"`))
+
+		appErr = write(`"second"`)
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.property_value.write_once.app_error", appErr.Id)
+		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
+
+		require.Nil(t, write(`"first"`))
+
+		// A delete is a clear, so it is refused the same way.
+		set, appErr := th.App.SearchPropertyValues(th.Context, group.ID, model.PropertyValueSearchOpts{FieldID: created.ID, TargetIDs: []string{th.BasicChannel.Id}, PerPage: 1})
+		require.Nil(t, appErr)
+		require.Len(t, set, 1)
+		appErr = th.App.DeletePropertyValue(th.Context, group.ID, set[0].ID)
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.property_value.write_once.app_error", appErr.Id)
+		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		require.Nil(t, write(`"first"`))
+	})
+}
+
+func TestGetPropertyBoundsBreaches(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PropertyFieldPermissionsV3 = true
+		cfg.FeatureFlags.PropertyFieldBounds = true
+	}).InitBasic(t)
+
+	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_v3_bounds_breaches", Version: model.PropertyGroupVersionV3})
+	require.Nil(t, appErr)
+	store := th.App.Srv().Store()
+	below := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}}
+
+	setFlags := func(permissionsV3, bounds bool) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PropertyFieldPermissionsV3 = permissionsV3
+			cfg.FeatureFlags.PropertyFieldBounds = bounds
+		})
+	}
+
+	// A system field, a channel field and a post field sharing LOW < MID < HIGH; the post field
+	// and, given channelBounds, the channel field are held at or below their parent. Only a system
+	// admin writes the system field; a channel member writes the channel's value, and reads its
+	// posts' values when postRead admits members.
+	type fixture struct{ system, channel, post *model.PropertyField }
+	setup := func(t *testing.T, postRead model.PermissionLevel, channelBounds model.PropertyBounds) fixture {
+		t.Helper()
+		perms := func(valueRead, valueWrite model.PermissionLevel) *model.Permissions {
+			return &model.Permissions{Restrictions: &model.Restrictions{
+				Value:  model.ReadWrite{Read: valueRead, Write: valueWrite},
+				Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			}}
+		}
+		create := func(f *model.PropertyField) *model.PropertyField {
+			f.GroupID = group.ID
+			f.TargetType = string(model.PropertyFieldTargetLevelSystem)
+			f.Type = model.PropertyFieldTypeRank
+			f.Name = f.ObjectType + " " + model.NewId()
+			created, err := store.PropertyField().Create(f)
+			require.NoError(t, err)
+			return created
+		}
+		template := create(&model.PropertyField{
+			ObjectType: model.PropertyFieldObjectTypeTemplate,
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": "optlow", "name": "LOW", "rank": 1},
+				map[string]any{"id": "optmid", "name": "MID", "rank": 2},
+				map[string]any{"id": "opthigh", "name": "HIGH", "rank": 3},
+			}},
+			Permissions: perms(model.PermissionLevelEveryone, model.PermissionLevelSysadmin),
+		})
+		linked := func(objectType string, bounds model.PropertyBounds, p *model.Permissions) *model.PropertyField {
+			return create(&model.PropertyField{ObjectType: objectType, LinkedFieldID: &template.ID, Bounds: bounds, Permissions: p})
+		}
+		return fixture{
+			system:  linked(model.PropertyFieldObjectTypeSystem, nil, perms(model.PermissionLevelEveryone, model.PermissionLevelSysadmin)),
+			channel: linked(model.PropertyFieldObjectTypeChannel, channelBounds, perms(model.PermissionLevelEveryone, model.PermissionLevelMember)),
+			post:    linked(model.PropertyFieldObjectTypePost, below, perms(postRead, model.PermissionLevelMember)),
+		}
+	}
+	seed := func(t *testing.T, f *model.PropertyField, targetType, targetID, optionID string) {
+		t.Helper()
+		_, err := store.PropertyValue().Upsert([]*model.PropertyValue{{GroupID: group.ID, FieldID: f.ID, TargetType: targetType, TargetID: targetID, Value: json.RawMessage(`"` + optionID + `"`)}})
+		require.NoError(t, err)
+	}
+	targetIDs := func(b *model.PropertyBoundsBreaches) []string {
+		ids := make([]string, len(b.Breaches))
+		for i, breach := range b.Breaches {
+			ids[i] = breach.TargetID
+		}
+		return ids
+	}
+	fieldBody := func(f *model.PropertyField) *model.PropertyBoundsBreachesRequest {
+		return &model.PropertyBoundsBreachesRequest{Field: &model.PropertyField{ID: f.ID, Bounds: below}}
+	}
+	channelValueBody := func(f fixture, channelID, optionID string) *model.PropertyBoundsBreachesRequest {
+		return &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.channel.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: channelID, Value: json.RawMessage(`"` + optionID + `"`)}}
+	}
+
+	grantFieldWrite := func(t *testing.T, f *model.PropertyField) {
+		t.Helper()
+		f.Permissions.Grants = []model.Grant{{
+			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
+			Allow:    []string{model.PropertyActionFieldWrite},
+		}}
+		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f}, map[string]int64{f.ID: f.UpdateAt})
+		require.NoError(t, err)
+	}
+
+	t.Run("a field body lists the channels the rule would break, archived ones too, as the save refuses them", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		archived := th.CreatePublicChannel(t)
+		require.NoError(t, store.Channel().Delete(archived.Id, model.GetMillis()))
+		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "optlow")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optmid")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, archived.Id, "opthigh")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.CreatePublicChannel(t).Id, "optlow")
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{archived.Id, th.BasicChannel.Id}, targetIDs(breaches))
+		require.Equal(t, &model.PropertyBoundsBreachTarget{
+			Name:            th.BasicChannel.Name,
+			DisplayName:     th.BasicChannel.DisplayName,
+			Type:            th.BasicChannel.Type,
+			TeamID:          th.BasicTeam.Id,
+			TeamDisplayName: th.BasicTeam.DisplayName,
+		}, breaches.Targets[th.BasicChannel.Id])
+		require.Contains(t, breaches.Targets, archived.Id)
+
+		second, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 1, 1)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, second.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(second))
+
+		// Listing needs no Enterprise Advanced license; saving a rule does.
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		defer func() { require.Nil(t, th.App.Srv().RemoveLicense()) }()
+		_, _, err = th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeChannel, f.channel.ID, &model.PropertyFieldPatch{Bounds: &below})
+		CheckErrorID(t, err, "app.property_field.bounds_stored_values.app_error")
+		require.Contains(t, err.(*model.AppError).Message, "2 stored values")
+	})
+
+	t.Run("a field body needs field.write", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.update.no_field_permission.app_error")
+	})
+
+	t.Run("a field body leaves out, but counts, channels the caller can't read", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		grantFieldWrite(t, f.channel)
+		hidden := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "optlow")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, hidden.Id, "opthigh")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optmid")
+
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+		require.NotContains(t, breaches.Targets, hidden.Id)
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{hidden.Id, th.BasicChannel.Id}, targetIDs(breaches))
+		require.Contains(t, breaches.Targets, hidden.Id)
+	})
+
+	t.Run("a channel that no longer exists is listed to a system admin only", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		grantFieldWrite(t, f.channel)
+		// Values outlive a permanently deleted channel.
+		gone := model.NewId()
+		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "optlow")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, gone, "opthigh")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optmid")
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{gone, th.BasicChannel.Id}, targetIDs(breaches))
+		require.NotContains(t, breaches.Targets, gone)
+		require.Contains(t, breaches.Targets, th.BasicChannel.Id)
+
+		breaches, resp, err = th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+	})
+
+	t.Run("a field body leaves out, but counts, posts in channels the caller can't read", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelEveryone, nil)
+		// The rule is what the body proposes, so the post field starts without it.
+		f.post.Bounds = nil
+		grantFieldWrite(t, f.post)
+		hiddenChannel := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		hidden := th.CreatePostWithClient(t, th.SystemAdminClient, hiddenChannel)
+		visible := th.CreatePost(t)
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, hiddenChannel.Id, "optlow")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optlow")
+		seed(t, f.post, model.PropertyValueTargetTypePost, hidden.Id, "opthigh")
+		seed(t, f.post, model.PropertyValueTargetTypePost, visible.Id, "opthigh")
+
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.post), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{visible.Id}, targetIDs(breaches))
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.post), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.ElementsMatch(t, []string{hidden.Id, visible.Id}, targetIDs(breaches))
+	})
+
+	t.Run("a field body leaves out, but counts, users the caller can't see", func(t *testing.T) {
+		th.RemovePermissionFromRole(t, model.PermissionViewMembers.Id, model.SystemUserRoleId)
+		defer th.AddPermissionToRole(t, model.PermissionViewMembers.Id, model.SystemUserRoleId)
+		userField, err := store.PropertyField().Create(&model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "user " + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": "optkept", "name": "KEPT"},
+			}},
+			Permissions: &model.Permissions{Restrictions: &model.Restrictions{
+				Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			}},
+		})
+		require.NoError(t, err)
+		grantFieldWrite(t, userField)
+		// Shares no team or channel with BasicUser.
+		stranger := th.CreateUser(t)
+		// Values naming an option the field doesn't have: a lock would leave them stuck.
+		seed(t, userField, model.PropertyValueTargetTypeUser, stranger.Id, "optgone")
+		seed(t, userField, model.PropertyValueTargetTypeUser, th.BasicUser2.Id, "optgone")
+		body := &model.PropertyBoundsBreachesRequest{Field: &model.PropertyField{ID: userField.ID, Mutability: model.PropertyFieldMutabilityWriteOnce}}
+
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicUser2.Id}, targetIDs(breaches))
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.ElementsMatch(t, []string{stranger.Id, th.BasicUser2.Id}, targetIDs(breaches))
+	})
+
+	t.Run("a body naming both or neither change is refused", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		both := fieldBody(f.channel)
+		both.Value = channelValueBody(f, th.BasicChannel.Id, "optlow").Value
+		for name, body := range map[string]*model.PropertyBoundsBreachesRequest{"both": both, "neither": {}} {
+			_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+			CheckBadRequestStatus(t, resp)
+			require.Error(t, err, name)
+			CheckErrorID(t, err, "api.property.bounds_breaches.invalid_body.app_error")
+		}
+	})
+
+	t.Run("the endpoint is off with the bounds flag, and refuses a group not served as v3", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		defer setFlags(true, true)
+
+		setFlags(true, false)
+		_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		CheckNotImplementedStatus(t, resp)
+		CheckErrorID(t, err, "api.property.bounds_breaches.disabled.app_error")
+
+		setFlags(false, true)
+		_, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.bounds_not_supported.app_error")
+	})
+
+	t.Run("a channel value body lists the channel's posts a member may read", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		high := th.CreatePost(t)
+		seed(t, f.post, model.PropertyValueTargetTypePost, high.Id, "opthigh")
+		seed(t, f.post, model.PropertyValueTargetTypePost, th.CreatePost(t).Id, "optlow")
+
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 1, breaches.TotalCount)
+		require.Equal(t, []string{high.Id}, targetIDs(breaches))
+		require.Empty(t, breaches.Targets)
+	})
+
+	t.Run("a channel value body is refused to a caller who may not read the posts' values", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelSysadmin, nil)
+		high := th.CreatePost(t)
+		seed(t, f.post, model.PropertyValueTargetTypePost, high.Id, "opthigh")
+
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), "", 0, 60)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.property.bounds_breaches.contained_values_hidden.app_error")
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []string{high.Id}, targetIDs(breaches))
+	})
+
+	t.Run("a channel value body is refused to a caller who may manage the channel's properties but not read it", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelEveryone, nil)
+		hidden := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		seed(t, f.post, model.PropertyValueTargetTypePost, th.CreatePostWithClient(t, th.SystemAdminClient, hidden).Id, "opthigh")
+		th.AddPermissionToRole(t, model.PermissionManagePrivateChannelProperties.Id, model.TeamUserRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManagePrivateChannelProperties.Id, model.TeamUserRoleId)
+		f.channel.Permissions.Grants = []model.Grant{{
+			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
+			Allow:    []string{model.PropertyActionValueWrite},
+		}}
+		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f.channel}, map[string]int64{f.channel.ID: f.channel.UpdateAt})
+		require.NoError(t, err)
+
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, hidden.Id, "optmid"), "", 0, 60)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.property.bounds_breaches.contained_values_hidden.app_error")
+	})
+
+	t.Run("a system value body needs a system admin", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, below)
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "opthigh")
+		body := &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.system.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optmid"`)}}
+
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.context.permissions.app_error")
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 1, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+		require.Contains(t, breaches.Targets, th.BasicChannel.Id)
+	})
+
+	t.Run("a system value body is trimmed as a write of it would be", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, below)
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "opthigh")
+		body := &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.system.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optmid "`)}}
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 1, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+	})
+
+	t.Run("channel and system bodies in access_control need Enterprise Advanced, as channel attribute reads do", func(t *testing.T) {
+		// Without any Enterprise license the access_control group can't be read at all.
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+		defer func() { require.Nil(t, th.App.Srv().RemoveLicense()) }()
+		acGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+		channelField, err := store.PropertyField().Create(&model.PropertyField{
+			GroupID:    acGroup.ID,
+			Name:       "attr_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeChannel,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		})
+		require.NoError(t, err)
+		// A system body lists channel values and the posts judged against the server's value.
+		systemField, err := store.PropertyField().Create(&model.PropertyField{
+			GroupID:    acGroup.ID,
+			Name:       "attr_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeSystem,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Permissions: &model.Permissions{Restrictions: &model.Restrictions{
+				Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			}},
+		})
+		require.NoError(t, err)
+
+		for name, body := range map[string]*model.PropertyBoundsBreachesRequest{
+			"field":        fieldBody(channelField),
+			"value":        {Value: &model.PropertyValue{FieldID: channelField.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: th.BasicChannel.Id, Value: json.RawMessage(`"optlow"`)}},
+			"system value": {Value: &model.PropertyValue{FieldID: systemField.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optlow"`)}},
+		} {
+			_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), acGroup.Name, body, "", 0, 60)
+			require.Error(t, err, name)
+			CheckNotImplementedStatus(t, resp)
+			CheckErrorID(t, err, "api.property.channel_attributes.license.app_error")
+		}
+	})
+
+	t.Run("counts each target type, and target_type pages through one", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, below)
+		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "opthigh")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "opthigh")
+		// Its channel holds no value, so it is judged against the server's.
+		fallback := th.CreatePostWithClient(t, th.Client, th.CreatePublicChannel(t))
+		seed(t, f.post, model.PropertyValueTargetTypePost, fallback.Id, "opthigh")
+		body := &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.system.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optmid"`)}}
+		counts := map[string]int64{model.PropertyValueTargetTypeChannel: 1, model.PropertyValueTargetTypePost: 1}
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, counts, breaches.TargetTypeCounts)
+		require.ElementsMatch(t, []string{th.BasicChannel.Id, fallback.Id}, targetIDs(breaches))
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, model.PropertyValueTargetTypeChannel, 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, counts, breaches.TargetTypeCounts)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+
+		_, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "template", 0, 60)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
 	})
 }

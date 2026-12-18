@@ -149,7 +149,7 @@ func exportHealthFindings(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventExportHealthFindings, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "format", format)
+	auditRec.AddEventParameter("format", format)
 
 	var contentType string
 	var write func(*report.Report, io.Writer) error
@@ -163,10 +163,15 @@ func exportHealthFindings(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, appErr := c.App.GetUser(c.AppContext, c.AppContext.Session().UserId)
-	if appErr != nil {
-		c.Err = appErr
-		return
+	// A local session has no user, so its report is in UTC.
+	location := time.UTC
+	if userID := c.AppContext.Session().UserId; userID != "" {
+		user, appErr := c.App.GetUser(c.AppContext, userID)
+		if appErr != nil {
+			c.Err = appErr
+			return
+		}
+		location = user.GetTimezoneLocation()
 	}
 
 	list, appErr := c.App.GetHealthFindings(c.AppContext, model.HealthFindingFilter{Muted: model.MutedIncluded})
@@ -188,7 +193,6 @@ func exportHealthFindings(c *Context, w http.ResponseWriter, r *http.Request) {
 	_, locale := i18n.GetTranslationsAndLocaleFromRequest(r)
 
 	cfg := c.App.Config()
-	location := user.GetTimezoneLocation()
 	now := time.Now().In(location)
 	healthReport := report.Build(list, report.Options{
 		T:             c.AppContext.T,
@@ -229,14 +233,14 @@ func muteHealthFinding(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventMuteHealthFinding, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "fingerprint", fingerprint)
+	auditRec.AddEventParameter("fingerprint", fingerprint)
 
 	finding, appErr := c.App.GetHealthFinding(c.AppContext, fingerprint)
 	if appErr != nil {
 		c.Err = appErr
 		return
 	}
-	model.AddEventParameterToAuditRec(auditRec, "code", finding.Code)
+	auditRec.AddEventParameter("code", finding.Code)
 
 	if appErr = c.App.MuteHealthFinding(c.AppContext, fingerprint, c.AppContext.Session().UserId); appErr != nil {
 		c.Err = appErr
@@ -256,14 +260,14 @@ func unmuteHealthFinding(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventUnmuteHealthFinding, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "fingerprint", fingerprint)
+	auditRec.AddEventParameter("fingerprint", fingerprint)
 
 	finding, appErr := c.App.GetHealthFinding(c.AppContext, fingerprint)
 	if appErr != nil {
 		c.Err = appErr
 		return
 	}
-	model.AddEventParameterToAuditRec(auditRec, "code", finding.Code)
+	auditRec.AddEventParameter("code", finding.Code)
 
 	if appErr = c.App.UnmuteHealthFinding(c.AppContext, fingerprint); appErr != nil {
 		c.Err = appErr
