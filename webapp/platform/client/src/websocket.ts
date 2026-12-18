@@ -276,8 +276,10 @@ export default class WebSocketClient {
             }
 
             // If we already have a reconnect timeout waiting,
-            // we should let that handle the next connection.
-            if (this.reconnectTimeout) {
+            // we should let that handle the next connection unless this is a 1001 going-away close.
+            if (isGoingAway) {
+                this.clearReconnectTimeout();
+            } else if (this.reconnectTimeout) {
                 return;
             }
 
