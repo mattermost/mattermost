@@ -53,7 +53,7 @@ require (
 	github.com/mattermost/logr/v2 v2.0.26
 	github.com/mattermost/mattermost-plugin-ai v1.14.2
 	github.com/mattermost/mattermost/server/public v0.6.1
-	github.com/mattermost/morph v1.1.0
+	github.com/mattermost/morph v1.2.0
 	github.com/mattermost/pdf v0.0.0-20261106150958-aad8dd5c3f19
 	github.com/mattermost/rsc v0.0.0-20160330161541-bbaefb05eaa0
 	github.com/mattermost/squirrel v0.5.0
