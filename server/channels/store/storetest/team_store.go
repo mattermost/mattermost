@@ -272,11 +272,19 @@ func testTeamStorePolicyEnforced(t *testing.T, rctx request.CTX, ss store.Store)
 		require.NoError(t, err)
 		require.False(t, got.PolicyEnforced)
 
+		// Both teams have open invites off, so only the governed-team widening can list
+		// them: the membership-governed one must be listed and the permission-only one not.
+		governed := saveTeam()
+		saveTeamPolicyRow(governed.Id, nil, model.AccessControlPolicyRule{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"}, posting)
+
 		teams, err := ss.Team().GetAllPage(0, 1000, &model.TeamSearch{AllowOpenInvite: model.NewPointer(true), IncludePolicyEnforced: model.NewPointer(true)})
 		require.NoError(t, err)
+		ids := make([]string, 0, len(teams))
 		for _, tm := range teams {
-			require.NotEqual(t, team.Id, tm.Id, "a permission-only team must not be listed as governed")
+			ids = append(ids, tm.Id)
 		}
+		require.Contains(t, ids, governed.Id, "a membership-governed team is listed")
+		require.NotContains(t, ids, team.Id, "a permission-only team must not be listed as governed")
 	})
 
 	t.Run("team policy with a membership rule and permission rules is enforced", func(t *testing.T) {

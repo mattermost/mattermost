@@ -2107,11 +2107,13 @@ func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team,
 		model.AddEventParameterToAuditRec(auditRec, "trigger", trigger)
 	}
 
-	if trigger == "archive" && a.keepTeamPermissionRulesOnArchive(rctx, team.Id) {
-		if auditRec != nil {
-			auditRec.Success()
+	if trigger == "archive" {
+		if handled, saved := a.keepTeamPermissionRulesOnArchive(rctx, team.Id); handled {
+			if saved && auditRec != nil {
+				auditRec.Success()
+			}
+			return
 		}
-		return
 	}
 
 	useStoreFallback := false
@@ -2148,10 +2150,10 @@ func (a *App) cleanupTeamAccessControlPolicy(rctx request.CTX, team *model.Team,
 // permission rules: it keeps the row with only those rules, dropping the membership
 // rule and imports, so restoring the team brings its restrictions back. It reports
 // false when the row has no permission rules (or there is no row), leaving the caller
-// to delete it. A failure is logged and reported as handled, as a failed delete is:
-// archiving must not be blocked by policy cleanup, and deleting the row instead would
-// drop the permission rules for good.
-func (a *App) keepTeamPermissionRulesOnArchive(rctx request.CTX, teamID string) bool {
+// to delete it. A failure is logged and reported as handled but not saved, as a failed
+// delete is: archiving must not be blocked by policy cleanup, and deleting the row
+// instead would drop the permission rules for good.
+func (a *App) keepTeamPermissionRulesOnArchive(rctx request.CTX, teamID string) (handled, saved bool) {
 	logFailure := func(err error) {
 		rctx.Logger().Warn("Failed to keep team permission rules during team archive",
 			mlog.String("team_id", teamID),
@@ -2175,41 +2177,41 @@ func (a *App) keepTeamPermissionRulesOnArchive(rctx request.CTX, teamID string) 
 		switch {
 		case appErr == nil:
 			if !permissionRulesOnly(policy) {
-				return false
+				return false, false
 			}
 			if _, appErr = acs.SavePolicy(rctx, policy); appErr == nil {
 				a.publishTeamPolicyEnforcedUpdate(rctx, teamID)
-				return true
+				return true, true
 			}
 			if appErr.StatusCode != http.StatusNotImplemented && appErr.StatusCode != http.StatusNotAcceptable {
 				logFailure(appErr)
-				return true
+				return true, false
 			}
 		case appErr.StatusCode == http.StatusNotFound:
-			return false
+			return false, false
 		case appErr.StatusCode != http.StatusNotImplemented && appErr.StatusCode != http.StatusNotAcceptable:
 			logFailure(appErr)
-			return true
+			return true, false
 		}
 	}
 
 	policy, err := a.Srv().Store().AccessControlPolicy().Get(rctx, teamID)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
-			return false
+			return false, false
 		}
 		logFailure(err)
-		return true
+		return true, false
 	}
 	if !permissionRulesOnly(policy) {
-		return false
+		return false, false
 	}
 	if _, err := a.Srv().Store().AccessControlPolicy().Save(rctx, policy); err != nil {
 		logFailure(err)
-		return true
+		return true, false
 	}
 	a.publishTeamPolicyEnforcedUpdate(rctx, teamID)
-	return true
+	return true, true
 }
 
 func (a *App) RestoreTeam(teamID string) *model.AppError {

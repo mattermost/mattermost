@@ -174,7 +174,7 @@ func TestCheckTeamPermissionSelfAccess(t *testing.T) {
 	t.Run("a rank or graph rule is checked in its authoring form", func(t *testing.T) {
 		require.Nil(t, save(t, teamAdmin.Id,
 			rule("Members read", model.TeamUserRoleId, `user.attributes.Rank >= "Captain"`, read),
-			rule("Members unit", model.TeamUserRoleId, `user.attributes.Unit.isDescendantOf("North")`, model.AccessControlPolicyActionChannelWriteAccess),
+			rule("Members unit", model.TeamUserRoleId, `user.attributes.Unit.isDescendantOf("North")`, manage),
 		))
 	})
 
@@ -389,6 +389,28 @@ func TestCleanupTeamAccessControlPolicyKeepsPermissionRules(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, policy.Rules, 1)
 		assert.Equal(t, posting.Name, policy.Rules[0].Name)
+	})
+
+	t.Run("a failed rewrite is handled but not reported as saved, and the row is kept", func(t *testing.T) {
+		team := teamWithPolicy(t, membership, posting)
+		stored, err := storedPolicy(t, team.Id)
+		require.NoError(t, err)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = nil })
+		mockACS.On("GetPolicy", mock.Anything, team.Id).Return(stored, nil).Once()
+		mockACS.On("SavePolicy", mock.Anything, mock.Anything).Return(nil, model.NewAppError("SavePolicy", "app.pap.save_policy.app_error", nil, "", http.StatusInternalServerError)).Once()
+
+		handled, saved := th.App.keepTeamPermissionRulesOnArchive(th.Context, team.Id)
+		assert.True(t, handled, "the caller must not delete the row instead")
+		assert.False(t, saved, "the audit record must not be marked successful")
+		mockACS.AssertExpectations(t)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+
+		policy, err := storedPolicy(t, team.Id)
+		require.NoError(t, err)
+		assert.Len(t, policy.Rules, 2)
 	})
 
 	t.Run("archive of a team with only a membership rule deletes the row", func(t *testing.T) {

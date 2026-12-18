@@ -1235,7 +1235,7 @@ func (s SqlTeamStore) GetTeamMemberRoles(rctx request.CTX, userID string, teamID
 	}
 
 	dbMembers := teamMemberWithSchemeRolesList{}
-	if err := s.SqlStore.DBXFromContext(rctx.Context()).Select(&dbMembers, queryString, args...); err != nil {
+	if err := s.SqlStore.DBXFromContext(rctx.Context()).SelectContext(rctx.Context(), &dbMembers, queryString, args...); err != nil {
 		return nil, errors.Wrapf(err, "failed to find TeamMember roles with userId=%s", userID)
 	}
 

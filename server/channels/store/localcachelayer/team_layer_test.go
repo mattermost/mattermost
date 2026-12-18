@@ -87,7 +87,10 @@ func TestTeamStoreTeamMemberRolesCache(t *testing.T) {
 	expectedRoles := store.TeamMemberRoles{Roles: "custom_role team_user team_admin", SchemeUser: true, SchemeAdmin: true}
 	member := &model.TeamMember{TeamId: "team1", UserId: "user1"}
 
-	// user1 is a member of team1 only.
+	guestRoles := store.TeamMemberRoles{Roles: "team_guest", SchemeGuest: true}
+
+	// user1 is a member of team1 only; user2 is a member of team1 and team2, with a
+	// different role in each.
 	newCachedStore := func(t *testing.T) (LocalCacheStore, *mocks.TeamStore) {
 		mockStore := getMockStore(t)
 		mockTeamStore := mockStore.Team().(*mocks.TeamStore)
@@ -99,6 +102,10 @@ func TestTeamStoreTeamMemberRolesCache(t *testing.T) {
 			Return(map[string]store.TeamMemberRoles{}, nil)
 		mockTeamStore.On("GetTeamMemberRoles", ctxType, "user1", []string{"team1", "team2"}, true).
 			Return(map[string]store.TeamMemberRoles{"team1": expectedRoles}, nil)
+		mockTeamStore.On("GetTeamMemberRoles", ctxType, "user2", []string{"team1"}, true).
+			Return(map[string]store.TeamMemberRoles{"team1": expectedRoles}, nil)
+		mockTeamStore.On("GetTeamMemberRoles", ctxType, "user2", []string{"team2"}, true).
+			Return(map[string]store.TeamMemberRoles{"team2": guestRoles}, nil)
 
 		mockTeamStore.On("SaveMember", ctxType, mock.Anything, mock.Anything).Return(func(_ request.CTX, m *model.TeamMember, _ int) *model.TeamMember { return m }, nil)
 		mockTeamStore.On("SaveMultipleMembers", mock.Anything, mock.Anything).Return(func(ms []*model.TeamMember, _ int) []*model.TeamMember { return ms }, nil)
@@ -154,6 +161,23 @@ func TestTeamStoreTeamMemberRolesCache(t *testing.T) {
 		assert.Equal(t, map[string]store.TeamMemberRoles{"team1": expectedRoles}, getRoles(t, cachedStore, "team1", "team2"))
 		assert.Equal(t, 1, fetchCount(mockTeamStore, "team2"))
 		assert.Equal(t, 0, fetchCount(mockTeamStore, "team1", "team2"))
+	})
+
+	t.Run("a mixed hit and miss returns the cached and the fetched roles together", func(t *testing.T) {
+		cachedStore, mockTeamStore := newCachedStore(t)
+		rctx := request.TestContext(t)
+
+		_, err := cachedStore.Team().GetTeamMemberRoles(rctx, "user2", []string{"team1"}, true)
+		require.NoError(t, err)
+		memberRoles, err := cachedStore.Team().GetTeamMemberRoles(rctx, "user2", []string{"team1", "team2"}, true)
+		require.NoError(t, err)
+		assert.Equal(t, map[string]store.TeamMemberRoles{"team1": expectedRoles, "team2": guestRoles}, memberRoles)
+		mockTeamStore.AssertNumberOfCalls(t, "GetTeamMemberRoles", 2)
+
+		memberRoles, err = cachedStore.Team().GetTeamMemberRoles(rctx, "user2", []string{"team1", "team2"}, true)
+		require.NoError(t, err)
+		assert.Equal(t, map[string]store.TeamMemberRoles{"team1": expectedRoles, "team2": guestRoles}, memberRoles)
+		mockTeamStore.AssertNumberOfCalls(t, "GetTeamMemberRoles", 2)
 	})
 
 	t.Run("a team the user is not a member of is not cached", func(t *testing.T) {
