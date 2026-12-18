@@ -131,7 +131,7 @@ export type Props = {
     actions: {
         logError: ({message, type}: {message: any; type: string}, options?: LogErrorOptions) => void;
         clearErrors: () => void;
-        updateMe: (user: UserProfile) => Promise<ActionResult>;
+        updateMe: (user: Partial<UserProfile>) => Promise<ActionResult>;
         sendVerificationEmail: (email: string) => Promise<ActionResult>;
         setDefaultProfileImage: (id: string) => void;
         uploadProfileImage: (id: string, file: File) => Promise<ActionResult>;
@@ -238,7 +238,7 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
     };
 
     submitUsername = () => {
-        const user = Object.assign({}, this.props.user);
+        const {user} = this.props;
         const username = this.state.username.trim().toLowerCase();
 
         if (user.username === username) {
@@ -246,13 +246,11 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             return;
         }
 
-        user.username = username;
-
-        this.submitUser(user, false);
+        this.submitUser({id: user.id, username}, false);
     };
 
     submitNickname = () => {
-        const user = Object.assign({}, this.props.user);
+        const {user} = this.props;
         const nickname = this.state.nickname.trim();
 
         if (user.nickname === nickname) {
@@ -260,13 +258,11 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             return;
         }
 
-        user.nickname = nickname;
-
-        this.submitUser(user, false);
+        this.submitUser({id: user.id, nickname}, false);
     };
 
     submitName = () => {
-        const user = Object.assign({}, this.props.user);
+        const {user} = this.props;
         const firstName = this.state.firstName.trim();
         const lastName = this.state.lastName.trim();
 
@@ -275,14 +271,11 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             return;
         }
 
-        user.first_name = firstName;
-        user.last_name = lastName;
-
-        this.submitUser(user, false);
+        this.submitUser({id: user.id, first_name: firstName, last_name: lastName}, false);
     };
 
     submitEmail = () => {
-        const user = Object.assign({}, this.props.user);
+        const {user} = this.props;
         const email = this.state.email.trim().toLowerCase();
         const confirmEmail = this.state.confirmEmail.trim().toLowerCase();
         const currentPassword = this.state.currentPassword;
@@ -292,9 +285,7 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             return;
         }
 
-        user.email = email;
-        user.password = currentPassword;
-        this.submitUser(user, true);
+        this.submitUser({id: user.id, email, password: currentPassword}, true);
     };
 
     isEmailValid = () => {
@@ -317,7 +308,7 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
         return true;
     };
 
-    submitUser = (user: UserProfile, emailUpdated: boolean) => {
+    submitUser = (user: Partial<UserProfile>, emailUpdated: boolean) => {
         const {formatMessage} = this.props.intl;
         this.setState({sectionIsSaving: true});
 
@@ -403,7 +394,7 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
     };
 
     submitPosition = () => {
-        const user = Object.assign({}, this.props.user);
+        const {user} = this.props;
         const position = this.state.position.trim();
 
         if (user.position === position) {
@@ -411,9 +402,7 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             return;
         }
 
-        user.position = position;
-
-        this.submitUser(user, false);
+        this.submitUser({id: user.id, position}, false);
     };
 
     submitAttribute = async (settings: string[]) => {
