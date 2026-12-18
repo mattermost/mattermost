@@ -550,7 +550,7 @@ func TestPluginEventBus(t *testing.T) {
 		assert.Equal(t, model.AuditStatusSuccess, records[0][model.AuditKeyStatus])
 		assert.Equal(t, eventPublisherID, auditParam(t, records[0], "plugin_id"))
 		assert.Equal(t, "item_created", auditParam(t, records[0], "event"))
-		assert.Equal(t, th.BasicUser.Id, auditParam(t, records[0], "origin_user_id"))
+		assert.Equal(t, th.BasicUser.Id, auditParam(t, records[0], "user_id"))
 		assert.Equal(t, root.TraceID, auditParam(t, records[0], "trace_id"))
 
 		botID := waitForPluginRecord[string](t, th, eventSubscriberID, "bot_id")
@@ -636,14 +636,34 @@ func TestPluginEventBus(t *testing.T) {
 		assert.Len(t, actOnBehalfAudits(), before+1)
 	})
 
-	t.Run("ExecuteAction does not let a plugin act as an arbitrary user", func(t *testing.T) {
-		_, err := subscriberAPI.ExecuteAction(&model.ActionRequest{
-			PluginID:     eventPublisherID,
-			Action:       "create_item",
-			Fields:       map[string]model.EventValue{"title": model.EventTextValue("x")},
-			ActingUserID: th.BasicUser2.Id,
-		}, rootCause())
+	t.Run("ExecuteAction does not let a plugin act as an arbitrary user without the admin grant", func(t *testing.T) {
+		grantActOnBehalf(eventPublisherID)
+		t.Cleanup(func() { grantActOnBehalf(eventPublisherID, eventSubscriberID) })
+		before := len(actOnBehalfAudits())
+		_, err := subscriberAPI.ExecuteAction(createItem("x", th.BasicUser2.Id), rootCause())
 		require.ErrorIs(t, err, model.ErrActingUserNotAllowed)
+		assert.Len(t, actOnBehalfAudits(), before)
+	})
+
+	t.Run("a call that continues a chain may act as another user with the admin grant", func(t *testing.T) {
+		before := len(actOnBehalfAudits())
+		root := waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_root")
+		_, err := subscriberAPI.ExecuteAction(createItem("granted", th.BasicUser2.Id), root.Cause)
+		require.NoError(t, err)
+
+		call := waitForPluginRecord[model.ActionCall](t, th, eventPublisherID, "action_call_granted")
+		assert.Equal(t, th.BasicUser2.Id, call.ActingUserID)
+		assert.Equal(t, model.ActingAsGrantedUser, call.ActingAs)
+		assert.Equal(t, th.BasicUser.Id, call.OriginUserID, "the chain keeps its origin")
+		assert.Equal(t, eventPublisherID, call.OriginUserSetBy)
+		assert.Equal(t, root.TraceID, call.TraceID, "the call continues the delivery's trace")
+
+		records := actOnBehalfAudits()
+		require.Len(t, records, before+1)
+		assert.Equal(t, eventSubscriberID, auditParam(t, records[before], "plugin_id"))
+		assert.Equal(t, eventPublisherID+"/create_item", auditParam(t, records[before], "event"))
+		assert.Equal(t, th.BasicUser2.Id, auditParam(t, records[before], "user_id"))
+		assert.Equal(t, root.TraceID, auditParam(t, records[before], "trace_id"))
 	})
 
 	t.Run("ExecuteAction validates inputs", func(t *testing.T) {

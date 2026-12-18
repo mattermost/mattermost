@@ -98,8 +98,8 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		return nil, model.ErrActionFieldsInvalid.Wrapf("encoded request exceeds %d bytes", model.ActionMaxBytes)
 	}
 
-	if inherited.Kind == causeKindRoot && inherited.OriginUserID != "" {
-		b.hooks.AuditActOnBehalf(callerID, req.PluginID+"/"+req.Action, inherited.OriginUserID, inherited.TraceID)
+	if actingAs == model.ActingAsGrantedUser || (inherited.Kind == causeKindRoot && actingAs == model.ActingAsOriginUser) {
+		b.hooks.AuditActOnBehalf(callerID, req.PluginID+"/"+req.Action, actingUserID, inherited.TraceID)
 	}
 
 	result, err := b.callOnActionCall(req.PluginID, call, b.actionTimeout(action, inherited.Kind))
@@ -142,9 +142,9 @@ func (b *Bus) callableAction(callerID string, req *model.ActionRequest) (model.A
 }
 
 // resolveActingUser returns the user the target sees. That is the caller's bot, unless the
-// request names the chain's origin user. A call that starts a chain may instead name any user if
-// the caller has the admin grant; that user becomes the chain's origin in claims. The user must
-// exist and be active.
+// request names the chain's origin user. A caller with the admin grant may instead name any user:
+// on a call that starts a chain, that user becomes the chain's origin in claims; on a call that
+// continues one, the chain keeps its origin. The user must exist and be active.
 func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claims *causeClaims) (string, model.ActingUserKind, error) {
 	botUserID, err := b.hooks.BotUserID(callerID)
 	if err != nil {
@@ -158,14 +158,16 @@ func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claim
 		actingUserID = botUserID
 		actingAs = model.ActingAsBot
 	case actingUserID == claims.OriginUserID:
-	case claims.Kind == causeKindRoot:
-		if err := b.admitOriginUser(callerID, actingUserID); err != nil {
+	default:
+		if err := b.admitActOnBehalf(callerID, actingUserID); err != nil {
 			return "", "", err
 		}
-		claims.OriginUserID = actingUserID
-		claims.OriginBy = callerID
-	default:
-		return "", "", model.ErrActingUserNotAllowed.Wrapf("%s may not act as %s", callerID, actingUserID)
+		if claims.Kind == causeKindRoot {
+			claims.OriginUserID = actingUserID
+			claims.OriginBy = callerID
+		} else {
+			actingAs = model.ActingAsGrantedUser
+		}
 	}
 
 	if actingUserID == "" {

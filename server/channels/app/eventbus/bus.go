@@ -35,11 +35,11 @@ type HookInvoker interface {
 	OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error)
 	BotUserID(pluginID string) (string, error)
 	UserIsActive(userID string) bool
-	// CanActOnBehalf reports whether an admin granted the plugin the right to start chains on
-	// behalf of a user.
+	// CanActOnBehalf reports whether an admin granted the plugin the right to act on behalf of
+	// users.
 	CanActOnBehalf(pluginID string) bool
-	// AuditActOnBehalf records that the plugin started a trace on behalf of userID, by emitting
-	// event or by calling the action named as target/action.
+	// AuditActOnBehalf records that the plugin acted on behalf of userID in a trace: by emitting
+	// event to start it, or by calling the action named as target/action.
 	AuditActOnBehalf(pluginID, event, userID, traceID string)
 }
 

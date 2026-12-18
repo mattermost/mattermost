@@ -228,7 +228,8 @@ func TestExecuteAction(t *testing.T) {
 			wantErr: model.ErrActingUserInvalid,
 		},
 		{
-			name: "requested acting user other than the caller's bot",
+			name:  "requested acting user other than the caller's bot without the grant",
+			setup: func(tb *testBus) { tb.hooks.ungranted[subscriberID] = true },
 			req: func() *model.ActionRequest {
 				r := createItemRequest()
 				r.ActingUserID = model.NewId()
