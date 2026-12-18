@@ -211,7 +211,7 @@ func (ds *DatabaseStore) persistConditional(cfg *model.Config, expectedActiveID 
 		}
 	}()
 
-	if _, err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext($1))", configPersistLockKey); err != nil {
+	if _, err = tx.Exec("SELECT pg_advisory_xact_lock(hashtext($1))", configPersistLockKey); err != nil {
 		return false, errors.Wrap(err, "failed to acquire configuration lock")
 	}
 
