@@ -162,6 +162,10 @@ func updateConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Do not allow import directory to be changed through the API
 	*cfg.ImportSettings.Directory = *appCfg.ImportSettings.Directory
 
+	// Do not allow plugin directories to be changed through the API
+	*cfg.PluginSettings.Directory = *appCfg.PluginSettings.Directory
+	*cfg.PluginSettings.ClientDirectory = *appCfg.PluginSettings.ClientDirectory
+
 	// Do not allow marketplace URL to be toggled through the API if EnableUploads are disabled.
 	if cfg.PluginSettings.EnableUploads != nil && !*appCfg.PluginSettings.EnableUploads {
 		*cfg.PluginSettings.MarketplaceURL = *appCfg.PluginSettings.MarketplaceURL
@@ -316,6 +320,16 @@ func patchConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Do not allow import directory to be changed through the API
 	if cfg.ImportSettings.Directory != nil && *cfg.ImportSettings.Directory != *appCfg.ImportSettings.Directory {
 		c.Err = model.NewAppError("patchConfig", "api.config.update_config.not_allowed_security.app_error", map[string]any{"Name": "ImportSettings.Directory"}, "", http.StatusForbidden)
+		return
+	}
+
+	// Do not allow plugin directories to be changed through the API
+	if cfg.PluginSettings.Directory != nil && *cfg.PluginSettings.Directory != *appCfg.PluginSettings.Directory {
+		c.Err = model.NewAppError("patchConfig", "api.config.update_config.not_allowed_security.app_error", map[string]any{"Name": "PluginSettings.Directory"}, "", http.StatusForbidden)
+		return
+	}
+	if cfg.PluginSettings.ClientDirectory != nil && *cfg.PluginSettings.ClientDirectory != *appCfg.PluginSettings.ClientDirectory {
+		c.Err = model.NewAppError("patchConfig", "api.config.update_config.not_allowed_security.app_error", map[string]any{"Name": "PluginSettings.ClientDirectory"}, "", http.StatusForbidden)
 		return
 	}
 
