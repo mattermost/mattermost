@@ -4,6 +4,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
@@ -819,6 +821,138 @@ func TestClearEvaluationTreeLiterals(t *testing.T) {
 		assert.Equal(t, maskedTokenValue, root.Children[1].ExpectedValue)
 		assert.Equal(t, maskedTokenValue, root.Children[1].ActualValue)
 	})
+}
+
+func simDecision(tag string) model.PolicySimulationActionDecision {
+	return model.PolicySimulationActionDecision{
+		Decision: true,
+		Blame: []model.PolicySimulationBlame{{
+			Source:     "this_rule",
+			PolicyID:   "pol-" + tag,
+			Expression: `user.attributes.x == "` + tag + `"`,
+			EvaluationTree: &model.PolicySimulationEvaluationNode{
+				Kind:          model.PolicySimulationEvaluationKindCompare,
+				Expression:    `user.attributes.x == "` + tag + `"`,
+				ExpectedValue: tag,
+			},
+			MergedRules: []model.PolicySimulationMergedRule{
+				{
+					Name:       "r1",
+					Expression: `user.attributes.y == "` + tag + `"`,
+					EvaluationTree: &model.PolicySimulationEvaluationNode{
+						Kind:          model.PolicySimulationEvaluationKindCompare,
+						Expression:    `user.attributes.y == "` + tag + `"`,
+						ExpectedValue: tag,
+					},
+				},
+				{Name: "r2", Expression: `user.attributes.z == "` + tag + `"`},
+			},
+		}},
+	}
+}
+
+func assertDecisionCleared(t *testing.T, dec model.PolicySimulationActionDecision, tag string) {
+	t.Helper()
+	require.Len(t, dec.Blame, 1)
+	b := dec.Blame[0]
+	assert.True(t, dec.Decision, "decision verdict must be preserved")
+	assert.Equal(t, "", b.Expression)
+	assert.Equal(t, "pol-"+tag, b.PolicyID, "non-literal fields must be preserved")
+	require.NotNil(t, b.EvaluationTree)
+	assert.Equal(t, "", b.EvaluationTree.Expression)
+	assert.Equal(t, maskedTokenValue, b.EvaluationTree.ExpectedValue)
+	require.Len(t, b.MergedRules, 2)
+	assert.Equal(t, "r1", b.MergedRules[0].Name)
+	assert.Equal(t, "", b.MergedRules[0].Expression)
+	require.NotNil(t, b.MergedRules[0].EvaluationTree)
+	assert.Equal(t, "", b.MergedRules[0].EvaluationTree.Expression)
+	assert.Equal(t, maskedTokenValue, b.MergedRules[0].EvaluationTree.ExpectedValue)
+	assert.Equal(t, "r2", b.MergedRules[1].Name)
+	assert.Equal(t, "", b.MergedRules[1].Expression)
+	assert.Nil(t, b.MergedRules[1].EvaluationTree)
+}
+
+func TestClearAllSimulationLiteralsNilResponse(t *testing.T) {
+	mainHelper.Parallel(t)
+	var resp *model.PolicySimulationResponse
+	require.NotPanics(t, func() { clearAllSimulationLiterals(resp) })
+	assert.Nil(t, resp, "a nil response stays nil")
+}
+
+func TestClearAllSimulationLiteralsEmptyResponse(t *testing.T) {
+	mainHelper.Parallel(t)
+	resp := &model.PolicySimulationResponse{Total: 3}
+	clearAllSimulationLiterals(resp)
+	assert.Empty(t, resp.Results)
+	assert.Equal(t, int64(3), resp.Total)
+
+	// Result without decisions or sessions is left alone.
+	resp = &model.PolicySimulationResponse{Results: []model.PolicySimulationUserResult{{
+		User: &model.User{Id: "u1"},
+	}}}
+	clearAllSimulationLiterals(resp)
+	assert.Nil(t, resp.Results[0].Decisions)
+	assert.Nil(t, resp.Results[0].Sessions)
+	assert.Equal(t, "u1", resp.Results[0].User.Id)
+}
+
+func TestClearAllSimulationLiteralsClearsUserAndSessionDecisions(t *testing.T) {
+	mainHelper.Parallel(t)
+	resp := &model.PolicySimulationResponse{
+		Total: 2,
+		Results: []model.PolicySimulationUserResult{
+			{
+				User: &model.User{Id: "u1"},
+				Decisions: map[string]model.PolicySimulationActionDecision{
+					"join": simDecision("a"),
+					"view": simDecision("b"),
+				},
+				Sessions: []model.PolicySimulationSession{
+					{ID: "s1", Decisions: map[string]model.PolicySimulationActionDecision{"join": simDecision("c")}},
+					{ID: "s2", Decisions: map[string]model.PolicySimulationActionDecision{
+						"join": simDecision("d"),
+						"view": simDecision("e"),
+					}},
+				},
+			},
+			{
+				User:      &model.User{Id: "u2"},
+				Decisions: map[string]model.PolicySimulationActionDecision{"join": simDecision("f")},
+			},
+			{
+				User: &model.User{Id: "u3"},
+				Sessions: []model.PolicySimulationSession{
+					{ID: "s3", Decisions: map[string]model.PolicySimulationActionDecision{"join": simDecision("g")}},
+				},
+			},
+		},
+	}
+
+	clearAllSimulationLiterals(resp)
+
+	assert.Equal(t, int64(2), resp.Total)
+	require.Len(t, resp.Results, 3)
+
+	r0 := resp.Results[0]
+	require.Len(t, r0.Decisions, 2)
+	assertDecisionCleared(t, r0.Decisions["join"], "a")
+	assertDecisionCleared(t, r0.Decisions["view"], "b")
+	require.Len(t, r0.Sessions, 2)
+	assert.Equal(t, "s1", r0.Sessions[0].ID)
+	require.Len(t, r0.Sessions[0].Decisions, 1)
+	assertDecisionCleared(t, r0.Sessions[0].Decisions["join"], "c")
+	assert.Equal(t, "s2", r0.Sessions[1].ID)
+	require.Len(t, r0.Sessions[1].Decisions, 2)
+	assertDecisionCleared(t, r0.Sessions[1].Decisions["join"], "d")
+	assertDecisionCleared(t, r0.Sessions[1].Decisions["view"], "e")
+
+	require.Len(t, resp.Results[1].Decisions, 1)
+	assertDecisionCleared(t, resp.Results[1].Decisions["join"], "f")
+	assert.Nil(t, resp.Results[1].Sessions)
+
+	assert.Nil(t, resp.Results[2].Decisions)
+	require.Len(t, resp.Results[2].Sessions, 1)
+	assertDecisionCleared(t, resp.Results[2].Sessions[0].Decisions["join"], "g")
 }
 
 // TestMaskSimulationPolicyLiteralsForCaller_FlagOff and
@@ -2358,6 +2492,178 @@ func TestGetMaskedVisualAST_GraphWithheldOptionList(t *testing.T) {
 		assert.True(t, result.Conditions[0].HasMaskedValues, "the option above the held one was removed")
 		mockACS.AssertExpectations(t)
 	})
+}
+
+// capturePublishedTeamPolicyEvents runs publish and returns the
+// team_access_control_updated events it sent, decoded from the cluster
+// messages that Publish emits.
+func capturePublishedTeamPolicyEvents(t *testing.T, cluster *testlib.FakeClusterInterface, publish func()) []*model.WebSocketEvent {
+	t.Helper()
+	cluster.ClearMessages()
+	publish()
+
+	var events []*model.WebSocketEvent
+	for _, msg := range cluster.SelectMessages(func(msg *model.ClusterMessage) bool {
+		return msg.Event == model.ClusterEventPublish
+	}) {
+		ev, err := model.WebSocketEventFromJSON(bytes.NewReader(msg.Data))
+		require.NoError(t, err)
+		if ev.EventType() == model.WebsocketEventTeamAccessControlUpdated {
+			events = append(events, ev)
+		}
+	}
+	return events
+}
+
+// publishedTeam decodes the team payload carried by a published event.
+func publishedTeam(t *testing.T, ev *model.WebSocketEvent) *model.Team {
+	t.Helper()
+	raw, ok := ev.GetData()["team"].(string)
+	require.True(t, ok, "event must carry the team as a JSON string")
+	var team model.Team
+	require.NoError(t, json.Unmarshal([]byte(raw), &team))
+	return &team
+}
+
+func TestPublishTeamPolicyEnforcedUpdatesForTeams(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	cluster := &testlib.FakeClusterInterface{}
+	th.Server.Platform().SetCluster(cluster)
+	t.Cleanup(func() { th.Server.Platform().SetCluster(nil) })
+
+	// newEnforcedTeam creates a team with a real membership policy so that
+	// GetTeam reports PolicyEnforced and the policy store returns its actions.
+	newEnforcedTeam := func(t *testing.T) *model.Team {
+		t.Helper()
+		team := th.CreateTeam(t)
+		saveTeamPolicyForAuditTests(t, th, team.Id)
+		return team
+	}
+
+	t.Run("publishes once per distinct team with the enforced flag and actions", func(t *testing.T) {
+		teamA := newEnforcedTeam(t)
+		teamB := newEnforcedTeam(t)
+
+		events := capturePublishedTeamPolicyEvents(t, cluster, func() {
+			th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context,
+				[]string{"", teamA.Id, teamB.Id, teamA.Id, "", teamB.Id, teamA.Id})
+		})
+
+		require.Len(t, events, 2)
+		for i, team := range []*model.Team{teamA, teamB} {
+			assert.Equal(t, team.Id, events[i].GetBroadcast().TeamId)
+			got := publishedTeam(t, events[i])
+			assert.Equal(t, team.Id, got.Id)
+			assert.True(t, got.PolicyEnforced)
+			assert.Equal(t, map[string]bool{model.AccessControlPolicyActionMembership: true}, got.PolicyActions)
+			assert.Empty(t, got.Email, "team payload must be sanitized before broadcast")
+			assert.Empty(t, got.InviteId, "team payload must be sanitized before broadcast")
+		}
+	})
+
+	t.Run("follows input order of first occurrence", func(t *testing.T) {
+		teams := []*model.Team{newEnforcedTeam(t), newEnforcedTeam(t), newEnforcedTeam(t)}
+
+		events := capturePublishedTeamPolicyEvents(t, cluster, func() {
+			th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context,
+				[]string{teams[0].Id, teams[1].Id, teams[0].Id, teams[2].Id})
+		})
+
+		require.Len(t, events, 3)
+		for i, team := range teams {
+			assert.Equal(t, team.Id, publishedTeam(t, events[i]).Id)
+		}
+	})
+
+	t.Run("team without a policy is published as not enforced with no actions", func(t *testing.T) {
+		team := th.CreateTeam(t)
+
+		events := capturePublishedTeamPolicyEvents(t, cluster, func() {
+			th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, []string{team.Id})
+		})
+
+		require.Len(t, events, 1)
+		got := publishedTeam(t, events[0])
+		assert.Equal(t, team.Id, got.Id)
+		assert.False(t, got.PolicyEnforced)
+		assert.Empty(t, got.PolicyActions)
+	})
+
+	t.Run("empty input publishes nothing", func(t *testing.T) {
+		events := capturePublishedTeamPolicyEvents(t, cluster, func() {
+			th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, nil)
+			th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, []string{"", ""})
+		})
+		assert.Empty(t, events)
+	})
+
+	t.Run("continues after a missing team", func(t *testing.T) {
+		present := newEnforcedTeam(t)
+		missing := model.NewId()
+
+		events := capturePublishedTeamPolicyEvents(t, cluster, func() {
+			th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, []string{missing, present.Id})
+		})
+
+		require.Len(t, events, 1)
+		got := publishedTeam(t, events[0])
+		assert.Equal(t, present.Id, got.Id)
+		assert.True(t, got.PolicyEnforced)
+	})
+}
+
+func TestChildIDsFromPolicyPropsUnknownShapes(t *testing.T) {
+	mainHelper.Parallel(t)
+	cases := map[string]*model.AccessControlPolicy{
+		"nil policy":  nil,
+		"nil props":   {},
+		"missing key": {Props: map[string]any{"other": []string{"a"}}},
+		"wrong type":  {Props: map[string]any{"child_ids": "a"}},
+		"nil value":   {Props: map[string]any{"child_ids": nil}},
+		"int slice":   {Props: map[string]any{"child_ids": []int{1}}},
+	}
+	for name, p := range cases {
+		t.Run(name, func(t *testing.T) {
+			ids, ok := childIDsFromPolicyProps(p)
+			assert.False(t, ok)
+			assert.Nil(t, ids)
+		})
+	}
+}
+
+func TestChildIDsFromPolicyPropsStringSlice(t *testing.T) {
+	mainHelper.Parallel(t)
+	p := &model.AccessControlPolicy{Props: map[string]any{"child_ids": []string{"a", "b"}}}
+	ids, ok := childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.Equal(t, []string{"a", "b"}, ids)
+
+	p = &model.AccessControlPolicy{Props: map[string]any{"child_ids": []string{}}}
+	ids, ok = childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.Empty(t, ids)
+}
+
+func TestChildIDsFromPolicyPropsAnySlice(t *testing.T) {
+	mainHelper.Parallel(t)
+	p := &model.AccessControlPolicy{Props: map[string]any{"child_ids": []any{"a", 5, "b", nil, "c"}}}
+	ids, ok := childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.Equal(t, []string{"a", "b", "c"}, ids)
+
+	p = &model.AccessControlPolicy{Props: map[string]any{"child_ids": []any{}}}
+	ids, ok = childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.NotNil(t, ids)
+	assert.Empty(t, ids)
+
+	p = &model.AccessControlPolicy{Props: map[string]any{"child_ids": []any{1, 2}}}
+	ids, ok = childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.NotNil(t, ids)
+	assert.Empty(t, ids)
 }
 
 func TestEffectiveAccessModeUsingFailsClosedOnTemplateRead(t *testing.T) {
