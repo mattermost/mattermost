@@ -15548,6 +15548,56 @@
     "description": "Health dashboard finding title when ClusterSettings.Enable is on but the license lacks the Cluster feature, so high availability does not start."
   },
   {
+    "id": "health.rule.cluster_plugin_drift.message",
+    "translation": "Some nodes are missing enabled plugins that other nodes have installed. Each plugin is followed by the nodes it is missing from: {{.missing}}. Some plugins are on different versions on different nodes. Each plugin is followed by its versions and the nodes on each: {{.versions}}.",
+    "description": "Health dashboard finding detail when some cluster nodes are missing enabled plugins and some plugins are on different versions on different nodes; {{.missing}} lists plugin IDs, each followed by the hostnames of the nodes it is missing from in parentheses, separated by semicolons; {{.versions}} lists plugin IDs, each followed in parentheses by its versions with the hostnames of the nodes on each, separated by semicolons. Plugin IDs, versions and hostnames should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.message.missing",
+    "translation": "Some nodes are missing enabled plugins that other nodes have installed. Each plugin is followed by the nodes it is missing from: {{.missing}}.",
+    "description": "Health dashboard finding detail when some cluster nodes are missing enabled plugins that other nodes have installed; {{.missing}} lists plugin IDs, each followed by the hostnames of the nodes it is missing from in parentheses, separated by semicolons. Plugin IDs and hostnames should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.message.mixed_builds",
+    "translation": "Nodes are running different builds, whose prepackaged plugin versions can differ; plugins are compared once all nodes match.",
+    "description": "Health dashboard reason shown when cluster nodes run different Mattermost builds, for example during a rolling upgrade, so the plugins installed on each node cannot be compared and the status is unknown."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.message.no_majority",
+    "translation": "The nodes are split between versions of a plugin, with no version more common than the others, so it is not clear which nodes differ.",
+    "description": "Health dashboard reason shown for one cluster node when two or more versions of a plugin are tied for the most common, so the node's status is unknown."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.message.node",
+    "translation": "This node is missing these enabled plugins that other nodes have installed: {{.missing}}. It also runs {{.versions}}, while most nodes run {{.majority}}.",
+    "description": "Health dashboard finding detail for one cluster node that is missing enabled plugins and runs other plugins on a different version from most nodes; {{.missing}} is a comma-separated list of plugin IDs, {{.versions}} is a comma-separated list of plugin IDs each followed by this node's version, and {{.majority}} the same plugins each followed by the version most nodes run. Plugin IDs and versions should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.message.node.missing",
+    "translation": "This node is missing these enabled plugins that other nodes have installed: {{.missing}}.",
+    "description": "Health dashboard finding detail for one cluster node that is missing enabled plugins other nodes have installed; {{.missing}} is a comma-separated list of plugin IDs, which should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.message.node.versions",
+    "translation": "This node runs {{.versions}}, while most nodes run {{.majority}}.",
+    "description": "Health dashboard finding detail for one cluster node that runs plugins on a different version from most nodes; {{.versions}} is a comma-separated list of plugin IDs each followed by this node's version, and {{.majority}} the same plugins each followed by the version most nodes run. Plugin IDs and versions should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.message.versions",
+    "translation": "Some plugins are on different versions on different nodes. Each plugin is followed by its versions and the nodes on each: {{.versions}}.",
+    "description": "Health dashboard finding detail when enabled plugins are on different versions on different cluster nodes; {{.versions}} lists plugin IDs, each followed in parentheses by its versions with the hostnames of the nodes on each, separated by semicolons. Plugin IDs, versions and hostnames should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.remediation",
+    "translation": "In System Console > Plugins > Plugin Management, reinstall each listed plugin, or upload the version the other nodes run, so that every node receives it. If a node keeps losing plugins, check that all nodes share the same file storage and that the node can read the plugins stored there, then restart it.",
+    "description": "Health dashboard fix-it step for cluster nodes that are missing enabled plugins or run different plugin versions; 'System Console > Plugins > Plugin Management' names a System Console page."
+  },
+  {
+    "id": "health.rule.cluster_plugin_drift.title",
+    "translation": "Cluster nodes have different plugins installed",
+    "description": "Health dashboard finding title when nodes in a high availability cluster do not all have the same enabled plugins installed, or have them on different versions."
+  },
+  {
     "id": "health.rule.cluster_single_node.message",
     "translation": "The intended HA topology is not actually running. A single node gives no failover and hides split-brain risk.",
     "description": "Health dashboard finding detail when high availability is enabled but the cluster has only one node; 'HA' means high availability, and 'split-brain' is when cluster nodes lose contact and act independently."
@@ -16651,6 +16701,11 @@
     "id": "health.rule.plugin_not_running.message",
     "translation": "These plugins are enabled but not running: {{.plugins}}.",
     "description": "Health dashboard finding detail listing plugins that are enabled but failed to start or stopped; {{.plugins}} is a comma-separated list of plugin IDs."
+  },
+  {
+    "id": "health.rule.plugin_not_running.message.nodes",
+    "translation": "These plugins are enabled but not running. Each plugin is followed by the nodes it is not running on: {{.plugins}}.",
+    "description": "Health dashboard finding detail listing plugins that are enabled but failed to start or stopped on some cluster nodes; {{.plugins}} lists plugin IDs, each followed by the hostnames of the nodes it is not running on in parentheses, separated by semicolons. Plugin IDs and hostnames should not be translated."
   },
   {
     "id": "health.rule.plugin_not_running.remediation",

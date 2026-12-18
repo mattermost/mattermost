@@ -171,3 +171,117 @@ func TestPluginRules(t *testing.T) {
 		})
 	}
 }
+
+// pluginNode is a node that reports plugins, or, with nil, one whose build does not.
+func pluginNode(hostname string, plugins []model.NodePlugin) *healthcheck.NodeSnapshot {
+	node := diagNode(hostname, hostname == "app-1.example.com", nil)
+	if plugins == nil {
+		delete(node.Diagnostics.Errors, model.SectionNodePlugins)
+	}
+	node.Diagnostics.Plugins = plugins
+	return node
+}
+
+func nodePlugin(id string, state int) model.NodePlugin {
+	return model.NodePlugin{ID: id, Version: "1.0.0", State: state}
+}
+
+func TestPluginNotRunningOnEveryNode(t *testing.T) {
+	t.Parallel()
+
+	calls := nodePlugin(callsID, model.PluginStateRunning)
+	jira := nodePlugin(jiraID, model.PluginStateRunning)
+	callsFailed := nodePlugin(callsID, model.PluginStateFailedToStart)
+	jiraStopped := nodePlugin(jiraID, model.PluginStateFailedToStayRunning)
+	enabled := map[string]*model.PluginState{callsID: {Enable: true}, jiraID: {Enable: true}}
+	notRunningOn := func(plugins string) want {
+		return firing("health.rule.plugin_not_running.message.nodes", map[string]string{"plugins": plugins})
+	}
+
+	// snapshot has the collecting node's list with both plugins running, and the given nodes.
+	snapshot := func(states map[string]*model.PluginState, nodes ...*healthcheck.NodeSnapshot) *healthcheck.Snapshot {
+		s := configSnapshot(func(cfg *model.Config) { cfg.PluginSettings.PluginStates = states }, nodes...)
+		s.Plugins = pluginList([]string{callsID, jiraID}, nil)
+		s.Sections[model.SectionPlugins] = nil
+		return s
+	}
+
+	testCases := []struct {
+		name     string
+		snapshot *healthcheck.Snapshot
+		want     want
+	}{
+		{
+			name: "a plugin stopped on a node other than the collecting one",
+			snapshot: snapshot(enabled,
+				pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-2.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-3.example.com", []model.NodePlugin{calls, jiraStopped}),
+			),
+			want: notRunningOn(jiraID + " (app-3.example.com)"),
+		},
+		{
+			name: "each plugin lists the nodes it is not running on",
+			snapshot: snapshot(enabled,
+				pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-2.example.com", []model.NodePlugin{callsFailed, jiraStopped}),
+				pluginNode("app-3.example.com", []model.NodePlugin{calls, jiraStopped}),
+			),
+			want: notRunningOn(callsID + " (app-2.example.com); " + jiraID + " (app-2.example.com, app-3.example.com)"),
+		},
+		{
+			name: "a starting plugin counts as running",
+			snapshot: snapshot(enabled,
+				pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-2.example.com", []model.NodePlugin{calls, nodePlugin(jiraID, model.PluginStateStarting)}),
+			),
+			want: resolved,
+		},
+		{
+			name: "a plugin missing on a node is left to CLUSTER_PLUGIN_DRIFT",
+			snapshot: snapshot(enabled,
+				pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-2.example.com", []model.NodePlugin{calls}),
+			),
+			want: resolved,
+		},
+		{
+			name: "a plugin disabled in config",
+			snapshot: snapshot(map[string]*model.PluginState{callsID: {Enable: true}, jiraID: {Enable: false}},
+				pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-2.example.com", []model.NodePlugin{calls, jiraStopped}),
+			),
+			want: resolved,
+		},
+		{
+			name: "a node whose build does not report its plugins is skipped",
+			snapshot: snapshot(enabled,
+				pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-2.example.com", nil),
+				pluginNode("app-3.example.com", []model.NodePlugin{calls, jiraStopped}),
+			),
+			want: notRunningOn(jiraID + " (app-3.example.com)"),
+		},
+		{
+			name:     "a single node gives the message of a packet of it",
+			snapshot: snapshot(enabled, pluginNode("app-1.example.com", []model.NodePlugin{calls, jiraStopped})),
+			want:     firing("health.rule.plugin_not_running.message", map[string]string{"plugins": jiraID}),
+		},
+		{
+			name: "without any node list the collecting node's list is read",
+			snapshot: func() *healthcheck.Snapshot {
+				s := snapshot(enabled, pluginNode("app-1.example.com", nil), pluginNode("app-2.example.com", nil))
+				s.Plugins = pluginList([]string{callsID}, []string{jiraID})
+				return s
+			}(),
+			want: firing("health.rule.plugin_not_running.message", map[string]string{"plugins": jiraID}),
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertResult(t, tc.want, pluginNotRunning.Eval(tc.snapshot))
+		})
+	}
+}
