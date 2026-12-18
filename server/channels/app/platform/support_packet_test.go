@@ -1566,9 +1566,11 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 			cfg.LdapSettings.EnableSync = model.NewPointer(true)
 		})
 
-		requireSectionErrors(t, map[model.NodeSection][]string{
-			model.SectionLDAPProbe: {"error while getting LDAP vendor info"},
-		})
+		d := requireSectionErrors(t, nil)
+		assert.Equal(t, model.StatusOk, d.LDAP.Status)
+		assert.Empty(t, d.LDAP.Error)
+		assert.Equal(t, "unknown", d.LDAP.ServerName)
+		assert.Equal(t, "unknown", d.LDAP.ServerVersion)
 	})
 
 	expiredCert := &model.SupportPacketCertificate{CommonName: "dc01.corp.example.com", Issuer: "Example Corp Issuing CA 2", NotAfter: time.Date(2026, 11, 10, 23, 59, 59, 0, time.UTC)}
@@ -1725,18 +1727,14 @@ func TestStartNetworkProbes(t *testing.T) {
 		assert.Equal(t, outcome{status: model.StatusFail, errMsg: "refused"}, o)
 	})
 
-	t.Run("runs record after run and fails the section with its error", func(t *testing.T) {
-		var name string
+	t.Run("runs record after run", func(t *testing.T) {
+		var name, recorded string
 		o := collect(context.Background(), networkProbe{
-			run: func(context.Context) error { name = "OpenLDAP"; return nil },
-			record: func() error {
-				assert.Equal(t, "OpenLDAP", name)
-				return errors.New("vendor down")
-			},
+			run:    func(context.Context) error { name = "OpenLDAP"; return nil },
+			record: func() { recorded = name },
 		})
-		assert.Equal(t, model.StatusOk, o.status)
-		require.Len(t, o.sectionErrs, 1)
-		assert.EqualError(t, o.sectionErrs[0], "vendor down")
+		assert.Equal(t, outcome{status: model.StatusOk}, o)
+		assert.Equal(t, "OpenLDAP", recorded)
 	})
 
 	t.Run("passes the context to the probe", func(t *testing.T) {
@@ -1760,7 +1758,7 @@ func TestStartNetworkProbes(t *testing.T) {
 		recorded := false
 		o := collect(ctx, networkProbe{
 			run:    func(context.Context) error { <-release; return nil },
-			record: func() error { recorded = true; return nil },
+			record: func() { recorded = true },
 		})
 		assert.Empty(t, o.status, "a probe that did not finish has no status")
 		assert.Equal(t, "push: probe did not complete: context deadline exceeded", o.errMsg)
@@ -1800,6 +1798,48 @@ func TestStartNetworkProbes(t *testing.T) {
 		startNetworkProbes(context.Background(), nil, func(model.NodeSection, error) { failed = true })()
 		assert.False(t, failed)
 	})
+}
+
+func TestNetworkProbesOAuthSections(t *testing.T) {
+	th := Setup(t)
+
+	badGateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer badGateway.Close()
+	th.Service.UpdateConfig(func(cfg *model.Config) {
+		cfg.ServiceSettings.AllowedUntrustedInternalConnections = new("127.0.0.1")
+		cfg.GitLabSettings.Enable = model.NewPointer(true)
+		cfg.GitLabSettings.DiscoveryEndpoint = model.NewPointer(badGateway.URL)
+		cfg.OpenIdSettings.Enable = model.NewPointer(true)
+		cfg.OpenIdSettings.DiscoveryEndpoint = model.NewPointer(badGateway.URL)
+		cfg.EmailSettings.SendPushNotifications = model.NewPointer(false)
+	})
+
+	var d model.SupportPacketDiagnostics
+	probes := th.Service.networkProbes(th.Context, &d)
+	sections := map[string]model.NodeSection{}
+	release := make(chan struct{})
+	defer close(release)
+	for i, probe := range probes {
+		sections[probe.name] = probe.section
+		if probe.name == "gitlab" {
+			probes[i].run = func(context.Context) error { <-release; return nil }
+		}
+	}
+	assert.Equal(t, model.SectionOAuthGitLab, sections["gitlab"])
+	assert.Equal(t, model.SectionOAuthOpenID, sections["openid"])
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	failed := map[model.NodeSection]error{}
+	startNetworkProbes(ctx, probes, func(section model.NodeSection, err error) { failed[section] = err })()
+
+	require.Len(t, failed, 1, "only the probe that did not finish fails its section")
+	assert.ErrorIs(t, failed[model.SectionOAuthGitLab], context.DeadlineExceeded)
+	assert.Empty(t, d.OAuthProviders.GitLab.Status)
+	assert.Equal(t, model.StatusFail, d.OAuthProviders.OpenID.Status)
+	assert.Contains(t, d.OAuthProviders.OpenID.Error, "502")
 }
 
 func TestNetworkProbesSMTP(t *testing.T) {
