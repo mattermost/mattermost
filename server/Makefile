@@ -166,7 +166,7 @@ PLUGIN_PACKAGES += mattermost-plugin-jira-v5.0.1
 PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.12.3
 PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.0.0
 PLUGIN_PACKAGES += mattermost-plugin-agents-v2.9.0
-PLUGIN_PACKAGES += mattermost-plugin-boards-v10.1.0
+PLUGIN_PACKAGES += mattermost-plugin-boards-v10.1.1
 PLUGIN_PACKAGES += mattermost-plugin-user-survey-v1.1.1
 PLUGIN_PACKAGES += mattermost-plugin-mscalendar-v2.0.1
 PLUGIN_PACKAGES += mattermost-plugin-msteams-meetings-v3.0.0
@@ -182,7 +182,7 @@ PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
 ifeq ($(FIPS_ENABLED),true)
 	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.12.3%2Be87a7e7-fips
 	PLUGIN_PACKAGES += mattermost-plugin-agents-v2.9.0%2Bc234d17-fips
-	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.1.0%2B23ece5d-fips
+	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.1.1%2Ba89bab3-fips
 endif
 
 EE_PACKAGES=$(shell $(GO) list $(BUILD_ENTERPRISE_DIR)/...)
