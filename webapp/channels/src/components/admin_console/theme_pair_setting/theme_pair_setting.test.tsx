@@ -9,7 +9,7 @@ import {Preferences} from 'mattermost-redux/constants';
 import {getAutomaticTheme} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 
-import {act, fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, fireEvent, renderWithContext, screen, userEvent, within} from 'tests/react_testing_utils';
 
 import {DARK_THEME_KEYS, LIGHT_THEME_KEYS, clearThemeSettings, publishThemeSettings} from './allowed_themes_store';
 import {DefaultThemeSetting, SyncThemesSetting} from './theme_pair_setting';
@@ -314,5 +314,32 @@ describe('custom default themes', () => {
         await userEvent.click(screen.getAllByRole('combobox')[0]);
         await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
         expect(JSON.parse(onChange.mock.lastCall[1])).toMatchObject({sidebarBg: brandLight.sidebarBg, centerChannelBg: brandLight.centerChannelBg});
+    });
+
+    test('keeps a custom light theme editable when no light preset is allowed', async () => {
+        const onChange = jest.fn();
+        renderWithContext(
+            <SyncThemesSetting
+                id='ThemeSettings.DefaultLightTheme'
+                value={JSON.stringify(brandLight)}
+                config={configWith({DefaultTheme: 'denim', DefaultLightTheme: JSON.stringify(brandLight), DefaultDarkTheme: '', AllowedThemes: ['onyx']})}
+                onChange={onChange}
+            />,
+        );
+
+        const light = screen.getAllByRole('combobox')[0];
+        expect(light.hasAttribute('disabled') || light.getAttribute('aria-disabled') === 'true').toBe(false);
+        expect(screen.getByText('Custom light theme')).toBeInTheDocument();
+
+        // Only Automatic and Custom: no light preset is allowed.
+        await userEvent.click(light);
+        expect(within(screen.getByRole('listbox')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Automatic (Onyx)', 'Custom']);
+
+        await userEvent.click(screen.getByRole('option', {name: 'Automatic (Onyx)'}));
+        expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultLightTheme', '');
+
+        await userEvent.click(screen.getAllByRole('combobox')[0]);
+        await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
+        expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultLightTheme', JSON.stringify(brandLight));
     });
 });

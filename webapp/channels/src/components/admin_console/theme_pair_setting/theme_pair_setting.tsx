@@ -310,9 +310,9 @@ function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefi
         description: 'Error under the Light or Dark default theme picker in the System Console when the custom theme has the other scheme. Scheme is dark for the Dark picker. Center Channel BG names the colour setting in the custom theme editor.',
     }, {scheme}) : undefined;
 
-    // A saved theme that isn't allowed stays selectable, so the picker shows what is saved.
-    const keys = choices.length ? choices : schemeKeys;
-    const shown = key && !keys.includes(key) ? [...keys, key] : keys;
+    // A saved theme that isn't allowed stays selectable, so the picker shows what is saved. With no allowed
+    // preset of the scheme, Automatic and Custom are still choices, since a custom default is always allowed.
+    const shown = key && !choices.includes(key) ? [...choices, key] : choices;
     const options: PickerOption[] = [
         {
             value: AUTOMATIC_OPTION,
@@ -330,14 +330,13 @@ function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefi
         option = CUSTOM_OPTION;
     }
 
-    const fieldDisabled = disabled || !choices.length;
     const field = {
         id: `${id}_${scheme}`,
         note: schemeNote ?? allowedNote,
         noteIsError: Boolean(schemeNote),
         value: option,
         options,
-        disabled: fieldDisabled,
+        disabled,
         onChange: (picked: string) => {
             clearNote();
             if (picked === AUTOMATIC_OPTION) {
@@ -349,7 +348,7 @@ function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefi
             }
         },
     };
-    const editor = custom && !fieldDisabled ? {id: `${id}_${scheme}_custom`, theme: custom, onChange: saveCustom} : undefined;
+    const editor = custom && !disabled ? {id: `${id}_${scheme}_custom`, theme: custom, onChange: saveCustom} : undefined;
     return {field, editor};
 }
 
