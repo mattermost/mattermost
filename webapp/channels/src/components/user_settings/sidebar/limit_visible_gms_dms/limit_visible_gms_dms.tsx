@@ -146,13 +146,17 @@ export default class LimitVisibleGMsDMs extends React.PureComponent<Props, State
                 title={title}
                 inputs={
                     <fieldset>
-                        <legend className='form-legend hidden-label'>
+                        <legend
+                            id='limitVisibleGMsDMsLabel'
+                            className='form-legend hidden-label'
+                        >
                             {title}
                         </legend>
                         <ReactSelect
                             className='react-select'
                             classNamePrefix='react-select'
                             id='limitVisibleGMsDMs'
+                            aria-labelledby='limitVisibleGMsDMsLabel'
                             options={limits}
                             isClearable={false}
                             onChange={this.handleChange}

@@ -4,6 +4,7 @@
 package common
 
 import (
+	"maps"
 	"strconv"
 
 	"github.com/elastic/go-elasticsearch/v8/typedapi/indices/putindextemplate"
@@ -188,6 +189,7 @@ func GetPostTemplate(cfg *model.Config, opts ...func(*types.IndexTemplateMapping
 			},
 		},
 	}
+	maps.Copy(template.Mappings.Properties, PostMentionsProperties())
 
 	for _, opt := range opts {
 		opt(template)

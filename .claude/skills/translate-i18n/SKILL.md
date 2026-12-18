@@ -43,7 +43,9 @@ In another agent, set the most capable model on each subagent yourself.
 
 A run brings one branch's catalogs up to date: `master` unless you are asked
 for a release branch. Each branch has its own `i18n/baseline.json`, so runs
-for different branches are independent.
+for different branches are independent. A run for a release branch also takes
+master's translations; "Translating a release branch" below says what else
+changes.
 
 ```bash
 TARGET=master
@@ -331,7 +333,9 @@ and fails the run if it does anything else: any change to the English, to a key
 outside its worklist, to an existing glossary term, or to a file other than the
 catalogs, `en.json` descriptions, the glossary and the baseline. It also fails a
 baseline entry moved anywhere but the base, or moved with worklist keys still
-untranslated.
+untranslated. On a project's first run, it fails a branch that translates
+without adding `i18n/baseline.json`, or adds one with an entry anywhere but
+the base.
 
 Open the pull request against `$TARGET`, with `report.md` as its body, adding:
 
@@ -370,6 +374,12 @@ until it merges or conflicts. When the branch does need the target's changes,
 to resolve a conflict or because the review needs them, merge the target into
 it, then translate what the target added since the run planned.
 
+Never rebase a run, or cherry-pick its commits onto another branch: merge, as
+below. Either one gives the branch a new base, which the baseline does not
+name, and a conflict in `i18n/baseline.json` along the way is easily resolved
+by dropping it. On a project's first run that loses the baseline entirely, and
+the next plan then cannot tell which translations' English changed.
+
 A merge alone fails `check_changes.mjs`. The run moved every baseline to the
 commit it planned against, and the merge gives the branch a newer base. A
 second, smaller run on the merged branch moves them on. Each locale's baseline
@@ -401,6 +411,51 @@ target added since `$OLD`. Commit each step as usual, naming what it covers:
 <target> added since <$OLD>`. Check as in step 7 and push without force. Leave
 the pull request's report and notes as they are, and post the new run's
 `report.md` and `notes.md` as new comments.
+
+## Translating a release branch
+
+A release branch ships master's translations wherever its English is the same
+as master's, so a translation fixed on master is fixed in the release too, and
+only what master has not translated yet costs a translator. Take every step
+above, with `TARGET=release-X.Y`, and these differences:
+
+- **Read this skill from the release branch**, not from master. CI checks the
+  run with the release branch's own scripts, so follow the recipe they were
+  written for. For another project's release branch, such as desktop's, the
+  scripts and the CI that checks them come from this repository's master:
+  follow this skill from master, run its `git` commands with `git -C "$P"`,
+  and add `--project "$P"` to every script below, as "Translating another
+  project" says. "Master" below means the project's default branch, `main`
+  in some: the `upstream` its `i18n/config.json` names.
+- **Fetch master too**, and plan with `--sync`, which syncs with the
+  config's `upstream`:
+
+  ```bash
+  git fetch origin
+  node i18n/scripts/plan_translations.mjs $RUN --upstream "origin/$TARGET" --sync
+  ```
+
+  Every key whose English is identical on master, and which master has
+  translated with nothing pending, takes master's translation: it leaves the
+  worklist and is counted as synced. Master's translation wins even over a
+  translation this branch made itself, so one translated here before master
+  had it is replaced once master has one. What is left in `remaining/` is
+  English only this branch has, or that master has not translated yet:
+  translate it as usual.
+- **Describe and glossary** run on what remains; with most strings synced,
+  they usually find little. A term this branch needs and master lacks is the
+  only one a release run adds.
+- **A plan with only synced translations is still a run.** Finalize and open
+  the pull request: the synced translations are the fixes and catch-up from
+  master. Only a plan with no worklist items and nothing synced is nothing to
+  do.
+- **Finalize** writes the synced translations to every locale's catalog, even
+  one dropped for this run, and records the master commit in
+  `i18n/sync.json`. Commit it with the catalogs and the baseline. The report's
+  Synced column counts them.
+- **Check** as in step 7. CI fetches the branch `i18n/sync.json` names and
+  checks that every synced key holds exactly master's translation at that
+  commit; run it locally the same way, with `origin/master` fetched.
 
 ## Translating another project
 
@@ -477,7 +532,10 @@ Until the projects work alike, each needs its own setup first:
 
 A project's first run is large: every string no locale has, and every existing
 translation that breaks a message, offered for repair. It also writes each ICU
-catalog in code-point order, which may reorder one written otherwise.
+catalog in code-point order, which may reorder one written otherwise. Finalize
+writes the project's first `i18n/baseline.json`, which `git status` shows as a
+new file: commit it with the catalogs. Later runs only advance its entries;
+none creates the file again if this one is lost.
 
 ## Running unattended
 
@@ -495,5 +553,7 @@ A run with no person in the loop follows everything above, and also:
 - **Raise follow-ups on the pull request**, as step 7 says; the run files
   nothing elsewhere.
 - **Partial is fine.** Drop a locale that will not validate and ship the rest.
+- **On a release branch, always plan with `--sync`**, as
+  "Translating a release branch" says.
 - **Keep the commits apart**: descriptions, glossary terms, translations. Each
   is reviewed differently.

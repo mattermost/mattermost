@@ -14,6 +14,8 @@ const source = {
     'user.settings.modal.title': {defaultMessage: 'Settings'},
     'user.settings.modal.display': {defaultMessage: 'Display'},
     'user.settings.display.rich_text': {defaultMessage: 'Rich text editing'},
+    'user.settings.modal.advanced': {defaultMessage: 'Advanced'},
+    'user.settings.advance.sendTitle': {defaultMessage: 'Send Messages on CTRL+ENTER'},
     'admin.sidebar.display': {defaultMessage: 'Display'},
     'admin.sidebar.system_console': {defaultMessage: 'System Console'},
     'admin.sidebar.view': {defaultMessage: 'View'},
@@ -83,6 +85,22 @@ describe('ui paths', () => {
             'Profile=menu.profile',
             'Security=menu.security',
         ]);
+        assert.deepEqual(steps('To send messages by pressing <b>CTRL+ENTER</b>, go to **Settings > Advanced > Send Messages on CTRL+ENTER**.'), [
+            'Settings=user.settings.modal.title',
+            'Advanced=user.settings.modal.advanced',
+            'Send Messages on CTRL+ENTER=user.settings.advance.sendTitle',
+        ]);
+    });
+
+    test('markup around each step of a path marks it out as markup around the whole path does', () => {
+        const both = ['Settings=user.settings.modal.title', 'Display=user.settings.modal.display+admin.sidebar.display'];
+        assert.deepEqual(steps('Go to <b>Settings</b> > <b>Display</b>.'), both);
+        assert.deepEqual(steps('Go to **Settings** > **Display** to change it.'), both);
+        assert.deepEqual(steps('Go to "Settings" > "Display" to change it.'), both);
+        assert.deepEqual(steps('Go to “Settings” → “Display” to change it.'), both);
+        assert.deepEqual(steps('Go to `Settings` > `Display` to change it.'), both);
+        assert.deepEqual(steps('Go to <b>Settings</b> > <b>Display on mobile</b> to change it.'), ['Settings=user.settings.modal.title']);
+        assert.deepEqual(steps('Use **Sync** in **Settings** > **Display**, or **Profile > Security**.'), [...both, 'Profile=menu.profile', 'Security=menu.security']);
     });
 
     test('a locale\'s labels for a path, one key for each translation', () => {

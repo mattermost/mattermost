@@ -60,7 +60,7 @@ The migration path from Elasticsearch v7.10.x to OpenSearch has been designed to
 
 1.  Disable "compatibility mode" in OpenSearch.
 2.  Upgrade Mattermost server.
-3.  Update the Mattermost `ElasticsearchSettings.Backend` configuration setting value from `elasticsearch` to `opensearch` manually or using [mmctl](/administration-guide/manage/mmctl-command-line-tool#mmctl-config-set). This value cannot be changed using the System Console. See the Mattermost search [backend type](/administration-guide/configure/environment-configuration-settings#backend-type) configuration setting documentation for additional details.
+3.  Update the Mattermost `ElasticsearchSettings.Backend` configuration setting value from `elasticsearch` to `opensearch` by selecting **OpenSearch** in the **Backend type** dropdown in **System Console \> Environment \> Search** and selecting **Save**, manually, or using [mmctl](/administration-guide/manage/mmctl-command-line-tool#mmctl-config-set). See the Mattermost search [backend type](/administration-guide/configure/environment-configuration-settings#backend-type) configuration setting documentation for additional details.
 4.  Restart the Mattermost server.
 
 </TabItem>
@@ -115,7 +115,7 @@ If search via Elasticsearch or OpenSearch is enabled, every search will generate
 
 ### How do I know if a search job fails?
 
-Mattermost provides the status of each Elasticsearch or OpenSearch indexing job in **System Console \> Environment \> Elasticsearch**. Here you can see if the job succeeded or failed, including the details of the error.
+Mattermost provides the status of each Elasticsearch or OpenSearch indexing job in **System Console \> Environment \> Search**. Here you can see if the job succeeded or failed, including the details of the error.
 
 Failures are returned in the server logs. The error log begins with the string `Failed job` and includes a job_id key/value pair. Search job failures are identified with worker name `EnterpriseElasticsearchAggregator` and `EnterpriseElasticsearchIndexer`. You can optionally create a script that programmatically queries for such failures and notifies the appropriate system.
 
@@ -159,6 +159,14 @@ Yes. Turn off Elasticsearch indexing before a large bulk permanent deletion of c
 ### Do I need to purge first then bulk index each time?
 
 Yes. Every time you choose to remove old data (purge), you must follow it up with a bulk index operation to repopulate them with new data. When you purge (delete) indices, you are removing the existing data from Elasticsearch. After purging, if you want to repopulate the indices with fresh data, you perform a bulk index operation to rebuild the indices efficiently. The bulk API allows for indexing, deleting, or updating multiple documents in a single request, which is faster and more efficient than processing documents one by one.
+
+### Why do searches for @username still return messages that don't mention the user?
+
+From Mattermost v12.4, a search for `@username` on Elasticsearch or OpenSearch, including **Recent mentions**, returns only messages that @mention that name. Before v12.4, it also returned messages that contained the name without the `@`, or a word with the same stem. For example, a search for `@job` returned "two jobs failed".
+
+Messages indexed before the upgrade keep the earlier behavior until they're indexed again. To make `@username` searches exact for older messages, run a [bulk index](/administration-guide/configure/environment-configuration-settings#bulk-indexing) of all posts.
+
+When the server starts, Mattermost adds the fields that @mention search uses to your existing post indexes. If it can't update an index, the search engine doesn't start, and search falls back to the database unless `SqlSettings.DisableDatabaseSearch` is `true`, in which case searches return no results. The server log shows `Search engine watcher: Start() failed, will retry` with an error that begins `Failed to add the mention search fields to the existing`. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the cluster, restart Mattermost, and rebuild them with a bulk index.
 
 ## Required Permissions For Mattermost Service Account
 

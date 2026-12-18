@@ -1099,7 +1099,7 @@ func TestRefuseDeletingHeldOptions(t *testing.T) {
 		c, err := th.service.GetPropertyField(rctx, f.GroupID, f.ID)
 		require.NoError(t, err)
 		var kept []any
-		for _, o := range asOptionSlice(c.Attrs) {
+		for _, o := range model.PropertyFieldInlineOptions(c.Attrs) {
 			if id, _ := o["id"].(string); !slices.Contains(drop, id) {
 				kept = append(kept, o)
 			}

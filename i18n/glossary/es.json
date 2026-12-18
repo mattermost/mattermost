@@ -93,9 +93,6 @@
     "target": "mensaje",
     "note": "Existing translations render both 'post' and 'message' as 'mensaje'; 'publicación' appears occasionally but 'mensaje' is the majority."
   },
-  "message": {
-    "target": "mensaje"
-  },
   "thread": {
     "target": "hilo",
     "note": "Majority rendering; a few legacy strings use 'conversación' (e.g. 'Seguir conversación') — prefer 'hilo'."
@@ -175,12 +172,6 @@
     "target": "invitado",
     "note": "Catalog majority is 'huésped' (112 vs 39), which reads as a hotel guest. Overlaps with invite = 'invitar'; context disambiguates the account type from the action."
   },
-  "member": {
-    "target": "miembro"
-  },
-  "user": {
-    "target": "usuario"
-  },
   "system admin": {
     "target": "administrador del sistema",
     "note": "Short form 'Admin del Sistema' used where space is tight."
@@ -202,14 +193,6 @@
     "target": "cerrar sesión",
     "note": "Repo mixes 'Salir' (menu items) and 'Cerrar sesión'; prefer 'cerrar sesión' for both 'sign out' and 'log out'."
   },
-  "join": {
-    "target": "unirse",
-    "note": "'Unirse al canal/equipo'."
-  },
-  "leave": {
-    "target": "abandonar",
-    "note": "Existing convention: 'Abandonar Canal', 'Abandonar Equipo'."
-  },
   "archive": {
     "target": "archivar",
     "note": "Archived: 'archivado'."
@@ -230,10 +213,6 @@
   "favorite": {
     "target": "favorito",
     "note": "Verb: 'marcar como favorito'; sidebar category 'Favoritos'."
-  },
-  "search": {
-    "target": "búsqueda",
-    "note": "Verb/button: 'buscar'."
   },
   "integration": {
     "target": "integración"
@@ -287,19 +266,9 @@
   "workspace": {
     "target": "espacio de trabajo"
   },
-  "subscription": {
-    "target": "suscripción"
-  },
   "deactivate": {
     "target": "desactivar",
     "note": "Deactivated: 'desactivado'."
-  },
-  "invite": {
-    "target": "invitar",
-    "note": "Noun: 'invitación'."
-  },
-  "invitation": {
-    "target": "invitación"
   },
   "sidebar": {
     "target": "barra lateral"
@@ -307,10 +276,6 @@
   "unread": {
     "target": "no leído",
     "note": "Majority rendering; 'sin leer' also appears. Plural 'no leídos'."
-  },
-  "attachment": {
-    "target": "adjunto",
-    "note": "Also 'archivo adjunto' when spelled out."
   },
   "public channel": {
     "target": "canal público"
@@ -363,9 +328,6 @@
   },
   "channel banner": {
     "target": "banner del canal"
-  },
-  "keyword": {
-    "target": "palabra clave"
   },
   "user group": {
     "target": "grupo de usuarios"
@@ -420,13 +382,6 @@
   "Off-Topic": {
     "target": "Fuera de Tópico",
     "note": "Established default-channel name in server es.json; keep for consistency with existing channels. 'Fuera de tema' is more idiomatic but would rename the channel."
-  },
-  "read-only": {
-    "target": "solo lectura",
-    "note": "Un-accented 'solo'; repo mixes 'solo' and 'sólo'."
-  },
-  "server": {
-    "target": "servidor"
   },
   "health dashboard": {
     "target": "Salud del sitio",
@@ -543,5 +498,13 @@
   "server level": {
     "target": "nivel del servidor",
     "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"nivel\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Nivel de clasificación\"); \"servidor\" as in admin.environment.webServer. Not \"nivel global\"."
+  },
+  "exposure report": {
+    "target": "informe de exposición",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "proveedor de identidad",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 30 more."
   }
 }

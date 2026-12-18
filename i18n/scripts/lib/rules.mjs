@@ -83,6 +83,45 @@ function proseOf(value, surface) {
     return text.replace(/[a-z][a-z0-9+.-]*:\/\/\S*|\S+@\S+\.\S+/gi, ' ');
 }
 
+/**
+ * Where a source string's prose is, as [start, end) spans of flatten(english):
+ * an ICU message's literal text, without its argument names, select and plural
+ * keys or tag names, or a Go message outside its {{actions}}. null for an ICU
+ * message that does not parse, which is all prose.
+ */
+export function proseSpans(english, surface) {
+    const text = flatten(english);
+    if (formatOf(surface) !== 'icu') {
+        const spans = [];
+        let start = 0;
+        for (const m of text.matchAll(/\{\{[^}]*\}\}/g)) {
+            spans.push([start, m.index]);
+            start = m.index + m[0].length;
+        }
+        return [...spans, [start, text.length]];
+    }
+    let ast;
+    try {
+        ast = icu.parse(text, {...icu.PARSE_OPTIONS, captureLocation: true});
+    } catch {
+        return null;
+    }
+    const spans = [];
+    const walk = (elements) => {
+        for (const el of elements) {
+            if (el.type === 0) {
+                spans.push([el.location.start.offset, el.location.end.offset]);
+            }
+            for (const option of Object.values(el.options || {})) {
+                walk(option.value);
+            }
+            walk(el.children || []);
+        }
+    };
+    walk(ast);
+    return spans;
+}
+
 const WORD = /(?<![\p{L}\p{N}._/#@:\\-])[\p{L}\p{N}][\p{L}\p{N}'’._/-]*/gu;
 const CODE_LITERALS = new Set(['true', 'false', 'null', 'nil']);
 const QUOTED = /`[^`]*`|"[^"\n]*"|“[^”\n]*”|'[^'\s]*'/g;

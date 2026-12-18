@@ -8,6 +8,7 @@ import type {FieldType, PropertyField} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {renderWithContext, screen, waitFor, within} from 'tests/react_testing_utils';
+import {getPostAttributeChipColors} from 'utils/post_attribute_chip_colors';
 
 import type {GlobalState} from 'types/store';
 
@@ -141,7 +142,7 @@ function spareField(): PropertyField {
  */
 function Host({initialValues = []}: {initialValues?: ComposerPropertyValue[]}) {
     const staged = useStagedPostAttributes();
-    const {chips, addable} = useComposerAttributes(CHANNEL_ID, staged.values, staged.added);
+    const {chips, addable, allowedOptionIds, disallowed} = useComposerAttributes(CHANNEL_ID, staged.values, staged.added);
 
     // Seeds the hook through its own `change`, the only way a value gets in.
     useEffect(() => {
@@ -155,12 +156,14 @@ function Host({initialValues = []}: {initialValues?: ComposerPropertyValue[]}) {
             <PostAttributesComposer
                 chips={chips}
                 addable={addable}
+                allowedOptionIds={allowedOptionIds}
                 justAdded={staged.justAdded}
                 onAdd={staged.add}
                 onChange={staged.change}
                 onRemove={staged.remove}
             />
             <output data-testid='staged-values'>{JSON.stringify(staged.values)}</output>
+            <output data-testid='disallowed'>{JSON.stringify(disallowed ? {field_id: disallowed.field.id, value: disallowed.value} : null)}</output>
         </>
     );
 }
@@ -169,10 +172,14 @@ function stagedValues(): ComposerPropertyValue[] {
     return JSON.parse(screen.getByTestId('staged-values').textContent || '[]');
 }
 
-function renderComposer(fields: PropertyField[], initialValues: ComposerPropertyValue[] = []) {
+function disallowedValue(): ComposerPropertyValue | null {
+    return JSON.parse(screen.getByTestId('disallowed').textContent || 'null');
+}
+
+function renderComposer(fields: PropertyField[], initialValues: ComposerPropertyValue[] = [], state = makeState(fields)) {
     return renderWithContext(
         <Host initialValues={initialValues}/>,
-        makeState(fields),
+        state,
     );
 }
 
@@ -319,6 +326,14 @@ describe('PostAttributesComposer', () => {
         const chip = within(trigger).getByTestId('select-property');
         expect(chip).toHaveTextContent('SECRET');
         expect(chip).toHaveClass('PostAttributeChip');
+    });
+
+    test('a staged chip is a compact small Compass chip', () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        const chip = within(screen.getByTestId('post-attribute-trigger-classification')).getByTestId('select-property');
+        expect(chip.className).toMatch(/chip--size-small/);
+        expect(chip.className).toMatch(/chip--compact/);
     });
 
     test('a staged option with a hex colour renders the same coloured chip a sent post would show', () => {
@@ -793,5 +808,187 @@ describe('PostAttributesComposer', () => {
         renderComposer([field], [{field_id: 'field_1', value: 'opt_secret'}]);
 
         expect(screen.getByTestId('post-attribute-trigger-classification')).toBeInTheDocument();
+    });
+
+    describe('a limited field', () => {
+        const RANKED = [
+            {id: 'opt_ts', name: 'TOP SECRET', rank: 4},
+            {id: 'opt_s', name: 'SECRET', rank: 3},
+            {id: 'opt_c', name: 'CONFIDENTIAL', rank: 2},
+            {id: 'opt_u', name: 'UNCLASSIFIED', rank: 1},
+        ];
+        const LIMIT = [{operator: 'at_or_below', reference: 'parent'}];
+        const TEMPLATE_ID = 'template_classification';
+
+        const postField = makeField({type: 'rank', linked_field_id: TEMPLATE_ID, bounds: LIMIT, attrs: {options: RANKED, display_name: 'Classification'}});
+
+        // The channel's field and the server's, linked to the same template.
+        function limitedState({channelValue, channelLimited = false, licensed = true}: {channelValue?: string; channelLimited?: boolean; licensed?: boolean}): DeepPartial<GlobalState> {
+            const channelField = makeField({id: 'f_channel', object_type: 'channel', target_type: 'system', target_id: '', type: 'rank', linked_field_id: TEMPLATE_ID, bounds: channelLimited ? LIMIT : undefined, attrs: {options: RANKED}});
+            const systemField = makeField({id: 'f_system', object_type: 'system', target_type: 'system', target_id: '', type: 'rank', linked_field_id: TEMPLATE_ID, attrs: {options: RANKED}});
+            const base = makeState([postField]);
+            const value = (fieldId: string, targetId: string, v: string) => ({[fieldId]: {id: `v_${fieldId}`, field_id: fieldId, target_id: targetId, value: v}});
+
+            return {
+                ...base,
+                entities: {
+                    ...base.entities,
+                    general: {
+                        config: {FeatureFlagChannelAttributes: 'true'},
+                        license: licensed ? {IsLicensed: 'true', SkuShortName: 'advanced'} : {},
+                    },
+                    properties: {
+                        ...base.entities!.properties,
+                        fields: {
+                            byId: {[postField.id]: postField, [channelField.id]: channelField, [systemField.id]: systemField},
+                            byObjectType: {
+                                post: {[GROUP_ID]: {[postField.id]: postField}},
+                                channel: {[GROUP_ID]: {[channelField.id]: channelField}},
+                                system: {[GROUP_ID]: {[systemField.id]: systemField}},
+                            },
+                        },
+                        values: {
+                            byTargetId: {
+                                [CHANNEL_ID]: channelValue ? value('f_channel', CHANNEL_ID, channelValue) : {},
+                                system: value('f_system', 'system', 'opt_c'),
+                            },
+                            byFieldId: {},
+                        },
+                        loadedValueTargets: {[CHANNEL_ID]: true},
+                    },
+                },
+            } as DeepPartial<GlobalState>;
+        }
+
+        async function listedOptions() {
+            await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+            return screen.getAllByRole('menuitemradio').map((item) => item.textContent);
+        }
+
+        test('lists only options at or below the channel\'s value', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({channelValue: 'opt_s'}));
+
+            expect(await listedOptions()).toEqual(['SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('falls back to the server\'s value when the channel has none and its field carries the limit', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({channelLimited: true}));
+
+            expect(await listedOptions()).toEqual(['CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('has no limit when the channel has no value and its field carries no limit', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({}));
+
+            expect(await listedOptions()).toEqual(['TOP SECRET', 'SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        test('lists every option without Enterprise Advanced', async () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_u'}], limitedState({channelValue: 'opt_c', licensed: false}));
+
+            expect(await listedOptions()).toEqual(['TOP SECRET', 'SECRET', 'CONFIDENTIAL', 'UNCLASSIFIED']);
+        });
+
+        // The value stays so the user sees what they picked; the editor
+        // refuses to send while it is disallowed.
+        test('keeps a staged value the limit no longer allows, and names it as disallowed', () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_ts'}], limitedState({channelValue: 'opt_c'}));
+
+            expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent('TOP SECRET');
+            expect(stagedValues()).toEqual([{field_id: 'field_1', value: 'opt_ts'}]);
+            expect(disallowedValue()).toEqual({field_id: 'field_1', value: 'opt_ts'});
+        });
+
+        test('names nothing as disallowed when the staged value is within the limit', () => {
+            renderComposer([postField], [{field_id: 'field_1', value: 'opt_c'}], limitedState({channelValue: 'opt_c'}));
+
+            expect(disallowedValue()).toBeNull();
+        });
+    });
+
+    describe('the colour swatch in the value menu', () => {
+        // One option for each way the chip helper can answer: a six-digit hex
+        // (with and without #), a palette name, no colour, a name the palette
+        // does not know, a neutral name and a three-digit hex.
+        const swatchOptions = [
+            {id: 'opt_hex', name: 'RED HEX', color: '#C8102E'},
+            {id: 'opt_bare_hex', name: 'BARE HEX', color: '00AA55'},
+            {id: 'opt_named', name: 'NAMED', color: 'red'},
+            {id: 'opt_none', name: 'NO COLOUR'},
+            {id: 'opt_unknown', name: 'UNKNOWN NAME', color: 'chartreuse'},
+            {id: 'opt_grey', name: 'GREY', color: 'light_grey'},
+            {id: 'opt_short_hex', name: 'SHORT HEX', color: '#C00'},
+        ];
+
+        async function openMenu(type: FieldType = 'select', stored: unknown = 'opt_none') {
+            renderComposer(
+                [makeField({type, attrs: {options: swatchOptions, display_name: 'Classification'}})],
+                [{field_id: 'field_1', value: stored}],
+            );
+            await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+        }
+
+        function itemNamed(name: string) {
+            return within(screen.getByRole('menu')).getByText(name).closest('[role^="menuitem"]') as HTMLElement;
+        }
+
+        function swatchOf(name: string) {
+            return itemNamed(name).querySelector<HTMLElement>('.PostAttributeOptionSwatch');
+        }
+
+        test('an option with a six-digit hex colour has a swatch in that colour, with or without the #', async () => {
+            await openMenu();
+
+            expect(swatchOf('RED HEX')?.style.getPropertyValue('--post-attribute-chip-bg')).toBe('#C8102E');
+            expect(swatchOf('BARE HEX')?.style.getPropertyValue('--post-attribute-chip-bg')).toBe('#00AA55');
+        });
+
+        test('a palette name has the swatch its chip has', async () => {
+            await openMenu();
+
+            // The helper's colour for the name, which is what the chip of a
+            // post carrying that option is filled with.
+            const expected = getPostAttributeChipColors('red')?.backgroundColor;
+            expect(expected).toBeDefined();
+            expect(swatchOf('NAMED')?.style.getPropertyValue('--post-attribute-chip-bg')).toBe(expected);
+        });
+
+        test('the swatch is decoration: hidden from assistive technology, and the name stays the item\'s text', async () => {
+            await openMenu();
+
+            const item = itemNamed('RED HEX');
+            expect(swatchOf('RED HEX')).toHaveAttribute('aria-hidden', 'true');
+            expect(item).toHaveTextContent('RED HEX');
+            expect(screen.getByRole('menuitemradio', {name: 'RED HEX'})).toBe(item);
+        });
+
+        test.each([
+            ['has no colour', 'NO COLOUR'],
+            ['has a colour name the palette does not know', 'UNKNOWN NAME'],
+            ['has the neutral light_grey name', 'GREY'],
+            ['has a three-digit hex, which chips do not colour', 'SHORT HEX'],
+        ])('an option that %s has no swatch and no leading slot', async (_case, name) => {
+            await openMenu();
+
+            expect(swatchOf(name)).toBeNull();
+            expect(itemNamed(name).querySelector('.leading-element')).toBeNull();
+        });
+
+        test('a swatch agrees with the chip the same option draws once picked', async () => {
+            await openMenu('select', 'opt_hex');
+
+            const chip = within(screen.getByTestId('post-attribute-trigger-classification')).getByTestId('select-property');
+            expect(swatchOf('RED HEX')?.style.getPropertyValue('--post-attribute-chip-bg')).toBe(chip.style.getPropertyValue('--post-attribute-chip-bg'));
+        });
+
+        test.each([
+            ['multiselect', ['opt_none']],
+            ['rank', 'opt_none'],
+        ])('a %s menu shows swatches too', async (type, stored) => {
+            await openMenu(type as FieldType, stored);
+
+            expect(swatchOf('RED HEX')).not.toBeNull();
+            expect(swatchOf('NO COLOUR')).toBeNull();
+        });
     });
 });

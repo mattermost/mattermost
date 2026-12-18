@@ -18,6 +18,7 @@ import {getConfig, getFeatureFlagValue, isPostAttributesEnabled} from 'mattermos
 import {get, getBool, getInt, getWysiwygEditorPreference} from 'mattermost-redux/selectors/entities/preferences';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentUserId, isCurrentUserGuestUser, getStatusForUserId, getUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
+import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
 import * as GlobalActions from 'actions/global_actions';
 import type {CreatePostOptions} from 'actions/post_actions';
@@ -35,6 +36,7 @@ import {applyWysiwygFormatting} from 'components/advanced_text_editor/wysiwyg_ed
 import WysiwygEditor from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
 import type {WysiwygEditorHandle} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
 import WysiwygEditorTourTip from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
+import {optionName} from 'components/channel_attributes/value_change';
 import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
@@ -355,6 +357,16 @@ const AdvancedTextEditor = ({
     // after the chips all read the same fields and the same permission answer.
     const composerAttributes = useComposerAttributes(channelId, stagedAttributes.values, stagedAttributes.added);
 
+    // Derived rather than set through setPostError, which the textbox resets on
+    // every length check. Held as a post error, it blocks the send and keeps the
+    // draft and chips until the user picks an allowed value or drops the chip.
+    const {disallowed} = composerAttributes;
+    const attributeError = !agentMode && !isInEditMode && disallowed ? formatMessage({
+        id: 'post_attributes.composer.value_not_allowed',
+        defaultMessage: "{attribute} can't be {value} in this channel. Pick another value.",
+        description: 'Error under the message box when a value staged on an attribute of the message being written is no longer allowed in the channel, for example because the channel\'s own value was lowered meanwhile. Sending is blocked until it changes. {attribute} is the attribute\'s name, e.g. "Priority"; {value} is the staged value, e.g. "High".',
+    }, {attribute: getPropertyFieldLabel(disallowed.field), value: optionName(disallowed.field, disallowed.value)}) : null;
+
     const readOnlyChannel = !canPost || !writeAllowedByPolicy;
     const hasDraftMessage = Boolean(draft.message);
     const showFormattingBar = (agentMode ? agentFormattingBarOpen : !isFormattingBarHidden) && !readOnlyChannel;
@@ -638,7 +650,7 @@ const AdvancedTextEditor = ({
 
     const [handleSubmit, errorClass] = useSubmit(
         submitDraft,
-        postError,
+        postError ?? attributeError,
         channelId,
         rootId,
         serverError,
@@ -1305,7 +1317,7 @@ const AdvancedTextEditor = ({
     const sendActions = (showPlus || stopActive) && (
         <TexteditorActions
             ref={editorActionsRef}
-            placement='bottom'
+            $placement='bottom'
         >
             {sendControl}
         </TexteditorActions>
@@ -1337,6 +1349,7 @@ const AdvancedTextEditor = ({
                     <PostAttributesComposer
                         chips={composerAttributes.chips}
                         addable={composerAttributes.addable}
+                        allowedOptionIds={composerAttributes.allowedOptionIds}
                         justAdded={stagedAttributes.justAdded}
                         onAdd={stagedAttributes.add}
                         onChange={stagedAttributes.change}
@@ -1399,8 +1412,8 @@ const AdvancedTextEditor = ({
                         {attachmentPreview}
                         {!agentMode && !isDisabled && (showFormattingBar || showPreview) && (
                             <TexteditorActions
-                                placement='top'
-                                isScrollbarRendered={renderScrollbar}
+                                $placement='top'
+                                $isScrollbarRendered={renderScrollbar}
                             >
                                 {showFormatJSX}
                             </TexteditorActions>
@@ -1428,7 +1441,7 @@ const AdvancedTextEditor = ({
                 <MessageWithMentionsFooter/>
             )}
             <Footer
-                postError={postError}
+                postError={postError ?? attributeError}
                 errorClass={errorClass}
                 serverError={serverError}
                 channelId={channelId}

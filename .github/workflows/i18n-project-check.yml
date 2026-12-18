@@ -83,6 +83,13 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           # Called from another repository, github is the caller's context.
           I18N_TRANSLATION_RUN: ${{ startsWith(github.head_ref, 'translations/') && github.event.pull_request.head.repo.full_name == github.repository }}
+        # A branch that takes its translations from another, such as a release
+        # branch from master, names it in i18n/sync.json, and the check needs
+        # that branch's history too.
         run: |
           git fetch --no-tags --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          SYNC_FROM=$(jq -r '.from // empty' i18n/sync.json 2>/dev/null || true)
+          if [ -n "${SYNC_FROM}" ] && [ "${SYNC_FROM}" != "${BASE_REF}" ]; then
+            git fetch --no-tags --filter=blob:none origin "+refs/heads/${SYNC_FROM}:refs/remotes/origin/${SYNC_FROM}"
+          fi
           node ../mattermost/i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}"
