@@ -235,6 +235,8 @@ func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []str
 		for _, section := range model.AllNodeSections() {
 			errs[section] = nil
 		}
+		// A packet has one plugins.json for the whole workspace, not a list per node.
+		delete(errs, model.SectionNodePlugins)
 		node.Diagnostics = &model.NodeDiagnostics{Diagnostics: &diag, Errors: errs}
 		newestSeen = max(newestSeen, diag.Version)
 

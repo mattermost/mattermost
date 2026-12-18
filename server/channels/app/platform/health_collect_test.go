@@ -158,6 +158,7 @@ func TestCollectHealthSnapshot(t *testing.T) {
 
 	t.Run("standalone collects locally only", func(t *testing.T) {
 		th := Setup(t)
+		setPluginsEnvironment(t, th, t.TempDir())
 		require.Nil(t, th.Service.Cluster())
 
 		snapshot, err := th.Service.CollectHealthSnapshot(th.Context)

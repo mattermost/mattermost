@@ -20,6 +20,17 @@ type NodeDiagnostics struct {
 	Errors      SectionErrors             `json:"errors"`
 	// Config is the node's sanitized config, as in its sanitized_config.json.
 	Config *SupportPacketConfig `json:"config,omitempty"`
+	// Plugins lists the plugins installed on the node. Whether it was collected is recorded
+	// under SectionNodePlugins, since an empty list is valid.
+	Plugins []NodePlugin `json:"plugins,omitempty"`
+}
+
+// NodePlugin is a plugin installed on a node, with the state the node's plugin environment
+// reports for it, one of the PluginState constants.
+type NodePlugin struct {
+	ID      string `json:"id"`
+	Version string `json:"version"`
+	State   int    `json:"state"`
 }
 
 func (e SectionErrors) MarshalJSON() ([]byte, error) {

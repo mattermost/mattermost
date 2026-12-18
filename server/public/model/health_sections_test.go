@@ -102,6 +102,7 @@ func TestNodeAccessorSectionConstantsCoveredByAllNodeSections(t *testing.T) {
 		"SectionSMTPProbe":        {},
 		"SectionOAuthProbes":      {},
 		"SectionPushProbe":        {},
+		"SectionNodePlugins":      {},
 	}
 
 	sectionsInAll := make(map[NodeSection]struct{}, len(AllNodeSections()))
@@ -181,6 +182,8 @@ func constantNameToValue(name string) string {
 		return string(SectionOAuthProbes)
 	case "SectionPushProbe":
 		return string(SectionPushProbe)
+	case "SectionNodePlugins":
+		return string(SectionNodePlugins)
 	default:
 		return ""
 	}

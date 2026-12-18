@@ -31,6 +31,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8"
@@ -1340,8 +1341,87 @@ func TestSupportPacketDiagnosticsConfig(t *testing.T) {
 	assert.Equal(t, []string{"TeamSettings.SiteName"}, healthcheck.SortedSettings(paths))
 }
 
+type pluginsEnvRunner struct {
+	env *plugin.Environment
+}
+
+func (r pluginsEnvRunner) RunMultiHook(func(plugin.Hooks, *model.Manifest) bool, int) {}
+
+func (r pluginsEnvRunner) GetPluginsEnvironment() *plugin.Environment { return r.env }
+
+// setPluginsEnvironment gives th a plugin environment that finds its plugins in pluginDir.
+func setPluginsEnvironment(t *testing.T, th *TestHelper, pluginDir string) {
+	t.Helper()
+
+	env, err := plugin.NewEnvironment(nil, nil, pluginDir, t.TempDir(), mlog.CreateConsoleTestLogger(t), nil)
+	require.NoError(t, err)
+	th.Service.SetPluginsEnvironment(pluginsEnvRunner{env: env})
+}
+
+func TestGetSupportPacketDiagnosticsNodePlugins(t *testing.T) {
+	th := Setup(t)
+	th.Service.UpdateConfig(func(cfg *model.Config) {
+		cfg.FileSettings.Directory = model.NewPointer(t.TempDir())
+	})
+
+	t.Run("plugins off reports no list", func(t *testing.T) {
+		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
+		require.NoError(t, err)
+
+		_, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		assert.False(t, recorded)
+		assert.Nil(t, nodeDiagnostics.Plugins)
+	})
+
+	t.Run("installed plugins are listed with their version and state", func(t *testing.T) {
+		pluginDir := t.TempDir()
+		require.NoError(t, os.Mkdir(filepath.Join(pluginDir, "com.example.plugin"), 0o700))
+		require.NoError(t, os.WriteFile(filepath.Join(pluginDir, "com.example.plugin", "plugin.json"), []byte(`{"id": "com.example.plugin", "version": "1.2.3"}`), 0o600))
+		setPluginsEnvironment(t, th, pluginDir)
+
+		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
+		require.NoError(t, err)
+
+		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		require.True(t, recorded)
+		require.NoError(t, sectionErr)
+		assert.Equal(t, []model.NodePlugin{{ID: "com.example.plugin", Version: "1.2.3", State: model.PluginStateNotRunning}}, nodeDiagnostics.Plugins)
+
+		// The list reaches the node running the health check.
+		data, err := json.Marshal(nodeDiagnostics)
+		require.NoError(t, err)
+		var received model.NodeDiagnostics
+		require.NoError(t, json.Unmarshal(data, &received))
+		assert.Equal(t, nodeDiagnostics.Plugins, received.Plugins)
+	})
+
+	t.Run("no plugins installed is an empty list", func(t *testing.T) {
+		setPluginsEnvironment(t, th, t.TempDir())
+
+		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
+		require.NoError(t, err)
+
+		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		require.True(t, recorded)
+		require.NoError(t, sectionErr)
+		assert.Empty(t, nodeDiagnostics.Plugins)
+	})
+
+	t.Run("an unreadable plugin directory fails the section", func(t *testing.T) {
+		setPluginsEnvironment(t, th, filepath.Join(t.TempDir(), "missing"))
+
+		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)
+		require.Error(t, err)
+
+		sectionErr, recorded := nodeDiagnostics.Errors[model.SectionNodePlugins]
+		require.True(t, recorded)
+		assert.ErrorContains(t, sectionErr, "error while getting plugin statuses")
+	})
+}
+
 func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 	th := Setup(t)
+	setPluginsEnvironment(t, th, t.TempDir())
 
 	// The default "./data/" only exists once the file store probe has created it, which
 	// races with the disk space lookup on the first call.

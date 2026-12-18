@@ -166,6 +166,11 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config", Scope: "app-1.example.com"},
 				// The license records features but not Cluster.
 				{Code: "CLUSTER_NOT_LICENSED", State: healthcheck.StateUnknown, Subject: "ClusterSettings.Enable"},
+				// A packet has no plugin list per node.
+				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins"},
+				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins", Scope: "app-1.example.com"},
+				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins", Scope: "app-2.example.com"},
+				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins", Scope: "app-3.example.com"},
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
 				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
 				// The 11.0 packet predates EnableCJKAnalyzers.
@@ -285,7 +290,7 @@ func TestReadSnapshotFields(t *testing.T) {
 	assert.True(t, nodes[0].IsLeader)
 	assert.Nil(t, nodes[0].ClusterInfo)
 	for _, section := range model.AllNodeSections() {
-		assert.True(t, nodes[0].Has(section), "section %q", section)
+		assert.Equal(t, section != model.SectionNodePlugins, nodes[0].Has(section), "section %q", section)
 	}
 	version, ok := nodes[0].NodeVersion()
 	require.True(t, ok)
@@ -309,7 +314,7 @@ func TestReadHALayout(t *testing.T) {
 	for _, node := range nodes {
 		require.NotNil(t, node.Diagnostics, node.Hostname)
 		for _, section := range model.AllNodeSections() {
-			assert.True(t, node.Has(section), "node %q section %q", node.Hostname, section)
+			assert.Equal(t, section != model.SectionNodePlugins, node.Has(section), "node %q section %q", node.Hostname, section)
 		}
 	}
 

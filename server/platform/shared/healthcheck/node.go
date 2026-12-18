@@ -86,6 +86,17 @@ func (n *NodeSnapshot) Unavailable(section model.NodeSection) Result {
 	return Unknown(ReasonDiagnosticsUnavailable)
 }
 
+// Plugins returns the plugins installed on the node. ok is false when the node did not report
+// them: it did not reply, its build predates per-node plugin lists, its plugins are off,
+// collecting them failed, or the snapshot was read from a Support Packet.
+func (n *NodeSnapshot) Plugins() (plugins []model.NodePlugin, ok bool) {
+	if !n.Has(model.SectionNodePlugins) {
+		return nil, false
+	}
+
+	return n.Diagnostics.Plugins, true
+}
+
 func (n *NodeSnapshot) SectionErr(section model.NodeSection) (bool, error) {
 	if n == nil || n.Diagnostics == nil || n.Diagnostics.Errors == nil {
 		return false, nil
