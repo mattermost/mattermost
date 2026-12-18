@@ -1689,7 +1689,7 @@ type SqlSettings struct {
 	Trace                             *bool                 `access:"environment_database,write_restrictable,cloud_restrictable"`
 	QueryTimeout                      *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	AnalyticsQueryTimeout             *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
-	DisableDatabaseSearch             *bool                 `access:"environment_database,write_restrictable,cloud_restrictable"`
+	DisableDatabaseSearch             *bool                 `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	MigrationsStatementTimeoutSeconds *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	ReplicaLagSettings                []*ReplicaLagSettings `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
 	ReplicaMonitorIntervalSeconds     *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
@@ -2714,11 +2714,17 @@ func (s *AnnouncementSettings) isValid() *AppError {
 	return nil
 }
 
+// DefaultFollowOSAppearance decides whether new accounts start synced with the OS appearance.
+// DefaultLightTheme and DefaultDarkTheme apply to users who sync their theme with the OS. When empty,
+// clients use DefaultTheme if it has the matching scheme, or else Denim (light) or Onyx (dark).
 type ThemeSettings struct {
-	EnableThemeSelection *bool    `access:"site_customization"`
-	DefaultTheme         *string  `access:"site_customization"`
-	AllowCustomThemes    *bool    `access:"site_customization"`
-	AllowedThemes        []string `access:"site_customization"`
+	EnableThemeSelection      *bool    `access:"site_customization"`
+	DefaultTheme              *string  `access:"site_customization"`
+	DefaultFollowOSAppearance *bool    `access:"site_customization"`
+	DefaultLightTheme         *string  `access:"site_customization"`
+	DefaultDarkTheme          *string  `access:"site_customization"`
+	AllowCustomThemes         *bool    `access:"site_customization"`
+	AllowedThemes             []string `access:"site_customization"`
 }
 
 func (s *ThemeSettings) SetDefaults() {
@@ -2730,6 +2736,18 @@ func (s *ThemeSettings) SetDefaults() {
 		s.DefaultTheme = new(TeamSettingsDefaultTeamText)
 	}
 
+	if s.DefaultFollowOSAppearance == nil {
+		s.DefaultFollowOSAppearance = new(true)
+	}
+
+	if s.DefaultLightTheme == nil {
+		s.DefaultLightTheme = new("")
+	}
+
+	if s.DefaultDarkTheme == nil {
+		s.DefaultDarkTheme = new("")
+	}
+
 	if s.AllowCustomThemes == nil {
 		s.AllowCustomThemes = new(true)
 	}
@@ -2737,6 +2755,30 @@ func (s *ThemeSettings) SetDefaults() {
 	if s.AllowedThemes == nil {
 		s.AllowedThemes = []string{}
 	}
+}
+
+// LightThemePresets and DarkThemePresets are the built-in themes of each scheme.
+var (
+	LightThemePresets = []string{"denim", "sapphire", "quartz"}
+	DarkThemePresets  = []string{"indigo", "onyx"}
+)
+
+func (s *ThemeSettings) isValid() *AppError {
+	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, LightThemePresets) {
+		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_light_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, DarkThemePresets) {
+		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_dark_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
+}
+
+func isSchemeThemeOrEmpty(theme *string, presets []string) bool {
+	if theme == nil {
+		return true
+	}
+	key := strings.ToLower(strings.TrimSpace(*theme))
+	return key == "" || slices.Contains(presets, key)
 }
 
 type TeamSettings struct {
@@ -4595,6 +4637,10 @@ func (o *Config) IsValid() *AppError {
 	}
 
 	if appErr := o.AnnouncementSettings.isValid(); appErr != nil {
+		return appErr
+	}
+
+	if appErr := o.ThemeSettings.isValid(); appErr != nil {
 		return appErr
 	}
 

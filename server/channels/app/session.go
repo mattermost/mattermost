@@ -80,7 +80,7 @@ func (a *App) GetCloudSession(token string) (*model.Session, error) {
 	return nil, model.NewAppError("GetCloudSession", "api.context.invalid_session.error", nil, "The provided token is invalid", http.StatusUnauthorized)
 }
 
-func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, *model.AppError) {
+func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, error) {
 	rc, appErr := a.GetRemoteCluster(remoteId, false)
 	if appErr == nil && subtle.ConstantTimeCompare([]byte(rc.Token), []byte(token)) == 1 {
 		// Need a bare-bones session object for later checks

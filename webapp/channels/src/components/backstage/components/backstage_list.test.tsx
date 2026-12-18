@@ -9,6 +9,8 @@ import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import BackstageList from './backstage_list';
 
+const Item = ({name}: {name: string}) => <div>{name}</div>;
+
 describe('components/backstage/components/BackstageList', () => {
     const baseProps = {
         header: 'Things',
@@ -67,7 +69,6 @@ describe('components/backstage/components/BackstageList', () => {
     });
 
     describe('footer', () => {
-        const Item = ({name}: {name: string}) => <div>{name}</div>;
         const items = [
             <Item
                 key='1'
@@ -125,6 +126,51 @@ describe('components/backstage/components/BackstageList', () => {
             expect(container.querySelector('.backstage-list')!.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
             expect(screen.queryByText('1 - 2 of 2')).not.toBeInTheDocument();
         });
+
+        it('renders the footer prop below the list in place of the built-in footer', () => {
+            const {container} = renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    footer={<div data-testid='customFooter'/>}
+                >
+                    {items}
+                </BackstageList>,
+            );
+
+            const footer = screen.getByTestId('customFooter');
+            expect(container.querySelector('.backstage-list')).not.toContainElement(footer);
+            expect(container.querySelector('.backstage-list')!.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            expect(screen.queryByText('1 - 2 of 2')).not.toBeInTheDocument();
+        });
+
+        it('does not render the footer prop while loading', () => {
+            renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    loading={true}
+                    footer={<div data-testid='customFooter'/>}
+                >
+                    {items}
+                </BackstageList>,
+            );
+
+            expect(screen.queryByTestId('customFooter')).not.toBeInTheDocument();
+        });
+
+        it('renders no footer when the footer prop is null', () => {
+            renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    footer={null}
+                >
+                    {items}
+                </BackstageList>,
+            );
+
+            expect(screen.getByText('Thing 1')).toBeInTheDocument();
+            expect(screen.queryByText('1 - 2 of 2')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Next page'})).not.toBeInTheDocument();
+        });
     });
 
     it('reports each change to the search text', async () => {
@@ -140,5 +186,44 @@ describe('components/backstage/components/BackstageList', () => {
         await userEvent.clear(screen.getByRole('searchbox'));
 
         expect(onSearchChange.mock.calls).toEqual([['a'], ['ab'], ['']]);
+    });
+
+    describe('loadFailed', () => {
+        it('shows the error but neither an empty state, an empty list nor a footer when nothing loaded', async () => {
+            const {container} = renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    error='Things could not be loaded.'
+                    loadFailed={true}
+                />,
+            );
+
+            expect(screen.getByText('Things could not be loaded.')).toBeInTheDocument();
+            expect(screen.queryByText('No things yet')).not.toBeInTheDocument();
+            expect(container.querySelector('.backstage-list')).not.toBeInTheDocument();
+            expect(container.querySelector('.backstage-footer')).not.toBeInTheDocument();
+
+            await userEvent.type(screen.getByRole('searchbox'), 'zzz');
+            expect(screen.queryByText('No things match zzz')).not.toBeInTheDocument();
+        });
+
+        it('still shows items the page already has', () => {
+            renderWithContext(
+                <BackstageList
+                    {...baseProps}
+                    loadFailed={true}
+                >
+                    {[(
+                        <Item
+                            key='1'
+                            name='Thing 1'
+                        />
+                    )]}
+                </BackstageList>,
+            );
+
+            expect(screen.getByText('Thing 1')).toBeInTheDocument();
+            expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
+        });
     });
 });

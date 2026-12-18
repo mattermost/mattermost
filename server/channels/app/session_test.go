@@ -516,7 +516,7 @@ func TestGetRemoteClusterSession(t *testing.T) {
 
 	t.Run("Valid remote token should return session", func(t *testing.T) {
 		session, err := th.App.GetRemoteClusterSession(token, remoteID)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.NotNil(t, session)
 		require.Equal(t, token, session.Token)
 	})
@@ -524,18 +524,22 @@ func TestGetRemoteClusterSession(t *testing.T) {
 	t.Run("Invalid remote token should return error", func(t *testing.T) {
 		submitted := model.NewId()
 		session, err := th.App.GetRemoteClusterSession(submitted, remoteID)
-		require.NotNil(t, err)
+		require.Error(t, err)
 		require.Nil(t, session)
-		assertErrorTextOmitsSubmittedValue(t, err, submitted)
-		assert.Contains(t, err.Error(), "remote_id="+remoteID)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assertErrorTextOmitsSubmittedValue(t, appErr, submitted)
+		assert.ErrorContains(t, err, "remote_id="+remoteID)
 	})
 
 	t.Run("Invalid remote id should return error", func(t *testing.T) {
 		unknownRemoteID := model.NewId()
 		session, err := th.App.GetRemoteClusterSession(token, unknownRemoteID)
-		require.NotNil(t, err)
+		require.Error(t, err)
 		require.Nil(t, session)
-		assertErrorTextOmitsSubmittedValue(t, err, token)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assertErrorTextOmitsSubmittedValue(t, appErr, token)
 		assert.NotContains(t, err.Error(), unknownRemoteID)
 	})
 }
@@ -1077,6 +1081,8 @@ func TestGetSessionErrorDoesNotContainToken(t *testing.T) {
 		token := model.NewId()
 
 		_, err := th.App.GetRemoteClusterSession(token, rc.RemoteId)
-		assertRedacted(t, token, err, "The provided token is invalid")
+		var sessionErr *model.AppError
+		require.ErrorAs(t, err, &sessionErr)
+		assertRedacted(t, token, sessionErr, "The provided token is invalid")
 	})
 }

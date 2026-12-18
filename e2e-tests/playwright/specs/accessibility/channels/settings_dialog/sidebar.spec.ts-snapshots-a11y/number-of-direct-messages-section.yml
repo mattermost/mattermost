@@ -2,7 +2,7 @@
 - group "Number of direct messages to show":
   - text: /Number of direct messages to show option \d+, selected\.Select is focused , press Down to open the menu,/
   - log
-  - combobox
+  - combobox "Number of direct messages to show"
   - text: You can also change these settings in the direct messages sidebar menu.
 - separator
 - alert

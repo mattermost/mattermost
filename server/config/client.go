@@ -180,6 +180,9 @@ func GenerateClientConfig(c *model.Config, telemetryID string, license *model.Li
 	props["AllowBannerDismissal"] = "false"
 	props["EnableThemeSelection"] = "true"
 	props["DefaultTheme"] = ""
+	props["DefaultFollowOSAppearance"] = "true"
+	props["DefaultLightTheme"] = ""
+	props["DefaultDarkTheme"] = ""
 	props["AllowCustomThemes"] = "true"
 	props["AllowedThemes"] = ""
 	props["DataRetentionEnableMessageDeletion"] = "false"
@@ -257,6 +260,9 @@ func GenerateClientConfig(c *model.Config, telemetryID string, license *model.Li
 		if *license.Features.ThemeManagement {
 			props["EnableThemeSelection"] = strconv.FormatBool(*c.ThemeSettings.EnableThemeSelection)
 			props["DefaultTheme"] = *c.ThemeSettings.DefaultTheme
+			props["DefaultFollowOSAppearance"] = strconv.FormatBool(*c.ThemeSettings.DefaultFollowOSAppearance)
+			props["DefaultLightTheme"] = *c.ThemeSettings.DefaultLightTheme
+			props["DefaultDarkTheme"] = *c.ThemeSettings.DefaultDarkTheme
 			props["AllowCustomThemes"] = strconv.FormatBool(*c.ThemeSettings.AllowCustomThemes)
 			props["AllowedThemes"] = strings.Join(c.ThemeSettings.AllowedThemes, ",")
 		}
