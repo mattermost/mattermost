@@ -328,16 +328,22 @@ func (ps *PlatformService) RevokeAllSessions(rctx request.CTX, userID string) ([
 // RevokeSessionsExcept revokes all of the user's sessions except keepSessionID (empty keeps none),
 // deletes the user's OAuth grants and authorization codes, and then removes any remaining orphaned
 // OAuth sessions that may have been created from a concurrent refresh. Attempting to keep an OAuth session
-// will not be honored, so only pass in a non-OAuth sessionID. Removed sessions are returned, even when there
-// is an error so the caller can notify their devices.
+// will not be honored, so only pass in a non-OAuth sessionID.
+//
+// Revocation is best-effort: a failing step does not stop the remaining sessions, grants and auth codes
+// from being removed. Even when the sessions can't be listed, the grants and auth codes are still deleted
+// and the OAuth sessions are still swept. The errors of every failed step are joined, so errors.Is matches
+// each of them. Removed sessions are returned, even when there is an error so the caller can notify their
+// devices.
 func (ps *PlatformService) RevokeSessionsExcept(rctx request.CTX, userID, keepSessionID string) ([]*model.Session, error) {
-	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", err.Error(), GetSessionError)
-	}
-
 	// Clear the cache on every return: a removed session can still be cached.
 	defer ps.ClearUserSessionCache(userID)
+
+	var errs []error
+	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
+	if err != nil {
+		errs = append(errs, fmt.Errorf("%s: %w", err.Error(), GetSessionError))
+	}
 
 	var removed []*model.Session
 	for _, session := range sessions {
@@ -349,11 +355,13 @@ func (ps *PlatformService) RevokeSessionsExcept(rctx request.CTX, userID, keepSe
 			// concurrent refresh moved it. Carry on: the user-wide grant delete and the OAuth
 			// session removal after the loop clean up both.
 			if err := ps.RevokeAccessToken(rctx, session.Token); err != nil && !errors.Is(err, GetTokenError) {
-				return removed, err
+				errs = append(errs, err)
+				continue
 			}
 		} else {
 			if err := ps.Store.Session().Remove(session.Id); err != nil {
-				return removed, fmt.Errorf("%s: %w", err.Error(), DeleteSessionError)
+				errs = append(errs, fmt.Errorf("%s: %w", err.Error(), DeleteSessionError))
+				continue
 			}
 			ps.invalidateSessionAttributes(session.Id)
 		}
@@ -361,24 +369,27 @@ func (ps *PlatformService) RevokeSessionsExcept(rctx request.CTX, userID, keepSe
 	}
 
 	// Remove every grant and auth code by user, including grants the loop can't reach by token
-	// because their session row is already gone.
+	// because the sessions couldn't be listed, their session row is already gone or their revoke failed.
 	if err := ps.Store.OAuth().PermanentDeleteAuthDataByUser(userID); err != nil {
-		return removed, fmt.Errorf("%s: %w", err.Error(), DeleteTokenError)
+		errs = append(errs, fmt.Errorf("%s: %w", err.Error(), DeleteTokenError))
 	}
 	if err := ps.Store.OAuth().RemoveAuthDataByUserId(userID); err != nil {
-		return removed, fmt.Errorf("%s: %w", err.Error(), DeleteTokenError)
+		errs = append(errs, fmt.Errorf("%s: %w", err.Error(), DeleteTokenError))
 	}
 
 	// List sessions again and remove the OAuth ones: a refresh that ran after the loop listed
-	// sessions and before the grant delete created a new session the loop never saw. No OAuth
-	// session has a grant now.
+	// sessions and before the grant delete created a new session the loop never saw. Run it even
+	// when a grant delete failed, so no OAuth session outlives the revocation.
 	swept, sweepErr := ps.removeOAuthSessions(rctx, userID)
-	return append(removed, swept...), sweepErr
+	if sweepErr != nil {
+		errs = append(errs, sweepErr)
+	}
+	return append(removed, swept...), errors.Join(errs...)
 }
 
 // removeOAuthSessions removes every OAuth session the user has, whether or not it still has a
-// grant, so call it only after the user's grants are deleted. Returns the sessions it removed,
-// also with an error.
+// grant, so call it only after the user's grants are deleted. A failed removal does not stop the
+// remaining ones. Returns the sessions it removed, also with an error.
 func (ps *PlatformService) removeOAuthSessions(rctx request.CTX, userID string) ([]*model.Session, error) {
 	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
 	if err != nil {
@@ -386,15 +397,17 @@ func (ps *PlatformService) removeOAuthSessions(rctx request.CTX, userID string) 
 	}
 
 	var removed []*model.Session
+	var errs []error
 	for _, session := range sessions {
 		if !session.IsOAuth {
 			continue
 		}
 		if err := ps.Store.Session().Remove(session.Id); err != nil {
-			return removed, fmt.Errorf("%s: %w", err.Error(), DeleteSessionError)
+			errs = append(errs, fmt.Errorf("%s: %w", err.Error(), DeleteSessionError))
+			continue
 		}
 		ps.invalidateSessionAttributes(session.Id)
 		removed = append(removed, session)
 	}
-	return removed, nil
+	return removed, errors.Join(errs...)
 }
