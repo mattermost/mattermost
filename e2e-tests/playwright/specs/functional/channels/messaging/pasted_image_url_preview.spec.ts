@@ -66,9 +66,14 @@ test(
             const {channelsPage, page} = await pw.testBrowser.login(user);
             // The server rewrites the image to its own site URL. The client wraps that again, and the
             // proxy then redirects to the container hostname. Serve the original file instead.
+            const siteHost = new URL(testConfig.siteURL).hostname;
+            const baseUrl = testConfig.baseURL.replace(/\/+$/, '');
             await page.route('**/*', async (route) => {
                 const current = route.request().url();
-                if (!current.includes('/api/v4/image') || !current.includes('server')) {
+                if (
+                    !current.includes('/api/v4/image') ||
+                    (!current.includes(siteHost) && !current.includes('server'))
+                ) {
                     await route.fallback();
                     return;
                 }
@@ -76,7 +81,7 @@ test(
                 const file = target.includes('/api/v4/image')
                     ? (new URL(target).searchParams.get('url') ?? target)
                     : target;
-                const next = `${new URL(testConfig.baseURL).origin}/api/v4/image?url=${encodeURIComponent(file)}`;
+                const next = `${baseUrl}/api/v4/image?url=${encodeURIComponent(file)}`;
                 const response = await route.fetch({url: next});
                 await route.fulfill({response});
             });
