@@ -739,6 +739,7 @@
         "PermissionPolicies": false,
         "ChannelPermissionPolicies": false,
         "PolicySimulation": false,
+        "TeamPermissionPolicies": false,
         "ChannelPermissionActions": false,
         "ContentFlagging": false,
         "EnableMattermostEntry": false,
