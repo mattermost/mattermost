@@ -919,4 +919,146 @@ describe('Menu — submenu keyboard navigation', () => {
         await userEvent.keyboard('{End}{Home}');
         expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus();
     });
+
+    test('Enter on a submenu trigger opens the submenu and keeps the parent menu open', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'submenu-enter-button',
+                    'aria-label': 'submenu enter button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'submenu-enter-menu',
+                    'aria-label': 'submenu enter menu',
+                }}
+            >
+                <SubMenu
+                    id='submenu-enter-trigger'
+                    menuId='submenu-enter-submenu'
+                    labels={<span>{'Move to'}</span>}
+                >
+                    <MenuItem labels={<span>{'Favorites'}</span>}/>
+                </SubMenu>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('submenu enter button'));
+        const trigger = await screen.findByRole('menuitem', {name: 'Move to'});
+        await waitFor(() => expect(trigger).toHaveFocus());
+
+        await userEvent.keyboard('{Enter}');
+
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus());
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByLabelText('submenu enter button', {selector: 'button'})).toHaveAttribute('aria-expanded', 'true');
+    });
+});
+
+describe('Menu — compass keyboard navigation', () => {
+    test('focuses the first item on open and moves between enabled items with the arrow keys, Home, End and a letter', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'compass-keys-button',
+                    'aria-label': 'compass keys button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'compass-keys-menu',
+                    'aria-label': 'compass keys menu',
+                    compass: true,
+                }}
+            >
+                <MenuItem labels={<span>{'Alpha'}</span>}/>
+                <MenuItem
+                    labels={<span>{'Beta'}</span>}
+                    disabled={true}
+                />
+                <MenuItem labels={<span>{'Gamma'}</span>}/>
+                <MenuItem labels={<span>{'Delta'}</span>}/>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass keys button'));
+        const alpha = await screen.findByRole('menuitem', {name: 'Alpha'});
+        const gamma = screen.getByRole('menuitem', {name: 'Gamma'});
+        const delta = screen.getByRole('menuitem', {name: 'Delta'});
+
+        await waitFor(() => expect(alpha).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}');
+        expect(gamma).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+        expect(alpha).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowUp}');
+        expect(delta).toHaveFocus();
+
+        await userEvent.keyboard('{Home}');
+        expect(alpha).toHaveFocus();
+
+        await userEvent.keyboard('{End}');
+        expect(delta).toHaveFocus();
+
+        await userEvent.keyboard('g');
+        expect(gamma).toHaveFocus();
+    });
+
+    test('a compass submenu focuses its first item on open and moves between its own items', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'compass-submenu-keys-button',
+                    'aria-label': 'compass submenu keys button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'compass-submenu-keys-menu',
+                    'aria-label': 'compass submenu keys menu',
+                    compass: true,
+                }}
+            >
+                <MenuItem labels={<span>{'Mute'}</span>}/>
+                <SubMenu
+                    id='compass-submenu-keys-trigger'
+                    menuId='compass-submenu-keys-submenu'
+                    labels={<span>{'Move to'}</span>}
+                >
+                    <MenuItem labels={<span>{'Favorites'}</span>}/>
+                    <MenuItem
+                        labels={<span>{'Archived'}</span>}
+                        disabled={true}
+                    />
+                    <MenuItem labels={<span>{'New Category'}</span>}/>
+                </SubMenu>
+                <MenuItem labels={<span>{'Notification Preferences'}</span>}/>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass submenu keys button'));
+        const mute = await screen.findByRole('menuitem', {name: 'Mute'});
+        await waitFor(() => expect(mute).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+        const favorites = await screen.findByRole('menuitem', {name: 'Favorites'});
+        const newCategory = screen.getByRole('menuitem', {name: 'New Category'});
+        await waitFor(() => expect(favorites).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}');
+        expect(newCategory).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowDown}');
+        expect(favorites).toHaveFocus();
+
+        await userEvent.keyboard('{End}');
+        expect(newCategory).toHaveFocus();
+
+        await userEvent.keyboard('{Home}');
+        expect(favorites).toHaveFocus();
+
+        await userEvent.keyboard('n');
+        expect(newCategory).toHaveFocus();
+    });
 });

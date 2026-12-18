@@ -19,7 +19,7 @@ import {
     isGraphFieldWithheld,
 } from './hierarchical_value_menu_parts';
 import type {ChipLabel, HierarchicalValueMenuVariant} from './hierarchical_value_menu_parts';
-import HierarchicalValueRow, {isKeydownSynthesisedClick} from './hierarchical_value_row';
+import HierarchicalValueRow from './hierarchical_value_row';
 
 import type {GraphOccurrence, GraphOptionJoin} from '../graph';
 import {
@@ -391,19 +391,14 @@ export default function HierarchicalValueMenu({
 
     const isRetryableStatus = statusKind === 'error_fetch';
 
-    const handleStatusActivate = (event: React.MouseEvent<HTMLLIElement> | React.KeyboardEvent<HTMLLIElement>) => {
-        if (isKeydownSynthesisedClick(event)) {
-            return;
-        }
-
+    const handleStatusActivate = () => {
         refetch();
     };
 
     const handleStatusKeyDown = (event: React.KeyboardEvent<HTMLLIElement>) => {
+        // MUI activates the row with a click; keep the key from the menu's own handlers.
         if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
             event.stopPropagation();
-            refetch();
             return;
         }
 
