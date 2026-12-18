@@ -105,6 +105,7 @@ function renderCard(
         <PostAttributesHoverCard
             attributes={attributes}
             onEdit={onEdit}
+            titleId='card-title'
         />,
         baseState,
         {locale, intlMessages: {...CARD_MESSAGES, ...extraMessages}},

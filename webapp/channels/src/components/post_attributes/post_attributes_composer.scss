@@ -30,7 +30,7 @@
     }
 
     // The wrapper's own 1px border is the chip's outline, so the chip inside
-    // draws none: 20px of content plus that border is the 22px of a chip under
+    // draws none: 16px of content plus that border is the 18px of a chip under
     // a post.
     .PostAttributeChip {
         border: 0;
@@ -58,20 +58,25 @@
         background: transparent;
     }
 
-    // A compact x-small `IconButton` is 20px, the chip's content height, so the
-    // × does not make the chip taller.
-    &__remove {
+    // A compact x-small `IconButton` is 20px, taller than the chip's 16px of
+    // content, so the × is cut down to the content height to not make the chip
+    // taller. Compass sets that size with two classes (size and padding), so
+    // this takes three, through the row, to outrank it whatever order the
+    // sheets load in: the production bundle loads Compass's after this one.
+    .PostAttributesComposer & .PostAttributesComposerChip__remove {
+        width: 16px;
+        height: 16px;
         flex-shrink: 0;
     }
 
-    // A chip that has no value yet: its field's name, measured like a small
-    // Compass `Chip` (see `PostAttributeChip`) so it sits in the row at the
-    // same size as a value, and has a size to click. Muted, so it doesn't read
-    // as a value.
+    // A chip that has no value yet: its field's name, measured like a compact
+    // small Compass `Chip` (see `PostAttributeChip`) so it sits in the row at
+    // the same size as a value, and has a size to click. Muted, so it doesn't
+    // read as a value.
     &__pending {
         display: inline-flex;
         align-items: center;
-        padding: var(--spacing-xxxs) var(--spacing-xs);
+        padding: var(--spacing-xxxxs) var(--spacing-xxs);
         border-radius: var(--radius-s);
         color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: var(--font-size-25);
@@ -112,7 +117,7 @@
     .PostAttributesModalRow__input {
         width: auto;
         min-width: 48px;
-        height: 20px;
+        height: 16px;
         padding: 0 var(--spacing-xs);
         border: none;
         border-radius: var(--radius-s);
@@ -132,6 +137,17 @@
         width: auto;
         min-width: 160px;
     }
+}
+
+// The colour an option's chip has, as a dot before its name in the value menu.
+.PostAttributeOptionSwatch {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin: 4px;
+    background: var(--post-attribute-chip-bg);
+    box-shadow: inset 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.16);
 }
 
 // The composer's option menu opens above its chip, so it is capped well short
