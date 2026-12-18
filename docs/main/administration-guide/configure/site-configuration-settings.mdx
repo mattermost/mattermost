@@ -162,6 +162,23 @@ Access the following configuration settings in the System Console by going to **
 </tbody>
 </table>
 
+### Sync with OS appearance for new accounts
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><blockquote><ul><li><strong>true</strong>: <strong>(Default)</strong> New accounts are created with <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>Sync with OS appearance</a> turned on, so they use the <a href="#default-light-theme">default light theme</a> and <a href="#default-dark-theme">default dark theme</a>.</li><li><strong>false</strong>: New accounts are created with sync turned off, so they use the <a href="#default-theme">default theme</a>.</li></ul><p>This applies only when an account is created. Existing accounts keep their setting, and users can change it in <strong>Settings &gt; Display &gt; Theme</strong>. Disabled when <a href="#enable-theme-selection">Enable theme selection</a> is false.</p></blockquote></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultFollowOSAppearance</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTFOLLOWOSAPPEARANCE</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Default theme
 
 <PlanAvailability slug="pro-plus" />
@@ -173,8 +190,42 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><p>Set a default theme that applies to all new users on the system.</p><p>String input. One of <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, or <code>onyx</code>. Default is <code>default</code>, which resolves to the Denim theme.</p></td>
+<td><p>Shown as <strong>Default theme when not syncing</strong>. Theme for users who don't follow their OS appearance and haven't chosen a theme, and for the mobile apps. This includes accounts created before OS appearance sync was available and users who turned sync off. When <a href="#enable-theme-selection">Enable theme selection</a> is false, OS appearance sync is off for everyone, and users who haven't saved a theme get this one.</p><p>String input. One of <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, or <code>onyx</code>. Default is <code>default</code>, which resolves to the Denim theme.</p></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultTheme</code> &gt; <code>default</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTTHEME</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Default light theme
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Set the light theme for users who <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>sync their theme with their OS appearance</a> and haven't chosen a light theme. Set with <strong>Light</strong> under <strong>Default themes when syncing</strong>. Disabled when <a href="#enable-theme-selection">Enable theme selection</a> is false.</p><p>String input. Empty (<strong>Automatic</strong>, the default, shown with the theme it currently resolves to) or one of <code>denim</code>, <code>sapphire</code>, or <code>quartz</code>. <strong>Automatic</strong> uses the <a href="#default-theme">default theme</a> if it's a light theme, otherwise Denim. Any other value is invalid, and the configuration can't be saved or loaded with it. If the theme isn't in <a href="#allowed-themes">Allowed themes</a>, users get the first allowed light theme.</p></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultLightTheme</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTLIGHTTHEME</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Default dark theme
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Set the dark theme for users who <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>sync their theme with their OS appearance</a> and haven't chosen a dark theme. Set with <strong>Dark</strong> under <strong>Default themes when syncing</strong>. Disabled when <a href="#enable-theme-selection">Enable theme selection</a> is false.</p><p>String input. Empty (<strong>Automatic</strong>, the default, shown with the theme it currently resolves to) or one of <code>indigo</code> or <code>onyx</code>. <strong>Automatic</strong> uses the <a href="#default-theme">default theme</a> if it's a dark theme, otherwise Onyx. Any other value is invalid, and the configuration can't be saved or loaded with it. If the theme isn't in <a href="#allowed-themes">Allowed themes</a>, users get the first allowed dark theme.</p></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultDarkTheme</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTDARKTHEME</code></li></ul></td>
 </tr>
 </tbody>
 </table>

@@ -454,6 +454,41 @@ func TestSaveConfigAllowedThemes(t *testing.T) {
 	})
 }
 
+func TestSaveConfigDefaultSchemeThemes(t *testing.T) {
+	th := Setup(t)
+	client := th.SystemAdminClient
+	ctx := t.Context()
+
+	t.Run("a preset of the other scheme is rejected by update and patch", func(t *testing.T) {
+		cfg, _, err := client.GetConfig(ctx)
+		require.NoError(t, err)
+		cfg.ThemeSettings.DefaultLightTheme = new("onyx")
+		_, resp, err := client.UpdateConfig(ctx, cfg)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_light_theme.app_error")
+
+		_, resp, err = client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{DefaultDarkTheme: new("denim")}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.config.is_valid.theme_settings.default_dark_theme.app_error")
+		require.Empty(t, *th.App.Config().ThemeSettings.DefaultLightTheme)
+		require.Empty(t, *th.App.Config().ThemeSettings.DefaultDarkTheme)
+	})
+
+	t.Run("presets of the matching scheme are saved", func(t *testing.T) {
+		cfg, _, err := client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{
+			DefaultFollowOSAppearance: new(false),
+			DefaultLightTheme:         new("sapphire"),
+			DefaultDarkTheme:          new("indigo"),
+		}})
+		require.NoError(t, err)
+		require.False(t, *cfg.ThemeSettings.DefaultFollowOSAppearance)
+		require.Equal(t, "sapphire", *cfg.ThemeSettings.DefaultLightTheme)
+		require.Equal(t, "indigo", *cfg.ThemeSettings.DefaultDarkTheme)
+	})
+}
+
 func TestGetConfigWithoutManageSystemPermission(t *testing.T) {
 	th := Setup(t)
 	_, _, err := th.Client.Login(context.Background(), th.BasicUser.Username, th.BasicUser.Password)

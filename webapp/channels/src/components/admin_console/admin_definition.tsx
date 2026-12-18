@@ -34,6 +34,7 @@ import ContentFlaggingSettings, {searchableStrings as dataSpillageSearchableStri
 import CustomPluginSettings from 'components/admin_console/custom_plugin_settings';
 import CustomProfileAttributes from 'components/admin_console/custom_profile_attributes/custom_profile_attributes';
 import PluginManagement from 'components/admin_console/plugin_management';
+import {AllowedThemesSetting, DefaultThemeSetting, SyncThemesSetting} from 'components/admin_console/theme_pair_setting/theme_pair_setting';
 import SystemAnalytics from 'components/analytics/system_analytics';
 import {searchableStrings as systemAnalyticsSearchableStrings} from 'components/analytics/system_analytics/system_analytics';
 import TeamAnalytics from 'components/analytics/team_analytics';
@@ -2746,315 +2747,375 @@ const AdminDefinition: AdminDefinitionType = {
                 schema: {
                     id: 'Customization',
                     name: defineMessage({id: 'admin.site.customization', defaultMessage: 'Customization'}),
-                    settings: [
+                    sections: [
                         {
-                            type: 'text',
-                            key: 'TeamSettings.SiteName',
-                            label: defineMessage({id: 'admin.team.siteNameTitle', defaultMessage: 'Site Name:'}),
-                            help_text: defineMessage({id: 'admin.team.siteNameDescription', defaultMessage: 'Name of service shown in login screens and UI. When not specified, it defaults to "Mattermost".'}),
-                            placeholder: defineMessage({id: 'admin.team.siteNameExample', defaultMessage: 'E.g.: "Mattermost"'}),
-                            max_length: Constants.MAX_SITENAME_LENGTH,
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'text',
-                            key: 'TeamSettings.CustomDescriptionText',
-                            label: defineMessage({id: 'admin.team.brandDescriptionTitle', defaultMessage: 'Site Description: '}),
-                            help_text: defineMessage({id: 'admin.team.brandDescriptionHelp', defaultMessage: 'Displays as a title above the login form. When not specified, the phrase "Log in" is displayed.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'TeamSettings.EnableCustomBrand',
-                            label: defineMessage({id: 'admin.team.brandTitle', defaultMessage: 'Enable Custom Branding: '}),
-                            help_text: defineMessage({id: 'admin.team.brandDesc', defaultMessage: 'Enable custom branding to show an image of your choice, uploaded below, and some help text, written below, on the login page.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'custom',
-                            component: BrandImageSetting,
-                            key: 'CustomBrandImage',
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                                it.stateIsFalse('TeamSettings.EnableCustomBrand'),
-                            ),
-                        },
-                        {
-                            type: 'longtext',
-                            key: 'TeamSettings.CustomBrandText',
-                            label: defineMessage({id: 'admin.team.brandTextTitle', defaultMessage: 'Custom Brand Text:'}),
-                            help_text: defineMessage({id: 'admin.team.brandTextDescription', defaultMessage: 'Text that will appear below your custom brand image on your login screen. Supports Markdown-formatted text. Maximum 500 characters allowed.'}),
-                            max_length: Constants.MAX_CUSTOM_BRAND_TEXT_LENGTH,
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                                it.stateIsFalse('TeamSettings.EnableCustomBrand'),
-                            ),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'ThemeSettings.EnableThemeSelection',
-                            label: defineMessage({id: 'admin.customization.enableThemeSelectionTitle', defaultMessage: 'Enable Theme Selection:'}),
-                            help_text: defineMessage({id: 'admin.customization.enableThemeSelectionDesc', defaultMessage: 'Enables the **Display > Theme** tab in Settings so users can select their theme.'}),
-                            help_text_markdown: true,
-                            isHidden: it.any(
-                                it.not(it.licensed),
-                                it.licensedForSku('starter'),
-                            ),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'ThemeSettings.AllowCustomThemes',
-                            label: defineMessage({id: 'admin.customization.allowCustomThemesTitle', defaultMessage: 'Allow Custom Themes:'}),
-                            help_text: defineMessage({id: 'admin.customization.allowCustomThemesDesc', defaultMessage: 'Enables the **Display > Theme > Custom Theme** section in Settings.'}),
-                            help_text_markdown: true,
-                            isHidden: it.any(
-                                it.not(it.licensed),
-                                it.licensedForSku('starter'),
-                            ),
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                                it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
-                            ),
-                        },
-                        {
-                            type: 'text',
-                            key: 'ThemeSettings.AllowedThemes',
-                            multiple: true,
-                            label: defineMessage({id: 'admin.customization.allowedThemesTitle', defaultMessage: 'Allowed Themes:'}),
-                            help_text: defineMessage({id: 'admin.customization.allowedThemesDesc', defaultMessage: 'Restrict the themes users can select in **Display > Theme** to a comma-separated list of theme names. Valid names are `denim`, `sapphire`, `quartz`, `indigo`, and `onyx`. Include at least one light theme (`denim`, `sapphire`, `quartz`) and one dark theme (`indigo`, `onyx`) so users who sync their theme with their operating system can choose both. Leave this field blank to allow all themes.'}),
-                            help_text_markdown: true,
-                            placeholder: defineMessage({id: 'admin.customization.allowedThemesPlaceholder', defaultMessage: 'E.g.: "denim,onyx"'}),
-                            isHidden: it.any(
-                                it.not(it.licensed),
-                                it.licensedForSku('starter'),
-                            ),
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                                it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
-                            ),
-                        },
-                        {
-                            type: 'dropdown',
-                            key: 'ThemeSettings.DefaultTheme',
-                            label: defineMessage({id: 'admin.customization.defaultThemeTitle', defaultMessage: 'Default Theme:'}),
-                            help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Set a default theme that applies to all new users on the system.'}),
-                            help_text_markdown: true,
-                            options: [
+                            key: 'Customization.Branding',
+                            title: defineMessage({id: 'admin.customization.sections.branding.title', defaultMessage: 'Branding'}),
+                            description: defineMessage({id: 'admin.customization.sections.branding.description', defaultMessage: 'Your site\'s name and description, and the custom branding shown on the sign-in page.'}),
+                            settings: [
                                 {
-                                    value: 'denim',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.denim', defaultMessage: 'Denim'}),
+                                    type: 'text',
+                                    key: 'TeamSettings.SiteName',
+                                    label: defineMessage({id: 'admin.team.siteNameTitle', defaultMessage: 'Site Name:'}),
+                                    help_text: defineMessage({id: 'admin.team.siteNameDescription', defaultMessage: 'Name of service shown in login screens and UI. When not specified, it defaults to "Mattermost".'}),
+                                    placeholder: defineMessage({id: 'admin.team.siteNameExample', defaultMessage: 'E.g.: "Mattermost"'}),
+                                    max_length: Constants.MAX_SITENAME_LENGTH,
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                                 },
                                 {
-                                    value: 'sapphire',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.sapphire', defaultMessage: 'Sapphire'}),
+                                    type: 'text',
+                                    key: 'TeamSettings.CustomDescriptionText',
+                                    label: defineMessage({id: 'admin.team.brandDescriptionTitle', defaultMessage: 'Site Description: '}),
+                                    help_text: defineMessage({id: 'admin.team.brandDescriptionHelp', defaultMessage: 'Displays as a title above the login form. When not specified, the phrase "Log in" is displayed.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                                 },
                                 {
-                                    value: 'quartz',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.quartz', defaultMessage: 'Quartz'}),
+                                    type: 'bool',
+                                    key: 'TeamSettings.EnableCustomBrand',
+                                    label: defineMessage({id: 'admin.team.brandTitle', defaultMessage: 'Enable Custom Branding: '}),
+                                    help_text: defineMessage({id: 'admin.team.brandDesc', defaultMessage: 'Enable custom branding to show an image of your choice, uploaded below, and some help text, written below, on the login page.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
                                 },
                                 {
-                                    value: 'indigo',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.indigo', defaultMessage: 'Indigo'}),
+                                    type: 'custom',
+                                    component: BrandImageSetting,
+                                    key: 'CustomBrandImage',
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                        it.stateIsFalse('TeamSettings.EnableCustomBrand'),
+                                    ),
                                 },
                                 {
-                                    value: 'onyx',
-                                    display_name: defineMessage({id: 'admin.customization.defaultTheme.options.onyx', defaultMessage: 'Onyx'}),
+                                    type: 'longtext',
+                                    key: 'TeamSettings.CustomBrandText',
+                                    label: defineMessage({id: 'admin.team.brandTextTitle', defaultMessage: 'Custom Brand Text:'}),
+                                    help_text: defineMessage({id: 'admin.team.brandTextDescription', defaultMessage: 'Text that will appear below your custom brand image on your login screen. Supports Markdown-formatted text. Maximum 500 characters allowed.'}),
+                                    max_length: Constants.MAX_CUSTOM_BRAND_TEXT_LENGTH,
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                        it.stateIsFalse('TeamSettings.EnableCustomBrand'),
+                                    ),
                                 },
                             ],
+                        },
+                        {
+                            key: 'Customization.Themes',
+                            title: defineMessage({id: 'admin.customization.sections.themes.title', defaultMessage: 'Themes'}),
+                            description: defineMessage({id: 'admin.customization.sections.themes.description', defaultMessage: 'The themes users can choose from, and the themes they start with.'}),
                             isHidden: it.any(
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
                             ),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                            settings: [
+                                {
+                                    type: 'bool',
+                                    key: 'ThemeSettings.EnableThemeSelection',
+                                    label: defineMessage({id: 'admin.customization.enableThemeSelectionTitle', defaultMessage: 'Enable theme selection:'}),
+                                    help_text: defineMessage({id: 'admin.customization.enableThemeSelectionDesc', defaultMessage: 'Enables the **Display > Theme** tab in Settings so users can select their theme.'}),
+                                    help_text_markdown: true,
+                                    isHidden: it.any(
+                                        it.not(it.licensed),
+                                        it.licensedForSku('starter'),
+                                    ),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                                {
+                                    type: 'custom',
+                                    key: 'ThemeSettings.AllowedThemes',
+                                    component: AllowedThemesSetting,
+                                    showTitle: true,
+                                    label: defineMessage({id: 'admin.customization.allowedThemesTitle', defaultMessage: 'Allowed themes:'}),
+                                    help_text: defineMessage({id: 'admin.customization.allowedThemesDesc', defaultMessage: 'The themes users can choose from.'}),
+                                    help_text_markdown: true,
+                                    isHidden: it.any(
+                                        it.not(it.licensed),
+                                        it.licensedForSku('starter'),
+                                    ),
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                        it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
+                                    ),
+                                },
+                                {
+                                    type: 'bool',
+                                    key: 'ThemeSettings.AllowCustomThemes',
+                                    label: defineMessage({id: 'admin.customization.allowCustomThemesTitle', defaultMessage: 'Allow custom themes:'}),
+                                    help_text: defineMessage({id: 'admin.customization.allowCustomThemesDesc', defaultMessage: 'Enables the **Display > Theme > Custom Theme** section in Settings.'}),
+                                    help_text_markdown: true,
+                                    isHidden: it.any(
+                                        it.not(it.licensed),
+                                        it.licensedForSku('starter'),
+                                    ),
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                        it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
+                                    ),
+                                },
+                                {
+                                    type: 'bool',
+                                    key: 'ThemeSettings.DefaultFollowOSAppearance',
+                                    label: defineMessage({id: 'admin.customization.defaultFollowOSAppearanceTitle', defaultMessage: 'Sync with OS appearance for new accounts:'}),
+                                    help_text: defineMessage({id: 'admin.customization.defaultFollowOSAppearanceDesc', defaultMessage: 'When true, new accounts automatically switch between the light and dark themes below. Existing accounts keep their setting.'}),
+                                    help_text_markdown: true,
+                                    isHidden: it.any(
+                                        it.not(it.licensed),
+                                        it.licensedForSku('starter'),
+                                    ),
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                        it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
+                                    ),
+                                },
+                                {
+                                    type: 'custom',
+                                    key: 'ThemeSettings.DefaultLightTheme',
+                                    component: SyncThemesSetting,
+                                    showTitle: true,
+                                    label: defineMessage({id: 'admin.customization.defaultSyncThemesTitle', defaultMessage: 'Default themes when syncing:'}),
+                                    help_text: defineMessage({id: 'admin.customization.defaultSyncThemesDesc', defaultMessage: 'Users who sync with their OS switch between these two.'}),
+                                    help_text_markdown: true,
+                                    isHidden: it.any(
+                                        it.not(it.licensed),
+                                        it.licensedForSku('starter'),
+                                    ),
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                        it.stateIsFalse('ThemeSettings.EnableThemeSelection'),
+                                    ),
+                                },
+
+                                // Edited by the Default Themes setting above, never shown on its own. Listed so that
+                                // its value is saved with the page.
+                                {
+                                    type: 'text',
+                                    key: 'ThemeSettings.DefaultDarkTheme',
+                                    label: defineMessage({id: 'admin.customization.defaultDarkThemeTitle', defaultMessage: 'Default Dark Theme:'}),
+                                    isHidden: () => true,
+                                },
+                                {
+                                    type: 'custom',
+                                    key: 'ThemeSettings.DefaultTheme',
+                                    component: DefaultThemeSetting,
+                                    showTitle: true,
+                                    label: defineMessage({id: 'admin.customization.defaultThemeTitle', defaultMessage: 'Default theme when not syncing:'}),
+                                    help_text: defineMessage({id: 'admin.customization.defaultThemeDesc', defaultMessage: 'Used by users who don\'t sync with their OS, and by the mobile apps.'}),
+                                    help_text_markdown: true,
+                                    isHidden: it.any(
+                                        it.not(it.licensed),
+                                        it.licensedForSku('starter'),
+                                    ),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                            ],
                         },
                         {
-                            type: 'bool',
-                            key: 'SupportSettings.EnableAskCommunityLink',
-                            label: defineMessage({id: 'admin.support.enableAskCommunityTitle', defaultMessage: 'Enable Ask Community Link:'}),
-                            help_text: defineMessage({id: 'admin.support.enableAskCommunityDesc', defaultMessage: 'When true, "Ask the community" link appears on the Mattermost user interface and Help Menu, which allows users to join the Mattermost Community to ask questions and help others troubleshoot issues. When false, the link is hidden from users.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                            key: 'Customization.Support',
+                            title: defineMessage({id: 'admin.customization.sections.support.title', defaultMessage: 'Help and support'}),
+                            description: defineMessage({id: 'admin.customization.sections.support.description', defaultMessage: 'Where users go for help, and the documents they agree to.'}),
+                            settings: [
+                                {
+                                    type: 'bool',
+                                    key: 'SupportSettings.EnableAskCommunityLink',
+                                    label: defineMessage({id: 'admin.support.enableAskCommunityTitle', defaultMessage: 'Enable Ask Community Link:'}),
+                                    help_text: defineMessage({id: 'admin.support.enableAskCommunityDesc', defaultMessage: 'When true, "Ask the community" link appears on the Mattermost user interface and Help Menu, which allows users to join the Mattermost Community to ask questions and help others troubleshoot issues. When false, the link is hidden from users.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'SupportSettings.HelpLink',
+                                    label: defineMessage({id: 'admin.support.helpTitle', defaultMessage: 'Help Link:'}),
+                                    help_text: defineMessage({id: 'admin.support.helpDesc', defaultMessage: 'The URL for the Help link on the Mattermost login page, sign-up pages, and Help Menu. If this field is empty, the Help link is hidden from users.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'SupportSettings.TermsOfServiceLink',
+                                    label: defineMessage({id: 'admin.support.termsTitle', defaultMessage: 'Terms of Use Link:'}),
+                                    help_text: defineMessage({id: 'admin.support.termsDesc', defaultMessage: 'Link to the terms under which users may use your online service. By default, this includes the "Mattermost Acceptable Use Policy" explaining the terms under which Mattermost software is provided to end users. If you change the default link to add your own terms for using the service you provide, your new terms must include a link to the default terms so end users are aware of the Mattermost Acceptable Use Policy for Mattermost software.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'SupportSettings.PrivacyPolicyLink',
+                                    label: defineMessage({id: 'admin.support.privacyTitle', defaultMessage: 'Privacy Policy Link:'}),
+                                    help_text: defineMessage({id: 'admin.support.privacyDesc', defaultMessage: 'The URL for the Privacy link on the login and sign-up pages. If this field is empty, the Privacy link is hidden from users.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'SupportSettings.AboutLink',
+                                    label: defineMessage({id: 'admin.support.aboutTitle', defaultMessage: 'About Link:'}),
+                                    help_text: defineMessage({id: 'admin.support.aboutDesc', defaultMessage: 'The URL for the About link on the Mattermost login and sign-up pages. If this field is empty, the About link is hidden from users.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'SupportSettings.ForgotPasswordLink',
+                                    label: defineMessage({id: 'admin.support.forgotPasswordTitle', defaultMessage: 'Forgot Password Custom Link:'}),
+                                    help_text: defineMessage({id: 'admin.support.forgotPasswordDesc', defaultMessage: 'The URL for the Forgot Password link on the Mattermost login page. If this field is empty the Forgot Password link takes users to the Password Reset page.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                },
+                                {
+                                    type: 'dropdown',
+                                    key: 'SupportSettings.ReportAProblemType',
+                                    label: defineMessage({id: 'admin.support.reportAProblemTypeTitle', defaultMessage: 'Report a Problem:'}),
+                                    help_text: defineMessage({id: 'admin.support.reportAProblemTypeDescriptionLicensed', defaultMessage: 'By default, selecting "Report a Problem" from the help menu opens a pre-filled email draft to the Mattermost technical support team. You may provide a custom URL or email address for end user support by choosing "Custom link" or "Email address". "Hide link" removes the "Report a Problem" option from the app.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.any(
+                                        it.isFreeEdition,
+                                        it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                    ),
+                                    options: reportAProblemTypeOptions,
+                                },
+                                {
+                                    type: 'dropdown',
+                                    key: 'SupportSettings.ReportAProblemType',
+                                    label: defineMessage({id: 'admin.support.reportAProblemTypeTitle', defaultMessage: 'Report a Problem:'}),
+                                    help_text: defineMessage({id: 'admin.support.reportAProblemTypeDescriptionUnlicensed', defaultMessage: 'By default, selecting "Report a Problem" from the help menu opens the [Mattermost troubleshooting forums](https://mattermost.com/pl/report_a_problem_unlicensed). You may provide a custom URL or email address for end user support by choosing "Custom link" or "Email address". "Hide link" removes the "Report a Problem" option from the app.'}),
+                                    help_text_markdown: true,
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.any(
+                                        it.not(it.isFreeEdition),
+                                        it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                    ),
+                                    options: reportAProblemTypeOptions,
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'SupportSettings.ReportAProblemLink',
+                                    label: defineMessage({id: 'admin.support.reportAProblemLinkTitle', defaultMessage: 'Custom Report a Problem Link:'}),
+                                    help_text: defineMessage({id: 'admin.support.reportAProblemLinkDescription', defaultMessage: 'Enter the URL that users will be directed to when they choose "Report a Problem".'}),
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    ),
+                                    isHidden: it.any(
+                                        it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                        it.not(it.stateMatches('SupportSettings.ReportAProblemType', /link/)),
+                                    ),
+                                    validate: (value) => {
+                                        if (!value) {
+                                            return new ValidationResult(false, defineMessage({id: 'admin.support.reportAProblemLinkError', defaultMessage: 'Link is required'}));
+                                        }
+                                        return new ValidationResult(true, '');
+                                    },
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'SupportSettings.ReportAProblemMail',
+                                    label: defineMessage({id: 'admin.support.reportAProblemEmailTitle', defaultMessage: 'Report a Problem Email Address:'}),
+                                    help_text: defineMessage({id: 'admin.support.reportAProblemEmailDescription', defaultMessage: 'Enter the email address that users will be prompted to send a message to when they choose "Report a Problem".'}),
+                                    isDisabled: (it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION))),
+                                    isHidden: it.any(
+                                        it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                        it.not(it.stateMatches('SupportSettings.ReportAProblemType', /email/)),
+                                    ),
+                                    validate: (value) => {
+                                        if (!value) {
+                                            return new ValidationResult(false, defineMessage({id: 'admin.support.reportAProblemEmailError', defaultMessage: 'Email is required'}));
+                                        }
+                                        return new ValidationResult(true, '');
+                                    },
+                                },
+                                {
+                                    type: 'bool',
+                                    key: 'SupportSettings.AllowDownloadLogs',
+                                    label: defineMessage({id: 'admin.support.problemAllowDownloadTitle', defaultMessage: 'Allow Mobile App Log Downloads:'}),
+                                    help_text: defineMessage({id: 'admin.support.problemAllowDownloadDescription', defaultMessage: 'When enabled, users can download app logs for troubleshooting. If a "Report a Problem" link is shown, logs can be downloaded as part of that flow; if the "Report a Problem" link is hidden, logs remain accessible as a separate option.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                            ],
                         },
                         {
-                            type: 'text',
-                            key: 'SupportSettings.HelpLink',
-                            label: defineMessage({id: 'admin.support.helpTitle', defaultMessage: 'Help Link:'}),
-                            help_text: defineMessage({id: 'admin.support.helpDesc', defaultMessage: 'The URL for the Help link on the Mattermost login page, sign-up pages, and Help Menu. If this field is empty, the Help link is hidden from users.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                            key: 'Customization.Apps',
+                            title: defineMessage({id: 'admin.customization.sections.apps.title', defaultMessage: 'Desktop and mobile apps'}),
+                            description: defineMessage({id: 'admin.customization.sections.apps.description', defaultMessage: 'Where users download the apps, and which desktop app versions can connect.'}),
+                            settings: [
+                                {
+                                    type: 'text',
+                                    key: 'NativeAppSettings.AppDownloadLink',
+                                    label: defineMessage({id: 'admin.customization.appDownloadLinkTitle', defaultMessage: 'Mattermost Apps Download Page Link:'}),
+                                    help_text: defineMessage({id: 'admin.customization.appDownloadLinkDesc', defaultMessage: 'Add a link to a download page for the Mattermost apps. When a link is present, an option to "Download Mattermost Apps" will be added in the Product Menu so users can find the download page. Leave this field blank to hide the option from the Product Menu.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'NativeAppSettings.AndroidAppDownloadLink',
+                                    label: defineMessage({id: 'admin.customization.androidAppDownloadLinkTitle', defaultMessage: 'Android App Download Link:'}),
+                                    help_text: defineMessage({id: 'admin.customization.androidAppDownloadLinkDesc', defaultMessage: 'Add a link to download the Android app. Users who access the site on a mobile web browser will be prompted with a page giving them the option to download the app. Leave this field blank to prevent the page from appearing.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'NativeAppSettings.IosAppDownloadLink',
+                                    label: defineMessage({id: 'admin.customization.iosAppDownloadLinkTitle', defaultMessage: 'iOS App Download Link:'}),
+                                    help_text: defineMessage({id: 'admin.customization.iosAppDownloadLinkDesc', defaultMessage: 'Add a link to download the iOS app. Users who access the site on a mobile web browser will be prompted with a page giving them the option to download the app. Leave this field blank to prevent the page from appearing.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                },
+                                {
+                                    type: 'bool',
+                                    key: 'ServiceSettings.EnableDesktopLandingPage',
+                                    label: defineMessage({id: 'admin.customization.enableDesktopLandingPageTitle', defaultMessage: 'Enable Desktop App Landing Page:'}),
+                                    help_text: defineMessage({id: 'admin.customization.enableDesktopLandingPageDesc', defaultMessage: 'Whether or not to prompt a user to use the Desktop App when they first use Mattermost.'}),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'ServiceSettings.MinimumDesktopAppVersion',
+                                    label: defineMessage({
+                                        id: 'admin.customization.minimumDesktopAppVersionTitle',
+                                        defaultMessage: 'Minimum desktop app version:',
+                                    }),
+                                    placeholder: defineMessage({
+                                        id: 'admin.customization.minimumDesktopAppVersionPlaceholder',
+                                        defaultMessage: 'Input a version number (e.g. 5.0.0)',
+                                    }),
+                                    help_text: defineMessage({
+                                        id: 'admin.customization.minimumDesktopAppVersionDesc',
+                                        defaultMessage: 'Specify the minimum version of the Mattermost Desktop App required to connect to this server (e.g., 5.10.0). Users connecting with a Desktop App version below this minimum will be shown an update required page and will not be able to use the application until they update. Leave this field blank to allow all Desktop App versions to connect without restriction.',
+                                    }),
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                    validate: (value) => {
+                                        const trimmed = typeof value === 'string' ? value.trim() : value;
+                                        if (trimmed && !semver.valid(trimmed)) {
+                                            return new ValidationResult(false, defineMessage({
+                                                id: 'admin.customization.minimumDesktopAppVersionError',
+                                                defaultMessage: 'Invalid version number. Must be a valid semantic version (e.g. 5.0.0).',
+                                            }));
+                                        }
+                                        return new ValidationResult(true, '');
+                                    },
+                                },
+                            ],
                         },
                         {
-                            type: 'text',
-                            key: 'SupportSettings.TermsOfServiceLink',
-                            label: defineMessage({id: 'admin.support.termsTitle', defaultMessage: 'Terms of Use Link:'}),
-                            help_text: defineMessage({id: 'admin.support.termsDesc', defaultMessage: 'Link to the terms under which users may use your online service. By default, this includes the "Mattermost Acceptable Use Policy" explaining the terms under which Mattermost software is provided to end users. If you change the default link to add your own terms for using the service you provide, your new terms must include a link to the default terms so end users are aware of the Mattermost Acceptable Use Policy for Mattermost software.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                        },
-                        {
-                            type: 'text',
-                            key: 'SupportSettings.PrivacyPolicyLink',
-                            label: defineMessage({id: 'admin.support.privacyTitle', defaultMessage: 'Privacy Policy Link:'}),
-                            help_text: defineMessage({id: 'admin.support.privacyDesc', defaultMessage: 'The URL for the Privacy link on the login and sign-up pages. If this field is empty, the Privacy link is hidden from users.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                        },
-                        {
-                            type: 'text',
-                            key: 'SupportSettings.AboutLink',
-                            label: defineMessage({id: 'admin.support.aboutTitle', defaultMessage: 'About Link:'}),
-                            help_text: defineMessage({id: 'admin.support.aboutDesc', defaultMessage: 'The URL for the About link on the Mattermost login and sign-up pages. If this field is empty, the About link is hidden from users.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                        },
-                        {
-                            type: 'text',
-                            key: 'SupportSettings.ForgotPasswordLink',
-                            label: defineMessage({id: 'admin.support.forgotPasswordTitle', defaultMessage: 'Forgot Password Custom Link:'}),
-                            help_text: defineMessage({id: 'admin.support.forgotPasswordDesc', defaultMessage: 'The URL for the Forgot Password link on the Mattermost login page. If this field is empty the Forgot Password link takes users to the Password Reset page.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                        },
-                        {
-                            type: 'dropdown',
-                            key: 'SupportSettings.ReportAProblemType',
-                            label: defineMessage({id: 'admin.support.reportAProblemTypeTitle', defaultMessage: 'Report a Problem:'}),
-                            help_text: defineMessage({id: 'admin.support.reportAProblemTypeDescriptionLicensed', defaultMessage: 'By default, selecting "Report a Problem" from the help menu opens a pre-filled email draft to the Mattermost technical support team. You may provide a custom URL or email address for end user support by choosing "Custom link" or "Email address". "Hide link" removes the "Report a Problem" option from the app.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.any(
-                                it.isFreeEdition,
-                                it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                            ),
-                            options: reportAProblemTypeOptions,
-                        },
-                        {
-                            type: 'dropdown',
-                            key: 'SupportSettings.ReportAProblemType',
-                            label: defineMessage({id: 'admin.support.reportAProblemTypeTitle', defaultMessage: 'Report a Problem:'}),
-                            help_text: defineMessage({id: 'admin.support.reportAProblemTypeDescriptionUnlicensed', defaultMessage: 'By default, selecting "Report a Problem" from the help menu opens the [Mattermost troubleshooting forums](https://mattermost.com/pl/report_a_problem_unlicensed). You may provide a custom URL or email address for end user support by choosing "Custom link" or "Email address". "Hide link" removes the "Report a Problem" option from the app.'}),
-                            help_text_markdown: true,
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.any(
-                                it.not(it.isFreeEdition),
-                                it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                            ),
-                            options: reportAProblemTypeOptions,
-                        },
-                        {
-                            type: 'text',
-                            key: 'SupportSettings.ReportAProblemLink',
-                            label: defineMessage({id: 'admin.support.reportAProblemLinkTitle', defaultMessage: 'Custom Report a Problem Link:'}),
-                            help_text: defineMessage({id: 'admin.support.reportAProblemLinkDescription', defaultMessage: 'Enter the URL that users will be directed to when they choose "Report a Problem".'}),
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            ),
-                            isHidden: it.any(
-                                it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                                it.not(it.stateMatches('SupportSettings.ReportAProblemType', /link/)),
-                            ),
-                            validate: (value) => {
-                                if (!value) {
-                                    return new ValidationResult(false, defineMessage({id: 'admin.support.reportAProblemLinkError', defaultMessage: 'Link is required'}));
-                                }
-                                return new ValidationResult(true, '');
-                            },
-                        },
-                        {
-                            type: 'text',
-                            key: 'SupportSettings.ReportAProblemMail',
-                            label: defineMessage({id: 'admin.support.reportAProblemEmailTitle', defaultMessage: 'Report a Problem Email Address:'}),
-                            help_text: defineMessage({id: 'admin.support.reportAProblemEmailDescription', defaultMessage: 'Enter the email address that users will be prompted to send a message to when they choose "Report a Problem".'}),
-                            isDisabled: (it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION))),
-                            isHidden: it.any(
-                                it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                                it.not(it.stateMatches('SupportSettings.ReportAProblemType', /email/)),
-                            ),
-                            validate: (value) => {
-                                if (!value) {
-                                    return new ValidationResult(false, defineMessage({id: 'admin.support.reportAProblemEmailError', defaultMessage: 'Email is required'}));
-                                }
-                                return new ValidationResult(true, '');
-                            },
-                        },
-                        {
-                            type: 'bool',
-                            key: 'SupportSettings.AllowDownloadLogs',
-                            label: defineMessage({id: 'admin.support.problemAllowDownloadTitle', defaultMessage: 'Allow Mobile App Log Downloads:'}),
-                            help_text: defineMessage({id: 'admin.support.problemAllowDownloadDescription', defaultMessage: 'When enabled, users can download app logs for troubleshooting. If a "Report a Problem" link is shown, logs can be downloaded as part of that flow; if the "Report a Problem" link is hidden, logs remain accessible as a separate option.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'text',
-                            key: 'NativeAppSettings.AppDownloadLink',
-                            label: defineMessage({id: 'admin.customization.appDownloadLinkTitle', defaultMessage: 'Mattermost Apps Download Page Link:'}),
-                            help_text: defineMessage({id: 'admin.customization.appDownloadLinkDesc', defaultMessage: 'Add a link to a download page for the Mattermost apps. When a link is present, an option to "Download Mattermost Apps" will be added in the Product Menu so users can find the download page. Leave this field blank to hide the option from the Product Menu.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                        },
-                        {
-                            type: 'text',
-                            key: 'NativeAppSettings.AndroidAppDownloadLink',
-                            label: defineMessage({id: 'admin.customization.androidAppDownloadLinkTitle', defaultMessage: 'Android App Download Link:'}),
-                            help_text: defineMessage({id: 'admin.customization.androidAppDownloadLinkDesc', defaultMessage: 'Add a link to download the Android app. Users who access the site on a mobile web browser will be prompted with a page giving them the option to download the app. Leave this field blank to prevent the page from appearing.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                        },
-                        {
-                            type: 'text',
-                            key: 'NativeAppSettings.IosAppDownloadLink',
-                            label: defineMessage({id: 'admin.customization.iosAppDownloadLinkTitle', defaultMessage: 'iOS App Download Link:'}),
-                            help_text: defineMessage({id: 'admin.customization.iosAppDownloadLinkDesc', defaultMessage: 'Add a link to download the iOS app. Users who access the site on a mobile web browser will be prompted with a page giving them the option to download the app. Leave this field blank to prevent the page from appearing.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            isHidden: it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'ServiceSettings.EnableTutorial',
-                            label: defineMessage({id: 'admin.customization.enableTutorialTitle', defaultMessage: 'Enable Tutorial:'}),
-                            help_text: defineMessage({id: 'admin.customization.enableTutorialDesc', defaultMessage: 'When true, users are prompted with a tutorial when they open Mattermost for the first time after account creation. When false, the tutorial is disabled, and users are placed in Town Square when they open Mattermost for the first time after account creation.'}),
-                            help_text_markdown: false,
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'ServiceSettings.EnableOnboardingFlow',
-                            label: defineMessage({id: 'admin.customization.enableOnboardingFlowTitle', defaultMessage: 'Enable Onboarding:'}),
-                            help_text: defineMessage({id: 'admin.customization.enableOnboardingFlowDesc', defaultMessage: 'When true, new users are shown steps to complete as part of an onboarding process'}),
-                            help_text_markdown: false,
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'ServiceSettings.EnableDesktopLandingPage',
-                            label: defineMessage({id: 'admin.customization.enableDesktopLandingPageTitle', defaultMessage: 'Enable Desktop App Landing Page:'}),
-                            help_text: defineMessage({id: 'admin.customization.enableDesktopLandingPageDesc', defaultMessage: 'Whether or not to prompt a user to use the Desktop App when they first use Mattermost.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                        },
-                        {
-                            type: 'text',
-                            key: 'ServiceSettings.MinimumDesktopAppVersion',
-                            label: defineMessage({
-                                id: 'admin.customization.minimumDesktopAppVersionTitle',
-                                defaultMessage: 'Minimum desktop app version:',
-                            }),
-                            placeholder: defineMessage({
-                                id: 'admin.customization.minimumDesktopAppVersionPlaceholder',
-                                defaultMessage: 'Input a version number (e.g. 5.0.0)',
-                            }),
-                            help_text: defineMessage({
-                                id: 'admin.customization.minimumDesktopAppVersionDesc',
-                                defaultMessage: 'Specify the minimum version of the Mattermost Desktop App required to connect to this server (e.g., 5.10.0). Users connecting with a Desktop App version below this minimum will be shown an update required page and will not be able to use the application until they update. Leave this field blank to allow all Desktop App versions to connect without restriction.',
-                            }),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
-                            validate: (value) => {
-                                const trimmed = typeof value === 'string' ? value.trim() : value;
-                                if (trimmed && !semver.valid(trimmed)) {
-                                    return new ValidationResult(false, defineMessage({
-                                        id: 'admin.customization.minimumDesktopAppVersionError',
-                                        defaultMessage: 'Invalid version number. Must be a valid semantic version (e.g. 5.0.0).',
-                                    }));
-                                }
-                                return new ValidationResult(true, '');
-                            },
+                            key: 'Customization.Onboarding',
+                            title: defineMessage({id: 'admin.customization.sections.onboarding.title', defaultMessage: 'Onboarding'}),
+                            description: defineMessage({id: 'admin.customization.sections.onboarding.description', defaultMessage: 'What new users see when they first sign in.'}),
+                            settings: [
+                                {
+                                    type: 'bool',
+                                    key: 'ServiceSettings.EnableTutorial',
+                                    label: defineMessage({id: 'admin.customization.enableTutorialTitle', defaultMessage: 'Enable Tutorial:'}),
+                                    help_text: defineMessage({id: 'admin.customization.enableTutorialDesc', defaultMessage: 'When true, users are prompted with a tutorial when they open Mattermost for the first time after account creation. When false, the tutorial is disabled, and users are placed in Town Square when they open Mattermost for the first time after account creation.'}),
+                                    help_text_markdown: false,
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                                {
+                                    type: 'bool',
+                                    key: 'ServiceSettings.EnableOnboardingFlow',
+                                    label: defineMessage({id: 'admin.customization.enableOnboardingFlowTitle', defaultMessage: 'Enable Onboarding:'}),
+                                    help_text: defineMessage({id: 'admin.customization.enableOnboardingFlowDesc', defaultMessage: 'When true, new users are shown steps to complete as part of an onboarding process'}),
+                                    help_text_markdown: false,
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.CUSTOMIZATION)),
+                                },
+                            ],
                         },
                     ],
                 },
