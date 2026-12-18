@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -1350,12 +1351,66 @@ func (r pluginsEnvRunner) RunMultiHook(func(plugin.Hooks, *model.Manifest) bool,
 func (r pluginsEnvRunner) GetPluginsEnvironment() *plugin.Environment { return r.env }
 
 // setPluginsEnvironment gives th a plugin environment that finds its plugins in pluginDir.
-func setPluginsEnvironment(t *testing.T, th *TestHelper, pluginDir string) {
+func setPluginsEnvironment(t *testing.T, th *TestHelper, pluginDir string) *plugin.Environment {
 	t.Helper()
 
 	env, err := plugin.NewEnvironment(nil, nil, pluginDir, t.TempDir(), mlog.CreateConsoleTestLogger(t), nil)
 	require.NoError(t, err)
 	th.Service.SetPluginsEnvironment(pluginsEnvRunner{env: env})
+	return env
+}
+
+// writeManifest installs a webapp-only plugin in pluginDir.
+func writeManifest(t *testing.T, pluginDir, id, version string) {
+	t.Helper()
+
+	require.NoError(t, os.MkdirAll(filepath.Join(pluginDir, id, "webapp"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(pluginDir, id, "webapp", "main.js"), []byte("// empty"), 0o600))
+	manifest := fmt.Sprintf(`{"id": %q, "version": %q, "webapp": {"bundle_path": "webapp/main.js"}}`, id, version)
+	require.NoError(t, os.WriteFile(filepath.Join(pluginDir, id, "plugin.json"), []byte(manifest), 0o600))
+}
+
+func TestGenerateSupportPacketNodePlugins(t *testing.T) {
+	th := Setup(t)
+	options := &model.SupportPacketOptions{CPUProfileDuration: model.NewPointer(time.Duration(0))}
+
+	pluginsFile := func(t *testing.T) *model.FileData {
+		t.Helper()
+
+		fileDatas, err := th.Service.GenerateSupportPacket(th.Context, options)
+		require.NoError(t, err)
+		for _, fileData := range fileDatas {
+			if fileData.Filename == model.SupportPacketPluginsFileName {
+				return &fileData
+			}
+		}
+		return nil
+	}
+
+	t.Run("plugins off writes no plugins.json", func(t *testing.T) {
+		assert.Nil(t, pluginsFile(t))
+	})
+
+	t.Run("running plugins are enabled and the others disabled", func(t *testing.T) {
+		pluginDir := t.TempDir()
+		writeManifest(t, pluginDir, "com.example.running", "1.0.0")
+		writeManifest(t, pluginDir, "com.example.stopped", "2.1.0")
+		env := setPluginsEnvironment(t, th, pluginDir)
+		_, activated, err := env.Activate("com.example.running")
+		require.NoError(t, err)
+		require.True(t, activated)
+
+		file := pluginsFile(t)
+		require.NotNil(t, file)
+		var list model.SupportPacketPluginList
+		require.NoError(t, json.Unmarshal(file.Body, &list))
+		require.Len(t, list.Enabled, 1)
+		assert.Equal(t, "com.example.running", list.Enabled[0].Id)
+		assert.Equal(t, "1.0.0", list.Enabled[0].Version)
+		require.Len(t, list.Disabled, 1)
+		assert.Equal(t, "com.example.stopped", list.Disabled[0].Id)
+		assert.Equal(t, "2.1.0", list.Disabled[0].Version)
+	})
 }
 
 func TestGetSupportPacketDiagnosticsNodePlugins(t *testing.T) {
@@ -1375,8 +1430,7 @@ func TestGetSupportPacketDiagnosticsNodePlugins(t *testing.T) {
 
 	t.Run("installed plugins are listed with their version and state", func(t *testing.T) {
 		pluginDir := t.TempDir()
-		require.NoError(t, os.Mkdir(filepath.Join(pluginDir, "com.example.plugin"), 0o700))
-		require.NoError(t, os.WriteFile(filepath.Join(pluginDir, "com.example.plugin", "plugin.json"), []byte(`{"id": "com.example.plugin", "version": "1.2.3"}`), 0o600))
+		writeManifest(t, pluginDir, "com.example.plugin", "1.2.3")
 		setPluginsEnvironment(t, th, pluginDir)
 
 		nodeDiagnostics, err := th.Service.GetSupportPacketDiagnostics(th.Context)

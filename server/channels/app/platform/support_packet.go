@@ -137,6 +137,14 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 		functions["mattermost log"] = ps.GetLogFile
 	}
 
+	// In a cluster this is the node's own <hostname>/plugins.json; with plugins off there is no list.
+	if env := ps.pluginsEnvironment(); env != nil {
+		functions["plugins"] = func(request.CTX) (*model.FileData, error) {
+			plugins, err := SupportPacketPlugins(env)
+			return JSONFile(model.SupportPacketPluginsFileName, plugins, err)
+		}
+	}
+
 	var (
 		fileDatas []model.FileData
 		rErr      *multierror.Error
@@ -188,7 +196,8 @@ func supportPacketConfigFile(c *model.SupportPacketConfig, err error) (*model.Fi
 
 // GetSupportPacketDiagnostics collects this node's diagnostics. Every node section is
 // recorded in Errors, except the plugin list while plugins are off; a section is set to an
-// error if any of its collection steps failed.
+// error if any of its collection steps failed. The plugin list is not part of diagnostics.yaml:
+// a Support Packet carries it as the node's plugins.json.
 // The returned error aggregates all failures.
 func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model.NodeDiagnostics, error) {
 	var (
@@ -440,6 +449,28 @@ func (ps *PlatformService) pluginsEnvironment() *plugin.Environment {
 		return nil
 	}
 	return ps.pluginEnv.GetPluginsEnvironment()
+}
+
+// SupportPacketPlugins lists the plugins installed in env as a Support Packet's plugins.json
+// does: enabled are the running ones, disabled every other one.
+func SupportPacketPlugins(env *plugin.Environment) (*model.SupportPacketPluginList, error) {
+	bundles, err := env.Available()
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get the installed plugins")
+	}
+
+	var list model.SupportPacketPluginList
+	for _, bundle := range bundles {
+		if bundle.Manifest == nil {
+			continue
+		}
+		if env.IsActive(bundle.Manifest.Id) {
+			list.Enabled = append(list.Enabled, *bundle.Manifest)
+		} else {
+			list.Disabled = append(list.Disabled, *bundle.Manifest)
+		}
+	}
+	return &list, nil
 }
 
 // nodePlugins lists the plugins installed on this node. A plugin whose OnActivate is still

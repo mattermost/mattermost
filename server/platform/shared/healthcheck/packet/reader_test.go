@@ -166,11 +166,10 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config", Scope: "app-1.example.com"},
 				// The license records features but not Cluster.
 				{Code: "CLUSTER_NOT_LICENSED", State: healthcheck.StateUnknown, Subject: "ClusterSettings.Enable"},
-				// A packet has no plugin list per node.
-				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins"},
-				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins", Scope: "app-1.example.com"},
-				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins", Scope: "app-2.example.com"},
-				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateUnknown, Subject: "cluster.plugins", Scope: "app-3.example.com"},
+				// app-2 runs an older Jira and app-3 lost Calls.
+				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.plugins"},
+				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.plugins", Scope: "app-2.example.com"},
+				{Code: "CLUSTER_PLUGIN_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.plugins", Scope: "app-3.example.com"},
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
 				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
 				// The 11.0 packet predates EnableCJKAnalyzers.
@@ -290,8 +289,15 @@ func TestReadSnapshotFields(t *testing.T) {
 	assert.True(t, nodes[0].IsLeader)
 	assert.Nil(t, nodes[0].ClusterInfo)
 	for _, section := range model.AllNodeSections() {
-		assert.Equal(t, section != model.SectionNodePlugins, nodes[0].Has(section), "section %q", section)
+		assert.True(t, nodes[0].Has(section), "section %q", section)
 	}
+	// A standalone packet's root plugins.json is its node's list.
+	plugins, ok := nodes[0].Plugins()
+	require.True(t, ok)
+	assert.Equal(t, []model.NodePlugin{
+		{ID: "com.mattermost.calls", Version: "1.9.1", State: model.PluginStateRunning},
+		{ID: "com.github.manland.mattermost-plugin-gitlab", Version: "1.10.0", State: model.PluginStateNotRunning},
+	}, plugins)
 	version, ok := nodes[0].NodeVersion()
 	require.True(t, ok)
 	assert.Equal(t, "11.0.4", version)
@@ -314,7 +320,7 @@ func TestReadHALayout(t *testing.T) {
 	for _, node := range nodes {
 		require.NotNil(t, node.Diagnostics, node.Hostname)
 		for _, section := range model.AllNodeSections() {
-			assert.Equal(t, section != model.SectionNodePlugins, node.Has(section), "node %q section %q", node.Hostname, section)
+			assert.True(t, node.Has(section), "node %q section %q", node.Hostname, section)
 		}
 	}
 
@@ -962,4 +968,111 @@ func TestFixturesMatchTheModel(t *testing.T) {
 			})
 		}
 	}
+}
+
+// pluginResults evaluates the packet's files and returns code's results by scope.
+func pluginResults(t *testing.T, files map[string][]byte, code string) (map[string]healthcheck.Result, *Packet) {
+	t.Helper()
+
+	p := readFiles(t, files)
+	results := map[string]healthcheck.Result{}
+	engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: healthcheck.Builtin()})
+	for _, evaluation := range engine.Evaluate(p.Snapshot) {
+		if evaluation.Code == code {
+			results[evaluation.Result.Scope] = evaluation.Result
+		}
+	}
+	return results, p
+}
+
+func TestReadNodePlugins(t *testing.T) {
+	const (
+		app1    = "app-1.example.com"
+		app2    = "app-2.example.com"
+		app3    = "app-3.example.com"
+		callsID = "com.mattermost.calls"
+	)
+
+	t.Run("each node's plugins.json is compared", func(t *testing.T) {
+		drift, p := pluginResults(t, fixtureFiles(t, "ha"), "CLUSTER_PLUGIN_DRIFT")
+		assert.Empty(t, p.Warnings)
+
+		require.Len(t, drift, 4)
+		assert.Equal(t, healthcheck.StateFiring, drift[""].State)
+		assert.Equal(t, map[string]string{
+			"missing":  callsID + " (" + app3 + ")",
+			"versions": "jira (4.1.0: " + app2 + " | 4.2.0: " + app1 + ", " + app3 + ")",
+		}, drift[""].Details)
+		assert.Equal(t, healthcheck.StateResolved, drift[app1].State)
+		assert.Equal(t, map[string]string{"versions": "jira 4.1.0", "majority": "jira 4.2.0"}, drift[app2].Details)
+		assert.Equal(t, map[string]string{"missing": callsID}, drift[app3].Details)
+	})
+
+	t.Run("a plugin in one node's disabled list is not running there", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		var list model.SupportPacketPluginList
+		require.NoError(t, json.Unmarshal(files[path.Join(app2, model.SupportPacketPluginsFileName)], &list))
+		calls := list.Enabled[0]
+		require.Equal(t, callsID, calls.Id)
+		list.Enabled = list.Enabled[1:]
+		list.Disabled = append(list.Disabled, calls)
+		data, err := json.Marshal(list)
+		require.NoError(t, err)
+		files[path.Join(app2, model.SupportPacketPluginsFileName)] = data
+
+		notRunning, _ := pluginResults(t, files, "PLUGIN_NOT_RUNNING")
+		require.Len(t, notRunning, 1)
+		assert.Equal(t, healthcheck.StateFiring, notRunning[""].State)
+		assert.Equal(t, "health.rule.plugin_not_running.message.nodes", notRunning[""].MessageID)
+		assert.Equal(t, map[string]string{"plugins": callsID + " (" + app2 + ")"}, notRunning[""].Details)
+	})
+
+	t.Run("a standalone packet gives the single-node message of a live check", func(t *testing.T) {
+		notRunning, _ := pluginResults(t, fixtureFiles(t, "standalone"), "PLUGIN_NOT_RUNNING")
+		require.Len(t, notRunning, 1)
+		assert.Equal(t, healthcheck.StateFiring, notRunning[""].State)
+		assert.Equal(t, "health.rule.plugin_not_running.message", notRunning[""].MessageID)
+		assert.Equal(t, map[string]string{"plugins": "com.github.manland.mattermost-plugin-gitlab"}, notRunning[""].Details)
+	})
+
+	t.Run("a packet from servers without per-node plugins.json is unknown", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		for _, node := range []string{app1, app2, app3} {
+			delete(files, path.Join(node, model.SupportPacketPluginsFileName))
+		}
+
+		drift, p := pluginResults(t, files, "CLUSTER_PLUGIN_DRIFT")
+		assert.Empty(t, p.Warnings)
+		for _, node := range p.Snapshot.Nodes() {
+			recorded, _ := node.SectionErr(model.SectionNodePlugins)
+			assert.False(t, recorded, node.Hostname)
+		}
+		require.Len(t, drift, 4)
+		for scope, result := range drift {
+			assert.Equal(t, healthcheck.StateUnknown, result.State, scope)
+			assert.Equal(t, healthcheck.ReasonDiagnosticsUnavailable, result.MessageID, scope)
+		}
+	})
+
+	t.Run("an unparsable plugins.json fails that node's section", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		files[path.Join(app2, model.SupportPacketPluginsFileName)] = []byte("{")
+
+		drift, p := pluginResults(t, files, "CLUSTER_PLUGIN_DRIFT")
+		require.Len(t, p.Warnings, 1)
+		assert.Contains(t, p.Warnings[0], "failed to parse "+path.Join(app2, model.SupportPacketPluginsFileName))
+
+		for _, node := range p.Snapshot.Nodes() {
+			_, err := node.SectionErr(model.SectionNodePlugins)
+			if node.Hostname == app2 {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err, node.Hostname)
+			}
+		}
+		assert.Equal(t, healthcheck.StateUnknown, drift[""].State)
+		assert.Equal(t, healthcheck.ReasonDiagnosticsFailed, drift[""].MessageID)
+		assert.Equal(t, healthcheck.StateUnknown, drift[app2].State)
+		assert.Equal(t, map[string]string{"missing": callsID}, drift[app3].Details)
+	})
 }

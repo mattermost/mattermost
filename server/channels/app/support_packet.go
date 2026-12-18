@@ -4,6 +4,7 @@
 package app
 
 import (
+	"net/http"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -111,7 +112,10 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 				}
 			} else {
 				// When running in standalone mode, all files are generated with the same directory name, e.g. mattermost.log.
-				fileDatas = append(fileDatas, files...)
+				// The node's plugins.json is the root one written above.
+				fileDatas = append(fileDatas, slices.DeleteFunc(files, func(file model.FileData) bool {
+					return file.Filename == model.SupportPacketPluginsFileName
+				})...)
 			}
 		}
 		mut.Unlock()
@@ -419,21 +423,16 @@ func (a *App) getSupportPacketPermissionsInfo(_ request.CTX) (*model.SupportPack
 }
 
 func (a *App) getPluginsList(_ request.CTX) (*model.SupportPacketPluginList, error) {
-	// Getting the plugins installed on the server, prettify it, and then add them to the file data array
-	plugins, appErr := a.GetPlugins()
-	if appErr != nil {
-		return nil, errors.Wrap(appErr, "failed to get plugin list for Support Packet")
+	env := a.GetPluginsEnvironment()
+	if env == nil {
+		return nil, errors.Wrap(model.NewAppError("GetPlugins", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented), "failed to get plugin list for Support Packet")
 	}
 
-	var pluginList model.SupportPacketPluginList
-	for _, p := range plugins.Active {
-		pluginList.Enabled = append(pluginList.Enabled, p.Manifest)
+	pluginList, err := platform.SupportPacketPlugins(env)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get plugin list for Support Packet")
 	}
-	for _, p := range plugins.Inactive {
-		pluginList.Disabled = append(pluginList.Disabled, p.Manifest)
-	}
-
-	return &pluginList, nil
+	return pluginList, nil
 }
 
 func (a *App) getSupportPacketMetadata(_ request.CTX) (*model.PacketMetadata, error) {

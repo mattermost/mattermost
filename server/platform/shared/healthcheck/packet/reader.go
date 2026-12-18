@@ -235,13 +235,25 @@ func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []str
 		for _, section := range model.AllNodeSections() {
 			errs[section] = nil
 		}
-		// A packet has one plugins.json for the whole workspace, not a list per node.
-		delete(errs, model.SectionNodePlugins)
 		node.Diagnostics = &model.NodeDiagnostics{Diagnostics: &diag, Errors: errs}
 		newestSeen = max(newestSeen, diag.Version)
 
+		// Each node writes its own plugins.json, which in a standalone packet is the root one. A
+		// node folder from a server that predates that has none, so the plugin rules stay unknown.
+		var plugins model.SupportPacketPluginList
+		found, err := z.readMember(path.Join(dir, model.SupportPacketPluginsFileName), &plugins, json.Unmarshal)
+		switch {
+		case err != nil:
+			errs[model.SectionNodePlugins] = err
+			warnings = append(warnings, fmt.Sprintf("%s. The node is left out of the plugin checks.", err))
+		case found:
+			node.Diagnostics.Plugins = nodePlugins(&plugins)
+		default:
+			delete(errs, model.SectionNodePlugins)
+		}
+
 		var cfg model.SupportPacketConfig
-		found, err := z.readMember(path.Join(dir, model.SupportPacketConfigFileName), &cfg, json.Unmarshal)
+		found, err = z.readMember(path.Join(dir, model.SupportPacketConfigFileName), &cfg, json.Unmarshal)
 		switch {
 		case err != nil:
 			warnings = append(warnings, fmt.Sprintf("%s. The node is left out of the config drift check.", err))
@@ -263,6 +275,19 @@ func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []str
 	}
 
 	return nodes, warnings
+}
+
+// nodePlugins turns a plugins.json into a node's plugin list. It lists a plugin as enabled only
+// while the plugin runs.
+func nodePlugins(list *model.SupportPacketPluginList) []model.NodePlugin {
+	plugins := make([]model.NodePlugin, 0, len(list.Enabled)+len(list.Disabled))
+	for _, manifest := range list.Enabled {
+		plugins = append(plugins, model.NodePlugin{ID: manifest.Id, Version: manifest.Version, State: model.PluginStateRunning})
+	}
+	for _, manifest := range list.Disabled {
+		plugins = append(plugins, model.NodePlugin{ID: manifest.Id, Version: manifest.Version, State: model.PluginStateNotRunning})
+	}
+	return plugins
 }
 
 // readSection decodes a workspace section file. A present file records its section, with the

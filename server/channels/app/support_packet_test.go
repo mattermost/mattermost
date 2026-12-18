@@ -365,6 +365,41 @@ func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
 	assert.Contains(t, names, "goroutines")
 }
 
+// runningClusterNode is a running cluster's node-1, whose peers return no files.
+type runningClusterNode struct {
+	*testlib.FakeClusterInterface
+}
+
+func (runningClusterNode) GetMyClusterInfo() *model.ClusterInfo {
+	return &model.ClusterInfo{Hostname: "node-1"}
+}
+
+func TestGenerateSupportPacketNodePluginsInCluster(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.Server.Platform().SetCluster(runningClusterNode{&testlib.FakeClusterInterface{}})
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ClusterSettings.Enable = true
+		*cfg.ClusterSettings.ClusterName = "production"
+	})
+
+	// Skip the CPU profile: it is process-global and would collide with TestGenerateSupportPacket running in parallel.
+	var noCPUProfile time.Duration
+	fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
+
+	files := map[string][]byte{}
+	for _, f := range fileDatas {
+		require.NotContains(t, files, f.Filename)
+		files[f.Filename] = f.Body
+	}
+	root, ok := files[model.SupportPacketPluginsFileName]
+	require.True(t, ok)
+	node, ok := files[filepath.Join("node-1", model.SupportPacketPluginsFileName)]
+	require.True(t, ok)
+	assert.JSONEq(t, string(root), string(node), "the requesting node's own list is the root one")
+}
+
 func TestGetPluginsList(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
