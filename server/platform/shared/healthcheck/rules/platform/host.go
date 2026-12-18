@@ -45,7 +45,7 @@ type distroFloor struct {
 }
 
 // supportedDistros holds the floors of each production distribution, oldest from first, keyed
-// by os-release ID. Keep it in sync with the software requirements page, and add a floor in the
+// by os-release ID. Keep it in sync with softwareRequirementsURL, and add a floor in the
 // release that announces it: a server whose glibc is too old cannot start, so the rule can only
 // warn while the running version still supports the OS.
 var supportedDistros = map[string][]distroFloor{
