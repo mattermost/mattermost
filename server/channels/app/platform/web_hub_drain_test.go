@@ -5,6 +5,7 @@ package platform
 
 import (
 	"context"
+	"errors"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
@@ -218,4 +220,136 @@ func TestHubUnregisterWhileDrainingSkipsClusterAndOffline(t *testing.T) {
 			return cluster.webConnCountCalls.Load() == 1
 		}, 5*time.Second, 10*time.Millisecond, "WebConnCountForUser should be called when not draining")
 	})
+}
+
+type drainClusterMock struct {
+	testlib.FakeClusterInterface
+	id         string
+	infos      []*model.ClusterInfo
+	infosErr   error
+	countBlock chan struct{}
+	counts     map[string]int
+}
+
+func (c *drainClusterMock) GetClusterId() string {
+	return c.id
+}
+
+func (c *drainClusterMock) GetClusterInfos() ([]*model.ClusterInfo, error) {
+	return c.infos, c.infosErr
+}
+
+func (c *drainClusterMock) WebConnCountForUser(userID string) (int, *model.AppError) {
+	if c.countBlock != nil {
+		<-c.countBlock
+	}
+	return c.counts[userID], nil
+}
+
+func TestHasOtherLiveClusterNodes(t *testing.T) {
+	logger := mlog.CreateConsoleTestLogger(t)
+
+	tests := []struct {
+		name    string
+		cluster *drainClusterMock
+		want    bool
+	}{
+		{
+			name:    "nil cluster",
+			cluster: nil,
+			want:    false,
+		},
+		{
+			name: "single node cluster",
+			cluster: &drainClusterMock{
+				id:    "node-1",
+				infos: []*model.ClusterInfo{{Id: "node-1", IPAddress: "10.0.0.1"}},
+			},
+			want: false,
+		},
+		{
+			name: "two node cluster",
+			cluster: &drainClusterMock{
+				id: "node-1",
+				infos: []*model.ClusterInfo{
+					{Id: "node-1", IPAddress: "10.0.0.1"},
+					{Id: "node-2", IPAddress: "10.0.0.2"},
+				},
+			},
+			want: true,
+		},
+		{
+			name: "error getting cluster infos assumes other nodes live",
+			cluster: &drainClusterMock{
+				id:       "node-1",
+				infosErr: errors.New("gossip unavailable"),
+			},
+			want: true,
+		},
+		{
+			name: "peer without IP is ignored",
+			cluster: &drainClusterMock{
+				id: "node-1",
+				infos: []*model.ClusterInfo{
+					{Id: "node-1", IPAddress: "10.0.0.1"},
+					{Id: "node-2", IPAddress: ""},
+				},
+			},
+			want: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ps := &PlatformService{logger: logger}
+			if tc.cluster != nil {
+				ps.clusterIFace = tc.cluster
+			}
+			assert.Equal(t, tc.want, ps.HasOtherLiveClusterNodes())
+		})
+	}
+}
+
+func TestReconcileStoppedUserStatusesRespectsContext(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	block := make(chan struct{})
+	t.Cleanup(func() { close(block) })
+
+	cluster := &drainClusterMock{
+		id: "node-1",
+		infos: []*model.ClusterInfo{
+			{Id: "node-1", IPAddress: "10.0.0.1"},
+			{Id: "node-2", IPAddress: "10.0.0.2"},
+		},
+		countBlock: block,
+		counts:     map[string]int{},
+	}
+	th := SetupWithCluster(t, cluster).InitBasic(t)
+
+	wsServer := httptest.NewServer(dummyWebsocketHandler(t))
+	defer wsServer.Close()
+
+	session, err := th.Service.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+	})
+	require.NoError(t, err)
+
+	wc := registerDummyWebConn(t, th, wsServer.Listener.Addr(), session)
+	defer wc.Close()
+
+	require.Eventually(t, func() bool {
+		return th.Service.WebConnCountForUser(th.BasicUser.Id) == 1
+	}, 5*time.Second, 10*time.Millisecond)
+
+	th.Service.HubStopWithDeferOffline(true)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+
+	start := time.Now()
+	th.Service.ReconcileStoppedUserStatuses(ctx)
+	elapsed := time.Since(start)
+
+	assert.Less(t, elapsed, time.Second, "ReconcileStoppedUserStatuses must abort when context expires")
 }

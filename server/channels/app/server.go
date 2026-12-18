@@ -191,6 +191,7 @@ type Server struct {
 	shutdownDrainCancel      context.CancelFunc
 	shutdownDrainCanceled    bool
 	wsPostDrainHandoffWindow time.Duration // zero value uses defaultWebSocketPostDrainHandoffWindow; override in tests
+	onPostDrainWaitStart     func()        // test-only hook invoked right before blocking on the post-drain handoff wait
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -1026,6 +1027,8 @@ func (s *Server) Shutdown() {
 	drainCtx, drainCancel := s.getShutdownDrainContext()
 	defer drainCancel()
 
+	otherNodesLive := s.platform != nil && s.platform.HasOtherLiveClusterNodes()
+
 	var postDrainDeadline time.Time
 	if s.platform != nil && s.platform.Config() != nil {
 		shutdownDelay := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.ShutdownDelaySeconds)) * time.Second
@@ -1041,8 +1044,8 @@ func (s *Server) Shutdown() {
 
 		wsDrain := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.WebSocketDrainSeconds)) * time.Second
 		if wsDrain > 0 && drainCtx.Err() == nil {
-			s.platform.HubDrain(drainCtx, wsDrain)
-			if drainCtx.Err() == nil && s.platform.Cluster() != nil && model.SafeDereference(s.platform.Config().ClusterSettings.Enable) {
+			drainedConns := s.platform.HubDrain(drainCtx, wsDrain)
+			if drainCtx.Err() == nil && otherNodesLive && drainedConns > 0 {
 				postDrainDeadline = time.Now().Add(s.postDrainHandoffWindow())
 			}
 		}
@@ -1101,7 +1104,10 @@ func (s *Server) Shutdown() {
 
 	if !postDrainDeadline.IsZero() && drainCtx.Err() == nil {
 		if remaining := time.Until(postDrainDeadline); remaining > 0 {
-			s.Log().Info("Waiting for post-drain WebSocket handoff window before stopping cluster communication", mlog.Duration("remaining", remaining))
+			s.Log().Info("Waiting for post-drain WebSocket handoff window before stopping hubs and cluster communication", mlog.Duration("remaining", remaining))
+			if s.onPostDrainWaitStart != nil {
+				s.onPostDrainWaitStart()
+			}
 			timer := time.NewTimer(remaining)
 			select {
 			case <-drainCtx.Done():
@@ -1109,6 +1115,13 @@ func (s *Server) Shutdown() {
 			}
 			timer.Stop()
 		}
+	}
+
+	if otherNodesLive {
+		s.platform.HubStopWithDeferOffline(true)
+		reconcileCtx, reconcileCancel := context.WithTimeout(drainCtx, platform.ClusterStopReconcileTimeout)
+		s.platform.ReconcileStoppedUserStatuses(reconcileCtx)
+		reconcileCancel()
 	}
 
 	if s.platform.Cluster() != nil {

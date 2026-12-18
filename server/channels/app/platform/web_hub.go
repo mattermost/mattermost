@@ -100,6 +100,10 @@ type webConnHasUserMessage struct {
 
 var hubSemaphoreCount = runtime.NumCPU() * 4
 
+// ClusterStopReconcileTimeout caps the residual offline-status reconciliation
+// that runs after the post-drain handoff window and hub stop on a multi-node pod.
+const ClusterStopReconcileTimeout = 2 * time.Second
+
 // Hub is the central place to manage all websocket connections in the server.
 // It handles different websocket events and sending messages to individual
 // user connections.
@@ -114,6 +118,9 @@ type Hub struct {
 	broadcast          chan *model.WebSocketEvent
 	stop               chan struct{}
 	didStop            chan struct{}
+	stopOnce           sync.Once
+	deferOfflineOnStop bool
+	stoppedUserIDs     []string
 	invalidateUser     chan *webConnInvalidateUserMessage
 	invalidateAll      chan struct{}
 	invalidateAllCache chan struct{}
@@ -188,62 +195,164 @@ func (ps *PlatformService) InvalidateCacheForWebhook(webhookID string) {
 	ps.Store.Webhook().InvalidateWebhookCache(webhookID)
 }
 
+// HasOtherLiveClusterNodes reports whether at least one other node is live in the cluster.
+// Returns false when clustering is disabled or this node is the only live member.
+// On error querying cluster info, returns true conservatively to avoid destructive
+// cluster-wide status resets or premature offline transitions.
+func (ps *PlatformService) HasOtherLiveClusterNodes() bool {
+	cluster := ps.Cluster()
+	if cluster == nil {
+		return false
+	}
+
+	infos, err := cluster.GetClusterInfos()
+	if err != nil {
+		ps.Log().Warn("Failed to get cluster infos; assuming other cluster nodes are live", mlog.Err(err))
+		return true
+	}
+
+	myID := cluster.GetClusterId()
+	otherNodes := 0
+	for _, info := range infos {
+		if info == nil {
+			continue
+		}
+		if myID != "" && info.Id == myID {
+			continue
+		}
+		if info.IPAddress == "" {
+			continue
+		}
+		otherNodes++
+	}
+	if myID == "" {
+		return otherNodes > 1
+	}
+	return otherNodes > 0
+}
+
+// ReconcileStoppedUserStatuses queries the cluster for each user whose
+// connections were still in the hubs when they stopped and marks offline only
+// those with no active connections on other nodes. It stops early if ctx is
+// canceled or its deadline expires.
+func (ps *PlatformService) ReconcileStoppedUserStatuses(ctx context.Context) {
+	cluster := ps.Cluster()
+	if cluster == nil || ctx.Err() != nil {
+		return
+	}
+
+	seen := make(map[string]struct{})
+	var userIDs []string
+	for _, hub := range ps.hubs {
+		for _, userID := range hub.stoppedUserIDs {
+			if _, ok := seen[userID]; !ok {
+				seen[userID] = struct{}{}
+				userIDs = append(userIDs, userID)
+			}
+		}
+	}
+	if len(userIDs) == 0 {
+		return
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for _, userID := range userIDs {
+			if ctx.Err() != nil {
+				return
+			}
+			clusterCnt, appErr := cluster.WebConnCountForUser(userID)
+			if appErr != nil {
+				ps.Log().Error("Error in trying to get the webconn count from cluster", mlog.String("user_id", userID), mlog.Err(appErr))
+				continue
+			}
+			if ctx.Err() != nil {
+				return
+			}
+			if clusterCnt == 0 {
+				ps.SetStatusOffline(userID, false, false)
+			}
+		}
+	}()
+
+	select {
+	case <-done:
+	case <-ctx.Done():
+		ps.Log().Warn("Stopped reconciling user statuses due to shutdown timeout or cancellation")
+	}
+}
+
 // HubStop stops all the hubs.
 func (ps *PlatformService) HubStop() {
+	ps.HubStopWithDeferOffline(ps.HasOtherLiveClusterNodes())
+}
+
+// HubStopWithDeferOffline stops all hubs using a single caller-supplied
+// decision for whether to defer offline status updates for cluster
+// reconciliation.
+func (ps *PlatformService) HubStopWithDeferOffline(deferOffline bool) {
 	ps.logger.Info("stopping websocket hub connections")
 
 	for _, hub := range ps.hubs {
-		hub.Stop()
+		hub.StopWithDeferOffline(deferOffline)
 	}
 }
 
 // HubDrain closes active WebSocket connections across all hubs in equal batches
 // over duration, sending close code 1001 (Going Away). Hubs remain running so
 // other cluster nodes can still fetch dead queues for recently closed connections.
-func (ps *PlatformService) HubDrain(ctx context.Context, duration time.Duration) {
+// It returns the number of connections closed.
+func (ps *PlatformService) HubDrain(ctx context.Context, duration time.Duration) int {
 	if len(ps.hubs) == 0 {
-		return
+		return 0
 	}
 
 	ps.logger.Info("draining websocket hub connections", mlog.Duration("duration", duration))
 
+	var drained atomic.Int64
 	var wg sync.WaitGroup
 	for _, hub := range ps.hubs {
 		wg.Go(func() {
-			hub.Drain(ctx, duration)
+			drained.Add(int64(hub.Drain(ctx, duration)))
 		})
 	}
 	wg.Wait()
+	return int(drained.Load())
 }
 
 // Drain closes the hub's active connections in equal batches over duration with
-// close code 1001 (Going Away), stopping early if ctx is canceled.
-func (h *Hub) Drain(ctx context.Context, duration time.Duration) {
+// close code 1001 (Going Away), stopping early if ctx is canceled. It returns
+// the number of connections closed.
+func (h *Hub) Drain(ctx context.Context, duration time.Duration) int {
 	reply := make(chan []*WebConn, 1)
 	select {
 	case h.snapshotConns <- reply:
 	case <-h.didStop:
-		return
+		return 0
 	case <-ctx.Done():
-		return
+		return 0
 	}
 
 	var conns []*WebConn
 	select {
 	case conns = <-reply:
 	case <-h.didStop:
-		return
+		return 0
 	case <-ctx.Done():
-		return
+		return 0
 	}
 
 	var deadline time.Time
 	if duration > 0 {
 		deadline = time.Now().Add(duration)
 	}
+	var drained int
 	drainConnections(ctx, conns, duration, time.Now, sleepWithContext, func(wc *WebConn) {
 		wc.CloseWithGoingAway(deadline)
+		drained++
 	})
+	return drained
 }
 
 func sleepWithContext(ctx context.Context, d time.Duration) bool {
@@ -757,15 +866,24 @@ func (h *Hub) ProcessAsync(f func()) {
 	}()
 }
 
-// Stop stops the hub.
+// Stop stops the hub. It is safe to call multiple times.
 func (h *Hub) Stop() {
-	close(h.stop)
-	<-h.didStop
-	// Ensure that all remaining elements are processed
-	// before shutting down.
-	for range hubSemaphoreCount {
-		h.hubSemaphore <- struct{}{}
-	}
+	h.StopWithDeferOffline(h.platform.HasOtherLiveClusterNodes())
+}
+
+// StopWithDeferOffline stops the hub using the given deferOffline decision.
+// It is safe to call multiple times.
+func (h *Hub) StopWithDeferOffline(deferOffline bool) {
+	h.stopOnce.Do(func() {
+		h.deferOfflineOnStop = deferOffline
+		close(h.stop)
+		<-h.didStop
+		// Ensure that all remaining elements are processed
+		// before shutting down.
+		for range hubSemaphoreCount {
+			h.hubSemaphore <- struct{}{}
+		}
+	})
 }
 
 func (h *Hub) recordPostDelivery(marker *model.PostDeliveryMarker, userID string) {
@@ -854,7 +972,9 @@ func (h *Hub) Start() {
 			case req := <-h.hasUser:
 				req.result <- connIndex.HasUser(req.userID)
 			case <-ticker.C:
-				connIndex.RemoveInactiveConnections()
+				if !h.platform.IsDraining() {
+					connIndex.RemoveInactiveConnections()
+				}
 			case webConnReg := <-h.register:
 				if webConnReg.conn.sendClosed.Load() {
 					continue
@@ -1054,9 +1174,23 @@ func (h *Hub) Start() {
 				}
 				reply <- active
 			case <-h.stop:
+				otherNodesLive := h.deferOfflineOnStop
+				var seen map[string]struct{}
+				if otherNodesLive {
+					seen = make(map[string]struct{})
+				}
 				for webConn := range connIndex.All() {
 					webConn.Close()
-					h.platform.SetStatusOffline(webConn.UserId, false, false)
+					if otherNodesLive {
+						if webConn.UserId != "" {
+							if _, ok := seen[webConn.UserId]; !ok {
+								seen[webConn.UserId] = struct{}{}
+								h.stoppedUserIDs = append(h.stoppedUserIDs, webConn.UserId)
+							}
+						}
+					} else {
+						h.platform.SetStatusOffline(webConn.UserId, false, false)
+					}
 				}
 
 				h.explicitStop = true
