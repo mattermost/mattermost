@@ -278,24 +278,75 @@ export function hasPostAttributeContent(
         (hasValueControl(field) && canEdit(field)));
 }
 
-/**
- * Spends a budget of `max` chips across the visible attributes in order. Each
- * attribute is one chip, whatever it holds, so the first `max` are shown and
- * `overflow` is how many attributes are left over, which is what the `+N` badge
- * counts.
- *
- * Attributes keep their order, so one that no longer fits is not skipped in
- * favour of a later one that would: the row has to read in the same order on
- * every post in the channel.
- */
-export function allocateChipBudget(visible: PostAttribute[], max: number): {
-    shown: PostAttribute[];
-    overflow: number;
-} {
-    const take = Math.max(0, max);
+// The most attribute chips one line ever shows, however much room there is.
+export const MAX_VISIBLE_CHIPS = 3;
 
-    return {
-        shown: visible.slice(0, take),
-        overflow: Math.max(0, visible.length - take),
-    };
+// The narrowest a chip is still worth drawing next to the "+N" badge: padding on
+// both sides and an ellipsis. Below it the badge stands alone.
+export const MIN_CHIP_WIDTH = 40;
+
+/**
+ * The widths of one line's chips as the browser laid them out, in px: each
+ * candidate chip's own width (the first `MAX_VISIBLE_CHIPS` attributes, in
+ * order), the "+N" badge's, and the gap between neighbours.
+ */
+export type ChipMeasurements = {
+    chips: number[];
+    overflow: number;
+    gap: number;
+};
+
+/**
+ * How many of `total` attribute chips fit on one line of `availableWidth`, and
+ * how many attributes that leaves for the "+N" badge.
+ *
+ * Takes as many leading chips as fit, up to `max`: chips keep their order, so
+ * one that no longer fits is never skipped in favour of a later one that would.
+ * Room for the badge, and the gap before it, is reserved only when something is
+ * hidden. Each attribute is one chip, whatever it holds, so `overflow` counts
+ * attributes and not values.
+ *
+ * A single chip wider than the whole line still shows: the chip's own maximum
+ * width and ellipsis cut it down. It shows alone next to the badge only when
+ * the line leaves it `MIN_CHIP_WIDTH`; below that the badge stands alone.
+ *
+ * A width of zero or less means there is nothing to measure against (no layout,
+ * or an element that is not displayed), so the line shows as many as `max`
+ * allows rather than hiding everything.
+ */
+export function fitChips(
+    total: number,
+    {chips, overflow: overflowWidth, gap}: ChipMeasurements,
+    availableWidth: number,
+    max = MAX_VISIBLE_CHIPS,
+): {count: number; overflow: number} {
+    const candidates = Math.max(0, Math.min(total, max, chips.length));
+    const result = (count: number) => ({count, overflow: total - count});
+
+    if (candidates === 0) {
+        return result(0);
+    }
+
+    if (availableWidth <= 0) {
+        return result(candidates);
+    }
+
+    for (let count = candidates; count >= 1; count--) {
+        let used = chips.slice(0, count).reduce((sum, width) => sum + width, 0) + (gap * (count - 1));
+        if (total > count) {
+            used += gap + overflowWidth;
+        }
+
+        if (used <= availableWidth) {
+            return result(count);
+        }
+    }
+
+    // Not even the first chip fits whole.
+    if (total === 1) {
+        return result(1);
+    }
+
+    const room = availableWidth - overflowWidth - gap;
+    return result(room >= MIN_CHIP_WIDTH ? 1 : 0);
 }

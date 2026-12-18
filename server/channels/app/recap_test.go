@@ -113,13 +113,13 @@ func TestCreateRecap(t *testing.T) {
 		require.NoError(t, saveErr)
 
 		ctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id})
-		deleteErr := th.App.DeleteRecap(ctx, lastManualRecap.Id)
-		require.Nil(t, deleteErr)
+		err := th.App.DeleteRecap(ctx, lastManualRecap.Id)
+		require.NoError(t, err)
 
-		recap, err := th.App.CreateRecap(ctx, "Cooldown Recap", []string{th.BasicChannel.Id}, "test-agent-id")
-		require.NotNil(t, err)
+		recap, appErr := th.App.CreateRecap(ctx, "Cooldown Recap", []string{th.BasicChannel.Id}, "test-agent-id")
+		require.NotNil(t, appErr)
 		require.Nil(t, recap)
-		assert.Equal(t, "app.recap.cooldown_active.app_error", err.Id)
+		assert.Equal(t, "app.recap.cooldown_active.app_error", appErr.Id)
 	})
 
 	t.Run("create recap blocked by max channels per recap", func(t *testing.T) {
@@ -250,8 +250,8 @@ func TestGetRecap(t *testing.T) {
 		require.NoError(t, err)
 
 		ctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id})
-		retrievedRecap, appErr := th.App.GetRecap(ctx, recap.Id)
-		require.Nil(t, appErr)
+		retrievedRecap, err := th.App.GetRecap(ctx, recap.Id)
+		require.NoError(t, err)
 		require.NotNil(t, retrievedRecap)
 		assert.Equal(t, recap.Id, retrievedRecap.Id)
 		assert.Len(t, retrievedRecap.Channels, 1)
@@ -276,9 +276,9 @@ func TestGetRecap(t *testing.T) {
 
 		// Try to get as a different user - create context with BasicUser2's session
 		ctx := request.TestContext(t).WithSession(&model.Session{UserId: th.BasicUser2.Id})
-		retrievedRecap, appErr := th.App.GetRecap(ctx, recap.Id)
+		retrievedRecap, err := th.App.GetRecap(ctx, recap.Id)
 		// Permissions are now checked in API layer, so App layer should return the recap
-		require.Nil(t, appErr)
+		require.NoError(t, err)
 		require.NotNil(t, retrievedRecap)
 		assert.Equal(t, recap.Id, retrievedRecap.Id)
 	})
@@ -311,7 +311,7 @@ func TestGetRecapsForUser(t *testing.T) {
 
 		ctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id})
 		recaps, err := th.App.GetRecapsForUser(ctx, 0, 10)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		assert.Len(t, recaps, 5)
 	})
 
@@ -341,12 +341,12 @@ func TestGetRecapsForUser(t *testing.T) {
 
 		// Get first page
 		recapsPage1, err := th.App.GetRecapsForUser(ctx, 0, 10)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		assert.Len(t, recapsPage1, 10)
 
 		// Get second page
 		recapsPage2, err := th.App.GetRecapsForUser(ctx, 1, 10)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		assert.Len(t, recapsPage2, 5)
 	})
 }
@@ -375,8 +375,8 @@ func TestMarkRecapAsRead(t *testing.T) {
 
 		// Mark as read
 		ctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id})
-		updatedRecap, appErr := th.App.MarkRecapAsRead(ctx, savedRecap)
-		require.Nil(t, appErr)
+		updatedRecap, err := th.App.MarkRecapAsRead(ctx, savedRecap)
+		require.NoError(t, err)
 		require.NotNil(t, updatedRecap)
 		assert.Greater(t, updatedRecap.ReadAt, int64(0))
 	})
@@ -399,9 +399,9 @@ func TestMarkRecapAsRead(t *testing.T) {
 
 		// Try to mark as read as a different user - create context with BasicUser2's session
 		ctx := request.TestContext(t).WithSession(&model.Session{UserId: th.BasicUser2.Id})
-		updatedRecap, appErr := th.App.MarkRecapAsRead(ctx, savedRecap)
+		updatedRecap, err := th.App.MarkRecapAsRead(ctx, savedRecap)
 		// Permissions are now checked in API layer, so App layer should allow it
-		require.Nil(t, appErr)
+		require.NoError(t, err)
 		require.NotNil(t, updatedRecap)
 		assert.Greater(t, updatedRecap.ReadAt, int64(0))
 	})
@@ -527,8 +527,8 @@ func TestMarkRecapsAsViewed(t *testing.T) {
 		processing := save(userID, model.RecapStatusProcessing, 0)
 
 		ctx := th.Context.WithSession(&model.Session{UserId: userID})
-		ids, appErr := th.App.MarkRecapsAsViewed(ctx)
-		require.Nil(t, appErr)
+		ids, err := th.App.MarkRecapsAsViewed(ctx)
+		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{completed, failed}, ids)
 
 		r1, err := th.App.Srv().Store().Recap().GetRecap(pending)
@@ -541,8 +541,8 @@ func TestMarkRecapsAsViewed(t *testing.T) {
 
 	t.Run("returns empty list when nothing to mark", func(t *testing.T) {
 		ctx := th.Context.WithSession(&model.Session{UserId: model.NewId()})
-		ids, appErr := th.App.MarkRecapsAsViewed(ctx)
-		require.Nil(t, appErr)
+		ids, err := th.App.MarkRecapsAsViewed(ctx)
+		require.NoError(t, err)
 		assert.Empty(t, ids)
 	})
 
@@ -557,8 +557,8 @@ func TestMarkRecapsAsViewed(t *testing.T) {
 		defer closeWS()
 
 		ctx := th.Context.WithSession(&model.Session{UserId: userID})
-		ids, appErr := th.App.MarkRecapsAsViewed(ctx)
-		require.Nil(t, appErr)
+		ids, err := th.App.MarkRecapsAsViewed(ctx)
+		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{a, b}, ids)
 
 		seen := make(map[string]bool)

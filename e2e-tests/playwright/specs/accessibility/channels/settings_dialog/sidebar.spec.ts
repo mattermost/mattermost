@@ -198,11 +198,7 @@ test(
         });
 
         // # Analyze the expanded section for accessibility issues
-        const accessibilityScanResults = await axe
-            .builder(page)
-            .include(sidebarSettings.expandedSectionId)
-            .exclude('#react-select-2-input') // Exclude react-select input that has a known accessibility issue
-            .analyze();
+        const accessibilityScanResults = await axe.builder(page).include(sidebarSettings.expandedSectionId).analyze();
 
         // * Should have no violation
         expect(accessibilityScanResults.violations).toHaveLength(0);

@@ -239,6 +239,11 @@ export default class PostList extends React.PureComponent<Props, State> {
     componentDidUpdate(prevProps: Props) {
         if (this.props.channelId !== prevProps.channelId || this.props.focusedPostId !== prevProps.focusedPostId) {
             this.postsOnLoad(this.props.channelId);
+        } else if (this.props.focusedPostId && this.props.isFirstLoad && !prevProps.isFirstLoad) {
+            // The channel's posts were dropped from under a permalink view, as a policy change
+            // does. Whoever dropped them reloads at most the unread range, which need not hold the
+            // focused post, and without that range the list stays on its loading screen.
+            this.postsOnLoad(this.props.channelId);
         }
 
         if (this.props.postListIds != null && prevProps.postListIds == null) {

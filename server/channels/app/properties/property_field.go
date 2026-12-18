@@ -21,30 +21,43 @@ import (
 // compatible. It returns an error if the field is PSAv1 on a PSAv2 group or
 // vice versa, or if it carries bounds or a lock in a group that isn't PSAv3.
 // The lookup uses GroupByID which checks the cache first and falls back to the
-// database.
-func (ps *PropertyService) enforceFieldGroupVersionMatch(caller string, groupID string, field *model.PropertyField) error {
+// database. It returns the group so a caller doesn't look it up again.
+func (ps *PropertyService) enforceFieldGroupVersionMatch(caller string, groupID string, field *model.PropertyField) (*model.PropertyGroup, error) {
 	group, err := ps.GroupByID(groupID)
 	if err != nil {
-		return fmt.Errorf("%s: failed to look up group for version check: %w", caller, err)
+		return nil, fmt.Errorf("%s: failed to look up group for version check: %w", caller, err)
 	}
 
 	// mutable and unset ask for nothing the group can't hold, so a v1/v2 caller
 	// stating them keeps working.
 	if !group.IsPSAv3() && (len(field.Bounds) > 0 ||
 		field.Mutability == model.PropertyFieldMutabilityWriteOnce || field.Mutability == model.PropertyFieldMutabilitySetOnCreate) {
-		return model.NewAppError(caller, "app.property_field.bounds_requires_v3_group.app_error", nil,
+		return nil, model.NewAppError(caller, "app.property_field.bounds_requires_v3_group.app_error", nil,
 			"field carries bounds or a mutability other than mutable in a group that is not version 3", http.StatusBadRequest)
 	}
 
 	if group.IsPSAv1() && field.IsPSAv1() {
-		return nil
+		return group, nil
 	}
 	if (group.IsPSAv2() || group.IsPSAv3()) && field.IsPSAv2() {
-		return nil
+		return group, nil
 	}
 
-	return model.NewAppError(caller, "app.property_field.version_mismatch.app_error", nil,
+	return nil, model.NewAppError(caller, "app.property_field.version_mismatch.app_error", nil,
 		"field and group version mismatch", http.StatusBadRequest)
+}
+
+// dropOldPolicyKeysFromV2Field drops change_policy and editable=false from a field
+// in a version 2 group, where the server never enforced them, and logs the write.
+// The access_control group is version 3 and its hook does the same for itself;
+// version 1 groups belong to plugins and are left alone.
+func (ps *PropertyService) dropOldPolicyKeysFromV2Field(rctx request.CTX, group *model.PropertyGroup, field, existing *model.PropertyField) {
+	if !group.IsPSAv2() {
+		return
+	}
+	keys := oldPolicyKeysWritten(field, existing)
+	dropOldPolicyKeys(field)
+	ps.warnOldPolicyKeys(rctx, field, keys)
 }
 
 // Private implementation methods (database access)
@@ -58,9 +71,11 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 	suppliedOptions := model.PropertyFieldSuppliesOptions(field.Attrs)
 
 	// Enforce version match between field and group
-	if err := ps.enforceFieldGroupVersionMatch("CreatePropertyField", field.GroupID, field); err != nil {
-		return nil, err
+	group, groupErr := ps.enforceFieldGroupVersionMatch("CreatePropertyField", field.GroupID, field)
+	if groupErr != nil {
+		return nil, groupErr
 	}
+	ps.dropOldPolicyKeysFromV2Field(rctx, group, field, nil)
 
 	// Legacy properties (PSAv1) skip the conflict check.
 	if field.IsPSAv1() {
@@ -957,9 +972,11 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 
 	// Enforce version match between field and group for each field
 	for _, field := range fields {
-		if err := ps.enforceFieldGroupVersionMatch("UpdatePropertyFields", groupID, field); err != nil {
+		group, err := ps.enforceFieldGroupVersionMatch("UpdatePropertyFields", groupID, field)
+		if err != nil {
 			return nil, nil, nil, err
 		}
+		ps.dropOldPolicyKeysFromV2Field(rctx, group, field, existingByID[field.ID])
 	}
 
 	// The store never writes ObjectType, so every check below and the response
@@ -1068,7 +1085,7 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		// fact, do not depend on which property generation the field belongs to.
 
 		// Block options changes on linked fields
-		if existing.LinkedFieldID != nil && *existing.LinkedFieldID != "" && optionsChanged(existing.Attrs, field.Attrs) {
+		if existing.LinkedFieldID != nil && *existing.LinkedFieldID != "" && model.PropertyFieldOptionsChanged(existing.Attrs, field.Attrs) {
 			return nil, nil, nil, model.NewAppError(
 				"UpdatePropertyFields",
 				"app.property_field.update.linked_options_change.app_error",
@@ -1122,6 +1139,11 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		// exist names nothing, so its field may be unlinked.
 		if existingIsLinked && !newIsLinked {
 			template, ok := incoming[*existing.LinkedFieldID]
+			// The save backfills a template submitted without Permissions from
+			// its stored row, so that row's masking is what the template keeps.
+			if ok && template.Permissions == nil {
+				template, ok = existingByID[template.ID]
+			}
 			if !ok {
 				var tErr error
 				template, tErr = ps.fieldStore.Get(store.RequestContextWithMaster(rctx), "", *existing.LinkedFieldID)
@@ -1136,6 +1158,18 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 					"app.property_field.update.unlink_mask_holdings.app_error",
 					map[string]any{"FieldID": field.ID, "TemplateID": template.ID},
 					fmt.Sprintf("field %q is the holdings source named by template %q's mask_by_field_id, so it cannot be unlinked", field.ID, template.ID),
+					http.StatusConflict,
+				)
+			}
+
+			// Unlinking copies the template's options onto the field, and a linked
+			// field carries no masking of its own, so the copy would be unmasked.
+			if template != nil && template.Permissions != nil && template.Permissions.Masking != nil {
+				return nil, nil, nil, model.NewAppError(
+					"UpdatePropertyFields",
+					"app.property_field.update.unlink_masked_template.app_error",
+					map[string]any{"FieldID": field.ID, "TemplateID": template.ID},
+					fmt.Sprintf("field %q links to template %q, which masks its options, so it cannot be unlinked", field.ID, template.ID),
 					http.StatusConflict,
 				)
 			}
@@ -1300,6 +1334,20 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 	}
 	if err := ps.refuseRulesBrokenByStoredValues(rctx, fields, existingByID, incoming); err != nil {
 		return nil, nil, nil, err
+	}
+
+	// A field write states the option list in full, so an option left out is an option
+	// deleted. A linked field's list is its template's, so it deletes nothing.
+	for _, field := range fields {
+		existing, ok := existingByID[field.ID]
+		if !ok || field.IsPSAv1() || existing.LinkSourceID() != "" {
+			continue
+		}
+		if dropped := droppedOptionIDs(field, existing); len(dropped) > 0 {
+			if err := ps.refuseDeletingHeldOptions(rctx, "UpdatePropertyFields", field, dropped, incoming); err != nil {
+				return nil, nil, nil, err
+			}
+		}
 	}
 
 	// A field left with no Permissions by translateLegacyPermissionKeys above
@@ -1905,6 +1953,7 @@ func (ps *PropertyService) CreatePropertyField(rctx request.CTX, field *model.Pr
 	callerSentPermissions := field.Permissions != nil
 	callerPinnedValues := field.PermissionValues != nil && !callerSentPermissions
 
+	rctx = withChangePolicyWrites(rctx)
 	field, err := ps.runPreCreatePropertyField(rctx, field)
 	if err != nil {
 		return nil, fmt.Errorf("CreatePropertyField: %w", err)
@@ -2049,6 +2098,7 @@ func (ps *PropertyService) pinStoredObjectTypes(rctx request.CTX, groupID string
 // the updated field's own ID. The caller is expected to publish any
 // value-cleanup WS events.
 func (ps *PropertyService) UpdatePropertyField(rctx request.CTX, groupID string, field *model.PropertyField) (*model.PropertyField, []string, error) {
+	rctx = withChangePolicyWrites(rctx)
 	if err := ps.pinStoredObjectTypes(rctx, groupID, []*model.PropertyField{field}); err != nil {
 		return nil, nil, fmt.Errorf("UpdatePropertyField: %w", err)
 	}
@@ -2066,6 +2116,7 @@ func (ps *PropertyService) UpdatePropertyField(rctx request.CTX, groupID string,
 // fields whose dependent property values were cleared as a side effect. The
 // caller is expected to publish any value-cleanup WS events.
 func (ps *PropertyService) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*model.PropertyField) (requested []*model.PropertyField, propagated []*model.PropertyField, clearedFieldIDs []string, err error) {
+	rctx = withChangePolicyWrites(rctx)
 	if err = ps.pinStoredObjectTypes(rctx, groupID, fields); err != nil {
 		return nil, nil, nil, fmt.Errorf("UpdatePropertyFields: %w", err)
 	}
@@ -2088,6 +2139,7 @@ func (ps *PropertyService) UpdatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		return nil, nil, nil, errors.New("UpdatePropertyFieldsIfUnchanged: readUpdateAts is required")
 	}
 
+	rctx = withChangePolicyWrites(rctx)
 	if err = ps.pinStoredObjectTypes(rctx, groupID, fields); err != nil {
 		return nil, nil, nil, fmt.Errorf("UpdatePropertyFieldsIfUnchanged: %w", err)
 	}
@@ -2106,75 +2158,6 @@ func (ps *PropertyService) DeletePropertyField(rctx request.CTX, groupID, id str
 	}
 
 	return ps.deletePropertyField(rctx, groupID, id)
-}
-
-// asOptionSlice extracts the options from an attrs map as []map[string]any
-// via direct type assertion. By the time options reach the service layer,
-// they are always []any containing map[string]any elements (from JSON
-// deserialization, EnsureOptionIDs, or AccessControlAttributeValidationHook.
-// sanitizeAndValidateOptions — all of which normalize to this shape).
-func asOptionSlice(attrs model.StringInterface) []map[string]any {
-	if attrs == nil {
-		return nil
-	}
-	raw, ok := attrs[model.PropertyFieldAttributeOptions]
-	if !ok || raw == nil {
-		return nil
-	}
-	slice, ok := raw.([]any)
-	if !ok {
-		return nil
-	}
-	result := make([]map[string]any, 0, len(slice))
-	for _, item := range slice {
-		if m, ok := item.(map[string]any); ok {
-			result = append(result, m)
-		}
-	}
-	return result
-}
-
-// optionsChanged compares the options in two attrs maps and returns true if they differ.
-// Compares by building a map keyed on option ID and using reflect.DeepEqual for
-// value comparison, which correctly handles nested structures (maps, slices).
-//
-// Neither side needs a withheld-option-list branch: a non-empty list supplied
-// against a field whose list was withheld is refused outright before this runs
-// (see the option-list invariant in updatePropertyFields), and every remaining
-// shape has no list on either side and so compares unchanged.
-func optionsChanged(oldAttrs, newAttrs model.StringInterface) bool {
-	oldOpts := asOptionSlice(oldAttrs)
-	newOpts := asOptionSlice(newAttrs)
-
-	if len(oldOpts) != len(newOpts) {
-		return true
-	}
-
-	// Both nil/empty means no change
-	if len(oldOpts) == 0 {
-		return false
-	}
-
-	// Build map of new options keyed by ID for lookup
-	newByID := make(map[string]map[string]any, len(newOpts))
-	for _, opt := range newOpts {
-		if id, _ := opt["id"].(string); id != "" {
-			newByID[id] = opt
-		}
-	}
-
-	for _, oldOpt := range oldOpts {
-		id, _ := oldOpt["id"].(string)
-		newOpt, exists := newByID[id]
-		if !exists {
-			return true
-		}
-		if !reflect.DeepEqual(oldOpt, newOpt) {
-			return true
-		}
-	}
-
-	return false
 }
 
 // extractOptionIDList extracts the "id" field from each option in the given options value

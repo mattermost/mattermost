@@ -40,10 +40,6 @@
     "translation": "ایجاد باید زمان معتبری باشد."
   },
   {
-    "id": "model.user.is_valid.auth_data_type.app_error",
-    "translation": "کاربر نامعتبر است ، داده های تأیید باید با نوع تأیید تنظیم شوند."
-  },
-  {
     "id": "model.user.is_valid.auth_data_pwd.app_error",
     "translation": "کاربرنامعتبر است ، رمز ورود و داده های تأیید نمی توانند تنظیم شوند."
   },
@@ -274,14 +270,6 @@
   {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
     "translation": "مقدار قدیمی نامعتبر است ، هنگامی که عملیات اتمی نیست ، نباید تنظیم شود."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "شناسه افزونه نامعتبر ، باید بیش از {{.Min}} و حداکثر {{.Max}} نویسه باشد."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "کلید نامعتبر ، باید بیش از {{.Min}} و حداکثر {{.Max}} نویسه باشد."
   },
   {
     "id": "model.plugin_command_error.error.app_error",
@@ -640,10 +628,6 @@
     "translation": "حداکثر اتصال بیکار برای تنظیمات SQL نامعتبر است. باید یک عدد مثبت باشد."
   },
   {
-    "id": "model.config.is_valid.sql_driver.app_error",
-    "translation": "نام درایور برای تنظیمات SQL نامعتبر است. باید'mysql' یا 'postgres' باشد."
-  },
-  {
     "id": "model.config.is_valid.sql_data_src.app_error",
     "translation": "منبع داده نامعتبر برای تنظیمات SQL. باید تنظیم شود"
   },
@@ -690,10 +674,6 @@
   {
     "id": "model.config.is_valid.saml_idp_url.app_error",
     "translation": "SAML SSO URL باید یک URL معتبر باشد و با http:// یا https:// شروع شود."
-  },
-  {
-    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
-    "translation": "شناسه ارائه دهنده شناسه باید یک URL معتبر باشد و با http:// یا https:// شروع شود."
   },
   {
     "id": "model.config.is_valid.saml_idp_cert.app_error",
@@ -794,10 +774,6 @@
   {
     "id": "model.config.is_valid.localization.available_locales.app_error",
     "translation": "زبانهای موجود باید حاوی زبان پیش فرض مشتری باشند."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "آدرس گوش دادن نامعتبر برای تنظیمات سرویس باید تنظیم شود."
   },
   {
     "id": "model.config.is_valid.ldap_username",
@@ -1050,18 +1026,6 @@
   {
     "id": "web.error.unsupported_browser.no_longer_support",
     "translation": "این مرورگر دیگر توسط Mattermost پشتیبانی نمی شود"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 7+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 10.9+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "نسخه 12+"
   },
   {
     "id": "web.error.unsupported_browser.min_browser_version.firefox",
@@ -1340,10 +1304,6 @@
     "translation": "هدف نامعتبر است."
   },
   {
-    "id": "model.channel.is_valid.name.app_error",
-    "translation": "نام کانال نامعتبر است. شناسه های کاربر به نام کانال برای کانال های غیر مستقیم پیام مجاز نیستند."
-  },
-  {
     "id": "model.channel.is_valid.id.app_error",
     "translation": "شناسه نامعتبر است."
   },
@@ -1504,10 +1464,6 @@
     "translation": "شناسه نگه دارنده تولید شده برای گفتگوی تعاملی امضا نشد."
   },
   {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "تأیید امضا از شناسه نگه دارنده برای گفتگوی تعاملی ناموفق بود."
-  },
-  {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "رمزگشایی امضای base64 شناسه نگه دارنده برای گفتگوی تعاملی ناموفق بود."
   },
@@ -1534,10 +1490,6 @@
   {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "پردازش import ممکن نیست: پارامتر import_file وجود ندارد."
-  },
-  {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "پردازش import ممکن نیست: فایل وجود ندارد."
   },
   {
     "id": "groups.unsupported_syncable_type",
@@ -1672,10 +1624,6 @@
     "translation": "فیلتر مدیر AD/LDAP نامعتبر است."
   },
   {
-    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
-    "translation": "بیش از حد مجاز [حداکثر اندازه صفحه](https://docs.mattermost.com/deployment/sso-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded) را امتحان کنید"
-  },
-  {
     "id": "ent.ldap.syncronize.search_failure.app_error",
     "translation": "جستجوی کاربران در AD/LDAP انجام نشد. اگر سرور Mattermost می تواند به سرور AD/LDAP شما متصل شود تست کنید و دوباره امتحان کنید."
   },
@@ -1748,10 +1696,6 @@
     "translation": "اتصال به سرور AD/LDAP امکان پذیر نیست. نام کاربری BindUs و BindPassword را بررسی کنید."
   },
   {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP غیرفعال یا مجوز از AD/LDAP پشتیبانی نمی کند."
-  },
-  {
     "id": "ent.ldap.create_fail",
     "translation": "ایجاد کاربر LDAP امکان پذیر نیست."
   },
@@ -1766,14 +1710,6 @@
   {
     "id": "ent.id_loaded.license_disable.app_error",
     "translation": "مجوز شما از ID Loaded Push Notifications پشتیبانی نمی کند."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.reenter_password",
-    "translation": "URL یا نام کاربری جستجوی الاستیک سرور تغییر کرده است. برای آزمایش اتصال ، لطفاً رمز ورود جستجوی الاستیک را دوباره وارد کنید."
-  },
-  {
-    "id": "ent.elasticsearch.test_config.license.error",
-    "translation": "مجوز شما از جستجوی الاستیک پشتیبانی نمی کند."
   },
   {
     "id": "ent.elasticsearch.search_users.unmarshall_user_failed",
@@ -1808,10 +1744,6 @@
     "translation": "جستجو انجام نشد"
   },
   {
-    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
-    "translation": "شاخص های جستجوی الاستیک بازخوانی نشد"
-  },
-  {
     "id": "ent.elasticsearch.post.get_posts_batch_for_indexing.error",
     "translation": "دریافت دسته ای از پست ها برای ایندکس سازی امکان پذیر نیست."
   },
@@ -1822,10 +1754,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "سعی می شود وقتی تمام موجودیت ها کامل شد ، یک دسته جدید را ایندکس سازی کنید"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Tقدیمی ترین موجود (کاربر ، کانال یا پست) ، از پایگاه داده قابل بازیابی نیست"
   },
   {
     "id": "ent.elasticsearch.index_user.error",
@@ -2012,20 +1940,12 @@
     "translation": "مقدار نامعتبر برای دایرکتوری."
   },
   {
-    "id": "model.config.is_valid.image_proxy_type.app_error",
-    "translation": "نوع پروکسی تصویر نامعتبر است. باید 'local' یا 'atmos/camo' باشد."
-  },
-  {
     "id": "model.config.is_valid.group_unread_channels.app_error",
     "translation": "کانالهای خوانده نشده گروه برای تنظیمات سرویس نامعتبر است. باید 'disabled', 'default_on', یا 'default_off' باشد."
   },
   {
     "id": "model.config.is_valid.file_salt.app_error",
     "translation": "نمک پیوند عمومی برای تنظیمات پرونده نامعتبر است. باید 32 کاراکتر یا بیشتر باشد."
-  },
-  {
-    "id": "model.config.is_valid.file_driver.app_error",
-    "translation": "نام درایور برای تنظیمات پرونده نامعتبر است. باید 'local' یا 'amazons3' باشد."
   },
   {
     "id": "model.config.is_valid.export.retention_days_too_low.app_error",
@@ -2052,26 +1972,6 @@
     "translation": "اندازه بافر دسته ای ایمیل نامعتبر برای تنظیمات ایمیل. باید صفر یا عدد مثبت باشد."
   },
   {
-    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
-    "translation": "زمان درخواست جسجتوی الاستیک باید حداقل 1 ثانیه باشد."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
-    "translation": "تنظیمات جستجوی الاستیک PostsAggregatorJobStartTime باید یک زمان در قالب \"hh:mm\" باشد."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
-    "translation": "اندازه دسته بندی ایندکس سازی مستقیم جستجوی الاستیک باید حداقل 1 باشد."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
-    "translation": "هنگامی که ایندکس سازی Elasticsearch فعال است باید تنظیمات Url ارائه شود."
-  },
-  {
-    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
-    "translation": "تنظیم Elasticsearch AggregatePostsAfterDays باید عددی بزرگتر یا مساوی 1 باشد."
-  },
-  {
     "id": "model.config.is_valid.display.custom_url_schemes.app_error",
     "translation": "طرح URL سفارشی {{.Scheme}} نامعتبر است. طرح های URL سفارشی باید با یک حرف شروع شوند و فقط شامل حروف ، اعداد ، به علاوه (+) ، دوره (.) و خط (-) باشند."
   },
@@ -2080,24 +1980,12 @@
     "translation": "فهرست محلی ذخیره نامعتبر است. باید یک رشته غیر خالی باشد."
   },
   {
-    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
-    "translation": "حفظ پیام باید یک روز یا بیشتر باشد."
-  },
-  {
-    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
-    "translation": "نگهداری پرونده باید یک روز یا بیشتر باشد."
-  },
-  {
     "id": "model.config.is_valid.data_retention.deletion_job_start_time.app_error",
     "translation": "زمان شروع کار حفظ اطلاعات باید یک مهر زمان 24 ساعته به شکل HH:MM باشد."
   },
   {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "برای فعال کردن CollapsedThreads، ThreadAutoFollow باید درست باشد"
-  },
-  {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "تنظیم CollapsedThreads باید غیرفعال، پیش‌فرض_روشن یا پیش‌فرض_خاموش باشد"
   },
   {
     "id": "model.config.is_valid.cluster_email_batching.app_error",
@@ -2524,10 +2412,6 @@
     "translation": "ایجاد عضویت پیش فرض تیم امکان پذیر نیست زیرا اعضای بیشتری در آن تیم مجاز نیستند"
   },
   {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "عضویت پیش فرض تیم ایجاد نمی شود زیرا آنها از قبل وجود دارند"
-  },
-  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "عضویت پیش فرض تیم ایجاد نمی شود"
   },
@@ -2812,10 +2696,6 @@
     "translation": "AD/LDAP در این سرور موجود نیست."
   },
   {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "کاربر نمی تواند به مهمان تبدیل شود زیرا از قبل مهمان است."
-  },
-  {
     "id": "api.user.delete_user.not_enabled.app_error",
     "translation": "ویژگی حذف دائمی کاربر فعال نیست. لطفا با سرپرست سیستم خود تماس بگیرید."
   },
@@ -2838,10 +2718,6 @@
   {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "ثبت نام کاربر با ایمیل غیرفعال است."
-  },
-  {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "این سرور ورود به سیستم را مجاز نمی داند. لطفاً برای دریافت دعوت نامه با سرپرست خود صحبت کنید."
   },
   {
     "id": "api.user.create_user.invalid_invitation_type.app_error",
@@ -3752,10 +3628,6 @@
     "translation": "وارد Mattermost شوید"
   },
   {
-    "id": "app.notification.footer.info",
-    "translation": " و به Settings > Notifications بروید"
-  },
-  {
     "id": "app.notification.body.thread_gm.subTitle",
     "translation": "زمانی که شما دور بودید، {{.SenderName}} به یک گفت و گو در گروه شما پاسخ داد."
   },
@@ -3846,10 +3718,6 @@
   {
     "id": "app.import.validate_user_teams_import_data.invalid_roles.error",
     "translation": "نقش های نامعتبر برای عضویت در تیم کاربر."
-  },
-  {
-    "id": "app.import.validate_user_import_data.username_missing.error",
-    "translation": "نیاز به ویژگی کاربر نیست: نام کاربری."
   },
   {
     "id": "app.import.validate_user_import_data.username_invalid.error",
@@ -4116,14 +3984,6 @@
     "translation": "سوالات؟"
   },
   {
-    "id": "api.templates.questions_footer.info",
-    "translation": "در هر زمان به ما ایمیل بزنید "
-  },
-  {
-    "id": "api.templates.post_body.button",
-    "translation": "مشاهده پیام"
-  },
-  {
     "id": "api.templates.password_change_subject",
     "translation": "[{{ .SiteName }}] رمز ورود شما به روز شده است"
   },
@@ -4154,10 +4014,6 @@
   {
     "id": "api.templates.mfa_activated_body.info",
     "translation": "احراز هویت چند عاملی در {{.SiteURL}} به حساب شما اضافه شده است."
-  },
-  {
-    "id": "api.templates.license_up_for_renewal_title",
-    "translation": "اشتراک Mattermost شما آماده تمدید است"
   },
   {
     "id": "api.templates.invite_subject",
@@ -4230,10 +4086,6 @@
   {
     "id": "api.templates.email_change_verify_subject",
     "translation": "[{{ .SiteName }}] آدرس ایمیل جدید را تأیید کنید"
-  },
-  {
-    "id": "api.templates.email_change_verify_body.title",
-    "translation": "ایمیل خود را به روز کردید"
   },
   {
     "id": "api.templates.email_change_verify_body.info",
@@ -4380,10 +4232,6 @@
     "translation": "فایل آیکون تیم قابل خواندن نیست."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "نام درایور برای تنظیمات پرونده نامعتبر است. باید 'محلی' یا 'amazons3' باشد."
-  },
-  {
     "id": "api.team.get_invite_info.not_open_team",
     "translation": "دعوت نامعتبر است زیرا این یک تیم باز نیست."
   },
@@ -4414,10 +4262,6 @@
   {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "تجزیه متن درخواست ممکن نیست."
-  },
-  {
-    "id": "api.team.add_members.user_denied",
-    "translation": "این تیم توسط گروه ها اداره می شود. این کاربر بخشی از گروهی نیست که با این تیم همگام سازی شده باشد."
   },
   {
     "id": "api.team.add_members.error",
@@ -4454,10 +4298,6 @@
   {
     "id": "app.user.get_new_users.app_error",
     "translation": "هنگام یافتن کاربران جدید با خطایی مواجه شدیم."
-  },
-  {
-    "id": "app.user.get_known_users.get_users.app_error",
-    "translation": "شناسایی کاربران از پایگاه داده امکان پذیر نیست."
   },
   {
     "id": "app.user.get_by_username.app_error",
@@ -4804,10 +4644,6 @@
     "translation": "لیست ادمین ها خالی است."
   },
   {
-    "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. آنها حساب های ربات زیر را که اکنون غیرفعال شده اند مدیریت کردند.\n\n{{.BotNames}}{{else}}{{.UserName}} غیرفعال شد. آنها حساب های ربات {{.NumBots}} را که اکنون غیرفعال شده اند ، مدیریت می کنند ، از جمله موارد زیر:\n\n{{.BotNames}}{{end}} با فعال کردن ربات می توانید در ** ادغام > حساب های ربات ** مالکیت آن را بدست آورید و ایجاد نشانه های جدید برای ربات کنید.\n\nبرای اطلاعات بیشتر ، به [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)ما مراجعه کنید . {{else}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. آنها حساب های ربات زیر را که هنوز فعال هستند مدیریت کردند.\n\n{{.BotNames}}\n{{else}}{{.UserName}} غیرفعال شد. آنها حساب های ربات {{.NumBots}} را که هنوز فعال هستند ، از جمله موارد زیر را مدیریت کردند:\n\n{{.BotNames}}{{end}} ما اکیداً به شما توصیه می کنیم با فعال کردن مجدد ربات ، در ** ادغام ها> حساب های ربات **آنرا مالکیت کنید و ایجاد رمزهای جدید برای ربات کنید. .\n\nبرای اطلاعات بیشتر ، به [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nاگر می خواهید حساب ربات پس از غیرفعال شدن مالک به طور خودکار غیرفعال شود ، '** غیرفعال کردن حساب های ربات هنگام غیرفعال شدن مالک' را در ** سیستم کنسول> ادغام ها> حساب های ربات ** به صحیح تنظیم کنید . {{end}}"
-  },
-  {
     "id": "app.bot.createbot.internal_error",
     "translation": "ذخیره ربات امکان پذیر نیست."
   },
@@ -5072,10 +4908,6 @@
     "translation": "به نظر نمی رسد توکن تنظیم مجدد رمز عبورمعتبر باشد."
   },
   {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "تبدیل مهمان به کاربر عادی امکان پذیر نیست زیرا مهمان نیست."
-  },
-  {
     "id": "api.user.patch_user.login_provider_attribute_set.app_error",
     "translation": "فیلد '{{.Field}}' باید از طریق ارائه دهنده ورود به سیستم کاربر تنظیم شود."
   },
@@ -5132,10 +4964,6 @@
     "translation": "یک ایمیل و یا رمز عبور معتبر وارد کنید"
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "ورود به سیستم انجام نشد زیرا حساب شما غیرفعال شده است. لطفاً با یک مدیر تماس بگیرید."
-  },
-  {
     "id": "api.user.login.guest_accounts.license.error",
     "translation": "مجوز شما از حساب های مهمان پشتیبانی نمی کند"
   },
@@ -5176,20 +5004,12 @@
     "translation": "مجوز برای ایمیل های تمدید ارسال نشد"
   },
   {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "مجوز شما از طرح های مجوز بروزرسانی پشتیبانی نمی کند"
-  },
-  {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "نمی توان تیم ها را برای طرح دریافت کرد زیرا طرح ارائه شده یک طرح تیمی نیست."
   },
   {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "دریافت کانالهای طرح امکان پذیر نیست زیرا طرح ارائه شده یک طرح کانال نیست."
-  },
-  {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "مجوز شما از طرح های حذف مجوز پشتیبانی نمی کند"
   },
   {
     "id": "api.scheme.create_scheme.license.error",
@@ -5328,10 +5148,6 @@
     "translation": "شناسه قبلاً حذف شده است = {{.PostId}}."
   },
   {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "نمی توان پستی را در کانال حذف شده به روز کرد."
-  },
-  {
     "id": "api.post.send_notifications_and_forget.push_message",
     "translation": "برای شما پیغام فرستاد."
   },
@@ -5380,10 +5196,6 @@
     "translation": "تعداد شناسه‌های پست دریافتی از حداکثر اندازه {{.MaxLength}} بیشتر شده است"
   },
   {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "نمی توان پستی را در کانال حذف شده به روز کرد."
-  },
-  {
     "id": "api.post.get_message_for_notification.images_sent",
     "translation": {
       "one": "{{.Count}} تصویر ارسالی: {{.Filenames}}",
@@ -5410,22 +5222,6 @@
     "translation": "شناسه اقدام نامعتبر است."
   },
   {
-    "id": "api.post.disabled_here",
-    "translation": "@here غیرفعال شده است زیرا کانال بیش از {{.Users}} کاربر دارد."
-  },
-  {
-    "id": "api.post.disabled_channel",
-    "translation": "@channel غیرفعال شده است زیرا کانال بیش از {{.Users}} کاربر دارد."
-  },
-  {
-    "id": "api.post.disabled_all",
-    "translation": "@all غیرفعال شده است زیرا کانال بیش از {{.Users}} کاربر دارد."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "نمی توان پستی را در یک کانال حذف شده حذف کرد."
-  },
-  {
     "id": "api.post.deduplicate_create_post.pending",
     "translation": "پست رد شده از آنجا که مشتری دیگری همان درخواست را انجام می دهد."
   },
@@ -5444,10 +5240,6 @@
   {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "ChannelId معتبر برای پارامتر RootId."
-  },
-  {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "ارسال به کانال حذف شده امکان پذیر نیست."
   },
   {
     "id": "api.post.check_for_out_of_channel_mentions.message.one",
@@ -5554,14 +5346,6 @@
     "translation": "ویژگی نیاز به ارتقاء به نسخه Enterprise دارد."
   },
   {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "دریافت مجوز آزمایشی امکان پذیر نیست ، لطفاً دوباره امتحان کنید یا با support@mattermost.com تماس بگیرید."
-  },
-  {
-    "id": "api.license.request-trial.can-start-trial.not-allowed",
-    "translation": "نمی‌توان مجوز دوره آزمایشی جدیدی اعمال کرد. شما از قبل یک مجوز دوره آزمایشی در این مترموست اعمال کرده‌اید. اگر می‌خواهید دوره آزمایشی خود را تمدید کنید، لطفاً [با بخش فروش ما تماس بگیرید] (https://mattermost.com/contact-us/)."
-  },
-  {
     "id": "api.license.request-trial.can-start-trial.error",
     "translation": "نمی توان بررسی کرد که آیا آزمایشی می تواند شروع شود یا خیر"
   },
@@ -5644,10 +5428,6 @@
   {
     "id": "api.job.unable_to_create_job.incorrect_job_type",
     "translation": "نوع کار کاری که می‌خواهید ایجاد کنید نامعتبر است"
-  },
-  {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "انواع کارهایی از یک کار که می‌خواهید بازیابی کنید شامل مجوز نیست"
   },
   {
     "id": "api.io_error",
@@ -6249,10 +6029,6 @@
     "translation": "این کانال دیگر به اشتراک گذاشته نمی شود."
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' یا 'N'. پیش‌فرض «N»"
-  },
-  {
     "id": "api.command_share.share_read_only.help",
     "translation": "کانال در حالت فقط خواندنی به اشتراک گذاشته خواهد شد"
   },
@@ -6441,10 +6217,6 @@
     "translation": "وضعیت تمام اتصالات امن را نمایش می دهد"
   },
   {
-    "id": "api.command_remote.site_url_not_set",
-    "translation": "URL سایت تنظیم نشده است. لطفاً این را تنظیم کنید در System Console > Environment > Web Server."
-  },
-  {
     "id": "api.command_remote.service_not_enabled",
     "translation": "سرویس اتصال ایمن فعال نیست."
   },
@@ -6467,10 +6239,6 @@
   {
     "id": "api.command_remote.remotes_not_found",
     "translation": "هیچ اتصال امنی پیدا نشد."
-  },
-  {
-    "id": "api.command_remote.remote_table_header",
-    "translation": "| اتصال ایمن | نام نمایشی | شناسه اتصال | آدرس سایت | دعوت پذیرفته شد | آنلاین | آخرین پینگ |"
   },
   {
     "id": "api.command_remote.remote_add_remove.help",
@@ -6717,10 +6485,6 @@
     "translation": "invalid_request: بد grant_type."
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "خطا در بازیابی کانال فعلی."
-  },
-  {
     "id": "api.command_help.name",
     "translation": "راهنما"
   },
@@ -6876,10 +6640,6 @@
     "translation": "نمایش متن به عنوان یک بلوک کد"
   },
   {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "خطا در به روزرسانی کانال فعلی."
-  },
-  {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "نام کانال باید {{.Length}} یا نویسه بیشتر باشد."
   },
@@ -6910,10 +6670,6 @@
   {
     "id": "api.command_channel_rename.desc",
     "translation": "تغییر نام کانال"
-  },
-  {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "خطا در بازیابی کانال فعلی."
   },
   {
     "id": "api.command_channel_remove.channel.app_error",
@@ -6950,10 +6706,6 @@
   {
     "id": "api.command_channel_purpose.desc",
     "translation": "هدف کانال را ویرایش کنید"
-  },
-  {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "خطا در بازیابی کانال فعلی."
   },
   {
     "id": "api.command_channel_header.update_channel.max_length",
@@ -7160,10 +6912,6 @@
     "translation": "نمی توانید یک کانال پیام مستقیم را تغییر نام دهید."
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "نمی توان کاربر را از این نوع کانال حذف کرد."
-  },
-  {
     "id": "api.channel.remove_members.denied",
     "translation": "حذف عضویت کانال به دلیل محدودیت های گروهی به کاربران زیر رد شد: {{ .UserIDs }}"
   },
@@ -7326,10 +7074,6 @@
   {
     "id": "api.channel.change_channel_privacy.private_to_public",
     "translation": "این کانال به یک کانال عمومی تبدیل شده است و هر یک از اعضای تیم می توانند به آن بپیوندند."
-  },
-  {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "نمی توان کاربر را به این نوع کانال اضافه کرد."
   },
   {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
@@ -7996,10 +7740,6 @@
     "translation": "مدیر قبلاً مطلع شده است"
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "نمی‌توان دستور را در کانال حذف‌شده اجرا کرد."
-  },
-  {
     "id": "api.command.execute_command.provided_site_url_different.app_error",
     "translation": "نام میزبان درخواست با SiteURL پیکربندی‌شده متفاوت است. برای URL پاسخ دستور اسلش از SiteURL پیکربندی‌شده استفاده خواهد شد."
   },
@@ -8014,10 +7754,6 @@
   {
     "id": "api.command.move_command.creator_no_permission.app_error",
     "translation": "مجوزی برای انتقال دستور ندارید"
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "ایجاد پیوند برای دانلود یک خروجی (export)."
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -8058,10 +7794,6 @@
   {
     "id": "api.command_help.success",
     "translation": "Mattermost یک پلتفرم متن‌باز برای ارتباط امن، همکاری و هماهنگی کار در میان ابزارها و تیم‌ها است.\r\nMattermost شامل دو ابزار کلیدی است:\r\n\r\n**Channels** - از طریق پیام‌رسانی 1:1 و گروهی با تیم خود در ارتباط بمانید.\r\n**[Playbooks](/playbooks)** - فرایندهای تکرارپذیر را برای دستیابی به نتایج مشخص و قابل پیش‌بینی بسازید و پیکربندی کنید.\r\n\r\n[مشاهده مستندات و راهنماها]({{.HelpLink}})"
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "این کانال توسط گروه‌ها مدیریت می‌شود. این کاربر عضو گروهی نیست که با این کانال همگام‌سازی شده باشد."
   },
   {
     "id": "api.command_invite.successOverflow",
@@ -8331,10 +8063,6 @@
     "translation": "خواندن اطلاعات فایل گزارش پست‌های گزارش‌شده ناموفق بود."
   },
   {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "نمی‌توان پیش‌نویس را در کانال حذف‌شده ذخیره کرد"
-  },
-  {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
     "translation": "نمی‌توان پیش‌نویس را در کانال پیام مستقیم محدودشده ذخیره کرد"
   },
@@ -8564,7 +8292,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "اندازه افزونه بارگذاری‌شده از حد مجاز بیشتر است. این حد را می‌توان در کنسول سیستم از مسیر File Storage > Maximum File Size تغییر داد"
+    "translation": "افزونهٔ بارگذاری‌شده بیش از حد بزرگ است. بارگذاری افزونه‌ها به 1 گیگابایت محدود است، یا به «حداکثر اندازه فایل» اگر بزرگ‌تر از آن تنظیم شده باشد."
   },
   {
     "id": "api.post.burn_post.user_not_in_channel.app_error",
@@ -8649,14 +8377,6 @@
   {
     "id": "api.post.get_posts_for_reporting.channel_not_found",
     "translation": "کانال یافت نشد"
-  },
-  {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "جابه‌جایی موضوع غیرفعال است"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "شما مجوز جابه‌جایی این موضوع را ندارید."
   },
   {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
@@ -8935,10 +8655,6 @@
     "translation": "نمی‌توان تعیین کرد که آیا کانال با سرور راه دور به اشتراک گذاشته شده است یا خیر"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "دعوت سرور راه دور به کانال ممکن نشد"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "لغو دعوت سرور راه دور از کانال ممکن نشد."
   },
@@ -8969,10 +8685,6 @@
   {
     "id": "api.team.get_team.flagged_post_mismatch.app_error",
     "translation": "شناسه تیم با شناسه تیمِ پست گزارش‌شده مطابقت ندارد."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "دعوت کاربران مهمان به این کانال امکان‌پذیر نیست زیرا این کانال محدودیت‌های دسترسی مبتنی بر ویژگی‌های کاربر دارد."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -9021,10 +8733,6 @@
   {
     "id": "api.team.update.group_constrained.policy_exists",
     "translation": "همگام‌سازی گروه را نمی‌توان در تیمی فعال کرد که سیاست عضویت روی آن اعمال شده است."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "به‌روزرسانی نامعتبر عضو تیم: مهمان را نمی‌توان عضو تیم یا مدیر تیم کرد؛ لطفاً ابتدا او را به کاربر ارتقا دهید."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -9629,10 +9337,6 @@
   {
     "id": "app.channel.get_channels_with_unreads_and_with_mentions.app_error",
     "translation": "بررسی خوانده‌نشده‌ها و اشاره‌ها امکان‌پذیر نیست"
-  },
-  {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "خطا در دریافت تیم‌های مشترک برای کانال"
   },
   {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
@@ -10253,18 +9957,6 @@
     "translation": "جستجوی مقادیر ویژگی برای پست پرچم‌گذاری‌شده ناموفق بود."
   },
   {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "جستجوی عبارت جستجو در بازبین‌های مدیر سیستم ناموفق بود."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "جستجوی عبارت جستجو در بازبین‌های مدیر تیم ناموفق بود."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "جستجوی عبارت جستجو در بازبین‌های تیم ناموفق بود."
-  },
-  {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
     "translation": "تنظیم مقادیر ویژگی روی پاسخ‌های موضوع برای پست پرچم‌گذاری‌شده ناموفق بود."
   },
@@ -10553,10 +10245,6 @@
     "translation": "خطا در حین اجرای کار."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "دریافت همه کارها بر اساس نوع و وضعیت امکان‌پذیر نیست."
-  },
-  {
     "id": "app.job.update_status.app_error",
     "translation": "به‌روزرسانی وضعیت کار امکان‌پذیر نیست. وضعیت تنظیم‌شده نامعتبر است"
   },
@@ -10709,10 +10397,6 @@
     "translation": "نمی‌توانید این سیاست را حذف کنید زیرا حاوی مقادیر ویژگی‌ای است که مجوز مشاهده آن‌ها را ندارید."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "تولید AST دیداری از عبارت ممکن نشد."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "دریافت تکمیل خودکار کنترل دسترسی ممکن نشد."
   },
@@ -10825,10 +10509,6 @@
     "translation": "این قاعده دسترسی از ویژگی‌های کانال استفاده می‌کند که تیم‌ها آن‌ها را ندارند. پیش از ذخیره، تیم‌های اختصاص‌یافته به این سیاست را بردارید."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "راه‌اندازی تفکیک‌کننده ویژگی برای ذخیره سیاست ممکن نشد."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "قواعد دسترسی روی این سرور نمی‌توانند از ویژگی‌های کانال استفاده کنند. این قابلیت فعال نیست."
   },
@@ -10885,10 +10565,6 @@
     "translation": "برای شبیه‌سازی حداقل یک کاربر لازم است."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "راه‌اندازی تفکیک‌کننده ویژگی برای شبیه‌سازی سیاست ممکن نشد."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "تعداد کاربران درخواستی بیش از حد است. حداکثر مجاز {{.Max}} است."
   },
@@ -10911,10 +10587,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "به‌روزرسانی وضعیت فعال بودن سیاست‌های کنترل دسترسی ممکن نشد."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "ارزیابی سیاست کنترل دسترسی ناموفق بود."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -10949,10 +10621,6 @@
     "translation": "دریافت میزان استفاده تیم‌ها امکان‌پذیر نیست"
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "واکشی پست ممکن نیست زیرا از حد مجاز طرح ابری فراتر رفته است."
-  },
-  {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
     "translation": "ایجاد پست در یک پیام مستقیم یا پیام گروهی با کاربران راه دور ممکن نیست"
   },
@@ -10975,30 +10643,6 @@
   {
     "id": "app.post.get_posts_for_reporting.license_error",
     "translation": "مجوز شما از گزارش‌گیری روی پست‌ها پشتیبانی نمی‌کند."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "این موضوع از کانال دیگری منتقل شده است"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "موضوعی با {{.NumMessages}} پیام منتقل شد: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "یک پیام منتقل شد: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "موضوعی با {{.NumMessages}} پیام به یک پیام مستقیم/گروهی منتقل شد\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "یک پیام به یک پیام مستقیم/گروهی منتقل شد\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "حذف موضوع امکان‌پذیر نیست"
   },
   {
     "id": "app.post.permanent_delete_post.error",
@@ -11067,10 +10711,6 @@
   {
     "id": "app.post_reminder_dm",
     "translation": "سلام، این یادآور شما درباره این پیام از @{{.Username}} است: {{.SiteURL}}/{{.TeamName}}/pl/{{.PostId}}"
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "نسخه افزونه ازپیش‌بسته‌بندی‌شده قابل تجزیه نیست."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -11927,10 +11567,6 @@
     "translation": "نشانی اینترنتی بیش از حد طولانی است"
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "تجزیه مقدار {{.Value}} به int64 ناموفق بود"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "استخراج داده‌ها از کار قبلی ناموفق بود."
   },
@@ -12075,10 +11711,6 @@
     "translation": "فایل کلید کلاینت برای {{.Backend}} باز نشد"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "راه‌اندازی کلاینت {{.Backend}} ناموفق بود"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "ایجاد پردازشگر انبوه Elasticsearch ناموفق بود"
   },
@@ -12131,20 +11763,12 @@
     "translation": "کار نمایه‌سازی کامل شد، اما {{.NumFailed}} سند توسط زیرساخت جستجو رد شد و نمایه‌سازی نشد"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "پردازشگر نمایه‌سازی در راه‌اندازی پردازشگر انبوه ناموفق بود"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "پردازشگر نمایه‌سازی {{.Backend}} در تجزیه زمان پایان ناموفق بود"
   },
   {
     "id": "ent.elasticsearch.indexer.do_job.parse_start_time.error",
     "translation": "پردازشگر نمایه‌سازی {{.Backend}} در تجزیه زمان شروع ناموفق بود"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} راه‌اندازی نشده است"
   },
   {
     "id": "ent.elasticsearch.purge_index.delete_failed",
@@ -12911,10 +12535,6 @@
     "translation": "پرچم قابلیت AppsEnabled دیگر پشتیبانی نمی‌شود و باید غیرفعال شود."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "پرچم قابلیت MoveThreadsEnabled دیگر پشتیبانی نمی‌شود و باید غیرفعال شود."
-  },
-  {
     "id": "model.config.is_valid.guest_accounts.cannot_enforce_multifactor_authentication_when_guest_magic_link_is_enabled.app_error",
     "translation": "وقتی احراز هویت با پیوند جادویی فعال است، نمی‌توانید احراز هویت چندعاملی را برای حساب‌های مهمان اجباری کنید."
   },
@@ -13039,10 +12659,6 @@
     "translation": "مقدار تایمر ماندگاری آفلاین نامعتبر است. باید بین {{.Min}} و {{.Max}} ساعت باشد."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "دامنه برای تنظیمات انتقال موضوع نامعتبر است"
-  },
-  {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
     "translation": "یک یا چند پیوند دانلود برنامه URL معتبری نیستند."
   },
@@ -13061,10 +12677,6 @@
   {
     "id": "model.config.is_valid.outgoing_integrations_request_timeout.app_error",
     "translation": "مهلت زمانی درخواست ادغام‌های خروجی برای تنظیمات سرویس نامعتبر است. باید یک عدد مثبت باشد."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "تعداد کل اعلان مداوم در هر پست نامعتبر است. باید یک عدد مثبت باشد."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -13659,10 +13271,6 @@
     "translation": "رسیدگی به payload از نوع رسانه {{.media_type}} برای وب‌هوک ورودی {{.hook_id}} ناموفق بود."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "تجزیه نوع رسانه وب‌هوک ورودی {{.hook_id}} ناموفق بود."
-  },
-  {
     "id": "web.incoming_webhook.parse_form.app_error",
     "translation": "تجزیه فرم برای وب‌هوک {{.hook_id}} ناموفق بود."
   },
@@ -13860,11 +13468,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "داده‌های وارد کردن کاربر SSO فاقد فیلدهای الزامی (نام کاربری یا ایمیل) است."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "ارائه‌دهندهٔ احراز هویت {{.Service}} در این سرور پیکربندی نشده است: {{.Detail}}"
+    "translation": "داده‌های وارد کردن کاربر SSO فاقد فیلدهای الزامی (username، email، auth_service یا auth_data) است."
   },
   {
     "id": "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
@@ -13945,18 +13549,6 @@
   {
     "id": "app.property_field.update.options_withheld.app_error",
     "translation": "این ویژگی بیش از {{.Max}} گزینه دارد، بنابراین فهرست گزینه‌های آن بارگذاری نشد و قابل جایگزینی نیست. به‌جای آن، گزینه‌ها را جداگانه ویرایش کنید."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "این ویژگی فقط قابل کاهش است، هرگز افزایش نمی‌یابد."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "این ویژگی پس از تنظیم قابل تغییر نیست."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "این ویژگی فقط قابل افزایش است، هرگز کاهش نمی‌یابد."
   },
   {
     "id": "app.property_value.direct_channel.app_error",
@@ -14753,10 +14345,6 @@
     "translation": "این فیلد منبع مقادیر کاربر برای الگوی دارای پوشاندن آن است، بنابراین سطح نوشتن مقدار آن نمی‌تواند «{{.ValueWrite}}» باشد. در غیر این صورت، افرادی که الگو آن‌ها را فیلتر می‌کند می‌توانند مقادیر کاربری خود را ویرایش کنند و دامنهٔ آنچه را می‌بینند گسترش دهند."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "تغییرپذیری «تنظیم هنگام ایجاد» هنوز پشتیبانی نمی‌شود."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "ویژگی‌ای که از OpenID Connect همگام‌سازی می‌شود نمی‌تواند هم‌زمان از AD/LDAP یا SAML نیز همگام‌سازی شود."
   },
@@ -14798,7 +14386,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "این مقدار فقط هنگام ایجاد شیء قابل تنظیم است."
+    "translation": "{{.FieldName}} فقط هنگام ایجاد پست قابل تنظیم است."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -16038,7 +15626,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "شناسه‌ای را ترجیح دهید که هرگز دوباره واگذار نمی‌شود، مانند `objectGUID` (در AD) یا یک شناسهٔ تغییرناپذیر (در Microsoft Entra ID)، و سیاست IdP دربارهٔ استفادهٔ مجدد از شناسه‌ها را بازبینی کنید."
+    "translation": "شناسه‌ای را ترجیح دهید که هرگز دوباره واگذار نمی‌شود، مانند `objectGUID` (در AD) یا یک شناسهٔ تغییرناپذیر (در Microsoft Entra ID)، و سیاست IdP دربارهٔ استفادهٔ مجدد از شناسه‌ها را بازبینی کنید. تغییر `IdAttribute` کاربران SAML موجود را از دسترسی محروم می‌کند: حساب‌های آن‌ها همچنان با شناسهٔ قدیمی کلیدگذاری شده‌اند و ورود به ایمیل بازنمی‌گردد. پیش از تغییر، دادهٔ احراز هویت هر کاربر را با `mmctl user edit authdata` به‌روزرسانی کنید، یا به شناسهٔ جدید او یا به نشانی ایمیلش با حروف کوچک، که ورود بعدی‌اش آن را با شناسهٔ جدید جایگزین می‌کند."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16310,7 +15898,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "کنش‌های دسترسی کانال در یک خط‌مشی مجوز فقط می‌توانند برای نقش کاربر سیستم، مهمان سیستم یا مدیر سیستم اعمال شوند."
+    "translation": "کنش‌های دسترسی کانال در یک خط‌مشی مجوز فقط می‌توانند برای نقش کاربر سیستم، مهمان سیستم، مدیر سیستم یا حساب‌های ربات اعمال شوند."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16420,7 +16008,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "مکان‌نما باید گزینه‌ای را که صفحه پس از آن ادامه می‌یابد، هم با شناسه و هم با زمان ایجادش مشخص کند."
+    "translation": "مکان‌نمای صفحه باید هم شناسهٔ گزینه و هم زمان ایجاد آن را مشخص کند."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16527,7 +16115,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "برای درخواست یک صفحه از گزینه‌ها، اندازهٔ صفحه باید عددی مثبت باشد."
+    "translation": "اندازهٔ صفحه باید بزرگ‌تر از صفر باشد."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16633,7 +16221,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "سرویس Mattermost را با یک کاربر اختصاصی غیر root که مالک پوشهٔ Mattermost است اجرا کنید، برای مثال با `User=mattermost` در واحد systemd. اگر root فقط برای اتصال به پورت `80` یا `443` لازم بود، `AmbientCapabilities=CAP_NET_BIND_SERVICE` را به واحد systemd اضافه کنید یا `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` را اجرا کنید، یا یک پروکسی معکوس جلوی Mattermost قرار دهید و Mattermost را به پورتی بالا مانند `8065` متصل کنید. ایمیج رسمی Docker با شناسهٔ کاربری 2000 اجرا می‌شود، بنابراین اجرا شدن با root در کانتینر یعنی کاربر پیش‌فرض آن تغییر داده شده است. با Docker بدون root یا فضاهای نام کاربری، root در کانتینر روی میزبان یک کاربر بدون امتیاز است و می‌توانید این یافته را بی‌صدا کنید."
+    "translation": "سرویس Mattermost را با یک کاربر اختصاصی غیر root که مالک پوشهٔ Mattermost است اجرا کنید، برای مثال با `User=mattermost` در واحد systemd. اگر root فقط برای اتصال به پورت `80` یا `443` لازم بود، `AmbientCapabilities=CAP_NET_BIND_SERVICE` را به واحد systemd اضافه کنید یا `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost` را اجرا کنید، یا یک پروکسی معکوس جلوی Mattermost قرار دهید و Mattermost را روی پورتی بالا مانند `8065` نگه دارید. ایمیج رسمی Docker با شناسهٔ کاربری 2000 اجرا می‌شود، بنابراین اجرا شدن با root در کانتینر یعنی کاربر پیش‌فرض آن تغییر داده شده است. با Docker بدون root یا فضاهای نام کاربری، root در کانتینر روی میزبان یک کاربر بدون امتیاز است و می‌توانید این یافته را بی‌صدا کنید."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16641,10 +16229,281 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "نام نمایشی باید {{.MaxLength}} کاراکتر یا کمتر باشد."
+    "translation": {
+      "one": "نام نمایشی باید {{.MaxLength}} کاراکتر یا کمتر باشد.",
+      "other": "نام نمایشی باید {{.MaxLength}} کاراکتر یا کمتر باشد."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "تنظیم DefaultMessageEditor باید markdown یا rich_text باشد."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "تنظیم طرح روی کانال ممکن نیست، زیرا طرح ارائه‌شده طرح کانال نیست."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "پیش از فعال کردن group_constrained، دست‌کم یک گروه را به کانال پیوند دهید."
+  },
+  {
+    "id": "api.command_remote.site_url_not_set",
+    "translation": "آدرس سایت تنظیم نشده است. لطفاً آن را در کنسول سیستم > محیط > وب سرور تنظیم کنید."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "این درخواست خارج از دامنهٔ جلسه است."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "محاسبهٔ چک‌سام فایل گزارش پست پرچم‌گذاری‌شده ناموفق بود."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "بستهٔ افزونه بیش از حد بزرگ است. افزونه‌هایی که از یک URL نصب می‌شوند به 1 گیگابایت محدود هستند، یا به «حداکثر اندازه فایل» اگر بزرگ‌تر از آن تنظیم شده باشد."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "نمی‌توانید پست‌هایی را که این تغییر بر آن‌ها اثر می‌گذارد فهرست کنید، زیرا نمی‌توانید همهٔ مقادیر آن‌ها را ببینید."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "فهرست کردن مقادیر خارج از محدودیت‌ها در این سرور در دسترس نیست."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "درخواست باید دقیقاً یک تغییر پیشنهادی را مشخص کند: قواعد جدید یک فیلد، یا یک مقدار جدید."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy و editable را نمی‌توان با null پاک کرد. برای باز کردن قفل فیلد، به‌جای آن change_policy را \"any\" بفرستید یا mutability را روی \"mutable\" تنظیم کنید."
+  },
+  {
+    "id": "app.bot.get_disable_bot_sysadmin_message",
+    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. این کاربر حساب‌های ربات زیر را مدیریت می‌کرد که اکنون غیرفعال شده‌اند.\n\n{{.BotNames}}{{else}}{{.UserName}} غیرفعال شد. این کاربر {{.NumBots}} حساب ربات را مدیریت می‌کرد که اکنون غیرفعال شده‌اند، از جمله موارد زیر:\n\n{{.BotNames}}{{end}}می‌توانید با فعال کردن هر ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.{{else}}{{if .printAllBots}}{{.UserName}} غیرفعال شد. این کاربر حساب‌های ربات زیر را مدیریت می‌کرد که هنوز فعال هستند.\n\n{{.BotNames}}\n{{else}}{{.UserName}} غیرفعال شد. این کاربر {{.NumBots}} حساب ربات را مدیریت می‌کرد که هنوز فعال هستند، از جمله موارد زیر:\n\n{{.BotNames}}{{end}}اکیداً توصیه می‌کنیم با فعال کردن دوبارهٔ هر ربات در **ادغام‌ها > حساب‌های ربات** و ایجاد توکن‌های جدید برای آن، مالکیت آن را بر عهده بگیرید.\n\nبرای اطلاعات بیشتر، [مستندات](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) ما را ببینید.\n\nاگر می‌خواهید حساب‌های ربات پس از غیرفعال شدن مالکشان به‌طور خودکار غیرفعال شوند، گزینهٔ «غیرفعال کردن حساب های ربات در صورت غیرفعال شدن مالک» را در **کنسول سیستم > ادغام‌ها > حساب‌های ربات** روی درست تنظیم کنید.{{end}}"
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} یک گزارش افشا برای پیام قرنطینه‌شده دانلود کرد.\n\nفایل: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} یک گزارش برای پیام قرنطینه‌شده ایجاد کرد.\n\nفایل: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.ReviewerUsername}} توسط @{{.AssignedByUsername}} به عنوان بازبین تعیین شد"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "پیام قرنطینه‌شده توسط @{{.Username}} حذف شد"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "پیام قرنطینه‌شده توسط @{{.Username}} نگه داشته شد"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "با نظر:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "خروجی شامل کاربران {{.Provider}} است، اما ورود با {{.Provider}} در این سرور فعال نیست."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "خروجی شامل کاربران AD/LDAP است، اما «ویژگی شناسه» AD/LDAP در این سرور تنظیم نشده است، بنابراین نمی‌توان آن‌ها را با حساب‌های دایرکتوری‌شان تطبیق داد."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "{{.Field}} برای کاربر نامعتبر است: مقدار باید یک شیء تم در قالب JSON باشد."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "تنظیم sync_theme_with_os برای کاربر نامعتبر است: مقدار باید \"true\" یا \"false\" باشد."
+  },
+  {
+    "id": "app.notification.footer.info",
+    "translation": " و به تنظیمات > اعلان‌ها بروید"
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "این قاعده را نمی‌توان با مقادیری که از قبل ذخیره شده‌اند بررسی کرد."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "محدودیت‌ها و تغییرپذیری قفل‌کننده را فقط با مجوز Enterprise Advanced می‌توان به یک فیلد افزود."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "{{.Count}} مقدار ذخیره‌شده از قبل این قاعده را نقض می‌کنند، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy با تغییرپذیری یا محدودیت‌های همان درخواست همخوانی ندارد. فقط تغییرپذیری و محدودیت‌ها را بفرستید."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "قواعد این فیلد را نمی‌توان با change_policy بیان کرد. به‌جای آن، تغییرپذیری و محدودیت‌ها را تنظیم کنید."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "{{.Count}} مقدار به گزینه‌ای حذف‌شده اشاره می‌کنند، برای مثال در {{.Examples}}. پیش از قفل کردن فیلد، آن‌ها را اصلاح یا پاک کنید."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "مقادیری از {{.FieldNames}} که مقادیر دیگر با آن‌ها سنجیده می‌شوند، گزینه‌های در حال حذف را در خود دارند. پیش از حذف این گزینه‌ها، آن مقادیر را تغییر دهید یا قاعدهٔ والدی را که با آن‌ها مقایسه می‌کند حذف کنید."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "مقادیر {{.FieldNames}} قابل تغییر نیستند و گزینه‌های در حال حذف را در خود دارند. پیش از حذف این گزینه‌ها، {{.FieldNames}} را تغییرپذیر کنید."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "مقادیر {{.FieldNames}} فقط قابل افزایش یا کاهش هستند و گزینه‌های در حال حذف را در خود دارند. پیش از حذف این گزینه‌ها، قاعدهٔ «فقط افزایش» یا «فقط کاهش» را از {{.FieldNames}} حذف کنید."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "تغییر این رتبه‌ها {{.Count}} مقدار ذخیره‌شده را خارج از محدودیت‌ها قرار می‌دهد، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "فهرست کردن مقادیری که این تغییر آن‌ها را خارج از محدودیت‌ها قرار می‌دهد ممکن نیست."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "پس از این تغییر، {{.Count}} مقدار در زیرمجموعهٔ آن خارج از محدودیت‌ها قرار می‌گیرند، برای مثال در {{.Examples}}. ابتدا آن مقادیر را تغییر دهید."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "پس از این تغییر، پست‌های این کانال خارج از محدودیت‌ها قرار می‌گیرند. ابتدا آن مقادیر را تغییر دهید."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "شمارش مقادیر ذخیره‌شده برای این ویژگی ممکن نیست."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} قابل تغییر نیست."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} فقط هنگام ایجاد کانال قابل تنظیم است."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "«تم‌های مجاز» باید دست‌کم یکی از denim، sapphire، quartz، indigo یا onyx را شامل شود. برای مجاز کردن همهٔ تم‌ها، آن را خالی بگذارید."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "جلسه‌های با دامنه محدود را فقط با CreateScopedSession می‌توان ایجاد کرد."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "کانال‌های یک جلسه با دامنه محدود باید وجود داشته باشند و نمی‌توانند پیام مستقیم یا پیام گروهی باشند."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "جلسه‌های با دامنه محدود باید در آینده و حداکثر تا 24 ساعت پس از ایجاد منقضی شوند."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "برای ایجاد جلسه با دامنه محدود، دامنه لازم است."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "تیم‌های یک جلسه با دامنه محدود باید وجود داشته باشند."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "جلسه‌های با دامنه محدود را فقط برای کاربران محلی فعال می‌توان ایجاد کرد."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "لغو {{.Count}} جلسه با دامنه محدود ممکن نشد."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "پاسخی از ارائه‌دهندهٔ هویت دریافت کردیم که برای این نمونهٔ Mattermost صادر نشده است. لطفاً با مدیر سیستم خود تماس بگیرید."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "این سرور روی MySQL اجرا می‌شود. Mattermost v11 و نسخه‌های بعدی فقط روی PostgreSQL اجرا می‌شوند، بنابراین تا زمانی که داده‌های این سرور به PostgreSQL منتقل نشود، نمی‌توان آن را به v11 یا نسخه‌های بعدی ارتقا داد."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "پیش از ارتقا، پایگاه داده را به PostgreSQL منتقل کنید. این انتقال به زمان ازکارافتادگی برنامه‌ریزی‌شده نیاز دارد، پس آن را به‌زودی زمان‌بندی کنید: نسخهٔ این سرور دیگر اصلاحیه‌های امنیتی دریافت نمی‌کند."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "پایگاه داده روی MySQL اجرا می‌شود که Mattermost دیگر از آن پشتیبانی نمی‌کند"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM از طریق SAML وارد می‌شود و همگام‌سازی AD/LDAP داده‌های اتصال SAML را با ویژگی شناسه LDAP جایگزین می‌کند که `{{.attribute}}` است، نه `msDS-aadObjectId`. در نتیجه هر همگام‌سازی، شناسه SAML کاربر را با مقداری از LDAP جایگزین می‌کند که با شناسهٔ شیء Microsoft Entra ID که Intune کاربران را با آن وارد می‌کند متفاوت است، بنابراین ورود با Intune در موبایل هیچ حساب منطبقی پیدا نمی‌کند."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "ویژگی شناسه AD/LDAP با شناسهٔ شیء Entra ID که Intune MAM از آن استفاده می‌کند مطابقت ندارد"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` برابر `{{.attribute}}` است که به نظر نمی‌رسد ادعای شناسهٔ شیء Microsoft Entra ID باشد. Intune MAM کاربران را بر اساس شناسهٔ شیء موجود در توکن Microsoft آن‌ها وارد می‌کند، بنابراین وقتی حساب‌های SAML با مقدار دیگری کلیدگذاری شده باشند، ورود با Intune در موبایل هیچ حساب منطبقی پیدا نمی‌کند."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "`IdAttribute` را روی ادعای SAML تنظیم کنید که شناسهٔ شیء Microsoft Entra ID را حمل می‌کند، یعنی `http://schemas.microsoft.com/identity/claims/objectidentifier`. از `objectGUID` استفاده نکنید: مقدار متفاوتی دارد و مطابقت نخواهد داشت. اگر ادعای پیکربندی‌شده از قبل شناسهٔ شیء را با نام دیگری حمل می‌کند، این یافته را نادیده بگیرید. تغییر `IdAttribute` کاربران SAML موجود را از دسترسی محروم می‌کند: حساب‌های آن‌ها همچنان با شناسهٔ قدیمی کلیدگذاری شده‌اند و ورود به ایمیل بازنمی‌گردد. پیش از تغییر، دادهٔ احراز هویت هر کاربر را با `mmctl user edit authdata` به‌روزرسانی کنید، یا به شناسهٔ شیء او یا به نشانی ایمیلش با حروف کوچک، که ورود بعدی‌اش آن را با شناسهٔ شیء جایگزین می‌کند."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "IdAttribute در SAML ممکن است با شناسهٔ شیء Entra ID که Intune MAM از آن استفاده می‌کند مطابقت نداشته باشد"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM برای ورود از طریق SAML تنظیم شده است، اما `IdAttribute` خالی است، بنابراین سرور Intune MAM را خاموش نگه می‌دارد. اپلیکیشن موبایل همچنان ورود با Intune را ارائه می‌دهد و هر تلاشی رد می‌شود."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "`IdAttribute` را روی ادعای SAML تنظیم کنید که شناسهٔ شیء Microsoft Entra ID را حمل می‌کند، یعنی `http://schemas.microsoft.com/identity/claims/objectidentifier`. از `objectGUID` استفاده نکنید: مقدار متفاوتی دارد و مطابقت نخواهد داشت."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM خاموش است، زیرا IdAttribute در SAML خالی است"
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "GlobalRelaySettings.CustomerType در خروجی پیام باید روی یکی از مقادیر 'A9'، 'A10' یا 'CUSTOM' تنظیم شود."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
+    "translation": "GlobalRelaySettings.EmailAddress در کار خروجی پیام باید روی یک نشانی ایمیل معتبر تنظیم شود."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "GlobalRelaySettings.SmtpUsername در کار خروجی پیام باید تنظیم شود."
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "شناسه‌های کانال در دامنه جلسه باید معتبر و حداکثر {{.Max}} مورد باشند."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "دامنه جلسه باید افزونه‌ای را که آن را ایجاد کرده است مشخص کند."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "شناسه کاربری که دامنه جلسه از طرف او ثبت شده است نامعتبر است."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "مجوزهای دامنه جلسه باید فهرستی غیرخالی از مجوزهای خواندن باشد."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "شناسه‌های تیم در دامنه جلسه باید معتبر و حداکثر {{.Max}} مورد باشند."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "به‌روزرسانی پست ممکن نیست، زیرا هیچ پستی ارائه نشده است."
   }
 ]

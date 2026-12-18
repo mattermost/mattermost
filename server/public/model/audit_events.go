@@ -182,6 +182,8 @@ const (
 const (
 	AuditEventGetPropertyValues   = "getPropertyValues"   // get property values for target
 	AuditEventPatchPropertyValues = "patchPropertyValues" // update property values for target
+
+	AuditEventGetPropertyBoundsBreaches = "getPropertyBoundsBreaches" // list the stored values a proposed bounds or container value change would leave out of bounds
 )
 
 // Channel Attribute Compliance
@@ -503,15 +505,18 @@ const (
 	AuditEventCreateScopedSession                = "createScopedSession"                // plugin created a scoped session for a user
 	AuditEventCreateUser                         = "createUser"                         // create user account
 	AuditEventCreateUserAccessToken              = "createUserAccessToken"              // create personal access token for user API access
+	AuditEventDeletePasskey                      = "deletePasskey"                      // delete a passkey, the user's own or, by a system admin, anyone's; ends the sessions it started
 	AuditEventDeleteUser                         = "deleteUser"                         // delete user account
 	AuditEventDemoteUserToGuest                  = "demoteUserToGuest"                  // demote regular user to guest account with limited permissions
 	AuditEventDisableUserAccessToken             = "disableUserAccessToken"             // disable user personal access token
 	AuditEventEnableUserAccessToken              = "enableUserAccessToken"              // enable user personal access token
+	AuditEventExportPasskeyCoverage              = "exportPasskeyCoverage"              // start a CSV export of every user who could add a passkey, with their passkey count
 	AuditEventExtendSessionExpiry                = "extendSessionExpiry"                // extend user session expiration time
 	AuditEventLocalDeleteUser                    = "localDeleteUser"                    // delete user locally
 	AuditEventLocalPermanentDeleteAllUsers       = "localPermanentDeleteAllUsers"       // permanently delete all users locally
 	AuditEventLogin                              = "login"                              // user login to system
 	AuditEventLoginWithDesktopToken              = "loginWithDesktopToken"              // user login to system with desktop token
+	AuditEventLoginWithPasskey                   = "loginWithPasskey"                   // user login to system with a passkey
 	AuditEventLogout                             = "logout"                             // user logout from system
 	AuditEventMarkMessagesRead                   = "markAllMessagesRead"                // user marked all direct and group messages as read
 	AuditEventMarkTeamRead                       = "markFullTeamRead"                   // user marked an entire team as read
@@ -519,10 +524,13 @@ const (
 	AuditEventMigrateAuthToSaml                  = "migrateAuthToSaml"                  // migrate user authentication method to SAML
 	AuditEventPatchUser                          = "patchUser"                          // update user properties
 	AuditEventPromoteGuestToUser                 = "promoteGuestToUser"                 // promote guest account to regular user
+	AuditEventRegisterPasskey                    = "registerPasskey"                    // add a passkey to the user's own account
+	AuditEventRenamePasskey                      = "renamePasskey"                      // rename one of the user's own passkeys
 	AuditEventResetPassword                      = "resetPassword"                      // reset user password
 	AuditEventResetPasswordFailedAttempts        = "resetPasswordFailedAttempts"        // reset failed password attempt counter
 	AuditEventRevokeAllSessionsAllUsers          = "revokeAllSessionsAllUsers"          // revoke all active sessions for all users
 	AuditEventRevokeAllSessionsForUser           = "revokeAllSessionsForUser"           // revoke all active sessions for specific user
+	AuditEventRevokePasskeySessions              = "revokePasskeySessions"              // revoke all active passkey-started sessions for all users
 	AuditEventRevokeSession                      = "revokeSession"                      // revoke specific user session
 	AuditEventRejectExpiredUserAccessToken       = "rejectExpiredUserAccessToken"       // rejected an API request because the personal access token has expired
 	AuditEventRevokeUserAccessToken              = "revokeUserAccessToken"              // revoke user personal access token
@@ -539,6 +547,7 @@ const (
 	AuditEventUpdateUserAuth                     = "updateUserAuth"                     // update user authentication method
 	AuditEventUpdateUserMfa                      = "updateUserMfa"                      // update user multi-factor authentication settings
 	AuditEventUpdateUserRoles                    = "updateUserRoles"                    // update user roles
+	AuditEventVerifyPasskey                      = "verifyPasskey"                      // confirm that this device holds one of the user's own passkeys; starts no session
 	AuditEventVerifyUserEmail                    = "verifyUserEmail"                    // verify user email address using verification token
 	AuditEventVerifyUserEmailWithoutToken        = "verifyUserEmailWithoutToken"        // verify user email address without verification token
 )

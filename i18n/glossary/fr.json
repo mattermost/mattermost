@@ -98,10 +98,6 @@
     "target": "message",
     "note": "Use 'publication' only for the root message of a thread or integration-posted content."
   },
-  "message": {
-    "target": "message",
-    "note": "Masculine. A user 'envoie' (sends) a message; the system 'publie' (posts) system messages."
-  },
   "thread": {
     "target": "fil de discussion",
     "note": "Masculine. 'fil' alone is acceptable when space is tight or on repeat mentions."
@@ -186,14 +182,6 @@
     "target": "utilisateur invité",
     "note": "Not 'invité' alone, which produces awkward phrases like 'inviter des invités'."
   },
-  "member": {
-    "target": "membre",
-    "note": "Masculine."
-  },
-  "user": {
-    "target": "utilisateur",
-    "note": "Masculine; no inclusive middot forms."
-  },
   "system admin": {
     "target": "administrateur système",
     "note": "Plural: 'administrateurs système' (invariable 'système')."
@@ -216,13 +204,6 @@
     "target": "se déconnecter",
     "note": "Noun/label: 'Déconnexion'. Translate 'log out' identically."
   },
-  "join": {
-    "target": "rejoindre",
-    "note": "For channels/teams/calls. 'joindre' is reserved for attaching files."
-  },
-  "leave": {
-    "target": "quitter"
-  },
   "archive": {
     "target": "archiver",
     "note": "Adjective: 'archivé'."
@@ -243,10 +224,6 @@
   "favorite": {
     "target": "favori",
     "note": "Noun: 'favori' (m.); category: 'Favoris'. Verb: 'mettre en favori' / 'ajouter aux favoris'."
-  },
-  "search": {
-    "target": "recherche",
-    "note": "Noun: 'recherche' (f.); verb/button: 'rechercher'."
   },
   "integration": {
     "target": "intégration",
@@ -283,7 +260,7 @@
   },
   "permission": {
     "target": "permission",
-    "note": "Feminine. Not 'droit' or 'autorisation' for role capabilities."
+    "note": "Feminine. Not 'droit' or 'autorisation' for role capabilities. For an operating system or browser permission (camera, microphone, screen sharing, notifications), use 'autorisation', as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schéma de permissions",
@@ -305,21 +282,9 @@
     "target": "espace de travail",
     "note": "Masculine."
   },
-  "subscription": {
-    "target": "abonnement",
-    "note": "Masculine."
-  },
   "deactivate": {
     "target": "désactiver",
     "note": "Deactivated: 'désactivé'."
-  },
-  "invite": {
-    "target": "inviter",
-    "note": "Verb: 'inviter'; noun: 'invitation' (f.)."
-  },
-  "invitation": {
-    "target": "invitation",
-    "note": "'invitation par e-mail' (never 'adresse électronique' — use 'e-mail')."
   },
   "sidebar": {
     "target": "barre latérale",
@@ -328,10 +293,6 @@
   "unread": {
     "target": "non lu",
     "note": "No hyphen; plural 'non lus'."
-  },
-  "attachment": {
-    "target": "pièce jointe",
-    "note": "Feminine. Verb attach (files): 'joindre'."
   },
   "public channel": {
     "target": "canal public"
@@ -388,10 +349,6 @@
   },
   "channel banner": {
     "target": "bannière de canal"
-  },
-  "keyword": {
-    "target": "mot-clé",
-    "note": "Masculine; plural 'mots-clés'."
   },
   "user group": {
     "target": "groupe d'utilisateurs"
@@ -450,13 +407,6 @@
   "Off-Topic": {
     "target": "Hors-sujet",
     "note": "Established default-channel name in server fr.json."
-  },
-  "read-only": {
-    "target": "en lecture seule"
-  },
-  "server": {
-    "target": "serveur",
-    "note": "Masculine."
   },
   "health dashboard": {
     "target": "tableau de bord Santé du site",
@@ -557,5 +507,29 @@
   },
   "LaTeX": {
     "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "session à portée limitée",
+    "note": "Feminine; plural \"sessions à portée limitée\". No translated string uses the term yet. \"session\" as for a login session in api.context.invalid_session.error, app.session.remove.app_error and api.push_notifications.session.expired; \"à portée\" for scoped as in app.pap.simulate.missing_channel_id (\"politique à portée de canal\"), with the \"portée\" of session scope. Keep distinct from an ordinary session."
+  },
+  "session scope": {
+    "target": "portée de la session",
+    "note": "Feminine. No translated string uses the term yet. \"portée\" as for an authorization scope in model.authorize.is_valid.scope.app_error, admin.openid.additionalScopesTitle, model.access_policy.is_valid.scope_id.app_error and app.import.validate_scheme_import_data.null_scope.error; \"session\" as in api.context.invalid_session.error. Departs from \"périmètre\" in model.access_policy.is_valid.scope_id_without_scope.app_error, admin.access_control.simulate_access.subtitle, admin.access_control.simulate_access.no_candidates and admin.access_control.simulate_access.details.multi_policy_explainer_mixed: there it names the users or resources a policy covers, while a session scope is a grant of permissions and IDs, like an OAuth scope, which the catalog calls \"portée\"."
+  },
+  "server classification level": {
+    "target": "niveau de classification du serveur",
+    "note": "Masculine. \"niveau de classification\" as in admin.classification_markings.global_banner.level.title, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.levels.title and channel_modal.classification.level_label; \"serveur\" as in admin.environment.webServer. The translations of admin.classification_markings.error.global_banner_level_missing, admin.classification_markings.error.global_banner_no_level, admin.classification_markings.global_banner.enable.description, admin.classification_markings.global_banner.level.title and admin.classification_markings.global_banner.section_description predate the rename from \"Global classification level\" and say \"niveau de classification global\" or \"bannière globale\": do not follow their \"global\"."
+  },
+  "server level": {
+    "target": "niveau du serveur",
+    "note": "Masculine. No translated string uses the term yet. Short form of the server classification level: \"niveau\" as in admin.classification_markings.global_banner.level.title and channel_modal.classification.level_label (\"Niveau de classification\"); \"serveur\" as in admin.environment.webServer. Not \"niveau global\"."
+  },
+  "exposure report": {
+    "target": "rapport d'exposition",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "fournisseur d'identité",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more."
   }
 }

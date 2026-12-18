@@ -44,7 +44,47 @@ describe('components/analytics/doughnut_chart.tsx', () => {
             />,
         );
 
-        expect(Chart).toHaveBeenCalledWith(expect.anything(), {data, options: {}, type: 'doughnut'});
+        expect(Chart).toHaveBeenCalledWith(expect.anything(), {
+            data,
+            options: {
+                plugins: {legend: {labels: {color: 'rgba(63, 67, 80, 0.72)'}}},
+                elements: {arc: {borderColor: 'rgb(255, 255, 255)'}},
+            },
+            type: 'doughnut',
+        });
+    });
+
+    test('should use the theme colours from CSS variables', () => {
+        const Chart = jest.requireMock('chart.js/auto');
+        const data: ChartData = {
+            datasets: [
+                {data: [1, 2, 3]},
+            ],
+        };
+
+        document.documentElement.style.setProperty('--center-channel-color-rgb', '221, 223, 228');
+        document.documentElement.style.setProperty('--center-channel-bg-rgb', '25, 27, 31');
+
+        try {
+            renderWithContext(
+                <DoughnutChart
+                    title='Test'
+                    height={400}
+                    width={600}
+                    data={data}
+                />,
+            );
+        } finally {
+            document.documentElement.style.removeProperty('--center-channel-color-rgb');
+            document.documentElement.style.removeProperty('--center-channel-bg-rgb');
+        }
+
+        expect(Chart).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+            options: {
+                plugins: {legend: {labels: {color: 'rgba(221, 223, 228, 0.72)'}}},
+                elements: {arc: {borderColor: 'rgb(25, 27, 31)'}},
+            },
+        }));
     });
 
     test('should create and destroy the chart on mount and unmount with data', () => {

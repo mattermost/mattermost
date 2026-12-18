@@ -1794,6 +1794,44 @@ func (c *Client4) RevokeSessionsFromAllUsers(ctx context.Context) (*Response, er
 	return BuildResponse(r), nil
 }
 
+// RevokePasskeySessions revokes every session that was started by signing in with a passkey.
+func (c *Client4) RevokePasskeySessions(ctx context.Context) (*Response, error) {
+	r, err := c.doAPIPost(ctx, c.usersRoute().Join("sessions", "revoke", "passkey"), "")
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// GetPasskeyCoverage counts the users who could add a passkey and how many of them have none.
+// Must be a system admin.
+//
+// Deprecated: the endpoint will be replaced by a passkey column and filter in the System Console
+// Users list and its CSV export in a future release, and then removed.
+func (c *Client4) GetPasskeyCoverage(ctx context.Context) (*PasskeyCoverage, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.usersRoute().Join("passkeys", "coverage"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyCoverage](r)
+}
+
+// StartPasskeyCoverageExport starts a CSV export of every user who could add a passkey, delivered to
+// the caller in a direct message from the system bot. Must be a system admin.
+//
+// Deprecated: the endpoint will be replaced by a passkey column and filter in the System Console
+// Users list and its CSV export in a future release, and then removed.
+func (c *Client4) StartPasskeyCoverageExport(ctx context.Context) (*Response, error) {
+	r, err := c.doAPIPost(ctx, c.usersRoute().Join("passkeys", "coverage", "export"), "")
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
 // GetSessionAttributesManifest returns the enabled session attribute schema for the caller's platform inferred from User-Agent.
 func (c *Client4) GetSessionAttributesManifest(ctx context.Context) ([]*SessionAttributeManifestEntry, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.usersRoute().Join("sessions", "attributes", "manifest"), "")
@@ -2017,6 +2055,108 @@ func (c *Client4) RevokeUserAccessToken(ctx context.Context, tokenId string) (*R
 	}
 	defer closeBody(r)
 	return BuildResponse(r), nil
+}
+
+// GetPasskeysForUser returns the passkeys registered to the user, oldest first. Each passkey's
+// credential ID and user handle are returned, but never its public key. Only the user themselves may
+// list their passkeys.
+func (c *Client4) GetPasskeysForUser(ctx context.Context, userID string) ([]*Passkey, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.userRoute(userID).Join("passkeys"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*Passkey](r)
+}
+
+// DeletePasskey removes one of the user's passkeys. Only the user themselves may delete it.
+func (c *Client4) DeletePasskey(ctx context.Context, userID, passkeyID string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.userRoute(userID).Join("passkeys", passkeyID))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// RenamePasskey renames one of the user's passkeys and returns it. Only the user themselves may
+// rename it.
+func (c *Client4) RenamePasskey(ctx context.Context, userID, passkeyID, name string) (*Passkey, *Response, error) {
+	r, err := c.doAPIPatchJSON(ctx, c.userRoute(userID).Join("passkeys", passkeyID), &PasskeyPatch{Name: name})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Passkey](r)
+}
+
+// BeginPasskeyRegistration starts a passkey registration ceremony for the user and returns the
+// options to hand to the browser. Only the user themselves, from a recent sign-in, may do this.
+func (c *Client4) BeginPasskeyRegistration(ctx context.Context, userID string) (*PasskeyRegistrationOptions, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.userRoute(userID).Join("passkeys", "registration", "begin"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyRegistrationOptions](r)
+}
+
+// FinishPasskeyRegistration completes the ceremony begun by BeginPasskeyRegistration and returns
+// the new passkey.
+func (c *Client4) FinishPasskeyRegistration(ctx context.Context, userID string, finish *PasskeyRegistrationFinish) (*Passkey, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.userRoute(userID).Join("passkeys", "registration", "finish"), finish)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Passkey](r)
+}
+
+// BeginPasskeyVerification starts a ceremony that proves this device holds one of the user's own
+// passkeys, so a client can record the device as enrolled. Only the user themselves may do this.
+func (c *Client4) BeginPasskeyVerification(ctx context.Context, userID string) (*PasskeyLoginOptions, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.userRoute(userID).Join("passkeys", "verification", "begin"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyLoginOptions](r)
+}
+
+// FinishPasskeyVerification completes the ceremony begun by BeginPasskeyVerification from the same
+// session. Unlike FinishPasskeyLogin, it starts no session.
+func (c *Client4) FinishPasskeyVerification(ctx context.Context, userID string, finish *PasskeyLoginFinish) (*Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.userRoute(userID).Join("passkeys", "verification", "finish"), finish)
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
+// BeginPasskeyLogin starts a usernameless passkey sign-in ceremony and returns the options to hand
+// to the browser. It needs no session.
+func (c *Client4) BeginPasskeyLogin(ctx context.Context) (*PasskeyLoginOptions, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.usersRoute().Join("login", "passkey", "begin"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyLoginOptions](r)
+}
+
+// FinishPasskeyLogin completes the ceremony begun by BeginPasskeyLogin, like Login keeping the
+// session token for later requests, and returns the signed-in user.
+func (c *Client4) FinishPasskeyLogin(ctx context.Context, finish *PasskeyLoginFinish) (*User, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("login", "passkey", "finish"), finish)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	c.AuthToken = r.Header.Get(HeaderToken)
+	c.AuthType = HeaderBearer
+
+	return DecodeJSONFromResponse[*User](r)
 }
 
 // RotateUserAccessToken generates a new secret for the token identified by tokenId,
@@ -6079,7 +6219,11 @@ func (c *Client4) GetDrafts(ctx context.Context, userId, teamId string) ([]*Draf
 }
 
 func (c *Client4) DeleteDraft(ctx context.Context, userId, channelId, rootId string) (*Draft, *Response, error) {
-	r, err := c.doAPIDelete(ctx, c.userRoute(userId).Join(c.channelRoute(channelId), "drafts"))
+	route := c.userRoute(userId).Join(c.channelRoute(channelId), "drafts")
+	if rootId != "" {
+		route = route.Join(rootId)
+	}
+	r, err := c.doAPIDelete(ctx, route)
 	if err != nil {
 		return nil, BuildResponse(r), err
 	}
@@ -8256,6 +8400,17 @@ func (c *Client4) PatchPropertyField(ctx context.Context, groupName, objectType,
 	return DecodeJSONFromResponse[*PropertyField](r)
 }
 
+// GetPropertyFieldValueCount returns how many live, non-empty values the field
+// holds across every target.
+func (c *Client4) GetPropertyFieldValueCount(ctx context.Context, groupName, objectType, fieldID string) (*PropertyFieldValueCount, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.propertyFieldRoute(groupName, objectType, fieldID).Join("values", "count"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PropertyFieldValueCount](r)
+}
+
 func (c *Client4) DeletePropertyField(ctx context.Context, groupName, objectType, fieldID string) (*Response, error) {
 	r, err := c.doAPIDelete(ctx, c.propertyFieldRoute(groupName, objectType, fieldID))
 	if err != nil {
@@ -8446,6 +8601,24 @@ func (c *Client4) PatchSystemPropertyValues(ctx context.Context, groupName strin
 	}
 	defer closeBody(r)
 	return DecodeJSONFromResponse[[]*PropertyValue](r)
+}
+
+// GetPropertyBoundsBreaches lists, a page at a time, the stored values the change req proposes
+// would leave out of bounds in the given group. A non-empty targetType pages through the values of
+// that target type only. It changes nothing.
+func (c *Client4) GetPropertyBoundsBreaches(ctx context.Context, groupName string, req *PropertyBoundsBreachesRequest, targetType string, page, perPage int) (*PropertyBoundsBreaches, *Response, error) {
+	values := url.Values{}
+	values.Set("page", strconv.Itoa(page))
+	values.Set("per_page", strconv.Itoa(perPage))
+	if targetType != "" {
+		values.Set("target_type", targetType)
+	}
+	r, err := c.doAPIPostJSONWithQuery(ctx, newClientRoute("properties").Join("groups", groupName, "bounds", "breaches"), values, req)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PropertyBoundsBreaches](r)
 }
 
 func (c *Client4) GetPostPropertyValues(ctx context.Context, postId string) ([]PropertyValue, *Response, error) {

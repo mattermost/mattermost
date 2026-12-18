@@ -27,6 +27,7 @@ import AdminUserCard from 'components/admin_console/admin_user_card/admin_user_c
 import BlockableLink from 'components/admin_console/blockable_link';
 import ResetPasswordModal from 'components/admin_console/reset_password_modal';
 import TeamList from 'components/admin_console/system_user_detail/team_list';
+import UserPasskeysPanel from 'components/admin_console/system_user_detail/user_passkeys_panel';
 import ConfirmManageUserSettingsModal from 'components/admin_console/system_users/system_users_list_actions/confirm_manage_user_settings_modal';
 import ConfirmModal from 'components/confirm_modal';
 import FormError from 'components/form_error';
@@ -1603,6 +1604,14 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                 />
                             )}
                         </AdminPanel>
+
+                        {this.props.showPasskeys && this.state.user?.id && (
+                            <UserPasskeysPanel
+                                key={this.state.user.id}
+                                userId={this.state.user.id}
+                                username={this.state.user.username}
+                            />
+                        )}
                     </div>
                 </div>
 

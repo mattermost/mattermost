@@ -1105,6 +1105,39 @@ func TestCreatePostPropertyValues(t *testing.T) {
 		assert.Len(t, after.Order, len(before.Order), "no post may be saved")
 	})
 
+	t.Run("a set_on_create value is set by creating the post and refused after", func(t *testing.T) {
+		th := setupPropertyValuesCreateTest(t, true)
+		// Mutability is enforced only with Enterprise Advanced.
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		th.asUser(t, th.BasicUser.Id)
+		field := th.createField(t, "classification")
+		// Through the store, past the field-save checks, which need the bounds flags.
+		field.Mutability = model.PropertyFieldMutabilitySetOnCreate
+		_, err := th.App.Srv().Store().PropertyField().Update(th.groupID, []*model.PropertyField{field}, nil)
+		require.NoError(t, err)
+
+		created, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			Message:   "set on create",
+			Metadata: &model.PostMetadata{
+				PropertyValues: []*model.PropertyValue{th.staged(field, `"confidential"`)},
+			},
+		}, th.BasicChannel, model.CreatePostFlags{})
+		require.Nil(t, appErr)
+		assert.Equal(t, []string{field.ID}, th.storedValueFieldIDs(t, created.Id))
+
+		_, appErr = th.App.UpsertPropertyValues(th.Context, []*model.PropertyValue{{
+			TargetID:   created.Id,
+			TargetType: model.PropertyValueTargetTypePost,
+			GroupID:    th.groupID,
+			FieldID:    field.ID,
+			Value:      json.RawMessage(`"public"`),
+		}}, model.PropertyValueTargetTypePost, created.Id, "")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.property_value.set_on_create.app_error", appErr.Id)
+	})
+
 	t.Run("values below Enterprise Advanced are refused before the post is saved", func(t *testing.T) {
 		th := setupPropertyValuesCreateTest(t, true)
 		th.asUser(t, th.BasicUser.Id)

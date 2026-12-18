@@ -65,7 +65,7 @@ func (a *App) createSession(rctx request.CTX, session *model.Session) (*model.Se
 	return session, nil
 }
 
-func (a *App) GetCloudSession(token string) (*model.Session, *model.AppError) {
+func (a *App) GetCloudSession(token string) (*model.Session, error) {
 	apiKey := os.Getenv("MM_CLOUD_API_KEY")
 	if apiKey != "" && subtle.ConstantTimeCompare([]byte(apiKey), []byte(token)) == 1 {
 		// Need a bare-bones session object for later checks
@@ -80,7 +80,7 @@ func (a *App) GetCloudSession(token string) (*model.Session, *model.AppError) {
 	return nil, model.NewAppError("GetCloudSession", "api.context.invalid_session.error", nil, "The provided token is invalid", http.StatusUnauthorized)
 }
 
-func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, *model.AppError) {
+func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, error) {
 	rc, appErr := a.GetRemoteCluster(remoteId, false)
 	if appErr == nil && subtle.ConstantTimeCompare([]byte(rc.Token), []byte(token)) == 1 {
 		// Need a bare-bones session object for later checks
@@ -341,6 +341,25 @@ func (a *App) RevokeSessionsFromAllUsers(rctx request.CTX) *model.AppError {
 	return nil
 }
 
+// RevokePasskeySessions revokes every session started by a passkey sign-in, for all users.
+func (a *App) RevokePasskeySessions(rctx request.CTX) error {
+	sessions, err := a.Srv().Store().Session().GetSessionsByLoginMethod(model.SessionLoginMethodPasskey)
+	if err != nil {
+		return model.NewAppError("RevokePasskeySessions", "app.session.get_passkey_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	var errs []error
+	for _, session := range sessions {
+		if appErr := a.RevokeSession(rctx, session); appErr != nil {
+			errs = append(errs, appErr)
+		}
+	}
+	if len(errs) > 0 {
+		return model.NewAppError("RevokePasskeySessions", "app.session.revoke_passkey_sessions.app_error", map[string]any{"Count": len(errs)}, "", http.StatusInternalServerError).Wrap(errors.Join(errs...))
+	}
+	return nil
+}
+
 func (a *App) ClearSessionCacheForUser(userID string) {
 	a.ch.srv.platform.ClearUserSessionCache(userID)
 }
@@ -547,7 +566,7 @@ func (a *App) SetSessionExpireInHours(session *model.Session, hours int) {
 // within that many days, so ExpiresAt == 0 or an expiry beyond the cap is
 // rejected. Only newly created tokens are checked; existing tokens are not
 // re-validated.
-func (a *App) validateUserAccessTokenExpiry(token *model.UserAccessToken) *model.AppError {
+func (a *App) validateUserAccessTokenExpiry(token *model.UserAccessToken) error {
 	cfg := a.Config().ServiceSettings
 
 	maxDays := int64(0)
@@ -623,7 +642,7 @@ func (a *App) enforceUserAccessTokenExpiryPolicy(rctx request.CTX, user *model.U
 		return nil
 	}
 
-	return validationErr
+	return model.AsAppError(validationErr)
 }
 
 // resolveAccessTokenNotificationRecipient returns the user who should be

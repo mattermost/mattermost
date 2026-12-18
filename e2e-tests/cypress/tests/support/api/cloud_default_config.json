@@ -211,6 +211,9 @@
     "ThemeSettings": {
         "EnableThemeSelection": true,
         "DefaultTheme": "default",
+        "DefaultFollowOSAppearance": true,
+        "DefaultLightTheme": "",
+        "DefaultDarkTheme": "",
         "AllowCustomThemes": true,
         "AllowedThemes": []
     },
@@ -312,6 +315,7 @@
         "EnableSyncWithLdapIncludeAuth": false,
         "IgnoreGuestsLdapSync": false,
         "Verify": true,
+        "VerifyAudience": true,
         "Encrypt": true,
         "SignRequest": false,
         "IdpURL": "",
