@@ -1189,12 +1189,12 @@ describe('resync when the websocket reconnects', () => {
         expect(getClientConfig).not.toHaveBeenCalled();
     });
 
-    test('should resync once, threads included, when the server restarted', () => {
+    test('should resync again after the hello, but sync threads once, when the server restarted', () => {
         connectThenReopen();
         latestSocket().hello('connection2');
 
-        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
-        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(fetchMyCategories).toHaveBeenCalledTimes(2);
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(2);
         expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
         expect(getClientConfig).toHaveBeenCalledTimes(1);
     });

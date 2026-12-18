@@ -283,21 +283,16 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
 
 // When the server resumes a reopened socket it replays the missed events, so the thread syncs wait
 // for restart(), which runs only when it could not resume. restart() needs an earlier hello's
-// connection id, so without one the reconnect syncs threads itself. A socket opened after close()
-// runs no resync of its own, so restart() still has to run all of it.
-let resyncedOnReconnect = false;
-
+// connection id, so without one the reconnect syncs threads itself.
 function handleReconnect() {
-    resyncedOnReconnect = true;
     reconnect({skipThreadSync: Boolean(getConnectionId(getState()))});
 }
 
+// The hello arrives only once the server has registered the new connection, while the reconnect
+// listener's requests can be answered before that, missing events broadcast in between. So
+// restart() runs the whole resync again, not just the thread syncs the reconnect skipped.
 function restart() {
-    if (resyncedOnReconnect) {
-        syncThreadsInMyTeams();
-    } else {
-        reconnect();
-    }
+    reconnect();
 
     // We fetch the client config again on the server restart.
     dispatch(getClientConfig());
@@ -458,8 +453,6 @@ export function unregisterAllPluginWebSocketEvents(pluginId: string) {
 }
 
 function handleFirstConnect() {
-    resyncedOnReconnect = false;
-
     dispatch(batchActions([
         {
             type: GeneralTypes.WEBSOCKET_SUCCESS,
