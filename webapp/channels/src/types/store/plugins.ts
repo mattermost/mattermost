@@ -274,18 +274,29 @@ export type PhoneCallRequest = {
     fieldId: string;
 };
 
+// Whether this client is starting a new call or joining one already going, while it connects.
+export type CallConnectingPhase = 'starting' | 'joining';
+
 export type CallButtonAction = PluginComponent & {
     button: React.ReactNode;
     dropdownButton: React.ReactNode;
-    action: (channel?: Channel | null, member?: ChannelMembership) => void;
-    phoneAction?: (call: PhoneCallRequest) => void;
+    icon?: React.ReactNode;
+    dropdownText?: PluggableText;
+    startCallAction?: (channel?: Channel | null, member?: ChannelMembership) => void;
+    startPhoneCallAction?: (call: PhoneCallRequest) => void;
+    callSettingsAction?: () => void;
+    isInCall?: (state: GlobalState, channelId: string) => boolean;
+    getCallLink?: (channel: Channel) => string;
+    isConnecting?: (state: GlobalState, channelId: string) => CallConnectingPhase | false;
+    channelHasCall?: (state: GlobalState, channelId: string) => boolean;
+    isCallsAvailable?: (state: GlobalState, channel: Pick<Channel, 'id' | 'type'>) => boolean;
 };
 
 export type MobileChannelHeaderButtonAction = PluginComponent & {
     button?: CallButtonAction['button'];
     dropdownButton?: CallButtonAction['dropdownButton'];
     icon: ChannelHeaderButtonAction['icon'];
-    action: ChannelHeaderButtonAction['action'];
+    action?: ChannelHeaderButtonAction['action'];
     dropdownText?: ChannelHeaderButtonAction['dropdownText'];
     tooltipText?: ChannelHeaderButtonAction['tooltipText'];
 };

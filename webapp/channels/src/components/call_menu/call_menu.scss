@@ -1,0 +1,113 @@
+// * The profile popover's overlay sits above menus, so its call menu has to sit above the overlay
+// or clicks on the menu land on the overlay and close the popover instead.
+// * The Copy call link toast is placed under the call button by Floating UI, above the profile popover.
+// * On phones the menu opens as a modal instead, which the modal's id names, with its backdrop just before it in the
+// page. Both go above the overlay, the backdrop first.
+.MuiPopover-root:has(#profilePopoverStartCallMenu),
+.modal-backdrop:has(+ #profilePopoverStartCallMenu),
+.CallLinkCopyToast {
+    z-index: calc(var(--z-index-popover) + 1);
+}
+
+#profilePopoverStartCallMenu.modal {
+    z-index: calc(var(--z-index-popover) + 2);
+}
+
+// The Copy call link toast is anchored to this wrapper, so it hugs the button.
+.CallMenu {
+    display: inline-flex;
+}
+
+.CallMenu__button {
+    // Compass IconButton is square; this one holds a phone and a chevron.
+    .CallMenu & {
+        width: auto;
+    }
+}
+
+// When the split button's chevron can't open the menu, as while the call connects, just after the right-hand sidebar
+// closes, or with nothing to offer, it ignores clicks but keeps focus, so it is aria-disabled rather than disabled.
+// SplitButton styles only a disabled chevron, so give it the disabled colors it reads from the split button's
+// variables, at rest and on hover or press.
+.CallMenu__optionsTrigger[aria-disabled='true'] {
+    --button-fg-rest: var(--button-fg-disabled);
+    --button-fg-hover: var(--button-fg-disabled);
+    --button-fg-active: var(--button-fg-disabled);
+    --button-bg-hover: var(--button-bg-disabled);
+    --button-bg-active: var(--button-bg-disabled);
+
+    cursor: not-allowed;
+}
+
+.CallMenu__chevron {
+    // The chevron is a smaller glyph beside the phone: its size is set on the Icon, which IconButton would otherwise
+    // size like the phone.
+    margin-left: var(--spacing-xxxxs);
+}
+
+// A plugin that registers a dropdownButton draws its whole row, so it brings its own icon size, spacing and alignment.
+// Line its icon and label up with the menu's other rows: an 18px icon at 64% opacity, 10px before a start-aligned
+// label. Its box (padding, border, background, display) stays the plugin's own.
+.CallMenu__customPluginItem > .label-elements > * {
+    // Applies only when the plugin lays its control out as flex or grid.
+    gap: var(--spacing-s);
+
+    // A button centers its text by default, which would indent a second label line.
+    text-align: start;
+
+    // The leading icon is the control's first element, or the only icon in it, as in the old Calls dropdown markup.
+    > svg:first-child,
+    > :first-child > svg:only-child {
+        width: 18px;
+        height: 18px;
+        flex: none;
+
+        // Centers the icon on the first 20px label line.
+        margin: 1px 0;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        fill: currentColor;
+    }
+
+    > i:first-child,
+    > :first-child > i:only-child {
+        width: 18px;
+        flex: none;
+        margin: 1px 0;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 18px;
+        line-height: 18px;
+
+        &::before {
+            margin: 0;
+        }
+    }
+}
+
+.CallMenu__customPluginItem:hover > .label-elements > * {
+    > svg:first-child,
+    > :first-child > svg:only-child,
+    > i:first-child,
+    > :first-child > i:only-child {
+        color: rgba(var(--center-channel-color-rgb), 0.8);
+    }
+}
+
+// The old Calls dropdown markup, which plugins copied and which the webapp used to lay out: an icon, then a div holding
+// .call-button-label and .call-button-dropdown-sublabel. Put the icon beside the labels, on the first 20px line, and
+// stack the two labels like the menu's primary and secondary labels.
+.CallMenu__customPluginItem .call-button-dropdown {
+    display: flex;
+    align-items: flex-start;
+    line-height: var(--line-height-100);
+
+    > div {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .call-button-dropdown-sublabel {
+        color: rgba(var(--center-channel-color-rgb), 0.75);
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
+    }
+}

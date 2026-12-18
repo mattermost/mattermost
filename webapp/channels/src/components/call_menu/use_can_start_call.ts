@@ -41,6 +41,6 @@ export function canStartCall(state: GlobalState, channelId: string, currentUserI
     return callsChannelExplicitlyEnabled(state, channelId);
 }
 
-export default function useCanStartCall(channelId: string, currentUserId: string, enabled = true): boolean {
-    return useSelector((state: GlobalState) => enabled && canStartCall(state, channelId, currentUserId));
+export default function useCanStartCall(channelId: string, currentUserId: string): boolean {
+    return useSelector((state: GlobalState) => canStartCall(state, channelId, currentUserId));
 }

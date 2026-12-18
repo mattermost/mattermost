@@ -335,6 +335,19 @@ export const MenuItemStyled = styled(MuiMenuItem, {
                     color: 'rgba(var(--center-channel-color-rgb), 0.32)',
                 },
 
+                // MUI never marks a disabled item Mui-focusVisible, but a menu with disabledItemsFocusable lets the
+                // arrow keys land on one. It still needs the focus ring: WCAG 2.4.7 asks that "each item receiving
+                // focus has a visible indicator", and 1.4.11 exempts inactive components from contrast, not their
+                // focus indicator.
+                // - https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html
+                // - https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
+                // MUI dims a disabled item with opacity, which would dim its focus ring too; its text is already dimmed
+                // by color.
+                '&.Mui-disabled:focus-visible': {
+                    opacity: 1,
+                    boxShadow: isRegular ? '0 0 0 2px var(--sidebar-text-active-border) inset' : '0 0 0 2px rgba(var(--button-color-rgb), 0.16) inset',
+                },
+
                 '&.Mui-focusVisible': {
                     boxShadow: isRegular ? '0 0 0 2px var(--sidebar-text-active-border) inset' : '0 0 0 2px rgba(var(--button-color-rgb), 0.16) inset',
                     backgroundColor: isRegular ? 'var(--center-channel-bg)' : 'var(--error-text)',

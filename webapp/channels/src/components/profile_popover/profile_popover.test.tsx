@@ -13,7 +13,8 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {Client4} from 'mattermost-redux/client';
 import {General, Permissions} from 'mattermost-redux/constants';
 
-import {act, renderWithContext} from 'tests/react_testing_utils';
+import {act, renderWithContext, userEvent} from 'tests/react_testing_utils';
+import {ModalIdentifiers} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 import {getDirectChannelName} from 'utils/utils';
 
@@ -51,7 +52,7 @@ jest.mock('./profile_popover_other_user_row', () => {
 
     // Import the real ProfilePopoverAddToChannel component
     const RealProfilePopoverAddToChannel = jest.requireActual('./profile_popover_add_to_channel').default;
-    const RealProfilePopoverCallButtonWrapper = jest.requireActual('./profile_popover_call_button_wrapper').default;
+    const RealProfilePopoverCallMenuWrapper = jest.requireActual('./profile_popover_call_menu_wrapper').default;
 
     return function MockProfilePopoverOtherUserRow(props: ComponentProps<any>) {
         // For the test cases, we'll simulate what would happen with a remote user
@@ -79,11 +80,9 @@ jest.mock('./profile_popover_other_user_row', () => {
                             user={props.user}
                             hide={props.hide}
                         />
-                        <RealProfilePopoverCallButtonWrapper
+                        <RealProfilePopoverCallMenuWrapper
                             currentUserId={props.currentUserId}
-                            fullname={props.fullname}
                             userId={props.user.id}
-                            username={props.user.username}
                         />
                     </div>
                 </div>
@@ -112,11 +111,9 @@ jest.mock('./profile_popover_other_user_row', () => {
                         user={props.user}
                         hide={props.hide}
                     />
-                    <RealProfilePopoverCallButtonWrapper
+                    <RealProfilePopoverCallMenuWrapper
                         currentUserId={props.currentUserId}
-                        fullname={props.fullname}
                         userId={props.user.id}
-                        username={props.user.username}
                     />
                 </div>
             </div>
@@ -153,6 +150,7 @@ function getBasePropsAndState(): [Props, DeepPartial<GlobalState>] {
     const dmChannel = {
         id: 'dmChannelId',
         name: getDirectChannelName(user.id, currentUser.id),
+        type: General.DM_CHANNEL,
     };
 
     const state: DeepPartial<GlobalState> = {
@@ -233,7 +231,7 @@ function getBasePropsAndState(): [Props, DeepPartial<GlobalState>] {
         },
         plugins: {
             components: {
-                CallButton: [{}],
+                CallButton: [{pluginId: 'com.mattermost.calls'}],
             },
             plugins: {
                 'com.mattermost.calls': {
@@ -361,6 +359,39 @@ describe('components/ProfilePopover', () => {
             expect(disabledButton).toBeDisabled();
             expect(disabledButton).toHaveAttribute('title', expect.stringContaining('Cannot message users from indirectly connected servers'));
         }
+    });
+
+    test('should close open modals when sending a message', async () => {
+        updateMockForTestCase(2);
+        const [props, initialState] = getBasePropsAndState();
+        initialState.views!.modals!.modalState = {
+            open_modal: {open: true},
+            closed_modal: {open: false},
+        };
+
+        const {store} = renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+
+        await userEvent.click(await screen.findByRole('button', {name: /^Send message to /}));
+
+        // Closing a modal removes it from modalState. One already closed is left as it was.
+        expect(store.getState().views.modals.modalState).not.toHaveProperty('open_modal');
+        expect(store.getState().views.modals.modalState).toHaveProperty('closed_modal');
+    });
+
+    test('should close open modals but keep the settings modal open when editing your own profile', async () => {
+        const [props, initialState] = getBasePropsAndState();
+        props.userId = 'currentUser';
+        initialState.views!.modals!.modalState = {
+            open_modal: {open: true},
+        };
+
+        const {store} = renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+
+        await userEvent.click(await screen.findByRole('button', {name: 'Edit Profile'}));
+
+        const modalState = store.getState().views.modals.modalState;
+        expect(modalState).not.toHaveProperty('open_modal');
+        expect(modalState[ModalIdentifiers.USER_SETTINGS]?.open).toBe(true);
     });
 
     test('should have bot description', async () => {
@@ -497,7 +528,7 @@ describe('components/ProfilePopover', () => {
         const [props, initialState] = getBasePropsAndState();
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should not show start call button when plugin is disabled', async () => {
@@ -506,7 +537,7 @@ describe('components/ProfilePopover', () => {
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         await act(async () => {
-            expect(screen.queryByLabelText('Start Call')).not.toBeInTheDocument();
+            expect(screen.queryByLabelText('Start call')).not.toBeInTheDocument();
         });
     });
 
@@ -522,9 +553,14 @@ describe('components/ProfilePopover', () => {
             };
         })['plugins-com.mattermost.calls'].sessions = {dmChannelId: {currentUser: {user_id: 'currentUser'}}};
 
+        // This client's own call, as Calls versions without isInCall keep it.
+        (initialState as DeepPartial<GlobalState> & {
+            'plugins-com.mattermost.calls': {clientStateReducer?: {channelID: string}};
+        })['plugins-com.mattermost.calls'].clientStateReducer = {channelID: 'dmChannelId'};
+
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        const button = (await screen.findByLabelText('Call with user is ongoing')).closest('button');
-        expect(button).toBeDisabled();
+        const button = await screen.findByLabelText('In call');
+        expect(button).not.toHaveAttribute('aria-pressed');
     });
 
     test('should not show start call button when calls in channel have been explicitly disabled', async () => {
@@ -541,8 +577,8 @@ describe('components/ProfilePopover', () => {
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         await act(async () => {
-            expect(await screen.queryByLabelText('Start Call')).not.toBeInTheDocument();
-            expect(await screen.queryByLabelText('Call with user is ongoing')).not.toBeInTheDocument();
+            expect(await screen.queryByLabelText('Start call')).not.toBeInTheDocument();
+            expect(await screen.queryByLabelText('In call')).not.toBeInTheDocument();
         });
     });
 
@@ -560,7 +596,7 @@ describe('components/ProfilePopover', () => {
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         await act(async () => {
-            expect(await screen.queryByLabelText('Start Call')).not.toBeInTheDocument();
+            expect(await screen.queryByLabelText('Start call')).not.toBeInTheDocument();
         });
     });
 
@@ -586,7 +622,7 @@ describe('components/ProfilePopover', () => {
         })['plugins-com.mattermost.calls'].channels = {dmChannelId: {enabled: true}};
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should show start call button for admin when calls test mode is on', async () => {
@@ -612,7 +648,7 @@ describe('components/ProfilePopover', () => {
         };
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should display attributes if attribute exists for user', async () => {
