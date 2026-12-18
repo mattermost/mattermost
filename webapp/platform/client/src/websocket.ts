@@ -52,7 +52,8 @@ export default class WebSocketClient {
     // server-sent event stream.
     private serverSequence: number;
     private connectFailCount: number;
-    private hasConnected: boolean;
+    private reconnectPending: boolean;
+    private goingAwayRetryPending: boolean;
     private responseCallbacks: {[x: number]: ((msg: any) => void)};
     private lastErrCode: string | null;
 
@@ -112,7 +113,8 @@ export default class WebSocketClient {
         this.responseSequence = 1;
         this.serverSequence = 0;
         this.connectFailCount = 0;
-        this.hasConnected = false;
+        this.reconnectPending = false;
+        this.goingAwayRetryPending = false;
         this.responseCallbacks = {};
         this.connectionId = '';
         this.serverHostname = '';
@@ -238,14 +240,20 @@ export default class WebSocketClient {
                 console.log(`websocket closed: ${this.lastErrCode}`); //eslint-disable-line no-console
             }
 
-            const isGoingAway = event?.code === goingAwayCloseCode;
+            // Only one fast retry per episode: a 1001 right after a fast retry is treated as a failure,
+            // so transport errors that surface as 1001 back off instead of retrying in a tight loop.
+            const isGoingAway = !this.goingAwayRetryPending && event?.code === goingAwayCloseCode;
+            if (isGoingAway) {
+                this.goingAwayRetryPending = true;
+            }
+            this.reconnectPending = true;
 
             if (!isGoingAway) {
                 this.connectFailCount++;
-
-                this.closeCallback?.(this.connectFailCount);
-                this.closeListeners.forEach((listener) => listener(this.connectFailCount));
             }
+
+            this.closeCallback?.(this.connectFailCount);
+            this.closeListeners.forEach((listener) => listener(this.connectFailCount));
 
             // Make sure we stop pinging if the connection is closed
             this.stopPingInterval();
@@ -289,17 +297,18 @@ export default class WebSocketClient {
             }
 
             this.lastErrCode = null;
+            this.goingAwayRetryPending = false;
 
-            if (this.connectFailCount > 0) {
+            if (this.reconnectPending) {
                 console.log('websocket re-established connection'); //eslint-disable-line no-console
 
                 this.reconnectCallback?.();
                 this.reconnectListeners.forEach((listener) => listener());
-            } else if (!this.hasConnected && (this.firstConnectCallback || this.firstConnectListeners.size > 0)) {
+            } else if (this.firstConnectCallback || this.firstConnectListeners.size > 0) {
                 this.firstConnectCallback?.();
                 this.firstConnectListeners.forEach((listener) => listener());
             }
-            this.hasConnected = true;
+            this.reconnectPending = false;
 
             this.stopPingInterval();
 
@@ -561,7 +570,8 @@ export default class WebSocketClient {
 
     close() {
         this.connectFailCount = 0;
-        this.hasConnected = false;
+        this.reconnectPending = false;
+        this.goingAwayRetryPending = false;
         this.responseSequence = 1;
         this.clearReconnectTimeout();
         this.lastErrCode = null;
