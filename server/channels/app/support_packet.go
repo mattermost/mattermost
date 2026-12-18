@@ -50,9 +50,6 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 		"permissions": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketPermissionsFile(a.getSupportPacketPermissionsInfo(rctx))
 		},
-		"plugins": func(rctx request.CTX) (*model.FileData, error) {
-			return supportPacketPluginsFile(a.getPluginsList(rctx))
-		},
 		"schema": a.getSupportPacketDatabaseSchema,
 		"config_history": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketConfigHistoryFile(a.getSupportPacketConfigHistory(rctx))
@@ -108,13 +105,14 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 						Filename: filepath.Join(hostname, file.Filename),
 						Body:     file.Body,
 					})
+					// The root plugins.json has always been the requesting node's list.
+					if file.Filename == model.SupportPacketPluginsFileName {
+						fileDatas = append(fileDatas, file)
+					}
 				}
 			} else {
 				// When running in standalone mode, all files are generated with the same directory name, e.g. mattermost.log.
-				// The node's plugins.json is the root one written above.
-				fileDatas = append(fileDatas, slices.DeleteFunc(files, func(file model.FileData) bool {
-					return file.Filename == model.SupportPacketPluginsFileName
-				})...)
+				fileDatas = append(fileDatas, files...)
 			}
 		}
 		mut.Unlock()
@@ -194,10 +192,6 @@ func supportPacketJobsFile(j *model.SupportPacketJobList, err error) (*model.Fil
 
 func supportPacketPermissionsFile(p *model.SupportPacketPermissionInfo, err error) (*model.FileData, error) {
 	return platform.YAMLFile("permissions.yaml", p, err)
-}
-
-func supportPacketPluginsFile(p *model.SupportPacketPluginList, err error) (*model.FileData, error) {
-	return platform.JSONFile(model.SupportPacketPluginsFileName, p, err)
 }
 
 func supportPacketConfigHistoryFile(h *model.SupportPacketConfigHistory, err error) (*model.FileData, error) {
@@ -419,14 +413,6 @@ func (a *App) getSupportPacketPermissionsInfo(_ request.CTX) (*model.SupportPack
 	permissions.Roles = roles
 
 	return &permissions, rErr.ErrorOrNil()
-}
-
-func (a *App) getPluginsList(_ request.CTX) (*model.SupportPacketPluginList, error) {
-	pluginList, err := platform.SupportPacketPlugins(a.GetPluginsEnvironment())
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to get plugin list for Support Packet")
-	}
-	return pluginList, nil
 }
 
 func (a *App) getSupportPacketMetadata(_ request.CTX) (*model.PacketMetadata, error) {

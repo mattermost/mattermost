@@ -137,12 +137,10 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 		functions["mattermost log"] = ps.GetLogFile
 	}
 
-	// In a cluster this is the node's own <hostname>/plugins.json; with plugins off there is no list.
-	if env := ps.pluginsEnvironment(); env != nil {
-		functions["plugins"] = func(request.CTX) (*model.FileData, error) {
-			plugins, err := SupportPacketPlugins(env)
-			return JSONFile(model.SupportPacketPluginsFileName, plugins, err)
-		}
+	// In a cluster this is the node's own <hostname>/plugins.json.
+	functions["plugins"] = func(request.CTX) (*model.FileData, error) {
+		plugins, err := ps.GetSupportPacketPluginList()
+		return JSONFile(model.SupportPacketPluginsFileName, plugins, err)
 	}
 
 	var (
@@ -451,16 +449,18 @@ func (ps *PlatformService) pluginsEnvironment() *plugin.Environment {
 	return ps.pluginEnv.GetPluginsEnvironment()
 }
 
-// SupportPacketPlugins lists the plugins installed in env as a Support Packet's plugins.json
-// does: enabled are the running ones, disabled every other one. It fails when plugins are off.
-func SupportPacketPlugins(env *plugin.Environment) (*model.SupportPacketPluginList, error) {
+// GetSupportPacketPluginList lists the plugins installed on this node as a Support Packet's
+// plugins.json does: enabled are the running ones, disabled every other one. It fails when
+// plugins are off.
+func (ps *PlatformService) GetSupportPacketPluginList() (*model.SupportPacketPluginList, error) {
+	env := ps.pluginsEnvironment()
 	if env == nil {
-		return nil, errors.New("plugins are disabled")
+		return nil, errors.New("failed to get plugin list for Support Packet: plugins are disabled")
 	}
 
 	bundles, err := env.Available()
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to get the installed plugins")
+		return nil, errors.Wrap(err, "failed to get plugin list for Support Packet")
 	}
 
 	var list model.SupportPacketPluginList

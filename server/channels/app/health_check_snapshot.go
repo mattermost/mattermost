@@ -45,7 +45,7 @@ func (a *App) BuildHealthSnapshot(rctx request.CTX) (*healthcheck.Snapshot, erro
 	snapshot.Jobs.JobSummary, err = a.getSupportPacketJobSummary(rctx)
 	sections[model.SectionJobSummary] = err
 
-	snapshot.Plugins, err = a.getPluginsList(rctx)
+	snapshot.Plugins, err = a.Srv().Platform().GetSupportPacketPluginList()
 	sections[model.SectionPlugins] = err
 
 	snapshot.Version.Current = model.CurrentVersion

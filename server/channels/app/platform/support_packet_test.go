@@ -133,6 +133,8 @@ func TestGenerateSupportPacket(t *testing.T) {
 	}
 	genMockLogFiles()
 
+	setPluginsEnvironment(t, th, t.TempDir())
+
 	getFileNames := func(t *testing.T, fileDatas []model.FileData) []string {
 		var rFileNames []string
 		for _, fileData := range fileDatas {
@@ -147,6 +149,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 	expectedFileNames := []string{
 		"diagnostics.yaml",
 		"sanitized_config.json",
+		"plugins.json",
 		"cpu.prof",
 		"heap.prof",
 		"goroutines",
@@ -187,7 +190,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 		rFileNames := getFileNames(t, fileDatas)
 
 		assert.NotContains(t, rFileNames, "cpu.prof")
-		expectedWithoutCPU := []string{"diagnostics.yaml", "sanitized_config.json", "heap.prof", "goroutines", "mattermost.log"}
+		expectedWithoutCPU := []string{"diagnostics.yaml", "sanitized_config.json", "plugins.json", "heap.prof", "goroutines", "mattermost.log"}
 		assert.ElementsMatch(t, expectedWithoutCPU, rFileNames)
 	})
 
@@ -1387,8 +1390,12 @@ func TestGenerateSupportPacketNodePlugins(t *testing.T) {
 		return nil
 	}
 
-	t.Run("plugins off writes no plugins.json", func(t *testing.T) {
-		assert.Nil(t, pluginsFile(t))
+	t.Run("plugins off writes no plugins.json and says why", func(t *testing.T) {
+		fileDatas, err := th.Service.GenerateSupportPacket(th.Context, options)
+		assert.ErrorContains(t, err, "failed to get plugin list for Support Packet")
+		for _, fileData := range fileDatas {
+			assert.NotEqual(t, model.SupportPacketPluginsFileName, fileData.Filename)
+		}
 	})
 
 	t.Run("running plugins are enabled and the others disabled", func(t *testing.T) {
