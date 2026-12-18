@@ -8,7 +8,9 @@ import type {Passkey} from '@mattermost/types/passkeys';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import LocalStorageStore from 'stores/local_storage_store';
+
+import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 
 import PasskeySection from './index';
 
@@ -19,8 +21,8 @@ jest.mock('@mattermost/shared/utils/user_agent', () => ({
 const isDesktopAppMock = jest.mocked(isDesktopApp);
 
 const passkeys: Passkey[] = [
-    {id: 'pk1', user_id: 'me', name: 'Laptop', create_at: Date.UTC(2025, 0, 15, 12), last_used_at: 0},
-    {id: 'pk2', user_id: 'me', name: 'Phone', create_at: Date.UTC(2025, 1, 20, 12), last_used_at: Date.UTC(2025, 2, 5, 12)},
+    {id: 'pk1', user_id: 'me', name: 'Laptop', create_at: Date.UTC(2025, 0, 15, 12), last_used_at: 0, credential_id: 'Y3JlZC1wazE', user_handle: 'aGFuZGxl'},
+    {id: 'pk2', user_id: 'me', name: 'Phone', create_at: Date.UTC(2025, 1, 20, 12), last_used_at: Date.UTC(2025, 2, 5, 12), credential_id: 'Y3JlZC1wazI', user_handle: 'aGFuZGxl'},
 ];
 
 const enabledState = {
@@ -33,7 +35,7 @@ const enabledState = {
 };
 
 const manyPasskeys: Passkey[] = Array.from({length: 10}, (_, i) => ({
-    id: `pk${i}`, user_id: 'me', name: `Key ${i}`, create_at: Date.UTC(2025, 0, 1), last_used_at: 0,
+    id: `pk${i}`, user_id: 'me', name: `Key ${i}`, create_at: Date.UTC(2025, 0, 1), last_used_at: 0, credential_id: `Y3JlZC1way${i}`, user_handle: 'aGFuZGxl',
 }));
 
 const beginResult = {
@@ -120,8 +122,74 @@ describe('PasskeySection', () => {
         expect(await screen.findByText('Laptop')).toBeInTheDocument();
         expect(screen.getByText('Phone')).toBeInTheDocument();
         expect(screen.getByText(/Created Jan 15, 2025/)).toBeInTheDocument();
-        expect(screen.getByText('Never used')).toBeInTheDocument();
+        expect(screen.getByText(/Never used/)).toBeInTheDocument();
         expect(screen.getByText(/Last used Mar 5, 2025/)).toBeInTheDocument();
+    });
+
+    test('keeps whitespace between the created date and last use when the separator is hidden from assistive tech', async () => {
+        renderWithContext(
+            <PasskeySection
+                {...baseProps}
+                active={true}
+            />,
+            enabledState,
+        );
+
+        const line = (await screen.findByText(/Created Jan 15, 2025/)).closest('.light')!.cloneNode(true) as HTMLElement;
+        line.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+
+        expect(line.textContent).toMatch(/Jan 15, 2025\s+Never used/);
+    });
+
+    describe('layout', () => {
+        const renderExpanded = (list: Passkey[]) => {
+            getPasskeys.mockResolvedValue(list);
+            renderWithContext(
+                <PasskeySection
+                    {...baseProps}
+                    active={true}
+                />,
+                enabledState,
+            );
+        };
+
+        beforeEach(() => {
+            isDesktopAppMock.mockReturnValue(false);
+            Object.defineProperty(window, 'PublicKeyCredential', {value: function PublicKeyCredential() {}, configurable: true});
+        });
+
+        afterEach(() => {
+            Reflect.deleteProperty(window, 'PublicKeyCredential');
+        });
+
+        test('explains passkeys above the list when expanded', async () => {
+            renderExpanded(passkeys);
+            await screen.findByText('Laptop');
+
+            expect(screen.getByText(/Passkeys let you sign in with your fingerprint, face, screen lock or a security key instead of your password\./)).toBeInTheDocument();
+        });
+
+        test('puts the passkey rows in the list box, before the add button', async () => {
+            renderExpanded(passkeys);
+            const laptop = await screen.findByText('Laptop');
+
+            const box = laptop.closest('.alert-transparent');
+            expect(box).not.toBeNull();
+            expect(box).toContainElement(screen.getByText('Phone'));
+            expect(box?.querySelectorAll('li')).toHaveLength(2);
+
+            const add = screen.getByRole('button', {name: 'Add passkey'});
+            expect(box).not.toContainElement(add);
+            expect(box!.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
+
+        test('puts the empty-state text in the list box', async () => {
+            renderExpanded([]);
+
+            const none = await screen.findByText('You have no passkeys.');
+
+            expect(none.closest('.alert-transparent')).not.toBeNull();
+        });
     });
 
     test('deleting a passkey asks for confirmation, deletes it and refetches', async () => {
@@ -146,6 +214,34 @@ describe('PasskeySection', () => {
         });
         expect(deletePasskey).toHaveBeenCalledWith('me', 'pk1');
         expect(screen.getByText('Phone')).toBeInTheDocument();
+    });
+
+    test.each([
+        ['Cancel', async (dialog: HTMLElement) => userEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}))],
+        ['the X', async (dialog: HTMLElement) => userEvent.click(within(dialog).getByRole('button', {name: 'Close'}))],
+        ['Escape', async (dialog: HTMLElement) => userEvent.type(dialog, '{Escape}')],
+    ])('%s closes the delete dialog without deleting the passkey', async (_name, dismiss) => {
+        renderWithContext(
+            <PasskeySection
+                {...baseProps}
+                active={true}
+            />,
+            enabledState,
+        );
+        await screen.findByText('Laptop');
+
+        await userEvent.click(screen.getByRole('button', {name: 'Delete passkey Laptop'}));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('Delete passkey?')).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', {name: 'Delete'}).closest('.modal-footer')).not.toBeNull();
+
+        await dismiss(dialog);
+
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
+        expect(deletePasskey).not.toHaveBeenCalled();
+        expect(screen.getByText('Laptop')).toBeInTheDocument();
     });
 
     test('shows the server error when deleting fails and does not refetch', async () => {
@@ -272,6 +368,164 @@ describe('PasskeySection', () => {
         );
 
         expect(await screen.findByText('You have no passkeys.')).toBeInTheDocument();
+    });
+
+    describe('telling the browser which passkeys exist', () => {
+        let signalAllAcceptedCredentials: jest.Mock;
+        let signalUnknownCredential: jest.Mock;
+
+        const renderCollapsed = () => renderWithContext(<PasskeySection {...baseProps}/>, enabledState);
+
+        beforeEach(() => {
+            signalAllAcceptedCredentials = jest.fn().mockResolvedValue(undefined);
+            signalUnknownCredential = jest.fn().mockResolvedValue(undefined);
+            Object.defineProperty(window, 'PublicKeyCredential', {value: Object.assign(function PublicKeyCredential() {}, {signalAllAcceptedCredentials, signalUnknownCredential}), configurable: true});
+        });
+
+        afterEach(() => {
+            Reflect.deleteProperty(window, 'PublicKeyCredential');
+        });
+
+        test('lists the accepted credential ids after a successful fetch', async () => {
+            renderCollapsed();
+
+            await waitFor(() => expect(signalAllAcceptedCredentials).toHaveBeenCalledTimes(1));
+            expect(signalAllAcceptedCredentials).toHaveBeenCalledWith({
+                rpId: window.location.hostname,
+                userId: 'aGFuZGxl',
+                allAcceptedCredentialIds: ['Y3JlZC1wazE', 'Y3JlZC1wazI'],
+            });
+        });
+
+        test('signals nothing when the fetch fails', async () => {
+            getPasskeys.mockRejectedValue({message: 'no list'});
+            renderWithContext(<PasskeySection {...baseProps}/>, enabledState);
+
+            await waitFor(() => expect(getPasskeys).toHaveBeenCalled());
+            await screen.findByText('Passkeys');
+            expect(signalAllAcceptedCredentials).not.toHaveBeenCalled();
+            expect(signalUnknownCredential).not.toHaveBeenCalled();
+        });
+
+        test('signals nothing when there are no passkeys', async () => {
+            getPasskeys.mockResolvedValue([]);
+            renderCollapsed();
+
+            expect(await screen.findByText('No passkeys')).toBeInTheDocument();
+            expect(signalAllAcceptedCredentials).not.toHaveBeenCalled();
+        });
+
+        test('tells the browser a deleted passkey is gone, then lists the rest', async () => {
+            renderWithContext(
+                <PasskeySection
+                    {...baseProps}
+                    active={true}
+                />,
+                enabledState,
+            );
+            await screen.findByText('Laptop');
+            signalAllAcceptedCredentials.mockClear();
+
+            getPasskeys.mockResolvedValue([passkeys[1]]);
+            await userEvent.click(screen.getByRole('button', {name: 'Delete passkey Laptop'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
+
+            await waitFor(() => expect(signalAllAcceptedCredentials).toHaveBeenCalledTimes(1));
+            expect(signalUnknownCredential).toHaveBeenCalledWith({rpId: window.location.hostname, credentialId: 'Y3JlZC1wazE'});
+            expect(signalAllAcceptedCredentials).toHaveBeenCalledWith({
+                rpId: window.location.hostname,
+                userId: 'aGFuZGxl',
+                allAcceptedCredentialIds: ['Y3JlZC1wazI'],
+            });
+        });
+
+        test('does not tell the browser a passkey is gone when the delete fails', async () => {
+            deletePasskey.mockRejectedValue({message: 'could not delete passkey'});
+            renderWithContext(
+                <PasskeySection
+                    {...baseProps}
+                    active={true}
+                />,
+                enabledState,
+            );
+            await screen.findByText('Laptop');
+
+            await userEvent.click(screen.getByRole('button', {name: 'Delete passkey Laptop'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
+
+            expect(await screen.findByText('could not delete passkey')).toBeInTheDocument();
+            expect(signalUnknownCredential).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the delete dialog text', () => {
+        const forgetSentence = "If it's saved on this device, we'll ask your browser to remove it too.";
+
+        const openDialog = async () => {
+            renderWithContext(
+                <PasskeySection
+                    {...baseProps}
+                    active={true}
+                />,
+                enabledState,
+            );
+            await screen.findByText('Laptop');
+            await userEvent.click(screen.getByRole('button', {name: 'Delete passkey Laptop'}));
+            return screen.findByRole('dialog');
+        };
+
+        afterEach(() => {
+            Reflect.deleteProperty(window, 'PublicKeyCredential');
+            isDesktopAppMock.mockReturnValue(false);
+        });
+
+        test('says the browser will be asked to remove the passkey when it can be', async () => {
+            Object.defineProperty(window, 'PublicKeyCredential', {value: Object.assign(function PublicKeyCredential() {}, {signalUnknownCredential: jest.fn()}), configurable: true});
+
+            const dialog = await openDialog();
+
+            expect(within(dialog).getByText(forgetSentence)).toBeInTheDocument();
+        });
+
+        test('does not promise browser removal inside the desktop app', async () => {
+            Object.defineProperty(window, 'PublicKeyCredential', {value: Object.assign(function PublicKeyCredential() {}, {signalUnknownCredential: jest.fn()}), configurable: true});
+            isDesktopAppMock.mockReturnValue(true);
+
+            const dialog = await openDialog();
+
+            expect(within(dialog).getByText(/You will no longer be able to sign in with "Laptop"/)).toBeInTheDocument();
+            expect(within(dialog).queryByText(forgetSentence)).not.toBeInTheDocument();
+        });
+
+        test('sends one delete request when Delete is double-clicked while the dialog closes', async () => {
+            deletePasskey.mockResolvedValueOnce({status: 'OK'} as never).mockRejectedValue({message: 'Passkey not found.'});
+            const dialog = await openDialog();
+            getPasskeys.mockResolvedValue([passkeys[1]]);
+
+            await userEvent.dblClick(within(dialog).getByRole('button', {name: 'Delete'}));
+
+            await waitFor(() => {
+                expect(screen.queryByText('Laptop')).not.toBeInTheDocument();
+            });
+            expect(deletePasskey).toHaveBeenCalledTimes(1);
+            expect(screen.queryByText('Passkey not found.')).not.toBeInTheDocument();
+        });
+
+        test('promises nothing when the browser has no Signal API', async () => {
+            const dialog = await openDialog();
+
+            expect(within(dialog).getByText(/You will no longer be able to sign in with "Laptop"/)).toBeInTheDocument();
+            expect(within(dialog).queryByText(forgetSentence)).not.toBeInTheDocument();
+        });
+
+        test('keeps the passkey name in the text while the dialog fades out', async () => {
+            const dialog = await openDialog();
+
+            await userEvent.click(within(dialog).getByRole('button', {name: 'Delete'}));
+
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            expect(within(screen.getByRole('dialog')).getByText(/sign in with "Laptop"/)).toBeInTheDocument();
+        });
     });
 
     describe('adding a passkey', () => {
@@ -410,7 +664,11 @@ describe('PasskeySection', () => {
 
             await clickAdd();
 
-            expect(screen.getByRole('button', {name: 'Add passkey'})).toBeDisabled();
+            const button = screen.getByRole('button', {name: 'Add passkey'});
+            expect(button).toBeDisabled();
+
+            // compass Button renders its spinner in an aria-hidden slot.
+            expect(button.querySelector('[aria-hidden="true"]')).not.toBeNull();
             resolveCreate(rawCredential);
             await waitFor(() => expect(screen.getByRole('button', {name: 'Add passkey'})).toBeEnabled());
         });
@@ -492,6 +750,45 @@ describe('PasskeySection', () => {
 
             expect(await screen.findByText(text)).toBeInTheDocument();
             expect(signalUnknownCredential).not.toHaveBeenCalled();
+        });
+
+        test('records this browser as enrolled after a successful add', async () => {
+            localStorage.clear();
+            await renderExpanded();
+            expect(LocalStorageStore.isPasskeyPromptDue('login')).toBe(true);
+            await userEvent.type(screen.getByLabelText('Passkey name'), 'Work');
+
+            await clickAdd();
+
+            await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''));
+            expect(LocalStorageStore.isPasskeyPromptDue('login')).toBe(false);
+        });
+
+        test('does not record this browser as enrolled when the browser prompt is dismissed', async () => {
+            localStorage.clear();
+            create.mockRejectedValue(domError('NotAllowedError'));
+            await renderExpanded();
+
+            await clickAdd();
+
+            await waitFor(() => expect(screen.getByRole('button', {name: 'Add passkey'})).toBeEnabled());
+            expect(LocalStorageStore.isPasskeyPromptDue('login')).toBe(true);
+        });
+
+        test('still adds the passkey when storage cannot record it', async () => {
+            localStorage.clear();
+            jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new Error('blocked');
+            });
+            jest.spyOn(console, 'warn').mockImplementation(() => {});
+            await renderExpanded();
+            getPasskeys.mockClear();
+            await userEvent.type(screen.getByLabelText('Passkey name'), 'Work');
+
+            await clickAdd();
+
+            await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''));
+            expect(getPasskeys).toHaveBeenCalledWith('me');
         });
 
         test('does not forget anything when begin is refused', async () => {

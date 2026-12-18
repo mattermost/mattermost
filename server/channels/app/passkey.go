@@ -4,6 +4,7 @@
 package app
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -128,8 +129,9 @@ func (u *passkeyUser) WebAuthnCredentials() []webauthn.Credential {
 	return creds
 }
 
-// passkeyCeremony is the server-side state of a registration ceremony, stored in the Extra field of
-// a passkey_registration token. The challenge lives here and never travels through the client.
+// passkeyCeremony is the server-side state of a registration, sign-in or verification ceremony,
+// stored in the Extra field of the ceremony's token. The challenge lives here and never travels
+// through the client. A sign-in ceremony has no user or session yet, so both ids are empty.
 type passkeyCeremony struct {
 	UserID      string                `json:"user_id"`
 	SessionID   string                `json:"session_id"`
@@ -234,6 +236,57 @@ func (a *App) BeginPasskeyLogin(rctx request.CTX) (*model.PasskeyLoginOptions, e
 		return nil, model.NewAppError("BeginPasskeyLogin", "app.passkey.save_ceremony.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	return &model.PasskeyLoginOptions{CeremonyId: token.Token, Options: options}, nil
+}
+
+// BeginPasskeyVerification starts a ceremony that proves this device holds one of the session user's
+// passkeys, so the device can be recorded as enrolled instead of getting a duplicate. The ceremony is
+// bound to the given session, which must be the request's own. It creates no session, reads no login
+// setting and, like BeginPasskeyRegistration, checks no feature flag or license.
+func (a *App) BeginPasskeyVerification(rctx request.CTX, session *model.Session) (*model.PasskeyLoginOptions, error) {
+	const where = "BeginPasskeyVerification"
+
+	user, appErr := a.GetUser(rctx, session.UserId)
+	if appErr != nil {
+		return nil, appErr
+	}
+	passkeys, err := a.GetPasskeysForUser(user.Id)
+	if err != nil {
+		return nil, err
+	}
+	if len(passkeys) == 0 {
+		return nil, model.NewAppError(where, "app.passkey.none_registered.app_error", nil, "", http.StatusBadRequest)
+	}
+	rp, err := a.passkeyRelyingParty()
+	if err != nil {
+		return nil, err
+	}
+
+	failed := func(err error) *model.AppError {
+		return model.NewAppError(where, "app.passkey.begin_verification.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	// BeginLogin, unlike BeginDiscoverableLogin, lists the user's passkeys as the only acceptable ones.
+	assertion, sessionData, err := rp.BeginLogin(&passkeyUser{user: user, handle: passkeys[0].UserHandle, passkeys: passkeys})
+	if err != nil {
+		return nil, failed(err)
+	}
+	options, err := json.Marshal(assertion)
+	if err != nil {
+		return nil, failed(err)
+	}
+	// The allow-list is in the options sent to the browser; kept here too it could overflow the Tokens
+	// Extra column (10 passkeys with credential ids up to 1023 bytes). Finish validates against the
+	// user's current passkeys instead, which refuses any credential that is not one of them.
+	sessionData.AllowedCredentialIDs = nil
+	extra, err := json.Marshal(passkeyCeremony{UserID: user.Id, SessionID: session.Id, SessionData: sessionData})
+	if err != nil {
+		return nil, failed(err)
+	}
+
+	token := model.NewToken(model.TokenTypePasskeyVerification, string(extra))
+	if err := a.Srv().Store().Token().Save(token); err != nil {
+		return nil, failed(err)
+	}
 	return &model.PasskeyLoginOptions{CeremonyId: token.Token, Options: options}, nil
 }
 
@@ -375,9 +428,6 @@ func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential
 	invalidCredential := func(err error) *model.AppError {
 		return model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusUnauthorized).Wrap(err)
 	}
-	counterRegressed := func(err error) *model.AppError {
-		return model.NewAppError(where, "app.passkey.counter_regressed.app_error", nil, "", http.StatusUnauthorized).Wrap(err)
-	}
 	parsed, err := protocol.ParseCredentialRequestResponseBytes(credential)
 	if err != nil {
 		return nil, model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -423,13 +473,8 @@ func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential
 	}
 	user := wu.(*passkeyUser).user
 
-	// A counter that does not increase means the authenticator may have been cloned. The library flags
-	// it; the explicit comparison is kept because UpdateUsage only compares the previous value, so a
-	// flag the library stopped raising would let a replayed counter through. A counter that stays at 0
-	// is normal for synced passkeys.
-	presented := parsed.Response.AuthenticatorData.Counter
-	if cred.Authenticator.CloneWarning || (presented != 0 && int64(presented) <= passkey.SignCount) {
-		return nil, counterRegressed(errors.New("authenticator counter did not increase"))
+	if appErr := checkPasskeyCounter(where, parsed, cred, passkey); appErr != nil {
+		return nil, appErr
 	}
 
 	maxAttempts := *a.Config().ServiceSettings.MaximumLoginAttempts
@@ -451,11 +496,102 @@ func (a *App) FinishPasskeyLogin(rctx request.CTX, ceremonyID string, credential
 		return nil, model.NewAppError(where, "app.passkey.finish_login.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	if err := a.Srv().Store().Passkey().UpdateUsage(passkey.Id, passkey.SignCount, int64(cred.Authenticator.SignCount), model.GetMillis()); err != nil {
-		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
-			return nil, counterRegressed(err)
-		}
-		return nil, model.NewAppError(where, "app.passkey.update_usage.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	if appErr := a.recordPasskeyUse(where, passkey, cred); appErr != nil {
+		return nil, appErr
 	}
 	return user, nil
+}
+
+// checkPasskeyCounter refuses an assertion whose counter did not increase: the authenticator may have
+// been cloned. The library flags it; the explicit comparison is kept because UpdateUsage only compares
+// the previous value, so a flag the library stopped raising would let a replayed counter through. A
+// counter that stays at 0 is normal for synced passkeys.
+func checkPasskeyCounter(where string, parsed *protocol.ParsedCredentialAssertionData, cred *webauthn.Credential, passkey *model.Passkey) error {
+	presented := parsed.Response.AuthenticatorData.Counter
+	if cred.Authenticator.CloneWarning || (presented != 0 && int64(presented) <= passkey.SignCount) {
+		return passkeyCounterRegressed(where, errors.New("authenticator counter did not increase"))
+	}
+	return nil
+}
+
+// The update is compare-and-set on the counter, so a concurrent use that got there first makes
+// this one counter_regressed.
+func (a *App) recordPasskeyUse(where string, passkey *model.Passkey, cred *webauthn.Credential) error {
+	if err := a.Srv().Store().Passkey().UpdateUsage(passkey.Id, passkey.SignCount, int64(cred.Authenticator.SignCount), model.GetMillis()); err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return passkeyCounterRegressed(where, err)
+		}
+		return model.NewAppError(where, "app.passkey.update_usage.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return nil
+}
+
+func passkeyCounterRegressed(where string, err error) error {
+	return model.NewAppError(where, "app.passkey.counter_regressed.app_error", nil, "", http.StatusUnauthorized).Wrap(err)
+}
+
+// FinishPasskeyVerification verifies the authenticator's response to a ceremony begun by
+// BeginPasskeyVerification against the passkeys the session's user has now, and records the use. The
+// ceremony must have been begun by the same session. It creates no session and leaves the
+// failed-attempt count and MFA alone.
+func (a *App) FinishPasskeyVerification(rctx request.CTX, session *model.Session, ceremonyID string, credential []byte) error {
+	const where = "FinishPasskeyVerification"
+
+	invalidCeremony := func() *model.AppError {
+		return model.NewAppError(where, "app.passkey.ceremony_invalid.app_error", nil, "", http.StatusBadRequest)
+	}
+	token, appErr := a.ConsumeTokenOnce(model.TokenTypePasskeyVerification, ceremonyID)
+	if appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return invalidCeremony()
+		}
+		return model.NewAppError(where, "app.passkey.finish_verification.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+	}
+	var ceremony passkeyCeremony
+	if token.IsExpired() || json.Unmarshal([]byte(token.Extra), &ceremony) != nil || ceremony.SessionData == nil ||
+		ceremony.UserID != session.UserId || ceremony.SessionID != session.Id {
+		return invalidCeremony()
+	}
+
+	parsed, err := protocol.ParseCredentialRequestResponseBytes(credential)
+	if err != nil {
+		return model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+	}
+	user, appErr := a.GetUser(rctx, session.UserId)
+	if appErr != nil {
+		return appErr
+	}
+	passkeys, err := a.GetPasskeysForUser(user.Id)
+	if err != nil {
+		return err
+	}
+	rp, err := a.passkeyRelyingParty()
+	if err != nil {
+		return err
+	}
+	// A user's passkeys share one user handle, but passkeys saved before that was enforced may each
+	// carry their own, and the library refuses an assertion whose handle is not the one it is told, so
+	// validate against the presented passkey alone. Looking it up among the user's own passkeys is what
+	// refuses any other credential.
+	var passkey *model.Passkey
+	for _, p := range passkeys {
+		if bytes.Equal(p.CredentialId, parsed.RawID) {
+			passkey = p
+			break
+		}
+	}
+	if passkey == nil {
+		return model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusUnauthorized)
+	}
+	sessionData := *ceremony.SessionData
+	sessionData.UserID = passkey.UserHandle
+	cred, err := rp.ValidateLogin(&passkeyUser{user: user, handle: passkey.UserHandle, passkeys: []*model.Passkey{passkey}}, sessionData, parsed)
+	if err != nil {
+		return model.NewAppError(where, "app.passkey.invalid_credential.app_error", nil, "", http.StatusUnauthorized).Wrap(err)
+	}
+
+	if appErr := checkPasskeyCounter(where, parsed, cred, passkey); appErr != nil {
+		return appErr
+	}
+	return a.recordPasskeyUse(where, passkey, cred)
 }

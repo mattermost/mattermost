@@ -1364,6 +1364,20 @@ export default class Client4 {
         );
     };
 
+    beginPasskeyVerification = (userId: string) => {
+        return this.doFetch<PasskeyLoginOptions>(
+            `${this.getUserRoute(userId)}/passkeys/verification/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyVerification = (userId: string, ceremonyId: string, credential: PasskeyAssertionCredential) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/passkeys/verification/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
+        );
+    };
+
     beginPasskeyLogin = () => {
         return this.doFetch<PasskeyLoginOptions>(
             `${this.getUsersRoute()}/login/passkey/begin`,
