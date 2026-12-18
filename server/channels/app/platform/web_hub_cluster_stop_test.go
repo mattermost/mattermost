@@ -87,8 +87,8 @@ func startLocalTCPListener(t *testing.T) (string, int32) {
 	})
 	go func() {
 		for {
-			conn, err := ln.Accept()
-			if err != nil {
+			conn, acceptErr := ln.Accept()
+			if acceptErr != nil {
 				return
 			}
 			_ = conn.Close()
