@@ -44,7 +44,7 @@ func clusterPluginsEnabled(s *healthcheck.Snapshot) (enabled, ok bool) {
 	if !ok || !enabled {
 		return false, ok
 	}
-	return s.ConfigBool(func(cfg *model.Config) *bool { return cfg.PluginSettings.Enable })
+	return s.PluginsEnabled()
 }
 
 // pluginSpread is where one enabled plugin is installed: the hostnames by version, and the
@@ -154,10 +154,7 @@ func evalPluginDriftNode(s *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) h
 	if _, ok := n.Plugins(); !ok {
 		return n.Unavailable(model.SectionNodePlugins)
 	}
-	reporting := slices.DeleteFunc(nodes, func(node *healthcheck.NodeSnapshot) bool {
-		_, ok := node.Plugins()
-		return !ok
-	})
+	reporting := s.NodesWithPlugins()
 	if len(reporting) < 2 {
 		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	}

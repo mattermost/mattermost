@@ -105,10 +105,6 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 						Filename: filepath.Join(hostname, file.Filename),
 						Body:     file.Body,
 					})
-					// The root plugins.json has always been the requesting node's list.
-					if file.Filename == model.SupportPacketPluginsFileName {
-						fileDatas = append(fileDatas, file)
-					}
 				}
 			} else {
 				// When running in standalone mode, all files are generated with the same directory name, e.g. mattermost.log.

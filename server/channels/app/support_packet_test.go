@@ -366,20 +366,11 @@ func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
 	assert.Contains(t, names, "goroutines")
 }
 
-// runningClusterNode is a running cluster's node-1, whose peers return no files.
-type runningClusterNode struct {
-	*testlib.FakeClusterInterface
-}
-
-func (runningClusterNode) GetMyClusterInfo() *model.ClusterInfo {
-	return &model.ClusterInfo{Hostname: "node-1"}
-}
-
 func TestGenerateSupportPacketNodePluginsInCluster(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
-	th.Server.Platform().SetCluster(runningClusterNode{&testlib.FakeClusterInterface{}})
+	th.Server.Platform().SetCluster(&queryLogsCluster{info: &model.ClusterInfo{Hostname: "node-1"}})
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.ClusterSettings.Enable = true
 		*cfg.ClusterSettings.ClusterName = "production"
@@ -394,11 +385,8 @@ func TestGenerateSupportPacketNodePluginsInCluster(t *testing.T) {
 		require.NotContains(t, files, f.Filename)
 		files[f.Filename] = f.Body
 	}
-	root, ok := files[model.SupportPacketPluginsFileName]
-	require.True(t, ok)
-	node, ok := files[filepath.Join("node-1", model.SupportPacketPluginsFileName)]
-	require.True(t, ok)
-	assert.JSONEq(t, string(root), string(node), "the requesting node's own list is the root one")
+	assert.Contains(t, files, filepath.Join("node-1", model.SupportPacketPluginsFileName))
+	assert.NotContains(t, files, model.SupportPacketPluginsFileName, "in a cluster every plugin list is in its node's folder")
 }
 
 func TestGetSupportPacketPluginList(t *testing.T) {

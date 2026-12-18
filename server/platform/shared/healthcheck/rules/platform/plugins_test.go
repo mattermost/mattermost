@@ -263,6 +263,23 @@ func TestPluginNotRunningOnEveryNode(t *testing.T) {
 			want: notRunningOn(jiraID + " (app-3.example.com)"),
 		},
 		{
+			name: "nothing stopped but a node without its list is unknown",
+			snapshot: snapshot(enabled,
+				pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}),
+				pluginNode("app-2.example.com", nil),
+			),
+			want: diagUnknown,
+		},
+		{
+			name: "nothing stopped but a node whose list failed is unknown",
+			snapshot: func() *healthcheck.Snapshot {
+				failed := pluginNode("app-2.example.com", nil)
+				failed.Diagnostics.Errors[model.SectionNodePlugins] = errors.New("statuses failed")
+				return snapshot(enabled, pluginNode("app-1.example.com", []model.NodePlugin{calls, jira}), failed)
+			}(),
+			want: diagError("statuses failed"),
+		},
+		{
 			name:     "a single node gives the message of a packet of it",
 			snapshot: snapshot(enabled, pluginNode("app-1.example.com", []model.NodePlugin{calls, jiraStopped})),
 			want:     firing("health.rule.plugin_not_running.message", map[string]string{"plugins": jiraID}),

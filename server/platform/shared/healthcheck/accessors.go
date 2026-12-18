@@ -228,6 +228,18 @@ func (s *Snapshot) LicenseAllows(feature func(*model.Features) *bool) (allowed, 
 	return value == nil || *value, true
 }
 
+func (s *Snapshot) PluginsEnabled() (bool, bool) {
+	return s.ConfigBool(func(cfg *model.Config) *bool { return cfg.PluginSettings.Enable })
+}
+
+// NodesWithPlugins returns the nodes that reported their plugin list.
+func (s *Snapshot) NodesWithPlugins() []*NodeSnapshot {
+	return slices.DeleteFunc(s.Nodes(), func(n *NodeSnapshot) bool {
+		_, ok := n.Plugins()
+		return !ok
+	})
+}
+
 // EnabledPluginIDs returns the IDs of the plugins enabled in the config, sorted, or nil when the
 // config is unavailable.
 func (s *Snapshot) EnabledPluginIDs() []string {

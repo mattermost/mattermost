@@ -4,7 +4,6 @@
 package platform
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -39,7 +38,7 @@ var pluginHealthOff = healthcheck.Rule{
 	Surface:       healthcheck.SurfaceProduct,
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       "PluginSettings.EnableHealthCheck",
-	Eval:          healthcheck.Gate(pluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginHealthOff),
+	Eval:          healthcheck.Gate((*healthcheck.Snapshot).PluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginHealthOff),
 }
 
 var pluginNotRunning = healthcheck.Rule{
@@ -53,15 +52,11 @@ var pluginNotRunning = healthcheck.Rule{
 	Volatility:     healthcheck.VolatilityProbe,
 	AppliesToCloud: true,
 	Subject:        "PluginSettings.PluginStates",
-	Eval:           healthcheck.Gate(pluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginNotRunning),
-}
-
-func pluginsEnabled(s *healthcheck.Snapshot) (bool, bool) {
-	return s.ConfigBool(func(cfg *model.Config) *bool { return cfg.PluginSettings.Enable })
+	Eval:           healthcheck.Gate((*healthcheck.Snapshot).PluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginNotRunning),
 }
 
 func evalPluginsOff(s *healthcheck.Snapshot) healthcheck.Result {
-	enabled, ok := pluginsEnabled(s)
+	enabled, ok := s.PluginsEnabled()
 	switch {
 	case !ok:
 		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
@@ -86,12 +81,11 @@ func evalPluginHealthOff(s *healthcheck.Snapshot) healthcheck.Result {
 
 // evalPluginNotRunning reads each node's own plugin list where the node reported one, so a
 // plugin stopped on any node fires whichever node runs the check. A plugin a node does not
-// list is missing there, which CLUSTER_PLUGIN_DRIFT reports, or a leftover state entry.
+// list is missing there, which CLUSTER_PLUGIN_DRIFT reports, or a leftover state entry. When
+// nothing fires but a node did not report its list, the result is unknown, since that node may
+// have a plugin stopped.
 func evalPluginNotRunning(s *healthcheck.Snapshot) healthcheck.Result {
-	reporting := slices.DeleteFunc(s.Nodes(), func(node *healthcheck.NodeSnapshot) bool {
-		_, ok := node.Plugins()
-		return !ok
-	})
+	reporting := s.NodesWithPlugins()
 	if len(reporting) == 0 {
 		return evalPluginNotRunningLocal(s)
 	}
@@ -111,6 +105,13 @@ func evalPluginNotRunning(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 
 	switch {
+	case len(ids) == 0 && len(reporting) < len(s.Nodes()):
+		for _, node := range s.Nodes() {
+			if _, ok := node.Plugins(); !ok {
+				return node.Unavailable(model.SectionNodePlugins)
+			}
+		}
+		fallthrough
 	case len(ids) == 0:
 		return healthcheck.Resolved()
 	case len(s.Nodes()) == 1:
