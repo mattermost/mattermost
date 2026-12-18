@@ -9,6 +9,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -2300,7 +2301,7 @@ func TestAccessControlPolicyRuleValues(t *testing.T) {
 
 func TestSystemSettingPolicyValidation(t *testing.T) {
 	t.Run("registry is empty by default", func(t *testing.T) {
-		require.Empty(t, SystemSettingDefinitions)
+		require.Empty(t, systemSettingDefinitions)
 		_, ok := LookupSystemSettingDefinition("UnknownSetting")
 		require.False(t, ok)
 	})
@@ -2402,11 +2403,7 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			},
 		},
 	}
-	prevDefs := SystemSettingDefinitions
-	t.Cleanup(func() {
-		SystemSettingDefinitions = prevDefs
-	})
-	SystemSettingDefinitions = testDefs
+	SetSystemSettingDefinitionsForTesting(t, testDefs)
 
 	newRule := func(expr string, values map[string]any, actions ...string) AccessControlPolicyRule {
 		r := AccessControlPolicyRule{
@@ -2911,4 +2908,67 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 			require.Empty(t, chanChild.Imports, version)
 		}
 	})
+}
+
+func TestSetSystemSettingDefinitionsForTesting(t *testing.T) {
+	const (
+		outerKey = "OuterSetting"
+		innerKey = "InnerSetting"
+	)
+
+	outerDefs := map[string]SystemSettingDefinition{
+		outerKey: {
+			Validate: func(val any) error { return nil },
+			Format:   func(val any) string { return "outer" },
+		},
+	}
+
+	t.Run("swaps, clones input, supports nested overrides, and restores on cleanup", func(t *testing.T) {
+		var wg sync.WaitGroup
+		stop := make(chan struct{})
+		wg.Go(func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					LookupSystemSettingDefinition(outerKey)
+					LookupSystemSettingDefinition(innerKey)
+				}
+			}
+		})
+		t.Cleanup(func() {
+			close(stop)
+			wg.Wait()
+		})
+
+		SetSystemSettingDefinitionsForTesting(t, outerDefs)
+		outerDefs["MutatedAfterCall"] = SystemSettingDefinition{}
+
+		_, ok := LookupSystemSettingDefinition(outerKey)
+		require.True(t, ok)
+		_, ok = LookupSystemSettingDefinition("MutatedAfterCall")
+		require.False(t, ok)
+
+		t.Run("nested override", func(t *testing.T) {
+			SetSystemSettingDefinitionsForTesting(t, map[string]SystemSettingDefinition{
+				innerKey: {
+					Validate: func(val any) error { return nil },
+					Format:   func(val any) string { return "inner" },
+				},
+			})
+			_, innerOK := LookupSystemSettingDefinition(innerKey)
+			require.True(t, innerOK)
+			_, innerOK = LookupSystemSettingDefinition(outerKey)
+			require.False(t, innerOK)
+		})
+
+		_, ok = LookupSystemSettingDefinition(outerKey)
+		require.True(t, ok)
+		_, ok = LookupSystemSettingDefinition(innerKey)
+		require.False(t, ok)
+	})
+
+	_, ok := LookupSystemSettingDefinition(outerKey)
+	require.False(t, ok)
 }

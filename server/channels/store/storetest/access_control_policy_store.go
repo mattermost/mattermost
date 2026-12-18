@@ -997,16 +997,12 @@ func testAccessControlPolicyStoreGetAll(t *testing.T, rctx request.CTX, ss store
 
 	t.Run("ExcludeTypes filters SQL page and total count", func(t *testing.T) {
 		const testSettingKey = "MobileEnableBiometrics"
-		prevDefs := model.SystemSettingDefinitions
-		t.Cleanup(func() {
-			model.SystemSettingDefinitions = prevDefs
-		})
-		model.SystemSettingDefinitions = map[string]model.SystemSettingDefinition{
+		model.SetSystemSettingDefinitionsForTesting(t, map[string]model.SystemSettingDefinition{
 			testSettingKey: {
 				Validate: func(val any) error { return nil },
 				Format:   func(val any) string { return fmt.Sprint(val) },
 			},
-		}
+		})
 
 		prefix := "ExclType_" + model.NewId()[:8] + "_"
 		idBase := model.NewId()[:25]

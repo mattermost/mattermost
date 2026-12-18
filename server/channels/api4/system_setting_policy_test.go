@@ -24,10 +24,6 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 		settingKeyScreenCapture = "MobilePreventScreenCapture"
 	)
 
-	prevDefs := model.SystemSettingDefinitions
-	t.Cleanup(func() {
-		model.SystemSettingDefinitions = prevDefs
-	})
 	boolDef := model.SystemSettingDefinition{
 		Validate: func(val any) error {
 			if _, ok := val.(bool); !ok {
@@ -42,10 +38,10 @@ func TestSystemSettingPoliciesAPI(t *testing.T) {
 			return "false"
 		},
 	}
-	model.SystemSettingDefinitions = map[string]model.SystemSettingDefinition{
+	model.SetSystemSettingDefinitionsForTesting(t, map[string]model.SystemSettingDefinition{
 		settingKeyBiometrics:    boolDef,
 		settingKeyScreenCapture: boolDef,
-	}
+	})
 
 	newSettingRule := func(expr string, values map[string]any, actions ...string) model.AccessControlPolicyRule {
 		r := model.AccessControlPolicyRule{

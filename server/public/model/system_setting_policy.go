@@ -3,7 +3,12 @@
 
 package model
 
-import "errors"
+import (
+	"errors"
+	"maps"
+	"sync/atomic"
+	"testing"
+)
 
 // SystemSettingDefinition describes a ClientConfig key that system_setting policies can override.
 type SystemSettingDefinition struct {
@@ -28,9 +33,27 @@ func (d SystemSettingDefinition) FormatClientValue(val any) (string, error) {
 	return d.Format(val), nil
 }
 
-var SystemSettingDefinitions = map[string]SystemSettingDefinition{}
+var systemSettingDefinitions = map[string]SystemSettingDefinition{}
+
+var systemSettingDefinitionsOverride atomic.Pointer[map[string]SystemSettingDefinition]
 
 func LookupSystemSettingDefinition(key string) (SystemSettingDefinition, bool) {
-	def, ok := SystemSettingDefinitions[key]
+	defs := systemSettingDefinitions
+	if override := systemSettingDefinitionsOverride.Load(); override != nil {
+		defs = *override
+	}
+	def, ok := defs[key]
 	return def, ok
+}
+
+func SetSystemSettingDefinitionsForTesting(tb testing.TB, defs map[string]SystemSettingDefinition) {
+	tb.Helper()
+	cloned := maps.Clone(defs)
+	if cloned == nil {
+		cloned = map[string]SystemSettingDefinition{}
+	}
+	prev := systemSettingDefinitionsOverride.Swap(&cloned)
+	tb.Cleanup(func() {
+		systemSettingDefinitionsOverride.Store(prev)
+	})
 }

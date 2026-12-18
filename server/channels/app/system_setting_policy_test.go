@@ -180,10 +180,6 @@ const (
 
 func registerTestSystemSettingDefs(t *testing.T) {
 	t.Helper()
-	prevDefs := model.SystemSettingDefinitions
-	t.Cleanup(func() {
-		model.SystemSettingDefinitions = prevDefs
-	})
 	boolDef := model.SystemSettingDefinition{
 		Validate: func(val any) error {
 			if _, ok := val.(bool); !ok {
@@ -198,10 +194,10 @@ func registerTestSystemSettingDefs(t *testing.T) {
 			return "false"
 		},
 	}
-	model.SystemSettingDefinitions = map[string]model.SystemSettingDefinition{
+	model.SetSystemSettingDefinitionsForTesting(t, map[string]model.SystemSettingDefinition{
 		testSettingKeyBiometrics:    boolDef,
 		testSettingKeyScreenCapture: boolDef,
-	}
+	})
 }
 
 func newSystemSettingRule(expr string, values map[string]any, actions ...string) model.AccessControlPolicyRule {
