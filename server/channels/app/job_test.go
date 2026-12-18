@@ -5,6 +5,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"sync"
 	"testing"
@@ -698,6 +699,147 @@ func TestCreateAccessControlTeamSyncJob(t *testing.T) {
 		untouched, getErr := th.App.Srv().Store().Job().Get(th.Context, teamJob.Id)
 		require.NoError(t, getErr)
 		assert.Equal(t, model.JobStatusPending, untouched.Status, "a create without policy_id must not cancel existing team syncs")
+	})
+}
+
+func TestCreateAccessControlSyncJobChainsTeamSync(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	setup := func(t *testing.T, teamFlag bool) *TestHelper {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.TeamMembershipAccessControl = teamFlag
+		}).InitBasic(t)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+		t.Cleanup(func() { th.App.Srv().SetLicense(nil) })
+
+		// Disabled workers let the jobs be created without being picked up.
+		for _, jobType := range []string{model.JobTypeAccessControlSync, model.JobTypeAccessControlTeamSync} {
+			worker := jobs.NewSimpleWorker(jobType, th.Server.Jobs, func(mlog.LoggerIFace, *model.Job) error { return nil }, func(*model.Config) bool { return false })
+			th.Server.Jobs.RegisterJobType(jobType, worker, nil)
+		}
+		return th
+	}
+
+	savePolicy := func(t *testing.T, th *TestHelper, policy *model.AccessControlPolicy) {
+		policy.Version = model.AccessControlPolicyVersionV0_3
+		policy.Revision = 1
+		if policy.Rules == nil {
+			policy.Rules = []model.AccessControlPolicyRule{{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"}}
+		}
+		_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, policy)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, policy.ID)
+		})
+	}
+
+	activeJobs := func(t *testing.T, th *TestHelper, jobType, policyID string) []*model.Job {
+		found, err := th.App.Srv().Store().Job().GetByTypeAndData(th.Context, jobType, map[string]string{"policy_id": policyID}, true, model.JobStatusPending, model.JobStatusInProgress)
+		require.NoError(t, err)
+		return found
+	}
+
+	testCases := []struct {
+		name          string
+		teamFlag      bool
+		teamChildren  int
+		channelChild  bool
+		requesterData map[string]string
+		wantTeamSync  bool
+	}{
+		{
+			name:          "system admin apply on parent with team children starts a team sync per team",
+			teamFlag:      true,
+			teamChildren:  2,
+			channelChild:  true,
+			requesterData: map[string]string{"requester_id": model.NewId(), "requester_is_admin": "true"},
+			wantTeamSync:  true,
+		},
+		{
+			name:         "server-internal request on parent with team children starts a team sync",
+			teamFlag:     true,
+			teamChildren: 1,
+			wantTeamSync: true,
+		},
+		{
+			name:          "parent used only by channels starts no team sync",
+			teamFlag:      true,
+			channelChild:  true,
+			requesterData: map[string]string{"requester_id": model.NewId(), "requester_is_admin": "true"},
+		},
+		{
+			name:          "team membership access control off starts no team sync",
+			teamFlag:      false,
+			teamChildren:  1,
+			channelChild:  true,
+			requesterData: map[string]string{"requester_id": model.NewId(), "requester_is_admin": "true"},
+		},
+		{
+			name:          "non-admin requester starts no team sync",
+			teamFlag:      true,
+			teamChildren:  1,
+			requesterData: map[string]string{"requester_id": model.NewId()},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			th := setup(t, tc.teamFlag)
+
+			parent := &model.AccessControlPolicy{ID: model.NewId(), Name: "parent-" + model.NewId(), Type: model.AccessControlPolicyTypeParent}
+			savePolicy(t, th, parent)
+			var teamIDs []string
+			for i := range tc.teamChildren {
+				team := th.BasicTeam
+				if i > 0 {
+					team = th.CreateTeam(t)
+				}
+				teamIDs = append(teamIDs, team.Id)
+				savePolicy(t, th, &model.AccessControlPolicy{ID: team.Id, Name: team.Id, Type: model.AccessControlPolicyTypeTeam, Imports: []string{parent.ID}})
+			}
+			var channelID string
+			if tc.channelChild {
+				channelID = th.CreatePrivateChannel(t, th.BasicTeam).Id
+				savePolicy(t, th, &model.AccessControlPolicy{ID: channelID, Name: channelID, Type: model.AccessControlPolicyTypeChannel, Imports: []string{parent.ID}})
+			}
+
+			data := model.StringMap{"policy_id": parent.ID}
+			maps.Copy(data, tc.requesterData)
+			job, appErr := th.App.CreateJob(th.Context, &model.Job{Type: model.JobTypeAccessControlSync, Data: data})
+			require.Nil(t, appErr)
+			assert.Equal(t, model.JobTypeAccessControlSync, job.Type)
+			assert.Len(t, activeJobs(t, th, model.JobTypeAccessControlSync, parent.ID), 1)
+
+			for _, teamID := range teamIDs {
+				teamJobs := activeJobs(t, th, model.JobTypeAccessControlTeamSync, teamID)
+				if tc.wantTeamSync {
+					assert.Len(t, teamJobs, 1, "team %s should have one pending team sync", teamID)
+				} else {
+					assert.Empty(t, teamJobs, "team %s should have no team sync", teamID)
+				}
+			}
+			if channelID != "" {
+				assert.Empty(t, activeJobs(t, th, model.JobTypeAccessControlTeamSync, channelID), "channel child should have no team sync")
+			}
+		})
+	}
+
+	t.Run("repeated applies do not stack team syncs", func(t *testing.T) {
+		th := setup(t, true)
+
+		parent := &model.AccessControlPolicy{ID: model.NewId(), Name: "parent-" + model.NewId(), Type: model.AccessControlPolicyTypeParent}
+		savePolicy(t, th, parent)
+		savePolicy(t, th, &model.AccessControlPolicy{ID: th.BasicTeam.Id, Name: th.BasicTeam.Id, Type: model.AccessControlPolicyTypeTeam, Imports: []string{parent.ID}})
+
+		for range 2 {
+			_, appErr := th.App.CreateJob(th.Context, &model.Job{Type: model.JobTypeAccessControlSync, Data: model.StringMap{"policy_id": parent.ID}})
+			require.Nil(t, appErr)
+		}
+
+		assert.Len(t, activeJobs(t, th, model.JobTypeAccessControlTeamSync, th.BasicTeam.Id), 1)
 	})
 }
 
