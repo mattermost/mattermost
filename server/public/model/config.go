@@ -3800,7 +3800,8 @@ type PluginSettings struct {
 	// session to those whose manifest sets webapp.pre_auth.
 	RestrictUnauthenticatedWebappPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
 	// EventBusActOnBehalfPluginIds lists the plugins allowed to start event bus chains on behalf of
-	// a user, whose identity the chain's action calls may then use.
+	// a user, whose identity the chain's action calls may then use, and to call actions as any
+	// active user.
 	EventBusActOnBehalfPluginIds []string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
 	// EventBusMaxQueueSize and EventBusMaxWorkers cap what a plugin may request for its event queue.
 	EventBusMaxQueueSize *int `access:"plugins,write_restrictable,cloud_restrictable"`

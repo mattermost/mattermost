@@ -148,8 +148,8 @@ func (b *Bus) prepareCall(callerID string, req *model.ActionRequest, cause model
 	return &preparedCall{
 		action:   action,
 		call:     call,
-		timeout:  b.actionTimeout(action, inherited.Kind),
-		onBehalf: actingAs == model.ActingAsOriginUser,
+		timeout:  b.actionTimeout(action, inherited),
+		onBehalf: actingAs != model.ActingAsBot,
 	}, nil
 }
 
@@ -195,9 +195,9 @@ func (b *Bus) callableAction(callerID string, req *model.ActionRequest) (model.A
 }
 
 // resolveActingUser returns the user the target sees. That is the caller's bot, unless the
-// request names the chain's origin user. A call that starts a chain may instead name any user if
-// the caller has the admin grant; that user becomes the chain's origin in claims. The user must
-// exist and be active.
+// request names the chain's origin user. A caller with the admin grant may instead name any user:
+// on a call that starts a chain, that user becomes the chain's origin in claims; on a call that
+// continues one, the chain keeps its origin. The user must exist and be active.
 func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claims *causeClaims) (string, model.ActingUserKind, error) {
 	botUserID, err := b.hooks.BotUserID(callerID)
 	if err != nil {
@@ -211,14 +211,16 @@ func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claim
 		actingUserID = botUserID
 		actingAs = model.ActingAsBot
 	case actingUserID == claims.OriginUserID:
-	case claims.Kind == causeKindRoot:
-		if err := b.admitOriginUser(callerID, actingUserID, claims.Path); err != nil {
+	default:
+		if err := b.admitActOnBehalf(callerID, actingUserID, claims.Path); err != nil {
 			return "", "", err
 		}
-		claims.OriginUserID = actingUserID
-		claims.OriginBy = callerID
-	default:
-		return "", "", model.ErrActingUserNotAllowed.Wrapf("%s may not act as %s", callerID, actingUserID)
+		if claims.Kind == causeKindRoot {
+			claims.OriginUserID = actingUserID
+			claims.OriginBy = callerID
+		} else {
+			actingAs = model.ActingAsGrantedUser
+		}
 	}
 
 	if actingUserID == "" {
@@ -230,14 +232,16 @@ func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claim
 	return actingUserID, actingAs, nil
 }
 
-// actionTimeout is the action's declared timeout, or the default. A call made from a delivery is
-// capped at the default, so its caller's OnEvent can return before the delivery times out.
-func (b *Bus) actionTimeout(action model.ActionDescriptor, kind causeKind) time.Duration {
+// actionTimeout is the action's declared timeout, or the default. A call made while its
+// delivery's OnEvent is still running is capped at the default, so OnEvent can return before the
+// delivery times out. A call made with the delivery's cause after OnEvent returned, such as from
+// work the subscriber queued, gets the declared timeout.
+func (b *Bus) actionTimeout(action model.ActionDescriptor, cause causeClaims) time.Duration {
 	if action.TimeoutSeconds <= 0 {
 		return b.limits.ActionTimeout
 	}
 	declared := time.Duration(action.TimeoutSeconds) * time.Second
-	if kind == causeKindDelivery {
+	if cause.Kind == causeKindDelivery && b.handling.count(cause.ID) > 0 {
 		return min(declared, b.limits.ActionTimeout)
 	}
 	return declared

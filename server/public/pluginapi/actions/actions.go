@@ -34,7 +34,8 @@ type Context struct {
 	Attributes     map[string]string
 	TraceID        string
 	Hop            int
-	// ActingAs says whether ActingUserID is the caller's bot or the chain's origin user.
+	// ActingAs says whether ActingUserID is the caller's bot, the chain's origin user, or a user
+	// the caller was granted to act as.
 	ActingAs model.ActingUserKind
 	// OriginUserID is the user the chain was started on behalf of, by OriginUserSetBy.
 	OriginUserID    string

@@ -336,9 +336,10 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 		for i, sub := range m.matched {
 			ids[i] = sub.ID
 		}
+		causeID := model.NewId()
 		cause, err := b.causes.mint(causeClaims{
 			Kind:         causeKindDelivery,
-			ID:           model.NewId(),
+			ID:           causeID,
 			TraceID:      env.TraceID,
 			Hop:          env.Hop,
 			PluginID:     m.pluginID,
@@ -370,7 +371,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			EmittedAt:       env.EmittedAt,
 			OriginUserSetBy: env.OriginUserSetBy,
 		}
-		reason := m.queue.tryEnqueue(&queuedDelivery{delivery: d, matched: m.matched, size: env.Size, enqueuedAt: time.Now()})
+		reason := m.queue.tryEnqueue(&queuedDelivery{delivery: d, matched: m.matched, size: env.Size, enqueuedAt: time.Now(), causeID: causeID})
 		if reason != "" {
 			if m.queue.isStuck() {
 				reason = dropStuck

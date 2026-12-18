@@ -155,6 +155,7 @@ func TestActionCallMetricsAndAudit(t *testing.T) {
 
 	t.Run("a refused call is counted, with unknown targets collapsed", func(t *testing.T) {
 		tb := newActionBus(t)
+		tb.hooks.ungranted[subscriberID] = true
 		req := createItemRequest()
 		req.ActingUserID = model.NewId()
 		require.ErrorIs(t, call(tb, req, ""), model.ErrActingUserNotAllowed)

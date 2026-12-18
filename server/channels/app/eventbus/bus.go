@@ -35,13 +35,14 @@ type HookInvoker interface {
 	OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error)
 	BotUserID(pluginID string) (string, error)
 	UserIsActive(userID string) bool
-	// CanActOnBehalf reports whether an admin granted the plugin the right to start chains on
-	// behalf of a user.
+	// CanActOnBehalf reports whether an admin granted the plugin the right to act on behalf of
+	// users.
 	CanActOnBehalf(pluginID string) bool
 	// AuditActOnBehalf records that the plugin started a trace on behalf of userID by emitting event.
 	AuditActOnBehalf(pluginID, event, userID, traceID string)
-	// AuditActionOnBehalf records that callerID had targetID run an action as the trace's origin
-	// user, including a call that starts a trace on behalf of userID, and the call's result.
+	// AuditActionOnBehalf records that callerID had targetID run an action as userID, and the
+	// call's result. userID is the trace's origin user, including on a call that starts a trace on
+	// its behalf, or a user the caller was granted to act as.
 	AuditActionOnBehalf(callerID, targetID, action, userID, traceID, result string)
 }
 
@@ -119,11 +120,15 @@ type Bus struct {
 	metrics   Metrics
 	now       func() time.Time
 
-	traces       *expiringCounter
-	calls        *expiringCounter
-	rootLimiter  *rootLimiter
-	stuckActions *stuckCounter
-	refusals     refusalLog
+	traces      *expiringCounter
+	calls       *expiringCounter
+	rootLimiter *rootLimiter
+	// stuckActions counts, per target plugin, action calls past their timeout that have not
+	// returned.
+	stuckActions *keyCounter
+	// handling counts, per delivery cause ID, OnEvent calls that have not returned.
+	handling *keyCounter
+	refusals refusalLog
 
 	registry    *registry
 	subs        *subscriptionSet
@@ -172,7 +177,8 @@ func New(opts Options) (*Bus, error) {
 		traces:       newExpiringCounter(opts.Now),
 		calls:        newExpiringCounter(opts.Now),
 		rootLimiter:  newRootLimiter(opts.Now),
-		stuckActions: newStuckCounter(),
+		stuckActions: newKeyCounter(),
+		handling:     newKeyCounter(),
 		registry:     newRegistry(),
 		subs:         newSubscriptionSet(opts.Metrics),
 		transport:    newMemoryTransport(),

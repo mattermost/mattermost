@@ -206,10 +206,10 @@ func (b *Bus) admitRoot(pluginID, link string) error {
 	return nil
 }
 
-// admitOriginUser checks that pluginID may start the chain at path on behalf of userID.
-func (b *Bus) admitOriginUser(pluginID, userID string, path []string) error {
+// admitActOnBehalf checks that pluginID may act on behalf of userID in the chain at path.
+func (b *Bus) admitActOnBehalf(pluginID, userID string, path []string) error {
 	if !b.hooks.CanActOnBehalf(pluginID) {
-		return b.refuse(pluginID, limitOriginUser, "", path, model.ErrActingUserNotAllowed.Wrapf("%s may not start a chain on behalf of %s", pluginID, userID))
+		return b.refuse(pluginID, limitOriginUser, "", path, model.ErrActingUserNotAllowed.Wrapf("%s may not act on behalf of %s", pluginID, userID))
 	}
 	if !model.IsValidId(userID) || !b.hooks.UserIsActive(userID) {
 		return b.refuse(pluginID, limitOriginUser, "", path, model.ErrActingUserInvalid.Wrapf("origin user %s", userID))
@@ -230,7 +230,7 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 			originUserID = opts.OriginUserID
 		}
 		if originUserID != "" {
-			if err := b.admitOriginUser(pluginID, originUserID, []string{link}); err != nil {
+			if err := b.admitActOnBehalf(pluginID, originUserID, []string{link}); err != nil {
 				return causeClaims{}, err
 			}
 		}

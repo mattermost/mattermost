@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -228,7 +230,8 @@ func TestExecuteAction(t *testing.T) {
 			wantErr: model.ErrActingUserInvalid,
 		},
 		{
-			name: "requested acting user other than the caller's bot",
+			name:  "requested acting user other than the caller's bot without the grant",
+			setup: func(tb *testBus) { tb.hooks.ungranted[subscriberID] = true },
 			req: func() *model.ActionRequest {
 				r := createItemRequest()
 				r.ActingUserID = model.NewId()
@@ -432,11 +435,159 @@ func TestActionTimeout(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("a call from a delivery is capped at the default timeout", func(t *testing.T) {
-		tb, _ := newBus(t)
+	// deliverWithSlowAction registers create_item with a 5s timeout, subscribes subscriberID to
+	// every event and emits one.
+	deliverWithSlowAction := func(t *testing.T, tb *testBus) {
+		t.Helper()
 		action := createItemAction()
 		action.TimeoutSeconds = 5
 		require.NoError(t, tb.RegisterAction(publisherID, action))
-		require.ErrorIs(t, execute(tb), model.ErrActionTimeout)
+		tb.registerItemEvents(t)
+		require.NoError(t, tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{}))
+		require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("x"), "", nil))
+	}
+
+	t.Run("a call made while OnEvent runs is capped at the default timeout", func(t *testing.T) {
+		tb, _ := newBus(t)
+		callErr := make(chan error, 1)
+		tb.hooks.onEvent = func(_ string, d *model.EventDelivery) error {
+			_, err := tb.ExecuteAction(subscriberID, createItemRequest(), d.Cause)
+			callErr <- err
+			return nil
+		}
+		deliverWithSlowAction(t, tb)
+
+		select {
+		case err := <-callErr:
+			require.ErrorIs(t, err, model.ErrActionTimeout)
+		case <-time.After(2 * time.Second):
+			require.Fail(t, "the call was not capped at the default timeout")
+		}
 	})
+
+	t.Run("a call made with the delivery's cause after OnEvent returned waits for the action's own timeout", func(t *testing.T) {
+		tb, _ := newBus(t)
+		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
+			time.Sleep(100 * time.Millisecond)
+			return nil, nil
+		}
+		deliverWithSlowAction(t, tb)
+
+		cause := waitForDeliveries(t, tb.hooks, subscriberID, 1)[0].Cause
+		claims, err := tb.causes.parse(cause)
+		require.NoError(t, err)
+		require.Eventually(t, func() bool { return tb.handling.count(claims.ID) == 0 }, 5*time.Second, 5*time.Millisecond)
+
+		_, err = tb.ExecuteAction(subscriberID, createItemRequest(), cause)
+		require.NoError(t, err)
+	})
+
+	t.Run("a call made after OnEvent timed out but before it returned is still capped", func(t *testing.T) {
+		tb := newActionBusWith(t, func(o *Options) {
+			o.Limits = Limits{ActionTimeout: 20 * time.Millisecond, DeliveryTimeout: 20 * time.Millisecond}
+		})
+		releaseEvent := make(chan struct{})
+		var releaseOnce sync.Once
+		release := func() { releaseOnce.Do(func() { close(releaseEvent) }) }
+		t.Cleanup(release)
+		causes := make(chan model.EventCause, 1)
+		tb.hooks.onEvent = func(_ string, d *model.EventDelivery) error {
+			causes <- d.Cause
+			<-releaseEvent
+			return nil
+		}
+		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
+			time.Sleep(100 * time.Millisecond)
+			return nil, nil
+		}
+		deliverWithSlowAction(t, tb)
+
+		var cause model.EventCause
+		select {
+		case cause = <-causes:
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "the delivery never reached OnEvent")
+		}
+		require.Eventually(t, func() bool { return tb.metrics.count("timeout:"+subscriberID) == 1 }, 5*time.Second, 5*time.Millisecond)
+		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), cause)
+		require.ErrorIs(t, err, model.ErrActionTimeout, "OnEvent is past its timeout but still running")
+
+		release()
+		claims, err := tb.causes.parse(cause)
+		require.NoError(t, err)
+		require.Eventually(t, func() bool { return tb.handling.count(claims.ID) == 0 }, 5*time.Second, 5*time.Millisecond)
+		_, err = tb.ExecuteAction(subscriberID, createItemRequest(), cause)
+		require.NoError(t, err, "once OnEvent returns, the call waits for the action's own timeout")
+	})
+}
+
+func TestActionTimeoutCap(t *testing.T) {
+	tb := newActionBusWith(t, func(o *Options) {
+		o.Limits = Limits{ActionTimeout: 10 * time.Second}
+	})
+	handled := causeClaims{Kind: causeKindDelivery, ID: model.NewId()}
+	tb.handling.add(handled.ID, 1)
+	finished := causeClaims{Kind: causeKindDelivery, ID: model.NewId()}
+	root := causeClaims{Kind: causeKindRoot}
+	declare := func(seconds int) model.ActionDescriptor {
+		action := createItemAction()
+		action.TimeoutSeconds = seconds
+		return action
+	}
+
+	for _, tc := range []struct {
+		name   string
+		action model.ActionDescriptor
+		cause  causeClaims
+		want   time.Duration
+	}{
+		{"no declared timeout takes the default", declare(0), handled, 10 * time.Second},
+		{"a longer declared timeout is capped while OnEvent runs", declare(60), handled, 10 * time.Second},
+		{"a shorter declared timeout is kept while OnEvent runs", declare(3), handled, 3 * time.Second},
+		{"a declared timeout applies once OnEvent returned", declare(60), finished, 60 * time.Second},
+		{"a declared timeout applies to a root call", declare(60), root, 60 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, tb.actionTimeout(tc.action, tc.cause))
+		})
+	}
+}
+
+func TestDeliveriesAreForgottenOnceHandled(t *testing.T) {
+	tb := newActionBusWith(t, func(o *Options) {
+		o.Limits = Limits{DeliveryTimeout: 20 * time.Millisecond}
+	})
+	releaseEvent := make(chan struct{})
+	var releaseOnce sync.Once
+	release := func() { releaseOnce.Do(func() { close(releaseEvent) }) }
+	t.Cleanup(release)
+
+	var n atomic.Int32
+	tb.hooks.onEvent = func(string, *model.EventDelivery) error {
+		switch n.Add(1) {
+		case 1:
+			<-releaseEvent
+			return nil
+		case 2:
+			return errors.New("handler failed")
+		default:
+			return nil
+		}
+	}
+	tb.registerItemEvents(t)
+	require.NoError(t, tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{}))
+	for _, id := range []string{"slow", "failing", "ok"} {
+		require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload(id), "", nil))
+	}
+
+	require.Eventually(t, func() bool { return tb.metrics.count("timeout:"+subscriberID) == 1 }, 5*time.Second, 5*time.Millisecond)
+	waitForDeliveries(t, tb.hooks, subscriberID, 2)
+	release()
+	waitForDeliveries(t, tb.hooks, subscriberID, 3)
+
+	require.Eventually(t, func() bool {
+		tb.handling.mu.Lock()
+		defer tb.handling.mu.Unlock()
+		return len(tb.handling.counts) == 0
+	}, 5*time.Second, 5*time.Millisecond, "every delivery is forgotten once its OnEvent returns, including timed-out and failed ones")
 }
