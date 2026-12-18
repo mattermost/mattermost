@@ -245,9 +245,7 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                             checked={Boolean(this.state.delegatedRoles[name])}
                             onChange={this.handleDelegatedRoleChange(name)}
                         >
-                            <strong>
-                                <FormattedMessage {...rolesStrings[name].name}/>
-                            </strong>
+                            <FormattedMessage {...rolesStrings[name].name}/>
                         </Checkbox>
                     </div>
                 ))}
@@ -295,12 +293,11 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                             disabled={this.state.isSystemAdmin}
                             onChange={this.handlePostAllChange}
                         >
-                            <strong>
-                                <FormattedMessage
-                                    id='admin.manage_roles.postAllRoleTitle'
-                                    defaultMessage='post:all'
-                                />
-                            </strong>
+                            <FormattedMessage
+                                id='admin.manage_roles.postAllRoleTitle'
+                                defaultMessage='post:all'
+                            />
+                            {' '}
                             <FormattedMessage
                                 id='admin.manage_roles.postAllRole'
                                 defaultMessage='Access to post to all Mattermost channels including direct messages.'
@@ -313,12 +310,11 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                             disabled={this.state.hasPostAllRole || this.state.isSystemAdmin}
                             onChange={this.handlePostAllPublicChange}
                         >
-                            <strong>
-                                <FormattedMessage
-                                    id='admin.manage_roles.postAllPublicRoleTitle'
-                                    defaultMessage='post:channels'
-                                />
-                            </strong>
+                            <FormattedMessage
+                                id='admin.manage_roles.postAllPublicRoleTitle'
+                                defaultMessage='post:channels'
+                            />
+                            {' '}
                             <FormattedMessage
                                 id='admin.manage_roles.postAllPublicRole'
                                 defaultMessage='Access to post to all Mattermost public channels.'
