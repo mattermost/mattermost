@@ -762,7 +762,7 @@ func TestRevokeScopedSessionsForPlugin(t *testing.T) {
 		// Revoking an OAuth session deletes its row in a goroutine that outlives the failed call.
 		require.Eventually(t, func() bool {
 			_, err := th.App.Srv().Store().Session().Get(th.Context, broken.Token)
-			return err != nil
+			return store.IsErrNotFound(err)
 		}, 10*time.Second, 10*time.Millisecond, "the broken session's row is deleted in the background")
 	})
 
