@@ -131,9 +131,8 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 	uploadStopsByChannel := make(map[string][]*FileUploadStopExport)
 	deletedFilesByChannel := make(map[string][]PostExport)
 
-	// An edit that removes a post's last attachment empties its FileIds. The pre-edit copy still lists them, but it
-	// can be in another batch (a later reply or reaction moves the post's UpdateAt), so look up the files of any post
-	// edited during this job instead.
+	// An edit that removes a post's last attachment empties its FileIds, so look up the files of any post edited
+	// during this job.
 	editedInThisJob := func(post *model.MessageExport) bool {
 		editAt := model.SafeDereference(post.PostEditAt)
 		return !isEditedOriginalMsg(post) && editAt > 0 && editAt >= p.JobStartTime
@@ -261,8 +260,9 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 // postToAttachmentsEntries returns every fileInfo as uploadedFiles. It also adds each file into the lists:
 //
 //		startUploads, stopUploads, and deleteFileMessages (for ActianceExport).
-//	 If onlyDeleted = true, only export the deleted entry (if it exists).
-func postToAttachmentsEntries(post *model.MessageExport, db MessageExportStore, ignoreDeleted bool, hadFilesBeforeEdit bool) (
+//	 If ignoreDeleted = true, deleted files get no deleteFileMessages entry.
+//	 If editedInThisJob = true, the files are looked up even when the post has no FileIds.
+func postToAttachmentsEntries(post *model.MessageExport, db MessageExportStore, ignoreDeleted bool, editedInThisJob bool) (
 	uploadedFiles []*model.FileInfo, startUploads []*FileUploadStartExport, stopUploads []*FileUploadStopExport, deleteFileMessages []PostExport, err error) {
 	// if the post included any files, we need to add special elements to the export.
 	//
@@ -275,7 +275,7 @@ func postToAttachmentsEntries(post *model.MessageExport, db MessageExportStore, 
 	//      b) the deleted file attachment
 	//     These have to be added the start/stop and deletedFileMessages
 
-	if len(post.PostFileIds) == 0 && !hadFilesBeforeEdit {
+	if len(post.PostFileIds) == 0 && !editedInThisJob {
 		return
 	}
 

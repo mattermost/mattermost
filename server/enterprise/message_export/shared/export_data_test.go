@@ -181,7 +181,7 @@ func TestPostToAttachmentsEntries(t *testing.T) {
 		expectedFileInfos          []*model.FileInfo
 		expectedDeleteFileMessages []PostExport
 		ignoreDeleted              bool
-		hadFilesBeforeEdit         bool
+		editedInThisJob            bool
 		expectError                bool
 	}{
 		{
@@ -381,7 +381,7 @@ func TestPostToAttachmentsEntries(t *testing.T) {
 					FileInfo:    &model.FileInfo{Id: "12345", Name: "test", Path: "filename.txt", DeleteAt: 2},
 				},
 			},
-			hadFilesBeforeEdit: true,
+			editedInThisJob: true,
 		},
 	}
 
@@ -396,7 +396,7 @@ func TestPostToAttachmentsEntries(t *testing.T) {
 					call.Return(tc.attachments, nil)
 				})
 			}
-			files, uploadStarts, uploadStops, deleteFileMessages, err := postToAttachmentsEntries(&tc.post, NewMessageExportStore(mockStore), tc.ignoreDeleted, tc.hadFilesBeforeEdit)
+			files, uploadStarts, uploadStops, deleteFileMessages, err := postToAttachmentsEntries(&tc.post, NewMessageExportStore(mockStore), tc.ignoreDeleted, tc.editedInThisJob)
 			if tc.expectError {
 				assert.Error(t, err)
 			} else {
@@ -498,6 +498,30 @@ func TestGetGenericExportDataOnlyAttachmentRemovedByEdit(t *testing.T) {
 		require.Len(t, data.Exports, 1)
 		require.Len(t, data.Exports[0].DeletedFiles, 1)
 		assert.Equal(t, FileDeleted, data.Exports[0].DeletedFiles[0].UpdatedType)
+	})
+
+	t.Run("post edited before this job", func(t *testing.T) {
+		laterPost := *editedPost
+		laterPost.PostUpdateAt = new(int64(20))
+
+		mockStore := &storetest.Store{}
+		defer mockStore.AssertExpectations(t)
+
+		data, err := GetGenericExportData(ExportParams{
+			ChannelMetadata: map[string]*MetadataChannel{
+				"channel1": {ChannelId: "channel1", ChannelName: "channel1", ChannelType: model.ChannelTypeOpen},
+			},
+			Posts:          []*model.MessageExport{&laterPost},
+			JobStartTime:   10,
+			BatchStartTime: 10,
+			BatchEndTime:   30,
+			Db:             NewMessageExportStore(mockStore),
+		})
+		require.NoError(t, err)
+		require.Len(t, data.Exports, 1)
+		assert.Empty(t, data.Exports[0].Files)
+		assert.Empty(t, data.Exports[0].DeletedFiles)
+		mockStore.FileInfoStore.AssertNotCalled(t, "GetForPost", "post1", true, true, false)
 	})
 }
 
