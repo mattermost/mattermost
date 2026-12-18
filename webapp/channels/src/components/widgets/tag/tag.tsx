@@ -11,7 +11,10 @@ import type {IconGlyphTypes} from '@mattermost/compass-icons/IconGlyphs';
 
 export type TagVariant = 'info' | 'success' | 'warning' | 'danger' | 'dangerDim' | 'default';
 
-export type TagSize = 'xs' | 'sm' | 'md' | 'lg';
+// `xs-plus` is 18px tall with 10px text, the height of the attribute chips
+// under a post. Compass `Tag` has no such size yet: it belongs there, and
+// this one should be removed in favour of it once Compass ships an 18px tag.
+export type TagSize = 'xs' | 'xs-plus' | 'sm' | 'md' | 'lg';
 
 type Props = {
     text: React.ReactNode;
@@ -57,6 +60,13 @@ const TagWrapper = styled.div<TagWrapperProps>`
         font-size: 10px;
         line-height: 12px;
         padding: 1px 4px;
+    }
+
+    &.Tag--xs-plus {
+        height: 18px;
+        font-size: 10px;
+        line-height: 12px;
+        padding: 2px 4px;
     }
 
     &.Tag--sm {
@@ -149,6 +159,7 @@ const Tag = React.forwardRef<HTMLElement, Props>(({
         case 'sm':
             return 12;
         case 'xs':
+        case 'xs-plus':
         default:
             return 10;
         }
