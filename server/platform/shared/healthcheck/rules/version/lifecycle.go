@@ -38,18 +38,6 @@ func lookup(table []model.ReleaseLifecycle, v versions.Line) (running model.Rele
 	return running, true, true
 }
 
-// target is the newest ESR newer than v that is still supported at the given time.
-func target(table []model.ReleaseLifecycle, v versions.Line, at time.Time) (string, bool) {
-	for _, entry := range table {
-		l, ok := versions.ParseLine(entry.MajorMinor)
-		if ok && entry.ESR && l.Compare(v) > 0 && at.Before(entry.EOLDate) {
-			return entry.MajorMinor, true
-		}
-	}
-
-	return "", false
-}
-
 // assessment places the running version in the lifecycle table.
 type assessment struct {
 	version    versions.Line
