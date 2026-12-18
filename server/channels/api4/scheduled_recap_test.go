@@ -156,8 +156,8 @@ func TestScheduledRecapOwnership(t *testing.T) {
 			})
 		}
 
-		after, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		after, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, "Seeded Recap", after.Title)
 		assert.True(t, after.Enabled)
 		assert.Equal(t, int64(0), after.DeleteAt)
@@ -209,8 +209,8 @@ func TestCreateScheduledRecap(t *testing.T) {
 		assert.True(t, got.Enabled)
 		assert.Greater(t, got.NextRunAt, before)
 
-		stored, appErr := th.App.GetScheduledRecap(th.Context, got.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, got.Id)
+		require.NoError(t, err)
 		assert.Equal(t, th.BasicUser.Id, stored.UserId)
 		assert.True(t, stored.Enabled)
 		assert.Equal(t, "Payload Recap", stored.Title)
@@ -383,8 +383,8 @@ func TestUpdateScheduledRecap(t *testing.T) {
 		assert.Equal(t, sr.CreateAt, got.CreateAt)
 		assert.True(t, got.Enabled)
 
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, "Payload Recap", stored.Title)
 		assert.Equal(t, "10:30", stored.TimeOfDay)
 		assert.Equal(t, th.BasicUser.Id, stored.UserId)
@@ -406,8 +406,8 @@ func TestUpdateScheduledRecap(t *testing.T) {
 		defer resp2.Body.Close()
 		require.Equal(t, http.StatusOK, resp2.StatusCode)
 
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.False(t, stored.Enabled)
 		assert.Equal(t, "Payload Recap", stored.Title)
 	})
@@ -417,8 +417,8 @@ func TestUpdateScheduledRecap(t *testing.T) {
 		disableScheduledRecaps(t, th)
 		resp, err := th.Client.DoAPIPut(ctx, "/scheduled_recaps/"+sr.Id, scheduledRecapBody(th, nil))
 		requireScheduledRecapError(t, resp, err, http.StatusNotImplemented, "api.recap.disabled.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, "Seeded Recap", stored.Title)
 	})
 
@@ -431,8 +431,8 @@ func TestUpdateScheduledRecap(t *testing.T) {
 		sr := seedScheduledRecap(t, th, th.BasicUser.Id)
 		resp, err := th.Client.DoAPIPut(ctx, "/scheduled_recaps/"+sr.Id, `{not json`)
 		requireScheduledRecapError(t, resp, err, http.StatusBadRequest, "api.context.invalid_body_param.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, "Seeded Recap", stored.Title)
 	})
 
@@ -453,8 +453,8 @@ func TestUpdateScheduledRecap(t *testing.T) {
 		resp, err := th.Client.DoAPIPut(ctx, "/scheduled_recaps/"+sr.Id, scheduledRecapBody(th, func(m map[string]any) { m["time_of_day"] = "99:99" }))
 		requireScheduledRecapError(t, resp, err, http.StatusBadRequest, "model.scheduled_recap.is_valid.time_of_day.app_error")
 
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, "Seeded Recap", stored.Title)
 		assert.Equal(t, "09:00", stored.TimeOfDay)
 	})
@@ -467,8 +467,8 @@ func TestUpdateScheduledRecap(t *testing.T) {
 		resp, err := th.Client.DoAPIPut(ctx, "/scheduled_recaps/"+sr.Id, body)
 		requireScheduledRecapError(t, resp, err, http.StatusForbidden, "app.recap.permission_denied")
 
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, "Seeded Recap", stored.Title)
 		assert.Equal(t, []string{th.BasicChannel.Id}, []string(stored.ChannelIds))
 	})
@@ -493,8 +493,8 @@ func TestPauseScheduledRecap(t *testing.T) {
 		assert.Equal(t, "Seeded Recap", got.Title)
 		assert.False(t, got.Enabled)
 
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.False(t, stored.Enabled)
 		assert.Equal(t, int64(0), stored.DeleteAt)
 		assert.Equal(t, "Seeded Recap", stored.Title)
@@ -521,8 +521,8 @@ func TestPauseScheduledRecap(t *testing.T) {
 		disableScheduledRecaps(t, th)
 		resp, err := th.Client.DoAPIPost(ctx, "/scheduled_recaps/"+sr.Id+"/pause", "")
 		requireScheduledRecapError(t, resp, err, http.StatusNotImplemented, "api.recap.disabled.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.True(t, stored.Enabled)
 	})
 
@@ -530,8 +530,8 @@ func TestPauseScheduledRecap(t *testing.T) {
 		sr := seedScheduledRecap(t, th, th.BasicUser.Id)
 		resp, err := th.CreateClient().DoAPIPost(ctx, "/scheduled_recaps/"+sr.Id+"/pause", "")
 		requireScheduledRecapError(t, resp, err, http.StatusUnauthorized, "api.context.session_expired.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.True(t, stored.Enabled)
 	})
 }
@@ -551,12 +551,12 @@ func TestResumeScheduledRecap(t *testing.T) {
 
 	t.Run("success recomputes next run", func(t *testing.T) {
 		sr := pausedRecap(t)
-		paused, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		paused, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		require.False(t, paused.Enabled)
 		// Force a stale NextRunAt so resume must recompute it.
 		paused.NextRunAt = 1
-		_, err := th.App.Srv().Store().ScheduledRecap().Update(paused)
+		_, err = th.App.Srv().Store().ScheduledRecap().Update(paused)
 		require.NoError(t, err)
 
 		before := model.GetMillis()
@@ -573,8 +573,8 @@ func TestResumeScheduledRecap(t *testing.T) {
 		assert.True(t, got.Enabled)
 		assert.Greater(t, got.NextRunAt, before)
 
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.True(t, stored.Enabled)
 		assert.Equal(t, got.NextRunAt, stored.NextRunAt)
 		assert.Equal(t, int64(0), stored.DeleteAt)
@@ -602,8 +602,8 @@ func TestResumeScheduledRecap(t *testing.T) {
 		disableScheduledRecaps(t, th)
 		resp, err := th.Client.DoAPIPost(ctx, "/scheduled_recaps/"+sr.Id+"/resume", "")
 		requireScheduledRecapError(t, resp, err, http.StatusNotImplemented, "api.recap.disabled.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.False(t, stored.Enabled)
 	})
 
@@ -611,8 +611,8 @@ func TestResumeScheduledRecap(t *testing.T) {
 		sr := pausedRecap(t)
 		resp, err := th.CreateClient().DoAPIPost(ctx, "/scheduled_recaps/"+sr.Id+"/resume", "")
 		requireScheduledRecapError(t, resp, err, http.StatusUnauthorized, "api.context.session_expired.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.False(t, stored.Enabled)
 	})
 }
@@ -647,8 +647,8 @@ func TestDeleteScheduledRecap(t *testing.T) {
 		_, err = th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
 		require.Error(t, err)
 
-		kept, appErr := th.App.GetScheduledRecap(th.Context, other.Id)
-		require.Nil(t, appErr)
+		kept, err := th.App.GetScheduledRecap(th.Context, other.Id)
+		require.NoError(t, err)
 		assert.Equal(t, int64(0), kept.DeleteAt)
 		assert.True(t, kept.Enabled)
 
@@ -675,8 +675,8 @@ func TestDeleteScheduledRecap(t *testing.T) {
 		sr := seedScheduledRecap(t, th, th.BasicUser.Id)
 		resp, err := th.Client.DoAPIDelete(ctx, "/scheduled_recaps/bad")
 		requireScheduledRecapError(t, resp, err, http.StatusBadRequest, "api.context.invalid_url_param.app_error")
-		_, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		_, err = th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 	})
 
 	t.Run("feature disabled", func(t *testing.T) {
@@ -684,8 +684,8 @@ func TestDeleteScheduledRecap(t *testing.T) {
 		disableScheduledRecaps(t, th)
 		resp, err := th.Client.DoAPIDelete(ctx, "/scheduled_recaps/"+sr.Id)
 		requireScheduledRecapError(t, resp, err, http.StatusNotImplemented, "api.recap.disabled.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, int64(0), stored.DeleteAt)
 	})
 
@@ -693,8 +693,8 @@ func TestDeleteScheduledRecap(t *testing.T) {
 		sr := seedScheduledRecap(t, th, th.BasicUser.Id)
 		resp, err := th.CreateClient().DoAPIDelete(ctx, "/scheduled_recaps/"+sr.Id)
 		requireScheduledRecapError(t, resp, err, http.StatusUnauthorized, "api.context.session_expired.app_error")
-		stored, appErr := th.App.GetScheduledRecap(th.Context, sr.Id)
-		require.Nil(t, appErr)
+		stored, err := th.App.GetScheduledRecap(th.Context, sr.Id)
+		require.NoError(t, err)
 		assert.Equal(t, int64(0), stored.DeleteAt)
 	})
 }

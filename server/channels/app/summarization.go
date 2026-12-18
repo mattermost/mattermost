@@ -38,12 +38,12 @@ var summarizePostsJSONSchema = map[string]any{
 }
 
 // SummarizePosts generates an AI summary of posts with highlights and action items
-func (a *App) SummarizePosts(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string) (*model.AIRecapSummaryResponse, *model.AppError) {
+func (a *App) SummarizePosts(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string) (*model.AIRecapSummaryResponse, error) {
 	return a.SummarizePostsWithInstructions(rctx, userID, posts, channelName, teamName, agentID, "")
 }
 
 // SummarizePostsWithInstructions generates an AI summary and includes optional user-provided instructions.
-func (a *App) SummarizePostsWithInstructions(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string, customInstructions string) (*model.AIRecapSummaryResponse, *model.AppError) {
+func (a *App) SummarizePostsWithInstructions(rctx request.CTX, userID string, posts []*model.Post, channelName, teamName string, agentID string, customInstructions string) (*model.AIRecapSummaryResponse, error) {
 	if len(posts) == 0 {
 		return &model.AIRecapSummaryResponse{Highlights: []string{}, ActionItems: []string{}}, nil
 	}
