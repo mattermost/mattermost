@@ -13,7 +13,13 @@ import {act, renderWithContext} from 'tests/react_testing_utils';
  * The Timestamp component uses Luxon's DateTime.fromJSDate(value).toLocal().toISO({includeOffset: false}).
  */
 function expectedLocalISO(epochMs: number): string {
-    return DateTime.fromMillis(epochMs).toLocal().toISO({includeOffset: false}) ?? '';
+    return DateTime.fromMillis(epochMs).toLocal().toISO() ?? '';
+}
+
+// When a timeZone is in effect the dateTime attribute tracks the wall time actually
+// rendered, so it agrees with the visible text rather than the machine's local zone.
+function expectedZonedISO(epochMs: number, timeZone: string): string {
+    return DateTime.fromMillis(epochMs, {zone: timeZone}).toISO() ?? '';
 }
 
 import Timestamp from './timestamp';
@@ -264,7 +270,7 @@ describe('components/timestamp/Timestamp', () => {
             />,
         );
         const timeEl = container.querySelector('time');
-        expect(timeEl?.getAttribute('dateTime')).toBe(expectedLocalISO(value));
+        expect(timeEl?.getAttribute('dateTime')).toBe(expectedZonedISO(value, 'Australia/Sydney'));
         expect(container.textContent).toBe('7:15 AM');
     });
 
@@ -278,7 +284,7 @@ describe('components/timestamp/Timestamp', () => {
             />,
         );
         const timeEl = container.querySelector('time');
-        expect(timeEl?.getAttribute('dateTime')).toBe(expectedLocalISO(value));
+        expect(timeEl?.getAttribute('dateTime')).toBe(expectedZonedISO(value, 'US/Hawaii'));
         expect(container.textContent).toBe('10:15 AM');
     });
 
@@ -292,7 +298,7 @@ describe('components/timestamp/Timestamp', () => {
             />,
         );
         const timeEl = container.querySelector('time');
-        expect(timeEl?.getAttribute('dateTime')).toBe(expectedLocalISO(value));
+        expect(timeEl?.getAttribute('dateTime')).toBe(expectedZonedISO(value, 'US/Hawaii'));
         expect(container.textContent).toBe('January 12, 2018');
     });
 
@@ -306,7 +312,7 @@ describe('components/timestamp/Timestamp', () => {
             />,
         );
         const timeEl = container.querySelector('time');
-        expect(timeEl?.getAttribute('dateTime')).toBe(expectedLocalISO(value));
+        expect(timeEl?.getAttribute('dateTime')).toBe(expectedZonedISO(value, 'Australia/Sydney'));
         expect(container.textContent).toBe('January 13, 2018 at 15:15');
     });
 
@@ -348,6 +354,33 @@ describe('components/timestamp/Timestamp day rollover', () => {
             jest.advanceTimersByTime(millis);
         });
     }
+
+    // Switching the display preference to Relative re-renders a mounted Timestamp with the same value, so
+    // the first relative label must use the current time, not the time it was last refreshed.
+    test('should use the current time when the format changes to relative', () => {
+        const {container, rerender} = renderWithContext(
+            <Timestamp
+                value={EARLIER_THAT_EVENING}
+                timeZone='UTC'
+                useTime={false}
+                useRelative={false}
+            />,
+        );
+
+        // Hours pass without any timer firing
+        jest.setSystemTime(new Date('2019-05-04T03:00:00Z'));
+
+        rerender(
+            <Timestamp
+                value={EARLIER_THAT_EVENING}
+                timeZone='UTC'
+                useTime={false}
+                units={['hour']}
+            />,
+        );
+
+        expect(container.textContent).toEqual('7 hours ago');
+    });
 
     test('should relabel Today as Yesterday once the local day changes', () => {
         const {container} = renderWithContext(
