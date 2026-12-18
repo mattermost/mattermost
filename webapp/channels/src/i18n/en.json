@@ -22935,13 +22935,17 @@
     "defaultMessage": "Retry",
     "description": "Button label to retry loading when cloud subscription/billing data fails to fetch; verb, compact button."
   },
-  "code_block.hide_source": {
-    "defaultMessage": "Hide {language} source",
-    "description": "Toggle under a hidden code block that collapses its source back out of view. {language} is the code fence language, such as geojson."
+  "code_block.copied_source": {
+    "defaultMessage": "Copied",
+    "description": "Confirmation label shown briefly on the copy button after copying a map preview's raw source payload."
   },
-  "code_block.show_source": {
-    "defaultMessage": "Show {language} source",
-    "description": "Toggle under a code block whose source is hidden because a map preview draws it. Expands the raw source so it can be read or copied. {language} is the code fence language, such as geojson."
+  "code_block.copy_source": {
+    "defaultMessage": "Copy",
+    "description": "Button label on a map preview card that copies the raw source payload to the clipboard without expanding it."
+  },
+  "code_block.source_label": {
+    "defaultMessage": "{language} source",
+    "description": "Disclosure button label on a map preview card that expands or collapses the raw source code block. {language} is the formatted payload type, such as GeoJSON or CoT."
   },
   "collapsed_reply_threads_modal.confirm": {
     "defaultMessage": "Got it",

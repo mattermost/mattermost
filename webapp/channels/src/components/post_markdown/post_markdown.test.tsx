@@ -16,7 +16,7 @@ import {TestHelper} from 'utils/test_helper';
 
 import PostMarkdown from './post_markdown';
 
-import {getHiddenMapPreviewLanguages} from './index';
+import ConnectedPostMarkdown, {getHiddenMapPreviewCodeBlocks} from './index';
 
 jest.mock('components/properties_card_view/propertyValueRenderer/post_preview_property_renderer/post_preview_property_renderer', () => {
     return jest.fn(() => <div data-testid='post-preview-property-renderer-mock'>{'PostPreviewPropertyRenderer Mock'}</div>);
@@ -458,7 +458,7 @@ describe('components/PostMarkdown', () => {
         expect(screen.queryByTestId('data-spillage-report')).toBeInTheDocument();
     });
 
-    test('should hide fenced geojson/cot code blocks when hiddenCodeBlockLanguages matches', () => {
+    test('should hide matched geojson/cot code blocks when hiddenCodeBlocks matches', () => {
         const message = [
             'Patrol zone update',
             '```geojson',
@@ -481,7 +481,7 @@ describe('components/PostMarkdown', () => {
                 {...baseProps}
                 message={message}
                 post={post}
-                hiddenCodeBlockLanguages={['geojson', 'cot', 'cursorontarget']}
+                hiddenCodeBlocks={['{"type":"Point","coordinates":[0,0]}', '<event version="2.0"/>']}
             />,
             state,
         );
@@ -492,40 +492,20 @@ describe('components/PostMarkdown', () => {
         expect(screen.getByText(/keep/)).toBeInTheDocument();
     });
 
-    test('shows the hidden map payload source when its toggle is clicked', async () => {
+    test('getHiddenMapPreviewCodeBlocks matches only blocks rendered by map previews', () => {
         const message = [
             '```geojson',
             '{"type":"Point","coordinates":[0,0]}',
             '```',
+            '```geojson',
+            'not valid json',
+            '```',
+            '```cursorontarget',
+            '<event version="2.0"/>',
+            '```',
         ].join('\n');
         const post = TestHelper.getPostMock({
-            id: 'map_post_id',
             message,
-        });
-
-        renderWithContext(
-            <PostMarkdown
-                {...baseProps}
-                message={message}
-                post={post}
-                hiddenCodeBlockLanguages={['geojson']}
-            />,
-            state,
-        );
-
-        const toggle = screen.getByRole('button', {name: 'Show geojson source'});
-        expect(toggle).toHaveAttribute('aria-expanded', 'false');
-
-        await act(async () => {
-            toggle.click();
-        });
-
-        expect(screen.getByRole('button', {name: 'Hide geojson source'})).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByText(/Point/)).toBeInTheDocument();
-    });
-
-    test('getHiddenMapPreviewLanguages returns matched map preview kinds and cot alias', () => {
-        const post = TestHelper.getPostMock({
             metadata: {
                 embeds: [
                     {
@@ -549,7 +529,55 @@ describe('components/PostMarkdown', () => {
             toggleable: false,
         };
 
-        expect(getHiddenMapPreviewLanguages(post, [])).toBeUndefined();
-        expect(getHiddenMapPreviewLanguages(post, [mapRenderer])).toEqual(['cot', 'cursorontarget', 'geojson']);
+        expect(getHiddenMapPreviewCodeBlocks(post, [])).toBeUndefined();
+        expect(getHiddenMapPreviewCodeBlocks(post, [mapRenderer])).toEqual([
+            '<event version="2.0"/>',
+            '{"type":"Point","coordinates":[0,0]}',
+        ]);
+    });
+
+    test('hides the fenced source when the registered map preview renderer matches the embed', () => {
+        const message = [
+            '```geojson',
+            '{"type":"Point","coordinates":[0,0]}',
+            '```',
+        ].join('\n');
+        const post = TestHelper.getPostMock({
+            id: 'map_post_id',
+            message,
+            metadata: {
+                embeds: [
+                    {
+                        type: 'map_preview',
+                        url: '',
+                        data: {title: 'Point', kind: 'geojson', entity_type_id: 'tf:geojson', entity_value: 'gj-1'},
+                    },
+                ],
+            },
+        });
+
+        renderWithContext(
+            <ConnectedPostMarkdown
+                message={message}
+                post={post}
+                channelId={baseProps.channelId}
+            />,
+            {
+                ...state,
+                plugins: {
+                    components: {
+                        PostWillRenderEmbedComponent: [{
+                            id: 'maps',
+                            pluginId: 'com.mattermost.maps',
+                            match: (embed: {type: string}) => embed.type === 'map_preview',
+                            component: () => null,
+                            toggleable: false,
+                        }],
+                    },
+                },
+            },
+        );
+
+        expect(screen.queryByText(/Point/)).not.toBeInTheDocument();
     });
 });

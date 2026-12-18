@@ -323,13 +323,13 @@ describe('convertPropsToReactStandard', () => {
     });
 });
 
-describe('messageHtmlToComponent hiddenCodeBlockLanguages', () => {
-    test('replaces matching code blocks with a source toggle unless search highlighting is present', () => {
+describe('messageHtmlToComponent hiddenCodeBlocks', () => {
+    test('hides matching code blocks unless search highlighting is present', () => {
         const html = '<div data-codeblock-code="{&quot;type&quot;:&quot;Point&quot;}" data-codeblock-language="geojson" data-codeblock-searchedcontent=""></div>';
-        renderWithContext(<>{messageHtmlToComponent(html, {hiddenCodeBlockLanguages: ['geojson']})}</>);
-        expect(screen.getByRole('button', {name: 'Show geojson source'})).toBeInTheDocument();
+        expect(messageHtmlToComponent(html, {hiddenCodeBlocks: ['{"type":"Point"}']})).toBeNull();
+        expect(messageHtmlToComponent(html, {hiddenCodeBlocks: ['{"type":"LineString"}']})).not.toBeNull();
 
         const searchedHtml = '<div data-codeblock-code="{&quot;type&quot;:&quot;Point&quot;}" data-codeblock-language="geojson" data-codeblock-searchedcontent="&lt;span&gt;Point&lt;/span&gt;"></div>';
-        expect(messageHtmlToComponent(searchedHtml, {hiddenCodeBlockLanguages: ['geojson']})).not.toBeNull();
+        expect(messageHtmlToComponent(searchedHtml, {hiddenCodeBlocks: ['{"type":"Point"}']})).not.toBeNull();
     });
 });

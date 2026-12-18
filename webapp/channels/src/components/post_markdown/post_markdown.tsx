@@ -175,7 +175,7 @@ export default class PostMarkdown extends React.PureComponent<Props> {
                         allowInlineActions={allowInlineActions}
                         mmBlocksActionCookie={mmBlocksActionsCookie}
                         integrationFormat={integrationFormat}
-                        hiddenCodeBlockLanguages={this.props.post && message === this.props.post.message ? this.props.hiddenCodeBlockLanguages : undefined}
+                        hiddenCodeBlocks={this.props.post && message === this.props.post.message ? this.props.hiddenCodeBlocks : undefined}
                     />
                 </MarkdownPostIdContext.Provider>
             </MarkdownToggleContext.Provider>

@@ -12,6 +12,7 @@ import {validateBindings} from 'mattermost-redux/utils/apps';
 import {getEmbedFromMetadata, getMapPreviewEmbedsFromMetadata} from 'mattermost-redux/utils/post_utils';
 
 import {hasInteractiveMessageProps} from 'components/block_renderer/translation';
+import MapPreviewSourceControls from 'components/code_block/map_preview_source_controls';
 import MessageAttachmentList from 'components/post_view/message_attachments/message_attachment_list';
 import PostAttachmentOpenGraph from 'components/post_view/post_attachment_opengraph';
 import PostImage from 'components/post_view/post_image';
@@ -22,6 +23,7 @@ import webSocketClient from 'client/web_websocket_client';
 import PluggableErrorBoundary from 'plugins/pluggable/error_boundary';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
+import {matchMapPreviewSources} from 'utils/map_preview_source';
 import type {TextFormattingOptions} from 'utils/text_formatting';
 
 import type {PostWillRenderEmbedComponent} from 'types/store/plugins';
@@ -79,14 +81,26 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
         for (const c of postWillRenderEmbedComponents) {
             if (c.match(embed)) {
                 const Component = c.component;
+                const matchedSource = embed.type === 'map_preview' ?
+                    matchMapPreviewSources(this.props.post, postWillRenderEmbedComponents).byEmbed.get(embed) :
+                    undefined;
                 return (embed.type === 'map_preview' || this.props.isEmbedVisible) && (
-                    <PluggableErrorBoundary pluginId={c.pluginId}>
-                        <Component
-                            embed={embed}
-                            post={this.props.post}
-                            webSocketClient={webSocketClient}
-                        />
-                    </PluggableErrorBoundary>
+                    <>
+                        <PluggableErrorBoundary pluginId={c.pluginId}>
+                            <Component
+                                embed={embed}
+                                post={this.props.post}
+                                webSocketClient={webSocketClient}
+                            />
+                        </PluggableErrorBoundary>
+                        {matchedSource && (
+                            <MapPreviewSourceControls
+                                code={matchedSource.code}
+                                language={matchedSource.language}
+                                displayLanguage={matchedSource.displayLanguage}
+                            />
+                        )}
+                    </>
                 );
             }
         }
