@@ -4547,20 +4547,9 @@ func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
 	})
 
 	t.Run("should not mark the thread as read for an out-of-office auto-responder reply", func(t *testing.T) {
-		// CRT off for the author, so only the reply-author fallback could
-		// mark the thread read; the auto-responder type must exclude it.
-		err := th.App.Srv().Store().Preference().Save(model.Preferences{{
-			UserId:   user.Id,
-			Category: model.PreferenceCategoryDisplaySettings,
-			Name:     model.PreferenceNameCollapsedThreadsEnabled,
-			Value:    "off",
-		}})
-		require.NoError(t, err)
-		defer func() {
-			delErr := th.App.Srv().Store().Preference().Delete(user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameCollapsedThreadsEnabled)
-			require.NoError(t, delErr)
-		}()
-
+		// CRT stays enabled for the author, so the follower loop reaches its
+		// author branch; the auto-responder type must exclude the author
+		// from mark-read there and in the fallback behind it.
 		root := createRoot("root with an auto-responder reply")
 		createReply(root.Id, other.Id, "@"+user.Username+" please take a look")
 

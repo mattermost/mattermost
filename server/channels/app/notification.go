@@ -58,6 +58,14 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 
 	suppressNotifications := post.IsNotificationSuppressed()
 
+	// Automated replies are written on the author's behalf, so the author
+	// did not necessarily view the thread. These origins are server-set in
+	// CreatePost (from_webhook, from_plugin) or server-only post types, and
+	// must not mark the thread read for the author in either path below.
+	isAutomatedReply := post.GetProp(model.PostPropsFromWebhook) == "true" ||
+		post.GetProp(model.PostPropsFromPlugin) == "true" ||
+		post.Type == model.PostTypeAutoResponder
+
 	isCRTAllowed := *a.Config().ServiceSettings.CollapsedThreads != model.CollapsedThreadsDisabled
 
 	pchan := make(chan store.StoreResult[map[string]*model.User], 1)
@@ -850,8 +858,9 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 						}
 					}
 
-					// set LastViewed to now for commenter
-					if uid == post.UserId {
+					// set LastViewed to now for commenter, unless an automated
+					// reply posted on their behalf (see isAutomatedReply).
+					if uid == post.UserId && !isAutomatedReply {
 						opts := store.ThreadMembershipOpts{
 							UpdateViewedTimestamp: true,
 						}
@@ -933,11 +942,8 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	// out-of-office auto-response is written on the user's behalf. Their
 	// threads keep their unread state. These origins are server-set in
 	// CreatePost, and the auto-responder post type is only set server-side.
-	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor &&
-		post.GetProp(model.PostPropsFromWebhook) != "true" &&
-		post.GetProp(model.PostPropsFromPlugin) != "true" &&
-		post.Type != model.PostTypeAutoResponder {
-		a.markThreadReadForReplyAuthor(rctx, post, team.Id, participantMemberships[post.UserId], newParticipants[post.UserId])
+	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor && !isAutomatedReply {
+		a.markThreadReadForReplyAuthor(rctx, post, team.Id, participantMemberships[post.UserId])
 	}
 
 	a.Log().LogM(mlog.MlvlNotificationTrace, "Finish sending websocket notifications",
@@ -952,12 +958,10 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 // markThreadReadForReplyAuthor marks the thread as read for the author of a
 // reply and sends the change to the author's clients. membership is the
 // author's membership read from the primary earlier in SendNotifications, or
-// nil when it was not read. isNewParticipant reports that the author only
-// became a participant through auto-follow for this reply, mirroring
-// newParticipants in the CRT loop above. If the previous unread state cannot
-// be read, the thread is left unchanged, so clients are never sent previous
-// counts that do not match the state they show.
-func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, teamID string, membership *model.ThreadMembership, isNewParticipant bool) {
+// nil when it was not read. If the previous unread state cannot be read,
+// the thread is left unchanged, so clients are never sent previous counts
+// that do not match the state they show.
+func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, teamID string, membership *model.ThreadMembership) {
 	logFailure := func(msg string, err error) {
 		rctx.Logger().Warn(msg,
 			mlog.String("post_id", post.Id),
@@ -981,14 +985,18 @@ func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, t
 	previousUnreadMentions := int64(0)
 	previousUnreadReplies := int64(0)
 	// Clients only counted this thread in their unread totals if the author
-	// was already following it before this reply. That mirrors the CRT loop,
-	// which zeroes previous counts for new participants: auto-follow during
-	// this post (in CreatePost or the participant loop above) either reports
-	// isNewParticipant or leaves a membership created or flipped to
-	// following at or after the post's creation time. An author who is not
-	// following was never counted either. Sending the stored counts in those
-	// cases would decrement the badge for a thread the client never counted.
-	if membership != nil && !isNewParticipant && membership.Following && membership.LastUpdated < post.CreateAt {
+	// was already following it before this reply. Judge that from this
+	// primary membership alone, never from replica-derived follower lists:
+	// a membership inserted by auto-follow for this reply has
+	// LastUpdated at or after the post, has never been viewed, and has no
+	// unread mentions. The LastViewed and UnreadMentions checks keep a
+	// pre-existing membership that a concurrent mention touched during this
+	// post (LastUpdated advances on mention increments) in the counted case.
+	// An author who is not following was never counted either. Sending the
+	// stored counts in the never-counted cases would decrement the badge
+	// for a thread the client never counted.
+	if membership != nil && membership.Following &&
+		(membership.LastUpdated < post.CreateAt || membership.LastViewed > 0 || membership.UnreadMentions > 0) {
 		// The author is removed from the mentions of their own post, so this
 		// reply did not add to their unread mentions.
 		previousUnreadMentions = membership.UnreadMentions
