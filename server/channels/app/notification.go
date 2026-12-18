@@ -928,10 +928,16 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	// unread for them on any client. The loop above only covers followers with
 	// CRT enabled, so handle the cases it skips, such as CRT turned off for the
 	// author, a silenced post, or a membership missing from the follower list.
-	// An incoming webhook posts as its owner, who did not necessarily view the
-	// thread, so leave those memberships alone.
-	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor && post.GetProp(model.PostPropsFromWebhook) != "true" {
-		a.markThreadReadForReplyAuthor(rctx, post, team.Id, participantMemberships[post.UserId])
+	// Automated replies are excluded: an incoming webhook and a plugin post
+	// can post as a user who did not necessarily view the thread, and an
+	// out-of-office auto-response is written on the user's behalf. Their
+	// threads keep their unread state. These origins are server-set in
+	// CreatePost, and the auto-responder post type is only set server-side.
+	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor &&
+		post.GetProp(model.PostPropsFromWebhook) != "true" &&
+		post.GetProp(model.PostPropsFromPlugin) != "true" &&
+		post.Type != model.PostTypeAutoResponder {
+		a.markThreadReadForReplyAuthor(rctx, post, team.Id, participantMemberships[post.UserId], newParticipants[post.UserId])
 	}
 
 	a.Log().LogM(mlog.MlvlNotificationTrace, "Finish sending websocket notifications",
@@ -946,10 +952,12 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 // markThreadReadForReplyAuthor marks the thread as read for the author of a
 // reply and sends the change to the author's clients. membership is the
 // author's membership read from the primary earlier in SendNotifications, or
-// nil when it was not read. If the previous unread state cannot be read, the
-// thread is left unchanged, so clients are never sent previous counts that do
-// not match the state they show.
-func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, teamID string, membership *model.ThreadMembership) {
+// nil when it was not read. isNewParticipant reports that the author only
+// became a participant through auto-follow for this reply, mirroring
+// newParticipants in the CRT loop above. If the previous unread state cannot
+// be read, the thread is left unchanged, so clients are never sent previous
+// counts that do not match the state they show.
+func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, teamID string, membership *model.ThreadMembership, isNewParticipant bool) {
 	logFailure := func(msg string, err error) {
 		rctx.Logger().Warn(msg,
 			mlog.String("post_id", post.Id),
@@ -972,7 +980,15 @@ func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, t
 
 	previousUnreadMentions := int64(0)
 	previousUnreadReplies := int64(0)
-	if membership != nil {
+	// Clients only counted this thread in their unread totals if the author
+	// was already following it before this reply. That mirrors the CRT loop,
+	// which zeroes previous counts for new participants: auto-follow during
+	// this post (in CreatePost or the participant loop above) either reports
+	// isNewParticipant or leaves a membership created or flipped to
+	// following at or after the post's creation time. An author who is not
+	// following was never counted either. Sending the stored counts in those
+	// cases would decrement the badge for a thread the client never counted.
+	if membership != nil && !isNewParticipant && membership.Following && membership.LastUpdated < post.CreateAt {
 		// The author is removed from the mentions of their own post, so this
 		// reply did not add to their unread mentions.
 		previousUnreadMentions = membership.UnreadMentions
@@ -992,6 +1008,17 @@ func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, t
 
 	opts := store.ThreadMembershipOpts{
 		UpdateViewedTimestamp: true,
+	}
+	if membership == nil {
+		// Auto-follow did not create a membership for this reply, for
+		// example because it failed in CreatePost. Inserting with only
+		// UpdateViewedTimestamp would create a row with Following=false,
+		// which other paths read as an explicit unfollow. The author just
+		// replied, so follow the thread as CreatePost intended. An existing
+		// unfollowed row keeps Following=false above, because this branch
+		// only runs when there is no row.
+		opts.Following = true
+		opts.UpdateFollowing = true
 	}
 	updated, err := a.Srv().Store().Thread().MaintainMembership(post.UserId, post.RootId, opts)
 	if err != nil {

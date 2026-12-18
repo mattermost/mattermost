@@ -4524,6 +4524,95 @@ func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
 		require.True(t, reply.HasSilentNotification())
 		assertOwnReplyRead(t, bot.UserId, root.Id, reply)
 	})
+
+	t.Run("should not mark the thread as read for a plugin reply made as the user", func(t *testing.T) {
+		root := createRoot("root with a plugin reply")
+		createReply(root.Id, other.Id, "@"+user.Username+" please take a look")
+
+		before := getThread(user.Id, root.Id)
+		require.EqualValues(t, 1, before.UnreadMentions)
+
+		reply, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "plugin reply",
+		}, channel, model.CreatePostFlags{SilentNotification: true, FromPlugin: true})
+		require.Nil(t, appErr)
+		require.Equal(t, "true", reply.GetProp(model.PostPropsFromPlugin))
+
+		after := getThread(user.Id, root.Id)
+		require.Equal(t, before.LastViewedAt, after.LastViewedAt, "a plugin posting as the user must not advance LastViewed")
+		require.EqualValues(t, 1, after.UnreadMentions, "a plugin posting as the user must not clear unread mentions")
+	})
+
+	t.Run("should not mark the thread as read for an out-of-office auto-responder reply", func(t *testing.T) {
+		// CRT off for the author, so only the reply-author fallback could
+		// mark the thread read; the auto-responder type must exclude it.
+		err := th.App.Srv().Store().Preference().Save(model.Preferences{{
+			UserId:   user.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameCollapsedThreadsEnabled,
+			Value:    "off",
+		}})
+		require.NoError(t, err)
+		defer func() {
+			delErr := th.App.Srv().Store().Preference().Delete(user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameCollapsedThreadsEnabled)
+			require.NoError(t, delErr)
+		}()
+
+		root := createRoot("root with an auto-responder reply")
+		createReply(root.Id, other.Id, "@"+user.Username+" please take a look")
+
+		before := getThread(user.Id, root.Id)
+		require.EqualValues(t, 1, before.UnreadMentions)
+
+		reply := createPost(&model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "out of office auto-response",
+			Type:      model.PostTypeAutoResponder,
+		})
+		require.Equal(t, model.PostTypeAutoResponder, reply.Type)
+
+		after := getThread(user.Id, root.Id)
+		require.Equal(t, before.LastViewedAt, after.LastViewedAt, "an auto-responder reply must not advance LastViewed")
+		require.EqualValues(t, 1, after.UnreadMentions, "an auto-responder reply must not clear unread mentions")
+	})
+
+	t.Run("should follow the thread when auto-follow fails without a membership", func(t *testing.T) {
+		bot := th.CreateBot(t)
+		botUser, appErr := th.App.GetUser(th.Context, bot.UserId)
+		require.Nil(t, appErr)
+		th.LinkUserToTeam(t, botUser, th.BasicTeam)
+		_, appErr = th.App.AddUserToChannel(th.Context, botUser, channel, false)
+		require.Nil(t, appErr)
+
+		root := createRoot("root without an author membership")
+
+		_, appErr = th.App.GetThreadMembershipForUser(bot.UserId, root.Id)
+		require.NotNil(t, appErr, "test must start with no membership for the author")
+
+		originalStore := th.App.Srv().Store()
+		threads := &failingAutoFollowThreadStore{ThreadStore: originalStore.Thread(), userID: bot.UserId, postID: root.Id}
+		th.App.Srv().SetStore(&failingAutoFollowStore{Store: originalStore, threads: threads})
+		t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
+
+		reply, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    bot.UserId,
+			RootId:    root.Id,
+			Message:   "silenced reply after failed auto-follow",
+		}, channel, model.CreatePostFlags{SilentNotification: true})
+		require.Nil(t, appErr, "a failed auto-follow only logs a warning in CreatePost")
+		require.True(t, threads.injectedFailure(), "the auto-follow in CreatePost must have failed exactly as injected")
+
+		membership, appErr := th.App.GetThreadMembershipForUser(bot.UserId, root.Id)
+		require.Nil(t, appErr)
+		require.True(t, membership.Following, "the reply must not leave an unfollowed membership behind")
+		assertOwnReplyRead(t, bot.UserId, root.Id, reply)
+	})
 }
 
 func TestFollowThreadSkipsParticipants(t *testing.T) {
@@ -7710,6 +7799,47 @@ type replicaLagStore struct {
 
 func (s *replicaLagStore) Post() store.PostStore {
 	return s.posts
+}
+
+// failingAutoFollowThreadStore fails the first auto-follow-shaped
+// MaintainMembership call (Following with UpdateFollowing) for one user and
+// thread, and delegates everything else to the real store. It reproduces a
+// transient auto-follow failure in CreatePost, which only logs a warning and
+// continues without a membership row.
+type failingAutoFollowThreadStore struct {
+	store.ThreadStore
+
+	mu       sync.Mutex
+	userID   string
+	postID   string
+	injected bool
+}
+
+func (s *failingAutoFollowThreadStore) MaintainMembership(userID, postID string, opts store.ThreadMembershipOpts) (*model.ThreadMembership, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.injected && userID == s.userID && postID == s.postID && opts.Following && opts.UpdateFollowing {
+		s.injected = true
+		return nil, errors.New("injected auto-follow failure")
+	}
+	return s.ThreadStore.MaintainMembership(userID, postID, opts)
+}
+
+func (s *failingAutoFollowThreadStore) injectedFailure() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.injected
+}
+
+// failingAutoFollowStore decorates a real Store, swapping Thread() for the
+// failing implementation above. All other store calls pass through.
+type failingAutoFollowStore struct {
+	store.Store
+	threads *failingAutoFollowThreadStore
+}
+
+func (s *failingAutoFollowStore) Thread() store.ThreadStore {
+	return s.threads
 }
 
 // TestPostMutationsReadFromMaster covers MM-70867 at the app layer. UpdatePost, PatchPost
