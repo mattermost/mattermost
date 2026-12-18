@@ -135,7 +135,7 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 	// since the last export.
 	editedSinceLastExport := func(post *model.MessageExport) bool {
 		editAt := model.SafeDereference(post.PostEditAt)
-		return !isEditedOriginalMsg(post) && editAt > 0 && editAt >= p.JobStartTime
+		return editAt > 0 && editAt >= p.JobStartTime
 	}
 
 	processPostAttachments := func(post *model.MessageExport, postExport PostExport, originalPostThatWillBeDeletedLater bool) error {
