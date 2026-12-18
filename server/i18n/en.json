@@ -105,6 +105,11 @@
     "description": "API error in the access control policy simulation tool when some test users are not members of the team or channel being simulated; admin-facing."
   },
   {
+    "id": "api.access_control_policy.system_setting_policies.feature_disabled",
+    "translation": "System setting policies feature is not enabled.",
+    "description": "API error for admins when the system setting policies (session-scoped client configuration overrides) feature is not enabled."
+  },
+  {
     "id": "api.access_control_policy.team_membership.feature_disabled",
     "translation": "Team membership access control feature is not enabled.",
     "description": "API error for admins when team-membership access control (policy-managed team membership) is not enabled."
@@ -10726,6 +10731,16 @@
     "description": "API error when saving an access control policy would lock the saving admin out because they do not satisfy the policy's conditions."
   },
   {
+    "id": "app.pap.save_policy.system_setting_key_exists.app_error",
+    "translation": "A policy ({{.PolicyName}}) already configures {{.Key}}.",
+    "description": "API validation error shown to system admins saving a system setting policy when another policy ({{.PolicyName}}) already configures the same ClientConfig setting key ({{.Key}})."
+  },
+  {
+    "id": "app.pap.save_policy.system_setting_resource_attributes",
+    "translation": "System setting policies cannot reference channel attributes (resource.attributes).",
+    "description": "API validation error (400) shown to system admins saving a system setting policy whose rule expression references resource.attributes."
+  },
+  {
     "id": "app.pap.save_policy.team_resource_attributes",
     "translation": "This access rule uses channel attributes, which teams do not have. Access rules with channel attributes can only be applied to channels.",
     "description": "API error (400) shown to a system admin saving a team-scoped access policy whose expression references channel attributes, directly or via an imported parent policy. Explains that such rules apply only to channels."
@@ -10961,6 +10976,11 @@
     "description": "Error when the server fails to evaluate a permission policy while checking a user's access."
   },
   {
+    "id": "app.pdp.access_evaluation.system_setting_policy.app_error",
+    "translation": "Failed to evaluate system setting policy.",
+    "description": "Error when the server fails to evaluate a system setting policy while resolving a user's client configuration overrides."
+  },
+  {
     "id": "app.pdp.action_has_permission_policy.app_error",
     "translation": "Failed to determine if action has a permission policy",
     "description": "Internal server error when the server cannot look up whether any permission policy governs a given action. Shown to administrators and in logs."
@@ -10969,6 +10989,11 @@
     "id": "app.pdp.resource_policy_governs_action.app_error",
     "translation": "Failed to determine if the resource's access policy governs the action.",
     "description": "Internal error when the server cannot tell whether a channel's attribute-based access policy, or a policy it imports, declares a given action; the server then evaluates the policy anyway. Logged for admins, not shown to end users."
+  },
+  {
+    "id": "app.pdp.role_has_system_setting_policies.app_error",
+    "translation": "Failed to determine if role has system setting policies.",
+    "description": "Internal server error when the server cannot look up whether any system setting policy targets a user's role. Logged for admins, not shown to end users."
   },
   {
     "id": "app.plugin.add_public_key.file_exists.app_error",
@@ -17498,6 +17523,11 @@
     "description": "Admin-facing error stating that permission-type access control policies cannot inherit rules from other policies."
   },
   {
+    "id": "model.access_policy.inherit.system_setting.app_error",
+    "translation": "System setting policies cannot inherit from or be inherited by other policies.",
+    "description": "Admin-facing validation error (400) stating that system-setting access control policies cannot import rules from a parent policy or be imported as a parent policy."
+  },
+  {
     "id": "model.access_policy.inherit.version.app_error",
     "translation": "Could not inherit access control policy.",
     "description": "Admin-facing error when inheriting rules from a parent access control policy fails (e.g. version mismatch)."
@@ -17598,6 +17628,21 @@
     "description": "API error when saving an attribute-based access policy whose rule contains an unknown extra setting (metadata key)."
   },
   {
+    "id": "model.access_policy.is_valid.rule_metadata_values.app_error",
+    "translation": "Rule metadata values can only be set on system setting policies.",
+    "description": "API validation error shown to system admins saving a non-system-setting access control policy whose rule metadata includes configuration override values."
+  },
+  {
+    "id": "model.access_policy.is_valid.rule_metadata_values_mismatch.app_error",
+    "translation": "Rule metadata values must match the rule's configured settings.",
+    "description": "API validation error shown to system admins saving a system setting policy whose rule metadata values map contains keys that are not listed in the rule's actions."
+  },
+  {
+    "id": "model.access_policy.is_valid.rule_metadata_values_type.app_error",
+    "translation": "Rule metadata values must be an object mapping setting keys to values.",
+    "description": "API validation error shown to system admins saving an attribute-based access control policy whose rule metadata values field is not a JSON object mapping setting keys to configuration values."
+  },
+  {
     "id": "model.access_policy.is_valid.rule_name.app_error",
     "translation": "Permission rules require a non-empty name within the policy max length.",
     "description": "API validation error shown to system admins saving an attribute-based access control policy; a permission rule's name is missing or exceeds the maximum length."
@@ -17641,6 +17686,31 @@
     "id": "model.access_policy.is_valid.session_attribute_on_membership.app_error",
     "translation": "Membership rules cannot reference session attributes (user.session). Use a permission policy instead.",
     "description": "API validation error shown to system admins saving an access control policy; 'user.session' is a literal attribute prefix in the rule expression and 'membership'/'permission' are policy rule kinds."
+  },
+  {
+    "id": "model.access_policy.is_valid.system_setting_duplicate_key.app_error",
+    "translation": "System setting policy cannot configure {{.Key}} more than once.",
+    "description": "API validation error shown to system admins saving a system setting policy that specifies the same ClientConfig setting key ({{.Key}}) more than once."
+  },
+  {
+    "id": "model.access_policy.is_valid.system_setting_expression_mismatch.app_error",
+    "translation": "All rules in a system setting policy must share the same condition expression.",
+    "description": "API validation error shown to system admins saving a system setting policy whose rules specify different CEL condition expressions."
+  },
+  {
+    "id": "model.access_policy.is_valid.system_setting_key.app_error",
+    "translation": "{{.Key}} is not a supported policy-configurable system setting.",
+    "description": "API validation error shown to system admins saving a system setting policy targeting an unrecognized or unsupported ClientConfig setting key ({{.Key}})."
+  },
+  {
+    "id": "model.access_policy.is_valid.system_setting_role.app_error",
+    "translation": "System setting policies can only apply to the System User, System Guest, or System Admin role.",
+    "description": "API validation error shown to system admins saving a system setting policy whose role is not one of the supported built-in human system roles."
+  },
+  {
+    "id": "model.access_policy.is_valid.system_setting_value.app_error",
+    "translation": "Invalid value for system setting {{.Key}}.",
+    "description": "API validation error shown to system admins saving a system setting policy whose rule value does not match the expected type or allowed options for {{.Key}} (for example, a boolean for boolean settings)."
   },
   {
     "id": "model.access_policy.is_valid.type.app_error",

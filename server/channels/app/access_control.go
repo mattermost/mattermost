@@ -148,7 +148,11 @@ func (a *App) CreateOrUpdateAccessControlPolicy(rctx request.CTX, policy *model.
 		}
 	}
 
-	policy.Version = model.AccessControlPolicyVersionV0_3
+	if policy.Type == model.AccessControlPolicyTypeSystemSetting {
+		policy.Version = model.AccessControlPolicyVersionV0_6
+	} else {
+		policy.Version = model.AccessControlPolicyVersionV0_3
+	}
 	for i, rule := range policy.Rules {
 		for j, action := range rule.Actions {
 			if action == "*" {
@@ -354,17 +358,23 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		return false, appErr
 	}
 
-	// Pair submitted and stored rules by Name so that a reorder /
-	// insert / delete in the editor doesn't swap one rule's masked
-	// values into a sibling rule's expression. v0.4 permission rules
-	// are required to carry a unique Name; the membership rule (no
-	// Name) is pinned by its membership Action so it round-trips
-	// through reorders too.
+	// Pair submitted and stored rules so that a reorder / insert / delete in
+	// the editor doesn't swap one rule's masked values into a sibling rule's
+	// expression. System-setting policies do not require unique rule names,
+	// whereas Actions (setting keys) are enforced unique across all rules in
+	// the policy, so system-setting rules are matched strictly by Actions.
+	// v0.4+ permission rules are required to carry a unique Name; the
+	// membership rule (no Name) is pinned by its membership Action.
 	storedByName := make(map[string]*model.AccessControlPolicyRule, len(existingPolicy.Rules))
+	storedSystemSettingByAction := make(map[string]int, len(existingPolicy.Rules))
 	var storedMembership *model.AccessControlPolicyRule
 	for i := range existingPolicy.Rules {
 		r := &existingPolicy.Rules[i]
 		switch {
+		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting:
+			for _, action := range r.Actions {
+				storedSystemSettingByAction[action] = i
+			}
 		case r.Name != "":
 			storedByName[r.Name] = r
 		case r.IsMembershipRule():
@@ -375,6 +385,7 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 	}
 
 	pairedNames := make(map[string]bool, len(existingPolicy.Rules))
+	pairedSystemSettingRules := make(map[int]bool, len(existingPolicy.Rules))
 	membershipPaired := false
 	mergedHidden := false
 
@@ -382,6 +393,14 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		rule := &policy.Rules[i]
 		var stored *model.AccessControlPolicyRule
 		switch {
+		case policy.Type == model.AccessControlPolicyTypeSystemSetting:
+			for _, action := range rule.Actions {
+				if idx, ok := storedSystemSettingByAction[action]; ok && !pairedSystemSettingRules[idx] {
+					stored = &existingPolicy.Rules[idx]
+					pairedSystemSettingRules[idx] = true
+					break
+				}
+			}
 		case rule.Name != "":
 			stored = storedByName[rule.Name]
 			if stored != nil {
@@ -420,8 +439,11 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		// silently swap the gate's action type or role audience while
 		// reusing the hidden CEL.
 		if mergedExpr != submittedExpr {
-			rule.Actions = stored.Actions
+			rule.Actions = slices.Clone(stored.Actions)
 			rule.Role = stored.Role
+			if policy.Type == model.AccessControlPolicyTypeSystemSetting {
+				rule.SetValues(stored.Values())
+			}
 			mergedHidden = true
 		}
 	}
@@ -435,6 +457,10 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 	for i := range existingPolicy.Rules {
 		stored := &existingPolicy.Rules[i]
 		switch {
+		case existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting:
+			if len(stored.Actions) == 0 || pairedSystemSettingRules[i] {
+				continue
+			}
 		case stored.Name != "":
 			if pairedNames[stored.Name] {
 				continue
@@ -459,6 +485,10 @@ func (a *App) mergeStoredPolicyExpressions(rctx request.CTX, policy *model.Acces
 		if hasMasked {
 			return false, saveForbiddenError(rctx, "MergeStoredPolicyExpressions", "masked_rule_deleted: cannot remove a rule that contains attribute values you do not hold")
 		}
+	}
+
+	if mergedHidden && policy.Type == model.AccessControlPolicyTypeSystemSetting && existingPolicy.Type == model.AccessControlPolicyTypeSystemSetting {
+		policy.Roles = slices.Clone(existingPolicy.Roles)
 	}
 
 	return mergedHidden, nil
@@ -2003,13 +2033,39 @@ func (a *App) SearchAccessControlPolicies(rctx request.CTX, opts model.AccessCon
 		return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.search_access_control_policies.app_error", nil, "Policy Administration Point is not initialized", http.StatusNotImplemented)
 	}
 
+	flags := a.Config().FeatureFlags
+	permissionPoliciesEnabled := flags != nil && flags.PermissionPolicies
+	systemSettingPoliciesEnabled := flags != nil && flags.SystemSettingPolicies
+
+	switch opts.Type {
+	case model.AccessControlPolicyTypePermission:
+		if !permissionPoliciesEnabled {
+			return []*model.AccessControlPolicy{}, 0, nil
+		}
+	case model.AccessControlPolicyTypeSystemSetting:
+		if !systemSettingPoliciesEnabled {
+			return []*model.AccessControlPolicy{}, 0, nil
+		}
+	case "":
+		var excluded []string
+		if !permissionPoliciesEnabled && !slices.Contains(opts.ExcludeTypes, model.AccessControlPolicyTypePermission) {
+			excluded = append(excluded, model.AccessControlPolicyTypePermission)
+		}
+		if !systemSettingPoliciesEnabled && !slices.Contains(opts.ExcludeTypes, model.AccessControlPolicyTypeSystemSetting) {
+			excluded = append(excluded, model.AccessControlPolicyTypeSystemSetting)
+		}
+		if len(excluded) > 0 {
+			opts.ExcludeTypes = append(slices.Clone(opts.ExcludeTypes), excluded...)
+		}
+	}
+
 	policies, total, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, opts)
 	if err != nil {
 		return nil, 0, model.NewAppError("SearchAccessControlPolicies", "app.pap.search_access_control_policies.app_error", nil, err.Error(), http.StatusInternalServerError)
 	}
 
 	for i, policy := range policies {
-		if policy.Type != model.AccessControlPolicyTypeParent {
+		if policy.Type != model.AccessControlPolicyTypeParent && policy.Type != model.AccessControlPolicyTypeSystemSetting {
 			continue
 		}
 

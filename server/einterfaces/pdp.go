@@ -15,4 +15,6 @@ type PolicyDecisionPointInterface interface {
 	AccessEvaluation(rctx request.CTX, accessRequest model.AccessRequest) (model.AccessDecision, *model.AppError)
 	ActionHasPermissionPolicy(rctx request.CTX, action string) (bool, *model.AppError)
 	ResourcePolicyGovernsAction(rctx request.CTX, resourceID string, action string) (bool, *model.AppError)
+	RoleHasSystemSettingPolicies(rctx request.CTX, role string, isBot bool) (bool, *model.AppError)
+	EvaluateSystemSettingPolicies(rctx request.CTX, subject model.Subject) (map[string]string, *model.AppError)
 }
