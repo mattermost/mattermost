@@ -4968,10 +4968,6 @@
     "translation": "Typ kanału nie może zostać zaktualizowany."
   },
   {
-    "id": "api.channel.restore_channel.unarchived",
-    "translation": "{{.Username}} zdearchiwizował kanał."
-  },
-  {
     "id": "api.channel.restore_channel.restored.app_error",
     "translation": "Nie można zdearchiwizować kanału. Kanał nie został zarchiwizowany."
   },
@@ -16451,10 +16447,6 @@
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
     "translation": "Intune MAM loguje przez SAML, a synchronizacja AD/LDAP nadpisuje dane powiązania SAML atrybutem ID LDAP, którym jest `{{.attribute}}`, a nie `msDS-aadObjectId`. Każda synchronizacja zastępuje wtedy identyfikator SAML użytkownika wartością LDAP, która różni się od identyfikatora obiektu Microsoft Entra ID, za pomocą którego Intune loguje użytkowników, więc logowanie przez Intune na urządzeniu mobilnym nie znajduje pasującego konta."
-  },
-  {
-    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "Ustaw atrybut ID AD/LDAP na `msDS-aadObjectId`, atrybut Microsoft Entra ID Domain Services, który przechowuje identyfikator obiektu Entra ID. Nie używaj `objectGUID`: zawiera on inną wartość i nie zostanie dopasowany. Możesz też wyłączyć opcję „Nadpisać SAML powiązanych danych z informacjami AD/LDAP”, aby synchronizacja zachowywała identyfikator SAML."
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",

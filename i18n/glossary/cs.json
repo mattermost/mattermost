@@ -544,5 +544,13 @@
   "server level": {
     "target": "úroveň serveru",
     "note": "No precedent in the catalogs: the System Console > Attributes strings that use it (admin.global_attributes.applies_to.value_rules.*) have no Czech translation yet. Short form of 'úroveň klasifikace serveru', following 'úroveň' in channel_modal.classification.level_label and admin.classification_markings.levels.title and 'serveru' in about.serverVersion. Feminine ('nad úroveň serveru', 'úrovně serveru')."
+  },
+  "exposure report": {
+    "target": "report o expozici",
+    "note": "As in `api.data_spillage.exposure.write.app_error`, `app.data_spillage.exposure.checksum_notification` and 3 more. Departs from 'zpráva o vystavení' in `data_spillage_report.exposure_report.button_text` and `data_spillage_report.row.exposure_report.label`: 'zpráva' is also this catalog's word for the quarantined message itself ('zprávu v karanténě' in `app.data_spillage.exposure.checksum_notification`), and the server strings call the feature's other reports 'report' too (`app.data_spillage.report.title`)."
+  },
+  "Identity Provider": {
+    "target": "poskytovatel identity",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 25 more. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.do_login.empty_response.app_error` and 1 more. Departs from 'poskytovatel služeb identity' in `admin.saml.idpCertificateFileTitle`. Other renderings, in `ent.saml.configure.not_encrypted_response.app_error`, are one-offs."
   }
 }

@@ -3525,8 +3525,8 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "This license only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under Site Reports -> View Statistics.",
-    "description": "Error shown to admins when a license's seat count is below the server's user count; {{.Users}} is the licensed seat count, {{.Count}} the current unique user count, and 'Site Reports -> View Statistics' is an admin console menu path."
+    "translation": "This license only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under System Console > Reporting > System Statistics.",
+    "description": "Error shown to admins when a license's seat count is below the server's user count; {{.Users}} is the licensed seat count, {{.Count}} the current unique user count, and 'System Console > Reporting > System Statistics' is the path to the System Statistics page in the System Console sidebar."
   },
   {
     "id": "api.license.add_license.wrong_environment_production.app_error",
@@ -5864,7 +5864,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "A personal access token was added to your account on {{ .SiteURL }}. They can be used to access {{.SiteName}} with your account.",
+    "translation": "A personal access token was added to your account on {{ .SiteURL }}. It can be used to access {{.SiteName}} with your account.",
     "description": "Body text of the email alerting the user that a personal access token (API credential) was added to their account; {{ .SiteURL }} and {{.SiteName}} identify the server."
   },
   {
@@ -6878,6 +6878,11 @@
     "description": "API error when the data inside an email verification token cannot be parsed."
   },
   {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Server is shutting down and not accepting new WebSocket connections.",
+    "description": "WebSocket connection error when the server is draining for graceful shutdown and rejects new upgrade requests with 503."
+  },
+  {
     "id": "api.web_socket.connect.upgrade.app_error",
     "translation": "URL Blocked because of CORS. Url: {{.BlockedOrigin}}",
     "description": "WebSocket connection error when the request's origin is rejected by CORS policy; {{.BlockedOrigin}} is the blocked origin URL; developer/admin-facing."
@@ -7184,8 +7189,11 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which have now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}{{end}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which are still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}",
-    "description": "Go-templated direct message sent to system admins when a user who owned bot accounts is deactivated; branches on whether bots were auto-disabled ({{if .disableBotsSetting}}) and whether all bots are listed ({{.printAllBots}}); {{.UserName}} is the deactivated owner, {{.BotNames}} the bot list, {{.NumBots}} a count; uses Markdown (bold paths, links); template syntax must be preserved exactly."
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} was deactivated. They managed the following bot account which has now been disabled.\n\n{{.BotNames}}You can take ownership of the bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} was deactivated. They managed the following bot account which is still enabled.\n\n{{.BotNames}}\nWe strongly recommend you to take ownership of the bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which have now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}{{end}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which are still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}"
+    },
+    "description": "Go-templated direct message sent to system admins when a user who owned bot accounts is deactivated; branches on whether bots were auto-disabled ({{if .disableBotsSetting}}) and whether all bots are listed ({{.printAllBots}}); {{.UserName}} is the deactivated owner, {{.BotNames}} the bot list, {{.NumBots}} the displayed number of bot accounts the owner had; the plural form is selected by Count, which has the same value; the English one form is used only for a single bot, which is always listed, so it omits the {{.printAllBots}} branch, but any form that can cover more than 10 bots must keep both branches; uses Markdown (bold paths, links); template syntax must be preserved exactly."
   },
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
@@ -11574,18 +11582,21 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; Examples lists up to five target IDs."
+    "translation": {
+      "one": "{{.Count}} stored value already breaks this rule, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; plural on {{.Count}}, the number of stored values that break the rule; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
     "translation": "change_policy disagrees with the mutability or bounds in the same request. Send only mutability and bounds.",
-    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to."
+    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to. 'change_policy', 'mutability' and 'bounds' are the literal names of the property field's API fields (change_policy is the deprecated attribute that mutability and bounds replace); keep all three in English, exactly as written."
   },
   {
     "id": "app.property_field.change_policy_unsupported.app_error",
     "translation": "This field's rules can't be expressed with change_policy. Set mutability and bounds instead.",
-    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe."
+    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe. 'change_policy', 'mutability' and 'bounds' are the literal names of the property field's API fields (change_policy is the deprecated attribute that mutability and bounds replace); keep all three in English, exactly as written."
   },
   {
     "id": "app.property_field.count_for_group.app_error",
@@ -11749,8 +11760,11 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field.",
-    "description": "API error (409) when a property field is changed to write_once or set_on_create while stored values of that field name an option that has been deleted; Examples lists up to five target IDs."
+    "translation": {
+      "one": "{{.Count}} value names a deleted option, on {{.Examples}}. Fix or clear it before locking the field.",
+      "other": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field."
+    },
+    "description": "API error (409) when a property field is changed to write_once or set_on_create while stored values of that field name an option that has been deleted; plural on {{.Count}}, the number of such values; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.not_found.app_error",
@@ -11779,8 +11793,11 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when the rank of an option of a rank field is changed and the new order would put stored values of fields linked to it outside their parent bounds rules; Examples lists up to five target IDs."
+    "translation": {
+      "one": "Changing these ranks would put {{.Count}} stored value out of bounds, on {{.Examples}}. Change that value first.",
+      "other": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when the rank of an option of a rank field is changed and the new order would put stored values of fields linked to it outside their parent bounds rules; plural on {{.Count}}, the number of stored values that would be out of bounds; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.options.create.app_error",
@@ -12117,6 +12134,11 @@
     "description": "API error when unlinking a property field from its template while that masked template names it as the field holding each person's own values ('holdings'); masking shows a reader only the values that overlap their own."
   },
   {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Cannot unlink this field because its template masks option values. Remove the template's masking first.",
+    "description": "API error (409) when unlinking a property field from a template that has masking: the unlinked field would take a copy of the template's options with no masking of its own, so every reader would see them. Masking shows a reader only the option values that overlap their own."
+  },
+  {
     "id": "app.property_field.update.unlink_parent_rule_dependents.app_error",
     "translation": "Cannot unlink this field while a parent rule on another field depends on it. Remove the parent rule first.",
     "description": "API error (409) when unlinking the only field of its object type linked to a template while another field's parent bounds rule compares against it."
@@ -12168,8 +12190,11 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; Examples lists up to five IDs of those channels, users or posts."
+    "translation": {
+      "one": "{{.Count}} value inside would be out of bounds after this change, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; plural on {{.Count}}, the number of those values; Examples lists up to five IDs of those channels, users or posts."
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -12964,8 +12989,11 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Unable to revoke {{.Count}} scoped sessions.",
-    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Count is how many failed."
+    "translation": {
+      "one": "Unable to revoke {{.Count}} scoped session.",
+      "other": "Unable to revoke {{.Count}} scoped sessions."
+    },
+    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Plural on {{.Count}}, how many failed."
   },
   {
     "id": "app.session.save.app_error",
@@ -14568,6 +14596,11 @@
     "description": "Admin-facing error when the search backend's reported version string cannot be parsed; {{.Backend}} is 'Elasticsearch' or 'OpenSearch'."
   },
   {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Failed to add the mention search fields to the existing {{.Backend}} post indexes. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the {{.Backend}} cluster, restart Mattermost, and rebuild them with Index Now in the System Console.",
+    "description": "Admin-facing error when search fails to start; {{.Backend}} is 'Elasticsearch' or 'OpenSearch'; 'mapping' is the index field schema used for @mention search."
+  },
+  {
     "id": "ent.elasticsearch.test_config.indexing_disabled.error",
     "translation": "{{.Backend}} is disabled.",
     "description": "Error from the System Console connection test when the search feature is disabled in settings; {{.Backend}} is 'Elasticsearch' or 'OpenSearch'."
@@ -14580,7 +14613,7 @@
   {
     "id": "ent.elasticsearch.test_config.reenter_password",
     "translation": "The Search Server URL or Username has changed. Please re-enter the password to test connection.",
-    "description": "Admin console error on the Elasticsearch settings page: after changing the server URL or username, the admin must re-type the password before using the 'Test Connection' button. 'Search Server URL' and 'Username' are setting labels."
+    "description": "Admin console error from the Test Connection button on the System Console Search page: after changing the search server address or username, the admin must re-type the password before testing the connection. 'Search Server URL' and 'Username' refer to the Server Connection Address and Server Username settings on that page."
   },
   {
     "id": "ent.elasticsearch.update_posts_channel_type.error",
@@ -15702,12 +15735,12 @@
   {
     "id": "health.rule.db_no_search_replica.message",
     "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale.",
-    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the number of posts."
+    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
     "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale. Your license includes Elasticsearch, which takes search off the database entirely.",
-    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the number of posts. 'Elasticsearch' is a product name and should not be translated."
+    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the estimated number of posts, written as digits. 'Elasticsearch' is a product name and should not be translated."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
@@ -16267,7 +16300,7 @@
   {
     "id": "health.rule.ldap_probe_failed.message",
     "translation": "The LDAP test (connect, bind and a user search) failed, so LDAP sign-in and sync may be failing.",
-    "description": "Health dashboard finding detail when the AD/LDAP connection test run by the server failed. 'LdapServer', 'LdapPort', 'ConnectionSecurity' and the button label 'Test Connection' are config or product names and should not be translated."
+    "description": "Health dashboard finding detail when the AD/LDAP connection test failed on every server node that ran it; the test connects, binds and searches for a user. A separate message covers a failure on only some nodes."
   },
   {
     "id": "health.rule.ldap_probe_failed.message.partial",
@@ -16897,7 +16930,7 @@
   {
     "id": "health.rule.saml_probe_failed.message",
     "translation": "The SAML check of the IdP certificate and IdP URL failed, so SAML sign-in is likely broken.",
-    "description": "Health dashboard finding detail when the SAML configuration check run by the server failed: the IdP certificate is missing, invalid or expired, or the IdP URL is missing or invalid. 'IdpCertificateFile' and 'IdpURL' are config names and should not be translated."
+    "description": "Health dashboard finding detail when the SAML configuration check failed on every server node that ran it: the IdP certificate is missing, invalid or expired, or the IdP URL is missing or invalid. 'IdP' means identity provider. A separate message covers a failure on only some nodes."
   },
   {
     "id": "health.rule.saml_probe_failed.message.partial",
@@ -16947,7 +16980,7 @@
   {
     "id": "health.rule.scale_es_recommended.message",
     "translation": "The workspace has about {{.posts}} posts and search runs against the database. Elasticsearch is recommended above 2,500,000 posts and required above 5,000,000.",
-    "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the post count."
+    "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16962,7 +16995,7 @@
   {
     "id": "health.rule.scale_es_required.message",
     "translation": "The workspace has about {{.posts}} posts and search runs against the database. At this scale, expect slow searches, timeouts, and database CPU spikes.",
-    "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the post count."
+    "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
@@ -17471,8 +17504,8 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
+    "translation": "Channel access actions on a permission policy can only apply to the Members, Guest users, System administrators or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Members', 'Guest users', 'System administrators' and 'Bot accounts' are the labels the System Console permission policy editor shows in its role menu for the system_user, system_guest, system_admin and system_bot roles; translate them as those labels are translated."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -20424,7 +20457,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "Session scope channel IDs must be valid, at most {{.Max}}.",
+    "translation": "Session scope channel IDs must be valid, and there can be at most {{.Max}} of them.",
     "description": "Validation error when a plugin asks for a scoped session with an invalid channel ID or too many channels. {{.Max}} is the maximum number of channels."
   },
   {
@@ -20444,7 +20477,7 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "Session scope team IDs must be valid, at most {{.Max}}.",
+    "translation": "Session scope team IDs must be valid, and there can be at most {{.Max}} of them.",
     "description": "Validation error when a plugin asks for a scoped session with an invalid team ID or too many teams in public_channel_team_ids. {{.Max}} is the maximum number of teams."
   },
   {
