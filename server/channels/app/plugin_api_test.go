@@ -906,14 +906,15 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 	_, appErr = th.App.UpdateActive(th.Context, deactivatedUser, false)
 	require.Nil(t, appErr)
 	// Create a surviving unexpired session row after deactivation to verify resolveValidSession
-	// rejects deactivated users even if session revocation raced or lagged.
-	deactivatedSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+	// rejects deactivated users even if session revocation raced or lagged. App.CreateSession
+	// refuses deactivated users, so the row is saved through the store.
+	deactivatedSession, nErr := th.App.Srv().Store().Session().Save(th.Context, &model.Session{
 		UserId:    deactivatedUser.Id,
 		Roles:     deactivatedUser.Roles,
 		ExpiresAt: model.GetMillis() + 100000,
 		Props:     model.StringMap{},
 	})
-	require.Nil(t, appErr)
+	require.NoError(t, nErr)
 
 	basicFile := th.CreateFileInfo(t, th.BasicUser.Id, "", th.BasicChannel.Id)
 	t.Cleanup(func() {

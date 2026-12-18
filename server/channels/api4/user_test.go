@@ -4660,11 +4660,12 @@ func TestUpdateUserHashedPasswordForGuestSessionAndEmail(t *testing.T) {
 			*cfg.ServiceSettings.TerminateSessionsOnPasswordChange = true
 		})
 
-		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		// Saved through the store because App.CreateSession refuses deactivated users.
+		session, nErr := th.App.Srv().Store().Session().Save(th.Context, &model.Session{
 			UserId: guest.Id,
 			Roles:  model.SystemGuestRoleId,
 		})
-		require.Nil(t, appErr)
+		require.NoError(t, nErr)
 
 		// Hashed password update of a magic link guest returns the magic link error and leaves auth fields and the password unchanged.
 		resp, err := client.UpdateUserHashedPassword(context.Background(), guest.Id, newPassword)
@@ -4681,9 +4682,10 @@ func TestUpdateUserHashedPasswordForGuestSessionAndEmail(t *testing.T) {
 		require.Equal(t, guest.Password, reloaded.Password)
 		require.Equal(t, guest.DeleteAt, reloaded.DeleteAt)
 
-		// A session opened before the refused update is still valid.
-		loadedSession, appErr := th.App.GetSession(session.Token)
-		require.Nil(t, appErr)
+		// A session opened before the refused update is not revoked by it. Read from the store:
+		// App.GetSession refuses sessions of deactivated users.
+		loadedSession, nErr := th.App.Srv().Store().Session().Get(th.Context, session.Token)
+		require.NoError(t, nErr)
 		require.NotNil(t, loadedSession)
 		require.False(t, loadedSession.IsExpired())
 

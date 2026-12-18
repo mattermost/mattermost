@@ -135,7 +135,7 @@ func (me SqlSessionStore) GetSessions(rctx request.CTX, userId string) ([]*model
 		return nil, errors.Wrap(err, "session_get_sessions_tosql")
 	}
 
-	err = me.GetReplica().Select(&sessions, sql, args...)
+	err = me.DBXFromContext(rctx.Context()).Select(&sessions, sql, args...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to find Sessions with userId=%s", userId)
 	}

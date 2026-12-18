@@ -285,9 +285,9 @@ func (ps *PlatformService) UpdateLastActivityAtIfNeeded(session model.Session) {
 		ps.Log().Warn("Failed to update LastActivityAt", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
 	}
 
-	session.LastActivityAt = now
-	if err := ps.AddSessionToCache(&session); err != nil {
-		ps.Log().Warn("Failed to add session to cache", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
+	// Evict rather than re-add, for the same reason as in ExtendSessionExpiry.
+	if err := ps.RemoveSessionFromCache(session.Token); err != nil {
+		ps.Log().Warn("Failed to remove session from cache", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
 	}
 }
 
