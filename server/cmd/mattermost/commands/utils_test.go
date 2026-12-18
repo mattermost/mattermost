@@ -26,11 +26,31 @@ func TestDescribeConfigDSN(t *testing.T) {
 		{
 			Name:     "postgres DSN",
 			DSN:      "postgres://mmuser:secretpass@db.example.com:5432/mattermost?sslmode=disable",
-			Expected: "postgres://****:****@db.example.com:5432/mattermost?sslmode=disable",
+			Expected: "postgres://db.example.com:5432/mattermost",
+		},
+		{
+			Name:     "postgresql DSN with credentials in the query string",
+			DSN:      "postgresql://db.example.com/mattermost?user=mmuser&password=secretpass&sslmode=disable",
+			Expected: "postgresql://db.example.com/mattermost",
+		},
+		{
+			Name:     "postgres DSN with an escaped password",
+			DSN:      "postgres://mmuser:secret%2Fpass@db.example.com:5432/mattermost",
+			Expected: "postgres://db.example.com:5432/mattermost",
 		},
 		{
 			Name:     "unparseable postgres DSN",
 			DSN:      "postgres://mmuser:secret/pass@db.example.com:5432/mattermost",
+			Expected: "(unparseable database DSN)",
+		},
+		{
+			Name:     "password with an unescaped '/' and numeric prefix",
+			DSN:      "postgres://mmuser:1234/secret@db.example.com/mattermost",
+			Expected: "(unparseable database DSN)",
+		},
+		{
+			Name:     "password with an unescaped '?'",
+			DSN:      "postgres://mmuser:1234?secret@db.example.com/mattermost",
 			Expected: "(unparseable database DSN)",
 		},
 		{
@@ -45,6 +65,8 @@ func TestDescribeConfigDSN(t *testing.T) {
 			got := describeConfigDSN(tc.DSN)
 			assert.Equal(t, tc.Expected, got)
 			assert.NotContains(t, got, "secret")
+			assert.NotContains(t, got, "mmuser")
+			assert.NotContains(t, got, "1234")
 		})
 	}
 }

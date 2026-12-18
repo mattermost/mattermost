@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"reflect"
 	"slices"
@@ -68,14 +69,21 @@ func getConfigDSN(command *cobra.Command, env map[string]string) string {
 }
 
 // describeConfigDSN returns the config source in a form safe to log: a file path as given,
-// or a database DSN with its credentials masked. A DSN that cannot be masked is never returned.
+// or only the scheme, host and path of a database DSN. Credentials and query parameters are never returned.
 func describeConfigDSN(dsn string) string {
 	if config.IsDatabaseDSN(dsn) {
-		sanitized, err := model.SanitizeDataSource(model.DatabaseDriverPostgres, dsn)
+		// An unescaped '/', '?' or '#' in the password ends the authority early, leaving
+		// part of the password in the host or path, so any '@' past the authority is rejected.
+		rest := dsn[strings.Index(dsn, "://")+len("://"):]
+		if end := strings.IndexAny(rest, "/?#"); end >= 0 && strings.Contains(rest[end:], "@") {
+			return "(unparseable database DSN)"
+		}
+
+		u, err := url.Parse(dsn)
 		if err != nil {
 			return "(unparseable database DSN)"
 		}
-		return sanitized
+		return (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path}).String()
 	}
 
 	// Unsupported schemes such as mysql:// fall through to the file store but may still hold credentials.

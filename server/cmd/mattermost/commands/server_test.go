@@ -79,8 +79,9 @@ func TestServerCmdLogsConfigSourceBeforeLoading(t *testing.T) {
 		output, err := th.RunCommandWithOutput(t, "--config", dsn, "server")
 		require.Error(t, err, "loading config from an unreachable database should fail; output: %s", output)
 		require.Contains(t, output, `"msg":"Loading configuration"`)
-		require.Contains(t, output, "****:****@127.0.0.1:1/mattermost")
+		require.Contains(t, output, "postgres://127.0.0.1:1/mattermost")
 		require.NotContains(t, output, "secretpass")
+		require.NotContains(t, output, "mmuser")
 	})
 }
 
