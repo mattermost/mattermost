@@ -76,6 +76,9 @@ func (tr *TestRunner) Run(ctx context.Context) error {
 	if err := tr.runMembershipTests(ctx); err != nil {
 		tr.logger.Error("Membership tests had errors", mlog.Err(err))
 	}
+	if err := tr.runLateMemberTests(ctx); err != nil {
+		tr.logger.Error("Late member tests had errors", mlog.Err(err))
+	}
 	if err := tr.runPostTests(ctx); err != nil {
 		tr.logger.Error("Post tests had errors", mlog.Err(err))
 	}
@@ -222,7 +225,7 @@ func (tr *TestRunner) provision(ctx context.Context) error {
 // setupSharedChannel creates a channel on Server A, shares it with Server B via
 // the pre-established remote cluster, and returns both channel IDs.
 func (tr *TestRunner) setupSharedChannel(ctx context.Context, channelName string) (channelA, channelB string, err error) {
-	channelA, err = tr.createChannelOnA(ctx, channelName)
+	channelA, err = tr.createChannelOnA(ctx, channelName, model.ChannelTypeOpen)
 	if err != nil {
 		return "", "", err
 	}
@@ -233,13 +236,13 @@ func (tr *TestRunner) setupSharedChannel(ctx context.Context, channelName string
 	return channelA, channelB, nil
 }
 
-// createChannelOnA creates an open channel on Server A without sharing it.
-func (tr *TestRunner) createChannelOnA(ctx context.Context, channelName string) (string, error) {
+// createChannelOnA creates a channel on Server A without sharing it.
+func (tr *TestRunner) createChannelOnA(ctx context.Context, channelName string, channelType model.ChannelType) (string, error) {
 	ch, _, err := tr.clientA.CreateChannel(ctx, &model.Channel{
 		TeamId:      tr.teamA.Id,
 		Name:        channelName + "-" + tr.suffix,
 		DisplayName: "Shared: " + channelName,
-		Type:        model.ChannelTypeOpen,
+		Type:        channelType,
 	})
 	if err != nil {
 		return "", fmt.Errorf("create channel: %w", err)

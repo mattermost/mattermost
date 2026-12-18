@@ -166,7 +166,7 @@ func TestIsValidVoIPDeviceId(t *testing.T) {
 		{"missing platform", ":abcd", false},
 		{"android is not VoIP-capable yet", PushNotifyAndroidReactNative + ":abcd", false},
 		{"legacy bare apple prefix not allowed", "apple:abcd", false},
-		{"oxide apple is not VoIP-capable yet", PushNotifyAppleOxide + ":abcd", false},
+		{"valid apple_oxide-v2", PushNotifyAppleOxide + "-v2:abcd", true},
 		{"oxide android is not VoIP-capable yet", PushNotifyAndroidOxide + ":abcd", false},
 		{"valid apple_rn", PushNotifyAppleReactNative + ":abcd", true},
 		{"valid apple_rnbeta", PushNotifyAppleReactNative + "beta:abcd", true},

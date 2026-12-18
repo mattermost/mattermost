@@ -146,9 +146,17 @@ func createCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Send CPA-specific websocket event for backwards compatibility
+	// Send CPA-specific websocket event for backwards compatibility. It goes to
+	// every connected user, and a linked field takes its option list from its
+	// template, which may be masked, so the event carries the field with any
+	// option list not everyone may read withheld.
+	broadcastCPAField, convErr := model.NewCPAFieldFromPropertyField(c.App.PropertyFieldForBroadcast(rctx, createdField))
+	if convErr != nil {
+		c.Err = model.NewAppError("createCPAField", "app.custom_profile_attributes.property_field_conversion.app_error", nil, "", http.StatusInternalServerError).Wrap(convErr)
+		return
+	}
 	message := model.NewWebSocketEvent(model.WebsocketEventCPAFieldCreated, "", "", "", nil, "")
-	message.Add("field", cpaField)
+	message.Add("field", broadcastCPAField)
 	c.App.Publish(message)
 
 	auditRec.AddEventObjectType("property_field")
@@ -201,7 +209,10 @@ func patchCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
 
-	existingField, appErr := c.App.GetPropertyField(rctx, group.ID, c.Params.FieldId)
+	// From the primary: the permission checks below compare the patch against
+	// this view, and the enforcement hook judges the same write against the
+	// primary, so a replica's copy would leave the two disagreeing.
+	existingField, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, c.Params.FieldId)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -218,7 +229,7 @@ func patchCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Mirrors patchPropertyField's optionsChanged: gate on option.write only
-	// when the submitted option list actually differs from what is stored.
+	// when the submitted option list differs from the one the caller was served.
 	optionsChanged := false
 	if patch.Attrs != nil {
 		if newOptions, ok := (*patch.Attrs)[model.PropertyFieldAttributeOptions]; ok {
@@ -246,20 +257,30 @@ func patchCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// The patch is applied to the field as stored, not to the caller's view
+	// (existingField), so a masked caller's edit keeps the options they were not
+	// served. The read hook only filters a read and refuses nothing, so skipping
+	// it here loses no check.
+	storedField, err := c.App.GetStoredPropertyField(rctx, group.ID, c.Params.FieldId)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
 	// Capture original state for audit before in-place patch (Attrs is
 	// shallow-copied because Patch mutates it).
-	orig := *existingField
-	if existingField.Attrs != nil {
-		orig.Attrs = make(model.StringInterface, len(existingField.Attrs))
-		maps.Copy(orig.Attrs, existingField.Attrs)
+	orig := *storedField
+	if storedField.Attrs != nil {
+		orig.Attrs = make(model.StringInterface, len(storedField.Attrs))
+		maps.Copy(orig.Attrs, storedField.Attrs)
 	}
 	auditRec.AddEventPriorState(&orig)
 
-	existingField.Patch(patch, true)
-	existingField.UpdatedBy = c.AppContext.Session().UserId
+	storedField.Patch(patch, true)
+	storedField.UpdatedBy = c.AppContext.Session().UserId
 	connectionID := r.Header.Get(model.ConnectionId)
 
-	updatedField, clearedIDs, updateErr := c.App.UpdatePropertyField(rctx, group.ID, existingField, false, connectionID)
+	updatedField, clearedIDs, updateErr := c.App.UpdatePropertyField(rctx, group.ID, storedField, false, connectionID)
 	if updateErr != nil {
 		c.Err = updateErr
 		return
@@ -275,8 +296,15 @@ func patchCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 	// pre-PSAv2 webapp clients to clear cached values for this field; PSAv2
 	// clients receive the same signal via WebsocketEventPropertyValuesUpdated
 	// fired by App.UpdatePropertyField.
+	// The event goes to every connected user, so it carries the field with any
+	// option list not everyone may read withheld.
+	broadcastCPAField, convErr := model.NewCPAFieldFromPropertyField(c.App.PropertyFieldForBroadcast(rctx, updatedField))
+	if convErr != nil {
+		c.Err = model.NewAppError("patchCPAField", "app.custom_profile_attributes.property_field_conversion.app_error", nil, "", http.StatusInternalServerError).Wrap(convErr)
+		return
+	}
 	message := model.NewWebSocketEvent(model.WebsocketEventCPAFieldUpdated, "", "", "", nil, "")
-	message.Add("field", cpaField)
+	message.Add("field", broadcastCPAField)
 	message.Add("delete_values", len(clearedIDs) > 0)
 	c.App.Publish(message)
 
@@ -284,7 +312,21 @@ func patchCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventResultState(cpaField)
 	auditRec.AddEventObjectType("property_field")
 
-	if err := json.NewEncoder(w).Encode(cpaField); err != nil {
+	// The caller gets their own view of the field, as a read would give them,
+	// so a masked caller is not shown the options the update was applied over.
+	// Read from the primary: a replica may not have the update yet.
+	callerView, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, updatedField.ID)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	callerCPAField, convErr := model.NewCPAFieldFromPropertyField(callerView)
+	if convErr != nil {
+		c.Err = model.NewAppError("patchCPAField", "app.custom_profile_attributes.property_field_conversion.app_error", nil, "", http.StatusInternalServerError).Wrap(convErr)
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(callerCPAField); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }

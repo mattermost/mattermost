@@ -384,6 +384,16 @@
                         }
                     }
 
+                    // Consecutive replies move their 2px top spacing into .post__body (_post.scss), so keep the
+                    // hover timestamp aligned with the message text
+                    &.post--comment .post__permalink {
+                        top: 4px;
+
+                        .sidebar--right & {
+                            top: 3px;
+                        }
+                    }
+
                     .post__time {
                         display: inline-block;
                         width: 51px;
