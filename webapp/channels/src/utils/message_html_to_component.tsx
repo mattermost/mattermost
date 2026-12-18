@@ -9,6 +9,7 @@ import type {PostActionIntegrationFormat} from '@mattermost/types/integration_ac
 
 import AtMention from 'components/at_mention';
 import CodeBlock from 'components/code_block/code_block';
+import HiddenCodeBlock from 'components/code_block/hidden_code_block';
 import EntityMention from 'components/entity_mention/entity_mention';
 import InlineActionButton from 'components/inline_action_button';
 import InlineEntityLink from 'components/inline_entity_link';
@@ -351,7 +352,13 @@ export default function messageHtmlToComponent(html: string, options: Options = 
                 const language = (node.attribs['data-codeblock-language'] || '').toLowerCase();
                 const searchedContent = node.attribs['data-codeblock-searchedcontent'];
                 if (!searchedContent && language && options.hiddenCodeBlockLanguages?.includes(language)) {
-                    return null;
+                    return (
+                        <HiddenCodeBlock
+                            key={node.attribs['data-codeblock-code']}
+                            code={node.attribs['data-codeblock-code']}
+                            language={node.attribs['data-codeblock-language']}
+                        />
+                    );
                 }
                 return (
                     <CodeBlock

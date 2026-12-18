@@ -492,6 +492,38 @@ describe('components/PostMarkdown', () => {
         expect(screen.getByText(/keep/)).toBeInTheDocument();
     });
 
+    test('shows the hidden map payload source when its toggle is clicked', async () => {
+        const message = [
+            '```geojson',
+            '{"type":"Point","coordinates":[0,0]}',
+            '```',
+        ].join('\n');
+        const post = TestHelper.getPostMock({
+            id: 'map_post_id',
+            message,
+        });
+
+        renderWithContext(
+            <PostMarkdown
+                {...baseProps}
+                message={message}
+                post={post}
+                hiddenCodeBlockLanguages={['geojson']}
+            />,
+            state,
+        );
+
+        const toggle = screen.getByRole('button', {name: 'Show geojson source'});
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+        await act(async () => {
+            toggle.click();
+        });
+
+        expect(screen.getByRole('button', {name: 'Hide geojson source'})).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText(/Point/)).toBeInTheDocument();
+    });
+
     test('getHiddenMapPreviewLanguages returns matched map preview kinds and cot alias', () => {
         const post = TestHelper.getPostMock({
             metadata: {

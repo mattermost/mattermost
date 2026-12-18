@@ -324,10 +324,10 @@ describe('convertPropsToReactStandard', () => {
 });
 
 describe('messageHtmlToComponent hiddenCodeBlockLanguages', () => {
-    test('hides matching code blocks unless search highlighting is present', () => {
+    test('replaces matching code blocks with a source toggle unless search highlighting is present', () => {
         const html = '<div data-codeblock-code="{&quot;type&quot;:&quot;Point&quot;}" data-codeblock-language="geojson" data-codeblock-searchedcontent=""></div>';
-        expect(messageHtmlToComponent(html, {hiddenCodeBlockLanguages: ['geojson']})).toBeNull();
-        expect(messageHtmlToComponent(html, {hiddenCodeBlockLanguages: ['cot']})).not.toBeNull();
+        renderWithContext(<>{messageHtmlToComponent(html, {hiddenCodeBlockLanguages: ['geojson']})}</>);
+        expect(screen.getByRole('button', {name: 'Show geojson source'})).toBeInTheDocument();
 
         const searchedHtml = '<div data-codeblock-code="{&quot;type&quot;:&quot;Point&quot;}" data-codeblock-language="geojson" data-codeblock-searchedcontent="&lt;span&gt;Point&lt;/span&gt;"></div>';
         expect(messageHtmlToComponent(searchedHtml, {hiddenCodeBlockLanguages: ['geojson']})).not.toBeNull();
