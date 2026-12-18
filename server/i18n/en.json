@@ -18681,6 +18681,11 @@
     "description": "Config validation error shown to system admins configuring guest accounts; MFA enforcement conflicts with magic-link (emailed sign-in link) authentication for guests."
   },
   {
+    "id": "model.config.is_valid.guest_accounts.magic_link_invitation_expiry_minutes.app_error",
+    "translation": "Guest magic link invitation expiry must be between {{.Min}} and {{.Max}} minutes.",
+    "description": "Config validation error shown to system admins when the guest magic link invitation expiry (how long the emailed first-time sign-in link stays valid) is outside the allowed range. Min and Max are numbers of minutes."
+  },
+  {
     "id": "model.config.is_valid.image_decoder_concurrency.app_error",
     "translation": "Invalid decoder concurrency {{.Value}}. Should be a positive number or -1.",
     "description": "Config validation error shown to system admins for the image decoder concurrency setting; {{.Value}} is the rejected value and -1 means automatic."

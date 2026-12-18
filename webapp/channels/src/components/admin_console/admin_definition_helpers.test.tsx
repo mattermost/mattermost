@@ -64,3 +64,15 @@ describe('AdminDefinitionHelpers - validators.numberInRange', () => {
         expect(validate(NaN).isValid()).toBe(true);
     });
 });
+
+describe('AdminDefinitionHelpers - validators.requiredNumberInRange', () => {
+    const validate = validators.requiredNumberInRange(1, 2880, 'out of range');
+
+    test.each([1, 60, 2880])('should return valid for %p', (value) => {
+        expect(validate(value).isValid()).toBe(true);
+    });
+
+    test.each([0, -1, 2881, NaN])('should return invalid for %p', (value) => {
+        expect(validate(value).isValid()).toBe(false);
+    });
+});

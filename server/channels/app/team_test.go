@@ -640,6 +640,57 @@ func TestAddUserToTeamByToken(t *testing.T) {
 		assert.Equal(t, "api.user.create_user.signup_link_expired.app_error", err.Id)
 	})
 
+	t.Run("magic link invitation expiry applies only to guest magic link invitations", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.MagicLinkInvitationExpiryMinutes = 60
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.MagicLinkInvitationExpiryMinutes = model.MagicLinkInvitationExpiryMinutesMax
+		})
+
+		testCases := []struct {
+			name          string
+			tokenType     string
+			ageMinutes    int64
+			expectedErrID string
+		}{
+			{"guest magic link invitation within expiry", model.TokenTypeGuestMagicLinkInvitation, 30, ""},
+			{"guest magic link invitation past expiry", model.TokenTypeGuestMagicLinkInvitation, 61, "api.user.create_user.signup_link_expired.app_error"},
+			{"guest invitation keeps 48 hour expiry", model.TokenTypeGuestInvitation, 61, ""},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				guest := th.CreateGuest(t)
+				token := model.NewToken(
+					tc.tokenType,
+					model.MapToJSON(map[string]string{
+						"teamId":   th.BasicTeam.Id,
+						"channels": th.BasicChannel.Id,
+						"email":    guest.Email,
+						"guest":    "true",
+						"senderId": th.BasicUser.Id,
+					}),
+				)
+				token.CreateAt -= tc.ageMinutes * 60 * 1000
+				require.NoError(t, th.App.Srv().Store().Token().Save(token))
+
+				_, _, err := th.App.AddUserToTeamByToken(th.Context, guest.Id, token.Token)
+				if tc.expectedErrID == "" {
+					require.Nil(t, err)
+					_, memberErr := th.App.GetTeamMember(th.Context, th.BasicTeam.Id, guest.Id)
+					assert.Nil(t, memberErr)
+					return
+				}
+
+				require.NotNil(t, err)
+				assert.Equal(t, tc.expectedErrID, err.Id)
+				_, memberErr := th.App.GetTeamMember(th.Context, th.BasicTeam.Id, guest.Id)
+				assert.NotNil(t, memberErr, "guest should not join the team with an expired invitation")
+			})
+		}
+	})
+
 	t.Run("Guest magic link invitation token should not add regular user", func(t *testing.T) {
 		regularUser := th.CreateUser(t)
 

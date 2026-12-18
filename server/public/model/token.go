@@ -15,6 +15,9 @@ const (
 	MagicLinkExpiryTime       = 1000 * 60 * 5       // 5 minutes
 	PasskeyCeremonyExpiryTime = 1000 * 60 * 5       // 5 minutes
 
+	MagicLinkInvitationExpiryMinutesMin = 1
+	MagicLinkInvitationExpiryMinutesMax = InvitationExpiryTime / (1000 * 60)
+
 	TokenTypePasswordRecovery         = "password_recovery"
 	TokenTypeVerifyEmail              = "verify_email"
 	TokenTypeTeamInvitation           = "team_invitation"
@@ -83,6 +86,19 @@ func (t *Token) IsExpired() bool {
 	case TokenTypeGuestInvitation:
 		expiryTime = InvitationExpiryTime
 	}
+	return GetMillis() > (t.CreateAt + expiryTime)
+}
+
+// IsExpiredWithConfig is IsExpired, with guest magic-link invitations also limited
+// by GuestAccountsSettings.MagicLinkInvitationExpiryMinutes.
+func (t *Token) IsExpiredWithConfig(cfg *Config) bool {
+	if t.IsExpired() {
+		return true
+	}
+	if t.Type != TokenTypeGuestMagicLinkInvitation {
+		return false
+	}
+	expiryTime := int64(*cfg.GuestAccountsSettings.MagicLinkInvitationExpiryMinutes) * 60 * 1000
 	return GetMillis() > (t.CreateAt + expiryTime)
 }
 
