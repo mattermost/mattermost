@@ -9963,13 +9963,9 @@
     "defaultMessage": "Node",
     "description": "Column header on the System Console Server Logs page; the cluster node each log entry came from."
   },
-  "admin.logs.header.resizeColumn": {
-    "defaultMessage": "Resize {column} column",
-    "description": "Accessible label for the draggable divider beside a column header on the System Console Server Logs page; {column} is the column's header name, such as Time, Node or Caller."
-  },
-  "admin.logs.header.resizeHint": {
-    "defaultMessage": "Drag or use the arrow keys to resize. Double-click or press Enter to reset.",
-    "description": "Tooltip and accessible description on the draggable divider beside a column header on the System Console Server Logs page; explains how to resize the column and reset it to its default width."
+  "admin.logs.header.resizeHandleHint": {
+    "defaultMessage": "Drag to resize. Double-click to reset.",
+    "description": "Tooltip shown when hovering the draggable divider beside a column header on the System Console Server Logs page; explains how to resize the column with the mouse and reset it to its default width."
   },
   "admin.logs.header.time": {
     "defaultMessage": "Time",

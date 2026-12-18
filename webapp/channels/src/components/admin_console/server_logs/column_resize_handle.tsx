@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useId, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef} from 'react';
 import {useIntl} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -21,9 +21,6 @@ export const COLUMN_WIDTH_BOUNDS: Record<ResizableColumn, {min: number; max: num
     caller: {min: 60, max: 600, fallback: 200},
 };
 
-export const KEY_STEP = 8;
-export const KEY_STEP_LARGE = 32;
-
 export function clampColumnWidth(column: ResizableColumn, width: number): number {
     const {min, max} = COLUMN_WIDTH_BOUNDS[column];
     return Math.min(max, Math.max(min, Math.round(width)));
@@ -31,9 +28,6 @@ export function clampColumnWidth(column: ResizableColumn, width: number): number
 
 type Props = {
     column: ResizableColumn;
-
-    // The translated column name, used for the accessible label
-    label: string;
 
     // The committed or live custom width; undefined while the column has its default width
     width: number | undefined;
@@ -44,7 +38,7 @@ type Props = {
     // Called on every pointer move with the live width
     onResize: (column: ResizableColumn, width: number) => void;
 
-    // Called on release, key press, with the width to keep
+    // Called on release with the width to keep
     onCommit: (column: ResizableColumn, width: number) => void;
 
     // Removes the custom width
@@ -62,15 +56,13 @@ type Drag = {
     moved: boolean;
 };
 
-export default function ColumnResizeHandle({column, label, width, edge, onResize, onCommit, onReset, onCancel}: Props) {
+// A pointer-only control: the columns resize by dragging, and a double-click resets one. It isn't focusable and is
+// hidden from assistive tech, as resizing only changes how the log is laid out, not what it shows
+export default function ColumnResizeHandle({column, width, edge, onResize, onCommit, onReset, onCancel}: Props) {
     const intl = useIntl();
-    const hintId = useId();
     const ref = useRef<HTMLDivElement>(null);
     const drag = useRef<Drag | null>(null);
-    const {min, max, fallback} = COLUMN_WIDTH_BOUNDS[column];
-
-    // The cell's rendered position, which flex may have moved off the set width; only read for aria-valuenow
-    const [measured, setMeasured] = useState<number | undefined>(undefined);
+    const {fallback} = COLUMN_WIDTH_BOUNDS[column];
 
     // The cell's rendered width, as the timestamp's default depends on the time format
     const measure = useCallback(() => {
@@ -85,24 +77,6 @@ export default function ColumnResizeHandle({column, label, width, edge, onResize
     const basis = useCallback(() => {
         return width ?? (column === 'timestamp' ? measure() : fallback);
     }, [width, column, measure, fallback]);
-
-    useEffect(() => {
-        const cell = ref.current?.parentElement;
-        if (!cell) {
-            return undefined;
-        }
-        const update = () => {
-            const rendered = Math.round(cell.getBoundingClientRect().width);
-            setMeasured(rendered > 0 ? rendered : undefined);
-        };
-        update();
-        if (typeof ResizeObserver === 'undefined') {
-            return undefined;
-        }
-        const observer = new ResizeObserver(update);
-        observer.observe(cell);
-        return () => observer.disconnect();
-    }, []);
 
     // Unmounted mid-drag, as when the list reloads, keeps the width so the viewer doesn't stay in its resizing state
     const latest = useLatest({column, onCommit, onCancel});
@@ -187,45 +161,6 @@ export default function ColumnResizeHandle({column, label, width, edge, onResize
         }
     }, [column, direction, onResize, endDrag]);
 
-    const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-        const handled = ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(e.key);
-        if (!handled) {
-            return;
-        }
-
-        // The viewer has its own shortcuts
-        e.preventDefault();
-        e.stopPropagation();
-
-        // A key mid-drag takes over from it, so the pointer's release can't overwrite the result
-        const active = drag.current;
-        drag.current = null;
-        if (active) {
-            try {
-                ref.current?.releasePointerCapture?.(active.pointerId);
-            } catch {
-                // ignore
-            }
-        }
-
-        switch (e.key) {
-        case 'Enter':
-            onReset(column);
-            break;
-        case 'Home':
-            onCommit(column, min);
-            break;
-        case 'End':
-            onCommit(column, max);
-            break;
-        default: {
-            const step = e.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
-            const sign = e.key === 'ArrowRight' ? 1 : -1;
-            onCommit(column, clampColumnWidth(column, (active ? active.width : basis()) + (step * sign * direction)));
-        }
-        }
-    }, [column, direction, min, max, basis, onCommit, onReset]);
-
     const stop = useCallback((e: React.SyntheticEvent) => e.stopPropagation(), []);
 
     const handleDoubleClick = useCallback((e: React.MouseEvent) => {
@@ -233,40 +168,20 @@ export default function ColumnResizeHandle({column, label, width, edge, onResize
         onReset(column);
     }, [column, onReset]);
 
-    const hint = intl.formatMessage({id: 'admin.logs.header.resizeHint', defaultMessage: 'Drag or use the arrow keys to resize. Double-click or press Enter to reset.'});
-
     return (
-        <>
-            <WithTooltip title={hint}>
-                <div
-                    ref={ref}
-                    className={`LogViewer__resize-handle LogViewer__resize-handle--${edge}`}
-                    role='separator'
-                    aria-orientation='vertical'
-                    aria-label={intl.formatMessage({id: 'admin.logs.header.resizeColumn', defaultMessage: 'Resize {column} column'}, {column: label})}
-                    aria-describedby={hintId}
-                    aria-valuenow={Math.round(measured ?? width ?? fallback)}
-                    aria-valuemin={min}
-                    aria-valuemax={max}
-                    tabIndex={0}
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={endDrag}
-                    onPointerCancel={endDrag}
-                    onLostPointerCapture={endDrag}
-                    onClick={stop}
-                    onDoubleClick={handleDoubleClick}
-                    onKeyDown={handleKeyDown}
-                />
-            </WithTooltip>
-
-            {/* Always in the DOM, as the tooltip only exists while open and a native title isn't shown on keyboard focus */}
-            <span
-                id={hintId}
-                className='sr-only'
-            >
-                {hint}
-            </span>
-        </>
+        <WithTooltip title={intl.formatMessage({id: 'admin.logs.header.resizeHandleHint', defaultMessage: 'Drag to resize. Double-click to reset.'})}>
+            <div
+                ref={ref}
+                className={`LogViewer__resize-handle LogViewer__resize-handle--${edge}`}
+                aria-hidden='true'
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onLostPointerCapture={endDrag}
+                onClick={stop}
+                onDoubleClick={handleDoubleClick}
+            />
+        </WithTooltip>
     );
 }

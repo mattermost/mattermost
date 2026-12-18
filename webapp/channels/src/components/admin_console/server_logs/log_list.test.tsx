@@ -8,7 +8,7 @@ import {LogLevelEnum, LogNodeKey} from '@mattermost/types/admin';
 import {Preferences} from 'mattermost-redux/constants';
 
 import {fakeNow} from 'tests/helpers/date';
-import {act, renderWithContext, fireEvent, screen, waitFor, within} from 'tests/react_testing_utils';
+import {act, renderWithContext, fireEvent, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import LogList, {loadPrefs} from './log_list';
@@ -697,7 +697,11 @@ describe('components/admin_console/server_logs/LogList', () => {
         };
 
         const viewer = () => document.querySelector('.LogViewer') as HTMLElement;
-        const handle = (name: string) => screen.getByRole('separator', {name: `Resize ${name} column`});
+        const HANDLE_CELLS: Record<string, string> = {Time: 'timestamp', Node: 'node', Caller: 'caller'};
+
+        // The handles are pointer-only and hidden from assistive tech, so they're found by their header cell
+        const queryHandle = (name: string) => document.querySelector(`.LogViewer__header-${HANDLE_CELLS[name]} .LogViewer__resize-handle`) as HTMLElement | null;
+        const handle = (name: string) => queryHandle(name)!;
 
         let rectSpy: jest.SpyInstance;
         beforeEach(() => {
@@ -759,21 +763,29 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(viewer().style.getPropertyValue('--log-node-share')).toBe('0.375');
         });
 
-        test('should describe the handle for assistive technology', () => {
+        test('should keep the handles out of the tab order and hidden from assistive tech', () => {
             renderListWith(twoNodeProps);
 
-            const timeHandle = handle('Time');
-            expect(timeHandle).toHaveAttribute('aria-orientation', 'vertical');
-            expect(timeHandle).toHaveAttribute('tabindex', '0');
-            expect(timeHandle).toHaveAttribute('aria-valuemin', '48');
-            expect(timeHandle).toHaveAttribute('aria-valuemax', '240');
-            expect(timeHandle).toHaveAttribute('aria-valuenow', '96');
+            for (const name of ['Time', 'Node', 'Caller']) {
+                expect(handle(name)).toHaveAttribute('aria-hidden', 'true');
+                expect(handle(name)).not.toHaveAttribute('tabindex');
+                expect(handle(name)).not.toHaveAttribute('role');
+            }
+            expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        });
+
+        test('should show how to resize and reset when a handle is hovered', async () => {
+            renderListWith(twoNodeProps);
+
+            await userEvent.hover(handle('Node'));
+
+            expect(await screen.findByText('Drag to resize. Double-click to reset.')).toBeInTheDocument();
         });
 
         test('should only have a node handle with two or more nodes', () => {
             renderListWith({logs: [makeNodeLog('default', 'a')], nodes: ['default']});
 
-            expect(screen.queryByRole('separator', {name: 'Resize Node column'})).not.toBeInTheDocument();
+            expect(queryHandle('Node')).toBeNull();
             expect(handle('Time')).toBeInTheDocument();
             expect(handle('Caller')).toBeInTheDocument();
         });
@@ -793,43 +805,20 @@ describe('components/admin_console/server_logs/LogList', () => {
             });
         }
 
-        test('should resize the node and caller columns from their default basis with the arrow keys', () => {
+        function drag(element: Element, from: number, to: number) {
+            pointer(element, 'pointerDown', from);
+            pointer(element, 'pointerMove', to);
+            pointer(element, 'pointerUp', to);
+        }
+
+        test('should resize the node and caller columns from their default basis', () => {
             renderListWith(twoNodeProps);
 
-            fireEvent.keyDown(handle('Node'), {key: 'ArrowRight'});
+            drag(handle('Node'), 100, 108);
             expect(viewer().style.getPropertyValue('--log-node-width')).toBe('128px');
 
-            fireEvent.keyDown(handle('Caller'), {key: 'ArrowRight'});
+            drag(handle('Caller'), 500, 508);
             expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('192px');
-        });
-
-        test('should reset a column on Enter', () => {
-            localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: {node: 150, caller: 250}}));
-            renderListWith(twoNodeProps);
-
-            fireEvent.keyDown(handle('Node'), {key: 'Enter'});
-
-            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('');
-            expect(storedPrefs().columnWidths).toEqual({caller: 250});
-        });
-
-        test('should jump to the minimum on Home and the maximum on End', () => {
-            renderListWith(twoNodeProps);
-
-            fireEvent.keyDown(handle('Node'), {key: 'Home'});
-            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('64px');
-            expect(storedPrefs().columnWidths).toEqual({node: 64});
-
-            fireEvent.keyDown(handle('Node'), {key: 'End'});
-            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('600px');
-            expect(storedPrefs().columnWidths).toEqual({node: 600});
-        });
-
-        test('should explain how to resize and reset in the handle description', () => {
-            renderListWith(twoNodeProps);
-
-            expect(handle('Node')).not.toHaveAttribute('title');
-            expect(handle('Node')).toHaveAccessibleDescription('Drag or use the arrow keys to resize. Double-click or press Enter to reset.');
         });
 
         test('should merge a column commit into the widths another tab stored', () => {
@@ -838,7 +827,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             // Another tab saved a caller width after this one loaded
             localStorage.setItem(PREFS_KEY, JSON.stringify({...storedPrefs(), columnWidths: {caller: 300}}));
 
-            fireEvent.keyDown(handle('Node'), {key: 'ArrowRight'});
+            drag(handle('Node'), 100, 108);
             expect(storedPrefs().columnWidths).toEqual({node: 128, caller: 300});
 
             // Another tab changed it again before this one saves its other prefs
@@ -847,39 +836,6 @@ describe('components/admin_console/server_logs/LogList', () => {
             fireEvent.click(screen.getByRole('button', {name: 'Wrap text'}));
             expect(storedPrefs().wrapText).toBe(false);
             expect(storedPrefs().columnWidths).toEqual({node: 128, caller: 320});
-        });
-
-        test('should resize with the arrow keys and save the committed width', () => {
-            renderListWith(twoNodeProps);
-
-            fireEvent.keyDown(handle('Node'), {key: 'ArrowRight'});
-            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('128px');
-            expect(storedPrefs().columnWidths).toEqual({node: 128});
-
-            fireEvent.keyDown(handle('Node'), {key: 'ArrowLeft', shiftKey: true});
-            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('96px');
-            expect(storedPrefs().columnWidths).toEqual({node: 96});
-
-            // The value is the rendered position, which jsdom doesn't update, so the stubbed cell width shows
-            expect(handle('Node')).toHaveAttribute('aria-valuenow', '120');
-        });
-
-        test('should grow the caller column to the left', () => {
-            renderListWith(twoNodeProps);
-
-            fireEvent.keyDown(handle('Caller'), {key: 'ArrowLeft'});
-            expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('208px');
-
-            fireEvent.keyDown(handle('Caller'), {key: 'ArrowRight', shiftKey: true});
-            expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('176px');
-        });
-
-        test('should keep the width within the bounds', () => {
-            localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: {timestamp: 50}}));
-            renderListWith(twoNodeProps);
-
-            fireEvent.keyDown(handle('Time'), {key: 'ArrowLeft', shiftKey: true});
-            expect(viewer().style.getPropertyValue('--log-timestamp-width')).toBe('48px');
         });
 
         test('should reset a column to its default on double click', () => {
@@ -909,9 +865,9 @@ describe('components/admin_console/server_logs/LogList', () => {
             const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
                 throw new Error('quota');
             });
-            fireEvent.keyDown(handle('Node'), {key: 'ArrowRight'});
+            drag(handle('Node'), 100, 108);
             setItem.mockRestore();
-            fireEvent.keyDown(handle('Caller'), {key: 'ArrowLeft'});
+            drag(handle('Caller'), 500, 492);
 
             expect(storedPrefs().columnWidths).toEqual({node: 128, caller: 208});
             expect(viewer().style.getPropertyValue('--log-node-width')).toBe('128px');
@@ -968,7 +924,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
             expect(storedPrefs().columnWidths).toEqual({});
 
-            fireEvent.keyDown(handle('Caller'), {key: 'ArrowLeft'});
+            drag(handle('Caller'), 500, 492);
 
             expect(storedPrefs().columnWidths).toEqual({node: 150, caller: 208});
         });
@@ -1093,20 +1049,6 @@ describe('components/admin_console/server_logs/LogList', () => {
                 expect(storedPrefs().columnWidths).toEqual({node: 150});
             });
 
-            test('should take a key press mid-drag over the pointer release', () => {
-                renderListWith(twoNodeProps);
-                const nodeHandle = handle('Node');
-
-                pointer(nodeHandle, 'pointerDown', 100);
-                pointer(nodeHandle, 'pointerMove', 130);
-                fireEvent.keyDown(nodeHandle, {key: 'ArrowRight'});
-                expect(storedPrefs().columnWidths).toEqual({node: 158});
-
-                pointer(nodeHandle, 'pointerUp', 130);
-                expect(viewer().style.getPropertyValue('--log-node-width')).toBe('158px');
-                expect(storedPrefs().columnWidths).toEqual({node: 158});
-            });
-
             test('should ignore a second pointer while one is dragging', () => {
                 renderListWith(twoNodeProps);
                 const nodeHandle = handle('Node');
@@ -1126,14 +1068,18 @@ describe('components/admin_console/server_logs/LogList', () => {
             test('should keep another column\'s live drag when a column is committed', () => {
                 renderListWith(twoNodeProps);
 
-                pointer(handle('Node'), 'pointerDown', 100);
-                pointer(handle('Node'), 'pointerMove', 130);
-                fireEvent.keyDown(handle('Caller'), {key: 'ArrowLeft'});
+                pointer(handle('Node'), 'pointerDown', 100, 1);
+                pointer(handle('Node'), 'pointerMove', 130, 1);
+
+                // A second pointer resizes the caller column meanwhile
+                pointer(handle('Caller'), 'pointerDown', 500, 2);
+                pointer(handle('Caller'), 'pointerMove', 492, 2);
+                pointer(handle('Caller'), 'pointerUp', 492, 2);
 
                 expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
                 expect(viewer()).toHaveClass('LogViewer--resizing');
 
-                pointer(handle('Node'), 'pointerUp', 130);
+                pointer(handle('Node'), 'pointerUp', 130, 1);
                 expect(viewer()).not.toHaveClass('LogViewer--resizing');
                 expect(storedPrefs().columnWidths).toEqual({node: 150, caller: 208});
             });
@@ -1173,7 +1119,7 @@ describe('components/admin_console/server_logs/LogList', () => {
 
             fireEvent.click(timeHandle);
             fireEvent.doubleClick(timeHandle);
-            fireEvent.keyDown(timeHandle, {key: 'ArrowRight'});
+            drag(timeHandle, 100, 130);
 
             expect(screen.getByRole('button', {name: 'Time'})).toHaveAttribute('aria-sort', 'descending');
             expect(storedPrefs().sortAsc).toBe(false);

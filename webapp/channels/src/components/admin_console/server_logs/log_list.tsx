@@ -1226,7 +1226,6 @@ export default function LogList({
                     </button>
                     <ColumnResizeHandle
                         column='timestamp'
-                        label={intl.formatMessage({id: 'admin.logs.header.time', defaultMessage: 'Time'})}
                         width={widths.timestamp}
                         edge='end'
                         onResize={handleColumnResize}
@@ -1243,7 +1242,6 @@ export default function LogList({
                         />
                         <ColumnResizeHandle
                             column='node'
-                            label={intl.formatMessage({id: 'admin.logs.header.node', defaultMessage: 'Node'})}
                             width={widths.node}
                             edge='end'
                             onResize={handleColumnResize}
@@ -1268,7 +1266,6 @@ export default function LogList({
                     {/* Right-aligned, so its edge toward the message is the left one */}
                     <ColumnResizeHandle
                         column='caller'
-                        label={intl.formatMessage({id: 'admin.logs.header.caller', defaultMessage: 'Caller'})}
                         width={widths.caller}
                         edge='start'
                         onResize={handleColumnResize}

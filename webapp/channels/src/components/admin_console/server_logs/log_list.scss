@@ -192,8 +192,19 @@
         bottom: -12px;
         width: log_viewer.$column-gap;
         cursor: col-resize;
-        outline: none;
         touch-action: none;
+
+        // Marks where a column can be resized; the hover, focus and drag line covers it
+        &::before {
+            position: absolute;
+            top: 50%;
+            left: calc((#{log_viewer.$column-gap} - 1px) / 2);
+            width: 1px;
+            height: 16px;
+            background: rgba(var(--center-channel-color-rgb), 0.16);
+            content: '';
+            transform: translateY(-50%);
+        }
 
         &::after {
             position: absolute;
@@ -207,8 +218,7 @@
             opacity: 0;
         }
 
-        &:hover::after,
-        &:focus-visible::after {
+        &:hover::after {
             opacity: 1;
         }
 
