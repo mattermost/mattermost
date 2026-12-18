@@ -14,9 +14,10 @@
 //
 //   - every file is canonical JSON: 2-space indent, trailing newline
 //   - en.json entries hold definition, partOfSpeech and doNotTranslate, and
-//     optionally aliases and commonWord, and nothing else
+//     optionally aliases, commonWord and excludes, and nothing else
 //   - partOfSpeech is noun, verb, adjective or noun/verb
 //   - commonWord appears only on a doNotTranslate term
+//   - each excludes phrase contains a form of its term, matched as the term is
 //   - no form, term or alias, belongs to two terms
 //   - every catalog is named by a locale, or mapped to one in i18n/config.json
 //   - there is a <locale>.json for exactly the locales with catalogs, with the
@@ -40,7 +41,7 @@ import './lib/select_project.mjs';
 import {parseArgs} from 'util';
 
 import {CONFIG, GLOSSARY_DIR, localesOf, PROJECT, STYLE, strayFiles, SURFACES} from './lib/catalogs.mjs';
-import {coreTree, departures, describeDeparture} from './lib/glossary.mjs';
+import {coreTree, departures, describeDeparture, wordPattern} from './lib/glossary.mjs';
 import {commitTree, mergeBase, revParse, workingTree} from './lib/repo.mjs';
 import {isTranslationRun} from './lib/translation_run.mjs';
 
@@ -53,7 +54,7 @@ try {
     process.exit(2);
 }
 
-const EN_FIELDS = new Set(['definition', 'partOfSpeech', 'doNotTranslate', 'aliases', 'commonWord']);
+const EN_FIELDS = new Set(['definition', 'partOfSpeech', 'doNotTranslate', 'aliases', 'commonWord', 'excludes']);
 const EN_REQUIRED = ['definition', 'partOfSpeech', 'doNotTranslate'];
 const PARTS_OF_SPEECH = new Set(['noun', 'verb', 'adjective', 'noun/verb']);
 const LOCALE_FIELDS = new Set(['target', 'note']);
@@ -169,6 +170,15 @@ for (const [term, entry] of Object.entries(en)) {
     }
     if ('aliases' in entry && !isTextList(entry.aliases)) {
         problems.push(`${where}: aliases is not a non-empty list of non-empty strings`);
+    }
+    if ('excludes' in entry && !isTextList(entry.excludes)) {
+        problems.push(`${where}: excludes is not a non-empty list of non-empty strings`);
+    } else if ('excludes' in entry) {
+        const forms = [term, ...(isTextList(entry.aliases) ? entry.aliases : [])];
+        const contains = (phrase, form) => wordPattern(form, entry.doNotTranslate ? '' : 'i').test(phrase);
+        for (const phrase of entry.excludes.filter((p) => !forms.some((form) => contains(p, form)))) {
+            problems.push(`${where}: excludes "${phrase}", which has no form of the term, so it excludes nothing`);
+        }
     }
     for (const form of [term, ...(isTextList(entry.aliases) ? entry.aliases : [])]) {
         if (coreForms.has(form.toLowerCase())) {

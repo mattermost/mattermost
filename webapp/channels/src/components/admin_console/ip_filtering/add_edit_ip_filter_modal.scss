@@ -78,16 +78,16 @@
             display: flex;
             max-width: 536px;
             height: 52px;
-            border: 1px rgba(87, 158, 255, 0.16) solid;
+            border: 1px rgba(var(--button-bg-rgb), 0.16) solid;
             border-radius: 4px;
-            background: rgba(87, 158, 255, 0.08);
+            background: rgba(var(--button-bg-rgb), 0.08);
 
             .Content {
                 display: flex;
                 width: 536px;
                 height: 52px;
                 padding: 16px;
-                color: var(--center-channel-color, #3f4350);
+                color: var(--center-channel-color);
                 font-family: Open Sans;
                 font-size: 14px;
                 font-style: normal;
@@ -105,14 +105,14 @@
                         width: 20px;
                         height: 20px;
                         margin-right: 12px;
-                        fill: #5d89ea;
+                        fill: var(--button-bg);
                     }
                 }
             }
         }
 
         .inputs {
-            color: var(--center-channel-color, #3f4350);
+            color: var(--center-channel-color);
             font-family: Open Sans;
             font-size: 14px;
             font-style: normal;

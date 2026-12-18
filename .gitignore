@@ -169,7 +169,6 @@ docker-compose.override.yaml
 .planning/
 
 **/CLAUDE.local.md
-**/CLAUDE.md
 **/.claude/*
 !/.claude/launch.json
 .cursorrules

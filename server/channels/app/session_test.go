@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -515,7 +516,7 @@ func TestGetRemoteClusterSession(t *testing.T) {
 
 	t.Run("Valid remote token should return session", func(t *testing.T) {
 		session, err := th.App.GetRemoteClusterSession(token, remoteID)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.NotNil(t, session)
 		require.Equal(t, token, session.Token)
 	})
@@ -523,18 +524,22 @@ func TestGetRemoteClusterSession(t *testing.T) {
 	t.Run("Invalid remote token should return error", func(t *testing.T) {
 		submitted := model.NewId()
 		session, err := th.App.GetRemoteClusterSession(submitted, remoteID)
-		require.NotNil(t, err)
+		require.Error(t, err)
 		require.Nil(t, session)
-		assertErrorTextOmitsSubmittedValue(t, err, submitted)
-		assert.Contains(t, err.Error(), "remote_id="+remoteID)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assertErrorTextOmitsSubmittedValue(t, appErr, submitted)
+		assert.ErrorContains(t, err, "remote_id="+remoteID)
 	})
 
 	t.Run("Invalid remote id should return error", func(t *testing.T) {
 		unknownRemoteID := model.NewId()
 		session, err := th.App.GetRemoteClusterSession(token, unknownRemoteID)
-		require.NotNil(t, err)
+		require.Error(t, err)
 		require.Nil(t, session)
-		assertErrorTextOmitsSubmittedValue(t, err, token)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assertErrorTextOmitsSubmittedValue(t, appErr, token)
 		assert.NotContains(t, err.Error(), unknownRemoteID)
 	})
 }
@@ -775,6 +780,117 @@ func TestSendMobileWipeSignal(t *testing.T) {
 	})
 }
 
+func TestRevokePasskeySessions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+
+	create := func(userId, method string) *model.Session {
+		props := model.StringMap{}
+		if method != "" {
+			props[model.SessionPropLoginMethod] = method
+		}
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: userId, Props: props})
+		require.Nil(t, appErr)
+		// Warm the session cache so the test proves revocation clears it, not only the row.
+		_, appErr = th.App.GetSession(session.Token)
+		require.Nil(t, appErr)
+		return session
+	}
+
+	t.Run("revokes only passkey sessions and clears the cache", func(t *testing.T) {
+		passkeyA := create(th.BasicUser.Id, model.SessionLoginMethodPasskey)
+		standardA := create(th.BasicUser.Id, model.SessionLoginMethodStandard)
+		noProps := create(th.BasicUser.Id, "")
+		passkeyB := create(th.BasicUser2.Id, model.SessionLoginMethodPasskey)
+
+		require.NoError(t, th.App.RevokePasskeySessions(th.Context))
+
+		_, appErr := th.App.GetSession(passkeyA.Token)
+		require.NotNil(t, appErr)
+		_, appErr = th.App.GetSession(passkeyB.Token)
+		require.NotNil(t, appErr)
+		_, appErr = th.App.GetSession(standardA.Token)
+		require.Nil(t, appErr)
+		_, appErr = th.App.GetSession(noProps.Token)
+		require.Nil(t, appErr)
+	})
+
+	t.Run("no passkey sessions", func(t *testing.T) {
+		require.NoError(t, th.App.RevokePasskeySessions(th.Context))
+	})
+
+	t.Run("a failed revoke does not stop the others", func(t *testing.T) {
+		passkeys := []*model.Session{
+			create(th.BasicUser.Id, model.SessionLoginMethodPasskey),
+			create(th.BasicUser.Id, model.SessionLoginMethodPasskey),
+			create(th.BasicUser2.Id, model.SessionLoginMethodPasskey),
+		}
+
+		original := th.App.Srv().Store()
+		th.App.Srv().SetStore(sessionStoreOverride{Store: original, sessions: &firstRemoveFailsSessionStore{SessionStore: original.Session()}})
+		t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+		err := th.App.RevokePasskeySessions(th.Context)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.session.revoke_passkey_sessions.app_error", appErr.Id)
+
+		var survivors int
+		for _, session := range passkeys {
+			if _, getErr := original.Session().Get(th.Context, session.Id); getErr == nil {
+				survivors++
+			}
+		}
+		assert.Equal(t, 1, survivors, "only the session whose revoke failed may remain")
+	})
+}
+
+// firstRemoveFailsSessionStore fails the first Remove call and passes every other call through.
+type firstRemoveFailsSessionStore struct {
+	store.SessionStore
+	failed atomic.Bool
+}
+
+func (s *firstRemoveFailsSessionStore) Remove(sessionIDOrToken string) error {
+	if s.failed.CompareAndSwap(false, true) {
+		return errors.New("remove failed")
+	}
+	return s.SessionStore.Remove(sessionIDOrToken)
+}
+
+func TestTurningPasskeyLoginOffKeepsPasskeySessions(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	create := func(t *testing.T, method string) *model.Session {
+		t.Helper()
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId: th.BasicUser.Id,
+			Props:  model.StringMap{model.SessionPropLoginMethod: method},
+		})
+		require.Nil(t, appErr)
+		return session
+	}
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+	passkey := create(t, model.SessionLoginMethodPasskey)
+	standard := create(t, model.SessionLoginMethodStandard)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+
+	assert.Never(t, func() bool {
+		_, err := th.App.Srv().Store().Session().Get(th.Context, passkey.Id)
+		return err != nil
+	}, 500*time.Millisecond, 50*time.Millisecond)
+
+	got, appErr := th.App.GetSession(passkey.Token)
+	require.Nil(t, appErr)
+	assert.Equal(t, passkey.Id, got.Id)
+
+	_, appErr = th.App.GetSession(standard.Token)
+	require.Nil(t, appErr)
+}
+
 func TestRevokeAllSessionsSendsWipeSignal(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -965,6 +1081,8 @@ func TestGetSessionErrorDoesNotContainToken(t *testing.T) {
 		token := model.NewId()
 
 		_, err := th.App.GetRemoteClusterSession(token, rc.RemoteId)
-		assertRedacted(t, token, err, "The provided token is invalid")
+		var sessionErr *model.AppError
+		require.ErrorAs(t, err, &sessionErr)
+		assertRedacted(t, token, sessionErr, "The provided token is invalid")
 	})
 }

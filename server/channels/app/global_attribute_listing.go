@@ -151,8 +151,8 @@ func (a *App) publishCPAFieldUpdates(rctx request.CTX, fields []*model.PropertyF
 		if field.ObjectType != model.PropertyFieldObjectTypeUser {
 			continue
 		}
-		broadcastField, optionsWithheld := a.propertyFieldBroadcastCopy(rctx, field)
-		if optionsWithheld {
+		broadcastField := a.PropertyFieldForBroadcast(rctx, field)
+		if model.PropertyFieldOptionsOmitted(broadcastField.Attrs) {
 			continue
 		}
 		cpaField, err := model.NewCPAFieldFromPropertyField(broadcastField)

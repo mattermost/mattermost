@@ -194,8 +194,77 @@ describe('a project other than the monorepo', () => {
         assert.equal(f.status, 0, f.stdout + f.stderr);
         assert.deepEqual(JSON.parse(first.read('i18n/baseline.json')), {app: {de: start}});
 
+        first.git('checkout', '-q', '-b', 'translations/first');
+        first.commit('Translate');
+        const passed = first.run('check_changes.mjs', '--base', start);
+        assert.equal(passed.status, 0, passed.stdout + passed.stderr);
+
         fs.rmSync(first.root, {recursive: true, force: true});
         fs.rmSync(dir, {recursive: true, force: true});
+    });
+
+    describe('check_changes on a project\'s first run', () => {
+        let first;
+        let start;
+
+        before(() => {
+            first = makeRepo();
+            writeConfig(first.root, {upstream: 'origin/main', surfaces: {app: {dir: 'i18n', format: 'icu'}}, checks: []});
+            first.write('i18n/en.json', source({Ab12Cd: ['Join call', 'Button in the call banner that joins the call in progress']}));
+            first.write('i18n/de.json', json({}));
+            start = first.commit('project');
+            first.git('checkout', '-q', '-b', 'translations/first');
+            first.write('i18n/de.json', json({Ab12Cd: 'Anruf beitreten'}));
+        });
+        after(() => {
+            fs.rmSync(first.root, {recursive: true, force: true});
+        });
+
+        test('fails translations with no baseline', () => {
+            fs.rmSync(path.join(first.root, 'i18n/baseline.json'), {force: true});
+            const r = first.run('check_changes.mjs', '--base', start);
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, /i18n\/baseline\.json: missing\. A project's first run writes it/);
+        });
+
+        test('fails a first run that syncs', () => {
+            first.write('i18n/sync.json', json({from: 'main', commit: start}));
+            try {
+                const r = first.run('check_changes.mjs', '--base', start);
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /i18n\/sync\.json: a project's first run cannot sync/);
+
+                const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
+                const plan = first.run('plan_translations.mjs', scratch, '--base', start, '--sync-from', start);
+                fs.rmSync(scratch, {recursive: true, force: true});
+                assert.equal(plan.status, 2, plan.stdout + plan.stderr);
+                assert.match(plan.stderr, /a project's first run, which cannot sync/);
+            } finally {
+                fs.rmSync(path.join(first.root, 'i18n/sync.json'), {force: true});
+            }
+        });
+
+        test('fails a first baseline anywhere but the base', () => {
+            const elsewhere = first.git('commit-tree', '-m', 'elsewhere', `${start}^{tree}`);
+            first.write('i18n/baseline.json', json({app: {de: elsewhere}}));
+            const r = first.run('check_changes.mjs', '--base', start);
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, new RegExp(`app/de is ${elsewhere}, but a project's first baseline is at the run's base, ${start}`));
+        });
+
+        test('passes a first baseline at the base', () => {
+            first.write('i18n/baseline.json', json({app: {de: start}}));
+            const r = first.run('check_changes.mjs', '--base', start);
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+        });
+
+        test('passes a branch that only removes translations, with no baseline', () => {
+            fs.rmSync(path.join(first.root, 'i18n/baseline.json'), {force: true});
+            const removed = first.commit('translated by hand before the pipeline');
+            first.write('i18n/de.json', json({}));
+            const r = first.run('check_changes.mjs', '--base', removed);
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+        });
     });
 
     test('outside a translation run, holds back the catalogs beside the config but not the config', () => {

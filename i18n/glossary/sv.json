@@ -94,10 +94,6 @@
     "target": "meddelande",
     "note": "Existing translations render both 'post' and 'message' as 'meddelande' (majority). 'inlägg' appears in some admin strings (e.g. 'Schemalagda inlägg'); prefer 'meddelande' for consistency."
   },
-  "message": {
-    "target": "meddelande",
-    "note": "ett meddelande, meddelandet, meddelanden."
-  },
   "thread": {
     "target": "tråd",
     "note": "en tråd, tråden, trådar. Threads view: 'Trådar'."
@@ -184,14 +180,6 @@
     "target": "gäst",
     "note": "en gäst, gäster. Tag: 'GÄST'."
   },
-  "member": {
-    "target": "medlem",
-    "note": "en medlem, medlemmar."
-  },
-  "user": {
-    "target": "användare",
-    "note": "en användare, användare (pl.), användarna."
-  },
   "system admin": {
     "target": "systemadministratör"
   },
@@ -213,13 +201,6 @@
   "sign out": {
     "target": "logga ut",
     "note": "Use 'logga ut' for both 'sign out' and 'log out'."
-  },
-  "join": {
-    "target": "gå med",
-    "note": "'gå med i' a channel/team (Gå med i kanalen). Calls uses 'anslut' for joining a call — keep those distinct."
-  },
-  "leave": {
-    "target": "lämna"
   },
   "archive": {
     "target": "arkivera",
@@ -244,10 +225,6 @@
   "favorite": {
     "target": "favorit",
     "note": "Noun: 'favorit'; sidebar category 'Favoriter'. Verb: 'markera som favorit'; unfavorite = 'ta bort från favoriter'."
-  },
-  "search": {
-    "target": "söka",
-    "note": "Verb: 'söka' (button 'Sök'). Noun: 'sökning'."
   },
   "integration": {
     "target": "integration",
@@ -284,7 +261,7 @@
   },
   "permission": {
     "target": "behörighet",
-    "note": "en behörighet, behörigheter."
+    "note": "en behörighet, behörigheter. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "schema",
@@ -306,21 +283,9 @@
     "target": "arbetsyta",
     "note": "en arbetsyta, arbetsytan, arbetsytor. Majority rendering; some strings keep 'workspace'."
   },
-  "subscription": {
-    "target": "prenumeration",
-    "note": "Majority; billing copy sometimes uses 'abonnemang' ('Köp ett abonnemang'). Prefer 'prenumeration'."
-  },
   "deactivate": {
     "target": "avaktivera",
     "note": "deactivated = 'avaktiverad'."
-  },
-  "invite": {
-    "target": "bjuda in",
-    "note": "Verb: 'bjuda in' (imperative 'Bjud in'). Noun sense: use 'inbjudan'."
-  },
-  "invitation": {
-    "target": "inbjudan",
-    "note": "en inbjudan, inbjudningar."
   },
   "sidebar": {
     "target": "sidofält",
@@ -329,10 +294,6 @@
   "unread": {
     "target": "oläst",
     "note": "olästa meddelanden; Unreads view: 'Olästa'."
-  },
-  "attachment": {
-    "target": "bilaga",
-    "note": "en bilaga, bilagor. 'bifogad fil' also acceptable in running text."
   },
   "public channel": {
     "target": "publik kanal",
@@ -393,10 +354,6 @@
     "target": "kanalbanner",
     "note": "Existing strings phrase it as 'kanalens banner'; use 'kanalbanner' as the compact term."
   },
-  "keyword": {
-    "target": "nyckelord",
-    "note": "ett nyckelord, nyckelorden."
-  },
   "user group": {
     "target": "användargrupp",
     "note": "en användargrupp, användargrupper. Plain 'group' = 'grupp'."
@@ -451,14 +408,6 @@
   "Off-Topic": {
     "target": "Off-topic",
     "note": "Existing server translation is 'Orelevant' (a misspelling of 'Irrelevant'). Prefer 'Off-topic', a common loanword in Swedish forums; 'Utanför ämnet' is an alternative."
-  },
-  "read-only": {
-    "target": "skrivskyddad",
-    "note": "skrivskyddad kanal."
-  },
-  "server": {
-    "target": "server",
-    "note": "en server, servern, servrar."
   },
   "health dashboard": {
     "target": "Systemhälsa",
@@ -576,5 +525,13 @@
   "server level": {
     "target": "servernivå",
     "note": "en servernivå, servernivån. Short form of serverklassificeringsnivå: level = nivå as in `admin.classification_markings.global_banner.level.missing_error`, server compounded solid like `about.serverVersion` (Serverversion). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
+  },
+  "exposure report": {
+    "target": "exponeringsrapport",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "identitetsleverantör",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileTitle` and 6 more. Departs from the English left in `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.privateKeyFileFileRemoveDesc` and 22 more: a sentence that translates around the term should translate the term too, and several of the System Console's SAML settings already say 'identitetsleverantör'."
   }
 }

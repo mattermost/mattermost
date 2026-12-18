@@ -80,7 +80,7 @@ func (a *App) GetCloudSession(token string) (*model.Session, error) {
 	return nil, model.NewAppError("GetCloudSession", "api.context.invalid_session.error", nil, "The provided token is invalid", http.StatusUnauthorized)
 }
 
-func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, *model.AppError) {
+func (a *App) GetRemoteClusterSession(token string, remoteId string) (*model.Session, error) {
 	rc, appErr := a.GetRemoteCluster(remoteId, false)
 	if appErr == nil && subtle.ConstantTimeCompare([]byte(rc.Token), []byte(token)) == 1 {
 		// Need a bare-bones session object for later checks
@@ -338,6 +338,25 @@ func (a *App) RevokeSessionsFromAllUsers(rctx request.CTX) *model.AppError {
 		a.sendMobileWipeSignal(rctx, sessionsWithActiveDevices...)
 	})
 
+	return nil
+}
+
+// RevokePasskeySessions revokes every session started by a passkey sign-in, for all users.
+func (a *App) RevokePasskeySessions(rctx request.CTX) error {
+	sessions, err := a.Srv().Store().Session().GetSessionsByLoginMethod(model.SessionLoginMethodPasskey)
+	if err != nil {
+		return model.NewAppError("RevokePasskeySessions", "app.session.get_passkey_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	var errs []error
+	for _, session := range sessions {
+		if appErr := a.RevokeSession(rctx, session); appErr != nil {
+			errs = append(errs, appErr)
+		}
+	}
+	if len(errs) > 0 {
+		return model.NewAppError("RevokePasskeySessions", "app.session.revoke_passkey_sessions.app_error", map[string]any{"Count": len(errs)}, "", http.StatusInternalServerError).Wrap(errors.Join(errs...))
+	}
 	return nil
 }
 

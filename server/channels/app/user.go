@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -47,7 +48,7 @@ const (
 
 func (a *App) CreateUserWithToken(rctx request.CTX, user *model.User, token *model.Token) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !token.IsInvitationToken() {
@@ -196,7 +197,8 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 	}
 
 	// Generate username from email
-	username := model.CleanUsername(rctx.Logger(), strings.Split(email, "@")[0])
+	localPart, _, _ := strings.Cut(email, "@")
+	username := model.CleanUsername(rctx.Logger(), localPart)
 	// Ensure username is unique by appending random suffix if needed
 	// Try up to 10 times to find a unique username
 	originalUsername := username
@@ -239,7 +241,7 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 
 func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteId, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	team, nErr := a.Srv().Store().Team().GetByInviteId(inviteId)
@@ -298,7 +300,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 
 func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !a.IsFirstUserAccount() && !*a.Config().TeamSettings.EnableOpenServer {
@@ -320,7 +322,7 @@ func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect 
 	return ruser, nil
 }
 
-func (a *App) IsUserSignUpAllowed() *model.AppError {
+func (a *App) IsUserSignUpAllowed() error {
 	if !*a.Config().EmailSettings.EnableSignUpWithEmail || !*a.Config().TeamSettings.EnableUserCreation {
 		err := model.NewAppError("IsUserSignUpAllowed", "api.user.create_user.signup_email_disabled.app_error", nil, "", http.StatusNotImplemented)
 		return err
@@ -342,6 +344,16 @@ func (a *App) CreateUser(rctx request.CTX, user *model.User) (*model.User, *mode
 // their zero values.
 func (a *App) CreateGuest(rctx request.CTX, user *model.User) (*model.User, *model.AppError) {
 	return a.createUserOrGuest(rctx, user, true)
+}
+
+// followOSAppearanceByDefault reports whether new accounts start synced with the OS appearance.
+// Like the other theme settings, the admin's choice applies only with theme management licensed.
+func (a *App) followOSAppearanceByDefault() bool {
+	license := a.License()
+	if license == nil || !*license.Features.ThemeManagement {
+		return true
+	}
+	return *a.Config().ThemeSettings.DefaultFollowOSAppearance
 }
 
 func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) (*model.User, *model.AppError) {
@@ -432,7 +444,7 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	}
 
 	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref, wysiwygEditorPref}
-	if !ruser.IsBot && !ruser.IsRemote() {
+	if !ruser.IsBot && !ruser.IsRemote() && a.followOSAppearanceByDefault() {
 		preferences = append(preferences, model.Preference{
 			UserId:   ruser.Id,
 			Category: model.PreferenceCategoryDisplaySettings,
@@ -2256,6 +2268,9 @@ func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
 	if err := ss.UserAccessToken().DeleteAllForUser(userID); err != nil {
 		return err
 	}
+	if err := ss.Passkey().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
 	if err := ss.OAuth().PermanentDeleteAuthDataByUser(userID); err != nil {
 		return err
 	}
@@ -3057,7 +3072,7 @@ func (a *App) DemoteUserToGuest(rctx request.CTX, user *model.User) *model.AppEr
 	return nil
 }
 
-func (a *App) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
+func (a *App) PublishUserTyping(userID, channelID, parentId string) error {
 	omitUsers := make(map[string]bool, 1)
 	omitUsers[userID] = true
 
@@ -3151,8 +3166,9 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 	}
 
 	if !options.ThreadsOnly {
-		// The page below drops threads in denied channels, so the totals must too.
-		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID)
+		// Leave denied channels out of the totals, and of the page query, which shares
+		// options. The thread queries don't skip archived channels, so neither does this.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
 		if err != nil {
 			return nil, model.AsAppError(err)
 		}
@@ -3208,7 +3224,7 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 
 	if !options.TotalsOnly {
 		eg.Go(func() error {
-			threads, err := a.threadsForUserPage(rctx, userID, teamID, options)
+			threads, err := a.threadsForUserPage(rctx, userID, teamID, options, !options.ThreadsOnly)
 			if err != nil {
 				return errors.Wrapf(err, "failed to get threads for user id=%s", userID)
 			}
@@ -3245,13 +3261,40 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 // applies when the caller leaves PageSize unset.
 const defaultThreadsPageSize = 30
 
-func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
+// threadsForUserPage reads one page of the user's threads, leaving out denied channels.
+// deniedKnown says the caller already set options.ExcludeChannelIds; otherwise it is
+// worked out here, and only once a read turns up a denied thread.
+func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts, deniedKnown bool) ([]*model.ThreadResponse, error) {
 	fetch := func(opts model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
 		return a.Srv().Store().Thread().GetThreadsForUser(rctx, userID, teamID, opts)
 	}
 
 	if !a.ChannelAccessEnforcementActive() {
 		return fetch(options)
+	}
+
+	keep := func(thread *model.ThreadResponse) bool {
+		return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
+	}
+
+	if !deniedKnown {
+		// Working out the denied list evaluates every channel the user is in, too much for
+		// each page of a scroll, so read the page first: usually nothing in it is denied.
+		page, err := fetch(options)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(page, func(thread *model.ThreadResponse) bool { return !keep(thread) }) {
+			return page, nil
+		}
+
+		// Filtering here would leave the page short and the client would stop paging, so
+		// leave denied channels out in the query and read the page again.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
+		if err != nil {
+			return nil, err
+		}
+		options.ExcludeChannelIds = denied
 	}
 
 	advance := func(opts model.GetUserThreadsOpts, page []*model.ThreadResponse) model.GetUserThreadsOpts {
@@ -3270,10 +3313,7 @@ func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, option
 	if want == 0 {
 		want = defaultThreadsPageSize
 	}
-	threads, _, truncated, err := putils.FetchUntil(options, want, fetch,
-		func(thread *model.ThreadResponse) bool {
-			return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
-		},
+	threads, _, truncated, err := putils.FetchUntil(options, want, fetch, keep,
 		func(page []*model.ThreadResponse) model.GetUserThreadsOpts {
 			return advance(options, page)
 		},

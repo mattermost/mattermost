@@ -149,6 +149,14 @@ const OPENING = /^(?:<[A-Za-z]|[“«„([])/u;
 const CLOSING = /^(?:<\/|[”»)\]])/u;
 const TOGGLING = /^(?:\*\*|[`"])$/u;
 
+// Markup that closes just before a separator and opens again just after it
+// wraps each step of one path, "<b>Settings</b> > <b>Display</b>", so it is
+// read as markup around the whole path, "<b>Settings > Display</b>".
+const STEP_MARKUP = new RegExp(`(</[A-Za-z][^<>]*>|\\*\\*|[\`"”»])(${SEPARATOR.source})(<[A-Za-z][^<>]*>|\\*\\*|[\`"“«])`, 'gu');
+const REOPENS = {'**': '**', '`': '`', '"': '"', '”': '“', '»': '«'};
+const reopens = (close, open) => (close.startsWith('</') ? open.startsWith('<') : REOPENS[close] === open);
+const joinSteps = (text) => text.replace(STEP_MARKUP, (m, close, separator, open) => (reopens(close, open) ? separator : m));
+
 /** text cut at its boundaries, as {chunk, opened, closed}: whether markup encloses it on either side. */
 function chunksOf(text) {
     const out = [];
@@ -187,7 +195,7 @@ export function pathSteps(english, index) {
         }
         return Boolean(keys);
     };
-    for (const {chunk, opened, closed} of chunksOf(flatten(english))) {
+    for (const {chunk, opened, closed} of chunksOf(joinSteps(flatten(english)))) {
         const parts = chunk.split(SEPARATOR);
         if (parts.length < 2) {
             continue;

@@ -98,9 +98,6 @@
     "target": "게시물",
     "note": "Repo usage is mixed (메시지/글/게시물/게시글). Use 게시물 to keep the noun distinct from message = 메시지; 글 appears in some admin labels."
   },
-  "message": {
-    "target": "메시지"
-  },
   "thread": {
     "target": "스레드",
     "note": "Majority rendering (40 vs 22); older strings use 글타래 — prefer 스레드 for consistency."
@@ -179,13 +176,6 @@
   "guest": {
     "target": "게스트"
   },
-  "member": {
-    "target": "구성원",
-    "note": "Majority rendering (103 vs 32 멤버, 48 회원); use 구성원."
-  },
-  "user": {
-    "target": "사용자"
-  },
   "system admin": {
     "target": "시스템 관리자"
   },
@@ -205,14 +195,6 @@
   "sign out": {
     "target": "로그아웃",
     "note": "Verb: 로그아웃하다. Both 'sign out' and 'log out' map to 로그아웃."
-  },
-  "join": {
-    "target": "참여",
-    "note": "Verb: 참여하다 for channels; teams often use 가입(하다) in existing strings — either is fine per object, but keep channels = 참여."
-  },
-  "leave": {
-    "target": "나가기",
-    "note": "Verb: 나가다. Repo mixes 떠나기/탈퇴/나가기; prefer 나가기 (탈퇴 acceptable for teams)."
   },
   "archive": {
     "target": "보관",
@@ -237,10 +219,6 @@
   "favorite": {
     "target": "즐겨찾기",
     "note": "Verb: 즐겨찾기에 추가하다; unfavorite = 즐겨찾기에서 제거."
-  },
-  "search": {
-    "target": "검색",
-    "note": "Verb: 검색하다."
   },
   "integration": {
     "target": "통합"
@@ -273,7 +251,8 @@
     "target": "역할"
   },
   "permission": {
-    "target": "권한"
+    "target": "권한",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "스키마",
@@ -293,20 +272,9 @@
     "target": "워크스페이스",
     "note": "Majority rendering (33 vs 22 작업 공간); prefer 워크스페이스."
   },
-  "subscription": {
-    "target": "구독"
-  },
   "deactivate": {
     "target": "비활성화",
     "note": "Verb: 비활성화하다; deactivated = 비활성화됨."
-  },
-  "invite": {
-    "target": "초대",
-    "note": "Verb: 초대하다."
-  },
-  "invitation": {
-    "target": "초대",
-    "note": "For the email/link itself, 초대장 or 초대 링크 may be used where the sentence needs a concrete object."
   },
   "sidebar": {
     "target": "사이드바"
@@ -314,9 +282,6 @@
   "unread": {
     "target": "읽지 않음",
     "note": "Attributive: 읽지 않은 (e.g. 읽지 않은 메시지)."
-  },
-  "attachment": {
-    "target": "첨부 파일"
   },
   "public channel": {
     "target": "공개 채널"
@@ -373,9 +338,6 @@
   "channel banner": {
     "target": "채널 배너"
   },
-  "keyword": {
-    "target": "키워드"
-  },
   "user group": {
     "target": "사용자 그룹"
   },
@@ -429,12 +391,6 @@
   "Off-Topic": {
     "target": "잡담",
     "note": "Established default-channel name in server ko.json. '오프토픽' appears only in admin prose describing the channel."
-  },
-  "read-only": {
-    "target": "읽기 전용"
-  },
-  "server": {
-    "target": "서버"
   },
   "health dashboard": {
     "target": "사이트 건강 상태",
@@ -549,5 +505,13 @@
   "server level": {
     "target": "서버 수준",
     "note": "The System Console > Attributes strings that use it have no translations yet. Short for the server classification level, so 수준 follows 분류 수준 in admin.classification_markings.levels.title and admin.classification_markings.global_banner.level.missing_error (수준 alone); 서버 is this glossary's server."
+  },
+  "exposure report": {
+    "target": "노출 보고서",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "ID 공급자",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 10 more. Departs from '신원 공급자' in `admin.saml.idpCertificateFileTitle`, `admin.saml.idpMetadataUrlTitle` and 7 more: 'ID 공급자' is the more frequent rendering in both the webapp and the server catalog. Departs from 'ID 공급업체' and 'ID 제공업체' in `admin.saml.publicCertificateFileDesc` and `admin.saml.publicCertificateFileRemoveDesc`. Departs from 'ID' left out or rendered as 자격 증명 (credential) in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpDescriptorUrlTitle` and 2 more: 자격 증명 is a credential, not the provider."
   }
 }

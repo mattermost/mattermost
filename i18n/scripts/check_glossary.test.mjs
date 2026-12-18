@@ -75,6 +75,27 @@ describe('check_glossary.mjs', () => {
         }
     });
 
+    test('reports an excludes phrase with no form of its term', () => {
+        write('i18n/glossary/en.json', json({
+            Mattermost: {definition: 'The product.', partOfSpeech: 'noun', doNotTranslate: true, excludes: ['mattermost.com']},
+            channel: {definition: 'A place to talk.', partOfSpeech: 'noun', doNotTranslate: false, aliases: ['channels'], excludes: ['Channels page', 'TV channel', 'the team', []]},
+        }));
+
+        const r = run();
+        assert.equal(r.status, 1);
+        assert.match(r.stderr, /"channel": excludes is not a non-empty list of non-empty strings/);
+
+        write('i18n/glossary/en.json', json({
+            Mattermost: {definition: 'The product.', partOfSpeech: 'noun', doNotTranslate: true, excludes: ['mattermost.com']},
+            channel: {definition: 'A place to talk.', partOfSpeech: 'noun', doNotTranslate: false, aliases: ['channels'], excludes: ['Channels page', 'TV channel', 'the team']},
+        }));
+        const again = run();
+        assert.equal(again.status, 1);
+        assert.match(again.stderr, /"Mattermost": excludes "mattermost\.com", which has no form of the term/);
+        assert.match(again.stderr, /"channel": excludes "the team", which has no form of the term/);
+        assert.doesNotMatch(again.stderr, /Channels page|TV channel/);
+    });
+
     test('requires a glossary file for every locale with a catalog', () => {
         fs.rmSync(path.join(root, 'i18n/glossary/de.json'));
 

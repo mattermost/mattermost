@@ -96,9 +96,6 @@
     "target": "publicação",
     "note": "Majority rendering in newer strings. Legacy strings mix 'postagem' and untranslated 'post'; prefer 'publicação' (noun) / 'publicar' (verb)."
   },
-  "message": {
-    "target": "mensagem"
-  },
   "thread": {
     "target": "tópico",
     "note": "Clear majority across webapp, mobile, server, and Calls. A few webapp strings use 'fio' ('Seguir o fio'); avoid it."
@@ -179,12 +176,6 @@
     "target": "convidado",
     "note": "Consistent majority; one webapp string uses 'Visitante' — avoid. Same word as the past participle of 'convidar' (to invite); context usually disambiguates."
   },
-  "member": {
-    "target": "membro"
-  },
-  "user": {
-    "target": "usuário"
-  },
   "system admin": {
     "target": "administrador do sistema",
     "note": "Short label 'Admin do Sistema' also appears; prefer the full form in prose."
@@ -206,14 +197,6 @@
     "target": "sair",
     "note": "'Log Out' is consistently 'Sair'. Translate 'log out' and 'sign out' identically."
   },
-  "join": {
-    "target": "entrar",
-    "note": "'Entrar' for channels/teams ('Entrar no canal'); 'participar' is used for calls and open teams; avoid 'juntar-se' except for groups where it already appears."
-  },
-  "leave": {
-    "target": "sair",
-    "note": "Existing UI mixes 'Deixar o Canal' (majority for channels) and 'Sair da Equipe' (teams). Either is acceptable; keep each context internally consistent."
-  },
   "archive": {
     "target": "arquivar",
     "note": "'Arquivar Canal', 'arquivado'. Note 'arquivo' also means 'file' in Portuguese; avoid ambiguous noun uses."
@@ -234,10 +217,6 @@
   "favorite": {
     "target": "favorito",
     "note": "Noun/category 'Favoritos'; verb 'favoritar' (already used in webapp); unfavorite = 'remover dos favoritos'."
-  },
-  "search": {
-    "target": "pesquisar",
-    "note": "Corpus mixes 'Procurar' (main search bar), 'pesquisar' (results, groups, members), and 'buscar'. 'Pesquisar'/'pesquisa' is the overall majority; noun = 'pesquisa'."
   },
   "integration": {
     "target": "integração"
@@ -273,7 +252,8 @@
     "note": "Consistent majority ('Função de Membro', 'Funções de Administrador'); avoid 'papel'."
   },
   "permission": {
-    "target": "permissão"
+    "target": "permissão",
+    "note": "An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "esquema",
@@ -294,19 +274,8 @@
     "target": "espaço de trabalho",
     "note": "Clear majority; a few server email strings keep 'workspace' — avoid."
   },
-  "subscription": {
-    "target": "assinatura",
-    "note": "One admin sidebar string uses 'Inscrição'; prefer 'assinatura'."
-  },
   "deactivate": {
     "target": "desativar"
-  },
-  "invite": {
-    "target": "convidar",
-    "note": "Verb 'convidar'; noun 'convite'."
-  },
-  "invitation": {
-    "target": "convite"
   },
   "sidebar": {
     "target": "barra lateral"
@@ -314,9 +283,6 @@
   "unread": {
     "target": "não lido",
     "note": "Agrees in gender/number: 'mensagens não lidas', 'canais não lidos'; 'Não lidos' for the Unreads view."
-  },
-  "attachment": {
-    "target": "anexo"
   },
   "public channel": {
     "target": "canal público"
@@ -372,10 +338,6 @@
   "channel banner": {
     "target": "banner do canal"
   },
-  "keyword": {
-    "target": "palavra-chave",
-    "note": "Plural 'palavras-chave' (invariable second element)."
-  },
   "user group": {
     "target": "grupo de usuários"
   },
@@ -430,12 +392,6 @@
   "Off-Topic": {
     "target": "Off-Topic",
     "note": "Existing pt-BR translations keep this default channel name in English; keep as-is."
-  },
-  "read-only": {
-    "target": "somente leitura"
-  },
-  "server": {
-    "target": "servidor"
   },
   "health dashboard": {
     "target": "painel de integridade do site",
@@ -552,5 +508,13 @@
   "server level": {
     "target": "nível do servidor",
     "note": "The catalogs translate no server-level string yet; built from its parts. Level is nível, as in admin.classification_markings.levels.title and channel_settings.classification.level_label; server is servidor. A noun naming the server's own value (acima do nível do servidor), not the locative no nível do sistema of system_policy_indicator.summary.single. Masculine: o nível do servidor."
+  },
+  "exposure report": {
+    "target": "relatório de exposição",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "provedor de identidade",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more. Departs from 'Provedor Identidade', missing 'de', in `admin.saml.idpDescriptorUrlTitle`. Departs from `admin.saml.remove.idp_certificate`, which says 'Provedor de Serviço', the service provider, by mistake."
   }
 }

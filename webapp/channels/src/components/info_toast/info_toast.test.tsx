@@ -6,7 +6,7 @@ import type {ComponentProps} from 'react';
 
 import {CheckIcon} from '@mattermost/compass-icons/components';
 
-import {render, screen, userEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import InfoToast from './info_toast';
 
@@ -21,8 +21,14 @@ describe('components/InfoToast', () => {
         onExited: jest.fn(),
     };
 
+    test('should announce its message through the screen reader readout', () => {
+        const {store} = renderWithContext(<InfoToast {...baseProps}/>);
+
+        expect(store.getState().views.readout.message).toBe('test');
+    });
+
     test('should close the toast on undo', async () => {
-        render(<InfoToast {...baseProps}/>);
+        renderWithContext(<InfoToast {...baseProps}/>);
 
         await userEvent.click(screen.getByText(/undo/i));
         expect(baseProps.content.undo).toHaveBeenCalled();
@@ -30,7 +36,7 @@ describe('components/InfoToast', () => {
     });
 
     test('should close the toast on close button click', async () => {
-        render(<InfoToast {...baseProps}/>);
+        renderWithContext(<InfoToast {...baseProps}/>);
 
         await userEvent.click(screen.getByRole('button', {name: /close/i}));
         expect(baseProps.onExited).toHaveBeenCalled();

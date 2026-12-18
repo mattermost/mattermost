@@ -601,7 +601,7 @@ describe('ClassificationAttribute', () => {
                 }
                 return objectType === 'channel' ? [channelField()] : [];
             });
-            const refusal = '1 stored values already break this rule, for example on c1. Change those values first.';
+            const refusal = '1 stored value already breaks this rule, on c1. Change that value first.';
             jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
                 message: refusal,
                 server_error_id: 'app.property_field.bounds_stored_values.app_error',
@@ -625,7 +625,7 @@ describe('ClassificationAttribute', () => {
             expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel_field_id_1234567890', bounds: [{operator: 'at_or_below', reference: 'parent'}], mutability: 'mutable'}}, 'channel', 0, 1);
 
             // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
-            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.');
+            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Lower the channels or posts above the limit first.');
             expect(screen.getByTestId('classificationAttributeSaveError')).not.toHaveTextContent(refusal);
 
             await userEvent.click(screen.getByRole('button', {name: 'Review channels'}));
@@ -1566,7 +1566,7 @@ describe('ClassificationAttribute posts', () => {
 
         it('shows the server\'s message, not a channels-above notice, when the post limit is refused', async () => {
             mockScopes({channel: channelField(), post: postField()});
-            const refusal = '1 stored values already break this rule, for example on p1. Change those values first.';
+            const refusal = '1 stored value already breaks this rule, on p1. Change that value first.';
             const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
                 message: refusal,
                 server_error_id: 'app.property_field.bounds_stored_values.app_error',
