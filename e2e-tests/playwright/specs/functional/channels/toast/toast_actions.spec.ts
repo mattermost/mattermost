@@ -22,7 +22,7 @@ import {
  * @objective Verify the unread toast closes after the reader scrolls to the latest post.
  */
 test('Unread messages toast disappears when scrolled to the bottom', {tag: '@toast'}, async ({pw}) => {
-    const {user, team, userClient, channel, otherClient, token} = await setupToastChannel(pw);
+    const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
 
     // # Read the channel, leave it, then receive a page of messages
     const {channelsPage, page} = await pw.testBrowser.login(user);
