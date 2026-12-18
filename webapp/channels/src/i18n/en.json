@@ -22944,8 +22944,8 @@
     "description": "Button label on a map preview card that copies the raw source payload to the clipboard without expanding it."
   },
   "code_block.source_label": {
-    "defaultMessage": "{language} source",
-    "description": "Disclosure button label on a map preview card that expands or collapses the raw source code block. {language} is the formatted payload type, such as GeoJSON or CoT."
+    "defaultMessage": "Source",
+    "description": "Disclosure button label on a map preview card that expands or collapses the raw source code block."
   },
   "collapsed_reply_threads_modal.confirm": {
     "defaultMessage": "Got it",

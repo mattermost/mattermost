@@ -1,15 +1,22 @@
 .map-preview-source {
-    margin-top: 6px;
+    max-width: 480px;
+}
+
+.map-preview-source__card {
+    position: relative;
 }
 
 .map-preview-source__bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 4px;
+    gap: 2px;
+    padding: 2px;
     border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
     border-radius: 4px;
-    background: rgba(var(--center-channel-color-rgb), 0.04);
+    background: var(--center-channel-bg);
 }
 
 .map-preview-source__button {

@@ -84,23 +84,24 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
                 const matchedSource = embed.type === 'map_preview' ?
                     matchMapPreviewSources(this.props.post, postWillRenderEmbedComponents).byEmbed.get(embed) :
                     undefined;
+                const card = (
+                    <PluggableErrorBoundary pluginId={c.pluginId}>
+                        <Component
+                            embed={embed}
+                            post={this.props.post}
+                            webSocketClient={webSocketClient}
+                        />
+                    </PluggableErrorBoundary>
+                );
                 return (embed.type === 'map_preview' || this.props.isEmbedVisible) && (
-                    <>
-                        <PluggableErrorBoundary pluginId={c.pluginId}>
-                            <Component
-                                embed={embed}
-                                post={this.props.post}
-                                webSocketClient={webSocketClient}
-                            />
-                        </PluggableErrorBoundary>
-                        {matchedSource && (
-                            <MapPreviewSourceControls
-                                code={matchedSource.code}
-                                language={matchedSource.language}
-                                displayLanguage={matchedSource.displayLanguage}
-                            />
-                        )}
-                    </>
+                    matchedSource ? (
+                        <MapPreviewSourceControls
+                            code={matchedSource.code}
+                            language={matchedSource.language}
+                        >
+                            {card}
+                        </MapPreviewSourceControls>
+                    ) : card
                 );
             }
         }

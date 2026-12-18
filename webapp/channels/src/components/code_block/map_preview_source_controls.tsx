@@ -12,12 +12,12 @@ import './map_preview_source_controls.scss';
 type Props = {
     code: string;
     language: string;
-    displayLanguage: string;
+    children: React.ReactNode;
 };
 
 const COPY_FEEDBACK_TIMEOUT = 2000;
 
-const MapPreviewSourceControls = ({code, language, displayLanguage}: Props): JSX.Element => {
+const MapPreviewSourceControls = ({code, language, children}: Props): JSX.Element => {
     const [expanded, setExpanded] = useState(false);
     const codeId = useId();
     const {copiedRecently, onClick: copyCode} = useCopyText({
@@ -27,48 +27,50 @@ const MapPreviewSourceControls = ({code, language, displayLanguage}: Props): JSX
 
     return (
         <div className='map-preview-source'>
-            <div className='map-preview-source__bar'>
-                <button
-                    type='button'
-                    className='map-preview-source__button'
-                    aria-expanded={expanded}
-                    aria-controls={codeId}
-                    onClick={() => setExpanded((value) => !value)}
-                >
-                    <i
-                        className={expanded ? 'icon icon-chevron-down' : 'icon icon-chevron-right'}
-                        aria-hidden='true'
-                    />
-                    <FormattedMessage
-                        id='code_block.source_label'
-                        defaultMessage='{language} source'
-                        values={{language: displayLanguage}}
-                    />
-                </button>
-                <button
-                    type='button'
-                    className='map-preview-source__button'
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        copyCode();
-                    }}
-                >
-                    <i
-                        className={copiedRecently ? 'icon icon-check' : 'icon icon-content-copy'}
-                        aria-hidden='true'
-                    />
-                    {copiedRecently ? (
-                        <FormattedMessage
-                            id='code_block.copied_source'
-                            defaultMessage='Copied'
+            <div className='map-preview-source__card'>
+                {children}
+                <div className='map-preview-source__bar'>
+                    <button
+                        type='button'
+                        className='map-preview-source__button'
+                        aria-expanded={expanded}
+                        aria-controls={codeId}
+                        onClick={() => setExpanded((value) => !value)}
+                    >
+                        <i
+                            className={expanded ? 'icon icon-chevron-down' : 'icon icon-chevron-right'}
+                            aria-hidden='true'
                         />
-                    ) : (
                         <FormattedMessage
-                            id='code_block.copy_source'
-                            defaultMessage='Copy'
+                            id='code_block.source_label'
+                            defaultMessage='Source'
                         />
-                    )}
-                </button>
+                    </button>
+                    <button
+                        type='button'
+                        className='map-preview-source__button'
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            copyCode();
+                        }}
+                    >
+                        <i
+                            className={copiedRecently ? 'icon icon-check' : 'icon icon-content-copy'}
+                            aria-hidden='true'
+                        />
+                        {copiedRecently ? (
+                            <FormattedMessage
+                                id='code_block.copied_source'
+                                defaultMessage='Copied'
+                            />
+                        ) : (
+                            <FormattedMessage
+                                id='code_block.copy_source'
+                                defaultMessage='Copy'
+                            />
+                        )}
+                    </button>
+                </div>
             </div>
             {expanded && (
                 <div

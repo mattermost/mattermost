@@ -13,17 +13,9 @@ const mapPreviewLanguageAliases: Record<string, string[]> = {
     cot: ['cursorontarget'],
 };
 
-const formatLabels: Record<string, string> = {
-    geojson: 'GeoJSON',
-    cot: 'CoT',
-    cursorontarget: 'CoT',
-    tfr: 'TFR',
-};
-
 export type MatchedMapPreviewSource = {
     code: string;
     language: string;
-    displayLanguage: string;
 };
 
 type FencedBlock = {
@@ -32,11 +24,6 @@ type FencedBlock = {
     code: string;
     trimmedCode: string;
 };
-
-export function formatMapSourceLanguage(language: string): string {
-    const lower = language.toLowerCase();
-    return formatLabels[lower] ?? language.toUpperCase();
-}
 
 function extractFencedBlocks(message: string): FencedBlock[] {
     const blocks: FencedBlock[] = [];
@@ -120,7 +107,6 @@ export function matchMapPreviewSources(
             byEmbed.set(kindEmbeds[i], {
                 code: block.trimmedCode,
                 language: block.language,
-                displayLanguage: formatMapSourceLanguage(block.language),
             });
             hiddenCodes.push(block.trimmedCode);
         }
