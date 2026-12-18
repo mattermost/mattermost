@@ -36,7 +36,7 @@ import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
-import {MenuContext, useMenuContextValue} from './menu_context';
+import {InsideMenuListContext, MenuContext, useMenuContextValue} from './menu_context';
 
 import './menu.scss';
 
@@ -643,11 +643,6 @@ export function Menu(props: Props) {
                         // so the trigger behind it stays usable. Paper stays
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
-                        PaperProps={{
-                            style: paperStyle,
-                            onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
-                            onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
-                        }}
                         transitionDuration={compass ? 0 : undefined}
                         TransitionProps={{
                             mountOnEnter: true,
@@ -658,6 +653,11 @@ export function Menu(props: Props) {
                             },
                         }}
                         slotProps={{
+                            paper: {
+                                style: paperStyle,
+                                onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
+                                onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
+                            },
                             root: {
                                 slotProps: {
                                     backdrop: {
@@ -685,24 +685,26 @@ export function Menu(props: Props) {
                             onExited: compass ? handleCompassExited : undefined,
                             originClass: compass ? compassSurfaceOriginClass(transformOrigin) : undefined,
                             list: (
-                                <MuiMenuList
-                                    id={props.menu.id}
-                                    aria-label={props.menu?.['aria-label']}
-                                    aria-labelledby={props.menu['aria-labelledby']}
-                                    component={compass ? 'div' : 'ul'}
-                                    className={classNames(props.menu.className, {
-                                        'menu_menuStyled__list--compass': compass,
-                                    })}
-                                    style={{
-                                        width: props.menu.width,
-                                        minWidth: props.menu.minWidth,
-                                        maxWidth: props.menu.maxWidth,
-                                    }}
-                                    autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
-                                    onKeyDown={handleMenuListKeyDown}
-                                >
-                                    {props.children}
-                                </MuiMenuList>
+                                <InsideMenuListContext.Provider value={true}>
+                                    <MuiMenuList
+                                        id={props.menu.id}
+                                        aria-label={props.menu?.['aria-label']}
+                                        aria-labelledby={props.menu['aria-labelledby']}
+                                        component={compass ? 'div' : 'ul'}
+                                        className={classNames(props.menu.className, {
+                                            'menu_menuStyled__list--compass': compass,
+                                        })}
+                                        style={{
+                                            width: props.menu.width,
+                                            minWidth: props.menu.minWidth,
+                                            maxWidth: props.menu.maxWidth,
+                                        }}
+                                        autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
+                                        onKeyDown={handleMenuListKeyDown}
+                                    >
+                                        {props.children}
+                                    </MuiMenuList>
+                                </InsideMenuListContext.Provider>
                             ),
                         })}
                     </MuiPopover>
@@ -761,16 +763,18 @@ function MenuModal(props: MenuModalProps) {
                 enforceFocus={false}
                 handleKeydown={handleKeydown}
             >
-                <MuiMenuList // serves as backdrop for modals
-                    component='div'
-                    aria-labelledby={props.menuButtonId}
-                    onClick={handleModalClickCapture}
-                    className={props.className}
-                >
-                    {props.menuHeader}
-                    {props.children}
-                    {props.menuFooter}
-                </MuiMenuList>
+                <InsideMenuListContext.Provider value={true}>
+                    <MuiMenuList // serves as backdrop for modals
+                        component='div'
+                        aria-labelledby={props.menuButtonId}
+                        onClick={handleModalClickCapture}
+                        className={props.className}
+                    >
+                        {props.menuHeader}
+                        {props.children}
+                        {props.menuFooter}
+                    </MuiMenuList>
+                </InsideMenuListContext.Provider>
             </GenericModal>
         </CompassDesignProvider>
     );

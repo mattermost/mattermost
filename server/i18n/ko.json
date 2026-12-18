@@ -8142,10 +8142,6 @@
     "translation": "잘못된 채널 ID입니다."
   },
   {
-    "id": "model.channel_bookmark.is_valid.create_at.app_error",
-    "translation": "Create at must be a valid time"
-  },
-  {
     "id": "model.channel_bookmark.is_valid.display_name.app_error",
     "translation": "표시 이름이 누락되었습니다."
   },

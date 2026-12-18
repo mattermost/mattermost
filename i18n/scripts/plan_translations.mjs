@@ -51,7 +51,7 @@ import {BASELINE, catalogPath, formatOf, isBlank, parseCatalog, PROJECT, readSou
 import {readGlossary, readStyle, termsIn} from './lib/glossary.mjs';
 import {computePlan, counts} from './lib/plan.mjs';
 import {commitTrees, isAncestor, mergeBase, refName, revParse, workingTree} from './lib/repo.mjs';
-import {isRightToLeft, serverPluralCategories} from './lib/rules.mjs';
+import {isRightToLeft, proseSpans, serverPluralCategories} from './lib/rules.mjs';
 import {writeRemaining, writeSlices} from './lib/slices.mjs';
 import {Labels} from './lib/ui_paths.mjs';
 import {answerFiles, digest, paths, PLAN_VERSION, readJSON, writeJSON} from './lib/workdir.mjs';
@@ -139,11 +139,11 @@ try {
 
 // The glossary terms an item uses are part of it, so planning again after a
 // term changes drops the answers that used the old target.
-for (const {locales} of Object.values(plan.surfaces)) {
+for (const [surface, {locales}] of Object.entries(plan.surfaces)) {
     for (const [locale, {items}] of Object.entries(locales)) {
         const glossary = readGlossary(tree, locale);
         for (const item of Object.values(items || {})) {
-            const terms = termsIn(glossary, item.english);
+            const terms = termsIn(glossary, item.english, proseSpans(item.english, surface));
             if (terms.length) {
                 item.terms = terms;
             }

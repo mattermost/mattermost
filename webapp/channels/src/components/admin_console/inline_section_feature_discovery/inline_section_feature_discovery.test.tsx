@@ -29,7 +29,7 @@ describe('components/admin_console/InlineSectionFeatureDiscovery', () => {
         renderWithContext(
             <InlineSectionFeatureDiscovery
                 {...baseProps}
-                sku={LicenseSkus.Enterprise}
+                requiredSku={LicenseSkus.Enterprise}
             />,
         );
 
