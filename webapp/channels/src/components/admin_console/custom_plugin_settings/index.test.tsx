@@ -506,6 +506,80 @@ describe('custom plugin sections and settings', () => {
         expect(screen.getByText('Section 1')).toBeInTheDocument();
     });
 
+    it('gives a late-registered custom component its saved value when several custom settings are missing', () => {
+        const disabledPlugin = {
+            ...plugin,
+            active: false,
+            settings_schema: {
+                ...plugin.settings_schema,
+                settings: [
+                    {
+                        key: 'customSetting1',
+                        display_name: 'Custom Setting 1',
+                        type: 'custom' as const,
+                        help_text: '',
+                    },
+                    {
+                        key: 'customSetting2',
+                        display_name: 'Custom Setting 2',
+                        type: 'custom' as const,
+                        help_text: '',
+                    },
+                ],
+            },
+        };
+
+        const props = {
+            ...baseProps,
+            config: {
+                PluginSettings: {
+                    PluginStates: {
+                        testplugin: {
+                            Enable: true,
+                        },
+                    },
+                    Plugins: {
+                        testplugin: {
+                            customsetting2: 'saved value',
+                        },
+                    },
+                } as unknown as PluginSettings,
+            },
+        };
+
+        const {updateStoreState} = renderWithContext(
+            <CustomPluginSettings
+                {...props}
+                patchConfig={jest.fn()}
+            />,
+            {
+                ...baseState,
+                entities: {admin: {plugins: {testplugin: disabledPlugin}}},
+            },
+        );
+
+        expect(screen.getAllByText('In order to view this setting, enable the plugin.')).toHaveLength(1);
+
+        const LateComponent = ({value}: {value?: string}) => <div data-testid='late-custom-setting'>{value}</div>;
+        updateStoreState({
+            entities: {admin: {plugins: {testplugin: disabledPlugin}}},
+            plugins: {
+                adminConsoleCustomComponents: {
+                    testplugin: {
+                        customsetting2: {
+                            pluginId: 'testplugin',
+                            key: 'customsetting2',
+                            component: LateComponent as never,
+                            options: {showTitle: false},
+                        },
+                    },
+                },
+            },
+        });
+
+        expect(screen.getByTestId('late-custom-setting')).toHaveTextContent('saved value');
+    });
+
     it('renders top-level settings when sections is empty', () => {
         const state = {
             ...baseState,

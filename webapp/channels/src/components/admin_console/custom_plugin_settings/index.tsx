@@ -98,22 +98,29 @@ function makeGetPluginSchema() {
                             showTitle: customComponents[key].options.showTitle,
                         } as AdminDefinitionSetting);
                     } else if (setting.type === Constants.SettingsTypes.TYPE_CUSTOM) {
-                        if (!isHidden() && !firstMissingCustomSetting) {
-                            firstMissingCustomSetting = {
-                                ...setting,
-                                type: Constants.SettingsTypes.TYPE_CUSTOM,
-                                key: 'PluginSettings.Plugins.' + escapedPluginId + '.' + key,
-                                help_text_markdown: true,
-                                label: setting.display_name,
-                                translate: Boolean(plugin.translate),
-                                isDisabled: it.any(
-                                    it.all(Boolean(plugin.active), it.stateIsTrue(pluginEnabledConfigKey)),
-                                    it.not(it.userHasWritePermissionOnResource('plugins')),
-                                ),
-                                isHidden,
-                                component: PluginDisabledSettingNotice,
-                                showTitle: false,
-                            } as AdminDefinitionSetting;
+                        // Every missing custom setting stays in the schema so its saved value is seeded into form state.
+                        // Only the first visible one renders the notice.
+                        const showsNotice = !firstMissingCustomSetting && !isHidden();
+                        const missingCustomSetting = {
+                            ...setting,
+                            type: Constants.SettingsTypes.TYPE_CUSTOM,
+                            key: 'PluginSettings.Plugins.' + escapedPluginId + '.' + key,
+                            help_text_markdown: true,
+                            label: setting.display_name,
+                            translate: Boolean(plugin.translate),
+                            isDisabled: it.any(
+                                it.all(Boolean(plugin.active), it.stateIsTrue(pluginEnabledConfigKey)),
+                                it.not(it.userHasWritePermissionOnResource('plugins')),
+                            ),
+                            isHidden: showsNotice ? isHidden : () => true,
+                            component: PluginDisabledSettingNotice,
+                            showTitle: false,
+                        } as AdminDefinitionSetting;
+
+                        if (showsNotice) {
+                            firstMissingCustomSetting = missingCustomSetting;
+                        } else {
+                            parsedSettings.push(missingCustomSetting);
                         }
                     } else {
                         parsedSettings.push({
