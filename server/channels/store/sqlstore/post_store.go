@@ -2458,9 +2458,11 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 			// PostgreSQL's parser treats "@" as a blank, so to_tsquery alone would let "@job" match
 			// every post containing the word "job". The tsquery keeps the GIN index in use, and the
 			// regular expression narrows its matches down to posts that @-mention the name.
-			mentionClause := searchClause + " AND " + searchType + " ~* ?"
+			// The regular expression comes first: PostgreSQL evaluates a nested AND in the order
+			// written, so a post without the mention is ruled out without running to_tsvector on it.
+			mentionClause := searchType + " ~* ? AND " + searchClause
 			mentionArgs := func(term string) []any {
-				return []any{toTsQuery(mentionTermName(term), false), mentionTermPattern(term)}
+				return []any{mentionTermPattern(term), toTsQuery(mentionTermName(term), false)}
 			}
 
 			if params.OrTerms {
