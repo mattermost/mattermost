@@ -23,6 +23,22 @@
             overflow-x: hidden;
             overflow-y: auto;
 
+            // Keep the flex chain down to .settings-table so the nav and content scroll independently
+            .GenericModal__body,
+            .GenericModal__body > div {
+                display: flex;
+                min-height: 0;
+                flex: 1;
+                flex-direction: column;
+            }
+
+            // Contain absolutely positioned children (e.g. sr-only live regions) so they don't overflow .modal-body
+            @media screen and (min-width: 769px) {
+                .settings-content {
+                    position: relative;
+                }
+            }
+
             main {
                 display: flex;
                 width: 100%;
