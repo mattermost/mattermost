@@ -158,9 +158,7 @@ func (ds *DatabaseStore) Set(newCfg *model.Config) error {
 	return ds.persist(newCfg)
 }
 
-// setIfActiveID persists newCfg only if the active row's Id still matches expectedActiveID
-// (empty string expects no active row). Returns swapped=false without modifying the database
-// when another writer has already changed the active configuration.
+// setIfActiveID persists newCfg only if the active row's Id still equals expectedActiveID.
 func (ds *DatabaseStore) setIfActiveID(expectedActiveID string, newCfg *model.Config) (bool, error) {
 	return ds.persistConditional(newCfg, &expectedActiveID)
 }

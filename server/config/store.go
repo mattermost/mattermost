@@ -266,9 +266,8 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 	return oldCfg, newCfgCopy, nil
 }
 
-// conditionalBackingStore is implemented by shared backing stores (such as DatabaseStore)
-// so Store.Load only writes back defaults when the active row has not been superseded
-// by a concurrent writer.
+// conditionalBackingStore is implemented by shared stores where another writer may
+// replace the active row between Load and write-back.
 type conditionalBackingStore interface {
 	loadWithID() (data []byte, activeID string, err error)
 	setIfActiveID(expectedActiveID string, cfg *model.Config) (swapped bool, err error)

@@ -370,9 +370,8 @@ func (s *Server) doSharedChannelManagerRoleCreationMigration(rctx request.CTX) e
 	return s.doSingleRoleCreationMigration(rctx, SharedChannelManagerRoleCreationMigrationKey, model.SharedChannelManagerRoleId)
 }
 
-// migrateConfig reloads the latest config from the backing store, applies mutate,
-// persists the result, and returns any error so migrations do not record completion
-// when persisting config fails.
+// migrateConfig applies mutate to the freshly reloaded config and persists it, so a
+// failed write returns an error and the migration is not marked complete.
 func (s *Server) migrateConfig(mutate func(*model.Config)) error {
 	if err := s.platform.ReloadConfig(); err != nil {
 		return fmt.Errorf("failed to reload config before migration: %w", err)
