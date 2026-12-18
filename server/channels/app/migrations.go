@@ -15,6 +15,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/public/utils"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/config"
 )
 
 const (
@@ -369,17 +370,58 @@ func (s *Server) doSharedChannelManagerRoleCreationMigration(rctx request.CTX) e
 	return s.doSingleRoleCreationMigration(rctx, SharedChannelManagerRoleCreationMigrationKey, model.SharedChannelManagerRoleId)
 }
 
+// migrateConfig reloads the latest config from the backing store, applies mutate,
+// persists the result, and returns any error so migrations do not record completion
+// when persisting config fails.
+func (s *Server) migrateConfig(mutate func(*model.Config)) error {
+	if err := s.platform.ReloadConfig(); err != nil {
+		return fmt.Errorf("failed to reload config before migration: %w", err)
+	}
+	if s.platform.IsConfigReadOnly() {
+		return nil
+	}
+
+	updated := s.platform.Config().Clone()
+	mutate(updated)
+
+	cfgStore := s.platform.GetConfigStore()
+	oldCfg, newCfg, err := cfgStore.Set(updated)
+	if err != nil {
+		if errors.Is(err, config.ErrReadOnlyStore) || errors.Is(err, config.ErrReadOnlyConfiguration) {
+			return nil
+		}
+		return fmt.Errorf("failed to persist migrated config: %w", err)
+	}
+
+	if cluster := s.platform.Cluster(); cluster != nil {
+		if appErr := cluster.ConfigChanged(
+			cfgStore.RemoveEnvironmentOverrides(oldCfg),
+			cfgStore.RemoveEnvironmentOverrides(newCfg),
+			true,
+		); appErr != nil {
+			s.Log().Warn("Failed to notify cluster peers of migrated config", mlog.Err(appErr))
+		}
+	}
+
+	return nil
+}
+
 func (s *Server) doContentExtractionConfigDefaultTrueMigration() error {
-	// If the migration is already marked as completed, don't do it again.
+	// If the migration is already marked as completed, reload to pick up any peer's write.
 	if _, err := s.Store().System().GetByName(ContentExtractionConfigDefaultTrueMigrationKey); err == nil {
+		if reloadErr := s.platform.ReloadConfig(); reloadErr != nil {
+			return fmt.Errorf("failed to reload config after completed migration: %w", reloadErr)
+		}
 		return nil
 	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
 		return fmt.Errorf("could not query migration: %w", err)
 	}
 
-	s.platform.UpdateConfig(func(config *model.Config) {
-		config.FileSettings.ExtractContent = new(true)
-	})
+	if err := s.migrateConfig(func(cfg *model.Config) {
+		cfg.FileSettings.ExtractContent = new(true)
+	}); err != nil {
+		return fmt.Errorf("failed to migrate content extraction config: %w", err)
+	}
 
 	system := model.System{
 		Name:  ContentExtractionConfigDefaultTrueMigrationKey,
@@ -590,16 +632,21 @@ func (s *Server) doRemainingSchemaMigrations() error {
 }
 
 func (s *Server) doPostPriorityConfigDefaultTrueMigration() error {
-	// If the migration is already marked as completed, don't do it again.
+	// If the migration is already marked as completed, reload to pick up any peer's write.
 	if _, err := s.Store().System().GetByName(postPriorityConfigDefaultTrueMigrationKey); err == nil {
+		if reloadErr := s.platform.ReloadConfig(); reloadErr != nil {
+			return fmt.Errorf("failed to reload config after completed migration: %w", reloadErr)
+		}
 		return nil
 	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
 		return fmt.Errorf("could not query migration: %w", err)
 	}
 
-	s.platform.UpdateConfig(func(config *model.Config) {
-		config.ServiceSettings.PostPriority = new(true)
-	})
+	if err := s.migrateConfig(func(cfg *model.Config) {
+		cfg.ServiceSettings.PostPriority = new(true)
+	}); err != nil {
+		return fmt.Errorf("failed to migrate post priority config: %w", err)
+	}
 
 	system := model.System{
 		Name:  postPriorityConfigDefaultTrueMigrationKey,
@@ -617,8 +664,11 @@ func (s *Server) doPostPriorityConfigDefaultTrueMigration() error {
 // webapp plugins to unauthenticated clients, so plugins relying on running before login keep
 // working. New installations keep the restrictive default.
 func (s *Server) doRestrictUnauthenticatedWebappPluginsConfigMigration() error {
-	// If the migration is already marked as completed, don't do it again.
+	// If the migration is already marked as completed, reload to pick up any peer's write.
 	if _, err := s.Store().System().GetByName(restrictUnauthenticatedWebappPluginsMigrationKey); err == nil {
+		if reloadErr := s.platform.ReloadConfig(); reloadErr != nil {
+			return fmt.Errorf("failed to reload config after completed migration: %w", reloadErr)
+		}
 		return nil
 	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
 		return fmt.Errorf("could not query migration: %w", err)
@@ -630,9 +680,11 @@ func (s *Server) doRestrictUnauthenticatedWebappPluginsConfigMigration() error {
 	}
 
 	if userCount > 0 {
-		s.platform.UpdateConfig(func(config *model.Config) {
-			config.PluginSettings.RestrictUnauthenticatedWebappPlugins = new(false)
-		})
+		if err := s.migrateConfig(func(cfg *model.Config) {
+			cfg.PluginSettings.RestrictUnauthenticatedWebappPlugins = new(false)
+		}); err != nil {
+			return fmt.Errorf("failed to migrate restrict unauthenticated webapp plugins config: %w", err)
+		}
 	}
 
 	system := model.System{

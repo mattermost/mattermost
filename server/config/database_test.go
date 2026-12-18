@@ -4,11 +4,14 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -1383,4 +1386,169 @@ func TestStoreHistoryNotSupported(t *testing.T) {
 
 	_, err = ms.GetHistoricalConfig(model.NewId())
 	require.ErrorIs(t, err, ErrHistoryNotSupported)
+}
+
+type pausedConditionalBackingStore struct {
+	*DatabaseStore
+	onSetEnter chan struct{}
+	allowSet   chan struct{}
+	pausedOnce bool
+}
+
+func (p *pausedConditionalBackingStore) setIfActiveID(expectedActiveID string, newCfg *model.Config) (bool, error) {
+	if !p.pausedOnce {
+		p.pausedOnce = true
+		close(p.onSetEnter)
+		<-p.allowSet
+	}
+	return p.DatabaseStore.setIfActiveID(expectedActiveID, newCfg)
+}
+
+func TestDatabaseStoreLoadDoesNotWriteBackUnchangedConfig(t *testing.T) {
+	if testing.Short() {
+		t.SkipNow()
+	}
+
+	_, tearDown := setupConfigDatabase(t, minimalConfigNoFF, nil)
+	defer tearDown()
+
+	// Populate SHA on the seeded row to mirror a real persisted row.
+	cfgData, err := marshalConfig(minimalConfigNoFF)
+	require.NoError(t, err)
+	sum := sha256.Sum256(cfgData)
+	_, err = mainHelper.GetSQLStore().GetMaster().Exec(
+		"UPDATE Configurations SET SHA = $1 WHERE Active",
+		hex.EncodeToString(sum[:]),
+	)
+	require.NoError(t, err)
+
+	initialID, _ := getActualDatabaseConfig(t)
+
+	ds, err := newTestDatabaseStore(nil)
+	require.NoError(t, err)
+	defer ds.Close()
+
+	afterID, _ := getActualDatabaseConfig(t)
+	assert.Equal(t, initialID, afterID, "first Load on an already-initialized config must not write a new row")
+
+	var count int
+	require.NoError(t, mainHelper.GetSQLStore().GetMaster().Get(&count, "SELECT COUNT(*) FROM Configurations"))
+	assert.Equal(t, 1, count)
+}
+
+func TestDatabaseStoreLoadDoesNotClobberConcurrentWrite(t *testing.T) {
+	if testing.Short() {
+		t.SkipNow()
+	}
+
+	// Seed an older config omitting RestrictUnauthenticatedWebappPlugins so SetDefaults
+	// produces a diff (nil -> true) and triggers Load()'s conditional write-back path.
+	raw, err := marshalConfig(minimalConfigNoFF)
+	require.NoError(t, err)
+	var doc map[string]any
+	require.NoError(t, json.Unmarshal(raw, &doc))
+	delete(doc["PluginSettings"].(map[string]any), "RestrictUnauthenticatedWebappPlugins")
+	stripped, err := json.MarshalIndent(doc, "", "    ")
+	require.NoError(t, err)
+
+	_, tearDown := setupConfigDatabase(t, minimalConfigNoFF, nil)
+	defer tearDown()
+
+	sum := sha256.Sum256(stripped)
+	_, err = mainHelper.GetSQLStore().GetMaster().Exec(
+		"UPDATE Configurations SET Value = $1, SHA = $2 WHERE Active",
+		string(stripped), hex.EncodeToString(sum[:]),
+	)
+	require.NoError(t, err)
+
+	sqlSettings := mainHelper.GetSQLSettings()
+	dsn := getDsn(*sqlSettings.DriverName, *sqlSettings.DataSource)
+
+	rawBacking2, err := NewDatabaseStore(dsn)
+	require.NoError(t, err)
+	defer rawBacking2.Close()
+
+	pausedBacking2 := &pausedConditionalBackingStore{
+		DatabaseStore: rawBacking2,
+		onSetEnter:    make(chan struct{}),
+		allowSet:      make(chan struct{}),
+	}
+
+	type storeRes struct {
+		store *Store
+		err   error
+	}
+	resCh := make(chan storeRes, 1)
+	go func() {
+		st, loadErr := NewStoreFromBacking(pausedBacking2, nil, false)
+		resCh <- storeRes{store: st, err: loadErr}
+	}()
+	<-pausedBacking2.onSetEnter
+
+	// While pod 2 is paused before its Load() write-back, pod 1 persists the migrated false.
+	backing1, err := NewDatabaseStore(dsn)
+	require.NoError(t, err)
+	defer backing1.Close()
+
+	migrated := minimalConfigNoFF.Clone()
+	migrated.PluginSettings.RestrictUnauthenticatedWebappPlugins = new(false)
+	require.NoError(t, backing1.Set(migrated))
+
+	// Resume pod 2: conditional write-back sees the active row changed, refuses to overwrite DB,
+	// and reloads pod 1's migrated config instead.
+	close(pausedBacking2.allowSet)
+	res := <-resCh
+	require.NoError(t, res.err)
+	defer res.store.Close()
+
+	_, dbCfg := getActualDatabaseConfig(t)
+	require.NotNil(t, dbCfg.PluginSettings.RestrictUnauthenticatedWebappPlugins)
+	assert.False(t, *dbCfg.PluginSettings.RestrictUnauthenticatedWebappPlugins, "DB must keep migrated false")
+	assert.False(t, *res.store.Get().PluginSettings.RestrictUnauthenticatedWebappPlugins, "pod 2 must reload migrated false")
+}
+
+func TestDatabaseStoreConcurrentPersist(t *testing.T) {
+	if testing.Short() {
+		t.SkipNow()
+	}
+
+	_, tearDown := setupConfigDatabase(t, minimalConfigNoFF, nil)
+	defer tearDown()
+
+	sqlSettings := mainHelper.GetSQLSettings()
+	dsn := getDsn(*sqlSettings.DriverName, *sqlSettings.DataSource)
+
+	const workers = 8
+	stores := make([]*DatabaseStore, workers)
+	for i := range workers {
+		ds, err := NewDatabaseStore(dsn)
+		require.NoError(t, err)
+		defer ds.Close()
+		stores[i] = ds
+	}
+
+	start := make(chan struct{})
+	errs := make(chan error, workers)
+	var wg sync.WaitGroup
+	for i := range workers {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			cfg := minimalConfigNoFF.Clone()
+			cfg.ServiceSettings.SiteURL = new(fmt.Sprintf("http://worker-%d.example.com", idx))
+			errs <- stores[idx].Set(cfg)
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		require.NoError(t, err, "concurrent persist must not fail with UNIQUE (active) violation")
+	}
+
+	var activeCount int
+	require.NoError(t, mainHelper.GetSQLStore().GetMaster().Get(&activeCount, "SELECT COUNT(*) FROM Configurations WHERE Active"))
+	assert.Equal(t, 1, activeCount)
 }

@@ -266,6 +266,16 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 	return oldCfg, newCfgCopy, nil
 }
 
+// conditionalBackingStore is implemented by shared backing stores (such as DatabaseStore)
+// so Store.Load only writes back defaults when the active row has not been superseded
+// by a concurrent writer.
+type conditionalBackingStore interface {
+	loadWithID() (data []byte, activeID string, err error)
+	setIfActiveID(expectedActiveID string, cfg *model.Config) (swapped bool, err error)
+}
+
+const maxLoadPersistAttempts = 3
+
 // Load updates the current configuration from the backing store, possibly initializing.
 func (s *Store) Load() error {
 	s.configLock.Lock()
@@ -276,87 +286,134 @@ func (s *Store) Load() error {
 		oldCfg = s.config.Clone()
 	}
 
-	configBytes, err := s.backingStore.Load()
-	if err != nil {
-		return err
-	}
+	condStore, isConditional := s.backingStore.(conditionalBackingStore)
+	customDefaults := s.configCustomDefaults
 
-	loadedCfg := &model.Config{}
-	if len(configBytes) != 0 {
-		if err = json.Unmarshal(configBytes, &loadedCfg); err != nil {
-			return utils.HumanizeJSONError(err, configBytes)
+	var (
+		loadedCfg      *model.Config
+		loadedCfgNoEnv *model.Config
+		hasChanged     bool
+	)
+
+	for attempt := range maxLoadPersistAttempts {
+		var (
+			configBytes   []byte
+			activeID      string
+			missingActive bool
+			err           error
+		)
+		if isConditional {
+			configBytes, activeID, err = condStore.loadWithID()
+			missingActive = activeID == ""
+		} else {
+			configBytes, err = s.backingStore.Load()
+			missingActive = len(configBytes) == 0
+		}
+		if err != nil {
+			return err
+		}
+
+		loadedCfg = &model.Config{}
+		if len(configBytes) != 0 {
+			if err = json.Unmarshal(configBytes, &loadedCfg); err != nil {
+				return utils.HumanizeJSONError(err, configBytes)
+			}
+		}
+		rawCfg := loadedCfg.Clone()
+
+		// If we have custom defaults set, the initial config is merged on
+		// top of them; s.configCustomDefaults is cleared once Load succeeds.
+		if customDefaults != nil {
+			var mErr error
+			loadedCfg, mErr = Merge(customDefaults, loadedCfg, nil)
+			if mErr != nil {
+				return errors.Wrap(mErr, "failed to merge custom config defaults")
+			}
+		}
+
+		// We set the SiteURL to empty (if nil) so that the following call to
+		// SetDefaults() will generate missing data. This avoids an additional write
+		// to the backing store.
+		if loadedCfg.ServiceSettings.SiteURL == nil {
+			loadedCfg.ServiceSettings.SiteURL = new("")
+		}
+
+		// Setting defaults allows us to accept partial config objects.
+		loadedCfg.SetDefaults()
+
+		// No need to clone here since the below call to applyEnvironmentMap
+		// already does that internally.
+		loadedCfgNoEnv = loadedCfg
+		fixConfig(loadedCfgNoEnv)
+
+		loadedCfg = applyEnvironmentMap(loadedCfg, GetEnvironment())
+		fixConfig(loadedCfg)
+		if appErr := loadedCfg.IsValid(); appErr != nil {
+			// Translating the error before displaying it in the console.
+			// Defaulting to english for server side language.
+			appErr.Translate(i18n.GetUserTranslations("en"))
+			return errors.Wrap(appErr, "invalid config")
+		}
+
+		// Backing up feature flags section in case we need to restore them later on.
+		oldCfgFF := oldCfg.FeatureFlags
+		rawCfgFF := rawCfg.FeatureFlags
+		loadedCfgFF := loadedCfg.FeatureFlags
+		loadedCfgNoEnvFF := loadedCfgNoEnv.FeatureFlags
+		// Clearing FF sections to avoid both comparing and persisting them.
+		if s.readOnlyFF {
+			oldCfg.FeatureFlags = nil
+			rawCfg.FeatureFlags = nil
+			loadedCfg.FeatureFlags = nil
+			loadedCfgNoEnv.FeatureFlags = nil
+		}
+
+		// Check whether the in-memory config changed (for listeners) separately from
+		// whether the persisted config needed defaults/fixups (for write-back).
+		hasChanged, err = equal(oldCfg, loadedCfg)
+		if err != nil {
+			return errors.Wrap(err, "failed to compare configs")
+		}
+
+		backingChanged, err := equal(rawCfg, loadedCfgNoEnv)
+		if err != nil {
+			return errors.Wrap(err, "failed to compare persisted config")
+		}
+
+		// Write back only when the backing store had no active config or defaults/fixups
+		// modified what was loaded. On a conditional backing store, avoid clobbering a
+		// concurrent writer and reload the newer config instead.
+		retryLoad := false
+		if !s.readOnly && (missingActive || backingChanged) {
+			if isConditional {
+				swapped, setErr := condStore.setIfActiveID(activeID, loadedCfgNoEnv)
+				if setErr != nil && !errors.Is(setErr, ErrReadOnlyConfiguration) {
+					return errors.Wrap(setErr, "failed to persist")
+				}
+				if setErr == nil && !swapped && attempt < maxLoadPersistAttempts-1 {
+					retryLoad = true
+				}
+			} else {
+				if setErr := s.backingStore.Set(loadedCfgNoEnv); setErr != nil && !errors.Is(setErr, ErrReadOnlyConfiguration) {
+					return errors.Wrap(setErr, "failed to persist")
+				}
+			}
+		}
+
+		// Restore the previously cleared feature flags sections back.
+		if s.readOnlyFF {
+			oldCfg.FeatureFlags = oldCfgFF
+			rawCfg.FeatureFlags = rawCfgFF
+			loadedCfg.FeatureFlags = loadedCfgFF
+			loadedCfgNoEnv.FeatureFlags = loadedCfgNoEnvFF
+		}
+
+		if !retryLoad {
+			break
 		}
 	}
 
-	// If we have custom defaults set, the initial config is merged on
-	// top of them and we delete them not to be used again in the
-	// configuration reloads
-	if s.configCustomDefaults != nil {
-		var mErr error
-		loadedCfg, mErr = Merge(s.configCustomDefaults, loadedCfg, nil)
-		if mErr != nil {
-			return errors.Wrap(mErr, "failed to merge custom config defaults")
-		}
-		s.configCustomDefaults = nil
-	}
-
-	// We set the SiteURL to empty (if nil) so that the following call to
-	// SetDefaults() will generate missing data. This avoids an additional write
-	// to the backing store.
-	if loadedCfg.ServiceSettings.SiteURL == nil {
-		loadedCfg.ServiceSettings.SiteURL = new("")
-	}
-
-	// Setting defaults allows us to accept partial config objects.
-	loadedCfg.SetDefaults()
-
-	// No need to clone here since the below call to applyEnvironmentMap
-	// already does that internally.
-	loadedCfgNoEnv := loadedCfg
-	fixConfig(loadedCfgNoEnv)
-
-	loadedCfg = applyEnvironmentMap(loadedCfg, GetEnvironment())
-	fixConfig(loadedCfg)
-	if appErr := loadedCfg.IsValid(); appErr != nil {
-		// Translating the error before displaying it in the console.
-		// Defaulting to english for server side language.
-		appErr.Translate(i18n.GetUserTranslations("en"))
-		return errors.Wrap(appErr, "invalid config")
-	}
-
-	// Backing up feature flags section in case we need to restore them later on.
-	oldCfgFF := oldCfg.FeatureFlags
-	loadedCfgFF := loadedCfg.FeatureFlags
-	loadedCfgNoEnvFF := loadedCfgNoEnv.FeatureFlags
-	// Clearing FF sections to avoid both comparing and persisting them.
-	if s.readOnlyFF {
-		oldCfg.FeatureFlags = nil
-		loadedCfg.FeatureFlags = nil
-		loadedCfgNoEnv.FeatureFlags = nil
-	}
-
-	// Check for changes that may have happened on load to the backing store.
-	hasChanged, err := equal(oldCfg, loadedCfg)
-	if err != nil {
-		return errors.Wrap(err, "failed to compare configs")
-	}
-
-	// We write back to the backing store only if the store is not read-only
-	// and the config has either changed or is missing.
-	if !s.readOnly && (hasChanged || len(configBytes) == 0) {
-		err := s.backingStore.Set(loadedCfgNoEnv)
-		if err != nil && !errors.Is(err, ErrReadOnlyConfiguration) {
-			return errors.Wrap(err, "failed to persist")
-		}
-	}
-
-	// We restore the previously cleared feature flags sections back.
-	if s.readOnlyFF {
-		oldCfg.FeatureFlags = oldCfgFF
-		loadedCfg.FeatureFlags = loadedCfgFF
-		loadedCfgNoEnv.FeatureFlags = loadedCfgNoEnvFF
-	}
-
+	s.configCustomDefaults = nil
 	s.config = loadedCfg
 	s.configNoEnv = loadedCfgNoEnv
 
