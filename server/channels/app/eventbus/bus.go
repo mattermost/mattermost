@@ -91,10 +91,14 @@ type Bus struct {
 	metrics   Metrics
 	now       func() time.Time
 
-	traces       *expiringCounter
-	calls        *expiringCounter
-	rootLimiter  *rootLimiter
-	stuckActions *stuckCounter
+	traces      *expiringCounter
+	calls       *expiringCounter
+	rootLimiter *rootLimiter
+	// stuckActions counts, per target plugin, action calls past their timeout that have not
+	// returned.
+	stuckActions *keyCounter
+	// handling counts, per delivery cause ID, OnEvent calls that have not returned.
+	handling *keyCounter
 
 	registry    *registry
 	subs        *subscriptionSet
@@ -143,7 +147,8 @@ func New(opts Options) (*Bus, error) {
 		traces:       newExpiringCounter(opts.Now),
 		calls:        newExpiringCounter(opts.Now),
 		rootLimiter:  newRootLimiter(opts.Now),
-		stuckActions: newStuckCounter(),
+		stuckActions: newKeyCounter(),
+		handling:     newKeyCounter(),
 		registry:     newRegistry(),
 		subs:         newSubscriptionSet(),
 		transport:    newMemoryTransport(),

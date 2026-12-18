@@ -19,6 +19,8 @@ type queuedDelivery struct {
 	matched []*model.EventSubscription
 	// size is the encoded payload size, charged against the queue's byte cap.
 	size int
+	// causeID is the ID in the delivery's cause claims.
+	causeID string
 }
 
 // Reasons a delivery is dropped, as reported to metrics.
@@ -224,16 +226,21 @@ func (b *Bus) deliver(q *queue, qd *queuedDelivery) {
 	}
 
 	b.metrics.IncrementPluginEventDelivery(pluginID)
-	if err := b.callOnEvent(q, &d); err != nil {
+	if err := b.callOnEvent(q, &d, qd.causeID); err != nil {
 		b.logger.Warn("Failed to deliver event", append(logFields, mlog.Err(err))...)
 	}
 }
 
 // callOnEvent calls OnEvent and waits for it up to the delivery timeout. Plugin RPC calls can't
 // be cancelled, so after the timeout the call keeps running and counts as stuck until it returns.
-func (b *Bus) callOnEvent(q *queue, d *model.EventDelivery) error {
+// The delivery counts as being handled until OnEvent returns, timed out or not.
+func (b *Bus) callOnEvent(q *queue, d *model.EventDelivery, causeID string) error {
 	result := make(chan error, 1)
-	q.calls.Go(func() { result <- b.hooks.OnEvent(q.pluginID, d) })
+	b.handling.add(causeID, 1)
+	q.calls.Go(func() {
+		defer b.handling.add(causeID, -1)
+		result <- b.hooks.OnEvent(q.pluginID, d)
+	})
 
 	timer := time.NewTimer(b.limits.DeliveryTimeout)
 	defer timer.Stop()

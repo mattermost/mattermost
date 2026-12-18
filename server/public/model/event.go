@@ -166,7 +166,9 @@ type ActionDescriptor struct {
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
 	AllowedCallers []string `json:"allowed_callers,omitempty"`
 	// TimeoutSeconds is the most the server will wait for OnActionCall; the server may cap it
-	// lower, and does for calls made from OnEvent. Zero means the server default.
+	// lower, and does for calls made while the caller's OnEvent is still running. Calls made later
+	// with the same delivery cause, such as from work the subscriber queued, are not capped. Zero
+	// means the server default.
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
 

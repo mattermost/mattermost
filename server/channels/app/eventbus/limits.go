@@ -244,28 +244,28 @@ func (l *rootLimiter) drop(publisher string) {
 	delete(l.buckets, publisher)
 }
 
-// stuckCounter counts calls per plugin that are past their timeout and have not returned.
-type stuckCounter struct {
+// keyCounter counts calls in progress per key. A key is forgotten when its count drops to zero.
+type keyCounter struct {
 	mu     sync.Mutex
 	counts map[string]int
 }
 
-func newStuckCounter() *stuckCounter {
-	return &stuckCounter{counts: map[string]int{}}
+func newKeyCounter() *keyCounter {
+	return &keyCounter{counts: map[string]int{}}
 }
 
-func (c *stuckCounter) add(pluginID string, delta int) {
+func (c *keyCounter) add(key string, delta int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if n := c.counts[pluginID] + delta; n > 0 {
-		c.counts[pluginID] = n
+	if n := c.counts[key] + delta; n > 0 {
+		c.counts[key] = n
 	} else {
-		delete(c.counts, pluginID)
+		delete(c.counts, key)
 	}
 }
 
-func (c *stuckCounter) count(pluginID string) int {
+func (c *keyCounter) count(key string) int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.counts[pluginID]
+	return c.counts[key]
 }

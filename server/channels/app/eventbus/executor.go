@@ -102,7 +102,7 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		b.hooks.AuditActOnBehalf(callerID, req.PluginID+"/"+req.Action, actingUserID, inherited.TraceID)
 	}
 
-	result, err := b.callOnActionCall(req.PluginID, call, b.actionTimeout(action, inherited.Kind))
+	result, err := b.callOnActionCall(req.PluginID, call, b.actionTimeout(action, inherited))
 	if err != nil {
 		return nil, err
 	}
@@ -179,14 +179,16 @@ func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claim
 	return actingUserID, actingAs, nil
 }
 
-// actionTimeout is the action's declared timeout, or the default. A call made from a delivery is
-// capped at the default, so its caller's OnEvent can return before the delivery times out.
-func (b *Bus) actionTimeout(action model.ActionDescriptor, kind causeKind) time.Duration {
+// actionTimeout is the action's declared timeout, or the default. A call made while its
+// delivery's OnEvent is still running is capped at the default, so OnEvent can return before the
+// delivery times out. A call made with the delivery's cause after OnEvent returned, such as from
+// work the subscriber queued, gets the declared timeout.
+func (b *Bus) actionTimeout(action model.ActionDescriptor, cause causeClaims) time.Duration {
 	if action.TimeoutSeconds <= 0 {
 		return b.limits.ActionTimeout
 	}
 	declared := time.Duration(action.TimeoutSeconds) * time.Second
-	if kind == causeKindDelivery {
+	if cause.Kind == causeKindDelivery && b.handling.count(cause.ID) > 0 {
 		return min(declared, b.limits.ActionTimeout)
 	}
 	return declared
