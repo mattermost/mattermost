@@ -7,7 +7,7 @@ import type {IntlShape} from 'react-intl';
 import type {AnyAction} from 'redux';
 
 import type {WebSocketMessage, WebSocketMessages} from '@mattermost/client';
-import {WebSocketEvents} from '@mattermost/client';
+import {WebSocketClient, WebSocketEvents} from '@mattermost/client';
 import {
     ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
     ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS,
@@ -34,6 +34,7 @@ import {
 import {fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
+import {getCountsAndThreadsSince} from 'mattermost-redux/actions/threads';
 import {getUser} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
 import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/general';
@@ -48,7 +49,7 @@ import store from 'stores/redux_store';
 
 import {invalidateAccessControlAttributesCache} from 'components/common/hooks/useAccessControlAttributes';
 
-import WebSocketClient from 'client/web_websocket_client';
+import webSocketClient from 'client/web_websocket_client';
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {defaultIntl} from 'tests/helpers/intl-test-helper';
 import configureStore from 'tests/test_store';
@@ -90,6 +91,15 @@ import {
     handleJobUpdated,
 } from './websocket_actions';
 
+// A real client per test, so the connection id a test ends with doesn't leak into the next one.
+let mockWebSocketClient = new WebSocketClient();
+jest.mock('client/web_websocket_client', () => ({
+    __esModule: true,
+    get default() {
+        return mockWebSocketClient;
+    },
+}));
+
 jest.mock('mattermost-redux/actions/posts', () => ({
     ...jest.requireActual('mattermost-redux/actions/posts'),
     getPosts: jest.fn(() => ({type: 'GET_POSTS'})),
@@ -118,6 +128,11 @@ jest.mock('mattermost-redux/actions/general', () => ({
     ...jest.requireActual('mattermost-redux/actions/general'),
     getClientConfig: jest.fn(() => ({type: 'MOCK_GET_CLIENT_CONFIG'})),
     getCustomProfileAttributeFields: jest.fn(() => ({type: 'CUSTOM_PROFILE_ATTRIBUTE_FIELDS_RECEIVED'})),
+}));
+
+jest.mock('mattermost-redux/actions/threads', () => ({
+    ...jest.requireActual('mattermost-redux/actions/threads'),
+    getCountsAndThreadsSince: jest.fn(() => ({type: 'MOCK_GET_COUNTS_AND_THREADS_SINCE'})),
 }));
 
 jest.mock('mattermost-redux/actions/groups', () => ({
@@ -1093,6 +1108,8 @@ describe('reconnect resync gating via hello and missed-message listeners', () =>
             window.WebSocket = jest.fn() as unknown as typeof WebSocket;
         }
 
+        mockWebSocketClient = new WebSocketClient();
+
         jest.mocked(store.dispatch).mockClear();
         jest.mocked(getPosts).mockClear();
         jest.mocked(syncPostsInChannel).mockClear();
@@ -1101,18 +1118,18 @@ describe('reconnect resync gating via hello and missed-message listeners', () =>
         jest.mocked(fetchAllMyChannelMembers).mockClear();
         jest.mocked(getClientConfig).mockClear();
 
-        jest.spyOn(WebSocketClient, 'initialize').mockImplementation(() => {});
-        jest.spyOn(WebSocketClient, 'close').mockImplementation(() => {});
-        jest.spyOn(WebSocketClient, 'addFirstConnectListener').mockImplementation((listener) => {
+        jest.spyOn(webSocketClient, 'initialize').mockImplementation(() => {});
+        jest.spyOn(webSocketClient, 'close').mockImplementation(() => {});
+        jest.spyOn(webSocketClient, 'addFirstConnectListener').mockImplementation((listener) => {
             firstConnectListener = listener;
         });
-        jest.spyOn(WebSocketClient, 'addReconnectListener').mockImplementation((listener) => {
+        jest.spyOn(webSocketClient, 'addReconnectListener').mockImplementation((listener) => {
             reconnectListener = listener;
         });
-        jest.spyOn(WebSocketClient, 'addMissedMessageListener').mockImplementation((listener) => {
+        jest.spyOn(webSocketClient, 'addMissedMessageListener').mockImplementation((listener) => {
             missedMessageListener = listener;
         });
-        jest.spyOn(WebSocketClient, 'addMessageListener').mockImplementation((listener) => {
+        jest.spyOn(webSocketClient, 'addMessageListener').mockImplementation((listener) => {
             messageListener = listener;
         });
 
@@ -1301,6 +1318,150 @@ describe('reconnect resync gating via hello and missed-message listeners', () =>
 
         reconnect();
         expect(getPosts).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('resync when the websocket reconnects', () => {
+    class FakeSocket {
+        static instances: FakeSocket[] = [];
+
+        readyState: number = WebSocket.CONNECTING;
+        onopen: (() => void) | null = null;
+        onclose: ((event: CloseEvent) => void) | null = null;
+        onmessage: ((event: {data: string}) => void) | null = null;
+
+        constructor(public url: string) {
+            FakeSocket.instances.push(this);
+        }
+
+        send() {}
+
+        close() {
+            this.readyState = WebSocket.CLOSED;
+        }
+
+        open() {
+            this.readyState = WebSocket.OPEN;
+            this.onopen?.();
+        }
+
+        drop() {
+            this.readyState = WebSocket.CLOSED;
+            this.onclose?.(new CloseEvent('close', {code: 1006}));
+        }
+
+        hello(connectionId: string) {
+            this.onmessage?.({data: JSON.stringify({event: WebSocketEvents.Hello, seq: 0, data: {connection_id: connectionId}})});
+        }
+    }
+
+    const crtWithThreadsInTwoTeams = {
+        entities: {
+            general: {config: {CollapsedThreads: 'always_on'}},
+            teams: {
+                teams: {otherTeam: {id: 'otherTeam', name: 'other', delete_at: 0}},
+                myMembers: {currentTeamId: {team_id: 'currentTeamId'}, otherTeam: {team_id: 'otherTeam'}},
+            },
+            threads: {
+                threads: {
+                    thread1: {id: 'thread1', is_following: true, last_reply_at: 100},
+                    thread2: {id: 'thread2', is_following: true, last_reply_at: 200},
+                },
+                threadsInTeam: {currentTeamId: ['thread1'], otherTeam: ['thread2']},
+                unreadThreadsInTeam: {},
+                counts: {},
+                countsIncludingDirect: {},
+            },
+        },
+    };
+
+    let originalState: GlobalState;
+
+    function latestSocket() {
+        return FakeSocket.instances[FakeSocket.instances.length - 1];
+    }
+
+    function syncedThreadTeams() {
+        return jest.mocked(getCountsAndThreadsSince).mock.calls.map(([, teamId]) => teamId);
+    }
+
+    // Connects, then drops the socket and waits for the client to open a new one. Without a
+    // connection id, the first socket drops before its hello.
+    function connectThenReopen(firstConnectionId?: string) {
+        initialize();
+        latestSocket().open();
+        if (firstConnectionId) {
+            latestSocket().hello(firstConnectionId);
+        }
+
+        latestSocket().drop();
+        jest.advanceTimersByTime(10000);
+        latestSocket().open();
+    }
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        FakeSocket.instances = [];
+        mockWebSocketClient = new WebSocketClient({newWebSocketFn: (url) => new FakeSocket(url) as unknown as WebSocket});
+        originalState = mockState;
+        mockState = mergeObjects(mockState, crtWithThreadsInTwoTeams);
+    });
+
+    afterEach(() => {
+        close();
+        jest.useRealTimers();
+        mockState = originalState;
+    });
+
+    test('should skip the heavy REST resync when the server resumes the connection', () => {
+        connectThenReopen('connection1');
+
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+        expect(syncPostsInChannel).not.toHaveBeenCalled();
+        expect(getCountsAndThreadsSince).not.toHaveBeenCalled();
+        expect(getClientConfig).not.toHaveBeenCalled();
+    });
+
+    test('should resync once after the hello when the server restarted', () => {
+        connectThenReopen('connection1');
+        latestSocket().hello('connection2');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+    });
+
+    test('should run the full resync on a reconnect when the first socket dropped before its hello', () => {
+        connectThenReopen();
+        latestSocket().hello('connection1');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
+        expect(getClientConfig).not.toHaveBeenCalled();
+    });
+
+    test('should run the whole resync when a socket opened after close gets a new connection id', () => {
+        initialize();
+        latestSocket().open();
+        latestSocket().hello('connection1');
+        close();
+
+        initialize();
+        latestSocket().open();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+
+        latestSocket().hello('connection2');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+    });
+
+    test('should sync threads when reconnect is called directly', () => {
+        reconnect();
+
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
     });
 });
 

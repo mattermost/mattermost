@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import type {ChangeEvent, JSX, ReactNode} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {Link} from 'react-router-dom';
@@ -12,6 +12,8 @@ import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 import PaginationButtons from 'components/common/pagination_buttons';
 import LoadingScreen from 'components/loading_screen';
 import SearchIcon from 'components/widgets/icons/fa_search_icon';
+
+import {isSearchShortcut} from 'utils/keyboard';
 
 import './backstage_list.scss';
 
@@ -107,6 +109,21 @@ const BackstageList = (remainingProps: Props) => {
     const {formatMessage} = useIntl();
 
     const [filter, setFilter] = useState('');
+    const searchInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (isSearchShortcut(e) && searchInputRef.current) {
+                e.preventDefault();
+                searchInputRef.current.focus();
+                searchInputRef.current.select();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
     const updateFilter = (e: ChangeEvent<HTMLInputElement>) => {
         setFilter(e.target.value);
         remainingProps.onSearchChange?.(e.target.value);
@@ -244,6 +261,7 @@ const BackstageList = (remainingProps: Props) => {
                         value={filter}
                         onChange={updateFilter}
                         id='searchInput'
+                        ref={searchInputRef}
                     />
                 </div>
             </div>
