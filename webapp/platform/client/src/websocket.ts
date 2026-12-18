@@ -23,6 +23,9 @@ export type WebSocketClientConfig = {
 // Custom close error codes must be in the range of 4000-4999
 const clientPingTimeoutErrCode = 4000;
 const clientSequenceMismatchErrCode = 4001;
+const goingAwayCloseCode = 1001;
+const goingAwayRetryTime = 100;
+const goingAwayJitterRange = 400;
 
 const defaultWebSocketClientConfig: WebSocketClientConfig = {
     maxWebSocketFails: 7,
@@ -49,6 +52,7 @@ export default class WebSocketClient {
     // server-sent event stream.
     private serverSequence: number;
     private connectFailCount: number;
+    private hasConnected: boolean;
     private responseCallbacks: {[x: number]: ((msg: any) => void)};
     private lastErrCode: string | null;
 
@@ -108,6 +112,7 @@ export default class WebSocketClient {
         this.responseSequence = 1;
         this.serverSequence = 0;
         this.connectFailCount = 0;
+        this.hasConnected = false;
         this.responseCallbacks = {};
         this.connectionId = '';
         this.serverHostname = '';
@@ -233,25 +238,34 @@ export default class WebSocketClient {
                 console.log(`websocket closed: ${this.lastErrCode}`); //eslint-disable-line no-console
             }
 
-            this.connectFailCount++;
+            const isGoingAway = event?.code === goingAwayCloseCode;
 
-            this.closeCallback?.(this.connectFailCount);
-            this.closeListeners.forEach((listener) => listener(this.connectFailCount));
+            if (!isGoingAway) {
+                this.connectFailCount++;
+
+                this.closeCallback?.(this.connectFailCount);
+                this.closeListeners.forEach((listener) => listener(this.connectFailCount));
+            }
 
             // Make sure we stop pinging if the connection is closed
             this.stopPingInterval();
 
-            // If we've failed a bunch of connections then start backing off
-            let retryTime = this.config.minWebSocketRetryTime;
-            if (this.connectFailCount > this.config.maxWebSocketFails) {
-                retryTime = retryTime * this.connectFailCount * this.connectFailCount;
-                if (retryTime > this.config.maxWebSocketRetryTime) {
-                    retryTime = this.config.maxWebSocketRetryTime;
+            let retryTime: number;
+            if (isGoingAway) {
+                retryTime = goingAwayRetryTime + (Math.random() * goingAwayJitterRange);
+            } else {
+                // If we've failed a bunch of connections then start backing off
+                retryTime = this.config.minWebSocketRetryTime;
+                if (this.connectFailCount > this.config.maxWebSocketFails) {
+                    retryTime = retryTime * this.connectFailCount * this.connectFailCount;
+                    if (retryTime > this.config.maxWebSocketRetryTime) {
+                        retryTime = this.config.maxWebSocketRetryTime;
+                    }
                 }
-            }
 
-            // Applying jitter to avoid thundering herd problems.
-            retryTime += Math.random() * this.config.reconnectJitterRange;
+                // Applying jitter to avoid thundering herd problems.
+                retryTime += Math.random() * this.config.reconnectJitterRange;
+            }
 
             // If we already have a reconnect timeout waiting,
             // we should let that handle the next connection.
@@ -281,10 +295,11 @@ export default class WebSocketClient {
 
                 this.reconnectCallback?.();
                 this.reconnectListeners.forEach((listener) => listener());
-            } else if (this.firstConnectCallback || this.firstConnectListeners.size > 0) {
+            } else if (!this.hasConnected && (this.firstConnectCallback || this.firstConnectListeners.size > 0)) {
                 this.firstConnectCallback?.();
                 this.firstConnectListeners.forEach((listener) => listener());
             }
+            this.hasConnected = true;
 
             this.stopPingInterval();
 
@@ -546,6 +561,7 @@ export default class WebSocketClient {
 
     close() {
         this.connectFailCount = 0;
+        this.hasConnected = false;
         this.responseSequence = 1;
         this.clearReconnectTimeout();
         this.lastErrCode = null;
