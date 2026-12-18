@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"io"
+	"maps"
 	"math"
 	"net"
 	"net/http"
@@ -56,6 +57,8 @@ const (
 	DatabaseDriverPostgres = "postgres"
 
 	// MinimumPostgresMajorVersion is the oldest PostgreSQL major version the server supports.
+	// When changing it, add an entry for the release to postgresMinimums in
+	// platform/shared/healthcheck/rules/database/server.go.
 	MinimumPostgresMajorVersion = 15
 
 	SearchengineElasticsearch = "elasticsearch"
@@ -115,14 +118,17 @@ const (
 	CollapsedThreadsDefaultOff = "default_off"
 	CollapsedThreadsAlwaysOn   = "always_on"
 
+	DefaultMessageEditorMarkdown = "markdown"
+	DefaultMessageEditorRichText = "rich_text"
+
+	PasskeyEnrollmentPromptAfterLogin = "after_login"
+	PasskeyEnrollmentPromptNever      = "never"
+
 	EmailBatchingBufferSize = 256
 	EmailBatchingInterval   = 30
 
 	EmailNotificationContentsFull    = "full"
 	EmailNotificationContentsGeneric = "generic"
-
-	EmailSMTPDefaultServer = "localhost"
-	EmailSMTPDefaultPort   = "10025"
 
 	CacheTypeLRU   = "lru"
 	CacheTypeRedis = "redis"
@@ -135,6 +141,9 @@ const (
 	ServiceSettingsDefaultReadTimeout            = 300
 	ServiceSettingsDefaultWriteTimeout           = 300
 	ServiceSettingsDefaultIdleTimeout            = 60
+	ServiceSettingsDefaultShutdownDelaySeconds   = 5
+	ServiceSettingsDefaultWebSocketDrainSeconds  = 10
+	ServiceSettingsDefaultShutdownTimeoutSeconds = 10
 	ServiceSettingsDefaultMaxLoginAttempts       = 10
 	ServiceSettingsDefaultAllowCorsFrom          = ""
 	ServiceSettingsDefaultListenAndAddress       = ":8065"
@@ -143,6 +152,9 @@ const (
 	ServiceSettingsDefaultUniqueReactionsPerPost = 50
 	ServiceSettingsDefaultMaxURLLength           = 2048
 	ServiceSettingsMaxUniqueReactionsPerPost     = 500
+
+	ServiceSettingsDefaultMaxEmailInvitationsPerUserPerHour    = 20
+	ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit = 1000
 
 	TeamSettingsDefaultSiteName              = "Mattermost"
 	TeamSettingsDefaultMaxUsersPerTeam       = 0
@@ -399,6 +411,7 @@ type ServiceSettings struct {
 	WebsocketURL        *string `access:"write_restrictable,cloud_restrictable"`
 	LicenseFileLocation *string `access:"write_restrictable,cloud_restrictable"`                        // telemetry: none
 	ListenAddress       *string `access:"environment_web_server,write_restrictable,cloud_restrictable"` // telemetry: none
+	ProbeListenAddress  *string `access:"environment_web_server,write_restrictable,cloud_restrictable"` // telemetry: none
 	ConnectionSecurity  *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	TLSCertFile         *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	TLSKeyFile          *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
@@ -414,6 +427,9 @@ type ServiceSettings struct {
 	ReadTimeout                            *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	WriteTimeout                           *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	IdleTimeout                            *int     `access:"write_restrictable,cloud_restrictable"`
+	ShutdownDelaySeconds                   *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
+	WebSocketDrainSeconds                  *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
+	ShutdownTimeoutSeconds                 *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	MaximumLoginAttempts                   *int     `access:"authentication_password,write_restrictable,cloud_restrictable"`
 	GoroutineHealthThreshold               *int     `access:"write_restrictable,cloud_restrictable"` // telemetry: none
 	EnableOAuthServiceProvider             *bool    `access:"integrations_integration_management"`
@@ -430,15 +446,18 @@ type ServiceSettings struct {
 	EnableLinkPreviews                     *bool    `access:"site_posts"`
 	EnablePermalinkPreviews                *bool    `access:"site_posts"`
 	RestrictLinkPreviews                   *string  `access:"site_posts"`
-	EnableTesting                          *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
+	EnableTesting                          *bool    `access:"environment_developer,write_restrictable,cloud_restrictable,manage_system_write"`
 	EnableDeveloper                        *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
 	DeveloperFlags                         *string  `access:"environment_developer,cloud_restrictable"`
 	EnableClientPerformanceDebugging       *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
-	EnableSecurityFixAlert                 *bool    `access:"environment_smtp,write_restrictable,cloud_restrictable"`
+	EnableSecurityFixAlert                 *bool    `access:"site_notices,write_restrictable,cloud_restrictable"`
 	EnableInsecureOutgoingConnections      *bool    `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	AllowedUntrustedInternalConnections    *string  `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	EnableMultifactorAuthentication        *bool    `access:"authentication_mfa"`
 	EnforceMultifactorAuthentication       *bool    `access:"authentication_mfa"`
+	EnablePasskeyEnrollment                *bool    `access:"authentication_passkeys"`
+	PasskeyEnrollmentPrompt                *string  `access:"authentication_passkeys"`
+	EnablePasskeyLogin                     *bool    `access:"authentication_passkeys"`
 	EnableUserAccessTokens                 *bool    `access:"integrations_integration_management"`
 	MaximumPersonalAccessTokenLifetimeDays *int     `access:"integrations_integration_management"`
 	AllowCorsFrom                          *string  `access:"integrations_cors,write_restrictable,cloud_restrictable"`
@@ -493,6 +512,7 @@ type ServiceSettings struct {
 	ExperimentalEnableHardenedMode                    *bool   `json:",omitempty"` // Deprecated: use `EnableHardenedMode`.
 	ExperimentalStrictCSRFEnforcement                 *bool   `access:"experimental_features,write_restrictable,cloud_restrictable"`
 	EnableEmailInvitations                            *bool   `access:"authentication_signup"`
+	MaxEmailInvitationsPerUserPerHour                 *int    `access:"authentication_signup,cloud_restrictable"`
 	DisableBotsWhenOwnerIsDeactivated                 *bool   `access:"integrations_bot_accounts"`
 	EnableBotAccountCreation                          *bool   `access:"integrations_bot_accounts"`
 	EnableSVGs                                        *bool   `access:"site_posts"`
@@ -521,6 +541,7 @@ type ServiceSettings struct {
 	ManagedResourcePaths                              *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	EnableCustomGroups                                *bool   `access:"site_users_and_teams"`
 	AllowSyncedDrafts                                 *bool   `access:"site_posts"`
+	DefaultMessageEditor                              *string `access:"site_posts"`
 	UniqueEmojiReactionLimitPerPost                   *int    `access:"site_posts"`
 	RefreshPostStatsRunTime                           *string `access:"site_users_and_teams"`
 	MaximumPayloadSizeBytes                           *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
@@ -555,6 +576,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 		}
 	}
 
+	if s.MaxEmailInvitationsPerUserPerHour == nil {
+		s.MaxEmailInvitationsPerUserPerHour = new(ServiceSettingsDefaultMaxEmailInvitationsPerUserPerHour)
+	}
+
 	if s.SiteURL == nil {
 		if s.EnableDeveloper != nil && *s.EnableDeveloper {
 			s.SiteURL = new(ServiceSettingsDefaultSiteURL)
@@ -573,6 +598,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.ListenAddress == nil {
 		s.ListenAddress = new(ServiceSettingsDefaultListenAndAddress)
+	}
+
+	if s.ProbeListenAddress == nil {
+		s.ProbeListenAddress = new("")
 	}
 
 	if s.EnableLinkPreviews == nil {
@@ -621,6 +650,18 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.EnforceMultifactorAuthentication == nil {
 		s.EnforceMultifactorAuthentication = new(false)
+	}
+
+	if s.EnablePasskeyEnrollment == nil {
+		s.EnablePasskeyEnrollment = new(false)
+	}
+
+	if s.PasskeyEnrollmentPrompt == nil {
+		s.PasskeyEnrollmentPrompt = new(PasskeyEnrollmentPromptAfterLogin)
+	}
+
+	if s.EnablePasskeyLogin == nil {
+		s.EnablePasskeyLogin = new(false)
 	}
 
 	if s.EnableUserAccessTokens == nil {
@@ -713,6 +754,18 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.IdleTimeout == nil {
 		s.IdleTimeout = new(ServiceSettingsDefaultIdleTimeout)
+	}
+
+	if s.ShutdownDelaySeconds == nil {
+		s.ShutdownDelaySeconds = new(ServiceSettingsDefaultShutdownDelaySeconds)
+	}
+
+	if s.WebSocketDrainSeconds == nil {
+		s.WebSocketDrainSeconds = new(ServiceSettingsDefaultWebSocketDrainSeconds)
+	}
+
+	if s.ShutdownTimeoutSeconds == nil {
+		s.ShutdownTimeoutSeconds = new(ServiceSettingsDefaultShutdownTimeoutSeconds)
 	}
 
 	if s.MaximumLoginAttempts == nil {
@@ -1066,6 +1119,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.AllowSyncedDrafts == nil {
 		s.AllowSyncedDrafts = new(true)
+	}
+
+	if s.DefaultMessageEditor == nil {
+		s.DefaultMessageEditor = new(DefaultMessageEditorRichText)
 	}
 
 	if s.UniqueEmojiReactionLimitPerPost == nil {
@@ -1644,10 +1701,10 @@ type ReplicaLagSettings struct {
 }
 
 type SqlSettings struct {
-	DriverName                        *string               `access:"environment_database,write_restrictable,cloud_restrictable"`
-	DataSource                        *string               `access:"environment_database,write_restrictable,cloud_restrictable"` // telemetry: none
-	DataSourceReplicas                []string              `access:"environment_database,write_restrictable,cloud_restrictable"`
-	DataSourceSearchReplicas          []string              `access:"environment_database,write_restrictable,cloud_restrictable"`
+	DriverName                        *string               `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"`
+	DataSource                        *string               `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	DataSourceReplicas                []string              `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"`
+	DataSourceSearchReplicas          []string              `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"`
 	MaxIdleConns                      *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	ConnMaxLifetimeMilliseconds       *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	ConnMaxIdleTimeMilliseconds       *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
@@ -1655,9 +1712,9 @@ type SqlSettings struct {
 	Trace                             *bool                 `access:"environment_database,write_restrictable,cloud_restrictable"`
 	QueryTimeout                      *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 	AnalyticsQueryTimeout             *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
-	DisableDatabaseSearch             *bool                 `access:"environment_database,write_restrictable,cloud_restrictable"`
+	DisableDatabaseSearch             *bool                 `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	MigrationsStatementTimeoutSeconds *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
-	ReplicaLagSettings                []*ReplicaLagSettings `access:"environment_database,write_restrictable,cloud_restrictable"` // telemetry: none
+	ReplicaLagSettings                []*ReplicaLagSettings `access:"environment_database,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
 	ReplicaMonitorIntervalSeconds     *int                  `access:"environment_database,write_restrictable,cloud_restrictable"`
 }
 
@@ -1950,62 +2007,61 @@ type FileSettings struct {
 	MaxFileSize                        *int64  `access:"environment_file_storage,cloud_restrictable"`
 	MaxImageResolution                 *int64  `access:"environment_file_storage,cloud_restrictable"`
 	MaxImageDecoderConcurrency         *int64  `access:"environment_file_storage,cloud_restrictable"`
-	DriverName                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	Directory                          *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
+	DriverName                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	Directory                          *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
 	EnablePublicLink                   *bool   `access:"site_public_links,cloud_restrictable"`
 	ExtractContent                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"` // In seconds. 0 disables the timeout.
-	ArchiveRecursion                   *bool   `access:"environment_file_storage,write_restrictable"`
-	PublicLinkSalt                     *string `access:"site_public_links,cloud_restrictable"`                           // telemetry: none
-	InitialFont                        *string `access:"environment_file_storage,cloud_restrictable"`                    // telemetry: none
-	AmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3Region                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureStorageAccount                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureAuthMode                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureAccessKey                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureContainer                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureCloud                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
-	AzureEndpoint                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
-	AzureSSL                           *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
+	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"`                                        // In seconds. 0 disables the timeout.
+	PublicLinkSalt                     *string `access:"site_public_links,cloud_restrictable"`                                               // telemetry: none
+	InitialFont                        *string `access:"environment_file_storage,cloud_restrictable"`                                        // telemetry: none
+	AmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3Region                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"`                     // telemetry: none
+	AmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"`                     // telemetry: none
+	AmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`                     // telemetry: none
+	AzureStorageAccount                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureAuthMode                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureAccessKey                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureContainer                     *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureCloud                         *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
+	AzureEndpoint                      *string `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"` // telemetry: none
+	AzureSSL                           *bool   `access:"environment_file_storage,write_restrictable,cloud_restrictable,manage_system_write"`
 	AzureRequestTimeoutMilliseconds    *int64  `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
 	// Export store settings
-	DedicatedExportStore                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportDriverName                         *string `access:"environment_file_storage,write_restrictable"`
-	ExportDirectory                          *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3Region                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable"`
-	ExportAmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3PresignExpiresSeconds      *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureStorageAccount                *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureAuthMode                      *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureAccessKey                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureContainer                     *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureCloud                         *string `access:"environment_file_storage,write_restrictable"`
-	ExportAzureEndpoint                      *string `access:"environment_file_storage,write_restrictable"` // telemetry: none
-	ExportAzureSSL                           *bool   `access:"environment_file_storage,write_restrictable"`
+	DedicatedExportStore                     *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportDriverName                         *string `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportDirectory                          *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3SecretAccessKey            *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3Bucket                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3PathPrefix                 *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3Region                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3Endpoint                   *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAmazonS3SSL                        *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3SignV2                     *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3SSE                        *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3Trace                      *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAmazonS3RequestTimeoutMilliseconds *int64  `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAmazonS3PresignExpiresSeconds      *int64  `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAmazonS3UploadPartSizeBytes        *int64  `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAmazonS3StorageClass               *string `access:"environment_file_storage,write_restrictable"`                     // telemetry: none
+	ExportAzureStorageAccount                *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureAuthMode                      *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureAccessKey                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureContainer                     *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzurePathPrefix                    *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureCloud                         *string `access:"environment_file_storage,write_restrictable,manage_system_write"`
+	ExportAzureEndpoint                      *string `access:"environment_file_storage,write_restrictable,manage_system_write"` // telemetry: none
+	ExportAzureSSL                           *bool   `access:"environment_file_storage,write_restrictable,manage_system_write"`
 	ExportAzureRequestTimeoutMilliseconds    *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
 	ExportAzurePresignExpiresSeconds         *int64  `access:"environment_file_storage,write_restrictable"` // telemetry: none
 }
@@ -2053,10 +2109,6 @@ func (s *FileSettings) SetDefaults(isUpdate bool) {
 
 	if s.ExtractContentTimeout == nil {
 		s.ExtractContentTimeout = new(10)
-	}
-
-	if s.ArchiveRecursion == nil {
-		s.ArchiveRecursion = new(false)
 	}
 
 	if isUpdate {
@@ -2362,12 +2414,12 @@ func (s *EmailSettings) SetDefaults(isUpdate bool) {
 		s.SMTPPassword = new("")
 	}
 
-	if s.SMTPServer == nil || *s.SMTPServer == "" {
-		s.SMTPServer = new(EmailSMTPDefaultServer)
+	if s.SMTPServer == nil {
+		s.SMTPServer = new("")
 	}
 
-	if s.SMTPPort == nil || *s.SMTPPort == "" {
-		s.SMTPPort = new(EmailSMTPDefaultPort)
+	if s.SMTPPort == nil {
+		s.SMTPPort = new("")
 	}
 
 	if s.SMTPServerTimeout == nil || *s.SMTPServerTimeout == 0 {
@@ -2425,6 +2477,22 @@ func (s *EmailSettings) SetDefaults(isUpdate bool) {
 	if s.EmailNotificationContentsType == nil {
 		s.EmailNotificationContentsType = new(EmailNotificationContentsFull)
 	}
+}
+
+// The SMTP server and port SetDefaults used to fill in, still saved in the config of older servers.
+const (
+	oldDefaultSMTPServer = "localhost"
+	oldDefaultSMTPPort   = "10025"
+)
+
+// IsSMTPConfigured reports whether an SMTP server was set up. An empty server or port, or one still at exactly
+// the old default localhost:10025, counts as never configured; localhost on any other port is a real local relay.
+func (s *EmailSettings) IsSMTPConfigured() bool {
+	server, port := SafeDereference(s.SMTPServer), SafeDereference(s.SMTPPort)
+	if server == "" || port == "" {
+		return false
+	}
+	return server != oldDefaultSMTPServer || port != oldDefaultSMTPPort
 }
 
 type RateLimitSettings struct {
@@ -2669,11 +2737,17 @@ func (s *AnnouncementSettings) isValid() *AppError {
 	return nil
 }
 
+// DefaultFollowOSAppearance decides whether new accounts start synced with the OS appearance.
+// DefaultLightTheme and DefaultDarkTheme apply to users who sync their theme with the OS. When empty,
+// clients use DefaultTheme if it has the matching scheme, or else Denim (light) or Onyx (dark).
 type ThemeSettings struct {
-	EnableThemeSelection *bool    `access:"site_customization"`
-	DefaultTheme         *string  `access:"site_customization"`
-	AllowCustomThemes    *bool    `access:"site_customization"`
-	AllowedThemes        []string `access:"site_customization"`
+	EnableThemeSelection      *bool    `access:"site_customization"`
+	DefaultTheme              *string  `access:"site_customization"`
+	DefaultFollowOSAppearance *bool    `access:"site_customization"`
+	DefaultLightTheme         *string  `access:"site_customization"`
+	DefaultDarkTheme          *string  `access:"site_customization"`
+	AllowCustomThemes         *bool    `access:"site_customization"`
+	AllowedThemes             []string `access:"site_customization"`
 }
 
 func (s *ThemeSettings) SetDefaults() {
@@ -2685,6 +2759,18 @@ func (s *ThemeSettings) SetDefaults() {
 		s.DefaultTheme = new(TeamSettingsDefaultTeamText)
 	}
 
+	if s.DefaultFollowOSAppearance == nil {
+		s.DefaultFollowOSAppearance = new(true)
+	}
+
+	if s.DefaultLightTheme == nil {
+		s.DefaultLightTheme = new("")
+	}
+
+	if s.DefaultDarkTheme == nil {
+		s.DefaultDarkTheme = new("")
+	}
+
 	if s.AllowCustomThemes == nil {
 		s.AllowCustomThemes = new(true)
 	}
@@ -2692,6 +2778,30 @@ func (s *ThemeSettings) SetDefaults() {
 	if s.AllowedThemes == nil {
 		s.AllowedThemes = []string{}
 	}
+}
+
+// LightThemePresets and DarkThemePresets are the built-in themes of each scheme.
+var (
+	LightThemePresets = []string{"denim", "sapphire", "quartz"}
+	DarkThemePresets  = []string{"indigo", "onyx"}
+)
+
+func (s *ThemeSettings) isValid() *AppError {
+	if !isSchemeThemeOrEmpty(s.DefaultLightTheme, LightThemePresets) {
+		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_light_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !isSchemeThemeOrEmpty(s.DefaultDarkTheme, DarkThemePresets) {
+		return NewAppError("Config.IsValid", "model.config.is_valid.theme_settings.default_dark_theme.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
+}
+
+func isSchemeThemeOrEmpty(theme *string, presets []string) bool {
+	if theme == nil {
+		return true
+	}
+	key := strings.ToLower(strings.TrimSpace(*theme))
+	return key == "" || slices.Contains(presets, key)
 }
 
 type TeamSettings struct {
@@ -3138,9 +3248,10 @@ type SamlSettings struct {
 	EnableSyncWithLdapIncludeAuth *bool `access:"authentication_saml"`
 	IgnoreGuestsLdapSync          *bool `access:"authentication_saml"`
 
-	Verify      *bool `access:"authentication_saml"`
-	Encrypt     *bool `access:"authentication_saml"`
-	SignRequest *bool `access:"authentication_saml"`
+	Verify         *bool `access:"authentication_saml"`
+	VerifyAudience *bool `access:"authentication_saml"`
+	Encrypt        *bool `access:"authentication_saml"`
+	SignRequest    *bool `access:"authentication_saml"`
 
 	IdpURL                      *string `access:"authentication_saml"` // telemetry: none
 	IdpDescriptorURL            *string `access:"authentication_saml"` // telemetry: none
@@ -3197,6 +3308,11 @@ func (s *SamlSettings) SetDefaults() {
 
 	if s.Verify == nil {
 		s.Verify = new(true)
+	}
+
+	// Must be manually enabled for existing installations with SAML already enabled.
+	if s.VerifyAudience == nil {
+		s.VerifyAudience = new(!*s.Enable)
 	}
 
 	if s.Encrypt == nil {
@@ -3371,15 +3487,15 @@ func (s *NativeAppSettings) AreDownloadLinksValid() *AppError {
 }
 
 type ElasticsearchSettings struct {
-	ConnectionURL                               *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Backend                                     *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Username                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Password                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
+	ConnectionURL                               *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	Backend                                     *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	Username                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	Password                                    *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
 	EnableIndexing                              *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	EnableSearching                             *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	EnableCJKAnalyzers                          *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	EnableAutocomplete                          *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	Sniff                                       *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
+	Sniff                                       *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
 	PostIndexReplicas                           *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	PostIndexShards                             *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	ChannelIndexReplicas                        *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
@@ -3393,10 +3509,10 @@ type ElasticsearchSettings struct {
 	LiveIndexingBatchSize                       *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	BatchSize                                   *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	RequestTimeoutSeconds                       *int    `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	SkipTLSVerification                         *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	CA                                          *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	ClientCert                                  *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
-	ClientKey                                   *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
+	SkipTLSVerification                         *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	CA                                          *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	ClientCert                                  *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
+	ClientKey                                   *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable,manage_system_write"`
 	Trace                                       *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
 	IgnoredPurgeIndexes                         *string `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"` // telemetry: none
 	EnableSearchPublicChannelsWithoutMembership *bool   `access:"environment_elasticsearch,write_restrictable,cloud_restrictable"`
@@ -3688,6 +3804,17 @@ func (s *JobSettings) SetDefaults() {
 	}
 }
 
+type SiteHealthSettings struct {
+	// EnableAutomaticChecks gates only the hourly scheduler. On-demand runs keep working when it is off.
+	EnableAutomaticChecks *bool `access:"reporting_site_statistics,manage_system_write,write_restrictable,cloud_restrictable"`
+}
+
+func (s *SiteHealthSettings) SetDefaults() {
+	if s.EnableAutomaticChecks == nil {
+		s.EnableAutomaticChecks = new(true)
+	}
+}
+
 type CloudSettings struct {
 	CWSURL                *string `access:"write_restrictable"`
 	CWSAPIURL             *string `access:"write_restrictable"`
@@ -3784,6 +3911,10 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	if s.PluginStates == nil {
 		s.PluginStates = make(map[string]*PluginState)
 	}
+
+	maps.DeleteFunc(s.PluginStates, func(_ string, state *PluginState) bool {
+		return state == nil
+	})
 
 	if s.PluginStates[PluginIdNPS] == nil {
 		// Enable the NPS plugin by default if diagnostics are enabled
@@ -3883,51 +4014,6 @@ func (s *PluginSettings) Sanitize(pluginManifests []*Manifest) {
 			}
 		}
 	}
-}
-
-type WranglerSettings struct {
-	PermittedWranglerRoles                   []string
-	AllowedEmailDomain                       []string
-	MoveThreadMaxCount                       *int64
-	MoveThreadToAnotherTeamEnable            *bool
-	MoveThreadFromPrivateChannelEnable       *bool
-	MoveThreadFromDirectMessageChannelEnable *bool
-	MoveThreadFromGroupMessageChannelEnable  *bool
-}
-
-func (w *WranglerSettings) SetDefaults() {
-	if w.PermittedWranglerRoles == nil {
-		w.PermittedWranglerRoles = make([]string, 0)
-	}
-	if w.AllowedEmailDomain == nil {
-		w.AllowedEmailDomain = make([]string, 0)
-	}
-	if w.MoveThreadMaxCount == nil {
-		w.MoveThreadMaxCount = new(int64(100))
-	}
-	if w.MoveThreadToAnotherTeamEnable == nil {
-		w.MoveThreadToAnotherTeamEnable = new(false)
-	}
-	if w.MoveThreadFromPrivateChannelEnable == nil {
-		w.MoveThreadFromPrivateChannelEnable = new(false)
-	}
-	if w.MoveThreadFromDirectMessageChannelEnable == nil {
-		w.MoveThreadFromDirectMessageChannelEnable = new(false)
-	}
-	if w.MoveThreadFromGroupMessageChannelEnable == nil {
-		w.MoveThreadFromGroupMessageChannelEnable = new(false)
-	}
-}
-
-func (w *WranglerSettings) IsValid() *AppError {
-	validDomainRegex := regexp.MustCompile(`^(([a-zA-Z]{1})|([a-zA-Z]{1}[a-zA-Z]{1})|([a-zA-Z]{1}[0-9]{1})|([0-9]{1}[a-zA-Z]{1})|([a-zA-Z0-9][a-zA-Z0-9-_]{1,61}[a-zA-Z0-9]))\.([a-zA-Z]{2,6}|[a-zA-Z0-9-]{2,30}\.[a-zA-Z]{2,3})$`)
-	for _, domain := range w.AllowedEmailDomain {
-		if !validDomainRegex.MatchString(domain) && domain != "localhost" {
-			return NewAppError("Config.IsValid", "model.config.is_valid.move_thread.domain_invalid.app_error", nil, "", http.StatusBadRequest)
-		}
-	}
-
-	return nil
 }
 
 type ConnectedWorkspacesSettings struct {
@@ -4402,6 +4488,7 @@ type Config struct {
 	MobileEphemeralModeSettings MobileEphemeralModeSettings
 	MessageExportSettings       MessageExportSettings
 	JobSettings                 JobSettings
+	SiteHealthSettings          SiteHealthSettings
 	PluginSettings              PluginSettings
 	DisplaySettings             DisplaySettings
 	GuestAccountsSettings       GuestAccountsSettings
@@ -4410,7 +4497,6 @@ type Config struct {
 	FeatureFlags                *FeatureFlags  `access:"*_read" json:",omitempty"`
 	ImportSettings              ImportSettings // telemetry: none
 	ExportSettings              ExportSettings
-	WranglerSettings            WranglerSettings
 	ConnectedWorkspacesSettings ConnectedWorkspacesSettings
 	AccessControlSettings       AccessControlSettings
 	ContentFlaggingSettings     ContentFlaggingSettings
@@ -4521,6 +4607,7 @@ func (o *Config) SetDefaults() {
 	o.RateLimitSettings.SetDefaults()
 	o.ExperimentalAuditSettings.SetDefaults()
 	o.JobSettings.SetDefaults()
+	o.SiteHealthSettings.SetDefaults()
 	o.MessageExportSettings.SetDefaults()
 	o.DisplaySettings.SetDefaults()
 	o.GuestAccountsSettings.SetDefaults()
@@ -4532,7 +4619,6 @@ func (o *Config) SetDefaults() {
 	}
 	o.ImportSettings.SetDefaults()
 	o.ExportSettings.SetDefaults()
-	o.WranglerSettings.SetDefaults()
 	o.ConnectedWorkspacesSettings.SetDefaults(isUpdate, o.ExperimentalSettings)
 	o.AccessControlSettings.SetDefaults()
 	o.ContentFlaggingSettings.SetDefaults()
@@ -4547,6 +4633,10 @@ func (o *Config) IsValid() *AppError {
 
 	if *o.ClusterSettings.Enable && *o.EmailSettings.EnableEmailBatching {
 		return NewAppError("Config.IsValid", "model.config.is_valid.cluster_email_batching.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *o.MetricsSettings.Enable && listenAddressesCollide(*o.ServiceSettings.ProbeListenAddress, *o.MetricsSettings.ListenAddress) {
+		return NewAppError("Config.IsValid", "model.config.is_valid.listen_address.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if appErr := o.MetricsSettings.isValid(); appErr != nil {
@@ -4574,6 +4664,10 @@ func (o *Config) IsValid() *AppError {
 	}
 
 	if appErr := o.AnnouncementSettings.isValid(); appErr != nil {
+		return appErr
+	}
+
+	if appErr := o.ThemeSettings.isValid(); appErr != nil {
 		return appErr
 	}
 
@@ -4683,10 +4777,6 @@ func (o *Config) IsValid() *AppError {
 	}
 
 	if appErr := o.ExportSettings.isValid(); appErr != nil {
-		return appErr
-	}
-
-	if appErr := o.WranglerSettings.IsValid(); appErr != nil {
 		return appErr
 	}
 
@@ -4974,8 +5064,11 @@ func (s *EmailSettings) isValid() *AppError {
 		return NewAppError("Config.IsValid", "model.config.is_valid.email_address.app_error", map[string]any{"Setting": "EmailSettings.ReplyToAddress"}, "", http.StatusBadRequest)
 	}
 
-	if appErr := validatePortString(*s.SMTPPort, false, "EmailSettings.SMTPPort"); appErr != nil {
-		return appErr
+	// An empty port is valid: email is then not configured, and the send path reports it.
+	if *s.SMTPPort != "" {
+		if appErr := validatePortString(*s.SMTPPort, false, "EmailSettings.SMTPPort"); appErr != nil {
+			return appErr
+		}
 	}
 
 	if *s.EmailBatchingBufferSize <= 0 {
@@ -5168,7 +5261,54 @@ func (s *SamlSettings) isValid() *AppError {
 	return nil
 }
 
+// isValidListenAddress reports whether addr is a host:port the server can bind.
+// An empty host (":8088") or an IP or domain host is valid. allowEmpty treats an
+// empty address as valid, which is how the optional probe listener stays off.
+// Leading or trailing whitespace is rejected so validation matches net.Listen.
+func isValidListenAddress(addr string, allowEmpty bool) bool {
+	if addr == "" {
+		return allowEmpty
+	}
+	if strings.TrimSpace(addr) != addr {
+		return false
+	}
+
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+
+	isValidHost := host == "" || net.ParseIP(host) != nil || isDomainName(host)
+	return isValidHost && isValidPortString(port, true)
+}
+
+// listenAddressesCollide reports whether two host:port addresses would bind the
+// same concrete port on overlapping interfaces. Port 0 (ephemeral) never collides.
+func listenAddressesCollide(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	hostA, portA, errA := net.SplitHostPort(a)
+	hostB, portB, errB := net.SplitHostPort(b)
+	if errA != nil || errB != nil {
+		return false
+	}
+	numA, errNumA := strconv.Atoi(portA)
+	numB, errNumB := strconv.Atoi(portB)
+	if errNumA != nil || errNumB != nil || numA == 0 || numA != numB {
+		return false
+	}
+	isWildcard := func(h string) bool {
+		return h == "" || h == "0.0.0.0" || h == "::"
+	}
+	return isWildcard(hostA) || isWildcard(hostB) || strings.EqualFold(hostA, hostB)
+}
+
 func (s *ServiceSettings) isValid() *AppError {
+	if *s.MaxEmailInvitationsPerUserPerHour <= 0 || *s.MaxEmailInvitationsPerUserPerHour > ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit {
+		return NewAppError("Config.IsValid", "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error", map[string]any{"Max": ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit}, "", http.StatusBadRequest)
+	}
+
 	if *s.SiteURL == "" && *s.AllowCookiesForSubdomains {
 		return NewAppError("Config.IsValid", "model.config.is_valid.allow_cookies_for_subdomains.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -5232,6 +5372,18 @@ func (s *ServiceSettings) isValid() *AppError {
 	}
 
 	if appErr := validatePositiveNumber(*s.IdleTimeout, "ServiceSettings.IdleTimeout"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validateNonNegativeNumber(*s.ShutdownDelaySeconds, "ServiceSettings.ShutdownDelaySeconds"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validateNonNegativeNumber(*s.WebSocketDrainSeconds, "ServiceSettings.WebSocketDrainSeconds"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validatePositiveNumber(*s.ShutdownTimeoutSeconds, "ServiceSettings.ShutdownTimeoutSeconds"); appErr != nil {
 		return appErr
 	}
 
@@ -5325,14 +5477,7 @@ func (s *ServiceSettings) isValid() *AppError {
 		}
 	}
 
-	host, port, _ := net.SplitHostPort(*s.ListenAddress)
-	var isValidHost bool
-	if host == "" {
-		isValidHost = true
-	} else {
-		isValidHost = (net.ParseIP(host) != nil) || isDomainName(host)
-	}
-	if !isValidHost || !isValidPortString(port, true) {
+	if !isValidListenAddress(*s.ListenAddress, false) || !isValidListenAddress(*s.ProbeListenAddress, true) || listenAddressesCollide(*s.ListenAddress, *s.ProbeListenAddress) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.listen_address.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -5355,6 +5500,14 @@ func (s *ServiceSettings) isValid() *AppError {
 		*s.CollapsedThreads != CollapsedThreadsAlwaysOn &&
 		*s.CollapsedThreads != CollapsedThreadsDefaultOff {
 		return NewAppError("Config.IsValid", "model.config.is_valid.collapsed_threads.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *s.DefaultMessageEditor != DefaultMessageEditorMarkdown && *s.DefaultMessageEditor != DefaultMessageEditorRichText {
+		return NewAppError("Config.IsValid", "model.config.is_valid.default_message_editor.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *s.PasskeyEnrollmentPrompt != PasskeyEnrollmentPromptAfterLogin && *s.PasskeyEnrollmentPrompt != PasskeyEnrollmentPromptNever {
+		return NewAppError("Config.IsValid", "model.config.is_valid.passkey_enrollment_prompt.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if *s.PersistentNotificationIntervalMinutes < 2 {
@@ -5769,7 +5922,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.SqlSettings.DataSource = sanitizeDataSourceField(*o.SqlSettings.DataSource, "SqlSettings.DataSource")
 	}
 
-	if o.ElasticsearchSettings.Password != nil {
+	if o.ElasticsearchSettings.Password != nil && *o.ElasticsearchSettings.Password != "" {
 		*o.ElasticsearchSettings.Password = FakeSetting
 	}
 
@@ -5794,7 +5947,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.MessageExportSettings.GlobalRelaySettings.SMTPPassword = FakeSetting
 	}
 
-	if o.ServiceSettings.SplitKey != nil {
+	if o.ServiceSettings.SplitKey != nil && *o.ServiceSettings.SplitKey != "" {
 		*o.ServiceSettings.SplitKey = FakeSetting
 	}
 
@@ -5806,7 +5959,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.ServiceSettings.GiphySdkKey = FakeSetting
 	}
 
-	if o.CacheSettings.RedisPassword != nil {
+	if o.CacheSettings.RedisPassword != nil && *o.CacheSettings.RedisPassword != "" {
 		*o.CacheSettings.RedisPassword = FakeSetting
 	}
 

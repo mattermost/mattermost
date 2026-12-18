@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/goccy/go-yaml"
 	"github.com/hashicorp/go-multierror"
@@ -16,7 +17,20 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/public/utils/timeutils"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/config"
+)
+
+const (
+	// supportPacketConfigHistoryMaxAge is how far back the Support Packet lists saved
+	// configurations. The history is kept forever by default, and older changes are rarely
+	// related to the problem the packet is for.
+	supportPacketConfigHistoryMaxAge = 14 * 24 * time.Hour
+
+	// supportPacketConfigHistoryLimit is the most saved configurations the Support Packet lists,
+	// in case the configuration was saved many times in that time.
+	supportPacketConfigHistoryLimit = 10
 )
 
 func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) []model.FileData {
@@ -28,7 +42,10 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 			return supportPacketStatsFile(a.getSupportPacketStats(rctx))
 		},
 		"jobs": func(rctx request.CTX) (*model.FileData, error) {
-			return supportPacketJobsFile(a.getSupportPacketJobList(rctx))
+			jobs, err := a.getSupportPacketJobList(rctx)
+			var summaryErr error
+			jobs.JobSummary, summaryErr = a.getSupportPacketJobSummary(rctx)
+			return supportPacketJobsFile(jobs, multierror.Append(err, summaryErr).ErrorOrNil())
 		},
 		"permissions": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketPermissionsFile(a.getSupportPacketPermissionsInfo(rctx))
@@ -37,6 +54,9 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 			return supportPacketPluginsFile(a.getPluginsList(rctx))
 		},
 		"schema": a.getSupportPacketDatabaseSchema,
+		"config_history": func(rctx request.CTX) (*model.FileData, error) {
+			return supportPacketConfigHistoryFile(a.getSupportPacketConfigHistory(rctx))
+		},
 	}
 
 	var (
@@ -74,8 +94,14 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 		}
 
 		if fileDatas != nil {
+			// GetMyClusterInfo returns nil when HA is enabled but not running, e.g. with an empty ClusterName or
+			// a license without the Cluster feature. Treat that node as standalone.
+			var clusterInfo *model.ClusterInfo
 			if cluster := a.Cluster(); cluster != nil && *a.Config().ClusterSettings.Enable {
-				hostname := cluster.GetMyClusterInfo().Hostname
+				clusterInfo = cluster.GetMyClusterInfo()
+			}
+			if clusterInfo != nil {
+				hostname := clusterInfo.Hostname
 				for _, file := range files {
 					// When running in a cluster, the files are generated with the cluster node name as the directory, e.g. 7917b92f9e4c/mattermost.log
 					fileDatas = append(fileDatas, model.FileData{
@@ -150,8 +176,13 @@ func supportPacketMetadataFile(m *model.PacketMetadata, err error) (*model.FileD
 	return platform.YAMLFile(model.PacketMetadataFileName, m, err)
 }
 
+// statsYAMLComments annotates non-obvious fields in stats.yaml.
+var statsYAMLComments = yaml.CommentMap{
+	"$.posts": {yaml.LineComment(" estimate from PostgreSQL table statistics, not necessarily an exact count")},
+}
+
 func supportPacketStatsFile(s *model.SupportPacketStats, err error) (*model.FileData, error) {
-	return platform.YAMLFile(model.SupportPacketStatsFileName, s, err)
+	return platform.YAMLFile(model.SupportPacketStatsFileName, s, err, yaml.WithComment(statsYAMLComments))
 }
 
 func supportPacketJobsFile(j *model.SupportPacketJobList, err error) (*model.FileData, error) {
@@ -164,6 +195,42 @@ func supportPacketPermissionsFile(p *model.SupportPacketPermissionInfo, err erro
 
 func supportPacketPluginsFile(p *model.SupportPacketPluginList, err error) (*model.FileData, error) {
 	return platform.JSONFile(model.SupportPacketPluginsFileName, p, err)
+}
+
+func supportPacketConfigHistoryFile(h *model.SupportPacketConfigHistory, err error) (*model.FileData, error) {
+	return platform.JSONFile(model.SupportPacketConfigHistoryFileName, h, err)
+}
+
+// getSupportPacketConfigHistory returns the configurations saved in the last
+// supportPacketConfigHistoryMaxAge, at most supportPacketConfigHistoryLimit of them, each with the
+// settings that changed from the one saved before it, sanitized as sanitized_config.json is. A
+// configuration stored in a file keeps no history, so it returns nil without an error.
+func (a *App) getSupportPacketConfigHistory(rctx request.CTX) (*model.SupportPacketConfigHistory, error) {
+	since := model.GetMillisForTime(time.Now().Add(-supportPacketConfigHistoryMaxAge))
+
+	sanitize := a.ConfigSanitizer(&model.SanitizeOptions{PartiallyRedactDataSources: true})
+	entries, err := a.GetConfigHistoryChanges(rctx, 0, supportPacketConfigHistoryLimit, nil, sanitize)
+	if err != nil {
+		if errors.Is(err, config.ErrHistoryNotSupported) {
+			return nil, nil
+		}
+		return nil, errors.Wrap(err, "failed to get the configuration history")
+	}
+
+	// The entries are newest first, and the oldest one kept was compared with the one saved before
+	// it, so its changes are complete.
+	history := model.SupportPacketConfigHistory{}
+	for _, entry := range entries {
+		if entry.CreateAt < since {
+			break
+		}
+		history = append(history, &model.SupportPacketConfigHistoryEntry{
+			SavedAt:            timeutils.FormatMillis(entry.CreateAt),
+			ConfigHistoryEntry: entry,
+		})
+	}
+
+	return &history, nil
 }
 
 func (a *App) getSupportPacketStats(rctx request.CTX) (*model.SupportPacketStats, error) {
@@ -206,9 +273,12 @@ func (a *App) getSupportPacketStats(rctx request.CTX) (*model.SupportPacketStats
 	stats.BotAccounts = collect("bot account count", func() (int64, error) {
 		return a.Srv().Store().User().Count(model.UserCountOptions{IncludeBotAccounts: true, ExcludeRegularUsers: true})
 	})
-	stats.Posts = collect("post count", func() (int64, error) {
-		return a.Srv().Store().Post().AnalyticsPostCount(&model.PostCountOptions{})
-	})
+	// Counting every row of Posts is too expensive for the hourly health check on large installs.
+	if posts, known, err := a.Srv().Store().Post().AnalyticsPostCountEstimate(); err != nil {
+		rErr = multierror.Append(rErr, errors.Wrap(err, "failed to get post count"))
+	} else if known {
+		stats.Posts = &posts
+	}
 	stats.Channels = collect("channel count", func() (int64, error) {
 		openChannels, err := a.Srv().Store().Channel().AnalyticsTypeCount("", model.ChannelTypeOpen)
 		if err != nil {
@@ -273,6 +343,38 @@ func (a *App) getSupportPacketJobList(rctx request.CTX) (*model.SupportPacketJob
 	}
 
 	return &jobs, rErr.ErrorOrNil()
+}
+
+// maxJobErrorRunes bounds a job error in the Support Packet, so one runaway error doesn't bloat jobs.yaml.
+// The full error may be in the server log under the job's id.
+const maxJobErrorRunes = 2000
+
+// truncateJobError cuts s to maxJobErrorRunes runes.
+func truncateJobError(s string) string {
+	runes := []rune(s)
+	if len(runes) <= maxJobErrorRunes {
+		return s
+	}
+	return string(runes[:maxJobErrorRunes]) + "…"
+}
+
+// jobSummaryWindow is the period SupportPacketJobTypeSummary.RunsCreated and RunsFailed count runs over.
+const jobSummaryWindow = 30 * 24 * time.Hour
+
+func (a *App) getSupportPacketJobSummary(rctx request.CTX) (model.SupportPacketJobSummary, error) {
+	rows, err := a.Srv().Store().Job().GetTypeSummaries(rctx, time.Now().Add(-jobSummaryWindow).UnixMilli())
+	if err != nil {
+		return nil, errors.Wrap(err, "error while getting the job summary")
+	}
+
+	summary := make(model.SupportPacketJobSummary, len(rows))
+	for _, row := range rows {
+		s := row.SupportPacketJobTypeSummary
+		s.LastRunError = truncateJobError(s.LastRunError)
+		summary[row.Type] = &s
+	}
+
+	return summary, nil
 }
 
 func (a *App) getSupportPacketPermissionsInfo(_ request.CTX) (*model.SupportPacketPermissionInfo, error) {

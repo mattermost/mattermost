@@ -22,6 +22,7 @@ import type {
     ChannelMembership,
     ChannelModeration,
     ChannelModerationPatch,
+    ChannelPropertyValuePatchItems,
     ChannelStats,
     ChannelsWithTotalCount,
     ChannelUnread,
@@ -108,16 +109,17 @@ import type {
     MarketplacePlugin,
 } from '@mattermost/types/marketplace';
 import type {MfaSecret} from '@mattermost/types/mfa';
+import type {Passkey, PasskeyAssertionCredential, PasskeyCoverage, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
 import type {
     ClientPluginManifest,
     PluginManifest,
     PluginsResponse,
     PluginStatus,
 } from '@mattermost/types/plugins';
-import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostAnalytics, PostInfo} from '@mattermost/types/posts';
+import type {Post, PostList, PostSearchResults, PostsUsageResponse, TeamsUsageResponse, PaginatedPostList, FilesUsageResponse, PostAcknowledgement, PostAnalytics, PostInfo, EntityCard} from '@mattermost/types/posts';
 import type {PreferenceType} from '@mattermost/types/preferences';
 import type {ProductNotices} from '@mattermost/types/product_notices';
-import type {NameMappedPropertyFields, PropertyField, PropertyFieldOptionPage, PropertyFieldsQuery, PropertyValue} from '@mattermost/types/properties';
+import type {ChannelAttributeComplianceSummary, ChannelAttributeNotifyResult, ChannelsMissingAttributeValueList, NameMappedPropertyFields, PropertyBoundsBreaches, PropertyBoundsBreachesRequest, PropertyField, PropertyFieldOptionPage, PropertyFieldsQuery, PropertyPermissionsPatch, PropertyValue} from '@mattermost/types/properties';
 import type {UserPropertyField, UserPropertyFieldPatch} from '@mattermost/types/properties_user';
 import type {Reaction} from '@mattermost/types/reactions';
 import type {Recap, CreateRecapRequest, ScheduledRecap, ScheduledRecapInput, RecapLimitStatus} from '@mattermost/types/recaps';
@@ -375,6 +377,17 @@ export default class Client4 {
 
     getPropertyFieldOptionsRoute(groupName: string, objectType: string, fieldId: string) {
         return `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}/options`;
+    }
+
+    // channelAttributeMissingValuesRoute builds the route for the required-
+    // channel-attribute compliance endpoints. An empty fieldId targets the
+    // field-less "create mode" form, used before the attribute has been saved
+    // and thus has no ID yet.
+    channelAttributeMissingValuesRoute(groupName: string, fieldId?: string) {
+        if (!fieldId) {
+            return `${this.getPropertyFieldsRoute(groupName, 'channel')}/missing_values`;
+        }
+        return `${this.getPropertyFieldRoute(groupName, 'channel', fieldId)}/missing_values`;
     }
 
     getCustomProfileAttributeFieldsRoute() {
@@ -1113,6 +1126,14 @@ export default class Client4 {
         );
     };
 
+    // Also returns the response headers so a caller can read the server's Date.
+    getSessionsWithResponse = (userId: string) => {
+        return this.doFetchWithResponse<Session[]>(
+            `${this.getUserRoute(userId)}/sessions`,
+            {method: 'get'},
+        );
+    };
+
     revokeSession = (userId: string, sessionId: string) => {
         return this.doFetch<StatusOK>(
             `${this.getUserRoute(userId)}/sessions/revoke`,
@@ -1238,14 +1259,6 @@ export default class Client4 {
         );
     };
 
-    moveThread = (postId: string, channelId: string) => {
-        const url = this.getPostRoute(postId) + '/move';
-        return this.doFetch<StatusOK>(
-            url,
-            {method: 'post', body: JSON.stringify({channel_id: channelId})},
-        );
-    };
-
     switchEmailToOAuth = (service: string, email: string, password: string, mfaCode = '') => {
         return this.doFetch<AuthChangeResponse>(
             `${this.getUsersRoute()}/login/switch`,
@@ -1328,6 +1341,104 @@ export default class Client4 {
             `${this.getUserRoute(userId)}/tokens`,
             {method: 'post', body: JSON.stringify(body)},
         );
+    };
+
+    getPasskeys = (userId: string) => {
+        return this.doFetch<Passkey[]>(
+            `${this.getUserRoute(userId)}/passkeys`,
+            {method: 'get'},
+        );
+    };
+
+    deletePasskey = (userId: string, passkeyId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
+            {method: 'delete'},
+        );
+    };
+
+    renamePasskey = (userId: string, passkeyId: string, name: string) => {
+        return this.doFetch<Passkey>(
+            `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
+            {method: 'PATCH', body: JSON.stringify({name})},
+        );
+    };
+
+    revokePasskeySessions = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/sessions/revoke/passkey`,
+            {method: 'post'},
+        );
+    };
+
+    /**
+     * @deprecated To be replaced by a passkey column and filter in the System Console
+     * Users list and its CSV export, then removed.
+     */
+    getPasskeyCoverage = () => {
+        return this.doFetch<PasskeyCoverage>(
+            `${this.getUsersRoute()}/passkeys/coverage`,
+            {method: 'get'},
+        );
+    };
+
+    /**
+     * @deprecated To be replaced by a passkey column and filter in the System Console
+     * Users list and its CSV export, then removed.
+     */
+    startPasskeyCoverageExport = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/passkeys/coverage/export`,
+            {method: 'post'},
+        );
+    };
+
+    beginPasskeyRegistration = (userId: string) => {
+        return this.doFetch<PasskeyRegistrationOptions>(
+            `${this.getUserRoute(userId)}/passkeys/registration/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyRegistration = (userId: string, ceremonyId: string, credential: PasskeyRegistrationCredential) => {
+        return this.doFetch<Passkey>(
+            `${this.getUserRoute(userId)}/passkeys/registration/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
+        );
+    };
+
+    beginPasskeyVerification = (userId: string) => {
+        return this.doFetch<PasskeyLoginOptions>(
+            `${this.getUserRoute(userId)}/passkeys/verification/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyVerification = (userId: string, ceremonyId: string, credential: PasskeyAssertionCredential) => {
+        return this.doFetch<StatusOK>(
+            `${this.getUserRoute(userId)}/passkeys/verification/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
+        );
+    };
+
+    beginPasskeyLogin = () => {
+        return this.doFetch<PasskeyLoginOptions>(
+            `${this.getUsersRoute()}/login/passkey/begin`,
+            {method: 'post'},
+        );
+    };
+
+    finishPasskeyLogin = async (ceremonyId: string, credential: PasskeyAssertionCredential) => {
+        const {data: profile, headers} = await this.doFetchWithResponse<UserProfile>(
+            `${this.getUsersRoute()}/login/passkey/finish`,
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
+        );
+
+        if (headers.has('Token')) {
+            this.setToken(headers.get('Token')!);
+        }
+
+        return profile;
     };
 
     getUserAccessToken = (tokenId: string) => {
@@ -1849,10 +1960,10 @@ export default class Client4 {
         );
     };
 
-    unarchiveChannel = (channelId: string) => {
+    unarchiveChannel = (channelId: string, propertyValues?: ChannelPropertyValuePatchItems) => {
         return this.doFetch<ServerChannel>(
             `${this.getChannelRoute(channelId)}/restore`,
-            {method: 'post'},
+            {method: 'post', body: propertyValues?.length ? JSON.stringify({property_values: propertyValues}) : undefined},
         );
     };
 
@@ -1863,10 +1974,10 @@ export default class Client4 {
         );
     };
 
-    updateChannelPrivacy = (channelId: string, privacy: any) => {
+    updateChannelPrivacy = (channelId: string, privacy: any, propertyValues?: ChannelPropertyValuePatchItems) => {
         return this.doFetch<ServerChannel>(
             `${this.getChannelRoute(channelId)}/privacy`,
-            {method: 'put', body: JSON.stringify({privacy})},
+            {method: 'put', body: JSON.stringify(propertyValues?.length ? {privacy, property_values: propertyValues} : {privacy})},
         );
     };
 
@@ -2350,16 +2461,22 @@ export default class Client4 {
         );
     };
 
+    // One target holds at most one value per field, and the access_control
+    // group caps its fields at 200 (AccessControlGroupFieldLimit), the
+    // server's per_page maximum -- so one page always holds every value. The
+    // default page of 60 would silently drop the rest.
     getPropertyValues = <T>(groupName: string, objectType: string, targetId: string) => {
         return this.doFetch<Array<PropertyValue<T>>>(
-            `${this.getBaseRoute()}/properties/groups/${groupName}/${objectType}/values/${targetId}`,
+            `${this.getBaseRoute()}/properties/groups/${groupName}/${objectType}/values/${targetId}${buildQueryString({per_page: 200})}`,
             {method: 'get'},
         );
     };
 
+    // The system target holds at most one value per field, so as above, one
+    // page of 200 holds every value the group can have.
     getSystemPropertyValues = <T>(groupName: string) => {
         return this.doFetch<Array<PropertyValue<T>>>(
-            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values`,
+            `${this.getBaseRoute()}/properties/groups/${groupName}/system/values${buildQueryString({per_page: 200})}`,
             {method: 'get'},
         );
     };
@@ -2595,6 +2712,16 @@ export default class Client4 {
         );
     };
 
+    // getPropertyFieldOptionsInUse reports which of optionIds are held by a
+    // channel value, on the field or any channel field linking to it. Only the
+    // verdict is returned, never counts.
+    getPropertyFieldOptionsInUse = async (groupName: string, objectType: string, fieldId: string, optionIds: string[]) => {
+        return this.doFetch<{option_ids: string[]}>(
+            `${this.getPropertyFieldOptionsRoute(groupName, objectType, fieldId)}/in_use`,
+            {method: 'POST', body: JSON.stringify(optionIds)},
+        );
+    };
+
     searchGlobalAttributes = async (search: GlobalAttributeListingSearch) => {
         return this.doFetch<GlobalAttributeListing>(
             `${this.getBaseRoute()}/properties/groups/access_control/attributes/search`,
@@ -2609,10 +2736,25 @@ export default class Client4 {
         );
     };
 
-    patchPropertyField = async (groupName: string, objectType: string, fieldId: string, patch: Partial<PropertyField> & Record<string, unknown>) => {
+    // `permissions` is patched key by key on the server, so it takes the patch
+    // shape rather than the full object a field is read back with.
+    patchPropertyField = async (
+        groupName: string,
+        objectType: string,
+        fieldId: string,
+        patch: Partial<Omit<PropertyField, 'permissions'>> & {permissions?: PropertyPermissionsPatch} & Record<string, unknown>,
+    ) => {
         return this.doFetch<PropertyField>(
             `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}`,
             {method: 'PATCH', body: JSON.stringify(patch)},
+        );
+    };
+
+    // Live, non-empty values stored for the field across every target.
+    getPropertyFieldValueCount = async (groupName: string, objectType: string, fieldId: string) => {
+        return this.doFetch<{count: number}>(
+            `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}/values/count`,
+            {method: 'GET'},
         );
     };
 
@@ -2620,6 +2762,45 @@ export default class Client4 {
         return this.doFetch<StatusOK>(
             `${this.getPropertyFieldRoute(groupName, objectType, fieldId)}`,
             {method: 'DELETE'},
+        );
+    };
+
+    // getPropertyBoundsBreaches lists, a page at a time, the stored values the
+    // proposed change would leave out of bounds. It's a POST only because the
+    // change doesn't fit in a query string; it writes nothing.
+    getPropertyBoundsBreaches = async (groupName: string, request: PropertyBoundsBreachesRequest, targetType: string, page: number, perPage: number) => {
+        return this.doFetch<PropertyBoundsBreaches>(
+            `${this.getBaseRoute()}/properties/groups/${groupName}/bounds/breaches${buildQueryString({target_type: targetType, page, per_page: perPage})}`,
+            {method: 'POST', body: JSON.stringify(request)},
+        );
+    };
+
+    // getChannelsMissingAttributeValue returns a paginated list of active
+    // channels lacking a value for the given channel attribute field.
+    getChannelsMissingAttributeValue = async (groupName: string, fieldId: string, page: number, perPage: number) => {
+        const params = new URLSearchParams({page: String(page), per_page: String(perPage)});
+        return this.doFetch<ChannelsMissingAttributeValueList>(
+            `${this.getPropertyFieldRoute(groupName, 'channel', fieldId)}/missing_values?${params.toString()}`,
+            {method: 'GET'},
+        );
+    };
+
+    // getChannelAttributeComplianceSummary returns the compliance counts used
+    // by the Required toggle's banner. An empty fieldId reports the count for
+    // every active channel (create mode).
+    getChannelAttributeComplianceSummary = async (groupName: string, fieldId?: string) => {
+        return this.doFetch<ChannelAttributeComplianceSummary>(
+            `${this.channelAttributeMissingValuesRoute(groupName, fieldId)}/summary`,
+            {method: 'GET'},
+        );
+    };
+
+    // notifyChannelAdminsOfMissingAttributeValue sends a batched system-bot DM
+    // to every unique channel admin of a channel missing a value for fieldId.
+    notifyChannelAdminsOfMissingAttributeValue = async (groupName: string, fieldId: string) => {
+        return this.doFetch<ChannelAttributeNotifyResult>(
+            `${this.channelAttributeMissingValuesRoute(groupName, fieldId)}/notify`,
+            {method: 'POST'},
         );
     };
 
@@ -3078,37 +3259,6 @@ export default class Client4 {
         );
     };
 
-    upgradeToEnterprise = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise`,
-            {method: 'post'},
-        );
-    };
-
-    upgradeToEnterpriseStatus = async () => {
-        return this.doFetch<{
-            percentage: number;
-            error: string | null;
-        }>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise/status`,
-            {method: 'get'},
-        );
-    };
-
-    isAllowedToUpgradeToEnterprise = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/upgrade_to_enterprise/allowed`,
-            {method: 'get'},
-        );
-    };
-
-    restartServer = async () => {
-        return this.doFetch<StatusOK>(
-            `${this.getBaseRoute()}/restart`,
-            {method: 'post'},
-        );
-    };
-
     logClientError = (message: string, level = LogLevel.Error) => {
         const url = `${this.getBaseRoute()}/logs`;
 
@@ -3392,9 +3542,10 @@ export default class Client4 {
         );
     };
 
-    getOutgoingOAuthConnections = (teamId: string, page = 0, perPage = PER_PAGE_DEFAULT) => {
+    // The server pages connections by ID: it returns up to limit (at most 100) connections with IDs after fromId.
+    getOutgoingOAuthConnections = (teamId: string, fromId = '', limit = PER_PAGE_DEFAULT) => {
         return this.doFetch<OutgoingOAuthConnection[]>(
-            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, page, per_page: perPage})}`,
+            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, from_id: fromId, limit})}`,
             {method: 'get'},
         );
     };
@@ -4900,6 +5051,20 @@ export default class Client4 {
         };
     };
 
+    getEntityCard = (typeId: string, value: string, postId?: string, occurrence?: string) => {
+        const params = new URLSearchParams({type_id: typeId, value});
+        if (postId) {
+            params.set('post_id', postId);
+        }
+        if (occurrence) {
+            params.set('id', occurrence);
+        }
+        return this.doFetch<EntityCard>(
+            `${this.getBaseRoute()}/entities/card?${params.toString()}`,
+            {method: 'get'},
+        );
+    };
+
     getCallsChannelState = (channelId: string) => {
         return this.doFetch<{enabled: boolean; id: string}>(
             `${this.url}/plugins/${'com.mattermost.calls'}/${channelId}`,
@@ -5068,12 +5233,13 @@ export default class Client4 {
         );
     };
 
-    convertGroupMessageToPrivateChannel = (channelId: string, teamId: string, displayName: string, name: string) => {
+    convertGroupMessageToPrivateChannel = (channelId: string, teamId: string, displayName: string, name: string, propertyValues?: ChannelPropertyValuePatchItems) => {
         const body = {
             channel_id: channelId,
             team_id: teamId,
             display_name: displayName,
             name,
+            ...(propertyValues?.length ? {property_values: propertyValues} : {}),
         };
         return this.doFetchWithResponse<Channel>(
             `${this.getChannelRoute(channelId)}/convert_to_channel?team_id=${teamId}`,
@@ -5536,12 +5702,26 @@ export default class Client4 {
         );
     };
 
+    exportHealthFindings = async (format: 'html' | 'md'): Promise<{content: string; filename: string}> => {
+        const {data, headers} = await this.doFetchWithResponse<string>(
+            `${this.getHealthFindingsRoute()}/export${buildQueryString({format})}`,
+            {method: 'get'},
+        );
+
+        return {
+            content: data,
+            filename: extractFilenameFromContentDisposition(headers.get('Content-Disposition'), `site-health.${format}`),
+        };
+    };
+
     getFlaggedPostReportUrl = (postId: string) => {
         return `${this.getContentFlaggingRoute()}/post/${postId}/report`;
     };
 
-    generateFlaggedPostReport = (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<Blob> => {
-        return this.doFetch<Blob>(
+    // The filename comes from the server's Content-Disposition header so it matches the name
+    // the server posts to reviewers alongside the report's checksum.
+    generateFlaggedPostReport = async (postId: string, comment: string, action?: 'keep' | 'remove', signal?: AbortSignal): Promise<{blob: Blob; filename: string}> => {
+        const {data, headers} = await this.doFetchWithResponse<Blob>(
             this.getFlaggedPostReportUrl(postId),
             {
                 method: 'post',
@@ -5549,6 +5729,14 @@ export default class Client4 {
                 signal,
             },
         );
+
+        return {
+            blob: data,
+            filename: extractFilenameFromContentDisposition(
+                headers.get('Content-Disposition'),
+                `flagged-post-${postId}-${Date.now()}.zip`,
+            ),
+        };
     };
 
     getPostExposureReportUrl = (postId: string) => {

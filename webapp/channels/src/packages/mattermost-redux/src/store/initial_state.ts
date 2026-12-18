@@ -14,6 +14,7 @@ const state: GlobalState = {
         },
         general: {
             config: {},
+            systemDarkMode: false,
             license: {},
             serverVersion: '',
             firstAdminVisitMarketplaceStatus: false,
@@ -81,6 +82,7 @@ const state: GlobalState = {
         },
         channelBookmarks: {
             byChannelId: {},
+            syncedAt: {},
         },
         posts: {
             posts: {},
@@ -147,7 +149,6 @@ const state: GlobalState = {
         },
         integrations: {
             incomingHooks: {},
-            incomingHooksTotalCount: 0,
             outgoingHooks: {},
             oauthApps: {},
             systemCommands: {},
@@ -241,6 +242,7 @@ const state: GlobalState = {
         properties: {
             fields: {byObjectType: {}, byId: {}},
             values: {byTargetId: {}, byFieldId: {}},
+            loadedValueTargets: {},
             groups: {byId: {}, byName: {}},
         },
         renderPermissions: {

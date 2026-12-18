@@ -144,6 +144,7 @@ import {
 } from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {hasV3Rules} from 'mattermost-redux/utils/property_utils';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import {handlePostExpired} from 'actions/burn_on_read_deletion';
@@ -252,7 +253,7 @@ export function initialize() {
 
     WebSocketClient.addMessageListener(handleEvent);
     WebSocketClient.addFirstConnectListener(handleFirstConnect);
-    WebSocketClient.addReconnectListener(reconnect);
+    WebSocketClient.addReconnectListener(handleReconnect);
     WebSocketClient.addMissedMessageListener(restart);
     WebSocketClient.addCloseListener(handleClose);
 
@@ -264,7 +265,7 @@ export function close() {
 
     WebSocketClient.removeMessageListener(handleEvent);
     WebSocketClient.removeFirstConnectListener(handleFirstConnect);
-    WebSocketClient.removeReconnectListener(reconnect);
+    WebSocketClient.removeReconnectListener(handleReconnect);
     WebSocketClient.removeMissedMessageListener(restart);
     WebSocketClient.removeCloseListener(handleClose);
 }
@@ -279,6 +280,15 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
     Reflect.deleteProperty(pluginReconnectHandlers, pluginId);
 }
 
+// When the server resumes a reopened socket it replays the missed events, so the thread syncs wait
+// for restart(), which runs only when it could not resume.
+function handleReconnect() {
+    reconnect({skipThreadSync: WebSocketClient.hasConnectionId()});
+}
+
+// The hello arrives only once the server has registered the new connection, while the reconnect
+// listener's requests can be answered before that, missing events broadcast in between. So
+// restart() runs the whole resync again, not just the thread syncs the reconnect skipped.
 function restart() {
     reconnect();
 
@@ -286,7 +296,7 @@ function restart() {
     dispatch(getClientConfig());
 }
 
-export function reconnect() {
+export function reconnect({skipThreadSync = false} = {}) {
     // eslint-disable-next-line
     console.log('Reconnecting WebSocket');
 
@@ -336,7 +346,7 @@ export function reconnect() {
 
         const crtEnabled = isCollapsedThreadsEnabled(state);
         dispatch(TeamActions.getMyTeamUnreads(crtEnabled));
-        if (crtEnabled) {
+        if (crtEnabled && !skipThreadSync) {
             const teams = getMyTeams(state);
             syncThreads(currentTeamId, currentUserId);
 
@@ -366,8 +376,9 @@ export function reconnect() {
         dispatch(getCustomProfileAttributeFields());
     }
 
-    // Refresh classification fields and values on reconnect when the feature flag is active
-    if (getFeatureFlagValue(state, 'ClassificationMarkings') === 'true') {
+    // Refresh classification fields on reconnect when the feature flag is active
+    const classificationMarkings = getFeatureFlagValue(state, 'ClassificationMarkings') === 'true';
+    if (classificationMarkings) {
         dispatch(
             fetchPropertyFields(
                 ACCESS_CONTROL_PROPERTY_GROUP,
@@ -382,6 +393,12 @@ export function reconnect() {
                 {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
             ),
         );
+    }
+
+    // Classification Markings needs the system values; anyone else who cached them
+    // (a channel field's parent rule) fetched them once, so a value raised while
+    // the socket was down would keep hiding channel options it now allows.
+    if (classificationMarkings || state.entities.properties.values.byTargetId.system) {
         dispatch(fetchSystemPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP));
     }
 
@@ -920,10 +937,12 @@ export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated)
 
 export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.ChannelAccessControlUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
-        // The server leaves the channel out for a member its read rules deny. All that
-        // member needs is to drop the channel, which the reconcile does.
+        // The server leaves the channel out for a member its read rules deny. The reconcile
+        // drops the channel; the refetch is for posts in other channels that ~mention it,
+        // which were resolved to its name and link while the member could still read it.
         if (!msg.data.channel) {
             if (isPermissionPoliciesEnabled(doGetState())) {
+                doDispatch(refreshPostsAfterPolicyChange());
                 doDispatch(reconcileChannelReadAccessWithJitter());
             }
             return;
@@ -933,7 +952,13 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
         // Refresh the channel record so consumers see the latest
         // policy_enforced flag (and any other access-control-derived fields).
-        doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        // Only a channel the client still holds: one it dropped when read access went
+        // comes back with its membership from the reconcile below. Re-added here without
+        // one, the reconcile could not tell if access went again, and its name would keep
+        // resolving in ~mentions.
+        if (getChannel(doGetState(), channel.id)) {
+            doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        }
 
         // Drop any cached access control attributes for this channel so
         // consumers (e.g. the channel invite modal banner) refetch the
@@ -954,7 +979,8 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
 // Posts already loaded were sanitized under the old policy. Off-screen channels just lose their
 // chunks and reload on next visit; the channel in view is refetched explicitly, rather than via
-// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList.
+// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList. A
+// permalink view reloads the range around its focused post itself (PostList.componentDidUpdate).
 //
 // loadUnreads and not loadLatestPosts: the unread endpoint carries no ETag, so it cannot 304 onto
 // the metadata the old policy produced.
@@ -1571,6 +1597,97 @@ function isUserAttributeField(state: GlobalState, field: PropertyField): boolean
     return Boolean(groupId) && field.group_id === groupId;
 }
 
+// The floor gives a database replica time to catch up with the write the event
+// announces; the spread keeps every client that received the broadcast from
+// fetching in the same second.
+const PROPERTY_FIELD_REFETCH_MIN_DELAY_MS = 1000;
+const PROPERTY_FIELD_REFETCH_MAX_DELAY_MS = 10 * 1000;
+
+// Scopes whose refetch is waiting to start. Its fetch is still to come, so it
+// already covers any event for the same scope that arrives meanwhile.
+const pendingPropertyFieldRefetches = new Set<string>();
+
+function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField): ThunkActionFunc<void> {
+    return (doDispatch) => {
+        const key = JSON.stringify([groupName, field.object_type, field.target_type, field.target_id]);
+        if (pendingPropertyFieldRefetches.has(key)) {
+            return;
+        }
+        pendingPropertyFieldRefetches.add(key);
+
+        const delay = PROPERTY_FIELD_REFETCH_MIN_DELAY_MS + (Math.random() * (PROPERTY_FIELD_REFETCH_MAX_DELAY_MS - PROPERTY_FIELD_REFETCH_MIN_DELAY_MS));
+        setTimeout(() => {
+            pendingPropertyFieldRefetches.delete(key);
+
+            // A field's target_type is a plain string, which can't narrow to
+            // one of the scope union's literal arms, hence the cast; the scope
+            // is spread straight into the query, so both keys are sent.
+            // The cached bucket also holds fields of other targets (system
+            // fields beside a team-targeted one), which a one-target result
+            // would evict, so it merges; deletions arrive as their own events.
+            doDispatch(fetchPropertyFields(groupName, field.object_type, {
+                targetType: field.target_type,
+                targetId: field.target_id,
+            } as PropertyFieldsScope, {replaceScope: false}));
+        }, delay);
+    };
+}
+
+// One custom profile attribute save sends both a property_field_* and a
+// custom_profile_attributes_* event. Each fetch reads the whole list, so a
+// refetch still waiting to start covers every event that arrives meanwhile.
+let customProfileAttributeFieldsRefetchPending = false;
+
+function refetchCustomProfileAttributeFieldsWithJitter(): ThunkActionFunc<void> {
+    return (doDispatch) => {
+        if (customProfileAttributeFieldsRefetchPending) {
+            return;
+        }
+        customProfileAttributeFieldsRefetchPending = true;
+
+        const delay = PROPERTY_FIELD_REFETCH_MIN_DELAY_MS + (Math.random() * (PROPERTY_FIELD_REFETCH_MAX_DELAY_MS - PROPERTY_FIELD_REFETCH_MIN_DELAY_MS));
+        setTimeout(() => {
+            customProfileAttributeFieldsRefetchPending = false;
+            doDispatch(getCustomProfileAttributeFields());
+        }, delay);
+    };
+}
+
+/*
+ * A custom profile attribute field event whose option list was withheld
+ * (options_omitted). Caching the stripped definition would blank the options
+ * for every reader, so the cached options from the field's own custom profile
+ * attribute entry ride along until the refetch brings this client's own list,
+ * which may hold options the cached copy lacks.
+ *
+ * With no cached copy, storeIfUncached puts the event's field in that slice
+ * before the refetch lands. The custom_profile_attributes_* socket events pass
+ * it because they are the only thing that writes the field there; the property
+ * field event does not, because it already stored the field in the properties
+ * slice and leaves this one to the refetch.
+ */
+function keepCachedCustomAttributeOptions(field: PropertyField, storeIfUncached = false): ThunkActionFunc<void> {
+    return (doDispatch, doGetState) => {
+        const cached = doGetState().entities.general.customProfileAttributes[field.id];
+        if (cached) {
+            doDispatch({
+                type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED,
+                data: {
+                    ...field,
+                    attrs: {
+                        ...field.attrs,
+                        options: cached.attrs?.options,
+                        options_count: cached.attrs?.options_count,
+                    },
+                },
+            });
+        } else if (storeIfUncached) {
+            doDispatch({type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED, data: field});
+        }
+        doDispatch(refetchCustomProfileAttributeFieldsWithJitter());
+    };
+}
+
 export function handlePropertyFieldCreatedOrUpdated(
     msg:
     | WebSocketMessages.PropertyFieldCreated |
@@ -1590,33 +1707,36 @@ export function handlePropertyFieldCreatedOrUpdated(
         // cached options ride along on the dispatch and a refetch of the field's
         // scope brings back the authoritative, per-caller-filtered list.
         const optionsOmitted = field.attrs?.options_omitted === true;
-        if (optionsOmitted) {
-            const state = doGetState();
-            const cached = getPropertyFieldById(state, field.id);
-            if (cached) {
-                field = {
-                    ...field,
-                    attrs: {
-                        ...field.attrs,
-                        options: cached.attrs?.options,
-                        options_count: cached.attrs?.options_count,
-                    },
-                };
-            }
+        const state = doGetState();
+        const cached = getPropertyFieldById(state, field.id);
+        if (optionsOmitted && cached) {
+            field = {
+                ...field,
+                attrs: {
+                    ...field.attrs,
+                    options: cached.attrs?.options,
+                    options_count: cached.attrs?.options_count,
+                },
+            };
+        }
 
+        // Broadcasts never carry bounds or mutability, and a field without them
+        // reads as one with no v3 rules, which would drop its limits and locks
+        // from the pickers. Keep the cached rules until the refetch settles them.
+        const rulesOmitted = cached !== undefined && hasV3Rules(cached) && !hasV3Rules(field);
+        if (rulesOmitted) {
+            field = {...field, bounds: cached.bounds, mutability: cached.mutability};
+        }
+
+        // Broadcasts never carry rules, so while v3 rules can exist every channel
+        // field event rereads its scope, including a field this client never
+        // cached, such as one just created with rules.
+        const rulesMayHaveChanged = field.object_type === 'channel' && getConfig(state).FeatureFlagPropertyFieldPermissionsV3 === 'true';
+
+        if (optionsOmitted || rulesOmitted || rulesMayHaveChanged) {
             const groupName = getPropertyGroupById(state, field.group_id)?.name;
             if (groupName) {
-                /*
-                 * A field's target_type is a plain string, so it cannot narrow
-                 * to the scope union's literal arms on its own. Sending both
-                 * keys is what the positional call did before the scope object
-                 * existed, and the scope is spread straight into the query, so
-                 * the request is unchanged.
-                 */
-                doDispatch(fetchPropertyFields(groupName, field.object_type, {
-                    targetType: field.target_type,
-                    targetId: field.target_id,
-                } as PropertyFieldsScope));
+                doDispatch(refetchPropertyFieldsWithJitter(groupName, field));
             }
         }
 
@@ -1646,41 +1766,7 @@ export function handlePropertyFieldCreatedOrUpdated(
 
         if (isUserAttributeField(doGetState(), field)) {
             if (optionsOmitted) {
-                // The broadcast withheld this field's option list. The cached
-                // options restored above come from the properties slice, which a
-                // session that only loaded user attributes never populates, so
-                // restore them from the field's own custom profile attribute
-                // entry instead and patch it in place. Caching the stripped
-                // definition would blank the options for every reader; only fall
-                // back to a refetch when the slice has no prior copy to draw on.
-                const cached = doGetState().entities.general.customProfileAttributes[field.id];
-                if (cached) {
-                    doDispatch({
-                        type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED,
-                        data: {
-                            ...field,
-                            attrs: {
-                                ...field.attrs,
-                                options: cached.attrs?.options,
-                                options_count: cached.attrs?.options_count,
-                            },
-                        },
-                    });
-
-                    // User Management skips its mount fetch while this
-                    // slice is nonempty, so a restored list would otherwise
-                    // stay until reconnect. Follow with a refetch only for
-                    // admins who can open that page (the same
-                    // SYSCONSOLE_WRITE_USERMANAGEMENT_USERS gate as
-                    // getShowManageUserSettings; license is already required
-                    // to reach this branch). Other clients keep the restored
-                    // list.
-                    if (haveISystemPermission(doGetState(), {permission: Permissions.SYSCONSOLE_WRITE_USERMANAGEMENT_USERS})) {
-                        doDispatch(getCustomProfileAttributeFields());
-                    }
-                } else {
-                    doDispatch(getCustomProfileAttributeFields());
-                }
+                doDispatch(keepCachedCustomAttributeOptions(field));
             } else {
                 doDispatch({
                     type: msg.event === WebSocketEvents.PropertyFieldCreated ? GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED : GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED,
@@ -2713,10 +2799,17 @@ export function handleCustomAttributeValuesUpdated(msg: WebSocketMessages.CPAVal
     };
 }
 
-export function handleCustomAttributesCreated(msg: WebSocketMessages.CPAFieldCreated) {
-    return {
-        type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED,
-        data: msg.data.field,
+export function handleCustomAttributesCreated(msg: WebSocketMessages.CPAFieldCreated): ThunkActionFunc<void> {
+    return (dispatch) => {
+        const field = msg.data.field;
+        if (field.attrs?.options_omitted === true) {
+            dispatch(keepCachedCustomAttributeOptions(field, true));
+            return;
+        }
+        dispatch({
+            type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED,
+            data: field,
+        });
     };
 }
 
@@ -2731,6 +2824,11 @@ export function handleCustomAttributesUpdated(msg: WebSocketMessages.CPAFieldUpd
                 type: UserTypes.CLEAR_CPA_VALUES,
                 data: {fieldId: field.id},
             });
+        }
+
+        if (field.attrs?.options_omitted === true) {
+            dispatch(keepCachedCustomAttributeOptions(field, true));
+            return;
         }
 
         // Update the field

@@ -16,6 +16,57 @@ Platform and OS scope reflects reported and tested environments and may not repr
 
 ## Release v11.11 - [Feature Release](https://docs.mattermost.com/product-overview/release-policy.html#release-types) \{#release-v11-11-feature-release}
 
+- **11.11.6, released 2026-12-17**
+  - Mattermost v11.11.6 contains Medium to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Playbooks plugin version [v2.11.6](https://github.com/mattermost/mattermost-plugin-playbooks/releases/tag/v2.11.6).
+  - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
+  - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
+  - Added the ``SamlSettings.VerifyAudience`` configuration setting. When enabled, SAML logins are accepted only when the Audience of the SAML assertion matches the Service Provider Identifier, Site URL, or Service Provider Login URL. It defaults to ``true`` for new installations and upgrades without SAML enabled, and to ``false`` for upgrades with SAML enabled in stored configuration (``SamlSettings.Enable``), where mismatched logins are accepted and logged as warnings. Upgrades that enable SAML only through the ``MM_SAMLSETTINGS_ENABLE`` environment variable default to ``true``. See the [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html) for more details.
+  - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
+  - Updated channel update handling.
+  - Updated group syncable handling for teams and channels that sync group members.
+  - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
+  - Updated input handling for plugin post updates and plugin API flow dialogs.
+  - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Updated AD/LDAP synchronization to ignore the Admin Filter and Guest Filter while their features are disabled.
+  - Updated request URL length handling.
+  - Updated OAuth data handling in session management.
+  - Updated ``Content-Type`` request header length handling.
+  - Limited interactive dialogs opened through the REST API to 200 elements.
+  - Improved validation of configuration updates.
+  - Improved handling of plugin state values in the server configuration.
+  - Fixed an issue where attribute-based access policies listed users twice or removed qualifying members when those users had property values in another group.
+  - Mattermost v11.11.6 contains no database or functional changes.
+- **11.11.5, released 2026-11-27**
+  - Mattermost v11.11.5 contains Medium severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Microsoft Calendar plugin version [v1.7.2](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v1.7.2).
+  - Replaced the deprecated ``golang.org/x/crypto/openpgp`` library with ``github.com/ProtonMail/go-crypto`` for plugin signature verification and the Team Edition to Enterprise upgrade. Plugin signatures are now rejected if the signing key is expired or its self-signature lacks a signing key flag, or if the signature uses the MD5 or RIPEMD-160 hash algorithms.
+  - Plugin signatures and Team Edition to Enterprise upgrade signatures that use the SHA-1 hash algorithm, or that are made with a DSA key or an RSA key shorter than 2048 bits, are now rejected. Plugins signed with an admin-configured key using SHA-1 must be re-signed with SHA-256 or stronger; plugins signed with a DSA or short RSA key must be re-signed with a new key.
+  - The Site URL and SMTP connection settings can now only be changed by system admins.
+  - Stopped writing raw session tokens, personal access tokens, OAuth tokens, email verification, password recovery and team invitation tokens, and desktop tokens to the server log when authentication fails. Affected log lines and 401 error messages now show ``token=<redacted>`` instead of the presented value.
+  - Updated how the shared markdown parser handles reference-style links (``[text][label]``). Plugin and integration developers who call ``markdown.Parse``, ``ParseInlines`` or ``RenderBlockHTML`` from the ``server/public`` module need to update their code: ``markdown.Parse`` now returns ``*markdown.ReferenceDefinitions`` instead of ``[]*markdown.ReferenceDefinition``, and the other functions now accept that type.
+  - Updated how inline links and character references are parsed in posts. Link destinations nested more than 32 parentheses deep, and parenthesized link titles containing an unescaped "(", are no longer parsed as links.
+  - Updated how adjacent text nodes are combined when inspecting markdown in posts.
+  - Updated mention parsing of punctuated words in posts.
+  - Updated guest magic link invitation handling.
+  - Updated login session handling.
+  - Updated session lookup message parameters.
+  - Updated WebSocket request parameter handling, connection registration, reconnect handling and connection lifecycle management.
+  - Updated binary WebSocket frame handling so that frames are read within the connection's message size limit before being decoded.
+  - Updated how multipart form data is handled when uploading files.
+  - Updated how file image mini-previews are recorded when reading file information.
+  - Updated file storage connection handling.
+  - Updated office document text extraction.
+  - Updated channel bookmark list handling.
+  - Updated search popout team handling when a search link is opened.
+  - Updated burn-on-read post field handling.
+  - Updated the default page size used when reading a thread or a channel's pinned posts.
+  - Improved file name handling in mmctl support packet and compliance export downloads.
+  - Improved link metadata caching for posts that include permalink previews.
+  - Removed the link to the Mattermost Translation Server from **Settings > Display > Language** and **System Console > Localization**.
+  - Fixed an issue where rotated server log backups could be deleted if the logger was reconfigured while a backup was being compressed, such as during server startup.
+  - Fixed an issue where ``GET /api/v4/users/username/{username}`` returned a 404 error for remote users whose usernames contain a colon, which caused direct message links to remote users to fail on a fresh page load.
+  - Mattermost v11.11.5 contains no database or functional changes.
 - **11.11.4, released 2026-11-05**
   - Mattermost v11.11.4 contains Medium to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
   - Pre-packaged Jira plugin version [v4.8.3](https://github.com/mattermost/mattermost-plugin-jira/releases/tag/v4.8.3).
@@ -897,6 +948,80 @@ See [this blog post](https://mattermost.com/blog/mattermost-v11-8-0-is-now-avail
 
 </Attention>
 
+- **11.7.17, released 2026-12-17**
+  - Mattermost v11.7.17 contains Low to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Playbooks plugin version [v2.9.8](https://github.com/mattermost/mattermost-plugin-playbooks/releases/tag/v2.9.8).
+  - Pre-packaged Jira plugin version [v4.7.5](https://github.com/mattermost/mattermost-plugin-jira/releases/tag/v4.7.5).
+  - Pre-packaged Calls plugin version [v1.11.7](https://github.com/mattermost/mattermost-plugin-calls/releases/tag/v1.11.7).
+  - Pre-packaged Boards plugin version [v9.2.9](https://github.com/mattermost/mattermost-plugin-boards/releases/tag/v9.2.9).
+  - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
+  - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
+  - Added the ``SamlSettings.VerifyAudience`` configuration setting. When enabled, SAML logins are accepted only when the Audience of the SAML assertion matches the Service Provider Identifier, Site URL, or Service Provider Login URL. It defaults to ``true`` for new installations and upgrades without SAML enabled, and to ``false`` for upgrades with SAML enabled in stored configuration (``SamlSettings.Enable``), where mismatched logins are accepted and logged as warnings. Upgrades that enable SAML only through the ``MM_SAMLSETTINGS_ENABLE`` environment variable default to ``true``. See the [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html) for more details.
+  - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
+  - Updated channel update handling.
+  - Updated group syncable handling for teams and channels that sync group members.
+  - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
+  - Updated input handling for plugin post updates and plugin API flow dialogs.
+  - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Updated AD/LDAP synchronization to ignore the Admin Filter and Guest Filter while their features are disabled.
+  - Updated request URL length handling.
+  - Updated OAuth data handling in session management.
+  - Updated ``Content-Type`` request header length handling.
+  - Updated burn-on-read reveal event metadata.
+  - Limited interactive dialogs opened through the REST API to 200 elements.
+  - Improved validation of configuration updates.
+  - Improved the performance of Elasticsearch and OpenSearch bulk indexing jobs that rebuild indexes from scratch: delete operations are no longer sent to indexes that were empty when the job started.
+  - Improved the performance of the channels step of the Elasticsearch and OpenSearch bulk indexing job by batching team and channel member lookups.
+  - Added metrics and more detailed logs to the Elasticsearch and OpenSearch bulk indexing job.
+  - Fixed an issue where guest users synced through shared channels appeared as regular members on connected instances.
+  - Fixed an issue where database queries, notably from plugins, failed persistently with "pq: there is already a query being processed on this connection" after a database proxy or pooler dropped a connection.
+  - Fixed an issue where clear and badge push notifications were sent to the push notification server when push notifications were disabled, and where an empty push notification server URL logged an error for every push.
+  - Fixed an issue where the Elasticsearch and OpenSearch bulk indexing job was marked as failed when a bulk response was lost or timed out although the documents were indexed. Added a minimum of 120 seconds for the bulk request timeout.
+  - Mattermost v11.7.17 contains no database or functional changes.
+- **11.7.16, released 2026-12-01**
+  - Mattermost v11.7.16 contains Low to Medium severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Microsoft Calendar plugin version [v1.6.4](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v1.6.4).
+  - Replaced the deprecated ``golang.org/x/crypto/openpgp`` library with ``github.com/ProtonMail/go-crypto`` for plugin signature verification and the Team Edition to Enterprise upgrade. Plugin signatures are now rejected if the signing key is expired or its self-signature lacks a signing key flag, or if the signature uses the MD5 or RIPEMD-160 hash algorithms.
+  - Plugin signatures and Team Edition to Enterprise upgrade signatures that use the SHA-1 hash algorithm, or that are made with a DSA key or an RSA key shorter than 2048 bits, are now rejected. Plugins signed with an admin-configured key using SHA-1 must be re-signed with SHA-256 or stronger; plugins signed with a DSA or short RSA key must be re-signed with a new key.
+  - The Site URL and SMTP connection settings can now only be changed by system admins.
+  - The **Enable Testing Commands** setting and the ``/test`` slash command sub-commands, other than ``help``, now require system admin permissions.
+  - Stopped writing raw session tokens, personal access tokens, OAuth tokens, email verification, password recovery and team invitation tokens, and desktop tokens to the server log when authentication fails. Affected log lines and 401 error messages now show ``token=<redacted>`` instead of the presented value.
+  - Added a red warning callout in the System Console that appears beneath certain settings (SAML Verify Signature/Enable Encryption, Enable Insecure Outgoing Connections, Enable Developer Mode, Enable Testing Commands, wildcard CORS, and skipping SMTP/AD-LDAP certificate verification) when they are configured to a value that is not recommended for production.
+  - The System Console now refreshes a system admin's copy of the configuration whenever it changes, to avoid saving stale configurations.
+  - Updated how the shared markdown parser handles reference-style links (``[text][label]``). Plugin and integration developers who call ``markdown.Parse``, ``ParseInlines`` or ``RenderBlockHTML`` from the ``server/public`` module need to update their code: ``markdown.Parse`` now returns ``*markdown.ReferenceDefinitions`` instead of ``[]*markdown.ReferenceDefinition``, and the other functions now accept that type.
+  - Updated how inline links and character references are parsed in posts. Link destinations nested more than 32 parentheses deep, and parenthesized link titles containing an unescaped "(", are no longer parsed as links.
+  - Updated how adjacent text nodes are combined when inspecting markdown in posts.
+  - Updated mention parsing of punctuated words in posts.
+  - Updated how the web app applies syntax highlighting to code blocks.
+  - Updated guest magic link invitation handling.
+  - Updated login session handling.
+  - Updated user password handling.
+  - Updated session lookup message parameters.
+  - Updated integration action URL handling.
+  - Updated advanced logging configuration.
+  - Updated WebSocket request parameter handling, connection registration, reconnect handling and connection lifecycle management.
+  - Updated binary WebSocket frame handling so that frames are read within the connection's message size limit before being decoded.
+  - Updated WebSocket event delivery for guest sessions related to profile and property attribute updates.
+  - Updated how multipart form data is handled when uploading files.
+  - Updated file retrieval handling.
+  - Updated how file image mini-previews are recorded when reading file information.
+  - Updated file storage connection handling.
+  - Updated office document text extraction.
+  - Updated channel bookmark list handling.
+  - Updated search popout team handling when a search link is opened.
+  - Updated burn-on-read post field handling.
+  - Updated the default page size used when reading a thread or a channel's pinned posts.
+  - Improved audience matching for outgoing OAuth connections.
+  - Improved validation of cluster support packet requests.
+  - Improved file name handling in mmctl support packet and compliance export downloads.
+  - Improved link metadata caching for posts that include permalink previews.
+  - Improved handling of plugin state values in the server configuration.
+  - Removed the link to the Mattermost Translation Server from **Settings > Display > Language** and **System Console > Localization**.
+  - Fixed an issue where recurring tasks, such as scheduled post delivery, ran concurrently on multiple nodes in High Availability clusters when nodes disagreed about the cluster leader.
+  - Fixed an issue where unquoted searches for hyphenated compound words, such as ``t-shirt``, matched the individual words instead of the compound word when PostgreSQL is the search backend.
+  - Fixed an issue where searching for a number on its own did not find posts containing that number as the trailing part of a hyphenated word, such as searching "12345" not finding "flight-12345", when PostgreSQL is the search backend.
+  - Fixed an issue where the **Manage Outgoing OAuth Credentials** permission for All Members was not saved in the System Scheme.
+  - Mattermost v11.7.16 contains no database or functional changes.
 - **11.7.15, released 2026-11-05**
   - Mattermost v11.7.15 contains Low to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
   - Added bundled product documentation, served at ``/_documentation`` on servers installed at the root of their domain, and a ``mattermost docs`` command that serves it locally when the server is down. Servers whose Site URL has a subpath should use ``mattermost docs`` only.

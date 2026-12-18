@@ -11,7 +11,7 @@ import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
-import {SearchTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, PostTypes, SearchTypes} from 'mattermost-redux/action_types';
 import * as SearchActions from 'mattermost-redux/actions/search';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 
@@ -25,6 +25,8 @@ import {
     showFlaggedPosts,
     showPinnedPosts,
     showMentions,
+    showEntity,
+    closeEntity,
     closeRightHandSide,
     showRHSPlugin,
     hideRHSPlugin,
@@ -41,7 +43,10 @@ import {
     openShowEditHistory,
     updateSearchTeam,
     updateMentionFilters,
+    replyToLatestPostInChannel,
 } from 'actions/views/rhs';
+import {getSelectedPostId} from 'selectors/rhs';
+import configureStore from 'store';
 
 import mockStore from 'tests/test_store';
 import {ActionTypes, RHSStates, Constants} from 'utils/constants';
@@ -50,7 +55,7 @@ import {TestHelper} from 'utils/test_helper';
 import {getUtcOffsetForTimeZone} from 'utils/timezone';
 
 import type {GlobalState} from 'types/store';
-import type {MentionFilters, RhsState} from 'types/store/rhs';
+import type {EntitySelection, MentionFilters, RhsState} from 'types/store/rhs';
 import type {ViewsState} from 'types/store/views';
 
 const currentChannelId = '123';
@@ -203,6 +208,168 @@ describe('rhs view actions', () => {
 
                 expect(store.getActions()[0]).toEqual(action);
             });
+        });
+    });
+
+    describe('replyToLatestPostInChannel', () => {
+        const channelId = 'channel1';
+        const olderRoot = TestHelper.getPostMock({id: 'older_root', type: '', channel_id: channelId, user_id: currentUserId, create_at: 1000});
+        const pendingPostId = `${currentUserId}:2000`;
+        const pendingRoot = TestHelper.getPostMock({id: pendingPostId, pending_post_id: pendingPostId, type: '', channel_id: channelId, user_id: currentUserId, create_at: 2000});
+        const confirmedRoot = {...pendingRoot, id: 'confirmed_root'};
+
+        function setupStore() {
+            const realStore = configureStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        posts: {[olderRoot.id]: olderRoot},
+                        postsInChannel: {[channelId]: [{order: [olderRoot.id], recent: true}]},
+                        postsInThread: {},
+                    },
+                },
+            });
+            realStore.dispatch({type: PostTypes.RECEIVED_NEW_POST, data: pendingRoot, features: {crtEnabled: false}});
+            return realStore;
+        }
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('opens a confirmed newest root from another user immediately', async () => {
+            const receivedRoot = TestHelper.getPostMock({id: 'received_root', type: '', channel_id: channelId, user_id: 'other_user', create_at: 3000});
+            const realStore = configureStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        posts: {[olderRoot.id]: olderRoot, [receivedRoot.id]: receivedRoot},
+                        postsInChannel: {[channelId]: [{order: [receivedRoot.id, olderRoot.id], recent: true}]},
+                        postsInThread: {},
+                    },
+                },
+            });
+
+            const result = await realStore.dispatch(replyToLatestPostInChannel(channelId));
+
+            expect(result).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(receivedRoot.id);
+        });
+
+        test('waits for a pending newest root to be confirmed instead of opening the previous root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(confirmedRoot.id);
+        });
+
+        test('opens nothing when the pending newest root fails', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('keeps the thread the user opened while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ActionTypes.SELECT_POST, postId: olderRoot.id, channelId, timestamp: 1});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe(olderRoot.id);
+        });
+
+        test('opens nothing when the user switches channels while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ChannelTypes.SELECT_CHANNEL, data: 'other_channel'});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('keeps another RHS view the user opened while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ActionTypes.UPDATE_RHS_STATE, state: RHSStates.FLAG});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+            expect(realStore.getState().views.rhs.rhsState).toBe(RHSStates.FLAG);
+        });
+
+        test('waits for a retried root that still carries the failed flag', async () => {
+            const realStore = setupStore();
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+
+            // Retry re-sends the failed post with the same pending id and failed still set
+            realStore.dispatch({type: PostTypes.RECEIVED_NEW_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(confirmedRoot.id);
+        });
+
+        test('opens nothing when the pending newest root is cancelled while waiting', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: PostTypes.POST_REMOVED, data: pendingRoot});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('opens nothing when the pending newest root is not confirmed before the timeout', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(5000);
+
+            expect(await promise).toEqual({data: false});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
         });
     });
 
@@ -1142,6 +1309,155 @@ describe('rhs view actions', () => {
             store.dispatch(unsuppressRHS);
             expect(store.getActions()).toEqual([{
                 type: ActionTypes.UNSUPPRESS_RHS,
+            }]);
+        });
+    });
+
+    describe('showEntity', () => {
+        it('opens the entity sidebar with the selection', () => {
+            const entity: EntitySelection = {
+                typeId: 'mm:time',
+                value: '16:30',
+                label: 'Time',
+                postId: 'post1',
+                occurrence: '0:5',
+            };
+            store.dispatch(showEntity(entity));
+
+            expect(store.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.ENTITY,
+                entity,
+                previousSelectedPostId: '',
+                previousPluggableId: '',
+            }]);
+        });
+
+        it('remembers the open thread so Back can restore it', () => {
+            const entity: EntitySelection = {
+                typeId: 'mm:time',
+                value: '16:30',
+                label: 'Time',
+            };
+            const testState = {...initialState};
+            testState.views.rhs.selectedPostId = 'post1';
+            testState.views.rhs.previousRhsStates = [RHSStates.SEARCH as RhsState];
+            const threadStore = mockStore(testState);
+
+            threadStore.dispatch(showEntity(entity));
+
+            expect(threadStore.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.ENTITY,
+                entity,
+                previousSelectedPostId: 'post1',
+                previousPluggableId: '',
+                preservePreviousRhsStates: true,
+            }]);
+        });
+
+        it('remembers the covered plugin panel id', () => {
+            const entity: EntitySelection = {
+                typeId: 'mm:time',
+                value: '16:30',
+                label: 'Time',
+            };
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.PLUGIN as RhsState;
+            testState.views.rhs.pluggableId = pluggableId;
+            testState.views.rhs.selectedPostId = '';
+            const pluginStore = mockStore(testState);
+
+            pluginStore.dispatch(showEntity(entity));
+
+            expect(pluginStore.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.ENTITY,
+                entity,
+                previousSelectedPostId: '',
+                previousPluggableId: pluggableId,
+                previousRhsState: RHSStates.PLUGIN,
+            }]);
+        });
+    });
+
+    describe('closeEntity', () => {
+        it('restores the covered thread without duplicating previousRhsStates', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = previousSelectedPost.id;
+            testState.views.rhs.previousRhsStates = [RHSStates.SEARCH as RhsState];
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            const actions = entityStore.getActions();
+            expect(actions[0]).toMatchObject({
+                type: ActionTypes.SELECT_POST,
+                postId: previousSelectedPost.root_id,
+                channelId: previousSelectedPost.channel_id,
+                preservePreviousRhsStates: true,
+            });
+            expect(actions[0].previousRhsState).toBeUndefined();
+        });
+
+        it('emits preservePreviousRhsStates so search → thread → entity → X keeps search under the thread', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = previousSelectedPost.id;
+            testState.views.rhs.previousRhsStates = [RHSStates.SEARCH as RhsState];
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            expect(entityStore.getActions()[0]).toMatchObject({
+                type: ActionTypes.SELECT_POST,
+                preservePreviousRhsStates: true,
+            });
+            expect(entityStore.getActions()[0].previousRhsState).toBeUndefined();
+        });
+
+        it('closes the RHS when nothing was underneath', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = '';
+            testState.views.rhs.previousRhsStates = [];
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            expect(entityStore.getActions()).toEqual([{
+                type: 'BATCHING_REDUCER.BATCH',
+                meta: {batch: true},
+                payload: [
+                    {
+                        type: ActionTypes.UPDATE_RHS_STATE,
+                        state: null,
+                    },
+                    {
+                        type: ActionTypes.SELECT_POST,
+                        postId: '',
+                        channelId: '',
+                        timestamp: 0,
+                    },
+                ],
+            }]);
+        });
+
+        it('restores the covered plugin panel with its pluggableId', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = '';
+            testState.views.rhs.previousRhsStates = [RHSStates.PLUGIN as RhsState];
+            testState.views.rhs.previousPluggableId = pluggableId;
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            expect(entityStore.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.PLUGIN,
+                pluggableId,
             }]);
         });
     });

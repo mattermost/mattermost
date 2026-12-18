@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -88,18 +89,6 @@ func TestGetLicenseSkuName(t *testing.T) {
 			expectedSku:      "Entry",
 			expectedPrefixed: "Mattermost Entry",
 		},
-		{
-			name:             "E10",
-			license:          &model.License{SkuName: "E10"},
-			expectedSku:      "E10",
-			expectedPrefixed: "Mattermost E10",
-		},
-		{
-			name:             "E20",
-			license:          &model.License{SkuName: "E20"},
-			expectedSku:      "E20",
-			expectedPrefixed: "Mattermost E20",
-		},
 	}
 
 	for _, tt := range tests {
@@ -128,6 +117,74 @@ func TestSendWelcomeEmailWithEmailDisabled(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestSendPasskeyAddedEmail(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.ConfigureInbucketMail(t)
+
+	emailTo := model.NewTestEmail()
+
+	err := th.service.SendPasskeyAddedEmail(emailTo, "en", "http://testserver", "Work laptop")
+	require.NoError(t, err)
+
+	resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+	require.NoError(t, err)
+	require.Len(t, resultsMailbox, 1)
+	require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+
+	email, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+	require.NoError(t, err, "Could not get message from mailbox")
+
+	require.Contains(t, email.Subject, "Passkey added to your account")
+	require.Contains(t, email.Subject, *th.service.config().TeamSettings.SiteName)
+	for name, body := range map[string]string{"HTML": email.Body.HTML, "Text": email.Body.Text} {
+		require.Contains(t, body, "Work laptop", "%s body", name)
+		require.Contains(t, body, "http://testserver", "%s body", name)
+		require.Contains(t, body, "was added to your account", "%s body", name)
+		require.NotContains(t, body, "<no value>", "%s body", name)
+	}
+}
+
+func TestSendPasskeyRemovedEmail(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.ConfigureInbucketMail(t)
+
+	for name, tc := range map[string]struct {
+		byOwner bool
+		wording string
+		warning bool
+	}{
+		"removed by the owner":      {byOwner: true, wording: "was removed from your account", warning: true},
+		"removed by a system admin": {byOwner: false, wording: "A system administrator removed the passkey", warning: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			emailTo := model.NewTestEmail()
+
+			err := th.service.SendPasskeyRemovedEmail(emailTo, "en", "http://testserver", "Work laptop", tc.byOwner)
+			require.NoError(t, err)
+
+			resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+			require.NoError(t, err)
+			require.Len(t, resultsMailbox, 1)
+			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
+
+			email, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
+			require.NoError(t, err, "Could not get message from mailbox")
+
+			require.Contains(t, email.Subject, "Passkey removed from your account")
+			require.Contains(t, email.Subject, *th.service.config().TeamSettings.SiteName)
+			for part, body := range map[string]string{"HTML": email.Body.HTML, "Text": email.Body.Text} {
+				require.Contains(t, body, "Work laptop", "%s body", part)
+				require.Contains(t, body, "http://testserver", "%s body", part)
+				require.Contains(t, body, tc.wording, "%s body", part)
+				require.NotContains(t, body, "<no value>", "%s body", part)
+				require.Equal(t, tc.warning, strings.Contains(body, "If you did not make this change"), "%s body", part)
+			}
+		})
+	}
+}
+
 func TestSendInviteEmails(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -149,15 +206,8 @@ func TestSendInviteEmails(t *testing.T) {
 
 	retrieveEmail := func(t *testing.T) mail.JSONMessageInbucket {
 		t.Helper()
-		var resultsMailbox mail.JSONMessageHeaderInbucket
-		err2 := mail.RetryInbucket(5, func() error {
-			var err error
-			resultsMailbox, err = mail.GetMailBox(emailTo)
-			return err
-		})
-		if err2 != nil {
-			t.Skipf("No email was received, maybe due load on the server: %v", err2)
-		}
+		resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+		require.NoError(t, err)
 		require.Len(t, resultsMailbox, 1)
 		require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 		resultsEmail, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
@@ -411,22 +461,14 @@ func TestSendCloudWelcomeEmail(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.ConfigureInbucketMail(t)
 
-	emailTo := "testclouduser@example.com"
+	emailTo := model.NewTestEmail()
 
 	t.Run("TestSendCloudWelcomeEmail", func(t *testing.T) {
 		verifyMailbox := func(t *testing.T) {
 			t.Helper()
 
-			var resultsMailbox mail.JSONMessageHeaderInbucket
-			err2 := mail.RetryInbucket(5, func() error {
-				var err error
-				resultsMailbox, err = mail.GetMailBox(emailTo)
-				return err
-			})
-			if err2 != nil {
-				t.Skipf("No email was received, maybe due load on the server: %v", err2)
-			}
-
+			resultsMailbox, err := mail.WaitForMailbox(emailTo, 20*time.Second)
+			require.NoError(t, err)
 			require.Len(t, resultsMailbox, 1)
 			require.Contains(t, resultsMailbox[0].To[0], emailTo, "Wrong To: recipient")
 			resultsEmail, err := mail.GetMessageFromMailbox(emailTo, resultsMailbox[0].ID)
@@ -435,10 +477,7 @@ func TestSendCloudWelcomeEmail(t *testing.T) {
 			require.Contains(t, resultsEmail.Body.Text, "Your workspace is ready to go!", "Wrong body %s", resultsEmail.Body.Text)
 		}
 
-		err := mail.DeleteMailBox(emailTo)
-		require.NoError(t, err, "Failed to delete mailbox")
-
-		err = th.service.SendCloudWelcomeEmail(emailTo, th.BasicUser.Locale, "inviteID", "SomeName", "example.com", "https://example.com")
+		err := th.service.SendCloudWelcomeEmail(emailTo, th.BasicUser.Locale, "inviteID", "SomeName", "example.com", "https://example.com")
 		require.NoError(t, err)
 
 		verifyMailbox(t)

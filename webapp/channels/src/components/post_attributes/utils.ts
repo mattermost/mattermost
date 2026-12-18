@@ -11,7 +11,7 @@ import {isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
 import {toValueList} from 'components/properties_card_view/propertyValueRenderer/multi_value_utils';
 import {canRenderPropertyValue} from 'components/properties_card_view/propertyValueRenderer/renderable';
 
-import {resolveOptionChips} from 'utils/property_options';
+import {resolveFieldOptionChips} from 'utils/property_options';
 
 /**
  * A field paired with whatever the post stores for it.
@@ -26,20 +26,6 @@ export type PostAttribute = {
     field: PropertyField;
     value?: PropertyValue<unknown>;
 };
-
-/**
- * One entry of the chip row, with the number of values it is allowed to render.
- * `maxItems` is undefined for single-valued fields, which render exactly one.
- */
-export type ChipAllocation = PostAttribute & {
-    maxItems?: number;
-};
-
-// Field types that render one chip per stored entry rather than one per field.
-// `multiselect` and `multiuser` both qualify; the set is what decides which
-// allocations carry a `maxItems` cap. Without the cap a field granted one
-// remaining slot would render every entry it holds inside that one slot.
-const MULTI_VALUED_TYPES = new Set(['multiselect', 'multiuser']);
 
 const EDITABLE_TYPES = new Set(['select', 'rank', 'multiselect', 'text', 'user', 'multiuser']);
 
@@ -78,52 +64,50 @@ export function storedEntries(value?: PropertyValue<unknown>): string[] {
  * can do nothing about.
  */
 export function isChipVisible(field: PropertyField, value?: PropertyValue<unknown>): boolean {
-    return field.attrs?.visibility !== 'hidden' && chipCount(field, value) > 0;
+    return field.attrs?.visibility !== 'hidden' && hasChipContent(field, value);
 }
 
 /**
- * How many chips a field earns on a post, before the row's budget is applied.
+ * Whether a field has anything to draw on a post, before the row's budget is
+ * applied.
  *
- * The single answer to "is there anything to show?" — `isChipVisible` and
- * `allocateChipBudget` both go through it, so the filter, the budget and the
- * renderer cannot disagree about how many slots a field spends. A type the
- * dispatcher cannot render earns nothing.
+ * The single answer to "is there anything to show?": `isChipVisible` and the
+ * composer's filter both go through it, so they cannot disagree with the
+ * renderer about whether an attribute earns its chip. A type the dispatcher
+ * cannot render earns nothing.
  *
- * For an option-bearing field the count is the number of *resolvable* options, not
- * the number of stored entries. A value naming an option that no longer exists has
- * nothing to render — the chip's text and its colour both come from the option
- * definition — so it counts as unset. Counting it would spend a slot on an empty
- * chip and inflate `+N` with an attribute the user can never see.
+ * For an option-bearing field this asks whether any *resolvable* option is
+ * stored, not whether anything is stored at all. A value naming an option that
+ * no longer exists has nothing to render, because the chip's text comes from
+ * the option definition, so it counts as unset. Counting it would draw an empty
+ * chip and add to `+N` an attribute the user can never see.
  */
-export function chipCount(field: PropertyField, value?: PropertyValue<unknown>): number {
+export function hasChipContent(field: PropertyField, value?: PropertyValue<unknown>): boolean {
     if (!value || !isPropertyValueSet(value.value) || !canRenderPropertyValue(field)) {
-        return 0;
+        return false;
     }
 
     if (supportsOptions(field)) {
-        return resolveOptionChips(field, value.value).length;
+        return resolveFieldOptionChips(field, value.value).length > 0;
     }
 
     /*
-     * `multiuser` counts *stored* entries, where the option branch above counts
-     * *resolvable* ones. The difference is not an oversight. An option is
-     * resolved synchronously against the field definition, so a value naming a
-     * deleted option is known to be unrenderable at count time and is dropped,
-     * rather than spending a slot on a chip that draws nothing. A user id has
-     * no synchronous equivalent: `useUser`
-     * resolves asynchronously, so "this user was deleted" and "this profile has
-     * not arrived yet" are the same state when the count is taken. Counting
-     * resolvable users would make the chip count — and the row's width — change
-     * as profiles land. So every stored id keeps its slot, and one that never
-     * resolves renders `UserProfileComponent`'s `Someone` fallback. An empty
-     * entry is not an id at all: `toValueList` drops it, so it earns no slot
-     * here and no chip in the renderer.
+     * `multiuser` asks about *stored* entries, where the option branch above
+     * asks about *resolvable* ones. An option is resolved synchronously against
+     * the field definition, so a value naming a deleted option is known to be
+     * unrenderable and is dropped. A user id has no synchronous equivalent:
+     * `useUser` resolves asynchronously, so "this user was deleted" and "this
+     * profile has not arrived yet" are the same state when this is asked.
+     * Deciding on resolvable users would make the chip appear and disappear as
+     * profiles land. So every stored id counts, and one that never resolves
+     * renders `UserProfileComponent`'s `Someone` fallback. An empty entry is not
+     * an id at all: `toValueList` drops it.
      */
     if (field.type === 'multiuser') {
-        return toValueList(value.value).length;
+        return toValueList(value.value).length > 0;
     }
 
-    return 1;
+    return true;
 }
 
 /**
@@ -140,11 +124,11 @@ export function chipCount(field: PropertyField, value?: PropertyValue<unknown>):
  * attribute off the message list and out of the hover card, and the edit modal
  * shows it anyway.
  *
- * Note this reaches `chipCount` directly rather than going through
+ * Note this reaches `hasChipContent` directly rather than going through
  * `isChipVisible`, which carries a `hidden` guard of its own.
  */
 export function isFieldValueVisible(field: PropertyField, value?: PropertyValue<unknown>): boolean {
-    return field.attrs?.visibility === 'always' || chipCount(field, value) > 0;
+    return field.attrs?.visibility === 'always' || hasChipContent(field, value);
 }
 
 /**
@@ -245,6 +229,38 @@ export function useAddableAttributes(
 }
 
 /**
+ * Splits the fields the user can fill in while writing a post into the ones
+ * taken into the post — picked from the picker, or given a value — which get a
+ * chip each, and the rest, which the picker offers.
+ *
+ * Picked chips are in the order they were picked, so a new chip lands at the
+ * end of the row, next to the inline add control that added it. `added` is a
+ * `Set`, which keeps insertion order. A field with a value that was never
+ * picked comes first, in field order. The picker's list stays in field order.
+ *
+ * `visibility` plays no part. It says where a sent post advertises an
+ * attribute, and a post being written has nothing to advertise yet, so a field
+ * the channel declares `always` is offered and drawn exactly like any other.
+ */
+export function splitComposerAttributes(
+    settable: PropertyField[],
+    values: Array<PropertyValue<unknown>>,
+    added: ReadonlySet<string>,
+): {chips: PostAttribute[]; addable: PropertyField[]} {
+    const inFieldOrder = zipAttributes(settable, values, (field, value) => added.has(field.id) || hasChipContent(field, value));
+    const pickOrder = new Map([...added].map((fieldId, index) => [fieldId, index]));
+    const chips = [
+        ...inFieldOrder.filter(({field}) => !pickOrder.has(field.id)),
+        ...inFieldOrder.
+            filter(({field}) => pickOrder.has(field.id)).
+            sort((a, b) => pickOrder.get(a.field.id)! - pickOrder.get(b.field.id)!),
+    ];
+    const chipIds = new Set(chips.map(({field}) => field.id));
+
+    return {chips, addable: settable.filter((field) => !chipIds.has(field.id))};
+}
+
+/**
  * Whether the edit modal has anything for this user when it opens: a row to
  * show, or a field the picker could offer.
  *
@@ -263,39 +279,23 @@ export function hasPostAttributeContent(
 }
 
 /**
- * Spends a budget of `max` *rendered chips* across the visible attributes in order.
+ * Spends a budget of `max` chips across the visible attributes in order. Each
+ * attribute is one chip, whatever it holds, so the first `max` are shown and
+ * `overflow` is how many attributes are left over, which is what the `+N` badge
+ * counts.
  *
- * The cap is on chips rather than on fields because a multi-valued field renders one
- * chip per entry: slicing the field list would let a single field with twelve
- * entries render twelve chips inside the first slot. `overflow` is therefore a count
- * of remaining *values*, which is what the `+N` badge shows.
- *
- * Attributes keep their order, so an attribute that no longer fits is not skipped in
- * favour of a later one that would — the row has to read in the same order on every
- * post in the channel.
+ * Attributes keep their order, so one that no longer fits is not skipped in
+ * favour of a later one that would: the row has to read in the same order on
+ * every post in the channel.
  */
 export function allocateChipBudget(visible: PostAttribute[], max: number): {
-    shown: ChipAllocation[];
+    shown: PostAttribute[];
     overflow: number;
 } {
-    const shown: ChipAllocation[] = [];
-    let remaining = Math.max(0, max);
-    let overflow = 0;
+    const take = Math.max(0, max);
 
-    for (const attribute of visible) {
-        const count = chipCount(attribute.field, attribute.value);
-        const take = Math.min(count, remaining);
-
-        if (take > 0) {
-            shown.push({
-                ...attribute,
-                maxItems: MULTI_VALUED_TYPES.has(attribute.field.type) ? take : undefined,
-            });
-            remaining -= take;
-        }
-
-        overflow += count - take;
-    }
-
-    return {shown, overflow};
+    return {
+        shown: visible.slice(0, take),
+        overflow: Math.max(0, visible.length - take),
+    };
 }

@@ -224,6 +224,91 @@ func TestBuildCPAValueAuditRecord(t *testing.T) {
 		}
 	})
 
+	t.Run("bounds_refused fails the record with the rule and reason, and no basis", func(t *testing.T) {
+		field := createField(t, &model.PropertyField{
+			Name:       "bounds refused",
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Value: model.ReadWrite{Write: model.PermissionLevelEveryone},
+				},
+			},
+		})
+
+		rctx := RequestContextWithCallerID(th.Context, th.BasicUser.Id)
+		rec := th.App.buildCPAValueAuditRecord(rctx, properties.ValueAuditEvent{
+			Action:       properties.ValueAuditActionBoundsRefused,
+			TargetType:   model.PropertyFieldObjectTypeUser,
+			TargetID:     th.BasicUser.Id,
+			FieldID:      field.ID,
+			Current:      &model.PropertyValue{Value: []byte(`"v"`)},
+			BoundsRule:   "at_or_below parent",
+			BoundsReason: properties.ValueAuditBoundsReasonViolated,
+		})
+
+		assert.Equal(t, model.AuditStatusFail, rec.Status)
+		assert.Equal(t, properties.ValueAuditActionBoundsRefused, rec.Meta["action"])
+		assert.Equal(t, "at_or_below parent", rec.Meta["bounds_rule"])
+		assert.Equal(t, properties.ValueAuditBoundsReasonViolated, rec.Meta["bounds_reason"])
+		assert.Equal(t, field.ID, rec.Meta["field_id"])
+		assert.Equal(t, th.BasicUser.Id, rec.Meta["target_id"])
+		assert.Equal(t, th.BasicUser.Id, rec.Meta["caller_id"])
+		assert.Equal(t, `"v"`, rec.Meta["new_value"])
+		for _, key := range []string{
+			"basis_tier", "basis_grant_id", "basis_grant_scope", "basis_grant_wildcard",
+			"basis_unrestricted", "basis_holdings_change",
+		} {
+			assert.NotContains(t, rec.Meta, key)
+		}
+	})
+
+	t.Run("bounds_not_enforced succeeds with the same bounds meta", func(t *testing.T) {
+		fieldID := model.NewId()
+		rctx := RequestContextWithCallerID(th.Context, th.BasicUser.Id)
+		rec := th.App.buildCPAValueAuditRecord(rctx, properties.ValueAuditEvent{
+			Action:       properties.ValueAuditActionBoundsNotEnforced,
+			TargetType:   model.PropertyFieldObjectTypeUser,
+			TargetID:     th.BasicUser.Id,
+			FieldID:      fieldID,
+			Current:      &model.PropertyValue{Value: []byte(`"v"`)},
+			ValueID:      "valueid",
+			Prev:         &model.PropertyValue{Value: []byte(`"old"`)},
+			BoundsRule:   "write_once",
+			BoundsReason: properties.ValueAuditBoundsReasonCheckFailed,
+		})
+
+		assert.Equal(t, model.AuditStatusSuccess, rec.Status)
+		assert.Equal(t, properties.ValueAuditActionBoundsNotEnforced, rec.Meta["action"])
+		assert.Equal(t, "write_once", rec.Meta["bounds_rule"])
+		assert.Equal(t, properties.ValueAuditBoundsReasonCheckFailed, rec.Meta["bounds_reason"])
+		assert.Equal(t, fieldID, rec.Meta["field_id"])
+		assert.Equal(t, `"v"`, rec.Meta["new_value"])
+		assert.Equal(t, `"old"`, rec.Meta["prior_value"])
+		assert.Equal(t, "valueid", rec.Meta["value_id"])
+		assert.NotContains(t, rec.Meta, "basis_tier")
+	})
+
+	t.Run("bounds_affected is recorded only when positive", func(t *testing.T) {
+		rctx := RequestContextWithCallerID(th.Context, th.BasicUser.Id)
+		event := properties.ValueAuditEvent{
+			Action:         properties.ValueAuditActionBoundsRefused,
+			TargetType:     model.PropertyFieldObjectTypeChannel,
+			TargetID:       th.BasicChannel.Id,
+			FieldID:        model.NewId(),
+			BoundsRule:     "contained_values",
+			BoundsReason:   properties.ValueAuditBoundsReasonViolated,
+			BoundsAffected: 3,
+		}
+		rec := th.App.buildCPAValueAuditRecord(rctx, event)
+		assert.EqualValues(t, 3, rec.Meta["bounds_affected"])
+
+		event.BoundsAffected = 0
+		rec = th.App.buildCPAValueAuditRecord(rctx, event)
+		assert.NotContains(t, rec.Meta, "bounds_affected")
+	})
+
 	t.Run("an event naming a field that does not exist still emits a record carrying the caller identity", func(t *testing.T) {
 		rctx := RequestContextWithCallerID(th.Context, th.BasicUser.Id)
 		rec := th.App.buildCPAValueAuditRecord(rctx, properties.ValueAuditEvent{
@@ -382,4 +467,48 @@ func TestCPAValueChangeAuditForChannelValues(t *testing.T) {
 		require.False(t, auditMetaHasKey(t, rec, "prior_value"))
 		require.False(t, auditMetaHasKey(t, rec, "new_value"))
 	})
+}
+
+// Post values live in access_control, so a change to one reaches the same content-level audit sink
+// as a channel value: post fields are not exempt from the audit hook.
+func TestCPAValueChangeAuditForPostValues(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	// LicenseCheckHook gates access_control writes on an Enterprise license.
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+	capture := startPluginAuditCapture(t, th)
+
+	rctx := RequestContextWithCallerID(request.TestContext(t), th.BasicUser.Id)
+	cpaGroup, groupErr := th.App.GetPropertyGroup(rctx, model.AccessControlPropertyGroupName)
+	require.Nil(t, groupErr)
+
+	field, fieldErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+		GroupID:    cpaGroup.ID,
+		Name:       "post_attr_" + model.NewId(),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypePost,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+	}, false, "")
+	require.Nil(t, fieldErr)
+
+	before := len(capture.recordsFor(model.AuditEventCPAValueChange))
+	_, upsertErr := th.App.UpsertPropertyValues(rctx, []*model.PropertyValue{{
+		TargetID:   th.BasicPost.Id,
+		TargetType: model.PropertyValueTargetTypePost,
+		GroupID:    cpaGroup.ID,
+		FieldID:    field.ID,
+		Value:      json.RawMessage(`"AURORA"`),
+	}}, model.PropertyValueTargetTypePost, th.BasicPost.Id, "")
+	require.Nil(t, upsertErr)
+
+	records := capture.recordsFor(model.AuditEventCPAValueChange)
+	require.Len(t, records, before+1, "expected exactly one new %s record", model.AuditEventCPAValueChange)
+	rec := records[len(records)-1]
+
+	require.Equal(t, model.AuditStatusSuccess, rec[model.AuditKeyStatus])
+	require.Equal(t, model.AccessControlPropertyGroupName, auditMeta(t, rec, "group"))
+	require.Equal(t, properties.ValueAuditActionUpsert, auditMeta(t, rec, "action"))
+	require.Equal(t, model.PropertyValueTargetTypePost, auditMeta(t, rec, "target_type"))
+	require.Equal(t, th.BasicPost.Id, auditMeta(t, rec, "target_id"))
+	require.Equal(t, field.ID, auditMeta(t, rec, "field_id"))
+	require.Equal(t, `"AURORA"`, auditMeta(t, rec, "new_value"))
 }

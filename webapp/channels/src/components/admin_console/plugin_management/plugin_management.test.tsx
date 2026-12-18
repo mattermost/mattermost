@@ -577,4 +577,86 @@ describe('components/PluginManagement', () => {
             expect(screen.queryByRole('link', {name: 'View logs'})).not.toBeInTheDocument();
         });
     });
+
+    describe('plugin state notices', () => {
+        type StatusOverrides = Partial<typeof defaultProps.pluginStatuses.plugin_0> & {error?: string};
+
+        const renderPlugin = (overrides: StatusOverrides) => {
+            const props = {
+                ...defaultProps,
+                pluginStatuses: {
+                    plugin_0: {...defaultProps.pluginStatuses.plugin_0, ...overrides},
+                },
+            };
+            const ref = React.createRef<InstanceType<typeof PluginManagement>>();
+            renderWithContext(
+                <PluginManagement
+                    {...props}
+                    ref={ref}
+                />,
+            );
+            act(() => {
+                ref.current!.setState({loading: false} as any);
+            });
+            return within(screen.getByTestId('plugin_0'));
+        };
+
+        test.each([
+            [PluginState.PLUGIN_STATE_NOT_RUNNING, 'This plugin is not enabled.'],
+            [PluginState.PLUGIN_STATE_STARTING, 'This plugin is starting.'],
+            [PluginState.PLUGIN_STATE_RUNNING, 'This plugin is running.'],
+            [PluginState.PLUGIN_STATE_STOPPING, 'This plugin is stopping.'],
+        ])('shows a single-line notice for state %s', (state, message) => {
+            const row = renderPlugin({state});
+
+            expect(row.getByText(message)).toBeVisible();
+        });
+
+        test('splits a failed start into a title and the plugin error as subtext', () => {
+            const row = renderPlugin({state: PluginState.PLUGIN_STATE_FAILED_TO_START, error: 'failed to load plugin bundle'});
+
+            expect(row.getByText('This plugin failed to start.')).toBeVisible();
+            expect(row.getByText('failed to load plugin bundle')).toBeVisible();
+            expect(row.queryByText('Check your system logs for errors.')).not.toBeInTheDocument();
+        });
+
+        test('falls back to a log hint as subtext when a failed start has no error message', () => {
+            const row = renderPlugin({state: PluginState.PLUGIN_STATE_FAILED_TO_START});
+
+            expect(row.getByText('This plugin failed to start.')).toBeVisible();
+            expect(row.getByText('Check your system logs for errors.')).toBeVisible();
+        });
+
+        test('splits a crashing plugin into a title and a log hint as subtext', () => {
+            const row = renderPlugin({state: PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING});
+
+            expect(row.getByText('This plugin crashed multiple times and is no longer running.')).toBeVisible();
+            expect(row.getByText('Check your system logs for errors.')).toBeVisible();
+        });
+
+        test('warns when cluster instances run different versions of the plugin', () => {
+            const row = renderPlugin({
+                state: PluginState.PLUGIN_STATE_RUNNING,
+                instances: [
+                    {cluster_id: 'cluster_id_1', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.1.0'},
+                    {cluster_id: 'cluster_id_2', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.0.9'},
+                ],
+            });
+
+            expect(row.getByText(/There are multiple versions of this plugin installed across your cluster/)).toBeVisible();
+            expect(row.getByText('This plugin is running.')).toBeVisible();
+        });
+
+        test('does not warn about versions when every instance matches', () => {
+            const row = renderPlugin({
+                state: PluginState.PLUGIN_STATE_RUNNING,
+                instances: [
+                    {cluster_id: 'cluster_id_1', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.1.0'},
+                    {cluster_id: 'cluster_id_2', state: PluginState.PLUGIN_STATE_RUNNING, version: '0.1.0'},
+                ],
+            });
+
+            expect(row.queryByText(/There are multiple versions of this plugin/)).not.toBeInTheDocument();
+        });
+    });
 });

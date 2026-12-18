@@ -425,6 +425,23 @@ func TestVerifyCmd(t *testing.T) {
 		assert.Contains(t, err.Error(), "rejected by the runtime translation loader")
 	})
 
+	t.Run("source-only skips the locale catalogs but still loads the source", func(t *testing.T) {
+		serverDir := setup(t, `[{"id":"a.b","translation":"{{.Nope}} est ici"}]`)
+		require.NoError(t, VerifyCmd.Flags().Set("server-dir", serverDir))
+		require.NoError(t, VerifyCmd.Flags().Set("warn-missing-ids", "false"))
+		require.NoError(t, VerifyCmd.Flags().Set("source-only", "true"))
+		t.Cleanup(func() {
+			require.NoError(t, VerifyCmd.Flags().Set("source-only", "false"))
+		})
+
+		assert.NoError(t, run(t, serverDir))
+
+		writeCatalog(t, filepath.Join(serverDir, "i18n"), "en.json", `[{"id":"a.b","translation":"{{.User is here"}]`)
+		err := run(t, serverDir)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "rejected by the runtime translation loader")
+	})
+
 	// The symlink target is a loadable catalog, so root is the only thing that
 	// can fail this.
 	t.Run("a catalog symlinked out of the translation directory is refused", func(t *testing.T) {

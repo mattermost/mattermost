@@ -556,3 +556,367 @@ describe('Menu — isMenuOpen control transition matrix', () => {
         });
     });
 });
+
+describe('Menu with openOnHover', () => {
+    // Only a menu opened by a click hides the rest of the page from assistive technology.
+    const teamsButton = () => screen.getByRole('button', {name: 'Teams', hidden: true});
+
+    function renderHoverMenu() {
+        const onItemClick = jest.fn();
+        renderWithContext(
+            <>
+                <input aria-label='Message'/>
+                <Menu
+                    menuButton={{id: 'hover-menu-button', children: 'Teams'}}
+                    menu={{id: 'hover-menu', 'aria-label': 'Teams menu', openOnHover: true}}
+                >
+                    <MenuItem
+                        id='hover-menu-item'
+                        labels={<span>{'Alpha'}</span>}
+                        onClick={onItemClick}
+                    />
+                </Menu>
+            </>,
+        );
+        return {onItemClick};
+    }
+
+    test('should open on hover without taking focus, and close when the pointer leaves', async () => {
+        renderHoverMenu();
+        const message = screen.getByRole('textbox', {name: 'Message'});
+        message.focus();
+
+        await userEvent.hover(teamsButton());
+
+        expect(await screen.findByRole('menuitem', {name: 'Alpha'})).toBeInTheDocument();
+        expect(message).toHaveFocus();
+
+        // The page stays available to assistive technology under a menu opened by hovering.
+        expect(screen.getByRole('textbox', {name: 'Message'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Teams'})).toBeInTheDocument();
+
+        await userEvent.unhover(teamsButton());
+
+        await waitFor(() => expect(screen.queryByRole('menuitem', {name: 'Alpha'})).not.toBeInTheDocument());
+    });
+
+    test('should stay open while the pointer moves onto the menu, and run its items', async () => {
+        const {onItemClick} = renderHoverMenu();
+
+        await userEvent.hover(teamsButton());
+        const item = await screen.findByRole('menuitem', {name: 'Alpha'});
+        await userEvent.unhover(teamsButton());
+        await userEvent.hover(item);
+        await userEvent.click(item);
+
+        await waitFor(() => expect(onItemClick).toHaveBeenCalled());
+    });
+
+    test('should stay open after the pointer leaves when opened by a click', async () => {
+        renderHoverMenu();
+
+        await userEvent.click(teamsButton());
+        expect(await screen.findByRole('menuitem', {name: 'Alpha'})).toBeInTheDocument();
+
+        await userEvent.unhover(teamsButton());
+        await new Promise((resolve) => setTimeout(resolve, 400));
+
+        expect(screen.getByRole('menuitem', {name: 'Alpha'})).toBeInTheDocument();
+    });
+
+    test('should close on Escape while focus stays outside it', async () => {
+        renderHoverMenu();
+        screen.getByRole('textbox', {name: 'Message'}).focus();
+
+        await userEvent.hover(teamsButton());
+        expect(await screen.findByRole('menuitem', {name: 'Alpha'})).toBeInTheDocument();
+
+        await userEvent.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('menuitem', {name: 'Alpha'})).not.toBeInTheDocument());
+        expect(screen.getByRole('textbox', {name: 'Message'})).toHaveFocus();
+    });
+
+    test('should behave as a click-opened menu once a click takes over, and return focus to the trigger', async () => {
+        renderHoverMenu();
+
+        await userEvent.hover(teamsButton());
+        expect(await screen.findByRole('menuitem', {name: 'Alpha'})).toBeInTheDocument();
+        await userEvent.click(teamsButton());
+
+        // Like a click-opened menu, it now hides the rest of the page from assistive technology.
+        await waitFor(() => expect(screen.queryByRole('button', {name: 'Teams'})).not.toBeInTheDocument());
+        expect(screen.getByRole('menuitem', {name: 'Alpha'})).toBeInTheDocument();
+
+        await userEvent.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('menuitem', {name: 'Alpha'})).not.toBeInTheDocument());
+        expect(teamsButton()).toHaveFocus();
+    });
+
+    test('should leave focus alone after a click took over, when the menu opts out of restoring it', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{id: 'hover-menu-button', children: 'Teams'}}
+                menu={{id: 'hover-menu', 'aria-label': 'Teams menu', openOnHover: true, disableRestoreFocus: true}}
+            >
+                <MenuItem
+                    id='hover-menu-item'
+                    labels={<span>{'Alpha'}</span>}
+                />
+            </Menu>,
+        );
+
+        await userEvent.hover(teamsButton());
+        expect(await screen.findByRole('menuitem', {name: 'Alpha'})).toBeInTheDocument();
+        await userEvent.click(teamsButton());
+        await userEvent.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('menuitem', {name: 'Alpha'})).not.toBeInTheDocument());
+        expect(teamsButton()).not.toHaveFocus();
+    });
+});
+
+describe('mobile button-triggered menu', () => {
+    test('opens MenuModal without setting desktop popover open state or triggering onToggle(true)', async () => {
+        const onToggle = jest.fn();
+        const mobileState = {
+            views: {
+                browser: {
+                    windowSize: WindowSizes.MOBILE_VIEW,
+                },
+                modals: {
+                    modalState: {},
+                    showLaunchingWorkspace: false,
+                },
+            },
+        };
+
+        renderWithContext(
+            <>
+                <ModalController/>
+                <Menu
+                    menuButton={{id: 'mobile-dot-btn', children: 'More'}}
+                    menu={{id: 'mobile-dot-menu', 'aria-label': 'Post options', onToggle}}
+                >
+                    <MenuItem
+                        id='delete-item'
+                        labels={<span>{'Delete'}</span>}
+                    />
+                </Menu>
+            </>,
+            mobileState,
+        );
+
+        onToggle.mockClear();
+        await userEvent.click(screen.getByRole('button', {name: 'More'}));
+
+        expect(await screen.findByText('Delete')).toBeInTheDocument();
+        expect(onToggle).not.toHaveBeenCalledWith(true);
+        expect(document.getElementById('backdropForMenuComponent')).toBeNull();
+    });
+
+    test('a compass menu opens as a popover on mobile rather than a modal', async () => {
+        const onItemClick = jest.fn();
+        const mobileState = {
+            views: {
+                browser: {
+                    windowSize: WindowSizes.MOBILE_VIEW,
+                },
+                modals: {
+                    modalState: {},
+                    showLaunchingWorkspace: false,
+                },
+            },
+        };
+
+        renderWithContext(
+            <>
+                <ModalController/>
+                <Menu
+                    menu={{id: 'CompassMenu', compass: true, 'aria-label': 'compass menu'}}
+                    menuButton={{
+                        id: 'CompassMenu-Button',
+                        'aria-label': 'compass menu button',
+                        children: <DotsVerticalIcon size={16}/>,
+                    }}
+                >
+                    <MenuItem
+                        labels={<span>{'Item 1'}</span>}
+                        onClick={onItemClick}
+                    />
+                </Menu>
+            </>,
+            mobileState,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass menu button'));
+
+        expect(screen.getByText('Item 1')).toBeVisible();
+        expect(document.querySelector('.modal-dialog.menuModal')).toBeNull();
+        expect(document.querySelector('.menu_menuStyled--compass')).toBeInTheDocument();
+    });
+});
+
+describe('Menu — compass surface and above-trigger margin', () => {
+    const renderUpwardMenu = (compass: boolean) => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'upward-menu-button',
+                    'aria-label': 'upward menu button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'upward-menu',
+                    'aria-label': 'upward menu',
+                    compass,
+                }}
+                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
+                transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
+            >
+                <MenuItem labels={<span>{'Item'}</span>}/>
+            </Menu>,
+        );
+    };
+
+    test('a compass menu that opens above its trigger gets the above class', async () => {
+        renderUpwardMenu(true);
+        await userEvent.click(screen.getByLabelText('upward menu button'));
+
+        expect(document.querySelector('.menu_menuStyled')).toHaveClass('menu_menuStyled--above');
+        expect(document.querySelector('.menu_menuStyled')).toHaveClass('menu_menuStyled--compass');
+    });
+
+    test('a non-compass menu keeps the shared margin even when it opens above its trigger', async () => {
+        renderUpwardMenu(false);
+        await userEvent.click(screen.getByLabelText('upward menu button'));
+
+        expect(document.querySelector('.menu_menuStyled')).toBeInTheDocument();
+        expect(document.querySelector('.menu_menuStyled')).not.toHaveClass('menu_menuStyled--above');
+    });
+
+    test('a compass submenu renders a child PopoverMenu surface', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'compass-parent-button',
+                    'aria-label': 'compass parent button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'compass-parent-menu',
+                    'aria-label': 'compass parent menu',
+                    compass: true,
+                }}
+            >
+                <SubMenu
+                    id='compass-sub-trigger'
+                    menuId='compass-sub-menu'
+                    labels={<span>{'More options'}</span>}
+                >
+                    <MenuItem labels={<span>{'Sub item'}</span>}/>
+                </SubMenu>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass parent button'));
+        await userEvent.hover(await screen.findByRole('menuitem', {name: 'More options'}));
+
+        expect(await screen.findByRole('menuitem', {name: 'Sub item'})).toBeVisible();
+        expect(document.querySelector('.AsSubMenu.menu_menuStyled--compass')).toBeInTheDocument();
+    });
+
+    test('a phone tap (compatibility mouseEnter followed by click) opens a Compass submenu instead of opening and immediately closing it', async () => {
+        const mobileState = {
+            views: {
+                browser: {
+                    windowSize: WindowSizes.MOBILE_VIEW,
+                },
+                modals: {
+                    modalState: {},
+                    showLaunchingWorkspace: false,
+                },
+            },
+        };
+
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'mobile-compass-parent-button',
+                    'aria-label': 'mobile compass parent button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'mobile-compass-parent-menu',
+                    'aria-label': 'mobile compass parent menu',
+                    compass: true,
+                }}
+            >
+                <SubMenu
+                    id='mobile-compass-sub-trigger'
+                    menuId='mobile-compass-sub-menu'
+                    labels={<span>{'Skills'}</span>}
+                >
+                    <MenuItem labels={<span>{'Manage skills'}</span>}/>
+                </SubMenu>
+            </Menu>,
+            mobileState,
+        );
+
+        await userEvent.click(screen.getByLabelText('mobile compass parent button'));
+        const trigger = await screen.findByRole('menuitem', {name: 'Skills'});
+
+        // Touch browsers can dispatch a compatibility mouseenter immediately before click.
+        await userEvent.hover(trigger);
+        await userEvent.click(trigger);
+
+        expect(await screen.findByRole('menuitem', {name: 'Manage skills'})).toBeVisible();
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+        // A second tap closes the submenu.
+        await userEvent.click(trigger);
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+});
+
+describe('Menu — submenu keyboard navigation', () => {
+    test('a letter typed in a submenu moves focus within the submenu, not the parent menu', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'submenu-keys-button',
+                    'aria-label': 'submenu keys button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'submenu-keys-menu',
+                    'aria-label': 'submenu keys menu',
+                }}
+            >
+                <MenuItem labels={<span>{'Mute'}</span>}/>
+                <SubMenu
+                    id='submenu-keys-trigger'
+                    menuId='submenu-keys-submenu'
+                    labels={<span>{'Move to'}</span>}
+                >
+                    <MenuItem labels={<span>{'Favorites'}</span>}/>
+                    <MenuItem labels={<span>{'New Category'}</span>}/>
+                </SubMenu>
+                <MenuItem labels={<span>{'Notification Preferences'}</span>}/>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('submenu keys button'));
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Mute'})).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus());
+
+        await userEvent.keyboard('n');
+        expect(screen.getByRole('menuitem', {name: 'New Category'})).toHaveFocus();
+
+        await userEvent.keyboard('{End}{Home}');
+        expect(screen.getByRole('menuitem', {name: 'Favorites'})).toHaveFocus();
+    });
+});

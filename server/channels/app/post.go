@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -111,13 +112,10 @@ func (a *App) CreatePostMissingChannelWithFlags(rctx request.CTX, post *model.Po
 	channel, err := a.Srv().Store().Channel().Get(post.ChannelId, true)
 	if err != nil {
 		errCtx := map[string]any{"channel_id": post.ChannelId}
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, false, model.NewAppError("CreatePostMissingChannel", "app.channel.get.existing.app_error", errCtx, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, false, model.NewAppError("CreatePostMissingChannel", "app.channel.get.find.app_error", errCtx, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, false, model.NewAppError("CreatePostMissingChannel", "app.channel.get.find.app_error", errCtx, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return a.CreatePost(rctx, post, channel, flags)
@@ -171,6 +169,9 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
+	// Clean the message before mentions, hashtags and plugin hooks read it.
+	post.Message = model.SanitizeMessageText(post.Message)
+
 	if !a.Config().FeatureFlags.EnableSharedChannelsDMs && channel.IsShared() && (channel.Type == model.ChannelTypeDirect || channel.Type == model.ChannelTypeGroup) {
 		return nil, false, model.NewAppError("CreatePost", "app.post.create_post.shared_dm_or_gm.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -223,6 +224,9 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		// well as where each caller validates the values.
 		if !a.Config().FeatureFlags.PostAttributes {
 			return nil, false, model.NewAppError("CreatePost", "api.post.create_post.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
+		}
+		if !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+			return nil, false, model.NewAppError("CreatePost", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
 		}
 		// Readers get a post's values from property_values_updated and the property value API,
 		// and neither knows whether a reader has revealed a burn-on-read post.
@@ -278,13 +282,10 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 
 	user, nErr := a.Srv().Store().User().Get(rctx, post.UserId)
 	if nErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(nErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
 			return nil, false, model.NewAppError("CreatePost", MissingAccountError, nil, "", http.StatusNotFound).Wrap(nErr)
-		default:
-			return nil, false, model.NewAppError("CreatePost", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		return nil, false, model.NewAppError("CreatePost", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	if user.IsBot {
@@ -1007,16 +1008,13 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	// every reply in the thread just for them to be discarded here.
 	oldPost, nErr := a.Srv().Store().Post().GetSingle(sqlstore.RequestContextWithMaster(rctx), receivedUpdatedPost.Id, false)
 	if nErr != nil {
-		var nfErr *store.ErrNotFound
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(nErr, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {
 			return nil, false, model.NewAppError("UpdatePost", "app.post.get.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-		case errors.As(nErr, &nfErr):
-			return nil, false, model.NewAppError("UpdatePost", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(nErr)
-		default:
-			return nil, false, model.NewAppError("UpdatePost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
+			return nil, false, model.NewAppError("UpdatePost", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(nErr)
+		}
+		return nil, false, model.NewAppError("UpdatePost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	var appErr *model.AppError
@@ -1052,6 +1050,12 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	if restrictDM {
 		err := model.NewAppError("UpdatePost", "api.post.update_post.can_not_update_post_in_restricted_dm.error", nil, "", http.StatusBadRequest)
 		return nil, false, err
+	}
+
+	// A caller that sends back the stored message (a pin, or a plugin update) did not edit it,
+	// so a legacy message that still contains U+FFFC is kept as it is and not marked as edited.
+	if receivedUpdatedPost.Message != oldPost.Message {
+		receivedUpdatedPost.Message = model.SanitizeMessageText(receivedUpdatedPost.Message)
 	}
 
 	newPost := oldPost.Clone()
@@ -1171,6 +1175,10 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		newPost.Metadata = receivedUpdatedPost.Metadata.Copy()
 		// MM-67055: Strip embeds - always server-generated. Preserves Priority/Acks for Shared Channels sync.
 		newPost.Metadata.Embeds = nil
+		// Property values are never written by an edit, and newPost goes out unfiltered to every
+		// channel member in `post_edited`. They change only through the property value API.
+		newPost.Metadata.PropertyValues = nil
+		newPost.Metadata.PropertyValuesUnavailable = nil
 	} else {
 		// Restore the post metadata that was stripped by the plugin. Set it to
 		// the last known good.
@@ -1258,7 +1266,7 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	userID := rctx.Session().UserId
 	sanitizedPost, isMemberForPreviews, appErr := a.SanitizePostMetadataForUser(rctx, rpost, userID)
 	if appErr != nil {
-		mlog.Error("Failed to sanitize post metadata for user", mlog.String("user_id", userID), mlog.Err(appErr))
+		rctx.Logger().Error("Failed to sanitize post metadata for user", mlog.String("user_id", userID), mlog.Err(appErr))
 
 		// If we failed to sanitize the post, we still want to remove the metadata.
 		sanitizedPost = rpost.Clone()
@@ -1463,13 +1471,12 @@ func (a *App) setupBroadcastHookForChannelMentions(rctx request.CTX, post *model
 }
 
 func (a *App) processBroadcastHookForBurnOnRead(rctx request.CTX, postJSON string, post *model.Post, message *model.WebSocketEvent) *model.AppError {
-	tmpPost, appErr := a.getBurnOnReadPost(rctx, post)
-	if appErr != nil {
-		var nfErr *store.ErrNotFound
-		if message.EventType() == model.WebsocketEventPostDeleted && errors.As(appErr, &nfErr) {
+	tmpPost, err := a.getBurnOnReadPost(rctx, post)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); message.EventType() == model.WebsocketEventPostDeleted && ok {
 			return nil
 		}
-		return appErr
+		return model.AsAppError(err)
 	}
 
 	// Use master context to avoid replica lag when fetching priority for newly created posts
@@ -1597,13 +1604,10 @@ func (a *App) GetPostsPage(rctx request.CTX, options model.GetPostsOptions) (*mo
 
 	postList, err := a.Srv().Store().Post().GetPosts(rctx, options, false, a.Config().GetSanitizeOptions())
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPostsPage", "app.post.get_posts.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsPage", "app.post.get_root_posts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetPostsPage", "app.post.get_root_posts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	var appErr *model.AppError
@@ -1622,39 +1626,6 @@ func (a *App) GetPostsPage(rctx request.CTX, options model.GetPostsOptions) (*mo
 	return postList, nil
 }
 
-// GetPostsForView returns posts for a specific view. Currently returns all channel posts.
-// TODO: In the future, this will filter posts based on the view's configuration (e.g., property values, sort order).
-func (a *App) GetPostsForView(rctx request.CTX, options model.GetPostsOptions) (*model.PostList, *model.AppError) {
-	if appErr := a.populateGetPostsOptionsMembershipFilter(rctx, &options); appErr != nil {
-		return nil, appErr
-	}
-
-	postList, err := a.Srv().Store().Post().GetPosts(rctx, options, false, a.Config().GetSanitizeOptions())
-	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
-			return nil, model.NewAppError("GetPostsForView", "app.post.get_posts.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsForView", "app.post.get_posts_for_view.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-	}
-
-	var appErr *model.AppError
-	postList, appErr = a.revealBurnOnReadPostsForUser(rctx, postList, options.UserId)
-	if appErr != nil {
-		return nil, appErr
-	}
-
-	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
-		return nil, appErr
-	}
-
-	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
-
-	return postList, nil
-}
-
 func (a *App) GetPosts(rctx request.CTX, channelID string, offset int, limit int) (*model.PostList, *model.AppError) {
 	options := model.GetPostsOptions{ChannelId: channelID, Page: offset, PerPage: limit}
 	if appErr := a.populateGetPostsOptionsMembershipFilter(rctx, &options); appErr != nil {
@@ -1662,13 +1633,10 @@ func (a *App) GetPosts(rctx request.CTX, channelID string, offset int, limit int
 	}
 	postList, err := a.Srv().Store().Post().GetPosts(rctx, options, true, a.Config().GetSanitizeOptions())
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPosts", "app.post.get_posts.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPosts", "app.post.get_root_posts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetPosts", "app.post.get_root_posts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	var appErr *model.AppError
@@ -1740,6 +1708,18 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 				mlog.String("session_id", sessionID),
 				mlog.Err(err))
 		}
+
+		// Request-scoped attributes are never cached, so the epoch above doesn't move when they change.
+		if a.sessionAttributesEnabled() {
+			if requestAttrs, err := a.requestScopedSessionAttributes(rctx); err != nil {
+				a.Log().Warn("ABAC ETag: failed to validate request session attributes; session component will be unknown",
+					mlog.String("session_id", sessionID),
+					mlog.Err(err))
+				sessionEpoch = degradedABACEtagEpoch()
+			} else if fingerprint := requestScopedSessionAttributesFingerprint(requestAttrs); fingerprint != "" {
+				sessionEpoch += "-" + fingerprint
+			}
+		}
 	}
 
 	return fmt.Sprintf("%s.%s.%s.%s", base, policyEpoch, cpaEpoch, sessionEpoch)
@@ -1754,7 +1734,7 @@ func (a *App) GetPostsEtag(rctx request.CTX, channel *model.Channel, collapsedTh
 	}
 	base := a.Srv().Store().Post().GetEtag(channel.Id, true, collapsedThreads, includeTranslations)
 	base = a.AppendABACEtag(rctx, base, channel.Id)
-	return fmt.Sprintf("%v.%t", base, channel.DisableJoinLeaveMessages)
+	return a.AppendEntityEtag(fmt.Sprintf("%v.%t", base, channel.DisableJoinLeaveMessages))
 }
 
 func (a *App) GetPostsSince(rctx request.CTX, options model.GetPostsSinceOptions) (*model.PostList, *model.AppError) {
@@ -1854,13 +1834,10 @@ func (a *App) supplementWithTranslationUpdatedPosts(rctx request.CTX, postList *
 func (a *App) GetSinglePost(rctx request.CTX, postID string, includeDeleted bool) (*model.Post, *model.AppError) {
 	post, err := a.Srv().Store().Post().GetSingle(rctx, postID, includeDeleted)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSinglePost", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetSinglePost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetSinglePost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	post, appErr := a.revealSingleBurnOnReadPost(rctx, post, rctx.Session().UserId)
@@ -1893,16 +1870,13 @@ func (a *App) GetSinglePost(rctx request.CTX, postID string, includeDeleted bool
 func (a *App) GetPostThread(rctx request.CTX, postID string, opts model.GetPostsOptions, userID string) (*model.PostList, *model.AppError) {
 	posts, err := a.Srv().Store().Post().Get(rctx, postID, opts, userID, a.Config().GetSanitizeOptions())
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPostThread", "app.post.get.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		case errors.As(err, &nfErr):
-			return nil, model.NewAppError("GetPostThread", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostThread", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return nil, model.NewAppError("GetPostThread", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
+		}
+		return nil, model.NewAppError("GetPostThread", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	var appErr *model.AppError
@@ -1941,7 +1915,7 @@ func (a *App) fillFlaggedPostPage(rctx request.CTX, userID string, offset, limit
 		return fetch(offset, limit)
 	}
 
-	kept, truncated, err := putils.FetchUntil(offset, limit,
+	kept, _, truncated, err := putils.FetchUntil(offset, limit,
 		func(from int) ([]*model.Post, error) {
 			page, fetchErr := fetch(from, limit)
 			if fetchErr != nil {
@@ -2064,16 +2038,13 @@ func (a *App) GetFlaggedPostsForChannel(rctx request.CTX, userID, channelID stri
 func (a *App) GetPermalinkPost(rctx request.CTX, postID string, userID string) (*model.PostList, *model.AppError) {
 	list, nErr := a.Srv().Store().Post().Get(rctx, postID, model.GetPostsOptions{}, userID, a.Config().GetSanitizeOptions())
 	if nErr != nil {
-		var nfErr *store.ErrNotFound
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(nErr, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {
 			return nil, model.NewAppError("GetPermalinkPost", "app.post.get.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-		case errors.As(nErr, &nfErr):
-			return nil, model.NewAppError("GetPermalinkPost", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(nErr)
-		default:
-			return nil, model.NewAppError("GetPermalinkPost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
+			return nil, model.NewAppError("GetPermalinkPost", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(nErr)
+		}
+		return nil, model.NewAppError("GetPermalinkPost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	var appErr *model.AppError
@@ -2117,13 +2088,10 @@ func (a *App) GetPostsBeforePost(rctx request.CTX, options model.GetPostsOptions
 	options.ExcludeExpiredBurnOnReadPosts = a.isBurnOnReadEnabled()
 	postList, err := a.Srv().Store().Post().GetPostsBefore(rctx, options, a.Config().GetSanitizeOptions())
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPostsBeforePost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsBeforePost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetPostsBeforePost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	var appErr *model.AppError
@@ -2158,13 +2126,10 @@ func (a *App) GetPostsAfterPost(rctx request.CTX, options model.GetPostsOptions)
 	options.ExcludeExpiredBurnOnReadPosts = a.isBurnOnReadEnabled()
 	postList, err := a.Srv().Store().Post().GetPostsAfter(rctx, options, a.Config().GetSanitizeOptions())
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPostsAfterPost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsAfterPost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetPostsAfterPost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	var appErr *model.AppError
@@ -2207,13 +2172,10 @@ func (a *App) GetPostsAroundPost(rctx request.CTX, before bool, options model.Ge
 	}
 
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPostsAroundPost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsAroundPost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetPostsAroundPost", "app.post.get_posts_around.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	var appErr *model.AppError
@@ -2447,13 +2409,10 @@ func (a *App) DeletePost(rctx request.CTX, postID, deleteByID string) (*model.Po
 
 	err = a.Srv().Store().Post().Delete(rctx, postID, model.GetMillis(), deleteByID)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("DeletePost", "app.post.delete.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("DeletePost", "app.post.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("DeletePost", "app.post.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if len(post.FileIds) > 0 {
@@ -2501,6 +2460,12 @@ func (a *App) deletePostFiles(rctx request.CTX, postID string) {
 
 func (a *App) parseAndFetchChannelIdByNameFromInFilter(rctx request.CTX, channelName, userID, teamID string, includeDeleted bool) (*model.Channel, error) {
 	cleanChannelName := strings.TrimLeft(channelName, "~")
+
+	// DMs and GMs are never in a session scope, and resolving a DM name would
+	// create the channel, which a read-only session must not do.
+	if strings.HasPrefix(cleanChannelName, "@") && requestScopedSession(rctx, userID) != nil {
+		return nil, errors.New("direct and group channels are not searchable with a scoped session")
+	}
 
 	if strings.HasPrefix(cleanChannelName, "@") && strings.Contains(cleanChannelName, ",") {
 		var userIDs []string
@@ -2633,14 +2598,11 @@ func (a *App) GetLastAccessiblePostTime() (int64, *model.AppError) {
 
 	system, err := a.Srv().Store().System().GetByName(model.SystemLastAccessiblePostTime)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			// All posts are accessible
 			return 0, nil
-		default:
-			return 0, model.NewAppError("GetLastAccessiblePostTime", "app.system.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return 0, model.NewAppError("GetLastAccessiblePostTime", "app.system.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	lastAccessiblePostTime, err := strconv.ParseInt(system.Value, 10, 64)
@@ -2660,14 +2622,11 @@ func (a *App) ComputeLastAccessiblePostTime() error {
 		// All posts are accessible - we must check if a previous value was set so we can clear it
 		systemValue, err := a.Srv().Store().System().GetByName(model.SystemLastAccessiblePostTime)
 		if err != nil {
-			var nfErr *store.ErrNotFound
-			switch {
-			case errors.As(err, &nfErr):
+			if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 				// There was no previous value, nothing to do
 				return nil
-			default:
-				return model.NewAppError("ComputeLastAccessiblePostTime", "app.system.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
+			return model.NewAppError("ComputeLastAccessiblePostTime", "app.system.get_by_name.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 		if systemValue != nil {
 			// Previous value was set, so we must clear it
@@ -2716,10 +2675,12 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	}
 
 	finalParamsList := []*model.SearchParams{}
+	scopedChannels, _ := a.searchScopeForUser(rctx, userID)
 
 	for _, params := range paramsList {
 		params.OrTerms = isOrSearch
 		params.IncludeDeletedChannels = includeDeletedChannels
+		params.ScopedChannels = scopedChannels
 		// Don't allow users to search for "*"
 		if params.Terms != "*" {
 			// Convert channel names to channel IDs. A name only identifies a channel within one
@@ -2792,13 +2753,10 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userID, teamID string, page, perPage int) (results *model.PostSearchResults, rawLen int, allPostHaveMembership bool, err error) {
 	postSearchResults, searchErr := a.Srv().Store().Post().SearchPostsForUser(rctx, finalParamsList, userID, teamID, page, perPage)
 	if searchErr != nil {
-		var nErr *model.AppError
-		switch {
-		case errors.As(searchErr, &nErr):
+		if nErr, ok := errors.AsType[*model.AppError](searchErr); ok {
 			return nil, 0, false, nErr
-		default:
-			return nil, 0, false, model.NewAppError("SearchPostsForUser", "app.post.search.app_error", nil, "", http.StatusInternalServerError).Wrap(searchErr)
 		}
+		return nil, 0, false, model.NewAppError("SearchPostsForUser", "app.post.search.app_error", nil, "", http.StatusInternalServerError).Wrap(searchErr)
 	}
 
 	rawLen = len(postSearchResults.Order)
@@ -2899,13 +2857,10 @@ func (a *App) FilterPostsByChannelPermissions(rctx request.CTX, postList *model.
 func (a *App) GetFileInfosForPostWithMigration(rctx request.CTX, postID string, includeDeleted bool) ([]*model.FileInfo, *model.AppError) {
 	post, err := a.Srv().Store().Post().GetSingle(rctx, postID, includeDeleted)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetFileInfosForPostWithMigration", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetFileInfosForPostWithMigration", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetFileInfosForPostWithMigration", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	infos, appErr := a.GetFileInfosForPost(rctx, post, false, includeDeleted)
@@ -3308,13 +3263,10 @@ func (a *App) GetPostIfAuthorized(rctx request.CTX, postID string, session *mode
 func (a *App) GetPostsByIds(postIDs []string) ([]*model.Post, int64, *model.AppError) {
 	posts, err := a.Srv().Store().Post().GetPostsByIds(postIDs)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, 0, model.NewAppError("GetPostsByIds", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, 0, model.NewAppError("GetPostsByIds", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, 0, model.NewAppError("GetPostsByIds", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	posts, firstInaccessiblePostTime, appErr := a.getFilteredAccessiblePosts(posts, filterPostOptions{assumeSortedCreatedAt: true})
@@ -3403,13 +3355,10 @@ func (a *App) getEditHistoryForPostUnrestricted(rctx request.CTX, postID string)
 func (a *App) getEditHistoryForPost(rctx request.CTX, postID, requesterID string) ([]*model.Post, *model.AppError) {
 	posts, err := a.Srv().Store().Post().GetEditHistoryForPost(postID)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetEditHistoryForPost", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetEditHistoryForPost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetEditHistoryForPost", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if appErr := a.populateEditHistoryFileMetadata(rctx, posts, requesterID); appErr != nil {
@@ -3708,283 +3657,6 @@ func (a *App) applyPostWillBeConsumedHook(rctx request.CTX, post **model.Post) {
 	*post = posts[(*post).Id]
 }
 
-func makePostLink(siteURL, teamName, postID string) string {
-	return fmt.Sprintf("%s/%s/pl/%s", siteURL, teamName, postID)
-}
-
-// validateMoveOrCopy performs validation on a provided post list to determine
-// if all permissions are in place to allow the for the posts to be moved or
-// copied.
-func (a *App) ValidateMoveOrCopy(rctx request.CTX, wpl *model.WranglerPostList, originalChannel *model.Channel, targetChannel *model.Channel, user *model.User) error {
-	if wpl.NumPosts() == 0 {
-		return errors.New("The wrangler post list contains no posts")
-	}
-
-	config := a.Config().WranglerSettings
-
-	switch originalChannel.Type {
-	case model.ChannelTypePrivate:
-		if !*config.MoveThreadFromPrivateChannelEnable {
-			return errors.New("Wrangler is currently configured to not allow moving posts from private channels")
-		}
-	case model.ChannelTypeDirect:
-		if !*config.MoveThreadFromDirectMessageChannelEnable {
-			return errors.New("Wrangler is currently configured to not allow moving posts from direct message channels")
-		}
-	case model.ChannelTypeGroup:
-		if !*config.MoveThreadFromGroupMessageChannelEnable {
-			return errors.New("Wrangler is currently configured to not allow moving posts from group message channels")
-		}
-	}
-
-	if !originalChannel.IsGroupOrDirect() && !targetChannel.IsGroupOrDirect() {
-		// DM and GM channels are "teamless" so it doesn't make sense to check
-		// the MoveThreadToAnotherTeamEnable config when dealing with those.
-		if !*config.MoveThreadToAnotherTeamEnable && targetChannel.TeamId != originalChannel.TeamId {
-			return errors.New("Wrangler is currently configured to not allow moving messages to different teams")
-		}
-	}
-
-	if *config.MoveThreadMaxCount != int64(0) && *config.MoveThreadMaxCount < int64(wpl.NumPosts()) {
-		return fmt.Errorf("the thread is %d posts long, but this command is configured to only move threads of up to %d posts", wpl.NumPosts(), *config.MoveThreadMaxCount)
-	}
-
-	_, appErr := a.GetChannelMember(rctx, targetChannel.Id, user.Id)
-	if appErr != nil {
-		return fmt.Errorf("channel with ID %s doesn't exist or you are not a member", targetChannel.Id)
-	}
-
-	_, appErr = a.GetChannelMember(rctx, originalChannel.Id, user.Id)
-	if appErr != nil {
-		return fmt.Errorf("channel with ID %s doesn't exist or you are not a member", originalChannel.Id)
-	}
-
-	return nil
-}
-
-func (a *App) CopyWranglerPostlist(rctx request.CTX, wpl *model.WranglerPostList, targetChannel *model.Channel) (*model.Post, bool, *model.AppError) {
-	var appErr *model.AppError
-	var newRootPost *model.Post
-
-	if wpl.ContainsFileAttachments() {
-		// The thread contains at least one attachment. To properly move the
-		// thread, the files will have to be re-uploaded. This is completed
-		// before any messages are moved.
-		// TODO: check number of files that need to be re-uploaded or file size?
-		rctx.Logger().Info("Wrangler is re-uploading file attachments",
-			mlog.String("file_count", fmt.Sprintf("%d", wpl.FileAttachmentCount)),
-		)
-
-		for _, post := range wpl.Posts {
-			var newFileIDs []string
-			var fileBytes []byte
-			var oldFileInfo, newFileInfo *model.FileInfo
-			for _, fileID := range post.FileIds {
-				oldFileInfo, appErr = a.GetFileInfo(rctx, fileID)
-				if appErr != nil {
-					return nil, false, appErr
-				}
-				fileBytes, appErr = a.GetFile(rctx, fileID)
-				if appErr != nil {
-					return nil, false, appErr
-				}
-				newFileInfo, appErr = a.UploadFile(rctx, fileBytes, targetChannel.Id, oldFileInfo.Name)
-				if appErr != nil {
-					return nil, false, appErr
-				}
-
-				newFileIDs = append(newFileIDs, newFileInfo.Id)
-			}
-
-			post.FileIds = newFileIDs
-		}
-	}
-
-	var isMemberForPreviews bool
-
-	for i, post := range wpl.Posts {
-		var reactions []*model.Reaction
-
-		// Store reactions to be reapplied later.
-		reactions, appErr = a.GetReactionsForPost(post.Id)
-		if appErr != nil {
-			// Reaction-based errors are logged, but do not abort
-			rctx.Logger().Error("Failed to get reactions on original post")
-		}
-
-		newPost := post.Clone()
-		newPost = newPost.CleanPost()
-		newPost.ChannelId = targetChannel.Id
-
-		// The original post's display-identity props were already stripped
-		// from newPost by CleanPost/SanitizeProps inside the CreatePost call
-		// below, so re-derive them from the still-intact original post and
-		// forward them through CreatePostFlags. Without this, moving/copying
-		// a webhook-authored post would silently re-attribute it to the
-		// channel member running the move (see app/post.go's CreatePost
-		// reinjection block and model/post.go's SanitizeProps).
-		flags := model.CreatePostFlags{
-			FromIncomingWebhook: post.GetProp(model.PostPropsFromWebhook) == "true",
-		}
-		if flags.FromIncomingWebhook {
-			flags.OverrideUsername, _ = post.GetProp(model.PostPropsOverrideUsername).(string)
-			flags.OverrideIconURL, _ = post.GetProp(model.PostPropsOverrideIconURL).(string)
-			flags.OverrideIconEmoji, _ = post.GetProp(model.PostPropsOverrideIconEmoji).(string)
-			flags.WebhookDisplayName, _ = post.GetProp(model.PostPropsWebhookDisplayName).(string)
-		}
-
-		if i == 0 {
-			newPost, isMemberForPreviews, appErr = a.CreatePost(rctx, newPost, targetChannel, flags)
-			if appErr != nil {
-				return nil, false, appErr
-			}
-			newRootPost = newPost.Clone()
-		} else {
-			newPost.RootId = newRootPost.Id
-			newPost, _, appErr = a.CreatePost(rctx, newPost, targetChannel, flags)
-			if appErr != nil {
-				return nil, false, appErr
-			}
-		}
-
-		for _, reaction := range reactions {
-			reaction.PostId = newPost.Id
-			_, appErr = a.SaveReactionForPost(rctx, reaction)
-			if appErr != nil {
-				// Reaction-based errors are logged, but do not abort
-				rctx.Logger().Error("Failed to reapply reactions to post")
-			}
-		}
-	}
-
-	return newRootPost, isMemberForPreviews, nil
-}
-
-func (a *App) MoveThread(rctx request.CTX, postID string, sourceChannelID, channelID string, user *model.User) *model.AppError {
-	postListResponse, appErr := a.GetPostThread(rctx, postID, model.GetPostsOptions{}, user.Id)
-	if appErr != nil {
-		return model.NewAppError("getPostThread", "app.post.move_thread_command.error", nil, "postID="+postID+", "+"UserId="+user.Id+"", http.StatusBadRequest).Wrap(appErr)
-	}
-	wpl := postListResponse.BuildWranglerPostList()
-
-	originalChannel, appErr := a.GetChannel(rctx, sourceChannelID)
-	if appErr != nil {
-		return appErr
-	}
-	targetChannel, appErr := a.GetChannel(rctx, channelID)
-	if appErr != nil {
-		return appErr
-	}
-
-	err := a.ValidateMoveOrCopy(rctx, wpl, originalChannel, targetChannel, user)
-	if err != nil {
-		return model.NewAppError("validateMoveOrCopy", "app.post.move_thread_command.error", nil, "", http.StatusBadRequest).Wrap(err)
-	}
-
-	// Moving copies the thread's files into the target channel, so it needs the
-	// same upload_file_attachment permission as attaching them there directly.
-	if wpl.ContainsFileAttachments() && !a.HasPermissionToChannelAction(rctx, user.Id, user.Roles, targetChannel.Id, model.AccessControlPolicyActionUploadFileAttachment) {
-		return model.NewAppError("MoveThread", "api.file.upload_file.abac_denied.app_error", nil, "", http.StatusForbidden)
-	}
-
-	var targetTeam *model.Team
-	if targetChannel.IsGroupOrDirect() {
-		if !originalChannel.IsGroupOrDirect() {
-			targetTeam, appErr = a.GetTeam(originalChannel.TeamId)
-		}
-	} else {
-		targetTeam, appErr = a.GetTeam(targetChannel.TeamId)
-	}
-
-	if appErr != nil {
-		return appErr
-	}
-
-	if targetTeam == nil {
-		return model.NewAppError("validateMoveOrCopy", "app.post.move_thread_command.error", nil, "target team is nil", http.StatusBadRequest)
-	}
-
-	// Begin creating the new thread.
-	rctx.Logger().Info("Wrangler is moving a thread", mlog.String("user_id", user.Id), mlog.String("original_post_id", wpl.RootPost().Id), mlog.String("original_channel_id", originalChannel.Id))
-
-	// To simulate the move, we first copy the original messages(s) to the
-	// new channel and later delete the original messages(s).
-	newRootPost, _, appErr := a.CopyWranglerPostlist(rctx, wpl, targetChannel)
-	if appErr != nil {
-		return appErr
-	}
-
-	T, err := i18n.GetTranslationsBySystemLocale()
-	if err != nil {
-		return model.NewAppError("MoveThread", "app.post.move_thread_command.error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	ephemeralPostProps := model.StringInterface{
-		"TranslationID": "app.post.move_thread.from_another_channel",
-	}
-	_, _, appErr = a.CreatePost(rctx, &model.Post{
-		UserId:    user.Id,
-		Type:      model.PostTypeWrangler,
-		RootId:    newRootPost.Id,
-		ChannelId: channelID,
-		Message:   T("app.post.move_thread.from_another_channel"),
-		Props:     ephemeralPostProps,
-	}, targetChannel, model.CreatePostFlags{})
-	if appErr != nil {
-		return appErr
-	}
-	// Cleanup is handled by simply deleting the root post. Any comments/replies
-	// are automatically marked as deleted for us.
-	_, appErr = a.DeletePost(rctx, wpl.RootPost().Id, user.Id)
-	if appErr != nil {
-		return appErr
-	}
-
-	rctx.Logger().Info("Wrangler thread move complete", mlog.String("user_id", user.Id), mlog.String("new_post_id", newRootPost.Id), mlog.String("channel_id", channelID))
-
-	// Translate to the system locale, webapp will attempt to render in each user's specific locale (based on the TranslationID prop) before falling back on the initiating user's locale
-	ephemeralPostProps = model.StringInterface{}
-
-	msg := T("app.post.move_thread_command.direct_or_group.multiple_messages", model.StringInterface{"NumMessages": wpl.NumPosts()})
-	ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.direct_or_group.multiple_messages"
-	if wpl.NumPosts() == 1 {
-		msg = T("app.post.move_thread_command.direct_or_group.one_message")
-		ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.direct_or_group.one_message"
-	}
-
-	if targetChannel.TeamId != "" {
-		targetTeam, teamErr := a.GetTeam(targetChannel.TeamId)
-		if teamErr != nil {
-			return teamErr
-		}
-		targetName := targetTeam.Name
-		newPostLink := makePostLink(*a.Config().ServiceSettings.SiteURL, targetName, newRootPost.Id)
-		msg = T("app.post.move_thread_command.channel.multiple_messages", model.StringInterface{"NumMessages": wpl.NumPosts(), "Link": newPostLink})
-		ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.channel.multiple_messages"
-		if wpl.NumPosts() == 1 {
-			msg = T("app.post.move_thread_command.channel.one_message", model.StringInterface{"Link": newPostLink})
-			ephemeralPostProps["TranslationID"] = "app.post.move_thread_command.channel.one_message"
-		}
-		ephemeralPostProps["MovedThreadPermalink"] = newPostLink
-	}
-
-	ephemeralPostProps["NumMessages"] = wpl.NumPosts()
-
-	_, _, appErr = a.CreatePost(rctx, &model.Post{
-		UserId:    user.Id,
-		Type:      model.PostTypeWrangler,
-		ChannelId: originalChannel.Id,
-		Message:   msg,
-		Props:     ephemeralPostProps,
-	}, originalChannel, model.CreatePostFlags{})
-	if appErr != nil {
-		return appErr
-	}
-
-	rctx.Logger().Info(msg)
-	return nil
-}
-
 func (a *App) PermanentDeletePost(rctx request.CTX, postID, deleteByID string) *model.AppError {
 	post, err := a.Srv().Store().Post().GetSingle(sqlstore.RequestContextWithMaster(rctx), postID, true)
 	if err != nil {
@@ -4248,10 +3920,7 @@ func (a *App) buildThreadContextForRewrite(rctx request.CTX, rootID string) (str
 	if appErr != nil {
 		return "", appErr
 	}
-	threadRootID := anchorPost.RootId
-	if threadRootID == "" {
-		threadRootID = anchorPost.Id
-	}
+	threadRootID := cmp.Or(anchorPost.RootId, anchorPost.Id)
 
 	// Get the thread posts (only after confirming the session may read the anchor post's channel)
 	postList, appErr := a.GetPostThread(rctx, anchorPost.Id, model.GetPostsOptions{}, rctx.Session().UserId)
@@ -4325,19 +3994,13 @@ func (a *App) buildThreadContextForRewrite(rctx request.CTX, rootID string) (str
 	var contextBuilder strings.Builder
 	contextBuilder.WriteString("Thread context:\n")
 
-	rootUsername := userMap[rootPost.UserId]
-	if rootUsername == "" {
-		rootUsername = "Unknown"
-	}
+	rootUsername := cmp.Or(userMap[rootPost.UserId], "Unknown")
 	contextBuilder.WriteString(fmt.Sprintf("Root post (%s): %s\n", rootUsername, rootPost.Message))
 
 	if len(contextReplies) > 0 {
 		contextBuilder.WriteString("\nRecent replies:\n")
 		for _, reply := range contextReplies {
-			username := userMap[reply.UserId]
-			if username == "" {
-				username = "Unknown"
-			}
+			username := cmp.Or(userMap[reply.UserId], "Unknown")
 			contextBuilder.WriteString(fmt.Sprintf("- %s: %s\n", username, reply.Message))
 		}
 	}
@@ -4432,10 +4095,10 @@ User locale: %s. Preserve locale-specific spelling, grammar, and formatting. Kee
 // RevealPost reveals a burn-on-read post for a specific user, creating a read receipt
 // if this is the first time the user is revealing it. Returns the revealed post content
 // with expiration metadata.
-func (a *App) RevealPost(rctx request.CTX, post *model.Post, userID string, connectionID string) (*model.Post, *model.AppError) {
+func (a *App) RevealPost(rctx request.CTX, post *model.Post, userID string, connectionID string) (*model.Post, error) {
 	// Validate that this is a burn-on-read post
 	if err := a.validateBurnOnReadPost(rctx, post); err != nil {
-		return nil, model.AsAppError(err)
+		return nil, err
 	}
 
 	// Extract and validate post expiration time
@@ -4493,13 +4156,13 @@ func (a *App) RevealPost(rctx request.CTX, post *model.Post, userID string, conn
 	if isFirstReveal {
 		// Send to post author for recipient count updates
 		if err := a.publishPostRevealedEventToAuthor(rctx, revealedPost, userID, connectionID); err != nil {
-			return nil, model.AsAppError(err)
+			return nil, err
 		}
 
 		// Send to revealing user for multi-device sync
 		// Note: API layer already ensures userID != post.UserId (api4/post.go:1483-1486)
 		if err := a.publishPostRevealedEventToUser(rctx, revealedPost, userID, connectionID); err != nil {
-			return nil, model.AsAppError(err)
+			return nil, err
 		}
 	}
 
@@ -4520,7 +4183,7 @@ func (a *App) validateBurnOnReadPost(rctx request.CTX, post *model.Post) error {
 }
 
 // extractPostExpiration extracts the expiration timestamp from post properties.
-func (a *App) extractPostExpiration(post *model.Post) (int64, *model.AppError) {
+func (a *App) extractPostExpiration(post *model.Post) (int64, error) {
 	expirationProp := post.GetProp(model.PostPropsExpireAt)
 	if expirationProp == nil {
 		return 0, model.NewAppError("RevealPost", "app.reveal_post.missing_expire_at.app_error", nil, fmt.Sprintf("postId=%s", post.Id), http.StatusBadRequest)
@@ -4544,7 +4207,7 @@ func (a *App) extractPostExpiration(post *model.Post) (int64, *model.AppError) {
 }
 
 // validatePostNotExpired ensures the post hasn't expired yet.
-func (a *App) validatePostNotExpired(postID string, expireAt, currentTime int64) *model.AppError {
+func (a *App) validatePostNotExpired(postID string, expireAt, currentTime int64) error {
 	if currentTime >= expireAt {
 		return model.NewAppError("RevealPost", "app.reveal_post.post_expired.app_error", nil, fmt.Sprintf("postId=%s", postID), http.StatusBadRequest)
 	}
@@ -4553,7 +4216,7 @@ func (a *App) validatePostNotExpired(postID string, expireAt, currentTime int64)
 
 // getOrCreateReadReceipt retrieves an existing read receipt or creates a new one
 // for the user. Returns the receipt, whether this is the first reveal, and any error.
-func (a *App) getOrCreateReadReceipt(rctx request.CTX, post *model.Post, userID string, postExpireAt int64, currentTime int64) (*model.ReadReceipt, bool, *model.AppError) {
+func (a *App) getOrCreateReadReceipt(rctx request.CTX, post *model.Post, userID string, postExpireAt int64, currentTime int64) (*model.ReadReceipt, bool, error) {
 	// Try to get existing read receipt
 	receipt, err := a.Srv().Store().ReadReceipt().Get(rctx, post.Id, userID)
 	if err != nil && !store.IsErrNotFound(err) {
@@ -4592,7 +4255,7 @@ func (a *App) getOrCreateReadReceipt(rctx request.CTX, post *model.Post, userID 
 
 // updateTemporaryPostIfAllRead updates the temporary post expiration if all recipients
 // have read the post. This ensures the post expires when the last reader's receipt expires.
-func (a *App) updateTemporaryPostIfAllRead(rctx request.CTX, post *model.Post, receipt *model.ReadReceipt) *model.AppError {
+func (a *App) updateTemporaryPostIfAllRead(rctx request.CTX, post *model.Post, receipt *model.ReadReceipt) error {
 	unreadCount, err := a.Srv().Store().ReadReceipt().GetUnreadCountForPost(rctx, post)
 	if err != nil {
 		return model.NewAppError("RevealPost", "app.reveal_post.read_receipt.get_unread_count.error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -4626,7 +4289,7 @@ func (a *App) updateTemporaryPostIfAllRead(rctx request.CTX, post *model.Post, r
 }
 
 // validateReadReceiptNotExpired ensures the user's read receipt hasn't expired.
-func (a *App) validateReadReceiptNotExpired(receipt *model.ReadReceipt, currentTime int64) *model.AppError {
+func (a *App) validateReadReceiptNotExpired(receipt *model.ReadReceipt, currentTime int64) error {
 	if receipt.ExpireAt < currentTime {
 		return model.NewAppError("RevealPost", "app.reveal_post.read_receipt_expired.error", nil, "", http.StatusForbidden)
 	}
@@ -4645,7 +4308,51 @@ func (a *App) publishPostRevealedEventToAuthor(rctx request.CTX, post *model.Pos
 		connectionID,
 	)
 
-	postJSON, err := post.ToJSON()
+	// Prepare a copy for this author-addressed event. The post returned to the
+	// revealing user stays as it was.
+	authorPost := post.Clone()
+	if post.Metadata != nil {
+		metadataCopy := *post.Metadata
+		if len(post.Metadata.Embeds) > 0 {
+			embeds := make([]*model.PostEmbed, len(post.Metadata.Embeds))
+			for i, embed := range post.Metadata.Embeds {
+				if embed == nil {
+					continue
+				}
+				embedCopy := *embed
+				if previewPost, ok := embed.Data.(*model.PreviewPost); ok && previewPost != nil && previewPost.Post != nil {
+					previewPostCopy := *previewPost
+					previewPostCopy.Post = previewPost.Post.Clone()
+					if previewPost.Post.Metadata != nil {
+						previewMetadataCopy := *previewPost.Post.Metadata
+						previewPostCopy.Post.Metadata = &previewMetadataCopy
+					}
+					embedCopy.Data = &previewPostCopy
+				}
+				embeds[i] = &embedCopy
+			}
+			metadataCopy.Embeds = embeds
+		}
+		authorPost.Metadata = &metadataCopy
+	}
+
+	if sanitized, _, sanitizeErr := a.SanitizePostMetadataForUser(rctx, authorPost, post.UserId); sanitizeErr != nil {
+		rctx.Logger().Warn("Failed to prepare revealed post for author event",
+			mlog.String("post_id", post.Id),
+			mlog.String("user_id", post.UserId),
+			mlog.Err(sanitizeErr),
+		)
+		// The channel lookup returns before the later sanitizers run.
+		removePermalinkMetadataFromPost(authorPost)
+		authorPost = a.sanitizeChannelMentionsForUser(rctx, authorPost, post.UserId, newChannelMentionResolver(a.Srv().Store()))
+		if authorPost.Metadata != nil {
+			a.sanitizeFileAttachmentsForUser(rctx, authorPost, post.UserId)
+		}
+	} else {
+		authorPost = sanitized
+	}
+
+	postJSON, err := authorPost.ToJSON()
 	if err != nil {
 		return model.NewAppError("RevealPost", "app.post.marshal.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -4695,7 +4402,7 @@ func (a *App) publishPostRevealedEventToUser(rctx request.CTX, post *model.Post,
 }
 
 // publishPostBurnedEvent publishes a websocket event when a post is burned for a user.
-func (a *App) publishPostBurnedEvent(postID string, channelID string, userID string, connectionID string) *model.AppError {
+func (a *App) publishPostBurnedEvent(postID string, channelID string, userID string, connectionID string) error {
 	event := model.NewWebSocketEvent(
 		model.WebsocketEventPostBurned,
 		"",
@@ -4712,7 +4419,7 @@ func (a *App) publishPostBurnedEvent(postID string, channelID string, userID str
 }
 
 // publishAllRecipientsRevealedEvent notifies the post author when all recipients have revealed the message.
-func (a *App) publishAllRecipientsRevealedEvent(rctx request.CTX, post *model.Post, senderExpireAt int64) *model.AppError {
+func (a *App) publishAllRecipientsRevealedEvent(rctx request.CTX, post *model.Post, senderExpireAt int64) error {
 	event := model.NewWebSocketEvent(
 		model.WebsocketEventBurnOnReadAllRevealed,
 		"",
@@ -4738,7 +4445,7 @@ func (a *App) enrichPostWithExpirationMetadata(post *model.Post, expireAt int64)
 	post.Metadata.ExpireAt = expireAt
 }
 
-func (a *App) getBurnOnReadPost(rctx request.CTX, post *model.Post) (*model.Post, *model.AppError) {
+func (a *App) getBurnOnReadPost(rctx request.CTX, post *model.Post) (*model.Post, error) {
 	tmpPost, err := a.Srv().Store().TemporaryPost().Get(rctx, post.Id, true)
 	if err != nil {
 		return nil, model.NewAppError("getBurnOnReadPost", "app.post.get_post.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -4751,10 +4458,10 @@ func (a *App) getBurnOnReadPost(rctx request.CTX, post *model.Post) (*model.Post
 }
 
 // revealPostForAuthor reveals a burn-on-read post for its author, including recipient list.
-func (a *App) revealPostForAuthor(rctx request.CTX, postList *model.PostList, post *model.Post) *model.AppError {
-	revealedPost, appErr := a.getBurnOnReadPost(rctx, post)
-	if appErr != nil {
-		return appErr
+func (a *App) revealPostForAuthor(rctx request.CTX, postList *model.PostList, post *model.Post) error {
+	revealedPost, err := a.getBurnOnReadPost(rctx, post)
+	if err != nil {
+		return err
 	}
 
 	a.ensurePostMetadata(revealedPost)
@@ -4813,7 +4520,7 @@ func (a *App) removePostFromList(postList *model.PostList, postID string) {
 }
 
 // revealPostForUser reveals a burn-on-read post for a user with expiration metadata.
-func (a *App) revealPostForUser(rctx request.CTX, postList *model.PostList, post *model.Post, receipt *model.ReadReceipt) *model.AppError {
+func (a *App) revealPostForUser(rctx request.CTX, postList *model.PostList, post *model.Post, receipt *model.ReadReceipt) error {
 	revealedPost, err := a.getBurnOnReadPost(rctx, post)
 	if err != nil {
 		return err

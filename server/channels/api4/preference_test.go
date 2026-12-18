@@ -51,8 +51,10 @@ func TestGetPreferences(t *testing.T) {
 	prefs, _, err := client.GetPreferences(context.Background(), user1.Id)
 	require.NoError(t, err)
 
-	// 6 because we have 3 initial preferences tutorial_step, recommended_next_steps and system_notification are added when creating a new user
-	require.Equal(t, len(prefs), 6, "received the wrong number of preferences")
+	require.Len(t, prefs, len(preferences1)+5, "expected the saved preferences and five account defaults")
+	require.Contains(t, prefs, model.Preference{
+		UserId: user1.Id, Category: model.PreferenceCategoryDisplaySettings, Name: model.PreferenceNameSyncThemeWithOS, Value: "true",
+	})
 
 	for _, preference := range prefs {
 		require.Equal(t, preference.UserId, th.BasicUser.Id, "user id does not match")

@@ -110,7 +110,7 @@ func (a *App) ServeInternalPluginRequest(userID string, w http.ResponseWriter, r
 		r.Header.Set("Mattermost-Plugin-ID", sourcePluginID)
 	} else {
 		// Core server call - use special identifier
-		r.Header.Set("Mattermost-Plugin-ID", "com.mattermost.server")
+		r.Header.Set("Mattermost-Plugin-ID", model.CoreServerPluginID)
 	}
 
 	hooks.ServeHTTP(context, w, r)
@@ -261,6 +261,14 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 	// the authorization header to the plugin at all. This also prevents the plugin from incorrectly
 	// using the token if MFA or CSRF fail below.
 	r.Header.Del(model.HeaderAuth)
+
+	if session.IsScoped() {
+		rctx.Logger().Debug("Treating scoped session as unauthenticated for plugin request",
+			mlog.String("user_id", session.UserId),
+		)
+		handler(context, w, r)
+		return
+	}
 
 	rctx = rctx.
 		WithLogFields(mlog.String("user_id", session.UserId)).

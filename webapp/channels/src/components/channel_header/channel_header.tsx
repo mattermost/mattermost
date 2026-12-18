@@ -3,8 +3,7 @@
 
 import React from 'react';
 import type {MouseEvent, ReactNode, RefObject} from 'react';
-import {defineMessage, defineMessages, FormattedMessage, injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {defineMessage, defineMessages, FormattedMessage} from 'react-intl';
 
 import {
     AccountOutlineIcon,
@@ -34,6 +33,8 @@ import {
     NotificationLevels,
     RHSStates,
 } from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {canPopout, getPopoutChannelTitle, isChannelPopoutWindow, popoutChannel} from 'utils/popouts/popout_windows';
 import {isEmptyObject} from 'utils/utils';
 
@@ -415,6 +416,7 @@ class ChannelHeader extends React.PureComponent<Props> {
                                         <ChannelAttributeLabels
                                             channelId={channel.id}
                                             surface={[ChannelLabelSurface.INFO, ChannelLabelSurface.HEADER]}
+                                            showMissingPlaceholders={true}
                                         />
                                     )}
                                 </div>

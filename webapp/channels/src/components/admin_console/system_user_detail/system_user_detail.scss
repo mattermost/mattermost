@@ -33,7 +33,7 @@
                 display: block;
                 margin: 0 0 var(--spacing-xs);
                 font-size: 12px;
-                font-weight: bold;
+                font-weight: 600;
             }
 
             input,
@@ -78,8 +78,6 @@
                 width: 16px;
                 height: 16px;
                 margin: 0;
-                color: rgba(var(--sys-color-sidebar-text-rgb), 0.6);
-                fill: rgba(var(--sys-color-sidebar-text-rgb), 0.6);
                 pointer-events: none;
                 transform: translateY(-50%);
 

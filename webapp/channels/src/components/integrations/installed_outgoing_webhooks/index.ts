@@ -9,7 +9,7 @@ import * as Actions from 'mattermost-redux/actions/integrations';
 import {Permissions} from 'mattermost-redux/constants';
 import {getAllChannels} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
-import {getOutgoingHooks} from 'mattermost-redux/selectors/entities/integrations';
+import {getOutgoingHooksInCurrentTeam} from 'mattermost-redux/selectors/entities/integrations';
 import {haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getUsers} from 'mattermost-redux/selectors/entities/users';
@@ -24,14 +24,10 @@ function mapStateToProps(state: GlobalState) {
     const config = getConfig(state);
     const teamId = getCurrentTeamId(state);
     const canManageOthersWebhooks = haveITeamPermission(state, teamId, Permissions.MANAGE_OTHERS_OUTGOING_WEBHOOKS);
-    const outgoingHooks = getOutgoingHooks(state);
-    const outgoingWebhooks = Object.keys(outgoingHooks).
-        map((key) => outgoingHooks[key]).
-        filter((outgoingWebhook) => outgoingWebhook.team_id === teamId);
     const enableOutgoingWebhooks = config.EnableOutgoingWebhooks === 'true';
 
     return {
-        outgoingWebhooks,
+        outgoingWebhooks: getOutgoingHooksInCurrentTeam(state),
         channels: getAllChannels(state),
         users: getUsers(state),
         teamId,

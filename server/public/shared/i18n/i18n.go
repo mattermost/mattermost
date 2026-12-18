@@ -16,6 +16,7 @@ import (
 
 	"github.com/mattermost/go-i18n/i18n"
 	"github.com/mattermost/go-i18n/i18n/bundle"
+	"golang.org/x/text/language"
 
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
@@ -98,7 +99,7 @@ var supportedLocales = []string{
 	"hr",
 	"lt",
 	"nb-NO",
-	"pt",
+	"pt-PT",
 	"fi",
 }
 
@@ -269,26 +270,51 @@ func GetUserTranslations(locale string) TranslateFunc {
 // GetTranslationsAndLocaleFromRequest return the translation function and the
 // locale based on a request headers
 func GetTranslationsAndLocaleFromRequest(r *http.Request) (TranslateFunc, string) {
+	locale := matchLocale(r.Header.Get("Accept-Language"))
+
 	mut.Lock()
 	defer mut.Unlock()
-	// This is for checking against locales like pt_BR or zn_CN
-	headerLocaleFull, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
-	// This is for checking against locales like en, es
-	headerLocale, _, _ := strings.Cut(headerLocaleFull, "-")
-	defaultLocale := defaultClientLocale
-	if locales[headerLocaleFull] != "" {
-		translations := tfuncWithFallback(headerLocaleFull)
-		return translations, headerLocaleFull
-	} else if locales[headerLocale] != "" {
-		translations := tfuncWithFallback(headerLocale)
-		return translations, headerLocale
-	} else if locales[defaultLocale] != "" {
-		translations := tfuncWithFallback(defaultLocale)
-		return translations, headerLocale
+	if locales[locale] == "" {
+		locale = defaultLocale
+		if locales[defaultClientLocale] != "" {
+			locale = defaultClientLocale
+		}
+	}
+	return tfuncWithFallback(locale), locale
+}
+
+// maxAcceptLanguageLength bounds how much of an Accept-Language header is
+// parsed, so that the work done for a request doesn't grow with the size of
+// its header (MM-72216). Browsers send far less.
+const maxAcceptLanguageLength = 256
+
+var localeMatcher = sync.OnceValue(func() language.Matcher {
+	tags := make([]language.Tag, len(supportedLocales))
+	for i, locale := range supportedLocales {
+		tags[i] = language.MustParse(locale)
+	}
+	return language.NewMatcher(tags)
+})
+
+// matchLocale returns the supported locale that best matches the languages an
+// Accept-Language header asks for, by CLDR's language matching, or "" if none
+// does.
+func matchLocale(acceptLanguage string) string {
+	if len(acceptLanguage) > maxAcceptLanguageLength {
+		end := strings.LastIndexByte(acceptLanguage[:maxAcceptLanguageLength], ',')
+		acceptLanguage = acceptLanguage[:max(end, 0)]
 	}
 
-	translations := tfuncWithFallback(defaultLocale)
-	return translations, defaultLocale
+	wanted, _, err := language.ParseAcceptLanguage(acceptLanguage)
+	if err != nil || len(wanted) == 0 {
+		return ""
+	}
+
+	_, index, confidence := localeMatcher().Match(wanted...)
+	if confidence == language.No {
+		return ""
+	}
+	return supportedLocales[index]
 }
 
 // GetSupportedLocales return a map of locale code and the file path with the

@@ -16,7 +16,7 @@ import {ActionTypes, RHSStates, Threads} from 'utils/constants';
 import {defaultMentionFilters} from 'utils/mention_search';
 
 import type {MMAction} from 'types/store';
-import type {MentionFilters, RhsState} from 'types/store/rhs';
+import type {EntitySelection, MentionFilters, PendingChannelAttributeEdit, RhsState} from 'types/store/rhs';
 
 function selectedPostId(state = '', action: MMAction) {
     switch (action.type) {
@@ -132,6 +132,9 @@ function selectedChannelId(state = '', action: MMAction) {
 function previousRhsStates(state: any = [], action: MMAction) {
     switch (action.type) {
     case ActionTypes.SELECT_POST:
+        if (action.preservePreviousRhsStates) {
+            return state;
+        }
         if (action.previousRhsState) {
             return [
                 ...state,
@@ -154,6 +157,9 @@ function previousRhsStates(state: any = [], action: MMAction) {
                 action.previousRhsState,
             ];
         }
+        if (action.preservePreviousRhsStates) {
+            return state;
+        }
         return [];
     case ActionTypes.RHS_GO_BACK:
         // eslint-disable-next-line no-case-declarations
@@ -162,6 +168,58 @@ function previousRhsStates(state: any = [], action: MMAction) {
         return newState;
     case UserTypes.LOGOUT_SUCCESS:
         return [];
+    default:
+        return state;
+    }
+}
+
+// previousSelectedPostId remembers the thread that was open when the entity RHS took over,
+// so Back can restore it. Threads are not an rhsState — they live in selectedPostId.
+function previousSelectedPostId(state = '', action: MMAction) {
+    switch (action.type) {
+    case ActionTypes.UPDATE_RHS_STATE:
+        if (action.state === RHSStates.ENTITY) {
+            return action.previousSelectedPostId ?? '';
+        }
+        return '';
+    case ActionTypes.SELECT_POST:
+    case ActionTypes.SELECT_POST_CARD:
+    case ActionTypes.RHS_GO_BACK:
+    case UserTypes.LOGOUT_SUCCESS:
+        return '';
+    default:
+        return state;
+    }
+}
+
+// previousPluggableId remembers the plugin panel covered by the entity RHS. goBack only
+// restores the PLUGIN enum; without this id getActiveRhsComponent has nothing to mount.
+function previousPluggableId(state = '', action: MMAction) {
+    switch (action.type) {
+    case ActionTypes.UPDATE_RHS_STATE:
+        if (action.state === RHSStates.ENTITY) {
+            return action.previousPluggableId ?? '';
+        }
+        return '';
+    case ActionTypes.SELECT_POST:
+    case ActionTypes.SELECT_POST_CARD:
+    case ActionTypes.RHS_GO_BACK:
+    case UserTypes.LOGOUT_SUCCESS:
+        return '';
+    default:
+        return state;
+    }
+}
+
+function selectedEntity(state: EntitySelection | null = null, action: MMAction): EntitySelection | null {
+    switch (action.type) {
+    case ActionTypes.UPDATE_RHS_STATE:
+        return action.state === RHSStates.ENTITY ? action.entity ?? null : null;
+    case ActionTypes.SELECT_POST:
+    case ActionTypes.SELECT_POST_CARD:
+    case ActionTypes.RHS_GO_BACK:
+    case UserTypes.LOGOUT_SUCCESS:
+        return null;
     default:
         return state;
     }
@@ -431,6 +489,25 @@ function editChannelMembers(state = false, action: MMAction) {
     }
 }
 
+function pendingChannelAttributeEdit(state: PendingChannelAttributeEdit | null = null, action: MMAction) {
+    switch (action.type) {
+    case ActionTypes.SET_PENDING_CHANNEL_ATTRIBUTE_EDIT:
+        return {channelId: action.channelId, fieldId: action.fieldId};
+    case ActionTypes.CLEAR_PENDING_CHANNEL_ATTRIBUTE_EDIT:
+        return null;
+    case ActionTypes.UPDATE_RHS_STATE:
+        if (!action.state) {
+            return null;
+        }
+        return state;
+
+    case UserTypes.LOGOUT_SUCCESS:
+        return null;
+    default:
+        return state;
+    }
+}
+
 function shouldFocusRHS(state = false, action: MMAction) {
     switch (action.type) {
     case ActionTypes.SELECT_POST:
@@ -452,8 +529,11 @@ export default combineReducers({
     selectedPostCardId,
     selectedChannelId,
     highlightedPostId,
+    previousSelectedPostId,
+    previousPluggableId,
     previousRhsStates,
     filesSearchExtFilter,
+    selectedEntity,
     rhsState,
     searchTerms,
     searchTeam,
@@ -469,5 +549,6 @@ export default combineReducers({
     isSidebarExpanded,
     isMenuOpen,
     editChannelMembers,
+    pendingChannelAttributeEdit,
     shouldFocusRHS,
 });

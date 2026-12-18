@@ -15,11 +15,13 @@ import {PostTypes, UserTypes} from 'mattermost-redux/action_types';
 import {getChannelStats} from 'mattermost-redux/actions/channels';
 import {createCustomEmoji} from 'mattermost-redux/actions/emojis';
 import * as Actions from 'mattermost-redux/actions/posts';
+import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import {loadMe} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
 import {isPostFlagged} from 'mattermost-redux/selectors/entities/posts';
 import type {GetStateFunc} from 'mattermost-redux/types/actions';
 
+import {waitFor} from 'tests/react_testing_utils';
 import mockStore from 'tests/test_store';
 
 import TestHelper from '../../test/test_helper';
@@ -570,6 +572,128 @@ describe('Actions.Posts', () => {
         expect(state.entities.posts.postsInThread).toEqual({
             post0: ['post4'],
             post2: ['post3'],
+        });
+    });
+
+    describe('loading the authors of fetched posts', () => {
+        const rootPost = TestHelper.getPostMock({id: 'root', channel_id: 'channel1', user_id: 'root_author', message: 'root'});
+        const reply = TestHelper.getPostMock({id: 'reply', channel_id: 'channel1', root_id: 'root', user_id: 'reply_author', message: 'cc @mentioned_user'});
+        const postList = {order: ['reply', 'root'], posts: {root: rootPost, reply}, next_post_id: '', prev_post_id: ''};
+
+        const actualStatusProfilePolling = jest.requireActual<typeof import('mattermost-redux/actions/status_profile_polling')>('mattermost-redux/actions/status_profile_polling');
+
+        function setUpStore(enableUserStatuses: string, currentChannelId = '') {
+            jest.mocked(batchFetchStatusesProfilesGroupsFromPosts).mockImplementationOnce(actualStatusProfilePolling.batchFetchStatusesProfilesGroupsFromPosts);
+
+            // A long poll interval means that profiles only load in time if they're fetched right away
+            store = configureStore({
+                entities: {
+                    general: {
+                        config: {
+                            CollapsedThreads: CollapsedThreads.ALWAYS_ON,
+                            EnableUserStatuses: enableUserStatuses,
+                            UsersStatusAndProfileFetchingPollIntervalMilliseconds: '60000',
+                        },
+                    },
+                    channels: {currentChannelId},
+                    users: {
+                        currentUserId: 'current_user_id',
+                        profiles: {current_user_id: TestHelper.getUserMock({id: 'current_user_id', username: 'current_user'})},
+                    },
+                },
+            });
+
+            nock(Client4.getBaseRoute()).
+                post('/users/ids').
+                reply(200, [
+                    TestHelper.getUserMock({id: 'root_author', username: 'root_author'}),
+                    TestHelper.getUserMock({id: 'reply_author', username: 'reply_author'}),
+                ]);
+            nock(Client4.getBaseRoute()).
+                post('/users/status/ids').
+                optionally().
+                reply(200, []);
+            nock(Client4.getBaseRoute()).
+                post('/users/usernames', ['mentioned_user']).
+                reply(200, [TestHelper.getUserMock({id: 'mentioned_user_id', username: 'mentioned_user'})]);
+        }
+
+        async function expectAuthorsAndMentionsLoaded() {
+            await waitFor(() => {
+                const {profiles} = store.getState().entities.users;
+                expect(profiles.root_author).toBeDefined();
+                expect(profiles.reply_author).toBeDefined();
+                expect(profiles.mentioned_user_id).toBeDefined();
+            });
+        }
+
+        afterEach(() => {
+            store.dispatch(actualStatusProfilePolling.cleanUpStatusAndProfileFetchingPoll());
+            nock.cleanAll();
+        });
+
+        it.each(['true', 'false'])('getPostThread loads them right away with EnableUserStatuses=%s', async (enableUserStatuses) => {
+            setUpStore(enableUserStatuses);
+            nock(Client4.getBaseRoute()).
+                get('/posts/root/thread').
+                query(true).
+                reply(200, postList);
+
+            await store.dispatch(Actions.getPostThread('root'));
+
+            await expectAuthorsAndMentionsLoaded();
+        });
+
+        it('getPosts loads them right away', async () => {
+            setUpStore('true');
+            nock(Client4.getChannelsRoute()).
+                get('/channel1/posts').
+                query(true).
+                reply(200, postList);
+
+            await store.dispatch(Actions.getPosts('channel1'));
+
+            await expectAuthorsAndMentionsLoaded();
+        });
+
+        describe.each([
+            ['getPostsUnread', () => Actions.getPostsUnread('channel1', true, false, true)],
+            ['getPostsSince', () => Actions.getPostsSince('channel1', 1000, true, false, true)],
+        ])('%s when prefetching', (name, prefetchPosts) => {
+            function mockPostsRequest() {
+                nock(Client4.getUsersRoute()).
+                    get('/current_user_id/channels/channel1/posts/unread').
+                    query(true).
+                    optionally().
+                    reply(200, postList);
+                nock(Client4.getChannelsRoute()).
+                    get('/channel1/posts').
+                    query(true).
+                    optionally().
+                    reply(200, postList);
+            }
+
+            it('loads them right away for the current channel', async () => {
+                setUpStore('true', 'channel1');
+                mockPostsRequest();
+
+                await store.dispatch(prefetchPosts());
+
+                await expectAuthorsAndMentionsLoaded();
+            });
+
+            it('leaves them to the profile poll for other channels', async () => {
+                setUpStore('true', 'other_channel');
+                mockPostsRequest();
+
+                const {data} = await store.dispatch(prefetchPosts());
+                expect(data).toEqual(postList);
+
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                const {profiles} = store.getState().entities.users;
+                expect(profiles.root_author).toBeUndefined();
+                expect(profiles.reply_author).toBeUndefined();
+            });
         });
     });
 
@@ -1836,10 +1960,13 @@ describe('post attribute hydration', () => {
         }));
     }
 
-    function storeWithFlag(enabled: boolean, preferences: Record<string, PreferenceType> = {}) {
+    function storeWithFlag(enabled: boolean, preferences: Record<string, PreferenceType> = {}, license: Record<string, string> = {IsLicensed: 'true', SkuShortName: 'advanced'}) {
         return configureStore({
             entities: {
-                general: {config: {FeatureFlagPostAttributes: enabled ? 'true' : 'false'}},
+                general: {
+                    config: {FeatureFlagPostAttributes: enabled ? 'true' : 'false'},
+                    license,
+                },
                 users: {currentUserId: userId, profiles: {}, statuses: {}},
                 channels: {currentChannelId: channelId},
                 preferences: {myPreferences: preferences},
@@ -1884,11 +2011,29 @@ describe('post attribute hydration', () => {
 
         await store.dispatch(action());
 
-        expect(sentGroups()).toEqual(new Array(calls).fill('post_attributes'));
+        expect(sentGroups()).toEqual(new Array(calls).fill('access_control'));
     });
 
     it.each(surfaces)('%s asks for nothing when the flag is off', async (_name, action, calls) => {
         const store = storeWithFlag(false);
+
+        await store.dispatch(action());
+
+        expect(sentGroups()).toEqual(new Array(calls).fill(undefined));
+    });
+
+    // The server answers access_control post requests with 501 below Enterprise,
+    // so the client must not send the group there even with the flag on.
+    it.each(surfaces)('%s asks for nothing when the flag is on but there is no licence', async (_name, action, calls) => {
+        const store = storeWithFlag(true, {}, {IsLicensed: 'false'});
+
+        await store.dispatch(action());
+
+        expect(sentGroups()).toEqual(new Array(calls).fill(undefined));
+    });
+
+    it.each(surfaces)('%s asks for nothing when the flag is on but the licence is Enterprise', async (_name, action, calls) => {
+        const store = storeWithFlag(true, {}, {IsLicensed: 'true', SkuShortName: 'enterprise'});
 
         await store.dispatch(action());
 
@@ -1911,6 +2056,6 @@ describe('post attribute hydration', () => {
 
         await store.dispatch(Actions.getPostsUnread(channelId));
 
-        expect(sentGroups()).toEqual(['post_attributes', 'post_attributes']);
+        expect(sentGroups()).toEqual(['access_control', 'access_control']);
     });
 });

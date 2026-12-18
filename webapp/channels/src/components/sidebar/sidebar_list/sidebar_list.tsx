@@ -5,8 +5,8 @@ import {DragDropContext, Droppable} from '@hello-pangea/dnd';
 import type {DropResult, DragStart, BeforeCapture} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import debounce from 'lodash/debounce';
-import React, {lazy} from 'react';
-import {FormattedMessage, injectIntl, type WrappedComponentProps} from 'react-intl';
+import React from 'react';
+import {FormattedMessage} from 'react-intl';
 import {SpringSystem} from 'rebound';
 import type {Spring} from 'rebound';
 
@@ -27,6 +27,8 @@ import SidebarCategory from 'components/sidebar/sidebar_category';
 
 import {findNextUnreadChannelId} from 'utils/channel_utils';
 import {Constants, DraggingStates, DraggingStateTypes, ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {isKeyPressed, cmdOrCtrlPressed} from 'utils/keyboard';
 import {mod} from 'utils/utils';
 
@@ -34,11 +36,11 @@ import type {ModalData} from 'types/actions';
 import type {DraggingState} from 'types/store';
 import type {StaticPage} from 'types/store/lhs';
 
-const DraftsLink = makeAsyncComponent('DraftsLink', lazy(() => import('components/drafts/drafts_link/drafts_link')));
-const GlobalThreadsLink = makeAsyncComponent('GlobalThreadsLink', lazy(() => import('components/threading/global_threads_link')));
-const RecapsLink = makeAsyncComponent('RecapsLink', lazy(() => import('components/recaps_link')));
-const UnreadChannelIndicator = makeAsyncComponent('UnreadChannelIndicator', lazy(() => import('../unread_channel_indicator')));
-const UnreadChannels = makeAsyncComponent('UnreadChannels', lazy(() => import('../unread_channels')));
+const DraftsLink = makeAsyncComponent('DraftsLink', () => import('components/drafts/drafts_link/drafts_link'));
+const GlobalThreadsLink = makeAsyncComponent('GlobalThreadsLink', () => import('components/threading/global_threads_link'));
+const RecapsLink = makeAsyncComponent('RecapsLink', () => import('components/recaps_link'));
+const UnreadChannelIndicator = makeAsyncComponent('UnreadChannelIndicator', () => import('../unread_channel_indicator'));
+const UnreadChannels = makeAsyncComponent('UnreadChannels', () => import('../unread_channels'));
 
 type Props = WrappedComponentProps & {
     currentTeam?: Team;
@@ -62,9 +64,6 @@ type Props = WrappedComponentProps & {
     onDragEnd: (result: DropResult) => void;
     markAllAsReadWithoutConfirm: boolean;
     markAllAsReadShortcutEnabled: boolean;
-
-    // When the product rail is on it shows Threads, so the list doesn't repeat it.
-    isProductRailShown: boolean;
 
     // The product rail is showing Boards and the team has none the user can see.
     showNoBoards: boolean;
@@ -589,7 +588,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
 
             // NOTE: id attribute added to temporarily support the desktop app's at-mention DOM scraping of the old sidebar
             <>
-                {!this.props.isProductRailShown && <GlobalThreadsLink/>}
+                <GlobalThreadsLink/>
                 <DraftsLink/>
                 <RecapsLink/>
                 <div

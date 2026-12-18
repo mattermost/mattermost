@@ -50,11 +50,6 @@ func scheduledPostChecks(where string, c *Context, scheduledPost *model.Schedule
 		return
 	}
 
-	postCardTypeCheckWithContext(where, c, scheduledPost.Type)
-	if c.Err != nil {
-		return
-	}
-
 	// Validate burn-on-read restrictions for scheduled post
 	post := &model.Post{
 		ChannelId: scheduledPost.ChannelId,
@@ -120,7 +115,7 @@ func createSchedulePost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(createdScheduledPost); err != nil {
-		mlog.Error("failed to encode scheduled post to return API response", mlog.Err(err))
+		c.Logger.Error("failed to encode scheduled post to return API response", mlog.Err(err))
 		return
 	}
 }
@@ -164,7 +159,7 @@ func getTeamScheduledPosts(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		mlog.Error("failed to encode scheduled posts to return API response", mlog.Err(err))
+		c.Logger.Error("failed to encode scheduled posts to return API response", mlog.Err(err))
 		return
 	}
 }
@@ -278,7 +273,7 @@ func updateScheduledPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(updatedScheduledPost); err != nil {
-		mlog.Error("failed to encode scheduled post to return API response", mlog.Err(err))
+		c.Logger.Error("failed to encode scheduled post to return API response", mlog.Err(err))
 		return
 	}
 }
@@ -297,7 +292,7 @@ func deleteScheduledPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDeleteScheduledPost, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "scheduledPostId", scheduledPostId)
+	auditRec.AddEventParameter("scheduledPostId", scheduledPostId)
 
 	userId := c.AppContext.Session().UserId
 
@@ -328,7 +323,7 @@ func deleteScheduledPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(deletedScheduledPost); err != nil {
-		mlog.Error("failed to encode scheduled post to return API response", mlog.Err(err))
+		c.Logger.Error("failed to encode scheduled post to return API response", mlog.Err(err))
 		return
 	}
 }

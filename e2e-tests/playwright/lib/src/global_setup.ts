@@ -22,6 +22,7 @@ import {
 import {testConfig} from './test_config';
 import {isUpgradePathProjectSelected} from './upgrade_env';
 import {defaultTeam} from './util';
+import {setWysiwygUserPreference} from './wysiwyg_helpers';
 
 export async function baseGlobalSetup() {
     let adminClient: PlaywrightClient4;
@@ -267,6 +268,9 @@ async function savePreferences(client: Client4, userId: UserProfile['id']) {
         }
 
         await setDefaultOnboardingPreferences(client, userId);
+
+        // The first sysadmin is created before the config pins DefaultMessageEditor to markdown.
+        await setWysiwygUserPreference(client, userId, false);
     } catch (error) {
         // eslint-disable-next-line no-console
         console.log('Error saving preferences', error);

@@ -5,6 +5,7 @@ package slashcommands
 
 import (
 	"bytes"
+	"cmp"
 	"os"
 	"path/filepath"
 	"slices"
@@ -56,10 +57,7 @@ func setupTestHelper(dbStore store.Store, enterprise bool, includeCacheLayer boo
 	*memoryConfig.LogSettings.EnableSentry = false // disable error reporting during tests
 
 	// Check for environment variable override for console log level (useful for debugging tests)
-	consoleLevel := os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL")
-	if consoleLevel == "" {
-		consoleLevel = mlog.LvlStdLog.Name
-	}
+	consoleLevel := cmp.Or(os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL"), mlog.LvlStdLog.Name)
 	*memoryConfig.LogSettings.ConsoleLevel = consoleLevel
 
 	_, _, err = memoryStore.Set(memoryConfig)
@@ -215,7 +213,7 @@ func (th *TestHelper) createTeam(tb testing.TB) *model.Team {
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        "name" + id,
-		Email:       "success+" + id + "@simulator.amazonses.com",
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -237,7 +235,7 @@ func (th *TestHelper) createUserOrGuest(tb testing.TB, guest bool) *model.User {
 	id := model.NewId()
 
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),

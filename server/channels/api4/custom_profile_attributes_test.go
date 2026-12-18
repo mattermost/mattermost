@@ -44,6 +44,48 @@ func TestCreateCPAField(t *testing.T) {
 	// add a valid license
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
+	t.Run("the field-created broadcast withholds the options a linked field takes from a masked template", func(t *testing.T) {
+		cpaGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+
+		rctx := app.RequestContextWithCallerID(th.Context, model.CallerIDLocalAdmin)
+		template, appErr := th.App.CreatePropertyField(rctx, &model.PropertyField{
+			GroupID:    cpaGroup.ID,
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeTemplate,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": model.NewId(), "name": "Alpha"},
+			}},
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+					Value:  model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelSysadmin},
+					Option: model.ReadWrite{Read: model.PermissionLevelMember, Write: model.PermissionLevelSysadmin},
+				},
+				Masking: &model.Masking{},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		webSocketClient := th.CreateConnectedWebSocketClient(t)
+
+		permissionValues := model.PermissionLevelSysadmin
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+			Name:             celSafeName(),
+			Type:             model.PropertyFieldTypeText,
+			LinkedFieldID:    &template.ID,
+			PermissionValues: &permissionValues,
+		})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		wsField := nextCPAFieldEvent(t, webSocketClient, model.WebsocketEventCPAFieldCreated, created.ID)
+		require.Empty(t, inlineOptionNames(t, &wsField))
+		require.Equal(t, true, wsField.Attrs[model.PropertyFieldAttributeOptionsOmitted])
+	})
+
 	t.Run("a user without admin permissions should not be able to create a field", func(t *testing.T) {
 		field := &model.PropertyField{
 			Name: celSafeName(),
@@ -88,6 +130,19 @@ func TestCreateCPAField(t *testing.T) {
 			require.NotEqual(t, field.Name, f.Name)
 		}
 	}, "a field carrying a permissions object should be rejected")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		field := &model.PropertyField{
+			Name:   celSafeName(),
+			Type:   model.PropertyFieldTypeText,
+			Bounds: model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}},
+		}
+
+		createdField, resp, err := client.CreateCPAField(context.Background(), field)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property_field.bounds_not_supported.app_error")
+		require.Empty(t, createdField)
+	}, "a field carrying bounds should be rejected")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		webSocketClient := th.CreateConnectedWebSocketClient(t)
@@ -661,6 +716,108 @@ func TestPatchCPAField(t *testing.T) {
 		require.NotNil(t, patchedCPA.Attrs.Options[2].Rank)
 		require.Equal(t, 30, *patchedCPA.Attrs.Options[2].Rank)
 	})
+
+	t.Run("a masked caller's response lists only the options they hold", func(t *testing.T) {
+		cpaGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+
+		field, alphaID := createMaskedSelectField(t, th, cpaGroup.ID, celSafeName())
+
+		newName := celSafeName()
+		patched, resp, err := th.SystemAdminClient.PatchCPAField(context.Background(), field.ID, &model.PropertyFieldPatch{
+			Name:  &newName,
+			Attrs: &model.StringInterface{model.PropertyFieldAttributeOptions: field.Attrs[model.PropertyFieldAttributeOptions]},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, newName, patched.Name)
+		require.Equal(t, []string{"Alpha"}, inlineOptionNames(t, patched))
+		require.Equal(t, alphaID, patched.Attrs[model.PropertyFieldAttributeOptions].([]any)[0].(map[string]any)["id"])
+
+		requireOptionNamesStored(t, th, cpaGroup.ID, field.ID, "Alpha", "Beta")
+	})
+
+	t.Run("a masked caller's edits keep the options they cannot see", func(t *testing.T) {
+		cpaGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+
+		requireMaskedPatchKeepsHiddenOptions(t, th, cpaGroup.ID, celSafeName, func(fieldID string, patch *model.PropertyFieldPatch) (*model.PropertyField, *model.Response, error) {
+			return th.SystemAdminClient.PatchCPAField(context.Background(), fieldID, patch)
+		})
+	})
+
+	t.Run("the field-updated broadcast withholds the options of a masked field", func(t *testing.T) {
+		cpaGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+
+		field, _ := createMaskedSelectField(t, th, cpaGroup.ID, celSafeName())
+		webSocketClient := th.CreateConnectedWebSocketClient(t)
+
+		newName := celSafeName()
+		_, resp, err := th.SystemAdminClient.PatchCPAField(context.Background(), field.ID, &model.PropertyFieldPatch{
+			Name:  &newName,
+			Attrs: &model.StringInterface{model.PropertyFieldAttributeOptions: field.Attrs[model.PropertyFieldAttributeOptions]},
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		wsField := nextCPAFieldEvent(t, webSocketClient, model.WebsocketEventCPAFieldUpdated, field.ID)
+		require.Equal(t, newName, wsField.Name)
+		require.Empty(t, inlineOptionNames(t, &wsField))
+		require.Equal(t, true, wsField.Attrs[model.PropertyFieldAttributeOptionsOmitted])
+	})
+
+	t.Run("the field-updated broadcast keeps the options of a field everyone may read", func(t *testing.T) {
+		webSocketClient := th.CreateConnectedWebSocketClient(t)
+
+		created, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+			Name: celSafeName(),
+			Type: model.PropertyFieldTypeSelect,
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"name": "Alpha"},
+				map[string]any{"name": "Beta"},
+			}},
+		})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		newName := celSafeName()
+		_, resp, err = th.SystemAdminClient.PatchCPAField(context.Background(), created.ID, &model.PropertyFieldPatch{Name: &newName})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		wsField := nextCPAFieldEvent(t, webSocketClient, model.WebsocketEventCPAFieldUpdated, created.ID)
+		require.Equal(t, []string{"Alpha", "Beta"}, inlineOptionNames(t, &wsField))
+		require.NotContains(t, wsField.Attrs, model.PropertyFieldAttributeOptionsOmitted)
+	})
+}
+
+// nextCPAFieldEvent returns the field carried by the next eventType event for
+// fieldID on the connection, failing if none arrives.
+func nextCPAFieldEvent(t *testing.T, ws *model.WebSocketClient, eventType model.WebsocketEventType, fieldID string) model.PropertyField {
+	t.Helper()
+
+	var wsField model.PropertyField
+	require.Eventually(t, func() bool {
+		select {
+		case event := <-ws.EventChannel:
+			if event.EventType() != eventType {
+				return false
+			}
+			fieldData, err := json.Marshal(event.GetData()["field"])
+			require.NoError(t, err)
+			var candidate model.PropertyField
+			require.NoError(t, json.Unmarshal(fieldData, &candidate))
+			if candidate.ID != fieldID {
+				return false
+			}
+			wsField = candidate
+			return true
+		default:
+			return false
+		}
+	}, 5*time.Second, 100*time.Millisecond)
+	return wsField
 }
 
 func TestDeleteCPAField(t *testing.T) {
@@ -2059,7 +2216,6 @@ func TestPatchCPAValuesForBotTarget(t *testing.T) {
 func TestBotWritesOwnCPAValues(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		*cfg.ServiceSettings.EnableUserAccessTokens = true
 	}).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
@@ -2162,9 +2318,7 @@ func TestBotWritesOwnCPAValues(t *testing.T) {
 // their own value on a regular CPA field via the generic property API.
 func TestCPANonAdminWriteOwnValueViaGenericAPI(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	field := &model.PropertyField{
@@ -2223,9 +2377,7 @@ func TestCPANonAdminWriteOwnValueViaGenericAPI(t *testing.T) {
 // generic property API.
 func TestCPANonAdminBlockedFromAdminManagedViaGenericAPI(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	managedField := &model.PropertyField{
@@ -2307,9 +2459,7 @@ func TestCPANonAdminBlockedFromAdminManagedViaGenericAPI(t *testing.T) {
 // map level. Compare the explicit set of fields that should match instead.
 func TestCPACrossAPIFieldRoundtrip(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	t.Run("create via CPA API, read via generic API", func(t *testing.T) {
@@ -2425,9 +2575,7 @@ func TestCPACrossAPIFieldRoundtrip(t *testing.T) {
 // generic properties API; these cases fail if that mapping drops those fields.
 func TestCPABackwardCompatAfterRefactor(t *testing.T) {
 	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
-	}).InitBasic(t)
+	th := Setup(t).InitBasic(t)
 	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 	t.Run("ListCPAFields preserves sort_order ordering", func(t *testing.T) {
@@ -2930,7 +3078,6 @@ func TestUserValuesTargetAccessAudit(t *testing.T) {
 	th := SetupWithServerOptionsAndConfig(t, options, func(cfg *model.Config) {
 		cfg.ExperimentalAuditSettings.FileEnabled = new(true)
 		cfg.ExperimentalAuditSettings.FileName = new(logFile.Name())
-		cfg.FeatureFlags.IntegratedBoards = true
 	})
 	th.App.Srv().SetLicense(license)
 	th.LoginBasic(t)

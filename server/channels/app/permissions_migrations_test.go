@@ -229,6 +229,103 @@ func TestAIRecapsPermissionsMigrationIsRegistered(t *testing.T) {
 	assert.Len(t, systemAdminRole.Permissions, 3)
 }
 
+func TestAddSysconsolePasskeysPermissionsMigration(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := SetupWithStoreMock(t)
+
+	migrationMap, err := th.App.getAddSysconsolePasskeysPermissionsMigration()
+	require.NoError(t, err)
+
+	mfaRead := model.PermissionSysconsoleReadAuthenticationMfa.Id
+	mfaWrite := model.PermissionSysconsoleWriteAuthenticationMfa.Id
+	passkeysRead := model.PermissionSysconsoleReadAuthenticationPasskeys.Id
+	passkeysWrite := model.PermissionSysconsoleWriteAuthenticationPasskeys.Id
+
+	systemAdminRole := &model.Role{Name: model.SystemAdminRoleId, Permissions: []string{mfaRead, mfaWrite}}
+	readOnlyRole := &model.Role{Name: model.SystemReadOnlyAdminRoleId, Permissions: []string{mfaRead}}
+	systemManagerRole := &model.Role{Name: model.SystemManagerRoleId, Permissions: []string{mfaRead, mfaWrite}}
+	userManagerRole := &model.Role{Name: model.SystemUserManagerRoleId, Permissions: []string{mfaRead}}
+	customWriteRole := &model.Role{Name: "custom_mfa_writer", Permissions: []string{mfaWrite}}
+	customReadRole := &model.Role{Name: "custom_mfa_reader", Permissions: []string{mfaRead}}
+	systemUserRole := &model.Role{Name: model.SystemUserRoleId, Permissions: []string{model.PermissionCreateDirectChannel.Id}}
+	roles := []*model.Role{systemAdminRole, readOnlyRole, systemManagerRole, userManagerRole, customWriteRole, customReadRole, systemUserRole}
+
+	mockStore := th.App.Srv().Store().(*mocks.Store)
+	roleStore := mocks.RoleStore{}
+	systemStore := mocks.SystemStore{}
+
+	mockStore.On("Role").Return(&roleStore)
+	mockStore.On("System").Return(&systemStore)
+
+	systemStore.On("GetByName", model.MigrationKeyAddSysconsolePasskeysPermissions).
+		Return(nil, model.NewAppError("test", "missing", nil, "", 404)).Once()
+	systemStore.On("GetByName", model.MigrationKeyAddSysconsolePasskeysPermissions).
+		Return(&model.System{Name: model.MigrationKeyAddSysconsolePasskeysPermissions, Value: "true"}, nil).Once()
+	systemStore.On("SaveOrUpdate", mock.MatchedBy(func(system *model.System) bool {
+		return system.Name == model.MigrationKeyAddSysconsolePasskeysPermissions && system.Value == "true"
+	})).Return(nil).Once()
+
+	roleStore.On("SavePreservingUnknownPermissions", mock.AnythingOfType("*model.Role")).
+		Return(func(role *model.Role) *model.Role { return role }, nil)
+
+	appErr := th.App.Srv().doPermissionsMigration(model.MigrationKeyAddSysconsolePasskeysPermissions, migrationMap, roles)
+	require.Nil(t, appErr)
+	assert.ElementsMatch(t, []string{mfaRead, mfaWrite, passkeysRead, passkeysWrite}, systemAdminRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaRead, passkeysRead}, readOnlyRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaRead, mfaWrite, passkeysRead}, systemManagerRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaRead, passkeysRead}, userManagerRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaWrite}, customWriteRole.Permissions)
+	assert.ElementsMatch(t, []string{mfaRead}, customReadRole.Permissions)
+	assert.Equal(t, []string{model.PermissionCreateDirectChannel.Id}, systemUserRole.Permissions)
+
+	appErr = th.App.Srv().doPermissionsMigration(model.MigrationKeyAddSysconsolePasskeysPermissions, migrationMap, roles)
+	require.Nil(t, appErr)
+	assert.Len(t, systemAdminRole.Permissions, 4, "system_admin should still have 4 permissions after idempotent run")
+	systemStore.AssertNumberOfCalls(t, "SaveOrUpdate", 1)
+}
+
+func TestSysconsolePasskeysPermissionsMigrationIsRegistered(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := SetupWithStoreMock(t)
+
+	readOnlyRole := &model.Role{
+		Name:        model.SystemReadOnlyAdminRoleId,
+		Permissions: []string{model.PermissionSysconsoleReadAuthenticationMfa.Id},
+	}
+
+	mockStore := th.App.Srv().Store().(*mocks.Store)
+	roleStore := mocks.RoleStore{}
+	systemStore := mocks.SystemStore{}
+	schemeStore := mocks.SchemeStore{}
+
+	mockStore.On("Role").Return(&roleStore)
+	mockStore.On("System").Return(&systemStore)
+	mockStore.On("Scheme").Return(&schemeStore)
+
+	schemeStore.On("GetAllPage", model.SchemeScopeTeam, mock.AnythingOfType("int"), mock.AnythingOfType("int")).
+		Return([]*model.Scheme{}, nil)
+	roleStore.On("GetAll").Return([]*model.Role{readOnlyRole}, nil)
+	roleStore.On("SavePreservingUnknownPermissions", mock.AnythingOfType("*model.Role")).
+		Return(func(role *model.Role) *model.Role { return role }, nil)
+	systemStore.On("SaveOrUpdate", mock.AnythingOfType("*model.System")).Return(nil)
+
+	systemStore.On("GetByName", mock.MatchedBy(func(name string) bool {
+		return name != model.MigrationKeyAddSysconsolePasskeysPermissions
+	})).Return(func(name string) *model.System {
+		return &model.System{Name: name, Value: "true"}
+	}, nil)
+	systemStore.On("GetByName", model.MigrationKeyAddSysconsolePasskeysPermissions).
+		Return(nil, model.NewAppError("test", "missing", nil, "", 404))
+
+	require.NoError(t, th.App.Srv().doPermissionsMigrations())
+	assert.ElementsMatch(t, []string{
+		model.PermissionSysconsoleReadAuthenticationMfa.Id,
+		model.PermissionSysconsoleReadAuthenticationPasskeys.Id,
+	}, readOnlyRole.Permissions)
+}
+
 // TestPermissionsMigrationPreservesUnknownPermissions is the regression test for
 // MM-68830: a server downgraded from a newer release holds permissions the older
 // binary does not recognize. The permissions migration must not fail fatally, and

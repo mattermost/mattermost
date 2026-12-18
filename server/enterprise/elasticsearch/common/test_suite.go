@@ -4,6 +4,7 @@
 package common
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
@@ -24,6 +25,11 @@ type CommonTestSuite struct {
 	CreateIndexFn  func(index string) error
 	GetIndexFn     func(indexPattern string) ([]string, error)
 	RefreshIndexFn func() error
+
+	CreateIndexWithBodyFn func(index, body string) error
+	IndexDocumentFn       func(index, documentID, body string) error
+	DeleteIndexTemplateFn func(name string) error
+	GetMappingFn          func(index string) (json.RawMessage, error)
 }
 
 func (c *CommonTestSuite) TestSearchStore() {
@@ -175,6 +181,32 @@ func (c *CommonTestSuite) TestSearchPosts() {
 	c.Len(matches, 0)
 }
 
+func (c *CommonTestSuite) TestSearchPostsURLsInIndexWithCaseSensitiveAnalyzer() {
+	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "see https://Docs.Example.org/Guides for details")
+
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), post.CreateAt)
+
+	// Indexes created by older versions keep the original case of URL tokens until they are rebuilt.
+	c.NoError(c.CreateIndexWithBodyFn(indexName, `{
+		"settings": {"analysis": {"analyzer": {"mm_url_case_sensitive": {"tokenizer": "pattern"}}}},
+		"mappings": {"properties": {"urls": {"type": "text", "analyzer": "mm_url_case_sensitive"}}}
+	}`))
+	c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.NoError(c.RefreshIndexFn())
+
+	channels := model.ChannelList{c.TH.BasicChannel}
+
+	ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Equal([]string{post.Id}, ids)
+
+	ids, _, err = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "details", ExcludedTerms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Empty(ids)
+}
+
 func (c *CommonTestSuite) TestSearchPostsWithIllegalXMLCharacters() {
 	term := model.NewId()
 	cleanPost := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, term+" clean")
@@ -191,6 +223,65 @@ func (c *CommonTestSuite) TestSearchPostsWithIllegalXMLCharacters() {
 		cleanPost.Id:       {term},
 		controlCharPost.Id: {term},
 	}, matches)
+}
+
+func (c *CommonTestSuite) TestSearchPostsMentionFallsBackForPostsIndexedWithoutMentions() {
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "the testjob runner finished")
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), post.CreateAt)
+
+	// The document as indexed by a version without the mentions fields.
+	legacyDocument, err := json.Marshal(map[string]any{
+		"id":           post.Id,
+		"team_id":      c.TH.BasicTeam.Id,
+		"channel_id":   post.ChannelId,
+		"user_id":      post.UserId,
+		"create_at":    post.CreateAt,
+		"message":      post.Message,
+		"type":         "default",
+		"channel_type": string(c.TH.BasicChannel.Type),
+	})
+	c.Require().NoError(err)
+	c.Require().NoError(c.IndexDocumentFn(indexName, post.Id, string(legacyDocument)))
+	c.Require().NoError(c.RefreshIndexFn())
+
+	channels := model.ChannelList{c.TH.BasicChannel}
+
+	ids, matches, appErr := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
+	c.Require().Nil(appErr)
+	c.Equal([]string{post.Id}, ids)
+	CheckMatchesEqual(c.T(), map[string][]string{post.Id: {"testjob"}}, matches)
+
+	c.Require().Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.Require().NoError(c.RefreshIndexFn())
+
+	ids, _, appErr = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
+	c.Require().Nil(appErr)
+	c.Empty(ids, "a reindexed post that doesn't mention the name shouldn't match")
+}
+
+func (c *CommonTestSuite) TestStartAddsMentionsMappingsToExistingPostIndexes() {
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), model.GetMillis())
+
+	c.Require().Nil(c.ESImpl.Stop())
+	// Create the index the way a version whose template had no mentions mappings did.
+	c.Require().NoError(c.DeleteIndexTemplateFn(prefix + IndexBasePosts))
+	c.Require().NoError(c.CreateIndexWithBodyFn(indexName, `{"mappings": {"properties": {"message": {"type": "text"}}}}`))
+
+	c.Require().Nil(c.ESImpl.Start(context.Background()))
+
+	rawMapping, err := c.GetMappingFn(indexName)
+	c.Require().NoError(err)
+	var mapping struct {
+		Properties map[string]map[string]any `json:"properties"`
+	}
+	c.Require().NoError(json.Unmarshal(rawMapping, &mapping))
+	c.Equal("keyword", mapping.Properties[MentionsField]["type"])
+	c.Equal("lowercase", mapping.Properties[MentionsField]["normalizer"])
+	c.Equal("boolean", mapping.Properties[MentionsIndexedField]["type"])
 }
 
 func (c *CommonTestSuite) TestDeletePost() {
@@ -559,6 +650,28 @@ func (c *CommonTestSuite) TestSearchPublicChannelsWithoutMembership() {
 		c.Nil(err)
 		c.Len(ids, 1, "should only find the post in teamA's public channel")
 		c.Equal(postA.Id, ids[0])
+	})
+
+	c.Run("Should not widen a scoped search to other public channels", func() {
+		publicChannel := createChannel(c.TH.BasicTeam.Id, "scoped-pub-"+model.NewId(), "Scoped Public", model.ChannelTypeOpen)
+
+		searchTerm := "scopedwidening" + model.NewId()
+		post := createPost(c.TH.BasicUser.Id, publicChannel.Id, searchTerm)
+		c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, "O"))
+		c.NoError(c.RefreshIndexFn())
+
+		channels := model.ChannelList{c.TH.BasicChannel}
+		ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: searchTerm}}, 0, 20)
+		c.Nil(err)
+		c.Len(ids, 1, "an unscoped search reaches the public channel")
+
+		scoped := []*model.SearchParams{{
+			Terms:          searchTerm,
+			ScopedChannels: &model.SessionScopeResources{ChannelIDs: []string{c.TH.BasicChannel.Id}},
+		}}
+		ids, _, err = c.ESImpl.SearchPosts(channels, scoped, 0, 20)
+		c.Nil(err)
+		c.Len(ids, 0, "a scoped search stays on the channels it is given")
 	})
 
 	c.Run("Should not return public channel posts when compliance mode is enabled", func() {
@@ -1493,6 +1606,26 @@ func (c *CommonTestSuite) TestPurgeIndexList() {
 			c.ErrorContains(err, "404")
 		}
 	})
+}
+
+func (c *CommonTestSuite) TestSearchChannelsExcludesHiddenFromChannelList() {
+	visible := createChannel(c.TH.BasicTeam.Id, "hiddentest-visible", "Hiddentest Visible", model.ChannelTypeOpen)
+	hidden := createChannel(c.TH.BasicTeam.Id, "hiddentest-page", "Hiddentest Page", model.ChannelTypeOpen)
+	hidden.HiddenFromChannelList = true
+	for _, ch := range []*model.Channel{visible, hidden} {
+		c.Nil(c.ESImpl.IndexChannel(c.TH.Context, ch, []string{}, []string{c.TH.BasicUser.Id}))
+	}
+	c.NoError(c.RefreshIndexFn())
+
+	found, _, err := c.GetDocumentFn(IndexBaseChannels, hidden.Id)
+	c.NoError(err)
+	c.True(found, "hidden channels should stay in the index")
+
+	for _, teamID := range []string{c.TH.BasicTeam.Id, ""} {
+		ids, appErr := c.ESImpl.SearchChannels(teamID, c.TH.BasicUser.Id, "hiddentest", false, false)
+		c.Nil(appErr)
+		c.Equal([]string{visible.Id}, ids, "hidden channels must not be returned by channel search")
+	}
 }
 
 func (c *CommonTestSuite) TestSearchChannels() {

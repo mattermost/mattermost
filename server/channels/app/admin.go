@@ -35,6 +35,9 @@ const (
 	latestVersionFailureExpiry = 6 * time.Hour
 )
 
+// testSiteURLTimeout matches how long the webapp waits for the Site URL test before giving up.
+var testSiteURLTimeout = 10 * time.Second
+
 func (s *Server) GetLogs(rctx request.CTX, page, perPage int) ([]string, *model.AppError) {
 	var lines []string
 
@@ -205,14 +208,20 @@ func (a *App) RecycleDatabaseConnection(rctx request.CTX) {
 
 func (a *App) TestSiteURL(rctx request.CTX, siteURL string) *model.AppError {
 	url := fmt.Sprintf("%s/api/v4/system/ping", siteURL)
-	res, err := http.Get(url)
-	if err != nil || res.StatusCode != 200 {
-		return model.NewAppError("testSiteURL", "app.admin.test_site_url.failure", nil, "", http.StatusBadRequest)
+	client := &http.Client{Timeout: testSiteURLTimeout}
+	res, err := client.Get(url)
+	if err != nil {
+		return model.NewAppError("testSiteURL", "app.admin.test_site_url.failure", nil, "", http.StatusBadRequest).Wrap(err)
 	}
-	defer func() {
-		_, _ = io.Copy(io.Discard, res.Body)
+
+	// A non-200 body is closed without draining so a stalled body can't delay the error until the timeout.
+	if res.StatusCode != http.StatusOK {
 		_ = res.Body.Close()
-	}()
+		return model.NewAppError("testSiteURL", "app.admin.test_site_url.failure", nil, fmt.Sprintf("status_code=%d", res.StatusCode), http.StatusBadRequest)
+	}
+
+	_, _ = io.Copy(io.Discard, res.Body)
+	_ = res.Body.Close()
 
 	return nil
 }
@@ -221,14 +230,22 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 	if *cfg.EmailSettings.SMTPServer == "" {
 		return model.NewAppError("testEmail", "api.admin.test_email.missing_server", nil, i18n.T("api.context.invalid_param.app_error", map[string]any{"Name": "SMTPServer"}), http.StatusBadRequest)
 	}
+	if *cfg.EmailSettings.SMTPPort == "" {
+		return model.NewAppError("testEmail", "api.admin.test_email.missing_port", nil, i18n.T("api.context.invalid_param.app_error", map[string]any{"Name": "SMTPPort"}), http.StatusBadRequest)
+	}
+
+	saved := a.Config()
 
 	// if the user hasn't changed their email settings, fill in the actual SMTP password so that
-	// the user can verify an existing SMTP connection
-	if *cfg.EmailSettings.SMTPPassword == model.FakeSetting {
-		if *cfg.EmailSettings.SMTPServer == *a.Config().EmailSettings.SMTPServer &&
-			*cfg.EmailSettings.SMTPPort == *a.Config().EmailSettings.SMTPPort &&
-			*cfg.EmailSettings.SMTPUsername == *a.Config().EmailSettings.SMTPUsername {
-			*cfg.EmailSettings.SMTPPassword = *a.Config().EmailSettings.SMTPPassword
+	// the user can verify an existing SMTP connection. Turning off certificate verification
+	// would let an impersonated server receive the saved password, so it must match as well.
+	// Without SMTP authentication no password is sent, so the placeholder doesn't matter.
+	if *cfg.EmailSettings.EnableSMTPAuth && *cfg.EmailSettings.SMTPPassword == model.FakeSetting {
+		if *cfg.EmailSettings.SMTPServer == *saved.EmailSettings.SMTPServer &&
+			*cfg.EmailSettings.SMTPPort == *saved.EmailSettings.SMTPPort &&
+			*cfg.EmailSettings.SMTPUsername == *saved.EmailSettings.SMTPUsername &&
+			*cfg.EmailSettings.SkipServerCertificateVerification == *saved.EmailSettings.SkipServerCertificateVerification {
+			*cfg.EmailSettings.SMTPPassword = *saved.EmailSettings.SMTPPassword
 		} else {
 			return model.NewAppError("testEmail", "api.admin.test_email.reenter_password", nil, "", http.StatusBadRequest)
 		}
@@ -240,9 +257,10 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 
 	T := i18n.GetUserTranslations(user.Locale)
 	license := a.Srv().License()
-	mailConfig := a.Srv().MailServiceConfig()
+	// The site URL only names this server in the SMTP greeting; it isn't an SMTP setting under test.
+	mailConfig := mailServiceConfigFrom(cfg.EmailSettings, *saved.ServiceSettings.SiteURL)
 	if err := mail.SendMailUsingConfig(user.Email, T("api.admin.test_email.subject"), T("api.admin.test_email.body"), mailConfig, license != nil && *license.Features.Compliance, "", "", "", "", ""); err != nil {
-		return model.NewAppError("testEmail", "app.admin.test_email.failure", map[string]any{"Error": err.Error()}, "", http.StatusInternalServerError)
+		return model.NewAppError("testEmail", "app.admin.test_email.send_failure", map[string]any{"Error": err.Error()}, "", http.StatusInternalServerError)
 	}
 
 	return nil

@@ -60,7 +60,7 @@ The migration path from Elasticsearch v7.10.x to OpenSearch has been designed to
 
 1.  Disable "compatibility mode" in OpenSearch.
 2.  Upgrade Mattermost server.
-3.  Update the Mattermost `ElasticsearchSettings.Backend` configuration setting value from `elasticsearch` to `opensearch` manually or using [mmctl](/administration-guide/manage/mmctl-command-line-tool#mmctl-config-set). This value cannot be changed using the System Console. See the Mattermost search [backend type](/administration-guide/configure/environment-configuration-settings#backend-type) configuration setting documentation for additional details.
+3.  Update the Mattermost `ElasticsearchSettings.Backend` configuration setting value from `elasticsearch` to `opensearch` by selecting **OpenSearch** in the **Backend type** dropdown in **System Console \> Environment \> Search** and selecting **Save**, manually, or using [mmctl](/administration-guide/manage/mmctl-command-line-tool#mmctl-config-set). See the Mattermost search [backend type](/administration-guide/configure/environment-configuration-settings#backend-type) configuration setting documentation for additional details.
 4.  Restart the Mattermost server.
 
 </TabItem>
@@ -115,7 +115,7 @@ If search via Elasticsearch or OpenSearch is enabled, every search will generate
 
 ### How do I know if a search job fails?
 
-Mattermost provides the status of each Elasticsearch or OpenSearch indexing job in **System Console \> Environment \> Elasticsearch**. Here you can see if the job succeeded or failed, including the details of the error.
+Mattermost provides the status of each Elasticsearch or OpenSearch indexing job in **System Console \> Environment \> Search**. Here you can see if the job succeeded or failed, including the details of the error.
 
 Failures are returned in the server logs. The error log begins with the string `Failed job` and includes a job_id key/value pair. Search job failures are identified with worker name `EnterpriseElasticsearchAggregator` and `EnterpriseElasticsearchIndexer`. You can optionally create a script that programmatically queries for such failures and notifies the appropriate system.
 

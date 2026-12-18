@@ -183,7 +183,7 @@ describe('PostAttributesHoverCard', () => {
         const [row] = screen.getAllByRole('listitem');
 
         // The label still renders because the card is handed the attribute;
-        // the value resolves to nothing, exactly as `chipCount` counts it.
+        // the value resolves to nothing, exactly as `hasChipContent` decides it.
         expect(row).toHaveTextContent('Classification');
         expect(row).not.toHaveTextContent('opt_deleted');
     });

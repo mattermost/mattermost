@@ -32,15 +32,15 @@ func (a *App) EnsureBot(rctx request.CTX, pluginID string, bot *model.Bot) (stri
 		return "", errors.New("passed a bot with no username")
 	}
 
-	botIDBytes, appErr := a.GetPluginKey(pluginID, botUserKey)
-	if appErr != nil {
-		return "", appErr
+	botIDBytes, err := a.GetPluginKey(pluginID, botUserKey)
+	if err != nil {
+		return "", err
 	}
 
 	// If the bot has already been created, check whether it still exists and use it
 	if botIDBytes != nil {
 		botID := string(botIDBytes)
-		if _, appErr = a.GetBot(rctx, botID, true); appErr != nil {
+		if _, appErr := a.GetBot(rctx, botID, true); appErr != nil {
 			rctx.Logger().Debug("Unable to get bot.", mlog.String("bot_id", botID), mlog.Err(appErr))
 		} else {
 			// ensure existing bot is synced with what is being created
@@ -79,12 +79,12 @@ func (a *App) EnsureBot(rctx request.CTX, pluginID string, bot *model.Bot) (stri
 		return "", fmt.Errorf("username %q is already taken by a non-bot user", bot.Username)
 	}
 
-	createdBot, err := a.CreateBot(rctx, bot)
-	if err != nil {
-		return "", fmt.Errorf("failed to create bot: %w", err)
+	createdBot, appErr := a.CreateBot(rctx, bot)
+	if appErr != nil {
+		return "", fmt.Errorf("failed to create bot: %w", appErr)
 	}
 
-	if appErr := a.SetPluginKey(pluginID, botUserKey, []byte(createdBot.UserId)); appErr != nil {
+	if appErr = a.SetPluginKey(pluginID, botUserKey, []byte(createdBot.UserId)); appErr != nil {
 		return "", fmt.Errorf("failed to set plugin key: %w", appErr)
 	}
 
@@ -531,6 +531,11 @@ func (a *App) disableUserBots(rctx request.CTX, userID string) *model.AppError {
 		}
 
 		for _, bot := range userBots {
+			// A bot converted from a user owns itself and is already being deactivated by the caller.
+			if bot.UserId == userID {
+				continue
+			}
+
 			_, err := a.UpdateBotActive(rctx, bot.UserId, false)
 			if err != nil {
 				rctx.Logger().Warn("Unable to deactivate bot.", mlog.String("bot_user_id", bot.UserId), mlog.Err(err))
@@ -580,10 +585,10 @@ func (a *App) notifySysadminsBotOwnerDeactivated(rctx request.CTX, userID string
 	}
 
 	userOptions := &model.UserGetOptions{
-		Page:     0,
-		PerPage:  perPage,
-		Role:     model.SystemAdminRoleId,
-		Inactive: false,
+		Page:    0,
+		PerPage: perPage,
+		Role:    model.SystemAdminRoleId,
+		Active:  true,
 	}
 	// get sysadmins
 	var sysAdmins []*model.User
@@ -651,6 +656,7 @@ func (a *App) getDisableBotSysadminMessage(user *model.User, userBots model.BotL
 		map[string]any{
 			"UserName":           user.Username,
 			"NumBots":            len(userBots),
+			"Count":              len(userBots),
 			"BotNames":           botList,
 			"disableBotsSetting": disableBotsSetting,
 			"printAllBots":       printAllBots,

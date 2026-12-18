@@ -7,6 +7,8 @@ import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {Team} from '@mattermost/types/teams';
 import type {Page} from '@playwright/test';
 
+import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+
 // Channel attributes share the access_control group with Classification Markings.
 export const GROUP = 'access_control';
 export const TARGET_TYPE = 'system';
@@ -49,6 +51,51 @@ export function attributeName(suffix: string, uniqueId: string): string {
     return `${FIELD_PREFIX}_${suffix}_${uniqueId}`.replace(/[^A-Za-z0-9_]/g, '_');
 }
 
+export async function backfillChannelAttribute(
+    adminClient: Client4,
+    field: PropertyField,
+    value: unknown,
+): Promise<void> {
+    const perPage = 200;
+    let page = 0;
+    let visited = 0;
+    const localChannelIDs: string[] = [];
+
+    for (;;) {
+        const result = await adminClient.getChannelsMissingAttributeValue(GROUP, field.id, page, perPage);
+        for (const channel of result.channels) {
+            if (channel.is_local) {
+                localChannelIDs.push(channel.channel_id);
+            }
+        }
+
+        visited += result.channels.length;
+        if (visited >= result.total_count || result.channels.length < perPage) {
+            break;
+        }
+        page++;
+    }
+
+    // Collect every page before writing values. Updating while traversing an
+    // offset-paginated "missing" result would remove rows from earlier pages
+    // and cause later offsets to skip channels.
+    for (const channelID of localChannelIDs) {
+        await setChannelValue(adminClient, channelID, field, value);
+    }
+}
+
+export async function backfillAndRequireChannelAttribute(
+    adminClient: Client4,
+    field: PropertyField,
+    value: unknown,
+): Promise<PropertyField> {
+    await backfillChannelAttribute(adminClient, field, value);
+
+    return adminClient.patchPropertyField(GROUP, 'channel', field.id, {
+        attrs: {...field.attrs, required: true},
+    });
+}
+
 export async function createAttribute(
     adminClient: Client4,
     name: string,
@@ -85,7 +132,8 @@ export async function createAttribute(
             ...(type === 'rank' ? {rank: optionRanks?.[optionName] ?? index + 1} : {}),
         }));
     }
-    if (required !== undefined) {
+    const requiresBackfill = objectType === 'channel' && required === true;
+    if (required !== undefined && !requiresBackfill) {
         attrs.required = required;
     }
     if (editable !== undefined) {
@@ -102,7 +150,24 @@ export async function createAttribute(
         field.attrs = attrs;
     }
 
-    return adminClient.createPropertyField(GROUP, objectType, field as Parameters<Client4['createPropertyField']>[2]);
+    const created = await adminClient.createPropertyField(
+        GROUP,
+        objectType,
+        field as Parameters<Client4['createPropertyField']>[2],
+    );
+    if (!requiresBackfill) {
+        return created;
+    }
+
+    const createdOptions = (created.attrs?.options ?? []) as Array<{id: string}>;
+    let backfillValue: unknown = 'e2e backfill';
+    if (created.type === 'select' || created.type === 'rank') {
+        backfillValue = createdOptions[0].id;
+    } else if (created.type === 'multiselect') {
+        backfillValue = [createdOptions[0].id];
+    }
+
+    return backfillAndRequireChannelAttribute(adminClient, created, backfillValue);
 }
 
 // Sets up channel state without driving the UI.
@@ -132,6 +197,24 @@ export async function assignAttributeOwner(
     return adminClient.patchPropertyField(GROUP, field.object_type, field.id, {
         attrs: {owners: [{id: ownerId, type: 'plugin', scopes: []}]},
     });
+}
+
+/**
+ * Unarchives a channel through a team admin who is not a channel member, so
+ * required attributes stay unset. That admin can restore the channel but cannot
+ * set a member-tier value, so the restore skips it. Fields must be member-tier.
+ */
+export async function unarchiveWithoutRequiredValues(
+    pw: PlaywrightExtended,
+    adminClient: Client4,
+    teamId: string,
+    channelId: string,
+): Promise<void> {
+    const restorer = await pw.createNewUserProfile(adminClient, {prefix: 'restorer'});
+    await adminClient.addToTeam(teamId, restorer.id);
+    await adminClient.updateTeamMemberSchemeRoles(teamId, restorer.id, true, true);
+    const {client} = await pw.makeClient({username: restorer.username, password: restorer.password});
+    await client.unarchiveChannel(channelId);
 }
 
 export async function createChannelForAttributes(

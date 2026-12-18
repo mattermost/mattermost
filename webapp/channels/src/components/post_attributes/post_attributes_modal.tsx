@@ -17,20 +17,25 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {patchPropertyValues} from 'mattermost-redux/actions/properties';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
+import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {allowedOptions, getPropertyFieldLabel, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
+import {RaiseConfirmModal, needsRaiseConfirm, optionName} from 'components/channel_attributes/value_change';
+import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import {usePostAttributeFields, usePostAttributeValues} from 'components/common/hooks/usePostAttributes';
 import {useUser} from 'components/common/hooks/useUser';
 import Timestamp from 'components/timestamp';
 import Avatar from 'components/widgets/users/avatar/avatar';
 
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import {imageURLForUser} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
 
-import {canEditPostAttributeValue, isChannelPropertyAdmin} from './permissions';
+import {canEditPostAttributeValue, getCurrentUserSystemRoles, isChannelPropertyAdmin} from './permissions';
 import PostAttributesFieldPicker from './post_attributes_field_picker';
 import PostAttributesModalRow from './post_attributes_modal_row';
 import {hasPostAttributeContent, useAddableAttributes, useModalAttributes} from './utils';
@@ -54,6 +59,7 @@ export default function PostAttributesModal({post, onExited}: Props) {
 
     const channel = useSelector((state: GlobalState) => getChannel(state, post.channel_id));
     const currentUserId = useSelector(getCurrentUserId);
+    const currentUserRoles = useSelector(getCurrentUserSystemRoles);
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);
 
     const author = useUser(post.user_id);
@@ -90,25 +96,39 @@ export default function PostAttributesModal({post, onExited}: Props) {
      * on an argument, and the drift would be silent: the picker would offer a
      * field whose row arrives locked.
      *
-     * `useCallback` rather than an inline arrow because `useAddableAttributes`
-     * takes this as a dependency, and a fresh function per render would make its
-     * `useMemo` recompute every time.
+     * `useCallback` rather than an inline arrow because `canAdd`, and through it
+     * `useAddableAttributes`, take this as a dependency, and a fresh function per
+     * render would make its `useMemo` recompute every time.
      */
     const canEdit = useCallback(
         (field: PropertyField) =>
-            canEditPostAttributeValue(field, post, currentUserId, isSystemAdmin, isChannelAdmin),
-        [post, currentUserId, isSystemAdmin, isChannelAdmin],
+            canEditPostAttributeValue(field, post, currentUserId, currentUserRoles, isSystemAdmin, isChannelAdmin),
+        [post, currentUserId, currentUserRoles, isSystemAdmin, isChannelAdmin],
     );
 
-    const addable = useAddableAttributes(fields, values, added, canEdit);
+    const valuesByFieldId = useMemo(() => new Map(values.map((value) => [value.field_id, value])), [values]);
+    const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const parents = useChannelBoundsParents(fields, post.channel_id);
+
+    const allowedFor = useCallback((field: PropertyField) => allowedOptions(field, getPropertyFieldOptions(field), {
+        stored: valuesByFieldId.get(field.id)?.value,
+        writeKind: 'standard',
+        enforced,
+        parents,
+    }), [valuesByFieldId, enforced, parents]);
+
+    // A field its rules lock (set_on_create with no value yet) would arrive as a
+    // locked row, so it isn't offered.
+    const canAdd = useCallback((field: PropertyField) => canEdit(field) && !allowedFor(field).locked, [canEdit, allowedFor]);
+
+    const addable = useAddableAttributes(fields, values, added, canAdd);
 
     // The dot menu's gate, asked again while the modal is open: values cleared
     // by someone else can leave nothing to show. A field the user added stays
     // addable under this check, so a row they just asked for never trips it.
     const isEmpty = useMemo(() => {
-        const valuesByFieldId = new Map(values.map((value) => [value.field_id, value]));
-        return !hasPostAttributeContent(fields, (fieldId) => valuesByFieldId.get(fieldId), canEdit);
-    }, [fields, values, canEdit]);
+        return !hasPostAttributeContent(fields, (fieldId) => valuesByFieldId.get(fieldId), canAdd);
+    }, [fields, valuesByFieldId, canAdd]);
 
     /*
      * Field ids and error strings, never values. No copy of any value lives
@@ -156,6 +176,25 @@ export default function PostAttributesModal({post, onExited}: Props) {
         }
     }, [dispatch, post.id, formatMessage]);
 
+    const [raising, setRaising] = useState<{field: PropertyField; from: string; to: string; value: string}>();
+
+    const requestChange = useCallback((fieldId: string, next: unknown) => {
+        const field = fields.find((candidate) => candidate.id === fieldId);
+        const stored = valuesByFieldId.get(fieldId)?.value;
+        if (field && needsRaiseConfirm(allowedFor(field), stored, next)) {
+            setRaising({field, from: optionName(field, stored), to: optionName(field, next), value: next as string});
+            return;
+        }
+        handleChange(fieldId, next);
+    }, [fields, valuesByFieldId, allowedFor, handleChange]);
+
+    const confirmRaise = useCallback(() => {
+        if (raising) {
+            handleChange(raising.field.id, raising.value);
+        }
+        setRaising(undefined);
+    }, [raising, handleChange]);
+
     return (
         <GenericModal
             id='postAttributesModal'
@@ -191,8 +230,9 @@ export default function PostAttributesModal({post, onExited}: Props) {
                                 field={field}
                                 value={value}
                                 canEdit={canEdit(field)}
+                                allowed={allowedFor(field)}
                                 writing={writing.has(field.id)}
-                                onChange={handleChange}
+                                onChange={requestChange}
                             />
                             {errors[field.id] && (
                                 <div
@@ -231,6 +271,21 @@ export default function PostAttributesModal({post, onExited}: Props) {
                     />
                 )}
             </div>
+
+            <RaiseConfirmModal
+                show={Boolean(raising)}
+                title={formatMessage({
+                    id: 'post_attributes.modal.raise.title',
+                    defaultMessage: 'Raise this post to {level}?',
+                    description: 'Title of the confirmation shown before raising a post attribute that can only be raised, never lowered. {level} is the name of the new value, e.g. "Secret".',
+                }, {level: raising?.to ?? ''})}
+                label={raising ? getPropertyFieldLabel(raising.field) : ''}
+                from={raising?.from ?? ''}
+                to={raising?.to ?? ''}
+                onConfirm={confirmRaise}
+                onCancel={() => setRaising(undefined)}
+                isStacked={true}
+            />
         </GenericModal>
     );
 }

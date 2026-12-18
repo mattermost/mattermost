@@ -398,7 +398,7 @@ func TestServePluginRequest(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/plugins/testplugin/endpoint", nil)
 		req = mux.SetURLVars(req, map[string]string{"plugin_id": "testplugin"})
 		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
-		req.Header.Set("Mattermost-Plugin-ID", "evil-plugin")
+		req.Header.Set("Mattermost-Plugin-ID", model.CoreServerPluginID)
 		req.Header.Set("Mattermost-User-Id", "evil-user")
 		req.AddCookie(&http.Cookie{Name: "other_cookie", Value: "keep_me"})
 		req.AddCookie(&http.Cookie{Name: "another_cookie", Value: "keep_me_too"})
@@ -810,8 +810,8 @@ func TestPluginStartingDuringOnActivate(t *testing.T) {
 	assert.NotContains(t, logs, token, "the query string can carry an access_token")
 
 	getKey := func(key string) string {
-		value, appErr := th.App.GetPluginKey(pluginID, key)
-		require.Nil(t, appErr)
+		value, err := th.App.GetPluginKey(pluginID, key)
+		require.NoError(t, err)
 		return string(value)
 	}
 	assert.Equal(t, fmt.Sprint(model.PluginStateStarting), getKey("state"))

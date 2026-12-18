@@ -4,9 +4,11 @@
 package app
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,6 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app/password/hashers"
+	"github.com/mattermost/mattermost/server/v8/channels/app/password/phcparser"
 )
 
 func TestCWSLogin(t *testing.T) {
@@ -341,6 +345,112 @@ func TestGetUserForLogin(t *testing.T) {
 	})
 }
 
+func TestDoLoginMethodProp(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	for name, opts := range map[string]model.LoginOptions{
+		"web":    {},
+		"mobile": {IsMobile: true},
+	} {
+		t.Run(name+" sign-in is marked standard", func(t *testing.T) {
+			session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, opts)
+			require.Nil(t, err)
+
+			stored, err := th.App.GetSession(session.Token)
+			require.Nil(t, err)
+			assert.Equal(t, model.SessionLoginMethodStandard, stored.Props[model.SessionPropLoginMethod])
+		})
+	}
+
+	t.Run("passkey sign-in is marked passkey", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, model.SessionLoginMethodPasskey, stored.Props[model.SessionPropLoginMethod])
+	})
+
+	t.Run("passkey sign-in records the passkey id", func(t *testing.T) {
+		id := model.NewId()
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true, PasskeyId: id})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, id, stored.Props[model.SessionPropPasskeyId])
+	})
+
+	t.Run("passkey sign-in without an id adds no passkey id", func(t *testing.T) {
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{IsPasskey: true})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.Equal(t, model.SessionLoginMethodPasskey, stored.Props[model.SessionPropLoginMethod])
+		assert.NotContains(t, stored.Props, model.SessionPropPasskeyId)
+	})
+
+	t.Run("standard sign-in ignores a passkey id", func(t *testing.T) {
+		session, err := th.App.DoLogin(th.Context, httptest.NewRecorder(), &http.Request{}, th.BasicUser, model.LoginOptions{PasskeyId: model.NewId()})
+		require.Nil(t, err)
+
+		stored, err := th.App.GetSession(session.Token)
+		require.Nil(t, err)
+		assert.NotContains(t, stored.Props, model.SessionPropPasskeyId)
+	})
+
+	t.Run("personal access token session is not marked", func(t *testing.T) {
+		token := createPersonalAccessToken(t, th, th.BasicUser.Id)
+		session, err := th.App.createSessionForUserAccessToken(th.Context, token.Token)
+		require.Nil(t, err)
+		assert.NotContains(t, session.Props, model.SessionPropLoginMethod)
+	})
+}
+
+func TestAttachSessionCookies(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	attach := func(t *testing.T, loginMethod string) map[string]*http.Cookie {
+		t.Helper()
+		session := &model.Session{Token: model.NewId(), UserId: th.BasicUser.Id}
+		session.AddProp(model.SessionPropLoginMethod, loginMethod)
+		rec := httptest.NewRecorder()
+		th.App.AttachSessionCookies(th.Context.WithSession(session), rec, &http.Request{})
+
+		cookies := map[string]*http.Cookie{}
+		for _, c := range rec.Result().Cookies() {
+			cookies[c.Name] = c
+		}
+		return cookies
+	}
+
+	t.Run("passkey session sets the login method cookie like the user id cookie", func(t *testing.T) {
+		cookies := attach(t, model.SessionLoginMethodPasskey)
+
+		c := cookies[model.SessionCookieLoginMethod]
+		require.NotNil(t, c)
+		assert.Equal(t, model.SessionLoginMethodPasskey, c.Value)
+		assert.False(t, c.HttpOnly)
+		assert.Equal(t, cookies[model.SessionCookieUser].Path, c.Path)
+		assert.Equal(t, cookies[model.SessionCookieUser].MaxAge, c.MaxAge)
+		assert.Greater(t, c.MaxAge, 0)
+	})
+
+	t.Run("standard session expires the login method cookie", func(t *testing.T) {
+		cookies := attach(t, model.SessionLoginMethodStandard)
+
+		c := cookies[model.SessionCookieLoginMethod]
+		require.NotNil(t, c)
+		assert.Less(t, c.MaxAge, 0)
+		assert.Equal(t, cookies[model.SessionCookieUser].Path, c.Path)
+	})
+}
+
 func TestDoLoginVoIPDeviceId(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -624,7 +734,7 @@ func TestDoLogin_RespectsUserDeleteAt(t *testing.T) {
 			// Checks that DoLogin consults user DeleteAt and IsBot before creating a session.
 			session, err := th.App.DoLogin(th.Context, w, r, user, model.LoginOptions{})
 			hookValue, kvErr := th.App.GetPluginKey(pluginID, user.Id)
-			require.Nil(t, kvErr)
+			require.NoError(t, kvErr)
 			if tc.wantErrID == "" {
 				require.Nil(t, err)
 				require.NotNil(t, session)
@@ -642,6 +752,176 @@ func TestDoLogin_RespectsUserDeleteAt(t *testing.T) {
 			sessionsAfter, getErr := th.App.GetSessions(th.Context, user.Id)
 			require.Nil(t, getErr)
 			assert.Equal(t, len(sessionsBefore), len(sessionsAfter))
+		})
+	}
+}
+
+// countingCompareHasher counts CompareHashAndPassword calls for one password
+// that actually ran the inner hasher's key derivation, so that parallel tests
+// sharing the global test hasher do not affect the count.
+type countingCompareHasher struct {
+	inner    hashers.PasswordHasher
+	password string
+	compares atomic.Int64
+}
+
+func (h *countingCompareHasher) Hash(password string) (string, error) {
+	return h.inner.Hash(password)
+}
+
+func (h *countingCompareHasher) IsPHCValid(phc phcparser.PHC) bool {
+	return h.inner.IsPHCValid(phc)
+}
+
+func (h *countingCompareHasher) CompareHashAndPassword(phc phcparser.PHC, password string) error {
+	err := h.inner.CompareHashAndPassword(phc, password)
+	if password == h.password && (err == nil || errors.Is(err, hashers.ErrMismatchedHashAndPassword)) {
+		h.compares.Add(1)
+	}
+	return err
+}
+
+func installCountingCompareHasher(t *testing.T, password string) *countingCompareHasher {
+	t.Helper()
+	previous := hashers.GetLatestHasher()
+	h := &countingCompareHasher{inner: hashers.FastTestHasher(), password: password}
+	hashers.SetTestHasher(h)
+	t.Cleanup(func() { hashers.SetTestHasher(previous) })
+	return h
+}
+
+func TestAuthenticateUserForLoginUnknownAccountHashes(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	th.UpdateConfig(t, func(cfg *model.Config) {
+		*cfg.EmailSettings.EnableSignInWithEmail = true
+		*cfg.EmailSettings.EnableSignInWithUsername = true
+		*cfg.ServiceSettings.MaximumLoginAttempts = 10
+	})
+
+	wrongPassword := "wrong-password-" + model.NewId()
+	counter := installCountingCompareHasher(t, wrongPassword)
+
+	user := th.CreateUser(t)
+
+	testCases := []struct {
+		name           string
+		id             string
+		loginID        string
+		wantErrID      string
+		wantStatusCode int
+		wantCompare    bool
+	}{
+		{
+			name:           "unknown username",
+			loginID:        "unknown" + model.NewUsername(),
+			wantErrID:      "store.sql_user.get_for_login.app_error",
+			wantStatusCode: http.StatusBadRequest,
+			wantCompare:    true,
+		},
+		{
+			name:           "unknown email",
+			loginID:        "unknown-" + model.NewId() + "@example.com",
+			wantErrID:      "store.sql_user.get_for_login.app_error",
+			wantStatusCode: http.StatusBadRequest,
+			wantCompare:    true,
+		},
+		{
+			name:           "unknown user id",
+			id:             model.NewId(),
+			wantErrID:      MissingAccountError,
+			wantStatusCode: http.StatusBadRequest,
+			wantCompare:    true,
+		},
+		{
+			// checkUserPassword resolves the hasher from the stored PHC string and never
+			// returns the installed test hasher, so the counter cannot observe this path.
+			name:           "existing user with wrong password",
+			loginID:        user.Username,
+			wantErrID:      "api.user.check_user_password.invalid.app_error",
+			wantStatusCode: http.StatusUnauthorized,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			before := counter.compares.Load()
+
+			authUser, appErr := th.App.AuthenticateUserForLogin(th.Context, tc.id, tc.loginID, wrongPassword, "", "", false)
+			require.NotNil(t, appErr)
+			require.Nil(t, authUser)
+			assert.Equal(t, tc.wantErrID, appErr.Id)
+			assert.Equal(t, tc.wantStatusCode, appErr.StatusCode)
+
+			if tc.wantCompare {
+				assert.GreaterOrEqual(t, counter.compares.Load()-before, int64(1), "expected a password hash comparison for an unknown account")
+			}
+		})
+	}
+}
+
+func TestAuthenticateUserForLoginNonPasswordAccountHashes(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	th.UpdateConfig(t, func(cfg *model.Config) {
+		*cfg.EmailSettings.EnableSignInWithEmail = true
+		*cfg.EmailSettings.EnableSignInWithUsername = true
+		*cfg.ServiceSettings.MaximumLoginAttempts = 10
+		*cfg.LdapSettings.Enable = false
+	})
+
+	wrongPassword := "wrong-password-" + model.NewId()
+	counter := installCountingCompareHasher(t, wrongPassword)
+
+	testCases := []struct {
+		name        string
+		authService string
+		wantErrID   string
+	}{
+		{
+			name:        "gitlab account",
+			authService: model.UserAuthServiceGitlab,
+			wantErrID:   "api.user.login.use_auth_service.app_error",
+		},
+		{
+			name:        "saml account",
+			authService: model.UserAuthServiceSaml,
+			wantErrID:   "api.user.login.use_auth_service.app_error",
+		},
+		{
+			name:        "openid account",
+			authService: model.ServiceOpenid,
+			wantErrID:   "api.user.login.use_auth_service.app_error",
+		},
+		{
+			name:        "ldap account with ldap unavailable",
+			authService: model.UserAuthServiceLdap,
+			wantErrID:   "api.user.login_ldap.not_available.app_error",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			authData := model.NewId()
+			user, appErr := th.App.CreateUser(th.Context, &model.User{
+				Email:         model.NewTestEmail(),
+				Username:      "un_" + model.NewId(),
+				EmailVerified: true,
+				AuthService:   tc.authService,
+				AuthData:      &authData,
+			})
+			require.Nil(t, appErr)
+
+			for _, login := range []struct{ id, loginID string }{{loginID: user.Username}, {loginID: user.Email}, {id: user.Id}} {
+				before := counter.compares.Load()
+
+				authUser, appErr := th.App.AuthenticateUserForLogin(th.Context, login.id, login.loginID, wrongPassword, "", "", false)
+				require.NotNil(t, appErr)
+				require.Nil(t, authUser)
+				assert.Equal(t, tc.wantErrID, appErr.Id)
+
+				assert.GreaterOrEqual(t, counter.compares.Load()-before, int64(1), "expected a password hash comparison for an account that cannot sign in with a password")
+			}
 		})
 	}
 }
