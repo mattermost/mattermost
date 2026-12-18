@@ -1,9 +1,24 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 import type {Passkey} from '@mattermost/types/passkeys';
 
-import {assertionToJSON, base64urlDecode, base64urlEncode, createPasskey, creationOptionsFromJSON, registrationToJSON, requestOptionsFromJSON, signalAcceptedPasskeys, signalUnknownPasskey, verifyPasskey} from './passkeys';
+import {Client4} from 'mattermost-redux/client';
+
+import LocalStorageStore from 'stores/local_storage_store';
+
+import {isEmbedded} from 'utils/embed';
+
+import {assertionToJSON, base64urlDecode, base64urlEncode, canRunPasskeyCeremony, createPasskey, creationOptionsFromJSON, currentSessionCanAddPasskey, isPasskeyEnrollmentDue, registrationToJSON, requestOptionsFromJSON, signalAcceptedPasskeys, signalUnknownPasskey, verifyPasskey} from './passkeys';
+
+jest.mock('@mattermost/shared/utils/user_agent', () => ({
+    isDesktopApp: jest.fn(),
+}));
+
+jest.mock('utils/embed', () => ({
+    isEmbedded: jest.fn(() => false),
+}));
 
 const bytes = (...b: number[]) => new Uint8Array(b).buffer;
 const toArray = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf));
@@ -378,27 +393,27 @@ describe('utils/passkeys', () => {
         });
 
         describe('verifyPasskey', () => {
-            test('returns true once finish has accepted the converted assertion', async () => {
+            test('returns what finish returned once it has accepted the converted assertion', async () => {
                 get.mockResolvedValue(rawCredential);
-                const finish = jest.fn().mockResolvedValue({});
+                const finish = jest.fn().mockResolvedValue({user_id: 'u1'});
 
-                await expect(verifyPasskey(async () => loginOptions, finish)).resolves.toBe(true);
+                await expect(verifyPasskey(async () => loginOptions, finish)).resolves.toEqual({user_id: 'u1'});
                 expect(finish).toHaveBeenCalledWith('cer2', assertionToJSON(rawCredential as unknown as PublicKeyCredential));
             });
 
-            test('returns false without calling finish when the browser yields no credential', async () => {
+            test('returns null without calling finish when the browser yields no credential', async () => {
                 get.mockResolvedValue(null);
                 const finish = jest.fn();
 
-                await expect(verifyPasskey(async () => loginOptions, finish)).resolves.toBe(false);
+                await expect(verifyPasskey(async () => loginOptions, finish)).resolves.toBeNull();
                 expect(finish).not.toHaveBeenCalled();
             });
 
-            test.each(['NotAllowedError', 'AbortError'])('returns false when the user dismisses the prompt (%s)', async (name) => {
+            test.each(['NotAllowedError', 'AbortError'])('returns null when the user dismisses the prompt (%s)', async (name) => {
                 get.mockRejectedValue(domError(name));
                 const finish = jest.fn();
 
-                await expect(verifyPasskey(async () => loginOptions, finish)).resolves.toBe(false);
+                await expect(verifyPasskey(async () => loginOptions, finish)).resolves.toBeNull();
                 expect(finish).not.toHaveBeenCalled();
             });
 
@@ -409,6 +424,168 @@ describe('utils/passkeys', () => {
                 await expect(verifyPasskey(async () => loginOptions, jest.fn().mockRejectedValue(err))).rejects.toBe(err);
                 expect(signal).not.toHaveBeenCalled();
             });
+        });
+    });
+
+    describe('currentSessionCanAddPasskey', () => {
+        const WINDOW = 10 * 60 * 1000;
+        const now = 1_700_000_000_000;
+        const session = (props: Record<string, string>, age: number) => ({props, create_at: now - age});
+        const reply = (data: unknown[], date?: number) => ({
+            data,
+            headers: new Map(date === undefined ? [] : [['Date', new Date(date).toUTCString()]]),
+            response: {},
+        });
+        let dateNow: jest.SpyInstance;
+        let getSessions: jest.SpyInstance;
+
+        beforeEach(() => {
+            dateNow = jest.spyOn(Date, 'now').mockReturnValue(now);
+            getSessions = jest.spyOn(Client4, 'getSessionsWithResponse');
+        });
+
+        afterEach(() => {
+            dateNow.mockRestore();
+            getSessions.mockRestore();
+        });
+
+        test.each([
+            ['a standard session inside the window', session({csrf: 'k', login_method: 'standard'}, 1000), true],
+            ['a standard session exactly at the window edge', session({csrf: 'k', login_method: 'standard'}, WINDOW), true],
+            ['a standard session past the window', session({csrf: 'k', login_method: 'standard'}, WINDOW + 1), false],
+            ['a passkey session', session({csrf: 'k', login_method: 'passkey'}, 1000), false],
+            ['a session with no login method', session({csrf: 'k'}, 1000), false],
+        ])('resolves for %s', async (_name, current, want) => {
+            getSessions.mockResolvedValue(reply([session({csrf: 'other', login_method: 'passkey'}, WINDOW * 5), current], now) as never);
+
+            await expect(currentSessionCanAddPasskey('k')).resolves.toBe(want);
+            expect(getSessions).toHaveBeenCalledWith('me');
+        });
+
+        test('measures age against the server clock when the device clock is fast', async () => {
+            dateNow.mockReturnValue(now + (15 * 60 * 1000));
+            getSessions.mockResolvedValue(reply([session({csrf: 'k', login_method: 'standard'}, 60 * 1000)], now) as never);
+
+            await expect(currentSessionCanAddPasskey('k')).resolves.toBe(true);
+        });
+
+        test('resolves false for a session past the window when the device clock is slow', async () => {
+            dateNow.mockReturnValue(now - (15 * 60 * 1000));
+            getSessions.mockResolvedValue(reply([session({csrf: 'k', login_method: 'standard'}, 11 * 60 * 1000)], now) as never);
+
+            await expect(currentSessionCanAddPasskey('k')).resolves.toBe(false);
+        });
+
+        test.each([
+            ['is missing', undefined],
+            ['is unparseable', 'not a date'],
+        ])('falls back to the device clock when the Date header %s', async (_name, header) => {
+            const headers = new Map(header === undefined ? [] : [['Date', header]]);
+            getSessions.mockResolvedValue({data: [session({csrf: 'k', login_method: 'standard'}, WINDOW + 1)], headers, response: {}} as never);
+
+            await expect(currentSessionCanAddPasskey('k')).resolves.toBe(false);
+
+            dateNow.mockReturnValue(now - (WINDOW - 999));
+            await expect(currentSessionCanAddPasskey('k')).resolves.toBe(true);
+        });
+
+        test('resolves true when no session matches the login key', async () => {
+            getSessions.mockResolvedValue(reply([session({csrf: 'other', login_method: 'passkey'}, WINDOW * 5)], now) as never);
+
+            await expect(currentSessionCanAddPasskey('k')).resolves.toBe(true);
+        });
+
+        test('rejects when the session list cannot be read', async () => {
+            const err = new Error('offline');
+            getSessions.mockRejectedValue(err);
+
+            await expect(currentSessionCanAddPasskey('k')).rejects.toBe(err);
+        });
+    });
+
+    describe('canRunPasskeyCeremony', () => {
+        const original = (window as any).PublicKeyCredential;
+
+        beforeEach(() => {
+            (isDesktopApp as jest.Mock).mockReturnValue(false);
+            (isEmbedded as jest.Mock).mockReturnValue(false);
+            (window as any).PublicKeyCredential = function PublicKeyCredential() {};
+        });
+
+        afterEach(() => {
+            (window as any).PublicKeyCredential = original;
+        });
+
+        test('is true in a top-level browser with WebAuthn', () => {
+            expect(canRunPasskeyCeremony()).toBe(true);
+        });
+
+        test('is false when the web app is embedded', () => {
+            (isEmbedded as jest.Mock).mockReturnValue(true);
+            expect(canRunPasskeyCeremony()).toBe(false);
+        });
+
+        test('is false in the desktop app', () => {
+            (isDesktopApp as jest.Mock).mockReturnValue(true);
+            expect(canRunPasskeyCeremony()).toBe(false);
+        });
+
+        test('is false without PublicKeyCredential', () => {
+            (window as any).PublicKeyCredential = undefined;
+            expect(canRunPasskeyCeremony()).toBe(false);
+        });
+    });
+
+    describe('isPasskeyEnrollmentDue', () => {
+        const original = (window as any).PublicKeyCredential;
+        const clearCookie = (name: string) => {
+            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        };
+
+        beforeEach(() => {
+            localStorage.clear();
+            (isDesktopApp as jest.Mock).mockReturnValue(false);
+            (isEmbedded as jest.Mock).mockReturnValue(false);
+            (window as any).PublicKeyCredential = function PublicKeyCredential() {};
+            document.cookie = 'MMCSRF=tok1';
+        });
+
+        afterEach(() => {
+            (window as any).PublicKeyCredential = original;
+            clearCookie('MMCSRF');
+            clearCookie('MMLOGINMETHOD');
+        });
+
+        test('is true for a login with nothing recorded', () => {
+            expect(isPasskeyEnrollmentDue('u1')).toBe(true);
+        });
+
+        test('is false once this login was skipped, and true again at the next login', () => {
+            LocalStorageStore.setPasskeyPromptSkipped('tok1');
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+            document.cookie = 'MMCSRF=tok2';
+            expect(isPasskeyEnrollmentDue('u1')).toBe(true);
+        });
+
+        test('is false for a user with a passkey recorded here, but not for another user', () => {
+            LocalStorageStore.setPasskeyEnrolled('u1');
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+            expect(isPasskeyEnrollmentDue('u2')).toBe(true);
+        });
+
+        test('is false for a passkey login', () => {
+            document.cookie = 'MMLOGINMETHOD=passkey';
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+        });
+
+        test('is false without a login cookie', () => {
+            clearCookie('MMCSRF');
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+        });
+
+        test('is false where no ceremony can run', () => {
+            (isDesktopApp as jest.Mock).mockReturnValue(true);
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
         });
     });
 });

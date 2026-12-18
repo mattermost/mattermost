@@ -15,6 +15,12 @@ export type Passkey = {
     user_handle: string;
 };
 
+// Users who could add a passkey (active, not bots, not remote users) and how many of them have none.
+export type PasskeyCoverage = {
+    users: number;
+    users_without_passkey: number;
+};
+
 // The WebAuthn JSON forms are declared here rather than taken from lib.dom, which has them only
 // from TypeScript 5.7, while this package supports TypeScript 4.3 and up. Only DOM names that
 // 4.3 already declares are used. Binary fields are base64url strings.
