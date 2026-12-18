@@ -955,11 +955,12 @@ func (s *SqlThreadStore) MaintainMembership(userID, postID string, opts store.Th
 
 // MarkMembershipAsViewed sets LastViewed to now and clears UnreadMentions
 // on an existing membership in one transaction, returning the mention count
-// the transaction cleared. The row is locked before it is read, so the
-// returned count is exactly the count the reset clears, even if a concurrent
-// reply increments mentions while the caller is deciding: such an increment
-// either commits before the lock is taken (and is included) or waits for
-// this transaction to commit. Unlike MaintainMembership it never inserts a
+// the transaction cleared. The row is locked before it is read, and the
+// mention-increment path in maintainMembershipTx locks the same row, so the
+// two writers serialize: a concurrent increment either commits before the
+// lock is taken (and is included in the cleared count) or reads after this
+// transaction commits (and increments from zero). Unlike MaintainMembership
+// it never inserts a
 // row, and its update writes only the viewed columns, so Following is never
 // changed here: a missing membership returns ErrNotFound and an explicit
 // unfollow is preserved.
@@ -1020,7 +1021,13 @@ func (s *SqlThreadStore) MaintainMultipleFromImport(memberships []*model.ThreadM
 }
 
 func (s *SqlThreadStore) maintainMembershipTx(trx *sqlxTxWrapper, userID, postID string, opts store.ThreadMembershipOpts) (_ *model.ThreadMembership, err error) {
-	membership, err := s.getMembershipForUser(trx, userID, postID)
+	// Lock the row for the read-modify-write below. Without the lock, a
+	// concurrent MarkMembershipAsViewed reset can commit between this read
+	// and the updateMembership write, and this write would then resurrect
+	// the pre-reset LastViewed and UnreadMentions (+1). Locking here makes
+	// the two writers serialize on the row: whichever commits second reads
+	// the first one's result.
+	membership, err := s.getMembershipForUserForUpdate(trx, userID, postID)
 	now := utils.MillisFromTime(time.Now())
 	// if membership exists, update it if:
 	// a. user started/stopped following a thread

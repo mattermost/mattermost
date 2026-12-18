@@ -4546,6 +4546,80 @@ func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
 		require.EqualValues(t, 1, after.UnreadMentions, "a plugin posting as the user must not clear unread mentions")
 	})
 
+	t.Run("should report mention deltas for a webhook reply based on the actual increment", func(t *testing.T) {
+		root := createRoot("root with webhook replies")
+		createReply(root.Id, other.Id, "@"+user.Username+" please take a look")
+
+		before := getThread(user.Id, root.Id)
+		require.EqualValues(t, 1, before.UnreadMentions)
+
+		messages, closeWS := connectFakeWebSocket(t, th, user.Id, "", []model.WebsocketEventType{model.WebsocketEventThreadUpdated})
+		defer closeWS()
+
+		nextThreadUpdated := func() *model.WebSocketEvent {
+			t.Helper()
+			for {
+				select {
+				case ev := <-messages:
+					if threadData, ok := ev.GetData()["thread"].(string); ok {
+						thread := &model.ThreadResponse{}
+						if json.Unmarshal([]byte(threadData), thread) == nil && thread.Post.Id == root.Id {
+							return ev
+						}
+					}
+				case <-time.After(2 * time.Second):
+					return nil
+				}
+			}
+		}
+
+		// Channel mentions enabled (default): the webhook reply increments
+		// the owner's membership, so previous is current minus one.
+		_, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "@channel webhook reply",
+		}, channel, model.CreatePostFlags{FromIncomingWebhook: true})
+		require.Nil(t, appErr)
+
+		ev := nextThreadUpdated()
+		require.NotNil(t, ev, "owner should receive a thread updated event for the webhook reply")
+		require.EqualValues(t, 1, ev.GetData()["previous_unread_mentions"])
+
+		thread := &model.ThreadResponse{}
+		require.NoError(t, json.Unmarshal([]byte(ev.GetData()["thread"].(string)), thread))
+		require.EqualValues(t, 2, thread.UnreadMentions)
+
+		// Channel mentions disabled for the owner: the same @channel webhook
+		// reply no longer increments their membership, so previous equals
+		// current and the client delta is zero.
+		_, appErr = th.App.PatchUser(th.Context, user.Id, &model.UserPatch{
+			NotifyProps: model.StringMap{model.ChannelMentionsNotifyProp: "false"},
+		}, true)
+		require.Nil(t, appErr)
+
+		_, _, appErr = th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "@channel webhook reply with channel mentions disabled",
+		}, channel, model.CreatePostFlags{FromIncomingWebhook: true})
+		require.Nil(t, appErr)
+
+		ev = nextThreadUpdated()
+		require.NotNil(t, ev, "owner should receive a thread updated event for the second webhook reply")
+		require.EqualValues(t, 2, ev.GetData()["previous_unread_mentions"])
+
+		thread = &model.ThreadResponse{}
+		require.NoError(t, json.Unmarshal([]byte(ev.GetData()["thread"].(string)), thread))
+		require.EqualValues(t, 2, thread.UnreadMentions)
+
+		after := getThread(user.Id, root.Id)
+		require.Equal(t, before.LastViewedAt, after.LastViewedAt, "webhook replies must not advance LastViewed")
+		require.EqualValues(t, 2, after.UnreadMentions)
+	})
+
 	t.Run("should not mark the thread as read for an out-of-office auto-responder reply", func(t *testing.T) {
 		// CRT stays enabled for the author, so the follower loop reaches its
 		// author branch; the auto-responder type must exclude the author

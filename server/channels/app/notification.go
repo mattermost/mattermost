@@ -190,6 +190,13 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	var keywords MentionKeywords
 	newParticipants := map[string]bool{}
 	participantMemberships := map[string]*model.ThreadMembership{}
+	// incrementedMentions records whose membership this post actually
+	// incremented in the participant loop below. It is the only reliable
+	// signal for adjusting previous mention counts in the follower loop:
+	// isUserMentioned also fires when a mention was parsed but not applied
+	// to that recipient (the author excepted by webhook posts, users who
+	// disabled channel mentions, ThreadAutoFollow off).
+	incrementedMentions := map[string]bool{}
 	var allActivityPushUserIds []string
 
 	if !suppressNotifications {
@@ -353,6 +360,9 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 
 					membershipsMutex.Lock()
 					participantMemberships[userID] = threadMembership
+					if incrementMentions {
+						incrementedMentions[userID] = true
+					}
 					membershipsMutex.Unlock()
 
 					mac <- nil
@@ -853,18 +863,15 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 						previousUnreadMentions = userThread.UnreadMentions
 						previousUnreadReplies = max(userThread.UnreadReplies-1, 0)
 
-						// Only subtract when this post incremented the recipient:
-						// the author is removed from their own mentions, so
-						// their post never increments their membership, even
-						// for @channel, and subtracting would turn an unchanged
-						// count into a positive client delta when the author
-						// branch below preserves their state. Webhook authors
-						// are the exception: self-mention removal does not
-						// apply to them, so a webhook reply does increment
-						// the owner's membership and must subtract. The
-						// automated-reply exclusion from mark-read above is
-						// unaffected.
-						if mentions.isUserMentioned(uid) && (uid != post.UserId || post.GetProp(model.PostPropsFromWebhook) == "true") {
+						// Only subtract when this post actually incremented
+						// the recipient, recorded in the participant loop.
+						// Inferring it from isUserMentioned over-subtracts
+						// when a parsed mention was not applied to the
+						// recipient (the author, whose self-mentions are
+						// removed except for webhook posts, or a webhook
+						// owner who disabled channel mentions), turning an
+						// unchanged count into a positive client delta.
+						if incrementedMentions[uid] {
 							previousUnreadMentions = max(userThread.UnreadMentions-1, 0)
 						}
 					}
