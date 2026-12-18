@@ -971,4 +971,60 @@ describe('Menu — compass keyboard navigation', () => {
         await userEvent.keyboard('g');
         expect(gamma).toHaveFocus();
     });
+
+    test('a compass submenu focuses its first item on open and moves between its own items', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'compass-submenu-keys-button',
+                    'aria-label': 'compass submenu keys button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'compass-submenu-keys-menu',
+                    'aria-label': 'compass submenu keys menu',
+                    compass: true,
+                }}
+            >
+                <MenuItem labels={<span>{'Mute'}</span>}/>
+                <SubMenu
+                    id='compass-submenu-keys-trigger'
+                    menuId='compass-submenu-keys-submenu'
+                    labels={<span>{'Move to'}</span>}
+                >
+                    <MenuItem labels={<span>{'Favorites'}</span>}/>
+                    <MenuItem
+                        labels={<span>{'Archived'}</span>}
+                        disabled={true}
+                    />
+                    <MenuItem labels={<span>{'New Category'}</span>}/>
+                </SubMenu>
+                <MenuItem labels={<span>{'Notification Preferences'}</span>}/>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass submenu keys button'));
+        const mute = await screen.findByRole('menuitem', {name: 'Mute'});
+        await waitFor(() => expect(mute).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+        const favorites = await screen.findByRole('menuitem', {name: 'Favorites'});
+        const newCategory = screen.getByRole('menuitem', {name: 'New Category'});
+        await waitFor(() => expect(favorites).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}');
+        expect(newCategory).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowDown}');
+        expect(favorites).toHaveFocus();
+
+        await userEvent.keyboard('{End}');
+        expect(newCategory).toHaveFocus();
+
+        await userEvent.keyboard('{Home}');
+        expect(favorites).toHaveFocus();
+
+        await userEvent.keyboard('n');
+        expect(newCategory).toHaveFocus();
+    });
 });
