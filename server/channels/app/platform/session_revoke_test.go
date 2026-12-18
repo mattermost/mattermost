@@ -5,6 +5,7 @@ package platform
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 
@@ -60,12 +61,7 @@ func (s *revokeTestOAuthStore) record(call string) {
 func (s *revokeTestOAuthStore) called(call string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, c := range s.calls {
-		if c == call {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(s.calls, call)
 }
 
 func (s *revokeTestOAuthStore) RemoveAccessData(token string) error {

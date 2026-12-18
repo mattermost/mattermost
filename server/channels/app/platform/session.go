@@ -245,8 +245,9 @@ func (ps *PlatformService) RevokeAccessToken(rctx request.CTX, token string) err
 	session, _ := ps.GetSession(rctx, token)
 
 	schan := make(chan error, 1)
+	sessionStore := ps.Store.Session()
 	go func() {
-		schan <- ps.Store.Session().Remove(token)
+		schan <- sessionStore.Remove(token)
 		close(schan)
 	}()
 
