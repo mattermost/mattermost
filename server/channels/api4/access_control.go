@@ -818,6 +818,13 @@ func simulatePolicyForUsers(c *Context, w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// A team admin is authorized for params.TeamID only, so a team draft must
+	// be that team's policy: otherwise its stored rules would be merged in.
+	if !hasSystemPermission && params.Policy.Type == model.AccessControlPolicyTypeTeam && params.Policy.ID != params.TeamID {
+		c.SetPermissionError(model.PermissionManageTeamAccessRules)
+		return
+	}
+
 	if !requirePolicyChannelManagementAccess(c, params.ChannelID, hasSystemPermission) {
 		return
 	}

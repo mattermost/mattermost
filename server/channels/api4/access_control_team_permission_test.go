@@ -439,3 +439,103 @@ func TestTeamPermissionRulesLockout(t *testing.T) {
 		require.Nil(t, save(t, th.SystemAdminClient, membersReadSecret))
 	})
 }
+
+func TestSimulateTeamPolicyDraftScope(t *testing.T) {
+	th := setupMaskingOff(t).InitBasic(t)
+
+	ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	require.True(t, ok)
+	updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.PolicySimulation = true
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+	})
+	defer updateTestFeatureFlags(t, th, restoreABACFeatureFlagDefaults)
+
+	otherTeam := th.CreateTeamWithClient(t, th.SystemAdminClient)
+	const otherTeamExpr = `user.attributes.Program == "OTHER"`
+	const ownExpr = `user.attributes.Clearance == "Secret"`
+
+	mockACS := newMockAccessControlService()
+	mockACS.On("SimulatePolicyForUsers", mock.Anything, mock.Anything).Return(
+		&model.PolicySimulationResponse{Results: []model.PolicySimulationUserResult{{
+			User: &model.User{Id: th.BasicUser.Id},
+			Decisions: map[string]model.PolicySimulationActionDecision{
+				model.AccessControlPolicyActionChannelWriteAccess: {Blame: []model.PolicySimulationBlame{
+					{Source: model.PolicySimulationBlameSourceTeamGovernedDeny, PolicyID: th.BasicTeam.Id, RuleName: "Channel posting"},
+					{Source: model.PolicySimulationBlameSourceTeamGovernedDeny, PolicyID: otherTeam.Id, RuleName: "Other", Expression: otherTeamExpr},
+				}},
+			},
+		}}},
+		(*model.AppError)(nil),
+	)
+	th.App.Srv().Channels().AccessControl = mockACS
+
+	th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+	teamAdmin := th.CreateUser(t)
+	makeTeamAdminAndLogin(t, th, teamAdmin, th.BasicTeam)
+	defer th.LoginBasic(t)
+
+	simulate := func(t *testing.T, client *model.Client4, policyID, teamID string) *http.Response {
+		t.Helper()
+		body, err := json.Marshal(model.PolicySimulationByUsersParams{
+			Policy: &model.AccessControlPolicy{
+				ID:      policyID,
+				Type:    model.AccessControlPolicyTypeTeam,
+				Version: model.AccessControlPolicyVersionV0_4,
+				Rules: []model.AccessControlPolicyRule{{
+					Name:       "Channel posting",
+					Role:       model.TeamUserRoleId,
+					Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess},
+					Expression: ownExpr,
+				}},
+			},
+			Actions:         []string{model.AccessControlPolicyActionChannelWriteAccess},
+			Users:           []model.PolicySimulationUserOverride{{UserID: th.BasicUser.Id}},
+			TeamID:          teamID,
+			EvaluationScope: model.PolicyEvaluationScopeAll,
+		})
+		require.NoError(t, err)
+		resp, _ := client.DoAPIPost(context.Background(), "/access_control_policies/cel/simulate_users", string(body))
+		require.NotNil(t, resp)
+		t.Cleanup(func() { resp.Body.Close() })
+		return resp
+	}
+
+	t.Run("team admin cannot simulate another team's draft under their own team id", func(t *testing.T) {
+		resp := simulate(t, th.Client, otherTeam.Id, th.BasicTeam.Id)
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		mockACS.AssertNotCalled(t, "SimulatePolicyForUsers", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin cannot simulate under another team's id", func(t *testing.T) {
+		resp := simulate(t, th.Client, otherTeam.Id, otherTeam.Id)
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		mockACS.AssertNotCalled(t, "SimulatePolicyForUsers", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin cannot simulate a team draft without a team id", func(t *testing.T) {
+		resp := simulate(t, th.Client, th.BasicTeam.Id, "")
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		mockACS.AssertNotCalled(t, "SimulatePolicyForUsers", mock.Anything, mock.Anything)
+	})
+
+	t.Run("own team draft simulates and governed-deny blame hides other teams' rules", func(t *testing.T) {
+		resp := simulate(t, th.Client, th.BasicTeam.Id, th.BasicTeam.Id)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+
+		var out model.PolicySimulationResponse
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&out))
+		require.Len(t, out.Results, 1)
+		blame := out.Results[0].Decisions[model.AccessControlPolicyActionChannelWriteAccess].Blame
+		require.Len(t, blame, 2)
+		assert.Equal(t, ownExpr, blame[0].Expression, "the draft team's own rule is shown")
+		assert.Empty(t, blame[1].Expression, "another team's rule must not leak")
+		mockACS.AssertCalled(t, "SimulatePolicyForUsers", mock.Anything, mock.Anything)
+	})
+
+	t.Run("system admin is not limited to one team", func(t *testing.T) {
+		resp := simulate(t, th.SystemAdminClient, otherTeam.Id, th.BasicTeam.Id)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+	})
+}

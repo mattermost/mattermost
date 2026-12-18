@@ -1602,6 +1602,18 @@ func enrichBlameEntry(rctx request.CTX, acs einterfaces.AccessControlServiceInte
 				}
 			}
 		}
+	case model.PolicySimulationBlameSourceTeamGovernedDeny:
+		// Only the draft's own team policy may show its rule; any other
+		// policy, including another team's, stays opaque.
+		if blame.PolicyID == "" || blame.PolicyID != draft.ID {
+			stripUpperScopedFields(blame)
+			return
+		}
+		if blame.Expression == "" {
+			if expr, ok := draftRules[blame.RuleName]; ok {
+				blame.Expression = expr
+			}
+		}
 	case model.PolicySimulationBlameSourceChannelPolicy:
 		// channel_policy is always upper-scoped from a draft's view —
 		// the parent or an inherited resource policy. Strip

@@ -489,3 +489,33 @@ func TestTeamPolicyEnforcedMembershipOnly(t *testing.T) {
 		assert.True(t, listedAsGoverned(t, team.Id))
 	})
 }
+
+func TestEnrichBlameTeamGovernedDeny(t *testing.T) {
+	draft := &model.AccessControlPolicy{
+		ID:   model.NewId(),
+		Type: model.AccessControlPolicyTypeTeam,
+		Rules: []model.AccessControlPolicyRule{
+			{Name: "Channel posting", Role: model.TeamUserRoleId, Actions: []string{model.AccessControlPolicyActionChannelWriteAccess}, Expression: `user.attributes.Clearance == "Secret"`},
+		},
+	}
+	resp := &model.PolicySimulationResponse{Results: []model.PolicySimulationUserResult{{
+		User: &model.User{Id: model.NewId()},
+		Decisions: map[string]model.PolicySimulationActionDecision{
+			model.AccessControlPolicyActionChannelWriteAccess: {Blame: []model.PolicySimulationBlame{
+				{Source: model.PolicySimulationBlameSourceTeamGovernedDeny, PolicyID: draft.ID, RuleName: "Channel posting"},
+				{Source: model.PolicySimulationBlameSourceTeamGovernedDeny, PolicyID: model.NewId(), RuleName: "x", Expression: "secret", MergedRules: []model.PolicySimulationMergedRule{{Name: "x"}}},
+				{Source: model.PolicySimulationBlameSourceTeamGovernedDeny, RuleName: "y", Expression: "secret"},
+			}},
+		},
+	}}}
+
+	mockACS := &mocks.AccessControlServiceInterface{}
+	enrichBlameForDraftScope(request.EmptyContext(nil), mockACS, draft, resp)
+
+	blame := resp.Results[0].Decisions[model.AccessControlPolicyActionChannelWriteAccess].Blame
+	assert.Equal(t, `user.attributes.Clearance == "Secret"`, blame[0].Expression)
+	assert.Empty(t, blame[1].Expression)
+	assert.Nil(t, blame[1].MergedRules)
+	assert.Empty(t, blame[2].Expression)
+	mockACS.AssertNotCalled(t, "GetPolicy", mock.Anything, mock.Anything)
+}
