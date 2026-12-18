@@ -5,6 +5,7 @@ package healthcheck
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -95,6 +96,17 @@ func (n *NodeSnapshot) Plugins() (plugins []model.NodePlugin, ok bool) {
 	}
 
 	return n.Diagnostics.Plugins, true
+}
+
+// Plugin returns the plugin with id from the node's plugin list. ok is false when the node did
+// not report its plugins or does not have that plugin installed.
+func (n *NodeSnapshot) Plugin(id string) (model.NodePlugin, bool) {
+	plugins, _ := n.Plugins()
+	i := slices.IndexFunc(plugins, func(p model.NodePlugin) bool { return p.ID == id })
+	if i < 0 {
+		return model.NodePlugin{}, false
+	}
+	return plugins[i], true
 }
 
 func (n *NodeSnapshot) SectionErr(section model.NodeSection) (bool, error) {

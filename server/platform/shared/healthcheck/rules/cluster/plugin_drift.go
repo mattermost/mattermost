@@ -59,20 +59,12 @@ type pluginSpread struct {
 // all have reported their plugins, sorted by plugin ID. A plugin installed on no node is left
 // out: its state entry outlived the plugin, and no node differs.
 func pluginSpreads(s *healthcheck.Snapshot, nodes []*healthcheck.NodeSnapshot) []pluginSpread {
-	cfg, _ := s.ConfigRoot()
-	states := cfg.PluginSettings.PluginStates
-
 	var spreads []pluginSpread
-	for _, id := range slices.Sorted(maps.Keys(states)) {
-		if states[id] == nil || !states[id].Enable {
-			continue
-		}
-
+	for _, id := range s.EnabledPluginIDs() {
 		spread := pluginSpread{id: id, versions: map[string][]string{}}
 		for _, node := range nodes {
-			plugins, _ := node.Plugins()
-			if i := slices.IndexFunc(plugins, func(p model.NodePlugin) bool { return p.ID == id }); i >= 0 {
-				spread.versions[plugins[i].Version] = append(spread.versions[plugins[i].Version], node.Hostname)
+			if p, ok := node.Plugin(id); ok {
+				spread.versions[p.Version] = append(spread.versions[p.Version], node.Hostname)
 			} else {
 				spread.missing = append(spread.missing, node.Hostname)
 			}
@@ -86,16 +78,11 @@ func pluginSpreads(s *healthcheck.Snapshot, nodes []*healthcheck.NodeSnapshot) [
 
 // majorityVersion returns the version most nodes run. ok is false on a tie.
 func (p pluginSpread) majorityVersion() (version string, ok bool) {
-	top, tied := 0, false
-	for candidate, hostnames := range p.versions {
-		switch {
-		case len(hostnames) > top:
-			version, top, tied = candidate, len(hostnames), false
-		case len(hostnames) == top:
-			tied = true
-		}
+	counts := make(map[string]int, len(p.versions))
+	for version, hostnames := range p.versions {
+		counts[version] = len(hostnames)
 	}
-	return version, !tied
+	return majority(counts)
 }
 
 // describeVersions lists the plugin's versions with the nodes on each, e.g.
@@ -134,20 +121,26 @@ func evalPluginDriftGlobal(s *healthcheck.Snapshot) healthcheck.Result {
 		}
 	}
 
+	var message string
 	switch {
 	case len(missing) > 0 && len(versions) > 0:
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.cluster_plugin_drift.message")).
-			WithDetail("missing", strings.Join(missing, "; ")).
-			WithDetail("versions", strings.Join(versions, "; "))
+		message = healthcheck.TranslationId("health.rule.cluster_plugin_drift.message")
 	case len(missing) > 0:
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.missing")).
-			WithDetail("missing", strings.Join(missing, "; "))
+		message = healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.missing")
 	case len(versions) > 0:
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.versions")).
-			WithDetail("versions", strings.Join(versions, "; "))
+		message = healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.versions")
 	default:
 		return healthcheck.Resolved()
 	}
+
+	result := healthcheck.Firing(message)
+	if len(missing) > 0 {
+		result = result.WithDetail("missing", strings.Join(missing, "; "))
+	}
+	if len(versions) > 0 {
+		result = result.WithDetail("versions", strings.Join(versions, "; "))
+	}
+	return result
 }
 
 // evalPluginDriftNode compares the node with the other nodes that reported their plugins. A
@@ -188,31 +181,33 @@ func evalPluginDriftNode(s *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) h
 			continue
 		}
 		if !slices.Contains(spread.versions[majority], n.Hostname) {
-			for version, hostnames := range spread.versions {
-				if slices.Contains(hostnames, n.Hostname) {
-					versions = append(versions, spread.id+" "+version)
-				}
-			}
+			p, _ := n.Plugin(spread.id)
+			versions = append(versions, spread.id+" "+p.Version)
 			majorities = append(majorities, spread.id+" "+majority)
 		}
 	}
 
+	var message string
 	switch {
 	case len(missing) > 0 && len(versions) > 0:
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.node")).
-			WithDetail("missing", strings.Join(missing, ", ")).
-			WithDetail("versions", strings.Join(versions, ", ")).
-			WithDetail("majority", strings.Join(majorities, ", "))
+		message = healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.node")
 	case len(missing) > 0:
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.node.missing")).
-			WithDetail("missing", strings.Join(missing, ", "))
+		message = healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.node.missing")
 	case len(versions) > 0:
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.node.versions")).
-			WithDetail("versions", strings.Join(versions, ", ")).
-			WithDetail("majority", strings.Join(majorities, ", "))
+		message = healthcheck.TranslationId("health.rule.cluster_plugin_drift.message.node.versions")
 	case tied:
 		return healthcheck.Unknown(reasonPluginNoMajority)
 	default:
 		return healthcheck.Resolved()
 	}
+
+	result := healthcheck.Firing(message)
+	if len(missing) > 0 {
+		result = result.WithDetail("missing", strings.Join(missing, ", "))
+	}
+	if len(versions) > 0 {
+		result = result.WithDetail("versions", strings.Join(versions, ", ")).
+			WithDetail("majority", strings.Join(majorities, ", "))
+	}
+	return result
 }

@@ -452,8 +452,12 @@ func (ps *PlatformService) pluginsEnvironment() *plugin.Environment {
 }
 
 // SupportPacketPlugins lists the plugins installed in env as a Support Packet's plugins.json
-// does: enabled are the running ones, disabled every other one.
+// does: enabled are the running ones, disabled every other one. It fails when plugins are off.
 func SupportPacketPlugins(env *plugin.Environment) (*model.SupportPacketPluginList, error) {
+	if env == nil {
+		return nil, errors.New("plugins are disabled")
+	}
+
 	bundles, err := env.Available()
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get the installed plugins")

@@ -4,7 +4,6 @@
 package app
 
 import (
-	"net/http"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -423,12 +422,7 @@ func (a *App) getSupportPacketPermissionsInfo(_ request.CTX) (*model.SupportPack
 }
 
 func (a *App) getPluginsList(_ request.CTX) (*model.SupportPacketPluginList, error) {
-	env := a.GetPluginsEnvironment()
-	if env == nil {
-		return nil, errors.Wrap(model.NewAppError("GetPlugins", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented), "failed to get plugin list for Support Packet")
-	}
-
-	pluginList, err := platform.SupportPacketPlugins(env)
+	pluginList, err := platform.SupportPacketPlugins(a.GetPluginsEnvironment())
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get plugin list for Support Packet")
 	}

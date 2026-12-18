@@ -4,7 +4,6 @@
 package platform
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
@@ -85,39 +84,23 @@ func evalPluginHealthOff(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 }
 
-// enabledPluginIDs returns the IDs of the plugins enabled in the config, sorted.
-func enabledPluginIDs(s *healthcheck.Snapshot) []string {
-	states := s.Config.Config.PluginSettings.PluginStates
-	var ids []string
-	for _, id := range slices.Sorted(maps.Keys(states)) {
-		if states[id] != nil && states[id].Enable {
-			ids = append(ids, id)
-		}
-	}
-	return ids
-}
-
 // evalPluginNotRunning reads each node's own plugin list where the node reported one, so a
 // plugin stopped on any node fires whichever node runs the check. A plugin a node does not
 // list is missing there, which CLUSTER_PLUGIN_DRIFT reports, or a leftover state entry.
 func evalPluginNotRunning(s *healthcheck.Snapshot) healthcheck.Result {
-	var reporting []*healthcheck.NodeSnapshot
-	for _, node := range s.Nodes() {
-		if _, ok := node.Plugins(); ok {
-			reporting = append(reporting, node)
-		}
-	}
+	reporting := slices.DeleteFunc(s.Nodes(), func(node *healthcheck.NodeSnapshot) bool {
+		_, ok := node.Plugins()
+		return !ok
+	})
 	if len(reporting) == 0 {
 		return evalPluginNotRunningLocal(s)
 	}
 
 	var ids, perNode []string
-	for _, id := range enabledPluginIDs(s) {
+	for _, id := range s.EnabledPluginIDs() {
 		var hostnames []string
 		for _, node := range reporting {
-			plugins, _ := node.Plugins()
-			i := slices.IndexFunc(plugins, func(p model.NodePlugin) bool { return p.ID == id })
-			if i >= 0 && plugins[i].State != model.PluginStateRunning && plugins[i].State != model.PluginStateStarting {
+			if p, ok := node.Plugin(id); ok && p.State != model.PluginStateRunning && p.State != model.PluginStateStarting {
 				hostnames = append(hostnames, node.Hostname)
 			}
 		}
@@ -146,7 +129,7 @@ func evalPluginNotRunningLocal(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 
 	var notRunning []string
-	for _, id := range enabledPluginIDs(s) {
+	for _, id := range s.EnabledPluginIDs() {
 		// A plugin in neither list is a leftover state entry for an uninstalled plugin.
 		if running, listed := s.PluginEnabled(id); listed && !running {
 			notRunning = append(notRunning, id)

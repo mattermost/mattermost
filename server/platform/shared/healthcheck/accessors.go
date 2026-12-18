@@ -4,6 +4,7 @@
 package healthcheck
 
 import (
+	"maps"
 	"slices"
 	"time"
 
@@ -225,6 +226,24 @@ func (s *Snapshot) LicenseAllows(feature func(*model.Features) *bool) (allowed, 
 
 	value := feature(license.Features)
 	return value == nil || *value, true
+}
+
+// EnabledPluginIDs returns the IDs of the plugins enabled in the config, sorted, or nil when the
+// config is unavailable.
+func (s *Snapshot) EnabledPluginIDs() []string {
+	cfg, ok := s.ConfigRoot()
+	if !ok {
+		return nil
+	}
+
+	states := cfg.PluginSettings.PluginStates
+	var ids []string
+	for _, id := range slices.Sorted(maps.Keys(states)) {
+		if states[id] != nil && states[id].Enable {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 func (s *Snapshot) PluginEnabled(id string) (bool, bool) {
