@@ -1187,13 +1187,17 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('dispatches RECEIVED_CHANNEL with parsed channel and invalidates attribute cache', () => {
-        // Current channel differs from the updated channel, so no post reconciliation.
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel'}}));
         const channel = {
             id: 'channel-ac-1',
             team_id: 'team-1',
             policy_enforced: true,
         };
+
+        // Current channel differs from the updated channel, so no post reconciliation.
+        const testStore = configureStore(withPermissionPolicies({channels: {
+            currentChannelId: 'other-channel',
+            channels: {[channel.id]: {...channel, policy_enforced: false}},
+        }}));
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
             data: {
                 channel: JSON.stringify(channel),
@@ -1225,8 +1229,8 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('refetches the posts when the updated channel is the one being viewed', () => {
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
         const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}}}));
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
@@ -1236,18 +1240,31 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('updates the channel but drops no render state when permission policies are disabled', () => {
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
         const testStore = configureStore({
             entities: {
                 general: {config: {FeatureFlagPermissionPolicies: 'false'}},
-                channels: {currentChannelId: 'channel-ac-1'},
+                channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}},
             },
         });
-        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
         const types = testStore.getActions().map((a) => a.type);
         expect(types).toEqual([ChannelTypes.RECEIVED_CHANNEL]);
+    });
+
+    // The channel was dropped when read access went. Re-adding it here would bring back
+    // the record without the membership, so the reconcile restores both together.
+    test('does not re-add a channel the client dropped, and leaves it to the reconcile', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel', channels: {}}}));
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+
+        testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
+
+        const types = testStore.getActions().map((a) => a.type);
+        expect(types).not.toContain(ChannelTypes.RECEIVED_CHANNEL);
+        expect(types).toContain('MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER');
     });
 
     test('does nothing without the channel when permission policies are disabled', () => {
@@ -1260,8 +1277,8 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
         expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
     });
 
-    test('only reconciles when the server left the channel out for a denied member', () => {
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
+    test('refetches posts and reconciles when the server left the channel out for a denied member', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-in-view'}}));
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
             broadcast: {channel_id: 'channel-ac-1'},
             data: {channel: ''},
@@ -1269,9 +1286,14 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(msg));
 
-        // No channel record to store, and nothing to refetch from a channel the member
-        // can no longer read; the reconcile drops it.
-        expect(testStore.getActions()).toEqual([{type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'}]);
+        // No channel record to store; the reconcile drops the channel. Posts in every channel
+        // are dropped and the one in view refetched, because a ~mention of the denied channel
+        // anywhere still shows the name and link it resolved to before.
+        expect(testStore.getActions()).toEqual([
+            {type: PostTypes.RESET_POSTS_IN_CHANNEL},
+            {type: 'MOCK_LOAD_UNREADS', channelId: 'channel-in-view'},
+            {type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'},
+        ]);
         expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
     });
 });
@@ -2150,6 +2172,84 @@ describe('handleCustomAttributeCRUD', () => {
             const user = testStore.getState().entities.users.profiles.user1;
             expect(user.custom_profile_attributes).toBeTruthy();
             expect(user.custom_profile_attributes![field1.id]).toEqual('some value');
+        });
+    });
+
+    describe('events that withhold the option list', () => {
+        const options = [{id: 'opt1', name: 'One'}, {id: 'opt2', name: 'Two'}];
+        const cached = {...field1, type: 'select', attrs: {options, options_count: 2}};
+        const withheld = (event: object) => ({
+            ...field1,
+            type: 'select',
+            name: 'Renamed',
+            attrs: {options: [], options_omitted: true},
+            ...event,
+        });
+
+        // The refetch waits out a random delay. Flushing it after every test
+        // keeps one still pending from swallowing the next test's refetch.
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.mocked(getCustomProfileAttributeFields).mockClear();
+        });
+
+        afterEach(() => {
+            jest.runOnlyPendingTimers();
+            jest.useRealTimers();
+        });
+
+        function seeded() {
+            return realConfigureStore({
+                entities: {general: {customProfileAttributes: {[field1.id]: cached}}},
+            } as unknown as DeepPartial<GlobalState>);
+        }
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event keeps the cached options, takes the new name and refetches', (_, action) => {
+            const testStore = seeded();
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            const stored = getCustomProfileAttributes(testStore.getState())[0];
+            expect(stored.name).toEqual('Renamed');
+            expect(stored.attrs?.options).toEqual(options);
+            expect(stored.attrs?.options_count).toEqual(2);
+
+            // The seeded store has no roles, so this is a non-admin client. It
+            // refetches anyway: the cached list may lack an option added since.
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event with no cached copy stores the field and refetches', (_, action) => {
+            const testStore = realConfigureStore(makeInitialState());
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].name).toEqual('Renamed');
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test('an event without the flag replaces the options', () => {
+            const testStore = seeded();
+
+            testStore.dispatch(handleCustomAttributesUpdated({
+                data: {field: {...cached, attrs: {options: [options[0]], options_count: 1}}},
+            } as unknown as WebSocketMessages.CPAFieldUpdated));
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].attrs?.options).toEqual([options[0]]);
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
         });
     });
 });

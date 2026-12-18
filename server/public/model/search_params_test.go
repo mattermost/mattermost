@@ -1715,6 +1715,42 @@ func TestParseSearchParams(t *testing.T) {
 	}
 }
 
+func TestParseSearchParamsMentionPrefix(t *testing.T) {
+	for _, testCase := range []struct {
+		Name          string
+		Input         string
+		Terms         string
+		ExcludedTerms string
+		IsHashtag     bool
+	}{
+		{Name: "keeps the @ of a mention", Input: "@job", Terms: "@job"},
+		{Name: "trims trailing punctuation after a mention", Input: "@JOB.", Terms: "@JOB"},
+		{Name: "trims punctuation around a mention", Input: "(@job),", Terms: "@job"},
+		{Name: "keeps a single @", Input: "@@job", Terms: "@job"},
+		{Name: "keeps the @ of an excluded mention", Input: "-@job", ExcludedTerms: "@job"},
+		{Name: "keeps a trailing wildcard", Input: "@job*", Terms: "@job*"},
+		{Name: "keeps mentions among other words", Input: "@job @channel review", Terms: "@job @channel review"},
+		{Name: "drops the @ before a hashtag", Input: "@#release", Terms: "#release", IsHashtag: true},
+		{Name: "drops the @ before other punctuation", Input: "@-job", Terms: "job"},
+		{Name: "leaves an email address unchanged", Input: "foo@job.com", Terms: "foo@job.com"},
+		{Name: "leaves a quoted mention unchanged", Input: `"@job"`, Terms: `"@job"`},
+	} {
+		t.Run(testCase.Name, func(t *testing.T) {
+			params := ParseSearchParams(testCase.Input, 0)
+			require.Len(t, params, 1)
+			assert.Equal(t, testCase.Terms, params[0].Terms)
+			assert.Equal(t, testCase.ExcludedTerms, params[0].ExcludedTerms)
+			assert.Equal(t, testCase.IsHashtag, params[0].IsHashtag)
+		})
+	}
+
+	for _, input := range []string{"@", "@*", "-@", "@."} {
+		t.Run("drops "+input, func(t *testing.T) {
+			assert.Empty(t, ParseSearchParams(input, 0))
+		})
+	}
+}
+
 func TestGetOnDateMillis(t *testing.T) {
 	for _, testCase := range []struct {
 		Name        string

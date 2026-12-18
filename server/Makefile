@@ -174,7 +174,7 @@ PLUGIN_PACKAGES += mattermost-plugin-msteams-meetings-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-metrics-v0.7.0
 PLUGIN_PACKAGES += mattermost-plugin-channel-export-v1.3.0
 PLUGIN_PACKAGES += mattermost-plugin-dataminr-v3.0.0
-PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
+PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.2.0
 
 # Overwrite the definition of PLUGIN_PACKAGES with the list of FIPS-ready plugins
 # Note that the '+' in the file name is encoded as %2B for the URL we use to

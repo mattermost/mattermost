@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {IncomingWebhook, IncomingWebhooksWithCount, OutgoingWebhook, Command, OAuthApp, OutgoingOAuthConnection} from '@mattermost/types/integrations';
+import type {IncomingWebhook, OutgoingWebhook, Command, OAuthApp, OutgoingOAuthConnection} from '@mattermost/types/integrations';
 
 import {IntegrationTypes} from 'mattermost-redux/action_types';
 import {logError} from 'mattermost-redux/actions/errors';
@@ -18,15 +18,13 @@ import type {ActionFuncAsync} from 'types/store';
 
 const DEFAULT_PAGE_SIZE = 100;
 
-export function loadIncomingHooksAndProfilesForTeam(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE, includeTotalCount = false): ActionFuncAsync<IncomingWebhook[] | IncomingWebhooksWithCount> {
+export function loadIncomingHooksAndProfilesForTeam(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<IncomingWebhook[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getIncomingHooks(teamId, page, perPage, includeTotalCount));
+        const {data, error} = await dispatch(IntegrationActions.getIncomingHooks(teamId, page, perPage));
         if (data) {
-            const isWebhooksWithCount = IntegrationActions.isIncomingWebhooksWithCount(data);
-            const hooks = isWebhooksWithCount ? (data as IncomingWebhooksWithCount).incoming_webhooks : data;
-            dispatch(loadProfilesForIncomingHooks(hooks as IncomingWebhook[]));
+            dispatch(loadProfilesForIncomingHooks(data));
         }
-        return {data};
+        return {data, error};
     };
 }
 
@@ -53,11 +51,11 @@ export function loadProfilesForIncomingHooks(hooks: IncomingWebhook[]): ActionFu
 
 export function loadOutgoingHooksAndProfilesForTeam(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<OutgoingWebhook[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getOutgoingHooks('', teamId, page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOutgoingHooks('', teamId, page, perPage));
         if (data) {
             dispatch(loadProfilesForOutgoingHooks(data));
         }
-        return {data};
+        return {data, error};
     };
 }
 
@@ -82,13 +80,13 @@ export function loadProfilesForOutgoingHooks(hooks: OutgoingWebhook[]): ActionFu
     };
 }
 
-export function loadCommandsAndProfilesForTeam(teamId: string): ActionFuncAsync {
+export function loadCommandsAndProfilesForTeam(teamId: string): ActionFuncAsync<Command[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getCustomTeamCommands(teamId));
+        const {data, error} = await dispatch(IntegrationActions.getCustomTeamCommands(teamId));
         if (data) {
             dispatch(loadProfilesForCommands(data));
         }
-        return {data};
+        return {data, error};
     };
 }
 
@@ -113,16 +111,16 @@ export function loadProfilesForCommands(commands: Command[]): ActionFuncAsync {
     };
 }
 
-export function loadOAuthAppsAndProfiles(page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync {
+export function loadOAuthAppsAndProfiles(page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<OAuthApp[]> {
     return async (dispatch, getState) => {
-        if (appsEnabled(getState())) {
+        if (page === 0 && appsEnabled(getState())) {
             dispatch(IntegrationActions.getAppsOAuthAppIDs());
         }
-        const {data} = await dispatch(IntegrationActions.getOAuthApps(page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOAuthApps(page, perPage));
         if (data) {
             dispatch(loadProfilesForOAuthApps(data));
         }
-        return {data: null};
+        return {data, error};
     };
 }
 
@@ -147,13 +145,13 @@ export function loadProfilesForOAuthApps(apps: OAuthApp[]): ActionFuncAsync {
     };
 }
 
-export function loadOutgoingOAuthConnectionsAndProfiles(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE): ActionFuncAsync<null> {
+export function loadOutgoingOAuthConnectionsAndProfiles(teamId: string, fromId = '', limit = DEFAULT_PAGE_SIZE): ActionFuncAsync<OutgoingOAuthConnection[]> {
     return async (dispatch) => {
-        const {data} = await dispatch(IntegrationActions.getOutgoingOAuthConnections(teamId, page, perPage));
+        const {data, error} = await dispatch(IntegrationActions.getOutgoingOAuthConnections(teamId, fromId, limit));
         if (data) {
             dispatch(loadProfilesForOutgoingOAuthConnections(data));
         }
-        return {data: null};
+        return {data, error};
     };
 }
 

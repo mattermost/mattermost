@@ -14882,10 +14882,6 @@
     "translation": "L'export contient des utilisateurs {{.Provider}}, mais la connexion via {{.Provider}} n'est pas activée sur ce serveur."
   },
   {
-    "id": "app.import.preflight.ldap_id_attribute_empty.error",
-    "translation": "L'export contient des utilisateurs AD/LDAP, mais le paramètre ID Attribute d'AD/LDAP n'est pas défini sur ce serveur : ils ne peuvent donc pas être associés à leurs comptes d'annuaire."
-  },
-  {
     "id": "app.import.validate_user_import_data.invalid_theme.error",
     "translation": "{{.Field}} invalide pour l'utilisateur : la valeur doit être un objet de thème au format JSON."
   },
@@ -15008,10 +15004,6 @@
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
     "translation": "La connexion Intune MAM passe par SAML, et la synchronisation AD/LDAP remplace les données de lien SAML par l'attribut ID LDAP, qui est `{{.attribute}}` et non `msDS-aadObjectId`. Chaque synchronisation remplace alors l'ID SAML d'un utilisateur par une valeur LDAP différente de l'ID d'objet Microsoft Entra ID avec lequel Intune connecte les utilisateurs : la connexion Intune sur mobile ne trouve donc aucun compte correspondant."
-  },
-  {
-    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "Définissez l'attribut ID AD/LDAP sur `msDS-aadObjectId`, l'attribut Microsoft Entra ID Domain Services qui stocke l'ID d'objet Entra ID. N'utilisez pas `objectGUID` : il contient une valeur différente et ne correspondra pas. Vous pouvez aussi désactiver « Remplace les données de lien SAML avec les informations AD/LDAP suivantes » afin que la synchronisation conserve l'ID SAML."
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",

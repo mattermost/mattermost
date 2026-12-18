@@ -3535,9 +3535,10 @@ export default class Client4 {
         );
     };
 
-    getOutgoingOAuthConnections = (teamId: string, page = 0, perPage = PER_PAGE_DEFAULT) => {
+    // The server pages connections by ID: it returns up to limit (at most 100) connections with IDs after fromId.
+    getOutgoingOAuthConnections = (teamId: string, fromId = '', limit = PER_PAGE_DEFAULT) => {
         return this.doFetch<OutgoingOAuthConnection[]>(
-            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, page, per_page: perPage})}`,
+            `${this.getOutgoingOAuthConnectionsRoute()}${buildQueryString({team_id: teamId, from_id: fromId, limit})}`,
             {method: 'get'},
         );
     };

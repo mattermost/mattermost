@@ -334,11 +334,11 @@ var standardDevicePlatforms = []string{
 	PushNotifyAndroidOxide,
 }
 
-// voIPDevicePlatforms is the allowlist for VoIPDeviceId. Android isn't here
-// yet — once it grows a VoIP equivalent, add it or unify as a single allowlist.
+// voIPDevicePlatforms is the allowlist for VoIPDeviceId. Android has no VoIP token: its calls ring from the standard push.
 var voIPDevicePlatforms = []string{
 	PushNotifyAppleReactNative,
 	PushNotifyAppleReactNative + "beta",
+	PushNotifyAppleOxide,
 }
 
 // IsValidDeviceId checks that deviceId has the "<platform>[-v<N>]:<token>"
