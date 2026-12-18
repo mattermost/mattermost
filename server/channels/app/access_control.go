@@ -574,12 +574,114 @@ func (a *App) enforceAccessControlPolicyWriteGuards(
 				return nil, appErr
 			}
 		}
-		if appErr := a.checkSelfInclusion(rctx, policy, callerID, mergedHidden); appErr != nil {
+		if policy.Type == model.AccessControlPolicyTypeTeam {
+			// A team permission rule targets one team role, so requiring the author
+			// to satisfy all of them would be wrong both ways. The membership rule
+			// keeps self-inclusion; permission rules get the role-aware lockout check.
+			membershipOnly := *policy
+			membershipOnly.Rules = slices.DeleteFunc(slices.Clone(policy.Rules), func(r model.AccessControlPolicyRule) bool {
+				return slices.ContainsFunc(r.Actions, model.IsPermissionAction)
+			})
+			if appErr := a.checkSelfInclusion(rctx, &membershipOnly, callerID, mergedHidden); appErr != nil {
+				return nil, appErr
+			}
+			if err := a.checkTeamPermissionSelfAccess(rctx, policy, callerID, mergedHidden); err != nil {
+				return nil, model.AsAppError(err)
+			}
+		} else if appErr := a.checkSelfInclusion(rctx, policy, callerID, mergedHidden); appErr != nil {
 			return nil, appErr
 		}
 	}
 
 	return policy, nil
+}
+
+// teamLockoutActions are the actions a team admin must keep after saving team
+// permission rules: losing read hides every channel of the team, and Manage Channel
+// is what Channel Settings protects. Other actions may be given up on purpose.
+var teamLockoutActions = []string{
+	model.AccessControlPolicyActionChannelReadAccess,
+	model.AccessControlPolicyActionChannelManagementAccess,
+}
+
+// checkTeamPermissionSelfAccess blocks a save of team permission rules that would take
+// Channel Read Access or Manage Channel in the team away from its author. It walks the
+// author's team role chain over the rules as they will be stored, as evaluation does,
+// rather than asking the simulator, which reports a subject with nothing on their chain
+// as allowed. Authors with no role in the team are not checked.
+func (a *App) checkTeamPermissionSelfAccess(rctx request.CTX, policy *model.AccessControlPolicy, callerID string, mergedHidden bool) error {
+	rulesByAction := make(map[string]map[string][]model.AccessControlPolicyRule, len(teamLockoutActions))
+	for _, action := range teamLockoutActions {
+		for _, rule := range policy.Rules {
+			if rule.Role == "" || !slices.Contains(rule.Actions, action) {
+				continue
+			}
+			if rulesByAction[action] == nil {
+				rulesByAction[action] = map[string][]model.AccessControlPolicyRule{}
+			}
+			rulesByAction[action][rule.Role] = append(rulesByAction[action][rule.Role], rule)
+		}
+	}
+	if len(rulesByAction) == 0 {
+		return nil
+	}
+
+	role, err := a.GetTeamRoleForUser(rctx, callerID, policy.ID)
+	if err != nil {
+		return err
+	}
+	if role == "" {
+		return nil
+	}
+	chain := model.TeamPermissionRoleChain(role, false)
+
+	anyRulePasses := func(rules []model.AccessControlPolicyRule) (bool, error) {
+		for _, rule := range rules {
+			if rule.Expression == "" || rule.Expression == "true" {
+				return true, nil
+			}
+			matches, appErr := a.ValidateExpressionAgainstRequester(rctx, rule.Expression, callerID)
+			if appErr != nil {
+				return false, appErr
+			}
+			if matches {
+				return true, nil
+			}
+		}
+		return false, nil
+	}
+
+	for _, action := range teamLockoutActions {
+		rulesByRole, governed := rulesByAction[action]
+		if !governed {
+			continue
+		}
+		allowed, err := selectDecidingRules(chain, rulesByRole, anyRulePasses)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			if mergedHidden {
+				return saveForbiddenError(rctx, "checkTeamPermissionSelfAccess", "self_exclusion: the team permission rules would take "+action+" away from you")
+			}
+			return model.NewAppError("checkTeamPermissionSelfAccess", "app.pap.save_policy.self_exclusion", nil, "", http.StatusForbidden)
+		}
+	}
+	return nil
+}
+
+// selectDecidingRules decides one action for a subject whose roles, most specific first,
+// are chain. The first role on the chain with rules for the action decides, and combine
+// says whether those rules pass: team and channel rules on one role OR together, system
+// policies AND. With rulesByRole non-empty and nothing on the chain, the action is
+// governed without a rule for the subject, which denies.
+func selectDecidingRules(chain []string, rulesByRole map[string][]model.AccessControlPolicyRule, combine func([]model.AccessControlPolicyRule) (bool, error)) (bool, error) {
+	for _, role := range chain {
+		if rules := rulesByRole[role]; len(rules) > 0 {
+			return combine(rules)
+		}
+	}
+	return len(rulesByRole) == 0, nil
 }
 
 // checkSelfInclusion verifies the caller satisfies all policy rules after their edit.

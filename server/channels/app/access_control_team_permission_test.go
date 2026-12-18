@@ -4,12 +4,16 @@
 package app
 
 import (
+	"net/http"
+	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
@@ -56,4 +60,230 @@ func TestCreateOrUpdateTeamPolicyPermissionRuleVersion(t *testing.T) {
 			mockACS.AssertExpectations(t)
 		})
 	}
+}
+
+// lockoutTestService is a policy service mock for the lockout check: a requester
+// satisfies every expression but those naming "Secret", and asking about a stored
+// marker form (`_rank_`, `_graph_`) fails, as the author-facing lint does.
+func lockoutTestService(t *testing.T, th *TestHelper) *mocks.AccessControlServiceInterface {
+	t.Helper()
+	m := &mocks.AccessControlServiceInterface{}
+	th.App.Srv().ch.AccessControl = m
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = nil })
+
+	m.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).Return(func(_ request.CTX, expression string, opts model.SubjectSearchOptions) ([]*model.User, int64, *model.AppError) {
+		if strings.Contains(expression, "_rank_") || strings.Contains(expression, "_graph_") {
+			return nil, 0, model.NewAppError("QueryUsersForExpression", "app.pap.check_expression.app_error", nil, "marker form", http.StatusBadRequest)
+		}
+		if strings.Contains(expression, "Secret") {
+			return []*model.User{}, 0, nil
+		}
+		return []*model.User{{Id: opts.SubjectID}}, 1, nil
+	}).Maybe()
+	m.On("ExpressionToVisualAST", mock.Anything, mock.Anything).Return(&model.VisualExpression{}, nil).Maybe()
+	m.On("GetPolicy", mock.Anything, mock.Anything).Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Maybe()
+	return m
+}
+
+func TestCheckTeamPermissionSelfAccess(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.AttributeValueMasking = false
+	}).InitBasic(t)
+
+	// The team admin holds no Clearance, so every expression naming "Secret" fails for them.
+	teamAdmin := th.CreateUser(t)
+	th.LinkUserToTeam(t, teamAdmin, th.BasicTeam)
+	_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, th.BasicTeam.Id, teamAdmin.Id, false, true, true)
+	require.Nil(t, appErr)
+
+	const (
+		secret = `user.attributes.Clearance == "Secret"`
+		public = `user.attributes.Clearance == "Public"`
+		read   = model.AccessControlPolicyActionChannelReadAccess
+		manage = model.AccessControlPolicyActionChannelManagementAccess
+	)
+	rule := func(name, role, expression string, actions ...string) model.AccessControlPolicyRule {
+		return model.AccessControlPolicyRule{Name: name, Role: role, Expression: expression, Actions: actions}
+	}
+	membership := model.AccessControlPolicyRule{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"}
+	adminsRead := rule("Admins read", model.TeamAdminRoleId, "true", read)
+
+	save := func(t *testing.T, callerID string, rules ...model.AccessControlPolicyRule) *model.AppError {
+		t.Helper()
+		lockoutTestService(t, th)
+		policy := &model.AccessControlPolicy{
+			ID:      th.BasicTeam.Id,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: model.AccessControlPolicyVersionV0_4,
+			Rules:   append([]model.AccessControlPolicyRule{membership}, rules...),
+		}
+		_, appErr := th.App.enforceAccessControlPolicyWriteGuards(th.Context, policy, callerID, true)
+		return appErr
+	}
+	requireLockedOut := func(t *testing.T, appErr *model.AppError) {
+		t.Helper()
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.pap.save_policy.self_exclusion", appErr.Id)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+	}
+
+	t.Run("a guest users rule the admin fails on write access saves", func(t *testing.T) {
+		require.Nil(t, save(t, teamAdmin.Id, rule("Guests post", model.TeamGuestRoleId, secret, model.AccessControlPolicyActionChannelWriteAccess)))
+	})
+
+	t.Run("a members read rule the admin fails with no team administrators rule is blocked", func(t *testing.T) {
+		requireLockedOut(t, save(t, teamAdmin.Id, rule("Members read", model.TeamUserRoleId, secret, read)))
+	})
+
+	t.Run("a team administrators read rule in the same save covers the admin", func(t *testing.T) {
+		require.Nil(t, save(t, teamAdmin.Id, rule("Members read", model.TeamUserRoleId, secret, read), adminsRead))
+	})
+
+	t.Run("two members read rules, one the admin passes, save (OR)", func(t *testing.T) {
+		require.Nil(t, save(t, teamAdmin.Id,
+			rule("Members read secret", model.TeamUserRoleId, secret, read),
+			rule("Members read public", model.TeamUserRoleId, public, read),
+		))
+	})
+
+	t.Run("a guest-users-only or bot-accounts-only read rule the admin satisfies is blocked", func(t *testing.T) {
+		requireLockedOut(t, save(t, teamAdmin.Id, rule("Guests read", model.TeamGuestRoleId, "true", read)))
+		requireLockedOut(t, save(t, teamAdmin.Id, rule("Bots read", model.AccessControlPolicyRoleSystemBot, public, read)))
+	})
+
+	t.Run("a members rule the admin fails with only write, file or burn-on-read actions saves", func(t *testing.T) {
+		require.Nil(t, save(t, teamAdmin.Id, rule("Members other", model.TeamUserRoleId, secret,
+			model.AccessControlPolicyActionChannelWriteAccess,
+			model.AccessControlPolicyActionUploadFileAttachment,
+			model.AccessControlPolicyActionDownloadFileAttachment,
+			model.AccessControlPolicyActionCreateBurnOnReadPost,
+		)))
+	})
+
+	t.Run("manage channel is checked like read", func(t *testing.T) {
+		requireLockedOut(t, save(t, teamAdmin.Id, rule("Members manage", model.TeamUserRoleId, secret, manage)))
+		require.Nil(t, save(t, teamAdmin.Id, rule("Members manage", model.TeamUserRoleId, secret, manage), rule("Admins manage", model.TeamAdminRoleId, "true", manage)))
+	})
+
+	t.Run("removing the team administrators read rule is checked on the rules that remain", func(t *testing.T) {
+		requireLockedOut(t, save(t, teamAdmin.Id, rule("Members read", model.TeamUserRoleId, secret, read)))
+		require.Nil(t, save(t, teamAdmin.Id, rule("Members read", model.TeamUserRoleId, public, read)))
+	})
+
+	t.Run("a rank or graph rule is checked in its authoring form", func(t *testing.T) {
+		require.Nil(t, save(t, teamAdmin.Id,
+			rule("Members read", model.TeamUserRoleId, `user.attributes.Rank >= "Captain"`, read),
+			rule("Members unit", model.TeamUserRoleId, `user.attributes.Unit.isDescendantOf("North")`, model.AccessControlPolicyActionChannelWriteAccess),
+		))
+	})
+
+	t.Run("the membership rule keeps self-inclusion", func(t *testing.T) {
+		lockoutTestService(t, th)
+		policy := &model.AccessControlPolicy{
+			ID:      th.BasicTeam.Id,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: model.AccessControlPolicyVersionV0_3,
+			Rules:   []model.AccessControlPolicyRule{{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: secret}},
+		}
+		_, appErr := th.App.enforceAccessControlPolicyWriteGuards(th.Context, policy, teamAdmin.Id, true)
+		requireLockedOut(t, appErr)
+	})
+
+	t.Run("system admins are exempt", func(t *testing.T) {
+		th.LinkUserToTeam(t, th.SystemAdminUser, th.BasicTeam)
+		require.Nil(t, save(t, th.SystemAdminUser.Id, rule("Members read", model.TeamUserRoleId, secret, read)))
+	})
+
+	t.Run("an author with no role in the team is not checked", func(t *testing.T) {
+		outsider := th.CreateUser(t)
+		require.Nil(t, save(t, outsider.Id, rule("Members read", model.TeamUserRoleId, secret, read)))
+	})
+
+	t.Run("hidden values re-merged into a blocking rule give the generic error", func(t *testing.T) {
+		lockoutTestService(t, th)
+		err := th.App.checkTeamPermissionSelfAccess(th.Context, &model.AccessControlPolicy{
+			ID:    th.BasicTeam.Id,
+			Type:  model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{rule("Members read", model.TeamUserRoleId, secret, read)},
+		}, teamAdmin.Id, true)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.pap.save_policy.forbidden", appErr.Id)
+	})
+
+	t.Run("an expression error fails closed", func(t *testing.T) {
+		m := lockoutTestService(t, th)
+		m.ExpectedCalls = nil
+		m.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).Return(nil, int64(0), model.NewAppError("QueryUsersForExpression", "app.pap.check_expression.app_error", nil, "", http.StatusInternalServerError))
+		err := th.App.checkTeamPermissionSelfAccess(th.Context, &model.AccessControlPolicy{
+			ID:    th.BasicTeam.Id,
+			Type:  model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{rule("Members read", model.TeamUserRoleId, public, read)},
+		}, teamAdmin.Id, false)
+		require.Error(t, err)
+	})
+}
+
+func TestCheckTeamPermissionSelfAccessMasking(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.AttributeValueMasking = true
+	}).InitBasic(t)
+
+	teamAdmin := th.CreateUser(t)
+	th.LinkUserToTeam(t, teamAdmin, th.BasicTeam)
+	_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, th.BasicTeam.Id, teamAdmin.Id, false, true, true)
+	require.Nil(t, appErr)
+
+	const secret = `user.attributes.Clearance == "Secret"`
+	membership := model.AccessControlPolicyRule{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"}
+	membersRead := model.AccessControlPolicyRule{Name: "Members read", Role: model.TeamUserRoleId, Actions: []string{model.AccessControlPolicyActionChannelReadAccess}}
+	stored := &model.AccessControlPolicy{
+		ID:      th.BasicTeam.Id,
+		Type:    model.AccessControlPolicyTypeTeam,
+		Version: model.AccessControlPolicyVersionV0_4,
+		Rules:   []model.AccessControlPolicyRule{membership, {Name: membersRead.Name, Role: membersRead.Role, Actions: membersRead.Actions, Expression: secret}},
+	}
+
+	setup := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		m := lockoutTestService(t, th)
+		kept := m.ExpectedCalls[:0]
+		for _, call := range m.ExpectedCalls {
+			if call.Method != "GetPolicy" {
+				kept = append(kept, call)
+			}
+		}
+		m.ExpectedCalls = kept
+		m.On("GetPolicy", mock.Anything, th.BasicTeam.Id).Return(stored, nil).Maybe()
+		m.On("HasMaskedValuesForCaller", mock.Anything, mock.Anything, mock.Anything).Return(false, nil).Maybe()
+		return m
+	}
+
+	t.Run("a rule saved back with its hidden value re-merged is checked as stored", func(t *testing.T) {
+		m := setup(t)
+		m.On("ValidateExpressionValuesForCaller", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+		// The caller sent the masked view; the merge puts the stored literal back.
+		m.On("MergeExpressionWithMaskedValuesCanonical", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(
+			func(_ request.CTX, submitted, storedExpr string, _ model.MaskingFieldResolver) (string, *model.AppError) {
+				return storedExpr, nil
+			})
+
+		masked := membersRead
+		masked.Expression = `user.attributes.Clearance == "********"`
+		policy := &model.AccessControlPolicy{ID: th.BasicTeam.Id, Type: model.AccessControlPolicyTypeTeam, Version: model.AccessControlPolicyVersionV0_4, Rules: []model.AccessControlPolicyRule{membership, masked}}
+		_, appErr := th.App.enforceAccessControlPolicyWriteGuards(th.Context, policy, teamAdmin.Id, true)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.pap.save_policy.forbidden", appErr.Id, "hidden values were merged, so the error says nothing about them")
+	})
+
+	t.Run("masking still rejects a value the author doesn't hold", func(t *testing.T) {
+		m := setup(t)
+		m.On("ValidateExpressionValuesForCaller", mock.Anything, mock.Anything, mock.Anything).Return(
+			model.NewAppError("ValidateExpressionValuesForCaller", "app.pap.save_policy.masked_value_not_held", nil, "", http.StatusForbidden))
+
+		guestsWrite := model.AccessControlPolicyRule{Name: "Guests post", Role: model.TeamGuestRoleId, Actions: []string{model.AccessControlPolicyActionChannelWriteAccess}, Expression: secret}
+		policy := &model.AccessControlPolicy{ID: th.BasicTeam.Id, Type: model.AccessControlPolicyTypeTeam, Version: model.AccessControlPolicyVersionV0_4, Rules: []model.AccessControlPolicyRule{membership, guestsWrite}}
+		_, appErr := th.App.enforceAccessControlPolicyWriteGuards(th.Context, policy, teamAdmin.Id, true)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.pap.save_policy.masked_value_not_held", appErr.Id)
+	})
 }

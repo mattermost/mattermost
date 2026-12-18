@@ -356,3 +356,86 @@ func TestCreateAccessControlPolicyTeamPermissionRules(t *testing.T) {
 		})
 	})
 }
+
+func TestTeamPermissionRulesLockout(t *testing.T) {
+	clearFeatureFlagEnv(t)
+	th := SetupConfig(t, teamPermissionTestConfig).InitBasic(t)
+
+	// The team admin holds no Clearance: every expression naming "Secret" fails for them.
+	storeBackedPolicyService(t, th, func(expression string) bool { return !strings.Contains(expression, "Secret") })
+	makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+
+	const (
+		secret = `user.attributes.Clearance == "Secret"`
+		public = `user.attributes.Clearance == "Public"`
+		read   = model.AccessControlPolicyActionChannelReadAccess
+		write  = model.AccessControlPolicyActionChannelWriteAccess
+	)
+	membership := model.AccessControlPolicyRule{Actions: []string{model.AccessControlPolicyActionMembership}, Expression: "true"}
+	adminsRead := teamPermissionRule("Team administrators read", model.TeamAdminRoleId, "true", read)
+	membersReadSecret := teamPermissionRule("Members read", model.TeamUserRoleId, secret, read)
+
+	save := func(t *testing.T, client *model.Client4, rules ...model.AccessControlPolicyRule) *model.AppError {
+		t.Helper()
+		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, th.BasicTeam.Id) })
+		return putPolicy(t, client, &model.AccessControlPolicy{
+			ID:      th.BasicTeam.Id,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: model.AccessControlPolicyVersionV0_4,
+			Rules:   append([]model.AccessControlPolicyRule{membership}, rules...),
+		})
+	}
+	requireLockedOut := func(t *testing.T, appErr *model.AppError) {
+		t.Helper()
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+		assert.Equal(t, "app.pap.save_policy.self_exclusion", appErr.Id)
+	}
+
+	t.Run("a guest users rule the admin fails on write access saves", func(t *testing.T) {
+		require.Nil(t, save(t, th.Client, teamPermissionRule("Guests post", model.TeamGuestRoleId, secret, write)))
+	})
+
+	t.Run("a members read rule the admin fails is blocked until a team administrators rule covers them", func(t *testing.T) {
+		requireLockedOut(t, save(t, th.Client, membersReadSecret))
+		require.Nil(t, save(t, th.Client, membersReadSecret, adminsRead))
+	})
+
+	t.Run("two members read rules, one the admin passes, save", func(t *testing.T) {
+		require.Nil(t, save(t, th.Client, membersReadSecret, teamPermissionRule("Members read public", model.TeamUserRoleId, public, read)))
+	})
+
+	t.Run("a guest-users-only or bot-accounts-only read rule the admin satisfies is blocked", func(t *testing.T) {
+		requireLockedOut(t, save(t, th.Client, teamPermissionRule("Guests read", model.TeamGuestRoleId, "true", read)))
+		requireLockedOut(t, save(t, th.Client, teamPermissionRule("Bots read", model.AccessControlPolicyRoleSystemBot, public, read)))
+	})
+
+	t.Run("a members rule the admin fails with only write, file or burn-on-read actions saves", func(t *testing.T) {
+		require.Nil(t, save(t, th.Client, teamPermissionRule("Members other", model.TeamUserRoleId, secret,
+			write,
+			model.AccessControlPolicyActionUploadFileAttachment,
+			model.AccessControlPolicyActionDownloadFileAttachment,
+			model.AccessControlPolicyActionCreateBurnOnReadPost,
+		)))
+	})
+
+	t.Run("removing the team administrators read rule is checked", func(t *testing.T) {
+		require.Nil(t, save(t, th.Client, membersReadSecret, adminsRead))
+		requireLockedOut(t, save(t, th.Client, membersReadSecret))
+		assert.Len(t, storedTeamPolicy(t, th, th.BasicTeam.Id).Rules, 3, "the blocked save changed nothing")
+
+		require.Nil(t, save(t, th.Client, teamPermissionRule("Members read", model.TeamUserRoleId, public, read), adminsRead))
+		require.Nil(t, save(t, th.Client, teamPermissionRule("Members read", model.TeamUserRoleId, public, read)))
+	})
+
+	t.Run("a team with a rank or graph rule still saves", func(t *testing.T) {
+		require.Nil(t, save(t, th.Client,
+			teamPermissionRule("Members read", model.TeamUserRoleId, `user.attributes.Rank >= "Captain"`, read),
+			teamPermissionRule("Members unit", model.TeamUserRoleId, `user.attributes.Unit.isDescendantOf("North")`, write),
+		))
+	})
+
+	t.Run("system admins are exempt", func(t *testing.T) {
+		require.Nil(t, save(t, th.SystemAdminClient, membersReadSecret))
+	})
+}
