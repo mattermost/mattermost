@@ -20,7 +20,7 @@ import type {Job, JobStatus} from '@mattermost/types/jobs';
 import type {Post} from '@mattermost/types/posts';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {ChannelTypes, CloudTypes, JobTypes, PostTypes, RenderPermissionTypes, TeamTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, CloudTypes, JobTypes, PostTypes, RenderPermissionTypes, TeamTypes, ThreadTypes} from 'mattermost-redux/action_types';
 import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
 import {getChannelMember} from 'mattermost-redux/actions/channels';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
@@ -84,6 +84,7 @@ import {
     handleCustomAttributesUpdated,
     handleCustomAttributesDeleted,
     handleJobUpdated,
+    handleThreadFollowChanged,
 } from './websocket_actions';
 
 jest.mock('mattermost-redux/actions/posts', () => ({
@@ -2711,5 +2712,39 @@ describe('channel read access on role changes', () => {
 
             expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('handleThreadFollowChanged', () => {
+    const state = {entities: {teams: {currentTeamId: 'current-team'}, threads: {threads: {}}}};
+
+    test('uses the team the server sent', async () => {
+        const testStore = configureStore(state);
+        const msg = wsMessage<WebSocketMessages.ThreadFollowedChanged>({
+            broadcast: {team_id: 'thread-team'},
+            data: {thread_id: 'thread1', state: true, reply_count: 0},
+        });
+
+        await testStore.dispatch(handleThreadFollowChanged(msg));
+
+        expect(testStore.getActions()).toEqual([{
+            type: ThreadTypes.FOLLOW_CHANGED_THREAD,
+            data: {id: 'thread1', team_id: 'thread-team', following: true, reply_count: 0},
+        }]);
+    });
+
+    test('uses the current team for a thread in a DM or GM, which has no team', async () => {
+        const testStore = configureStore(state);
+        const msg = wsMessage<WebSocketMessages.ThreadFollowedChanged>({
+            broadcast: {team_id: ''},
+            data: {thread_id: 'thread1', state: true, reply_count: 0},
+        });
+
+        await testStore.dispatch(handleThreadFollowChanged(msg));
+
+        expect(testStore.getActions()).toEqual([{
+            type: ThreadTypes.FOLLOW_CHANGED_THREAD,
+            data: {id: 'thread1', team_id: 'current-team', following: true, reply_count: 0},
+        }]);
     });
 });

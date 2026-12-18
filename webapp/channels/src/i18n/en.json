@@ -35795,6 +35795,38 @@
     "defaultMessage": "Profile",
     "description": "Title of the Profile settings modal; noun referring to the user's profile."
   },
+  "user.settings.notifications.autoFollowThreads.channelMentions": {
+    "defaultMessage": "When someone uses @channel, @all, or @here",
+    "description": "Checkbox in the \"Automatically follow threads\" section, completing the sentence \"Automatically follow threads...\" When checked, a message that uses @channel, @all or @here makes the user follow its thread. @channel, @all and @here are literal mention keywords, do not translate them."
+  },
+  "user.settings.notifications.autoFollowThreads.description": {
+    "defaultMessage": "Any followed thread appears in the Threads view. Replies may notify you, depending on your notification settings.",
+    "description": "Help text under the \"Automatically follow threads\" checkboxes. \"Threads view\" is the Threads page that lists the threads a user follows."
+  },
+  "user.settings.notifications.autoFollowThreads.reactions": {
+    "defaultMessage": "When I react to a message",
+    "description": "Checkbox in the \"Automatically follow threads\" section, completing the sentence \"Automatically follow threads...\" When checked, adding an emoji reaction to a message makes the user follow that message's thread."
+  },
+  "user.settings.notifications.autoFollowThreads.summaryBoth": {
+    "defaultMessage": "@channel mentions and my reactions",
+    "description": "Collapsed summary of the \"Automatically follow threads\" section when both options are on: threads are followed on channel-wide mentions and on the user's own emoji reactions. \"@channel\" is a literal mention keyword that stands for @channel, @all and @here; do not translate it."
+  },
+  "user.settings.notifications.autoFollowThreads.summaryChannelMentions": {
+    "defaultMessage": "@channel mentions",
+    "description": "Collapsed summary of the \"Automatically follow threads\" section when only the channel-wide mentions option is on. \"@channel\" is a literal mention keyword that stands for @channel, @all and @here; do not translate it."
+  },
+  "user.settings.notifications.autoFollowThreads.summaryOff": {
+    "defaultMessage": "Off",
+    "description": "Collapsed summary of the \"Automatically follow threads\" section when neither option is on."
+  },
+  "user.settings.notifications.autoFollowThreads.summaryReactions": {
+    "defaultMessage": "My reactions",
+    "description": "Collapsed summary of the \"Automatically follow threads\" section when only the emoji reactions option is on. \"My reactions\" means the emoji reactions the user adds to messages, not reactions from others."
+  },
+  "user.settings.notifications.autoFollowThreads.title": {
+    "defaultMessage": "Automatically follow threads",
+    "description": "Title of a settings section in Settings > Notifications. Its checkboxes choose what makes the user follow a message thread automatically, so the thread's replies reach them."
+  },
   "user.settings.notifications.autoResponder": {
     "defaultMessage": "Automatic direct message replies",
     "description": "Section title in Settings > Notifications for the out-of-office auto-responder that automatically replies to direct messages."
@@ -35818,22 +35850,6 @@
   "user.settings.notifications.autoResponderPlaceholder": {
     "defaultMessage": "Message",
     "description": "Placeholder in the text area where the user types their automatic out-of-office reply; 'Message' is a noun."
-  },
-  "user.settings.notifications.channelMentionAutoFollow.description": {
-    "defaultMessage": "When enabled, @channel, @all, and @here mentions auto-follow the thread. Disabling stops the auto-follow. Notifications may still trigger based on your keyword settings.",
-    "description": "Help text for the auto-follow setting in notification settings; @channel, @all, and @here are literal mention keywords, do not translate them."
-  },
-  "user.settings.notifications.channelMentionAutoFollow.off": {
-    "defaultMessage": "Off",
-    "description": "Radio option disabling auto-follow of threads on channel-wide mentions."
-  },
-  "user.settings.notifications.channelMentionAutoFollow.on": {
-    "defaultMessage": "On",
-    "description": "Radio option enabling auto-follow of threads on channel-wide mentions."
-  },
-  "user.settings.notifications.channelMentionAutoFollow.title": {
-    "defaultMessage": "Auto-follow threads on channel-wide mentions",
-    "description": "Setting title in notification settings; controls whether @channel/@all/@here mentions make the user follow the thread."
   },
   "user.settings.notifications.channelWide": {
     "defaultMessage": "Channel-wide mentions \"@channel\", \"@all\", \"@here\"",

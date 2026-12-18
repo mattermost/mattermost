@@ -31,6 +31,7 @@ export type UserNotifyProps = {
     calls_mobile_sound?: 'true' | 'false' | '';
     calls_mobile_notification_sound?: 'Dynamic' | 'Calm' | 'Urgent' | 'Cheerful' | '';
     channel_mention_auto_follow_threads?: 'true' | 'false';
+    auto_follow_threads_on_reaction?: 'true' | 'false';
 };
 
 export type UserProfile = {

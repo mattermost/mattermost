@@ -370,13 +370,14 @@ export function handleReadChanged(
     };
 }
 
-export function handleFollowChanged(dispatch: DispatchFunc, threadId: string, teamId: string, following: boolean) {
+export function handleFollowChanged(dispatch: DispatchFunc, threadId: string, teamId: string, following: boolean, replyCount?: number) {
     dispatch({
         type: ThreadTypes.FOLLOW_CHANGED_THREAD,
         data: {
             id: threadId,
             team_id: teamId,
             following,
+            reply_count: replyCount,
         },
     });
 }

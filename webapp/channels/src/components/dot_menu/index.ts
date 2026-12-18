@@ -24,7 +24,7 @@ import {
 } from 'mattermost-redux/selectors/entities/teams';
 import {makeGetThreadOrSynthetic} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
-import {getCurrentUserId, getCurrentUserMentionKeys, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {getCurrentUserId, getCurrentUserThreadFollowMentionKeys, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {isSystemMessage} from 'mattermost-redux/utils/post_utils';
 import {allowedOptions, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
 
@@ -104,7 +104,7 @@ function makeMapStateToProps() {
             if (root) {
                 const thread = getThreadOrSynthetic(state, root);
                 threadReplyCount = thread.reply_count;
-                const currentUserMentionKeys = getCurrentUserMentionKeys(state);
+                const currentUserMentionKeys = getCurrentUserThreadFollowMentionKeys(state);
                 const rootMessageMentionKeys = allAtMentions(root.message);
                 isFollowingThread = thread.is_following;
                 isMentionedInRootPost = thread.reply_count === 0 &&

@@ -34,6 +34,7 @@ describe('rhs_header_post', () => {
                         username: 'jessica.hyde',
                         notify_props: {
                             mention_keys: 'jessicahyde,Jessica Hyde',
+                            channel: 'true' as const,
                         },
                     },
                 },
@@ -65,6 +66,10 @@ describe('rhs_header_post', () => {
                         id: '43',
                         message: 'not a mention',
                     }),
+                    44: TestHelper.getPostMock({
+                        id: '44',
+                        message: '@channel please read',
+                    }),
                 },
             },
             threads: {
@@ -76,6 +81,11 @@ describe('rhs_header_post', () => {
                     },
                     43: {
                         id: '43',
+                        reply_count: 0,
+                        is_following: null as any,
+                    },
+                    44: {
+                        id: '44',
                         reply_count: 0,
                         is_following: null as any,
                     },
@@ -129,5 +139,42 @@ describe('rhs_header_post', () => {
                 rootPostId='42'
             />, initialState);
         expect(screen.getByRole('button', {name: 'Following'})).toBeInTheDocument();
+    });
+
+    test('should show following when no replies but the message uses @channel', () => {
+        renderWithContext(
+            <RhsHeaderPost
+                {...baseProps}
+                rootPostId='44'
+            />, initialState);
+        expect(screen.getByRole('button', {name: 'Following'})).toBeInTheDocument();
+    });
+
+    test('should not show following for @channel when the user turned off following threads on channel-wide mentions', () => {
+        const state = {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                users: {
+                    ...initialState.entities.users,
+                    profiles: {
+                        12: {
+                            ...initialState.entities.users.profiles[12],
+                            notify_props: {
+                                ...initialState.entities.users.profiles[12].notify_props,
+                                channel_mention_auto_follow_threads: 'false' as const,
+                            },
+                        },
+                    },
+                },
+            },
+        };
+
+        renderWithContext(
+            <RhsHeaderPost
+                {...baseProps}
+                rootPostId='44'
+            />, state);
+        expect(screen.getByRole('button', {name: 'Follow'})).toBeInTheDocument();
     });
 });

@@ -70,6 +70,7 @@ type State = {
     firstNameKey: boolean;
     channelKey: boolean;
     channelMentionAutoFollow: boolean;
+    autoFollowOnReaction: boolean;
     autoResponderActive: boolean;
     autoResponderMessage: UserNotifyProps['auto_responder_message'];
     notifyCommentsLevel: UserNotifyProps['comments'];
@@ -153,6 +154,7 @@ function getDefaultStateFromProps(props: Props): State {
     let firstNameKey = false;
     let channelKey = false;
     let channelMentionAutoFollow = true;
+    let autoFollowOnReaction = false;
     let isCustomKeysWithNotificationInputChecked = false;
     const customKeysWithNotification: MultiInputValue[] = [];
     const customKeysWithHighlight: MultiInputValue[] = [];
@@ -190,6 +192,7 @@ function getDefaultStateFromProps(props: Props): State {
         firstNameKey = props.user.notify_props?.first_name === 'true';
         channelKey = props.user.notify_props?.channel === 'true';
         channelMentionAutoFollow = props.user.notify_props?.channel_mention_auto_follow_threads !== 'false';
+        autoFollowOnReaction = props.user.notify_props?.auto_follow_threads_on_reaction === 'true';
     }
 
     return {
@@ -213,6 +216,7 @@ function getDefaultStateFromProps(props: Props): State {
         firstNameKey,
         channelKey,
         channelMentionAutoFollow,
+        autoFollowOnReaction,
         autoResponderActive,
         autoResponderMessage,
         notifyCommentsLevel: comments,
@@ -261,7 +265,10 @@ class NotificationsTab extends React.PureComponent<Props, State> {
         data.auto_responder_message = this.state.autoResponderMessage;
         data.first_name = this.state.firstNameKey ? 'true' : 'false';
         data.channel = this.state.channelKey ? 'true' : 'false';
-        data.channel_mention_auto_follow_threads = this.state.channelMentionAutoFollow ? 'true' : 'false';
+        if (this.props.isCollapsedThreadsEnabled) {
+            data.channel_mention_auto_follow_threads = this.state.channelMentionAutoFollow ? 'true' : 'false';
+            data.auto_follow_threads_on_reaction = this.state.autoFollowOnReaction ? 'true' : 'false';
+        }
 
         if (this.state.desktopAndMobileSettingsDifferent) {
             data.push = this.state.pushActivity;
@@ -369,8 +376,12 @@ class NotificationsTab extends React.PureComponent<Props, State> {
         this.setState({channelKey: checked});
     };
 
-    handleChangeForChannelMentionAutoFollowRadio = (value: boolean) => {
+    handleChangeForChannelMentionAutoFollow = (value: boolean) => {
         this.setState({channelMentionAutoFollow: value});
+    };
+
+    handleChangeForAutoFollowOnReaction = (value: boolean) => {
+        this.setState({autoFollowOnReaction: value});
     };
 
     handleChangeForCustomKeysWithNotificationCheckbox = (event: ChangeEvent<HTMLInputElement>) => {
@@ -501,83 +512,102 @@ class NotificationsTab extends React.PureComponent<Props, State> {
         this.props.closeModal();
     };
 
-    createChannelMentionAutoFollowSection = () => {
-        const serverError = this.state.serverError;
-        const isSectionExpanded = this.props.activeSection === UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW;
+    getAutoFollowThreadsSummary = () => {
+        const mentions = this.state.channelMentionAutoFollow;
+        const reactions = this.state.autoFollowOnReaction;
+
+        if (mentions && reactions) {
+            return (
+                <FormattedMessage
+                    id='user.settings.notifications.autoFollowThreads.summaryBoth'
+                    defaultMessage='@channel mentions and my reactions'
+                />
+            );
+        }
+        if (mentions) {
+            return (
+                <FormattedMessage
+                    id='user.settings.notifications.autoFollowThreads.summaryChannelMentions'
+                    defaultMessage='@channel mentions'
+                />
+            );
+        }
+        if (reactions) {
+            return (
+                <FormattedMessage
+                    id='user.settings.notifications.autoFollowThreads.summaryReactions'
+                    defaultMessage='My reactions'
+                />
+            );
+        }
+        return (
+            <FormattedMessage
+                id='user.settings.notifications.autoFollowThreads.summaryOff'
+                defaultMessage='Off'
+            />
+        );
+    };
+
+    createAutoFollowThreadsSection = () => {
+        const isSectionExpanded = this.props.activeSection === UserSettingsNotificationSections.AUTO_FOLLOW_THREADS;
+        const title = this.props.intl.formatMessage({id: 'user.settings.notifications.autoFollowThreads.title', defaultMessage: 'Automatically follow threads'});
 
         let max = null;
         if (isSectionExpanded) {
             max = (
                 <SettingItemMax
-                    title={this.props.intl.formatMessage({id: 'user.settings.notifications.channelMentionAutoFollow.title', defaultMessage: 'Auto-follow threads on channel-wide mentions'})}
+                    title={title}
                     inputs={
                         <fieldset>
                             <legend className='form-legend hidden-label'>
-                                <FormattedMessage
-                                    id='user.settings.notifications.channelMentionAutoFollow.title'
-                                    defaultMessage='Auto-follow threads on channel-wide mentions'
-                                />
+                                {title}
                             </legend>
-                            <div className='settings-radio-group'>
-                                <Radio
-                                    id='channelMentionAutoFollowOn'
-                                    name='channelMentionAutoFollow'
+                            <div className='settings-checkbox-group'>
+                                <Checkbox
+                                    id='autoFollowThreadsChannelMentions'
                                     checked={this.state.channelMentionAutoFollow}
-                                    onChange={() => this.handleChangeForChannelMentionAutoFollowRadio(true)}
+                                    onChange={(e: ChangeEvent<HTMLInputElement>) => this.handleChangeForChannelMentionAutoFollow(e.target.checked)}
                                 >
                                     <FormattedMessage
-                                        id='user.settings.notifications.channelMentionAutoFollow.on'
-                                        defaultMessage='On'
+                                        id='user.settings.notifications.autoFollowThreads.channelMentions'
+                                        defaultMessage='When someone uses @channel, @all, or @here'
                                     />
-                                </Radio>
-                                <Radio
-                                    id='channelMentionAutoFollowOff'
-                                    name='channelMentionAutoFollow'
-                                    checked={!this.state.channelMentionAutoFollow}
-                                    onChange={() => this.handleChangeForChannelMentionAutoFollowRadio(false)}
+                                </Checkbox>
+                                <Checkbox
+                                    id='autoFollowThreadsReactions'
+                                    checked={this.state.autoFollowOnReaction}
+                                    onChange={(e: ChangeEvent<HTMLInputElement>) => this.handleChangeForAutoFollowOnReaction(e.target.checked)}
                                 >
                                     <FormattedMessage
-                                        id='user.settings.notifications.channelMentionAutoFollow.off'
-                                        defaultMessage='Off'
+                                        id='user.settings.notifications.autoFollowThreads.reactions'
+                                        defaultMessage='When I react to a message'
                                     />
-                                </Radio>
+                                </Checkbox>
                             </div>
                         </fieldset>
                     }
                     extraInfo={
                         <span>
                             <FormattedMessage
-                                id='user.settings.notifications.channelMentionAutoFollow.description'
-                                defaultMessage='When enabled, @channel, @all, and @here mentions auto-follow the thread. Disabling stops the auto-follow. Notifications may still trigger based on your keyword settings.'
+                                id='user.settings.notifications.autoFollowThreads.description'
+                                defaultMessage='Any followed thread appears in the Threads view. Replies may notify you, depending on your notification settings.'
                             />
                         </span>
                     }
                     submit={this.handleSubmit}
                     saving={this.state.isSaving}
-                    serverError={serverError}
+                    serverError={this.state.serverError}
                     updateSection={this.handleUpdateSection}
                 />
             );
         }
 
-        const describe = this.state.channelMentionAutoFollow ? (
-            <FormattedMessage
-                id='user.settings.notifications.channelMentionAutoFollow.on'
-                defaultMessage='On'
-            />
-        ) : (
-            <FormattedMessage
-                id='user.settings.notifications.channelMentionAutoFollow.off'
-                defaultMessage='Off'
-            />
-        );
-
         return (
             <SettingItem
-                title={this.props.intl.formatMessage({id: 'user.settings.notifications.channelMentionAutoFollow.title', defaultMessage: 'Auto-follow threads on channel-wide mentions'})}
+                title={title}
                 active={isSectionExpanded}
-                describe={describe}
-                section={UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW}
+                describe={this.getAutoFollowThreadsSummary()}
+                section={UserSettingsNotificationSections.AUTO_FOLLOW_THREADS}
                 updateSection={this.handleUpdateSection}
                 max={max}
                 areAllSectionsInactive={this.props.activeSection === ''}
@@ -1053,7 +1083,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
     };
 
     render() {
-        const channelMentionAutoFollowSection = this.createChannelMentionAutoFollowSection();
+        const autoFollowThreadsSection = this.props.isCollapsedThreadsEnabled ? this.createAutoFollowThreadsSection() : null;
         const keywordsWithNotificationSection = this.createKeywordsWithNotificationSection();
         const keywordsWithHighlightSection = this.createKeywordsWithHighlightSection();
         const commentsSection = this.createCommentsSection();
@@ -1162,8 +1192,12 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                         onChange={this.handleEmailRadio}
                         threads={this.state.emailThreads || ''}
                     />
-                    <div className='divider-light'/>
-                    {channelMentionAutoFollowSection}
+                    {autoFollowThreadsSection && (
+                        <>
+                            <div className='divider-light'/>
+                            {autoFollowThreadsSection}
+                        </>
+                    )}
                     <div className='divider-light'/>
                     {keywordsWithNotificationSection}
                     {(!this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady) && (

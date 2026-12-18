@@ -933,6 +933,9 @@ func (s *SqlThreadStore) maintainMembershipTx(trx *sqlxTxWrapper, userID, postID
 	// c. user viewed a thread
 	// d. the membership is imported
 	if err == nil {
+		if opts.CreateOnly {
+			return membership, nil
+		}
 		followingNeedsUpdate := (opts.UpdateFollowing && (membership.Following != opts.Following))
 		if imported := opts.ImportData; imported != nil {
 			// Only the active followers are getting exported, so we can safely assume

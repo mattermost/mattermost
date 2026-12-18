@@ -782,8 +782,9 @@
     resize: none;
 }
 
-// Stack Compass Radio options without Bootstrap .radio wrappers
-.settings-radio-group {
+// Stack Compass Radio/Checkbox options without Bootstrap wrappers
+.settings-radio-group,
+.settings-checkbox-group {
     display: flex;
     flex-direction: column;
     gap: 8px;
