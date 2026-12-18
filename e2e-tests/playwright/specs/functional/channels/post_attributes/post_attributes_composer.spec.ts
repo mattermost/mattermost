@@ -1729,12 +1729,12 @@ test(
 );
 
 /**
- * @objective Verify every kind of composer chip is the height of a chip under a post, 22px:
+ * @objective Verify every kind of composer chip is the height of a chip under a post, 18px:
  * an empty one, an option with a value, a text value at rest and a multiuser.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
-test('draws every composer chip 22px tall', {tag: '@post_attributes'}, async ({pw}) => {
+test('draws every composer chip 18px tall', {tag: '@post_attributes'}, async ({pw}) => {
     await skipIfNoPostAttributesLicense();
     await pw.ensureFeatureFlag('PostAttributes', true);
 
@@ -1784,10 +1784,10 @@ test('draws every composer chip 22px tall', {tag: '@post_attributes'}, async ({p
         // # An option chip with no value, its menu left open
         await stageField(page, scope, empty);
 
-        // * Verify every chip is 22px tall
+        // * Verify every chip is 18px tall
         for (const field of [level, note, reviewers, empty]) {
             const box = await composerChip(scope, field).boundingBox();
-            expect(Math.abs(box!.height - 22), `${field.name} is ${box!.height}px tall`).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(box!.height - 18), `${field.name} is ${box!.height}px tall`).toBeLessThanOrEqual(0.5);
         }
     } finally {
         await deleteFields(adminClient, created);
