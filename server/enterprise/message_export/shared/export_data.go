@@ -155,10 +155,7 @@ func GetGenericExportData(p ExportParams) (GenericExportData, error) {
 		uploadStartsByChannel[channelId] = append(uploadStartsByChannel[channelId], startUploads...)
 		uploadStopsByChannel[channelId] = append(uploadStopsByChannel[channelId], stopUploads...)
 		deletedFilesByChannel[channelId] = append(deletedFilesByChannel[channelId], deleteFileMessages...)
-		// A post created and deleted in this job is processed twice; record its files only once.
-		if !originalPostThatWillBeDeletedLater {
-			filesByChannel[channelId] = append(filesByChannel[channelId], uploadedFiles...)
-		}
+		filesByChannel[channelId] = append(filesByChannel[channelId], uploadedFiles...)
 
 		postExport.AttachmentCreates = startUploads
 		postExport.AttachmentDeletes = deleteFileMessages
