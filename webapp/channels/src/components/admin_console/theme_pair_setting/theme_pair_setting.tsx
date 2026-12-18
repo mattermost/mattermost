@@ -14,7 +14,7 @@ import type {GlobalState} from '@mattermost/types/store';
 
 import {Preferences} from 'mattermost-redux/constants';
 import {getEnvironmentConfig} from 'mattermost-redux/selectors/entities/admin';
-import {getAutomaticTheme, getPresetKey, getThemeScheme, parseConfiguredTheme, resolveConfiguredTheme} from 'mattermost-redux/selectors/entities/preferences';
+import {getPresetKey, getSyncedDefaultTheme, getThemeScheme, parseConfiguredTheme, resolveConfiguredTheme} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme, ThemeKey, ThemeScheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import CustomThemeChooser from 'components/user_settings/display/user_settings_theme/custom_theme_chooser/custom_theme_chooser';
@@ -189,8 +189,9 @@ type SettingProps = {
 
 // AllowedThemesSetting edits ThemeSettings.AllowedThemes as chips, and publishes its value so the
 // default theme pickers below only offer allowed themes, even before the page is saved.
-export const AllowedThemesSetting = ({id, value, disabled, setByEnv, onChange}: SettingProps) => {
+export const AllowedThemesSetting = ({id, value, disabled, setByEnv, config, onChange}: SettingProps) => {
     const intl = useIntl();
+    const live = useLiveThemeSettings(config);
     const [allowed, setAllowed] = useState<ThemeKey[]>(() => allowedFromValue(value as string[] | undefined));
 
     // Unsaved values must not carry over to the next visit to the page.
@@ -212,11 +213,30 @@ export const AllowedThemesSetting = ({id, value, disabled, setByEnv, onChange}: 
         // Every preset allowed is saved as an empty list, which also allows presets added later.
         onChange(id, keys.length === ALL_THEME_KEYS.length ? [] : keys);
     };
+    // missingScheme returns the preset users who sync get for a scheme with no allowed preset, which then has
+    // the other scheme. A custom Light or Dark default covers its scheme, so there is nothing to warn about.
+    const missingScheme = (scheme: ThemeScheme) => {
+        if (!allowed.length || allowed.some((key) => SCHEME_KEYS[scheme].includes(key))) {
+            return undefined;
+        }
+        const configured = scheme === 'light' ? live.lightTheme : live.darkTheme;
+        return getPresetKey(getSyncedDefaultTheme(configured, live.defaultTheme, scheme, allowed));
+    };
+    const noLight = missingScheme('light');
+    const noDark = missingScheme('dark');
     let message;
-    if (allowed.length && !allowed.some((key) => LIGHT_THEME_KEYS.includes(key))) {
-        message = intl.formatMessage({id: 'admin.customization.allowedThemes.noLight', defaultMessage: 'Add a light theme. Users who sync with their OS need one, so they get Denim until you do.'});
-    } else if (allowed.length && !allowed.some((key) => DARK_THEME_KEYS.includes(key))) {
-        message = intl.formatMessage({id: 'admin.customization.allowedThemes.noDark', defaultMessage: 'Add a dark theme. Users who sync with their OS need one, so they get Onyx until you do.'});
+    if (noLight) {
+        message = intl.formatMessage({
+            id: 'admin.customization.allowedThemes.noLight',
+            defaultMessage: 'Add a light theme or a custom Light default. Users who sync with their OS get {theme} in light mode until you do.',
+            description: "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Light names the Light picker under 'Default themes when syncing'. {theme} is the name of the dark theme users get instead, a brand name that stays in English.",
+        }, {theme: themeName(noLight)});
+    } else if (noDark) {
+        message = intl.formatMessage({
+            id: 'admin.customization.allowedThemes.noDark',
+            defaultMessage: 'Add a dark theme or a custom Dark default. Users who sync with their OS get {theme} in dark mode until you do.',
+            description: "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Dark names the Dark picker under 'Default themes when syncing'. {theme} is the name of the light theme users get instead, a brand name that stays in English.",
+        }, {theme: themeName(noDark)});
     }
 
     return (
@@ -288,14 +308,18 @@ function useSchemePicker(id: string, scheme: ThemeScheme, saved: string | undefi
     const key = theme && getPresetKey(theme);
     const custom = key ? undefined : theme;
 
-    // The last custom theme comes back when the admin picks Custom again. The first starts from the colours shown.
+    // The last custom theme comes back when the admin picks Custom again. The first starts from the colours shown,
+    // or from Denim or Onyx when those have the other scheme, as Automatic can when no preset of the scheme is allowed.
     const [lastCustom, setLastCustom] = useState(custom);
-    const automatic = getAutomaticTheme(live.defaultTheme, scheme, live.allowed);
-    const nextCustom = lastCustom ?? {...(theme ?? automatic), type: 'custom'};
+    const automatic = getSyncedDefaultTheme(undefined, live.defaultTheme, scheme, live.allowed);
+    const shownTheme = theme ?? automatic;
+    const seed = getThemeScheme(shownTheme) === scheme ? shownTheme : resolveConfiguredTheme(undefined, scheme);
+    const nextCustom = lastCustom ?? {...seed, type: 'custom'};
 
     const choices = live.allowed.filter((k) => schemeKeys.includes(k));
     const save = (next: string) => {
         setValue(next);
+        publishThemeSettings(scheme === 'light' ? {lightTheme: next} : {darkTheme: next});
         onSave(next);
     };
     const saveCustom = (next: Theme) => {

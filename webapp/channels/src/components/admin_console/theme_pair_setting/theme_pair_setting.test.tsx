@@ -6,20 +6,20 @@ import React from 'react';
 import type {AdminConfig} from '@mattermost/types/config';
 
 import {Preferences} from 'mattermost-redux/constants';
-import {getAutomaticTheme} from 'mattermost-redux/selectors/entities/preferences';
+import {getSyncedDefaultTheme} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 
 import {act, fireEvent, renderWithContext, screen, userEvent, within} from 'tests/react_testing_utils';
 
 import {DARK_THEME_KEYS, LIGHT_THEME_KEYS, clearThemeSettings, publishThemeSettings} from './allowed_themes_store';
-import {DefaultThemeSetting, SyncThemesSetting} from './theme_pair_setting';
+import {AllowedThemesSetting, DefaultThemeSetting, SyncThemesSetting} from './theme_pair_setting';
 
 const configWith = (themeSettings: Record<string, unknown>) => ({ThemeSettings: themeSettings} as unknown as Partial<AdminConfig>);
 
 const brandLight = {...Preferences.THEMES.denim, type: 'custom', sidebarBg: '#7a1f3d', centerChannelBg: '#fff8f0'} as Theme;
 const brandDark = {...Preferences.THEMES.onyx, type: 'custom', sidebarBg: '#3d0f1f', centerChannelBg: '#1a1012'} as Theme;
 
-describe('getAutomaticTheme', () => {
+describe('getSyncedDefaultTheme with Automatic', () => {
     test.each([
         ['the Default Theme when it has the scheme', Preferences.THEMES.quartz, [], 'light', Preferences.THEMES.quartz],
         ['the fallback when the Default Theme has the other scheme', Preferences.THEMES.indigo, [], 'light', Preferences.THEMES.denim],
@@ -30,7 +30,7 @@ describe('getAutomaticTheme', () => {
         ['the fallback when a custom Default Theme has the other scheme', brandLight, [], 'dark', Preferences.THEMES.onyx],
     ] as const)('returns %s', (_, defaultTheme, allowed, scheme, expected) => {
         const allowedKeys = allowed.length ? [...allowed] : [...LIGHT_THEME_KEYS, ...DARK_THEME_KEYS];
-        expect(getAutomaticTheme(defaultTheme, scheme, allowedKeys)).toBe(expected);
+        expect(getSyncedDefaultTheme(undefined, defaultTheme, scheme, allowedKeys)).toBe(expected);
     });
 });
 
@@ -341,5 +341,68 @@ describe('custom default themes', () => {
         await userEvent.click(screen.getAllByRole('combobox')[0]);
         await userEvent.click(screen.getByRole('option', {name: 'Custom'}));
         expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultLightTheme', JSON.stringify(brandLight));
+    });
+});
+
+describe('AllowedThemesSetting warning', () => {
+    afterEach(clearThemeSettings);
+
+    const renderAllowed = (themeSettings: Record<string, unknown>) => renderWithContext(
+        <AllowedThemesSetting
+            id='ThemeSettings.AllowedThemes'
+            value={themeSettings.AllowedThemes as string[]}
+            config={configWith(themeSettings)}
+            onChange={jest.fn()}
+        />,
+    );
+
+    test('names the theme users who sync get when no light theme is allowed', () => {
+        renderAllowed({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['onyx']});
+
+        expect(screen.getByText('Add a light theme or a custom Light default. Users who sync with their OS get Onyx in light mode until you do.')).toBeInTheDocument();
+    });
+
+    test('names the theme users who sync get when no dark theme is allowed', () => {
+        renderAllowed({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['sapphire', 'quartz']});
+
+        expect(screen.getByText('Add a dark theme or a custom Dark default. Users who sync with their OS get Sapphire in dark mode until you do.')).toBeInTheDocument();
+    });
+
+    test.each([
+        ['a custom Light default', {DefaultTheme: 'denim', DefaultLightTheme: JSON.stringify(brandLight), DefaultDarkTheme: ''}],
+        ['Automatic with a custom light Default Theme', {DefaultTheme: JSON.stringify(brandLight), DefaultLightTheme: '', DefaultDarkTheme: ''}],
+    ])('does not warn about light themes with %s', (_, themeSettings) => {
+        renderAllowed({...themeSettings, AllowedThemes: ['onyx']});
+
+        expect(screen.queryByText(/Add a light theme/)).not.toBeInTheDocument();
+    });
+
+    test('follows an unsaved custom Light default', async () => {
+        const onChange = jest.fn();
+        const config = configWith({DefaultTheme: 'denim', DefaultLightTheme: '', DefaultDarkTheme: '', AllowedThemes: ['onyx']});
+        renderWithContext(
+            <>
+                <AllowedThemesSetting
+                    id='ThemeSettings.AllowedThemes'
+                    value={['onyx']}
+                    config={config}
+                    onChange={jest.fn()}
+                />
+                <SyncThemesSetting
+                    id='ThemeSettings.DefaultLightTheme'
+                    value=''
+                    config={config}
+                    onChange={onChange}
+                />
+            </>,
+        );
+        expect(screen.getByText(/Add a light theme/)).toBeInTheDocument();
+
+        // Automatic shows Onyx here, but a custom light theme starts from Denim's colours, not Onyx's.
+        await userEvent.click(screen.getAllByRole('combobox')[1]);
+        await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', {name: 'Custom'}));
+
+        expect(onChange).toHaveBeenLastCalledWith('ThemeSettings.DefaultLightTheme', JSON.stringify({...Preferences.THEMES.denim, type: 'custom'}));
+        expect(screen.queryByText(/Add a light theme/)).not.toBeInTheDocument();
     });
 });

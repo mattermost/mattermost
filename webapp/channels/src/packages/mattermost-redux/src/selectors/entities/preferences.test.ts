@@ -765,6 +765,12 @@ describe('Selectors.Preferences', () => {
                 expect(Selectors.getTheme(state)).toMatchObject({type: 'custom', centerChannelBg: '#1a1012'});
             });
 
+            it('gives synced users an allowed preset of the other scheme when Allowed Themes has none of the scheme', () => {
+                const state = withDefaults(synced, {theme: 'denim', allowed: 'onyx'});
+
+                expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.onyx);
+            });
+
             it('keeps a custom default that neither Allowed Themes nor Allow Custom Themes includes', () => {
                 const state = withDefaults(synced, {theme: 'quartz', light: json(brandLight), dark: json(brandDark), allowed: 'quartz,onyx', custom: 'false'});
 

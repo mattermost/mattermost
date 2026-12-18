@@ -3844,12 +3844,12 @@
     "description": "Label of a true/false toggle in System Console > Site Configuration > Customization. Keep the trailing colon, matching the other labels on the page."
   },
   "admin.customization.allowedThemes.noDark": {
-    "defaultMessage": "Add a dark theme. Users who sync with their OS need one, so they get Onyx until you do.",
-    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Onyx is a theme brand name, which stays in English."
+    "defaultMessage": "Add a dark theme or a custom Dark default. Users who sync with their OS get {theme} in dark mode until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no dark theme is allowed. Dark names the Dark picker under 'Default themes when syncing'. {theme} is the name of the light theme users get instead, a brand name that stays in English."
   },
   "admin.customization.allowedThemes.noLight": {
-    "defaultMessage": "Add a light theme. Users who sync with their OS need one, so they get Denim until you do.",
-    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Denim is a theme brand name, which stays in English."
+    "defaultMessage": "Add a light theme or a custom Light default. Users who sync with their OS get {theme} in light mode until you do.",
+    "description": "Warning under the 'Allowed themes' field in System Console > Site Configuration > Customization when no light theme is allowed. Light names the Light picker under 'Default themes when syncing'. {theme} is the name of the dark theme users get instead, a brand name that stays in English."
   },
   "admin.customization.allowedThemes.placeholder": {
     "defaultMessage": "All themes are allowed",

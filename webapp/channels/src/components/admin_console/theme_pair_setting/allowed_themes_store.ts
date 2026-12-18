@@ -24,18 +24,23 @@ export function allowedFromValue(value: string[] | undefined): ThemeKey[] {
 export type LiveThemeSettings = {
     allowed: ThemeKey[];
     defaultTheme: Theme;
+
+    // The values of Default Light Theme and Default Dark Theme.
+    lightTheme: string;
+    darkTheme: string;
 };
 
 function fromConfig(config: Partial<AdminConfig>): LiveThemeSettings {
     return {
         allowed: allowedFromValue(config.ThemeSettings?.AllowedThemes),
         defaultTheme: resolveConfiguredTheme(config.ThemeSettings?.DefaultTheme),
+        lightTheme: config.ThemeSettings?.DefaultLightTheme ?? '',
+        darkTheme: config.ThemeSettings?.DefaultDarkTheme ?? '',
     };
 }
 
-// The System Console gives each setting only the saved configuration, so the theme pickers can't see
-// unsaved changes to Allowed Themes or Default Theme. Those settings publish their current values here,
-// and the pickers follow them. The Allowed Themes setting clears the store when the page closes, so
+// The System Console gives each setting only the saved configuration, so the theme settings can't see
+// unsaved changes to each other. Each publishes its current values here, and the others follow them. The Allowed Themes setting clears the store when the page closes, so
 // unsaved values don't outlive the page.
 let current: Partial<LiveThemeSettings> = {};
 const listeners = new Set<() => void>();

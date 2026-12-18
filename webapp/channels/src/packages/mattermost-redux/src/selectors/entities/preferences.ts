@@ -345,10 +345,11 @@ function getAllowedTheme(theme: Theme, fallback: Theme, scheme: ThemeScheme, all
     return Preferences.THEMES[filterThemeKeysForScheme(allowedKeys, scheme)[0]];
 }
 
-// getAutomaticTheme returns the theme users who sync get for a scheme while its default (Default Light Theme
-// or Default Dark Theme) is Automatic, as getSyncedLightTheme and getSyncedDarkTheme work it out.
-export function getAutomaticTheme(defaultTheme: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[]): Theme {
-    const theme = getDefaultSchemeTheme(undefined, defaultTheme, scheme);
+// getSyncedDefaultTheme returns the theme users who sync and haven't chosen one get for a scheme, as
+// getSyncedLightTheme and getSyncedDarkTheme work it out, from Default Light Theme or Default Dark Theme
+// (configured, empty for Automatic) and the Default Theme.
+export function getSyncedDefaultTheme(configured: string | undefined, defaultTheme: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[]): Theme {
+    const theme = getDefaultSchemeTheme(configured, defaultTheme, scheme);
     return getAllowedTheme(theme, theme, scheme, allowedKeys, false);
 }
 
