@@ -101,6 +101,10 @@
         line-height: var(--line-height-100);
         white-space: pre-wrap;
         word-break: break-word;
+
+        p {
+            margin: 0;
+        }
     }
 
     &__rows {
