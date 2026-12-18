@@ -1682,3 +1682,95 @@ func TestDoRestrictUnauthenticatedWebappPluginsConfigMigrationClusterConsistency
 		assert.True(t, isNotFound, "migration marker must not be written when persisting config fails")
 	})
 }
+
+func TestConfigMigrationsReloadOnSkipAndPersistFail(t *testing.T) {
+	tests := []struct {
+		name      string
+		markerKey string
+		setFalse  func(*model.Config)
+		setTrue   func(*model.Config)
+		getVal    func(*model.Config) bool
+		run       func(*Server) error
+	}{
+		{
+			name:      "content extraction",
+			markerKey: ContentExtractionConfigDefaultTrueMigrationKey,
+			setFalse:  func(c *model.Config) { c.FileSettings.ExtractContent = new(false) },
+			setTrue:   func(c *model.Config) { c.FileSettings.ExtractContent = new(true) },
+			getVal:    func(c *model.Config) bool { return *c.FileSettings.ExtractContent },
+			run:       func(s *Server) error { return s.doContentExtractionConfigDefaultTrueMigration() },
+		},
+		{
+			name:      "post priority",
+			markerKey: postPriorityConfigDefaultTrueMigrationKey,
+			setFalse:  func(c *model.Config) { c.ServiceSettings.PostPriority = new(false) },
+			setTrue:   func(c *model.Config) { c.ServiceSettings.PostPriority = new(true) },
+			getVal:    func(c *model.Config) bool { return *c.ServiceSettings.PostPriority },
+			run:       func(s *Server) error { return s.doPostPriorityConfigDefaultTrueMigration() },
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name+"/reload on skip", func(t *testing.T) {
+			th := Setup(t)
+
+			baseCfg := th.App.Config().Clone()
+			tc.setFalse(baseCfg)
+			memStore, err := config.NewMemoryStoreWithOptions(&config.MemoryStoreOptions{InitialConfig: baseCfg})
+			require.NoError(t, err)
+			cfgStore, err := config.NewStoreFromBacking(memStore, nil, false)
+			require.NoError(t, err)
+
+			srv, err := NewServer(
+				ConfigStore(cfgStore),
+				StoreOverride(th.Store),
+				SkipPostInitialization(),
+				DisableGlobalLogger(),
+			)
+			require.NoError(t, err)
+			t.Cleanup(srv.Shutdown)
+
+			// Simulate a peer having persisted the migrated value and written the completion marker.
+			migratedCfg := baseCfg.Clone()
+			tc.setTrue(migratedCfg)
+			require.NoError(t, memStore.Set(migratedCfg))
+			require.NoError(t, th.Store.System().SaveOrUpdate(&model.System{Name: tc.markerKey, Value: "true"}))
+
+			require.False(t, tc.getVal(srv.Config()))
+			require.NoError(t, tc.run(srv))
+			assert.True(t, tc.getVal(srv.Config()))
+		})
+
+		t.Run(tc.name+"/persist fail does not write marker", func(t *testing.T) {
+			th := Setup(t)
+
+			_, err := th.Store.System().PermanentDeleteByName(tc.markerKey)
+			require.NoError(t, err)
+
+			baseCfg := th.App.Config().Clone()
+			tc.setFalse(baseCfg)
+			memStore, err := config.NewMemoryStoreWithOptions(&config.MemoryStoreOptions{InitialConfig: baseCfg})
+			require.NoError(t, err)
+			cfgStore, err := config.NewStoreFromBacking(&failingSetBackingStore{
+				BackingStore: memStore,
+				setErr:       errors.New("simulated persist failure"),
+			}, nil, false)
+			require.NoError(t, err)
+
+			srv, err := NewServer(
+				ConfigStore(cfgStore),
+				StoreOverride(th.Store),
+				SkipPostInitialization(),
+				DisableGlobalLogger(),
+			)
+			require.NoError(t, err)
+			t.Cleanup(srv.Shutdown)
+
+			require.Error(t, tc.run(srv))
+
+			_, getErr := th.Store.System().GetByName(tc.markerKey)
+			_, isNotFound := errors.AsType[*store.ErrNotFound](getErr)
+			assert.True(t, isNotFound, "migration marker must not be written when persisting config fails")
+		})
+	}
+}
