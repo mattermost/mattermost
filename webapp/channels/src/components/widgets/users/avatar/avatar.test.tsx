@@ -93,6 +93,20 @@ describe('components/widgets/users/Avatar', () => {
         expect(avatar.src).toContain('/default');
     });
 
+    test('should handle image load error with user avatar fallback when timestamp is negative', () => {
+        const userAvatarUrl = `${Client4.getUsersRoute()}/userid123/image?_=-123456`;
+
+        render(withIntl(
+            <Avatar url={userAvatarUrl}/>,
+        ));
+
+        const avatar = screen.getByRole('img') as HTMLImageElement;
+        fireEvent.error(avatar);
+
+        expect(avatar.src).toContain('/image/default');
+        expect(avatar.src).not.toContain('?_=');
+    });
+
     test('should handle image load error with bot icon fallback', () => {
         const botAvatarUrl = 'https://example.com/bot-avatar.png';
 
