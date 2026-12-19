@@ -1038,17 +1038,15 @@ func (a *App) getImages(rctx request.CTX, str string) []string {
 	return images
 }
 
+var permalinkPathRegex = regexp.MustCompile(`^[0-9a-z_-]{1,64}/pl/[a-z0-9]{26}$`)
+
 func looksLikeAPermalink(url, siteURL string) bool {
 	path, hasPrefix := strings.CutPrefix(strings.TrimSpace(url), siteURL)
 	if !hasPrefix {
 		return false
 	}
 	path = strings.TrimPrefix(path, "/")
-	matched, err := regexp.MatchString(`^[0-9a-z_-]{1,64}/pl/[a-z0-9]{26}$`, path)
-	if err != nil {
-		mlog.Warn("error matching regex", mlog.Err(err))
-	}
-	return matched
+	return permalinkPathRegex.MatchString(path)
 }
 
 func (a *App) containsPermalink(rctx request.CTX, post *model.Post) bool {

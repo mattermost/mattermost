@@ -1323,9 +1323,10 @@ func (o *PostPatch) DisableMentionHighlights() {
 	}
 }
 
+var atChannelMentionRegex = regexp.MustCompile(`(?i)\B@(channel|all|here)\b`)
+
 func findAtChannelMention(message string) (mention string, found bool) {
-	re := regexp.MustCompile(`(?i)\B@(channel|all|here)\b`)
-	matched := re.FindStringSubmatch(message)
+	matched := atChannelMentionRegex.FindStringSubmatch(message)
 	if found = (len(matched) > 0); found {
 		mention = strings.ToLower(matched[0])
 	}

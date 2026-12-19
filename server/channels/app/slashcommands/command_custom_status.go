@@ -117,8 +117,9 @@ func GetCustomStatus(message string) *model.CustomStatus {
 	return customStatus
 }
 
+var skinToneDetectorRegex = regexp.MustCompile("-(1f3fb|1f3fc|1f3fd|1f3fe|1f3ff)")
+
 func removeUnicodeSkinTone(unicodeString string) string {
-	skinToneDetectorRegex := regexp.MustCompile("-(1f3fb|1f3fc|1f3fd|1f3fe|1f3ff)")
 	skinToneLocations := skinToneDetectorRegex.FindStringIndex(unicodeString)
 
 	if len(skinToneLocations) == 0 {
