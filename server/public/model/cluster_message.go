@@ -60,6 +60,7 @@ const (
 	ClusterEventInvalidateCacheForUserPropertyValuesEpoch   ClusterEvent = "inv_user_property_values_epoch"
 	ClusterEventInvalidateCacheForUserAttributes            ClusterEvent = "inv_user_attributes"
 	ClusterEventInvalidateCacheForChannelMemberRoles        ClusterEvent = "inv_channel_member_roles"
+	ClusterEventInvalidateCacheForTeamMemberRoles           ClusterEvent = "inv_team_member_roles"
 	ClusterEventAutoTranslationTask                         ClusterEvent = "autotranslation_task"
 	ClusterEventBusyStateChanged                            ClusterEvent = "busy_state_change"
 	ClusterEventReloadSaml                                  ClusterEvent = "reload_saml"

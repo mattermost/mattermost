@@ -110,6 +110,11 @@
     "description": "API error for admins when team-membership access control (policy-managed team membership) is not enabled."
   },
   {
+    "id": "api.access_control_policy.team_permission_policies.feature_disabled",
+    "translation": "Team permission policies are not enabled. Existing team permission rules can be removed but not added or changed.",
+    "description": "API error when a team policy save adds or changes a team permission rule while the team permission policies feature (attribute-based access control) is turned off."
+  },
+  {
     "id": "api.acknowledgement.delete.archived_channel.app_error",
     "translation": "You cannot remove an acknowledgment in an archived channel.",
     "description": "API error when removing a message acknowledgment (the 'acknowledge' checkmark on priority posts) in an archived channel."
@@ -6986,6 +6991,11 @@
     "id": "app.access_control.get_session_attributes.app_error",
     "translation": "Failed to retrieve the session attributes.",
     "description": "API error returned when loading the attributes attached to the user's session for attribute-based access control fails."
+  },
+  {
+    "id": "app.access_control.get_team_role.app_error",
+    "translation": "Unable to get team role for the user. Please try again.",
+    "description": "Error in attribute-based access control when the user's team role for a channel's team cannot be determined; asks the user to retry."
   },
   {
     "id": "app.access_control.insufficient_permissions",
@@ -17539,8 +17549,13 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.permission_type.app_error",
-    "translation": "Permission action rules are only allowed on channel policies.",
-    "description": "Validation error for an access control policy; permission-action rules are only valid on channel-scoped policies."
+    "translation": "Permission action rules are only allowed on channel and team policies.",
+    "description": "Validation error for an access control policy; permission-action rules are only valid on channel and team policies."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.team_permission_action.app_error",
+    "translation": "This action is not allowed on a team policy.",
+    "description": "API validation error when a team access policy rule uses an action outside the channel permission actions (read, write, manage channel, upload files, download files, burn-on-read messages)."
   },
   {
     "id": "model.access_policy.is_valid.id.app_error",
@@ -17556,6 +17571,16 @@
     "id": "model.access_policy.is_valid.name.app_error",
     "translation": "Invalid name for the policy.",
     "description": "Validation error when an access control policy's name is missing or invalid."
+  },
+  {
+    "id": "model.access_policy.is_valid.permission_scope.app_error",
+    "translation": "A system permission policy can't be limited to a team.",
+    "description": "API validation error when a system-wide permission policy is saved with a team scope; team restrictions go on the team's own policy instead."
+  },
+  {
+    "id": "model.access_policy.is_valid.permission_team_role.app_error",
+    "translation": "A system permission policy can't target a team role.",
+    "description": "API validation error when a system-wide permission policy targets a team role such as team_user; system permission policies target system roles only."
   },
   {
     "id": "model.access_policy.is_valid.plugin_type.app_error",
