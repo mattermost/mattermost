@@ -683,6 +683,14 @@ func (api *PluginAPI) UnregisterChannelGuard(channelID string) *model.AppError {
 	return api.app.UnregisterChannelGuard(api.ctx, channelID, strings.ToLower(api.id))
 }
 
+func (api *PluginAPI) RegisterChannelGuards(channelIDs []string) *model.AppError {
+	return api.app.RegisterChannelGuards(api.ctx, channelIDs, strings.ToLower(api.id))
+}
+
+func (api *PluginAPI) UnregisterChannelGuards(channelIDs []string) *model.AppError {
+	return api.app.UnregisterChannelGuards(api.ctx, channelIDs, strings.ToLower(api.id))
+}
+
 func (api *PluginAPI) SearchChannels(teamID string, term string) ([]*model.Channel, *model.AppError) {
 	channels, err := api.app.SearchChannels(api.ctx, teamID, term)
 	if err != nil {

@@ -5375,6 +5375,26 @@ func (_m *API) RegisterChannelGuard(channelID string) *model.AppError {
 	return r0
 }
 
+// RegisterChannelGuards provides a mock function with given fields: channelIDs
+func (_m *API) RegisterChannelGuards(channelIDs []string) *model.AppError {
+	ret := _m.Called(channelIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RegisterChannelGuards")
+	}
+
+	var r0 *model.AppError
+	if rf, ok := ret.Get(0).(func([]string) *model.AppError); ok {
+		r0 = rf(channelIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AppError)
+		}
+	}
+
+	return r0
+}
+
 // RegisterCollectionAndTopic provides a mock function with given fields: collectionType, topicType
 func (_m *API) RegisterCollectionAndTopic(collectionType string, topicType string) error {
 	ret := _m.Called(collectionType, topicType)
@@ -6320,6 +6340,26 @@ func (_m *API) UnregisterChannelGuard(channelID string) *model.AppError {
 	var r0 *model.AppError
 	if rf, ok := ret.Get(0).(func(string) *model.AppError); ok {
 		r0 = rf(channelID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AppError)
+		}
+	}
+
+	return r0
+}
+
+// UnregisterChannelGuards provides a mock function with given fields: channelIDs
+func (_m *API) UnregisterChannelGuards(channelIDs []string) *model.AppError {
+	ret := _m.Called(channelIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UnregisterChannelGuards")
+	}
+
+	var r0 *model.AppError
+	if rf, ok := ret.Get(0).(func([]string) *model.AppError); ok {
+		r0 = rf(channelIDs)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.AppError)
