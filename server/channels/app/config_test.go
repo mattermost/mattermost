@@ -273,4 +273,19 @@ func TestConfigureAuditSkipsAppLogFile(t *testing.T) {
 		require.NoError(t, th.TestLogger.Flush())
 		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, config.DuplicateFileTargetWarning)
 	})
+
+	t.Run("rejects an app target on the audit file until the moved audit file is applied", func(t *testing.T) {
+		logDir := t.TempDir()
+		auditFile := filepath.Join(logDir, "audit.log")
+		th := SetupConfig(t, withAuditFile(logDir, auditFile))
+		require.True(t, th.Server.Audit.IsActive())
+
+		cfg := th.App.Config().Clone()
+		*cfg.ExperimentalAuditSettings.FileName = filepath.Join(logDir, "audit2.log")
+		cfg.LogSettings.AdvancedLoggingJSON = json.RawMessage(`{"on-audit": {"type": "file", "format": "json", "levels": [{"id": 2, "name": "error"}], "options": {"filename": "` + auditFile + `"}}}`)
+
+		_, _, appErr := th.App.SaveConfig(cfg, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.save_config.duplicate_running_audit_log_file.app_error", appErr.Id)
+	})
 }

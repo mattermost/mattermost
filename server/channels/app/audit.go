@@ -156,7 +156,11 @@ func (s *Server) configureAudit(adt *audit.Audit, bAllowAdvancedLogging bool) er
 		}
 	}
 
-	return adt.Configure(cfg)
+	if err := adt.Configure(cfg); err != nil {
+		return err
+	}
+	s.platform.SetAuditTargets(cfg)
+	return nil
 }
 
 func (s *Server) onAuditTargetQueueFull(qname string, maxQSize int) bool {

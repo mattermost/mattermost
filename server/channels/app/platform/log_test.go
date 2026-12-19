@@ -603,6 +603,25 @@ func TestInitLoggingDuplicateFileTargets(t *testing.T) {
 
 		assertWrittenOnce(t, ps, "written after reload")
 	})
+
+	t.Run("reload skips a target on the file the running audit logger writes to", func(t *testing.T) {
+		require.NoError(t, os.RemoveAll(logFile))
+		auditFile := path.Join(root, "audit.log")
+		require.NoError(t, os.RemoveAll(auditFile))
+		ps := newLogPathTestService(t, root, withDefaultFile)
+		require.NoError(t, ps.initLogging())
+		setRunningAuditFile(t, ps, auditFile)
+
+		cfg := ps.Config().Clone()
+		cfg.LogSettings.AdvancedLoggingJSON = json.RawMessage(`{"on-audit": {"type": "file", "format": "json", "levels": [{"id": 4, "name": "info"}], "options": {"filename": "` + auditFile + `"}}}`)
+		_, _, err := ps.configStore.Set(cfg)
+		require.NoError(t, err)
+		require.NoError(t, ps.ReconfigureLogger())
+
+		contents := assertWrittenOnce(t, ps, "written after reload")
+		assert.Contains(t, contents, `LogSettings target \"on-audit\"`)
+		assert.NoFileExists(t, auditFile, "the app logger must not write to the audit logger's file")
+	})
 }
 
 func TestIsLogFilteredByDate(t *testing.T) {

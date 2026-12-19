@@ -211,6 +211,16 @@ func TestIsFirstUserAccountThunderingHerd(t *testing.T) {
 	}
 }
 
+func setRunningAuditFile(t *testing.T, ps *PlatformService, filename string) {
+	t.Helper()
+	cfg, err := config.EffectiveAuditConfig(model.ExperimentalAuditSettings{
+		FileEnabled: model.NewPointer(true),
+		FileName:    model.NewPointer(filename),
+	}, nil)
+	require.NoError(t, err)
+	ps.SetAuditTargets(cfg)
+}
+
 func TestSaveConfigDuplicateLogFileTargets(t *testing.T) {
 	root := t.TempDir()
 	logFile := filepath.Join(root, config.LogFilename)
@@ -320,6 +330,38 @@ func TestSaveConfigDuplicateLogFileTargets(t *testing.T) {
 
 		_, _, appErr := ps.SaveConfig(cfg, false)
 		require.Nil(t, appErr, "the server ignores advanced audit targets without the license")
+	})
+
+	t.Run("rejects an app target on the file the running audit logger writes to", func(t *testing.T) {
+		ps := setup(t)
+		auditFile := filepath.Join(root, "audit.log")
+		setRunningAuditFile(t, ps, auditFile)
+		before := ps.Config().LogSettings.AdvancedLoggingJSON
+
+		cfg := ps.Config().Clone()
+		*cfg.ExperimentalAuditSettings.FileEnabled = true
+		*cfg.ExperimentalAuditSettings.FileName = filepath.Join(root, "audit2.log")
+		cfg.LogSettings.AdvancedLoggingJSON = fileTarget("dup", auditFile)
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.save_config.duplicate_running_audit_log_file.app_error", appErr.Id)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		assert.Equal(t, map[string]any{"Target": `LogSettings "dup"`, "KeptTarget": `ExperimentalAuditSettings "_defAudit"`}, appErrParams(appErr))
+		assert.Equal(t, before, ps.Config().LogSettings.AdvancedLoggingJSON, "the rejected config must not be persisted")
+	})
+
+	t.Run("accepts moving the audit file when no app target takes the old one", func(t *testing.T) {
+		ps := setup(t)
+		setRunningAuditFile(t, ps, filepath.Join(root, "audit.log"))
+
+		cfg := ps.Config().Clone()
+		*cfg.ExperimentalAuditSettings.FileEnabled = true
+		*cfg.ExperimentalAuditSettings.FileName = filepath.Join(root, "audit2.log")
+		cfg.LogSettings.AdvancedLoggingJSON = fileTarget("other", filepath.Join(root, "other.log"))
+
+		_, _, appErr := ps.SaveConfig(cfg, false)
+		require.Nil(t, appErr)
 	})
 
 	t.Run("accepts targets on different files", func(t *testing.T) {
