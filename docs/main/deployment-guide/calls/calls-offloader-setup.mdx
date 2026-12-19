@@ -24,6 +24,12 @@ The calls-offloader service is a dedicated microservice that handles resource-in
 
 By offloading these tasks to a dedicated service, the main Mattermost server and RTCD service can focus on core functionality while maintaining optimal performance.
 
+<Note>
+
+With the FIPS build of the Calls plugin (v2.0.18 and later), call recordings, transcriptions and live captions aren't available in FIPS mode, so a FIPS deployment running that build doesn't need calls-offloader. See [FIPS / STIG container builds](/deployment-guide/server/containers/fips-stig#call-recordings-transcriptions-and-live-captions) for details.
+
+</Note>
+
 ## Prerequisites
 
 Before deploying calls-offloader, ensure you have:

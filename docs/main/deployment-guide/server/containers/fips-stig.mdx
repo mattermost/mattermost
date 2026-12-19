@@ -37,3 +37,17 @@ Multi-factor authentication (MFA) uses time-based one-time passwords (TOTP) as d
 The exception is scoped as tightly as possible: HMAC-SHA1 is used only for TOTP code generation and verification. If this exception isn't acceptable, leave **Enable Multi-factor Authentication** (**System Console > Authentication > MFA**) set to `false` and use multi-factor authentication provided by your SSO or identity provider instead.
 
 When the server runs in FIPS mode, the **MFA** page in the System Console shows a notice linking to this section.
+
+## Features unavailable in FIPS mode
+
+### Call recordings, transcriptions and live captions
+
+Call recordings, call transcriptions and live captions aren't available when the FIPS build of the Calls plugin (v2.0.18 and later) runs on a Mattermost FIPS server. These features run as jobs on the [Calls Offloader](/deployment-guide/calls/calls-offloader-setup) service, and the recorder and transcriber job images aren't FIPS compliant, so the plugin turns all three features off whatever their configuration.
+
+In FIPS mode:
+
+- In the System Console, **Plugins > Calls** shows the notice **Call recordings, transcriptions and live captions are unavailable** in place of the recording, transcription and live captions settings. The values saved in your configuration aren't changed.
+- Call hosts can't start a recording. The `/call recording start` slash command shows the error **Call recordings aren't available when Mattermost runs in FIPS mode.**, and API requests to start a recording are rejected with `403 Forbidden`.
+- Recorded call transcriptions and live captions aren't available, because both depend on call recordings.
+
+You don't need to deploy the Calls Offloader service for a FIPS deployment. Other Calls features, such as audio, video and screen sharing, aren't affected.
