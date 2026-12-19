@@ -914,6 +914,7 @@ func getUsers(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if inactiveBool && activeBool {
 		c.SetInvalidURLParam("inactive")
+		return
 	}
 
 	roleNamesAll := []string{}
@@ -3268,6 +3269,7 @@ func revokeUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventRevokeUserAccessToken, model.AuditStatusFail)
@@ -3318,6 +3320,7 @@ func disableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) 
 
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventDisableUserAccessToken, model.AuditStatusFail)
@@ -3369,6 +3372,7 @@ func enableUserAccessToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	tokenId := props["token_id"]
 	if tokenId == "" {
 		c.SetInvalidParam("token_id")
+		return
 	}
 
 	auditRec := c.MakeAuditRecord(model.AuditEventEnableUserAccessToken, model.AuditStatusFail)
