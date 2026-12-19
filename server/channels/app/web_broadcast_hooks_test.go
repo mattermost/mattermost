@@ -6,6 +6,8 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -1814,4 +1816,264 @@ func TestSetupBroadcastHookForAbacBookmarks(t *testing.T) {
 
 		assert.Empty(t, message.GetBroadcast().BroadcastHooks)
 	})
+}
+
+// broadcastToRecipients runs hooks for each connection with one shared cache, as the hub does
+// for a single event, and returns the post each connection would receive.
+func broadcastToRecipients(t *testing.T, event *model.WebSocketEvent, conns []*platform.WebConn, hooks []platform.BroadcastHook, args []map[string]any) []*model.Post {
+	t.Helper()
+	cache := platform.NewBroadcastHookCache()
+	posts := make([]*model.Post, len(conns))
+	for i, wc := range conns {
+		msg := platform.MakeHookedWebSocketEventWithCache(event, cache)
+		for j, hook := range hooks {
+			require.NoError(t, hook.Process(msg, wc, args[j]))
+		}
+		require.False(t, msg.Event().IsRejected())
+		gotJSON, ok := msg.Get("post").(string)
+		require.True(t, ok)
+		post, err := unmarshalPost(gotJSON)
+		require.NoError(t, err)
+		posts[i] = post
+	}
+	return posts
+}
+
+func channelMentionNames(post *model.Post) []string {
+	mentions, _ := post.GetProp(model.PostPropsChannelMentions).(map[string]any)
+	return slices.Sorted(maps.Keys(mentions))
+}
+
+func TestBroadcastHooksSharedCacheKeepsDecisionsPerRecipient(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam)
+	require.Nil(t, th.App.RemoveUserFromChannel(th.Context, th.BasicUser.Id, "", privateChannel))
+	th.AddUserToChannel(t, th.BasicUser2, privateChannel)
+
+	channelMentions := map[string]any{
+		th.BasicChannel.Name: map[string]any{"id": th.BasicChannel.Id, "display_name": th.BasicChannel.DisplayName},
+		privateChannel.Name:  map[string]any{"id": privateChannel.Id, "display_name": privateChannel.DisplayName},
+	}
+	bothChannels := []string{th.BasicChannel.Name, privateChannel.Name}
+	slices.Sort(bothChannels)
+
+	cleanPost := th.BasicPost.Clone()
+	cleanPost.Metadata = &model.PostMetadata{}
+	cleanJSON, err := cleanPost.ToJSON()
+	require.NoError(t, err)
+	newEvent := func() *model.WebSocketEvent {
+		event := model.NewWebSocketEvent(model.WebsocketEventPosted, "", th.BasicPost.ChannelId, "", nil, "")
+		event.Add("post", cleanJSON)
+		return event
+	}
+
+	newConn := func(t *testing.T, session *model.Session) *platform.WebConn {
+		t.Helper()
+		wc := &platform.WebConn{Platform: th.Server.Platform(), Suite: th.App, UserId: session.UserId}
+		wc.SetSession(session)
+		return wc
+	}
+	newSession := func(t *testing.T, userID string) *model.Session {
+		t.Helper()
+		session, err := th.Server.Platform().CreateSession(th.Context, &model.Session{UserId: userID})
+		require.NoError(t, err)
+		return session
+	}
+
+	t.Run("channel mentions: scoped session and other users don't reuse another recipient's result", func(t *testing.T) {
+		scopedSession := mintScoped(t, th, th.BasicUser2.Id, &model.SessionScope{
+			Permissions:       []string{model.PermissionReadChannel.Id, model.PermissionViewTeam.Id},
+			Resources:         model.SessionScopeResources{ChannelIDs: []string{th.BasicChannel.Id}},
+			CreatedByPluginID: scopeTestPluginID,
+		})
+		conns := []*platform.WebConn{
+			newConn(t, newSession(t, th.BasicUser2.Id)),
+			newConn(t, scopedSession),
+			newConn(t, newSession(t, th.BasicUser.Id)),
+			newConn(t, newSession(t, th.BasicUser2.Id)),
+			newConn(t, scopedSession),
+		}
+
+		posts := broadcastToRecipients(t, newEvent(), conns,
+			[]platform.BroadcastHook{&channelMentionsBroadcastHook{}},
+			[]map[string]any{{"channel_mentions": channelMentions}})
+
+		assert.Equal(t, bothChannels, channelMentionNames(posts[0]), "a member of both channels resolves both")
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(posts[1]), "the scoped session resolves only the channel in its scope")
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(posts[2]), "a non-member of the private channel can't resolve it")
+		assert.Equal(t, bothChannels, channelMentionNames(posts[3]), "a second session of the same user gets the same result")
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(posts[4]), "the scoped session stays scoped after the cache holds a full result")
+	})
+
+	t.Run("permalink then channel mentions: recipients with the same mentions keep their own preview result", func(t *testing.T) {
+		refPost := th.CreatePost(t, privateChannel)
+		conns := []*platform.WebConn{
+			newConn(t, newSession(t, th.BasicUser2.Id)),
+			newConn(t, newSession(t, th.BasicUser.Id)),
+		}
+
+		posts := broadcastToRecipients(t, newEvent(), conns,
+			[]platform.BroadcastHook{&permalinkBroadcastHook{}, &channelMentionsBroadcastHook{}},
+			[]map[string]any{
+				{
+					"preview_channel":          privateChannel,
+					"permalink_previewed_post": model.NewPreviewPost(refPost, th.BasicTeam, privateChannel),
+					"preview_prop":             refPost.Id,
+				},
+				{"channel_mentions": map[string]any{
+					th.BasicChannel.Name: map[string]any{"id": th.BasicChannel.Id, "display_name": th.BasicChannel.DisplayName},
+				}},
+			})
+
+		require.Len(t, posts[0].Metadata.Embeds, 1, "a member of the previewed channel gets the preview")
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(posts[0]))
+		assert.Empty(t, posts[1].Metadata.Embeds, "a non-member gets no preview, though it resolves the same mentions")
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(posts[1]))
+	})
+
+	t.Run("permalink: file and mention filtering of the preview stay per recipient", func(t *testing.T) {
+		fileID := model.NewId()
+		refPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			FileIds:   model.StringArray{fileID},
+			Metadata:  &model.PostMetadata{Files: []*model.FileInfo{{Id: fileID, Name: "photo.png", Extension: "png"}}},
+		}
+		refPost.AddProp(model.PostPropsChannelMentions, channelMentions)
+
+		newPreviewConn := func(canDownload, canResolvePrivate bool) *platform.WebConn {
+			userID := model.NewId()
+			mockSuite := &platform_mocks.SuiteIFace{}
+			mockSuite.On("HasPermissionToReadChannel", mock.Anything, userID, th.BasicChannel).Return(true, true)
+			mockSuite.On("HasPermissionToChannelAction", mock.Anything, userID, mock.AnythingOfType("string"), th.BasicChannel.Id, model.AccessControlPolicyActionDownloadFileAttachment).Return(canDownload)
+			mockSuite.On("HasPermissionToResolveChannelMention", mock.Anything, userID, mock.Anything).
+				Return(func(_ request.CTX, _ string, channel *model.Channel) bool {
+					return channel.Id != privateChannel.Id || canResolvePrivate
+				})
+			mockSuite.On("MakeAuditRecord", mock.Anything, mock.Anything, mock.Anything).Return(&model.AuditRecord{})
+			mockSuite.On("LogAuditRec", mock.Anything, mock.Anything, mock.Anything).Return()
+			wc := &platform.WebConn{Platform: th.Server.Platform(), Suite: mockSuite, UserId: userID}
+			wc.SetSession(&model.Session{Id: model.NewId(), UserId: userID, Roles: model.SystemUserRoleId})
+			return wc
+		}
+		conns := []*platform.WebConn{
+			newPreviewConn(true, true),
+			newPreviewConn(false, true),
+			newPreviewConn(true, false),
+		}
+
+		posts := broadcastToRecipients(t, newEvent(), conns,
+			[]platform.BroadcastHook{&permalinkBroadcastHook{}},
+			[]map[string]any{{
+				"preview_channel":          th.BasicChannel,
+				"permalink_previewed_post": model.NewPreviewPost(refPost, th.BasicTeam, th.BasicChannel),
+				"preview_prop":             refPost.Id,
+			}})
+
+		previewOf := func(t *testing.T, post *model.Post) *model.Post {
+			t.Helper()
+			require.Len(t, post.Metadata.Embeds, 1)
+			embedJSON, err := json.Marshal(post.Metadata.Embeds[0].Data)
+			require.NoError(t, err)
+			var preview model.PreviewPost
+			require.NoError(t, json.Unmarshal(embedJSON, &preview))
+			require.NotNil(t, preview.Post)
+			return preview.Post
+		}
+
+		full := previewOf(t, posts[0])
+		assert.Equal(t, model.StringArray{fileID}, full.FileIds)
+		assert.Equal(t, bothChannels, channelMentionNames(full))
+
+		noDownload := previewOf(t, posts[1])
+		assert.Empty(t, noDownload.FileIds, "a recipient denied downloads gets the preview without files")
+		assert.Equal(t, 1, noDownload.Metadata.RedactedFileCount)
+		assert.Equal(t, bothChannels, channelMentionNames(noDownload))
+
+		noPrivate := previewOf(t, posts[2])
+		assert.Equal(t, model.StringArray{fileID}, noPrivate.FileIds)
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(noPrivate), "the preview's mentions are filtered for this recipient")
+	})
+
+	t.Run("channel mentions: a session attribute rule is evaluated for each connection", func(t *testing.T) {
+		var resolvedChannels []*model.Channel
+		mockSuite := &platform_mocks.SuiteIFace{}
+		mockSuite.On("HasPermissionToResolveChannelMention", mock.Anything, th.BasicUser.Id, mock.Anything).
+			Return(func(rctx request.CTX, _ string, channel *model.Channel) bool {
+				resolvedChannels = append(resolvedChannels, channel)
+				attrs := RequestSessionAttributes(rctx)
+				return attrs != nil && attrs.ProxyDeviceID == "managed-device"
+			})
+		newAttrConn := func(deviceID string) *platform.WebConn {
+			wc := &platform.WebConn{
+				Platform:                 th.Server.Platform(),
+				Suite:                    mockSuite,
+				UserId:                   th.BasicUser.Id,
+				RequestSessionAttributes: &platform.RequestSessionAttributes{ProxyDeviceID: deviceID},
+			}
+			wc.SetSession(&model.Session{Id: model.NewId(), UserId: th.BasicUser.Id})
+			return wc
+		}
+		conns := []*platform.WebConn{newAttrConn("managed-device"), newAttrConn("unmanaged-device"), newAttrConn("managed-device")}
+
+		posts := broadcastToRecipients(t, newEvent(), conns,
+			[]platform.BroadcastHook{&channelMentionsBroadcastHook{}},
+			[]map[string]any{{"channel_mentions": map[string]any{
+				th.BasicChannel.Name: map[string]any{"id": th.BasicChannel.Id, "display_name": th.BasicChannel.DisplayName},
+			}}})
+
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(posts[0]))
+		assert.Empty(t, channelMentionNames(posts[1]), "the unmanaged device's session doesn't resolve the mention")
+		assert.Equal(t, []string{th.BasicChannel.Name}, channelMentionNames(posts[2]))
+
+		require.Len(t, resolvedChannels, len(conns), "the permission check runs for every connection")
+		for _, channel := range resolvedChannels[1:] {
+			assert.Same(t, resolvedChannels[0], channel, "the mentioned channel is looked up once per broadcast")
+		}
+	})
+}
+
+func TestAbacFilesBroadcastHookSharedCache(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	channelID := model.NewId()
+	fileID := model.NewId()
+	post := &model.Post{
+		Id:        model.NewId(),
+		ChannelId: channelID,
+		FileIds:   model.StringArray{fileID},
+		Metadata:  &model.PostMetadata{Files: []*model.FileInfo{{Id: fileID, Name: "file.txt", Extension: "txt"}}},
+	}
+	postJSON, err := post.ToJSON()
+	require.NoError(t, err)
+	event := model.NewWebSocketEvent(model.WebsocketEventPosted, "", channelID, "", nil, "")
+	event.Add("post", postJSON)
+
+	newConn := func(allowed bool) *platform.WebConn {
+		userID := model.NewId()
+		mockSuite := &platform_mocks.SuiteIFace{}
+		mockSuite.On("HasPermissionToChannelAction", mock.Anything, userID, mock.AnythingOfType("string"), channelID, model.AccessControlPolicyActionDownloadFileAttachment).Return(allowed).Once()
+		wc := &platform.WebConn{UserId: userID, Platform: &platform.PlatformService{}, Suite: mockSuite}
+		wc.SetSession(&model.Session{UserId: userID, Roles: model.SystemUserRoleId})
+		return wc
+	}
+	conns := []*platform.WebConn{newConn(false), newConn(true), newConn(false)}
+
+	posts := broadcastToRecipients(t, event, conns,
+		[]platform.BroadcastHook{&abacFilesBroadcastHook{}},
+		[]map[string]any{{"channel_id": channelID, "file_count": 1}})
+
+	for _, i := range []int{0, 2} {
+		assert.Empty(t, posts[i].FileIds, "denied recipient %d gets no files", i)
+		assert.Nil(t, posts[i].Metadata.Files)
+		assert.Equal(t, 1, posts[i].Metadata.RedactedFileCount)
+	}
+	assert.Equal(t, model.StringArray{fileID}, posts[1].FileIds, "the allowed recipient keeps the files")
+	assert.Len(t, posts[1].Metadata.Files, 1)
+
+	for _, wc := range conns {
+		wc.Suite.(*platform_mocks.SuiteIFace).AssertExpectations(t)
+	}
 }

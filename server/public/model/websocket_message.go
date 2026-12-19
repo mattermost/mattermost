@@ -275,9 +275,12 @@ func (ev *WebSocketEvent) PrecomputeJSON() *WebSocketEvent {
 }
 
 func (ev *WebSocketEvent) RemovePrecomputedJSON() *WebSocketEvent {
-	evCopy := ev.DeepCopy()
-	evCopy.precomputedJSON = nil
-	return evCopy
+	return &WebSocketEvent{
+		event:     ev.event,
+		data:      maps.Clone(ev.data),
+		broadcast: ev.broadcast.copy(),
+		sequence:  ev.sequence,
+	}
 }
 
 // WithoutBroadcastHooks gets the broadcast hook information from a WebSocketEvent and returns the event without that.

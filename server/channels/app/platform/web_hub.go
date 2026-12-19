@@ -780,7 +780,7 @@ func (h *Hub) recordPostDelivery(marker *model.PostDeliveryMarker, userID string
 // enqueued onto the connection's send buffer — never before the ShouldSendEvent check, never
 // for an event a broadcast hook rejected for this connection, and never on the default branch
 // where the buffer is full and the connection is dropped.
-func (h *Hub) broadcastToConn(connIndex *hubConnectionIndex, webConn *WebConn, msg *model.WebSocketEvent, channelKey [16]byte, marker *model.PostDeliveryMarker, broadcastHooks []string, broadcastHookArgs []map[string]any) {
+func (h *Hub) broadcastToConn(connIndex *hubConnectionIndex, webConn *WebConn, msg *model.WebSocketEvent, channelKey [16]byte, marker *model.PostDeliveryMarker, broadcastHooks []string, broadcastHookArgs []map[string]any, hookCache *BroadcastHookCache) {
 	if !connIndex.Has(webConn) {
 		return
 	}
@@ -788,7 +788,7 @@ func (h *Hub) broadcastToConn(connIndex *hubConnectionIndex, webConn *WebConn, m
 		return
 	}
 
-	hooked := h.runBroadcastHooks(msg, webConn, broadcastHooks, broadcastHookArgs)
+	hooked := h.runBroadcastHooks(msg, webConn, broadcastHooks, broadcastHookArgs, hookCache)
 	if hooked.IsRejected() {
 		return
 	}
@@ -1011,8 +1011,13 @@ func (h *Hub) Start() {
 				}
 				fastIteration := connIndex.fastIteration
 
+				var hookCache *BroadcastHookCache
+				if len(broadcastHooks) > 0 {
+					hookCache = NewBroadcastHookCache()
+				}
+
 				broadcast := func(webConn *WebConn) {
-					h.broadcastToConn(connIndex, webConn, msg, channelKey, deliveryMarker, broadcastHooks, broadcastHookArgs)
+					h.broadcastToConn(connIndex, webConn, msg, channelKey, deliveryMarker, broadcastHooks, broadcastHookArgs, hookCache)
 				}
 
 				// Quick return for a single connection.
