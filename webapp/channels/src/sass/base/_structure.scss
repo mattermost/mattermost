@@ -331,7 +331,7 @@ body.app__body #root {
 
 .rhs-open #channel_view.channel-view,
 .rhs-open-expanded #channel_view.channel.view {
-    @media screen and (min-width: 1200px) {
+    @media screen and (min-width: 901px) {
         padding-right: 20px;
         margin-right: -20px;
     }

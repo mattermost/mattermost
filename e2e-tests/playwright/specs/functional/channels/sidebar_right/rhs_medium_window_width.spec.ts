@@ -28,7 +28,8 @@ test(
 
         // * Verify the RHS is 304px wide and starts where the center channel ends
         const rhsBox = await channelsPage.sidebarRight.container.boundingBox();
-        const centerBox = await channelsPage.centerView.container.boundingBox();
+        // The center channel tucks its padding under the RHS, so measure its content
+        const centerBox = await channelsPage.centerView.container.locator('.channel-view-inner').boundingBox();
         expect(rhsBox?.width).toBe(304);
         expect(rhsBox!.x).toBeGreaterThanOrEqual(centerBox!.x + centerBox!.width);
 
@@ -75,7 +76,7 @@ test(
 
         // * Verify the RHS keeps its 400px default width and starts where the center channel ends
         const rhsBox = await popoutRhs.boundingBox();
-        const centerBox = await popoutCenterView.container.boundingBox();
+        const centerBox = await popoutCenterView.container.locator('.channel-view-inner').boundingBox();
         expect(rhsBox?.width).toBe(400);
         expect(rhsBox!.x).toBeGreaterThanOrEqual(centerBox!.x + centerBox!.width);
 
