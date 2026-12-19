@@ -19,6 +19,7 @@ import QuoteSelectionButton from 'components/quote_selection_button/quote_select
 import RhsPopout from 'components/rhs_popout';
 import {useUserTheme} from 'components/theme_provider';
 import ThreadPopout from 'components/thread_popout';
+import WindowSizeObserver from 'components/window_size_observer/WindowSizeObserver';
 
 import Pluggable from 'plugins/pluggable';
 import {TEAM_NAME_PATH_PATTERN, ID_PATH_PATTERN, IDENTIFIER_PATH_PATTERN} from 'utils/path';
@@ -50,6 +51,7 @@ const PopoutController: React.FC<RouteComponentProps> = (routeProps) => {
 
     return (
         <LoggedIn {...routeProps}>
+            <WindowSizeObserver/>
             <ModalController/>
             <QuoteSelectionButton/>
             <Pluggable pluggableName='Root'/>
