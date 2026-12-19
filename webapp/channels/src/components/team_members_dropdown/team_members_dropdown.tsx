@@ -299,6 +299,7 @@ class TeamMembersDropdown extends React.PureComponent<Props, State> {
                     menu={{
                         id: `teamMembersDropdown_${user.username}_menu`,
                         'aria-label': intl.formatMessage({id: 'team_members_dropdown.menuAriaLabel', defaultMessage: 'Change the role of a team member'}),
+                        compass: true,
                     }}
                     anchorOrigin={{
                         vertical: openUp ? 'top' : 'bottom',
