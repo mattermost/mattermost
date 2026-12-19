@@ -58,8 +58,10 @@ MarkdownManager.prototype.parse = function parse(markdown: string): JSONContent 
 // Text typed into a paragraph is markdown source: `[label](url)`, an unclosed ``` that
 // keeps Enter from sending, `- [ ]` task markers, `<` and `&`. The serializer's backslash
 // escaping and HTML entity encoding would post those characters literally, so text is
-// written out unchanged, as in markdown editing.
-(MarkdownManager.prototype as unknown as {encodeTextForMarkdown: (text: string) => string}).encodeTextForMarkdown = (text) => text;
+// written out unchanged, as in markdown editing. Typed `&nbsp;` is held as a placeholder
+// until serializeToMarkdown has removed the serializer's own empty paragraph markers.
+const TYPED_NBSP = '\uE000nbsp;';
+(MarkdownManager.prototype as unknown as {encodeTextForMarkdown: (text: string) => string}).encodeTextForMarkdown = (text) => text.replaceAll('&nbsp;', TYPED_NBSP);
 
 export const isRedundantLinkText = (text: string, href: string): boolean => {
     if (!text || !href) {
@@ -184,5 +186,6 @@ export const serializeToMarkdown = (editor: Editor): string => {
     return markdown.trimEnd().
         replace(/\n\n&nbsp;\n/g, '\n').
         replace(/\n\n&nbsp;$/g, '').
-        replace(/^&nbsp;$/, '');
+        replace(/^&nbsp;$/, '').
+        replaceAll(TYPED_NBSP, '&nbsp;');
 };
