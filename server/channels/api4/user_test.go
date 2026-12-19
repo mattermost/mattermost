@@ -15,6 +15,7 @@ import (
 	"image/png"
 	"io"
 	"maps"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -5560,6 +5561,19 @@ func TestGetUserAudits(t *testing.T) {
 		require.Equal(t, user.Id, audit.UserId, "user id should match audit user id")
 	}
 	require.NoError(t, err)
+
+	t.Run("a negative page returns the first page", func(t *testing.T) {
+		require.NotEmpty(t, audits)
+		negative, _, negativeErr := th.Client.GetUserAudits(context.Background(), user.Id, -1, 100, "")
+		require.NoError(t, negativeErr)
+		require.Equal(t, audits, negative)
+	})
+
+	t.Run("a page too large to multiply is empty", func(t *testing.T) {
+		empty, _, emptyErr := th.Client.GetUserAudits(context.Background(), user.Id, math.MaxInt, 100, "")
+		require.NoError(t, emptyErr)
+		require.Empty(t, empty)
+	})
 
 	_, resp, err := th.Client.GetUserAudits(context.Background(), th.BasicUser2.Id, 0, 100, "")
 	require.Error(t, err)
