@@ -3,14 +3,18 @@
 
 import React from 'react';
 
+import type {Post, PostType} from '@mattermost/types/posts';
+
 import LocalStorageStore from 'stores/local_storage_store';
 
-import MarkdownToggleContext from 'components/markdown_view_toggle/markdown_toggle_context';
+import MarkdownToggleContext, {MarkdownPostIdContext} from 'components/markdown_view_toggle/markdown_toggle_context';
 
 import {installMessageChannel} from 'tests/helpers/message_channel';
 import {testPluginComponentErrorHandling} from 'tests/helpers/plugin_error_handling';
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {PostTypes} from 'utils/constants';
 import * as SyntaxHighlighting from 'utils/syntax_highlighting';
+import {TestHelper} from 'utils/test_helper';
 import * as Utils from 'utils/utils';
 
 import CodeBlock from './code_block';
@@ -399,6 +403,52 @@ it shouldn't highlight, it's just garbage`;
 
             expect(screen.getAllByRole('group', {name: 'Markdown view'})).toHaveLength(1);
             expect(screen.queryByRole('heading', {name: 'Inner'})).not.toBeInTheDocument();
+        });
+    });
+
+    describe('burn-on-read posts', () => {
+        const renderInPost = (post: Post, currentUserId: string) => renderWithContext(
+            <MarkdownPostIdContext.Provider value={post.id}>
+                <CodeBlock
+                    code='export API_KEY=secret'
+                    language='bash'
+                />
+            </MarkdownPostIdContext.Provider>,
+            {
+                entities: {
+                    users: {currentUserId},
+                    posts: {posts: {[post.id]: post}},
+                },
+            },
+        );
+
+        const borPost = TestHelper.getPostMock({
+            id: 'bor_post',
+            user_id: 'sender_id',
+            type: PostTypes.BURN_ON_READ as PostType,
+            metadata: {expire_at: Date.now() + 60000} as Post['metadata'],
+        });
+
+        test('should not offer to copy code in a revealed post to its recipient', async () => {
+            renderInPost(borPost, 'recipient_id');
+            await waitForHighlightCalls();
+
+            expect(screen.getByText('Bash')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Copy code')).not.toBeInTheDocument();
+        });
+
+        test('should offer to copy code in a burn-on-read post to its sender', async () => {
+            renderInPost(borPost, 'sender_id');
+            await waitForHighlightCalls();
+
+            expect(screen.getByLabelText('Copy code')).toBeInTheDocument();
+        });
+
+        test('should offer to copy code in a regular post', async () => {
+            renderInPost(TestHelper.getPostMock({id: 'regular_post', user_id: 'sender_id'}), 'recipient_id');
+            await waitForHighlightCalls();
+
+            expect(screen.getByLabelText('Copy code')).toBeInTheDocument();
         });
     });
 });

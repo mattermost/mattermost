@@ -14,6 +14,7 @@ import {
     getBurnOnReadPost,
     getBurnOnReadPostExpiration,
     isCurrentUserBurnOnReadSender,
+    isRevealedBurnOnReadForRecipient,
 } from './burn_on_read_posts';
 
 describe('burn_on_read_posts selectors', () => {
@@ -211,6 +212,25 @@ describe('burn_on_read_posts selectors', () => {
 
         it('should return false for normal posts', () => {
             expect(isCurrentUserBurnOnReadSender(mockState as GlobalState, 'normalPost')).toBe(false);
+        });
+    });
+
+    describe('isRevealedBurnOnReadForRecipient', () => {
+        const posts = mockState.entities.posts.posts;
+
+        it.each([
+            [true, 'a recipient who revealed the post', 'user1', posts.borPost2],
+            [false, 'the sender', 'user2', posts.borPost2],
+            [false, 'a recipient who has not revealed the post', 'user2', posts.borPost1],
+            [false, 'a regular post', 'user2', posts.normalPost],
+            [false, 'a missing post', 'user1', undefined],
+        ])('should return %s for %s', (expected, _, currentUserId, post) => {
+            const state = {
+                ...mockState,
+                entities: {...mockState.entities, users: {currentUserId}},
+            } as unknown as GlobalState;
+
+            expect(isRevealedBurnOnReadForRecipient(state, post)).toBe(expected);
         });
     });
 });
