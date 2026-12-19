@@ -64,12 +64,6 @@ jest.mock('components/widgets/users/avatars', () => {
     };
 });
 
-jest.mock('./attachments', () => {
-    return function MockAttachment() {
-        return <div className='attachment'>{'attachment'}</div>;
-    };
-});
-
 let capturedThreadMenuProps: any = {};
 jest.mock('../thread_menu', () => {
     return function MockThreadMenu(props: any) {
@@ -277,5 +271,72 @@ describe('components/threading/global_threads/thread_item', () => {
             />,
         );
         expect(container.querySelector('div.ThreadItem')?.getAttribute('tabindex')).toBe('0');
+    });
+
+    describe('slack attachment preview', () => {
+        function renderAttachmentPost(attachment: Record<string, string>) {
+            const post = {
+                ...mockPost,
+                message: '',
+                props: {
+                    attachments: [{text: '', pretext: '', author_name: '', title: '', fallback: '', ...attachment}],
+                },
+            } as Post;
+
+            const {container} = renderWithContext(
+                <ThreadItem
+                    {...props}
+                    post={post}
+                />,
+            );
+
+            return Array.from(container.querySelectorAll('.preview .attachment__truncated'), (line) => line.textContent);
+        }
+
+        test('should not repeat the heading when the fallback summarizes it', () => {
+            const lines = renderAttachmentPost({
+                author_name: 'S2 — Serious',
+                title: 'MM-73213: iOS: Unread filter hides channels',
+                fallback: 'S2 — Serious: MM-73213: iOS: Unread filter hides channels',
+            });
+
+            expect(lines).toEqual(['S2 — Serious: MM-73213: iOS: Unread filter hides channels']);
+        });
+
+        test('should show the title and pretext without a dangling author separator', () => {
+            const lines = renderAttachmentPost({
+                pretext: 'S2 — Serious',
+                title: 'MM-73213: iOS: Unread filter hides channels',
+                fallback: 'S2 — Serious: MM-73213: iOS: Unread filter hides channels',
+            });
+
+            expect(lines).toEqual(['MM-73213: iOS: Unread filter hides channels', 'S2 — Serious']);
+        });
+
+        test('should show the author alone when the attachment has no title', () => {
+            const lines = renderAttachmentPost({
+                author_name: 'Build bot',
+                fallback: 'Build bot: done',
+            });
+
+            expect(lines).toEqual(['Build bot']);
+        });
+
+        test('should show the attachment text below the heading as plain text', () => {
+            const lines = renderAttachmentPost({
+                author_name: 'Build bot',
+                title: 'Nightly build',
+                text: '**Failed** on step `test`',
+                fallback: 'Build bot: Nightly build failed',
+            });
+
+            expect(lines).toEqual(['Build bot: Nightly build', 'Failed on step test']);
+        });
+
+        test('should fall back to the fallback text when the attachment has nothing else', () => {
+            const lines = renderAttachmentPost({fallback: 'Deployment finished'});
+
+            expect(lines).toEqual(['Deployment finished']);
+        });
     });
 });
