@@ -150,6 +150,7 @@ func TestSyncPushNotificationServerWithLicense(t *testing.T) {
 		clusterMock := &clustermocks.ClusterInterface{}
 		clusterMock.On("IsLeader").Return(true).Maybe()
 		clusterMock.On("GetClusterId").Return("").Maybe()
+		clusterMock.On("GetClusterInfos").Return(nil, nil).Maybe()
 		clusterMock.On("SendClusterMessage", mock.Anything).Return().Maybe()
 		clusterMock.On("RegisterClusterMessageHandler", mock.Anything, mock.Anything).Return().Maybe()
 		clusterMock.On("StopInterNodeCommunication").Return().Maybe()
