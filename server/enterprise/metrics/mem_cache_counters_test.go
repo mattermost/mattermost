@@ -87,12 +87,37 @@ func TestMemCacheHitMissCounters(t *testing.T) {
 	})
 }
 
-func BenchmarkIncrementMemCacheHitCounter(b *testing.B) {
-	mi := &MetricsInterfaceImpl{}
-	mi.MemCacheHitCounters = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "mem_hit_total"}, []string{"name"})
-
-	b.ReportAllocs()
-	for b.Loop() {
-		mi.IncrementMemCacheHitCounter("User")
+func BenchmarkMemCacheCounters(b *testing.B) {
+	newMI := func() *MetricsInterfaceImpl {
+		mi := &MetricsInterfaceImpl{}
+		mi.MemCacheHitCounters = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "mem_hit_total"}, []string{"name"})
+		mi.MemCacheMissCounters = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "mem_miss_total"}, []string{"name"})
+		return mi
 	}
+
+	benchmarks := map[string]func(mi *MetricsInterfaceImpl){
+		"IncrementMemCacheHitCounter":  func(mi *MetricsInterfaceImpl) { mi.IncrementMemCacheHitCounter("User") },
+		"IncrementMemCacheMissCounter": func(mi *MetricsInterfaceImpl) { mi.IncrementMemCacheMissCounter("User") },
+		"AddMemCacheHitCounter":        func(mi *MetricsInterfaceImpl) { mi.AddMemCacheHitCounter("User", 200) },
+		"AddMemCacheMissCounter":       func(mi *MetricsInterfaceImpl) { mi.AddMemCacheMissCounter("User", 200) },
+	}
+	for name, f := range benchmarks {
+		b.Run(name, func(b *testing.B) {
+			mi := newMI()
+			b.ReportAllocs()
+			for b.Loop() {
+				f(mi)
+			}
+		})
+	}
+
+	b.Run("IncrementMemCacheHitCounter/parallel", func(b *testing.B) {
+		mi := newMI()
+		b.ReportAllocs()
+		b.RunParallel(func(pb *testing.PB) {
+			for pb.Next() {
+				mi.IncrementMemCacheHitCounter("User")
+			}
+		})
+	})
 }
