@@ -377,6 +377,61 @@ func (s *MmctlUnitTestSuite) TestModifyIncomingWebhookCmd() {
 		s.Require().Equal(&updatedIncomingWebhook, printer.GetLines()[0])
 	})
 
+	for name, tc := range map[string]struct {
+		flags    map[string]string
+		locked   bool
+		expected bool
+	}{
+		"keeps the channel lock when the flag is not set": {
+			flags:    map[string]string{"display-name": "new name"},
+			locked:   true,
+			expected: true,
+		},
+		"locks the webhook": {
+			flags:    map[string]string{"lock-to-channel": "true"},
+			locked:   false,
+			expected: true,
+		},
+		"unlocks the webhook": {
+			flags:    map[string]string{"lock-to-channel": "false"},
+			locked:   true,
+			expected: false,
+		},
+	} {
+		s.Run(name, func() {
+			printer.Clean()
+
+			cmd := &cobra.Command{}
+			cmd.Flags().String("display-name", "", "")
+			cmd.Flags().Bool("lock-to-channel", false, "")
+			for flag, value := range tc.flags {
+				s.Require().NoError(cmd.Flags().Set(flag, value))
+			}
+
+			s.client.
+				EXPECT().
+				GetIncomingWebhook(context.TODO(), incomingWebhookID, "").
+				Return(&model.IncomingWebhook{Id: incomingWebhookID, ChannelId: channelID, ChannelLocked: tc.locked}, &model.Response{}, nil).
+				Times(1)
+
+			expectedWebhook := &model.IncomingWebhook{
+				Id:            incomingWebhookID,
+				ChannelId:     channelID,
+				DisplayName:   tc.flags["display-name"],
+				ChannelLocked: tc.expected,
+			}
+
+			s.client.
+				EXPECT().
+				UpdateIncomingWebhook(context.TODO(), expectedWebhook).
+				Return(expectedWebhook, &model.Response{}, nil).
+				Times(1)
+
+			err := modifyIncomingWebhookCmdF(s.client, cmd, []string{incomingWebhookID})
+			s.Require().NoError(err)
+		})
+	}
+
 	s.Run("modify incoming webhook errored", func() {
 		printer.Clean()
 
