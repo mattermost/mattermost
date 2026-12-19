@@ -12,7 +12,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
-	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
 
 var (
@@ -48,58 +47,24 @@ func (ps *PlatformService) GetLRUSessions(rctx request.CTX, userID string, limit
 }
 
 func (ps *PlatformService) AddSessionToCache(session *model.Session) error {
-	return ps.sessionCache.SetWithExpiry(session.Token, session, time.Duration(int64(*ps.Config().ServiceSettings.SessionCacheInMinutes))*time.Minute)
+	return ps.sessionCache.add(session, time.Duration(int64(*ps.Config().ServiceSettings.SessionCacheInMinutes))*time.Minute)
 }
 
 func (ps *PlatformService) ClearUserSessionCacheLocal(userID string) {
-	var toDelete []string
-	// First, we iterate over the entire session cache.
-	err := ps.sessionCache.Scan(func(keys []string) error {
-		if len(keys) == 0 {
-			return nil
-		}
-
-		// This always needs to be model.Session, not *model.Session.
-		// Otherwise the msp unmarshaler will fail to work.
-		toPass := allocateCacheTargets[model.Session](len(keys))
-		errs := ps.sessionCache.GetMulti(keys, toPass)
-		for i, err := range errs {
-			if err != nil {
-				if err != cache.ErrKeyNotFound {
-					return err
-				}
-				continue
-			}
-			gotSession := toPass[i].(*model.Session)
-			if gotSession == nil {
-				ps.logger.Warn("Found nil session in ClearUserSessionCacheLocal. This is not expected")
-				continue
-			}
-			// If we find the userID matches the passed userID,
-			// we mark it up for deletion.
-			if gotSession.UserId == userID {
-				toDelete = append(toDelete, keys[i])
-				if m := ps.metricsIFace; m != nil {
-					m.IncrementMemCacheInvalidationCounterSession()
-				}
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		ps.logger.Warn("Error while scanning in ClearUserSessionCacheLocal", mlog.Err(err))
-		return
-	}
-	// Now, we delete everything.
-	err = ps.sessionCache.RemoveMulti(toDelete)
+	removed, err := ps.sessionCache.clearUser(userID)
 	if err != nil {
 		ps.logger.Warn("Error while removing keys in ClearUserSessionCacheLocal", mlog.Err(err))
 		return
 	}
+	if m := ps.metricsIFace; m != nil {
+		for range removed {
+			m.IncrementMemCacheInvalidationCounterSession()
+		}
+	}
 }
 
 func (ps *PlatformService) ClearAllUsersSessionCacheLocal() error {
-	return ps.sessionCache.Purge()
+	return ps.sessionCache.purge()
 }
 
 func (ps *PlatformService) ClearUserSessionCache(userID string) {
@@ -143,7 +108,7 @@ func (ps *PlatformService) invalidateSessionAttributes(sessionID string) {
 
 func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
 	var session model.Session
-	if err := ps.sessionCache.Get(token, &session); err == nil {
+	if err := ps.sessionCache.get(token, &session); err == nil {
 		if m := ps.metricsIFace; m != nil {
 			m.IncrementMemCacheHitCounterSession()
 		}
