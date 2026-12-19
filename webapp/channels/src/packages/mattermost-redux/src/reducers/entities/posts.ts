@@ -23,7 +23,7 @@ import type {MMReduxAction} from 'mattermost-redux/action_types';
 import {ChannelTypes, PostTypes, UserTypes, ThreadTypes, CloudTypes, LimitsTypes, TeamTypes} from 'mattermost-redux/action_types';
 import {Posts} from 'mattermost-redux/constants';
 import {PostTypes as PostTypeConstants} from 'mattermost-redux/constants/posts';
-import {comparePosts, isPermalink, isPostEphemeral, shouldUpdatePost} from 'mattermost-redux/utils/post_utils';
+import {comparePosts, isPermalink, isPostEphemeral, isPostPendingOrFailed, shouldUpdatePost} from 'mattermost-redux/utils/post_utils';
 
 export function removeUnneededMetadata(post: Post) {
     if (!post.metadata) {
@@ -655,6 +655,23 @@ export function handlePendingPosts(state: string[] = [], action: MMReduxAction) 
     }
 }
 
+// A new post is not always the newest one: system admins and plugins can create posts with an
+// earlier create_at. Returns -1 when the post is older than the loaded posts, since placing it at
+// the end would hide the unloaded posts between them from the next load of older posts.
+function getNewPostIndex(block: PostOrderBlock, post: Post, posts: Record<string, Post>): number {
+    if (!post.create_at || isPostPendingOrFailed(post)) {
+        return 0;
+    }
+
+    const index = block.order.findIndex((id) => !posts[id] || comparePosts(post, posts[id]) <= 0);
+    if (index !== -1) {
+        return index;
+    }
+
+    const hasConfirmedPosts = block.order.some((id) => !isPostPendingOrFailed(posts[id]));
+    return block.oldest || !hasConfirmedPosts ? block.order.length : -1;
+}
+
 export function postsInChannel(state: Record<string, PostOrderBlock[]> = {}, action: MMReduxAction, prevPosts: IDMappedObjects<Post>, nextPosts: Record<string, Post>) {
     switch (action.type) {
     case PostTypes.RESET_POSTS_IN_CHANNEL: {
@@ -699,8 +716,11 @@ export function postsInChannel(state: Record<string, PostOrderBlock[]> = {}, act
 
         // Add the new post to the channel
         if (!nextRecentBlock.order.includes(post.id)) {
-            nextRecentBlock.order.unshift(post.id);
-            changed = true;
+            const index = getNewPostIndex(nextRecentBlock, post, nextPosts);
+            if (index !== -1) {
+                nextRecentBlock.order.splice(index, 0, post.id);
+                changed = true;
+            }
         }
 
         // If this is a newly created post, remove any pending post that exists for it
