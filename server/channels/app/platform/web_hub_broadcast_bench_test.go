@@ -194,7 +194,10 @@ func broadcastBenchStartChurn(ps *PlatformService, userIDs []string) (stop func(
 func broadcastBenchStop(ps *PlatformService, conns []*WebConn, filler *model.WebSocketEvent) {
 	for _, wc := range conns {
 		for len(wc.send) < cap(wc.send) {
-			wc.send <- filler
+			select {
+			case wc.send <- filler:
+			default:
+			}
 		}
 	}
 	ps.PublishSkipClusterSend(model.NewWebSocketEvent(model.WebsocketEventPosted, "", "", "", nil, ""))
