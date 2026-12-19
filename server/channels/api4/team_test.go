@@ -6,6 +6,7 @@ package api4
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -20,6 +21,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/v8/channels/app/email"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/testutils"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
@@ -4304,6 +4306,41 @@ func TestLocalInviteUsersToTeamDeactivatedUser(t *testing.T) {
 		require.NotNil(t, invitesWithErrors[0].Error)
 		CheckErrorID(t, invitesWithErrors[0].Error, "api.team.invite_members.account_deactivated.app_error")
 	})
+}
+
+type failingGetChannelsByIdsChannelStore struct {
+	store.ChannelStore
+}
+
+func (s *failingGetChannelsByIdsChannelStore) GetChannelsByIds(channelIds []string, includeDeleted bool) ([]*model.Channel, error) {
+	return nil, errors.New("channel lookup failed")
+}
+
+type failingGetChannelsByIdsStore struct {
+	store.Store
+}
+
+func (s *failingGetChannelsByIdsStore) Channel() store.ChannelStore {
+	return &failingGetChannelsByIdsChannelStore{ChannelStore: s.Store.Channel()}
+}
+
+func TestLocalInviteUsersToTeamChannelLookupFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableEmailInvitations = true
+	})
+
+	originalStore := th.App.Srv().Store()
+	th.App.Srv().SetStore(&failingGetChannelsByIdsStore{Store: originalStore})
+	t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
+
+	invitesWithErrors, resp, err := th.LocalClient.InviteUsersToTeamAndChannelsGracefully(context.Background(), th.BasicTeam.Id, []string{"invitee@example.com"}, []string{th.BasicChannel.Id}, "")
+	require.Error(t, err)
+	CheckInternalErrorStatus(t, resp)
+	CheckErrorID(t, err, "app.channel.get_channels_by_ids.app_error")
+	require.Nil(t, invitesWithErrors)
 }
 
 func TestInviteUsersToTeamWithProfiles(t *testing.T) {
