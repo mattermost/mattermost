@@ -66,11 +66,11 @@ describe('Profile > Profile Settings > Profile Picture', () => {
         // # Close modal
         cy.get('body').type('{esc}');
 
-        // * Verify the default profile image is shown
+        // * Verify the default profile image is shown (reset stores a negative cache-busting timestamp)
         cy.uiGetProfileHeader().
             find('.Avatar').
             should('have.attr', 'src').
-            and('not.include', customImageMatch);
+            and('match', /image\?_=-\d+$/);
     });
 
     it('MM-T2077 Profile picture: non image file shows error', () => {
