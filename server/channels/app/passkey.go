@@ -97,8 +97,8 @@ func (a *App) DeletePasskey(rctx request.CTX, actorID, userID, passkeyID string)
 	ended := []string{}
 	var revokeErr error
 	for _, session := range sessions {
-		if appErr := a.RevokeSession(rctx, session); appErr != nil {
-			revokeErr = model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+		if err := a.RevokeSession(rctx, session); err != nil {
+			revokeErr = model.NewAppError("DeletePasskey", "app.passkey.revoke_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 			continue
 		}
 		ended = append(ended, session.Id)
