@@ -88,10 +88,10 @@ func (s *Server) getPluginKey(pluginID string, key string) ([]byte, error) {
 	return nil, nil
 }
 
-func (a *App) GetPluginKey(pluginID string, key string) ([]byte, *model.AppError) {
+func (a *App) GetPluginKey(pluginID string, key string) ([]byte, error) {
 	value, err := a.Srv().getPluginKey(pluginID, key)
 	if err != nil {
-		return nil, model.AsAppError(err)
+		return nil, err
 	}
 	return value, nil
 }

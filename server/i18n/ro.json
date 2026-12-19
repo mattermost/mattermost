@@ -16248,10 +16248,6 @@
     "translation": "Cea mai recentă versiune nu a fost verificată: setarea „Verificați actualizările de securitate și de versiune” este dezactivată, așa că serverul nu o preia."
   },
   {
-    "id": "health.rule.version.unknown.line",
-    "translation": "Această versiune nu se află în tabelul de versiuni al acestei compilări. Pentru a evalua un Support Packet de la un server mai nou, folosiți o versiune mai nouă de `mmctl`."
-  },
-  {
     "id": "health.rule.version.unknown.version",
     "translation": "Versiunea serverului este necunoscută sau nu este recunoscută."
   },

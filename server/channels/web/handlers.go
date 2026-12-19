@@ -89,6 +89,10 @@ type Handler struct {
 	DisableWhenBusy           bool
 	BodyLimit                 BodyLimit
 
+	// AllowScopedSession lets scoped sessions reach this handler. Every other
+	// handler rejects them.
+	AllowScopedSession bool
+
 	cspShaDirective string
 }
 
@@ -97,19 +101,15 @@ type BodyLimit int
 const (
 	BodyLimitDefault      BodyLimit = iota // ServiceSettings.MaximumPayloadSizeBytes
 	BodyLimitFile                          // FileSettings.MaxFileSize
-	BodyLimitPluginUpload                  // max(1 GiB, FileSettings.MaxFileSize)
+	BodyLimitPluginUpload                  // app.MaxPluginBundleSize
 )
-
-// minPluginUploadBodySize keeps typical plugin bundles installable when
-// FileSettings.MaxFileSize is set low to restrict post attachments.
-const minPluginUploadBodySize = 1024 * 1024 * 1024
 
 func (l BodyLimit) maxBytes(cfg *model.Config) int64 {
 	switch l {
 	case BodyLimitFile:
 		return *cfg.FileSettings.MaxFileSize
 	case BodyLimitPluginUpload:
-		return max(*cfg.FileSettings.MaxFileSize, minPluginUploadBodySize)
+		return app.MaxPluginBundleSize(cfg)
 	default:
 		return *cfg.ServiceSettings.MaximumPayloadSizeBytes
 	}
@@ -192,6 +192,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if c.AppContext.Session().IsUserAccessToken() {
 				responseLogFields = append(responseLogFields, mlog.String("user_access_token_id", c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]))
 			}
+			responseLogFields = append(responseLogFields, scopedSessionLogFields(c.AppContext.Session())...)
 		}
 
 		statusCode := strconv.Itoa(w.(*responseWriterWrapper).StatusCode())
@@ -340,6 +341,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.AppContext.Session().IsUserAccessToken() {
 		loggerFields = append(loggerFields, mlog.String("user_access_token_id", c.AppContext.Session().Props[model.SessionPropUserAccessTokenId]))
 	}
+	loggerFields = append(loggerFields, scopedSessionLogFields(c.AppContext.Session())...)
 	c.Logger = c.App.Log().With(loggerFields...)
 	c.AppContext = c.AppContext.WithLogger(c.Logger)
 	// Nothing reads the memo while the gates are inert, so don't allocate it.
@@ -347,6 +349,11 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.AppContext = app.WithChannelAccessMemo(c.AppContext)
 	}
 	c.AppContext = c.App.ProcessSessionAttributesRequest(c.AppContext, r)
+
+	if c.Err == nil && c.AppContext.Session().IsScoped() && !h.AllowScopedSession {
+		c.Err = NewScopedSessionOutOfScopeError("ServeHTTP")
+		c.Err.DetailedError = ScopedSessionRouteDeniedDetail
+	}
 
 	if c.Err == nil && h.RequireSession {
 		c.SessionRequired()
@@ -391,6 +398,12 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if c.Err == nil {
 		h.HandleFunc(c, w, r)
+	}
+
+	// A scoped session gets the same error for a missing object as for one out of
+	// its scope, so it can't learn which out-of-scope IDs exist.
+	if c.Err != nil && (c.Err.Id == "api.context.permissions.app_error" || c.Err.StatusCode == http.StatusNotFound) && c.AppContext.Session().IsScoped() {
+		c.Err = NewScopedSessionOutOfScopeError(c.Err.Where).Wrap(c.Err)
 	}
 
 	// Handle errors that have occurred

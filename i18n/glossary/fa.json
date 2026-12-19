@@ -527,8 +527,26 @@
     "target": "گزینه‌های پیام",
     "note": "No precedent. Built from اولویت پیام (message priority) and گزینه‌های قالب‌بندی (formatting options). Not عملیات پیام or اقدامات پیام, which render the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "بستهٔ پشتیبانی"
+  },
   "revoke": {
     "target": "لغو کردن",
     "note": "Cancel is انصراف; 'باطل کردن' also appears for tokens."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

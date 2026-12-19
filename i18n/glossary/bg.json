@@ -233,7 +233,7 @@
   },
   "mute": {
     "target": "заглушаване",
-    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'."
+    "note": "Channel-notification sense; button 'Заглуши' (established). Unmute a channel: 'Включи звука'. For a Site health finding the dashboard says 'Заглуши'; muted = 'заглушена'; unmute = 'Отмени заглушаването'."
   },
   "follow": {
     "target": "следване",
@@ -538,8 +538,26 @@
     "target": "опции за съобщението",
     "note": "Follows the catalog's „Опции за …“ for menus named „… options“ („Опции за продукта“, „Опции за дъската“). Not „Действия със съобщението“, which is Message actions."
   },
+  "Support Packet": {
+    "target": "пакет за поддръжка"
+  },
   "revoke": {
     "target": "анулиране",
     "note": "Button 'Анулиране'; token strings also use 'отмяна'. Never 'Откажи', the Cancel button."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

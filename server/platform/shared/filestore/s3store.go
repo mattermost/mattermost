@@ -538,13 +538,19 @@ func (b *S3FileBackend) WriteFileContext(ctx context.Context, fr io.Reader, path
 		// We pass an object size only in situations where bifrost is not
 		// used. Bifrost needs to run in HTTPS, which is not yet deployed.
 		switch t := fr.(type) {
-		case *bytes.Buffer:
-			objSize = int64(t.Len())
 		case *os.File:
 			if s, err2 := t.Stat(); err2 == nil {
 				objSize = s.Size()
 			}
+		default:
+			fr, objSize = readerWithKnownSize(fr)
 		}
+	}
+
+	var counter *byteCounter
+	if objSize < 0 {
+		counter = &byteCounter{r: fr}
+		fr = counter
 	}
 
 	info, err := b.client.PutObject(ctx, b.bucket, path, fr, objSize, options)
@@ -552,7 +558,42 @@ func (b *S3FileBackend) WriteFileContext(ctx context.Context, fr io.Reader, path
 		return info.Size, errors.Wrapf(err, "unable write the data in the file %s", path)
 	}
 
+	if counter != nil {
+		return counter.n, nil
+	}
 	return info.Size, nil
+}
+
+// readerWithKnownSize returns the reader to upload and its size, or -1 if the
+// size is unknown. A known size keeps seekable readers unwrapped, so minio-go
+// can retry them. minio-go reads an io.ReaderAt from offset zero for large
+// uploads, so a partly read reader is cut down to its unread part.
+func readerWithKnownSize(fr io.Reader) (io.Reader, int64) {
+	switch t := fr.(type) {
+	case *bytes.Buffer:
+		return t, int64(t.Len())
+	case *bytes.Reader:
+		n := int64(t.Len())
+		return io.NewSectionReader(t, t.Size()-n, n), n
+	case *strings.Reader:
+		n := int64(t.Len())
+		return io.NewSectionReader(t, t.Size()-n, n), n
+	}
+	return fr, -1
+}
+
+// byteCounter counts the bytes read from an upload of unknown size. minio-go
+// reports the size passed in (-1) rather than the bytes sent when it uploads
+// such an object in a single PUT, as it does for Google Cloud Storage.
+type byteCounter struct {
+	r io.Reader
+	n int64
+}
+
+func (c *byteCounter) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
 }
 
 func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
@@ -579,8 +620,15 @@ func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
 	}
 	// We pass an object size only in situations where bifrost is not
 	// used. Bifrost needs to run in HTTPS, which is not yet deployed.
-	if buf, ok := fr.(*bytes.Buffer); ok && !b.isCloud {
-		objSize = buf.Len()
+	if !b.isCloud {
+		var size int64
+		fr, size = readerWithKnownSize(fr)
+		objSize = int(size)
+	}
+	var counter *byteCounter
+	if objSize < 0 {
+		counter = &byteCounter{r: fr}
+		fr = counter
 	}
 	info, err := b.client.PutObject(ctx2, b.bucket, partName, fr, int64(objSize), options)
 	if err != nil {
@@ -610,6 +658,9 @@ func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
 	_, err = b.client.ComposeObject(ctx3, dstOpts, src1Opts, src2Opts)
 	if err != nil {
 		return 0, errors.Wrapf(err, "unable append the data in the file %s", path)
+	}
+	if counter != nil {
+		return counter.n, nil
 	}
 	return info.Size, nil
 }

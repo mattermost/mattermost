@@ -466,6 +466,10 @@ default-roles-permissions: setup-go-work start-docker ## Generates the Cypress a
 		-out ../e2e-tests/cypress/tests/support/api/default_roles_permissions.js \
 		-out ../e2e-tests/playwright/lib/src/server/default_roles_permissions.ts
 
+.PHONY: release-lifecycle
+release-lifecycle: setup-go-work ## Adds the release lifecycle entry for VERSION (e.g. 12.4.0) on the release cadence.
+	$(GO) run $(GOFLAGS) ./scripts/release_lifecycle_generator -version "$(VERSION)"
+
 .PHONY: default-feature-flags
 default-feature-flags: setup-go-work ## Generates the Playwright default_feature_flags file from the model defaults.
 	$(GO) run $(GOFLAGS) ./scripts/default_feature_flags_generator \

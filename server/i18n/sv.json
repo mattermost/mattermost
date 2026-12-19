@@ -15612,10 +15612,6 @@
     "translation": "LDAP-testet (anslutning, bindning och en användarsökning) misslyckades på {{.nodes}}, medan de andra noderna når LDAP-servern, så LDAP-inloggning kan misslyckas på de noderna. Kontrollera nätverks-, brandväggs-, proxy- och DNS-inställningarna på de noderna."
   },
   {
-    "id": "health.rule.ldap_probe_failed.remediation",
-    "translation": "Kontrollera felinformationen och bekräfta sedan `LdapServer`, `LdapPort`, `ConnectionSecurity` och inloggningsuppgifterna för bindning, samt att Mattermost-servrarna kan nå LDAP-servern. Använd Test Connection på sidan AD/LDAP för att kontrollera igen."
-  },
-  {
     "id": "health.rule.ldap_probe_failed.title",
     "translation": "Anslutningstestet mot LDAP misslyckades"
   },
@@ -15766,10 +15762,6 @@
   {
     "id": "health.rule.metrics_off.message",
     "translation": "Mattermost registrerar inga prestandamått, som databasanslutningar, svarstider för förfrågningar och serverbelastning. Utan dem finns ingen historik att gå tillbaka till när användare rapporterar att något går långsamt, och inget att dela med Mattermost Support."
-  },
-  {
-    "id": "health.rule.metrics_off.remediation",
-    "translation": "Slå på Performance Monitoring i systemkonsolen och kontrollera att pluginet Metrics är aktiverat under Plugins > Pluginadministration. Pluginet sparar 15 dagars mätvärden på servern, utan att Prometheus behövs. Om du kör Prometheus, låt det peka på metriklyssnaren (port `8067` som standard)."
   },
   {
     "id": "health.rule.metrics_off.title",

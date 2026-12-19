@@ -112,8 +112,8 @@ func SystemOwnedFieldGrant(groupName, fieldName string) *Grant {
 		return nil
 	}
 	return &Grant{
-		Identity: Identity{Type: PropertyOwnerTypeService, ID: groupName},
-		Allow:    []string{PropertyActionFieldWrite, PropertyActionOptionRead, PropertyActionOptionWrite},
+		Type: PropertyOwnerTypeService, ID: groupName,
+		Allow: []string{PropertyActionFieldWrite, PropertyActionOptionRead, PropertyActionOptionWrite},
 	}
 }
 

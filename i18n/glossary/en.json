@@ -515,13 +515,16 @@
     ]
   },
   "mute": {
-    "definition": "To silence notifications from a channel while remaining a member; distinct from muting a microphone in Calls, and from muting a Site health finding, which hides it from the dashboard and follows that dashboard's own Mute button.",
+    "definition": "To silence notifications from a channel while remaining a member; distinct from muting a microphone in Calls. Muting a Site health finding is a third sense: it hides the finding from the dashboard's open list for every admin, and follows the dashboard's own Mute button, which some locales word differently (see the note).",
     "partOfSpeech": "verb",
     "doNotTranslate": false,
     "aliases": [
       "Mute",
       "muted",
-      "unmute"
+      "unmute",
+      "muting",
+      "unmuted",
+      "unmuting"
     ]
   },
   "follow": {
@@ -875,12 +878,14 @@
     ]
   },
   "personal access token": {
-    "definition": "A user-generated credential for authenticating API requests without a password.",
+    "definition": "A user-generated credential for authenticating API requests without a password. Permission names call it a user access token.",
     "partOfSpeech": "noun",
     "doNotTranslate": false,
     "aliases": [
       "Personal Access Token",
-      "personal access tokens"
+      "personal access tokens",
+      "user access token",
+      "user access tokens"
     ]
   },
   "announcement banner": {
@@ -1182,6 +1187,14 @@
       "Message options"
     ]
   },
+  "Support Packet": {
+    "definition": "The downloadable file of configuration, logs and diagnostics a System Admin generates (Download Support Packet in the System Console, or mmctl) to send to Mattermost Support; the Site health dashboard can evaluate one.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Support Packets"
+    ]
+  },
   "revoke": {
     "definition": "To invalidate a session, token or permission so it can no longer be used, as in Revoke Sessions. It is an action that takes effect, never the Cancel that dismisses a dialog without acting.",
     "partOfSpeech": "verb",
@@ -1193,5 +1206,33 @@
       "revoking",
       "revocation"
     ]
+  },
+  "@channel": {
+    "definition": "Special mention that notifies every member of a channel. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "@all": {
+    "definition": "Special mention that notifies every member of a channel, like @channel. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "@here": {
+    "definition": "Special mention that notifies the members of a channel who are online. Users type it literally and the server recognizes only the English form, so it is never translated.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
+  },
+  "Microsoft Intune": {
+    "definition": "Microsoft's mobile application management service, which an organization can require to protect its data in the Mattermost mobile app.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true,
+    "aliases": [
+      "Intune"
+    ]
+  },
+  "LaTeX": {
+    "definition": "The typesetting language Mattermost renders in messages for mathematical notation; a proper name with fixed capitalization.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": true
   }
 }

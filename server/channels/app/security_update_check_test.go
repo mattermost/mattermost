@@ -88,8 +88,6 @@ func TestDoSecurityUpdateCheck(t *testing.T) {
 	})
 
 	t.Run("emails admins and marks a bulletin for the running version as seen", func(t *testing.T) {
-		t.Skip("Skipped due to flakiness — tracked in https://mattermost.atlassian.net/browse/MM-72159")
-
 		th := setup(t)
 		th.ConfigureInbucketMail()
 		require.NoError(t, mail.DeleteMailBox(th.SystemAdminUser.Email))
@@ -139,6 +137,8 @@ func TestDoSecurityUpdateCheck(t *testing.T) {
 			return err == nil && len(mailbox) > 0
 		}, 10*time.Second, 200*time.Millisecond)
 		require.Len(t, mailbox, 1)
+		require.Len(t, mailbox[0].To, 1)
+		assert.Contains(t, mailbox[0].To[0], th.SystemAdminUser.Email)
 		assert.Equal(t, i18n.T("mattermost.bulletin.subject"), mailbox[0].Subject)
 
 		message, err := mail.GetMessageFromMailbox(th.SystemAdminUser.Email, mailbox[0].ID)

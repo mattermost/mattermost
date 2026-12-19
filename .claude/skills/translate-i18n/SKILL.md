@@ -316,32 +316,42 @@ requests of their own: file them where the team tracks follow-ups.
 
 ## Refreshing a run
 
-A run's pull request cannot take a merge from its target: every baseline it
-moved names the commit it planned against, and once the branch merges the
-target, `check_changes.mjs` sees a newer base and fails it. The target moving
-on is not a problem in itself; the pull request stays valid until it merges or
-conflicts. When the branch does need the target's changes, to resolve a
-conflict or because the review needs them, rebuild it instead of merging, with
-the same `$RUN` and `$TARGET`:
+The target moving on is not a problem in itself: the pull request stays valid
+until it merges or conflicts. When the branch does need the target's changes,
+to resolve a conflict or because the review needs them, merge the target into
+it, then translate what the target added since the run planned.
+
+A merge alone fails `check_changes.mjs`. The run moved every baseline to the
+commit it planned against, and the merge gives the branch a newer base. A
+second, smaller run on the merged branch moves them on. Each locale's baseline
+on the branch still names the old base, since the target never changes
+`i18n/baseline.json`. Planning from there offers only what the target added or
+changed since, and starts from the branch's own catalogs, so nothing the run
+already translated is offered again.
 
 ```bash
-OLD=$(git rev-parse HEAD)
 git fetch origin "$TARGET"
-git log --oneline "origin/$TARGET..$OLD"    # the run's commits
-git switch -C <the run's branch> "origin/$TARGET"
-git cherry-pick <its description commit> <its glossary commit>
+git switch <the run's branch>
+OLD=$(git merge-base HEAD "origin/$TARGET")
+git merge --no-edit "origin/$TARGET"
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/i18n-run.XXXXXX")
 ```
 
-Keep the run's descriptions and glossary terms: the answers were written
-against them, and planning keeps an answer only while its item, description
-included, is unchanged. Leave out the translation commit; finalizing writes it
-again. If a cherry-pick conflicts because the target changed the same file,
-keep both sides' entries.
+Start with an empty `$RUN`: nothing from the earlier run is needed. If the
+merge conflicts in a catalog because the target changed it too, keep both
+sides' entries. For a key both sides changed, keep the run's translation if
+the key was on its worklist and the target's otherwise. `check_changes.mjs`
+fails a resolution that undoes a target change outside the run's worklist,
+but it cannot tell the run's translation from the target's older one, so
+compare the result with the branch before the merge yourself:
+`git diff ORIG_HEAD -- <catalog>` should show only the target's changes.
 
-Then take every step again. Describe and glossary find only what the target
-added. Planning keeps every answer whose worklist item is unchanged, and
-`remaining/` holds only the new and changed strings. Finalize, check, and push
-with `--force-with-lease`. If `$RUN` is gone, the run starts over.
+Then take every step from 1 on. Describe, glossary and plan find only what the
+target added since `$OLD`. Commit each step as usual, naming what it covers:
+`Describe the strings <target> added since <$OLD>`, and `Translate the strings
+<target> added since <$OLD>`. Check as in step 7 and push without force. Leave
+the pull request's report and notes as they are, and post the new run's
+`report.md` and `notes.md` as new comments.
 
 ## Running unattended
 

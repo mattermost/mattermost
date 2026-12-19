@@ -169,7 +169,8 @@
     "target": "离线"
   },
   "out of office": {
-    "target": "离开办公室"
+    "target": "外出办公",
+    "note": "Status label, as in the account menu. Not 离开办公室: 离开 is the Away status."
   },
   "guest": {
     "target": "访客"
@@ -493,8 +494,27 @@
     "target": "消息选项",
     "note": "Follows 频道选项 (Channel options) and 消息. Keep distinct from 消息操作, the Message actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "支持包",
+    "note": "Not 客户支持数据包."
+  },
   "revoke": {
     "target": "撤销",
     "note": "Tokens use 撤销; the session button says 吊销. Not 取消 (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }

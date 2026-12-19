@@ -15694,10 +15694,6 @@
     "translation": "Ghi nhật ký vào tệp ở cấp debug hoặc trace"
   },
   {
-    "id": "health.rule.log_file_off.message",
-    "translation": "`LogSettings.EnableFile` là `false`, nên máy chủ không ghi tệp nhật ký nào. Khi đó Support Packet sẽ không chứa nhật ký máy chủ, ngay cả khi một trình thu thập bên ngoài ghi lại `stdout` hoặc `journald`, và việc khắc phục sự cố cùng Bộ phận Hỗ trợ của Mattermost sẽ mất nhiều thời gian hơn."
-  },
-  {
     "id": "health.rule.log_file_off.remediation",
     "translation": "Đặt `LogSettings.EnableFile` thành `true`. Cài đặt này hoạt động song song với ghi nhật ký ra console, nên trình thu thập nhật ký hiện có vẫn tiếp tục hoạt động."
   },
@@ -16212,10 +16208,6 @@
   {
     "id": "health.rule.version.unknown.latest_disabled",
     "translation": "Chưa kiểm tra phiên bản mới nhất: Kiểm tra cập nhật bảo mật và bản phát hành đang tắt, nên máy chủ không tải thông tin này."
-  },
-  {
-    "id": "health.rule.version.unknown.line",
-    "translation": "Phiên bản này không có trong bảng phát hành của bản dựng này. Để đánh giá Support Packet từ một máy chủ mới hơn, hãy dùng phiên bản `mmctl` mới hơn."
   },
   {
     "id": "health.rule.version.unknown.version",

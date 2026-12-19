@@ -187,8 +187,8 @@
     "target": "Offline"
   },
   "out of office": {
-    "target": "Ikke på kontoret",
-    "note": "Established status label."
+    "target": "Uden for kontoret",
+    "note": "Status label, as in the account menu. Not 'Ikke på kontoret'."
   },
   "guest": {
     "target": "gæst",
@@ -242,7 +242,7 @@
   },
   "mute": {
     "target": "slå lydløs",
-    "note": "Button 'Slå kanal til lydløs'; muted = 'lydløs'; unmute = 'Slå lydløs fra'. Same verb for microphone in Calls."
+    "note": "Button 'Slå kanal til lydløs'; muted = 'lydløs'; unmute = 'Slå lydløs fra'. Same verb for microphone in Calls. For a Site health finding follow the dashboard's Mute button: 'Dæmp' / 'dæmpe', muted = 'dæmpet', unmute = 'Ophæv dæmpning'. Not 'slå lydløs'."
   },
   "follow": {
     "target": "følge",
@@ -555,8 +555,27 @@
     "target": "beskedmuligheder",
     "note": "Compound like Opkaldsmuligheder (call options). Not -indstillinger, which the catalog uses for settings (Kontoindstillinger), and not Beskedhandlinger, the actions menu on a posted message."
   },
+  "Support Packet": {
+    "target": "supportpakke",
+    "note": "Common gender: supportpakken. Not 'Support Pakke'."
+  },
   "revoke": {
     "target": "tilbagekalde",
     "note": "Button 'Tilbagekald'."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }
