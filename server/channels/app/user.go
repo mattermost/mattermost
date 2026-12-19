@@ -388,7 +388,7 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 		var nfErr *users.ErrInvalidPassword
 		switch {
 		case errors.Is(nErr, hashers.ErrBusy):
-			return nil, newPasswordHashBusyError("createUserOrGuest", nErr)
+			return nil, model.AsAppError(newPasswordHashBusyError("createUserOrGuest", nErr))
 		case errors.As(nErr, &appErr):
 			return nil, appErr
 		case errors.Is(nErr, users.AcceptedDomainError):
@@ -1854,7 +1854,7 @@ func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword str
 
 	hashedPassword, err := hashers.HashContext(rctx.Context(), newPassword)
 	if errors.Is(err, hashers.ErrBusy) {
-		return newPasswordHashBusyError("UpdatePassword", err)
+		return model.AsAppError(newPasswordHashBusyError("UpdatePassword", err))
 	}
 	if err != nil {
 		// can't be password length (checked in IsPasswordValid)

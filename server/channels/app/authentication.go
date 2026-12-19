@@ -61,7 +61,7 @@ func (a *App) IsPasswordValid(rctx request.CTX, password string) error {
 	return nil
 }
 
-func newPasswordHashBusyError(where string, err error) *model.AppError {
+func newPasswordHashBusyError(where string, err error) error {
 	return model.NewAppError(where, "app.password.hash_busy.app_error", nil, "", http.StatusServiceUnavailable).Wrap(err)
 }
 
@@ -171,7 +171,7 @@ func getDecoyPasswordHash() (phcparser.PHC, error) {
 // The result is meaningless and discarded. It returns the same error as a real
 // password check when the server is too busy hashing passwords, so that callers
 // fail those attempts the same way.
-func checkDecoyPassword(rctx request.CTX, password string) *model.AppError {
+func checkDecoyPassword(rctx request.CTX, password string) error {
 	if err := hashers.Run(rctx.Context(), func() {
 		phc, err := getDecoyPasswordHash()
 		if err != nil {
@@ -316,7 +316,7 @@ func (a *App) checkLdapUserPasswordAndAllCriteria(rctx request.CTX, user *model.
 
 	if a.Ldap() == nil || ldapID == nil {
 		if err := checkDecoyPassword(rctx, password); err != nil {
-			return nil, err
+			return nil, model.AsAppError(err)
 		}
 		err := model.NewAppError("doLdapAuthentication", "api.user.login_ldap.not_available.app_error", nil, "", http.StatusNotImplemented)
 		return nil, err
@@ -564,7 +564,7 @@ func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfa
 	if user.AuthService == model.UserAuthServiceLdap {
 		if !ldapAvailable {
 			if err := checkDecoyPassword(rctx, password); err != nil {
-				return user, err
+				return user, model.AsAppError(err)
 			}
 			err := model.NewAppError("login", "api.user.login_ldap.not_available.app_error", nil, "", http.StatusNotImplemented)
 			return user, err
@@ -584,7 +584,7 @@ func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfa
 
 	if user.AuthService != "" {
 		if err := checkDecoyPassword(rctx, password); err != nil {
-			return user, err
+			return user, model.AsAppError(err)
 		}
 		authService := user.AuthService
 		if authService == model.UserAuthServiceSaml {

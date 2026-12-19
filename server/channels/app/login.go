@@ -56,7 +56,7 @@ func (a *App) AuthenticateUserForLogin(rctx request.CTX, id, loginId, password, 
 	if user, err = a.GetUserForLogin(rctx, id, loginId); err != nil {
 		if !cwsLogin {
 			if decoyErr := checkDecoyPassword(rctx, password); decoyErr != nil {
-				return nil, decoyErr
+				return nil, model.AsAppError(decoyErr)
 			}
 		}
 		return nil, err

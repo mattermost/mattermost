@@ -76,8 +76,8 @@ func TestLimiter(t *testing.T) {
 		}()
 
 		select {
-		case <-done:
-			require.Fail(t, "ran while every slot was in use")
+		case err := <-done:
+			require.Failf(t, "ran while every slot was in use", "err: %v", err)
 		case <-time.After(50 * time.Millisecond):
 		}
 
