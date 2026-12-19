@@ -52,6 +52,70 @@ describe('ComposerPlusTourTip', () => {
         expect(onDismiss).toHaveBeenCalledTimes(1);
     });
 
+    it('shows series chrome when multiple composer tips remain', async () => {
+        const onDismiss = jest.fn();
+        const onPrevious = jest.fn();
+        const onAdvance = jest.fn();
+        renderWithContext(
+            <div>
+                <button id='plus-series'>{'Message options'}</button>
+                <div id='menu-series'>{'Menu'}</div>
+                <ComposerPlusTourTip
+                    anchorId='plus-series'
+                    menuId='menu-series'
+                    formattingBarOpen={false}
+                    onDismiss={onDismiss}
+                    expandTip={true}
+                    series={{
+                        tourSteps: {plus: 0, wysiwyg: 1, burn: 2, FINISHED: 999},
+                        step: 0,
+                        singleTip: false,
+                        isLastStep: false,
+                        onPrevious,
+                        onAdvance,
+                    }}
+                />
+            </div>,
+        );
+
+        expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+        expect(document.getElementById('tipNextButton')).toHaveTextContent('Next');
+        expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(3);
+
+        await userEvent.click(document.getElementById('tipNextButton')!);
+        expect(onAdvance).toHaveBeenCalledTimes(1);
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends the whole series on Close instead of advancing to the next tip', async () => {
+        const onDismiss = jest.fn();
+        const onDismissSeries = jest.fn();
+        renderWithContext(
+            <div>
+                <button id='plus-series-x'>{'Message options'}</button>
+                <div id='menu-series-x'>{'Menu'}</div>
+                <ComposerPlusTourTip
+                    anchorId='plus-series-x'
+                    menuId='menu-series-x'
+                    formattingBarOpen={false}
+                    onDismiss={onDismiss}
+                    expandTip={true}
+                    series={{
+                        tourSteps: {plus: 0, wysiwyg: 1, burn: 2, FINISHED: 999},
+                        step: 0,
+                        singleTip: false,
+                        isLastStep: false,
+                        onDismissSeries,
+                    }}
+                />
+            </div>,
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Close'}));
+        expect(onDismissSeries).toHaveBeenCalledTimes(1);
+        expect(onDismiss).not.toHaveBeenCalled();
+    });
+
     it('expands the tip card when expandTip becomes true', () => {
         const onDismiss = jest.fn();
         const {rerender} = renderWithContext(
