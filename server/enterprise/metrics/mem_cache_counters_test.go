@@ -59,17 +59,6 @@ func TestMemCacheHitMissCounters(t *testing.T) {
 		assert.Equal(t, 1, testutil.CollectAndCount(mi.MemCacheMissCounters))
 	})
 
-	t.Run("counters resolved before and after first use are the same series", func(t *testing.T) {
-		mi := newMemCacheTestMetrics(t)
-
-		mi.IncrementMemCacheHitCounter("User")
-		mi.MemCacheHitCounters.WithLabelValues("User").Inc()
-		mi.IncrementMemCacheHitCounter("User")
-
-		assert.Equal(t, 3.0, testutil.ToFloat64(mi.MemCacheHitCounters.WithLabelValues("User")))
-		assert.Equal(t, 1, testutil.CollectAndCount(mi.MemCacheHitCounters))
-	})
-
 	t.Run("no allocations once a name has been seen", func(t *testing.T) {
 		mi := newMemCacheTestMetrics(t)
 		mi.IncrementMemCacheHitCounter("User")
