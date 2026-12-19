@@ -23,6 +23,7 @@ describe('Profile > Profile Settings > Profile Picture', () => {
     });
 
     it('MM-T2080 Can remove profile pic', () => {
+        const customImageFile = 'mattermost-icon.png';
         const customImageMatch = 'image?_=';
 
         // * Verify the default profile image is shown first
@@ -38,17 +39,21 @@ describe('Profile > Profile Settings > Profile Picture', () => {
         cy.get('#pictureEdit').should('be.visible').click();
 
         // # Upload and save profile picture
-        cy.findByTestId('uploadPicture').attachFile('mattermost-icon.png');
+        cy.findByTestId('uploadPicture').attachFile(customImageFile);
         cy.uiSave().wait(TIMEOUTS.HALF_SEC);
 
         // # Close modal
         cy.get('body').type('{esc}');
 
-        // * Profile picture is updated
+        // * Profile picture is updated and finished loading
         cy.uiGetProfileHeader().
             find('.Avatar').
-            should('have.attr', 'src').
-            and('include', customImageMatch);
+            should(($img) => {
+                expect($img.attr('src')).to.include(customImageMatch);
+                expect(($img[0] as HTMLImageElement).naturalWidth).to.be.greaterThan(0);
+            }).
+            invoke('attr', 'src').
+            as('customProfilePictureSrc');
 
         // # Go to Profile
         cy.uiOpenProfileModal('Profile Settings');
@@ -66,11 +71,26 @@ describe('Profile > Profile Settings > Profile Picture', () => {
         // # Close modal
         cy.get('body').type('{esc}');
 
-        // * Verify the default profile image is shown (reset stores a negative cache-busting timestamp)
+        // * Verify reset uses a negative cache-busting timestamp, differs from the custom URL,
+        // * has finished loading, and no longer serves the uploaded picture bytes
         cy.uiGetProfileHeader().
             find('.Avatar').
-            should('have.attr', 'src').
-            and('match', /image\?_=-\d+$/);
+            should(($img) => {
+                const el = $img[0] as HTMLImageElement;
+                expect(el.getAttribute('src')).to.match(/image\?_=-\d+$/);
+                expect(el.naturalWidth).to.be.greaterThan(0);
+            }).
+            invoke('attr', 'src').
+            then((resetSrc) => {
+                cy.get<string>('@customProfilePictureSrc').then((customSrc) => {
+                    expect(resetSrc).to.not.equal(customSrc);
+                });
+
+                return cy.request({url: resetSrc as string, encoding: 'binary'} as unknown as Partial<Cypress.RequestOptions>).
+                    then(({body}) => {
+                        cy.fixture(customImageFile, 'binary').should('not.deep.equal', body);
+                    });
+            });
     });
 
     it('MM-T2077 Profile picture: non image file shows error', () => {
