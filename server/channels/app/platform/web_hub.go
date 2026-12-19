@@ -431,6 +431,12 @@ func (ps *PlatformService) ReconcileStoppedUserStatuses(ctx context.Context, sto
 				ps.Log().Error("Error in trying to get the webconn count from cluster", mlog.String("user_id", userID), mlog.Err(res.err))
 				continue
 			}
+			if ctx.Err() != nil {
+				ps.Log().Warn("Stopped-user status reconciliation timed out or canceled before offline write; leaving remaining users online",
+					mlog.String("user_id", userID),
+					mlog.Err(ctx.Err()))
+				return
+			}
 			if res.cnt == 0 {
 				ps.SetStatusOffline(userID, false, false)
 			}
