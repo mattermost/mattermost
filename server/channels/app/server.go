@@ -1119,7 +1119,7 @@ func (s *Server) Shutdown() {
 
 	if otherNodesLive {
 		s.platform.HubStopWithDeferOffline(true)
-		reconcileCtx, reconcileCancel := context.WithTimeout(drainCtx, platform.ClusterStopReconcileTimeout)
+		reconcileCtx, reconcileCancel := context.WithTimeout(context.Background(), platform.ClusterStopReconcileTimeout)
 		s.platform.ReconcileStoppedUserStatuses(reconcileCtx)
 		reconcileCancel()
 	}

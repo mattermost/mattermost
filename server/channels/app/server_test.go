@@ -988,7 +988,7 @@ func TestShutdownPostDrainHandoffWindow(t *testing.T) {
 		})
 		require.NoError(t, err)
 		s.platform.SetCluster(cluster)
-		s.wsPostDrainHandoffWindow = 400 * time.Millisecond
+		s.wsPostDrainHandoffWindow = 1500 * time.Millisecond
 
 		require.NoError(t, s.Start())
 
@@ -1017,7 +1017,7 @@ func TestShutdownPostDrainHandoffWindow(t *testing.T) {
 		stoppedNano := cluster.stoppedAt.Load()
 		require.NotZero(t, reconcileNano, "expected residual status reconciliation to run after handoff deadline")
 		require.NotZero(t, stoppedNano, "expected StopInterNodeCommunication to be called")
-		assert.GreaterOrEqual(t, time.Unix(0, reconcileNano).Sub(start), 350*time.Millisecond, "reconcile ran before post-drain handoff window elapsed")
+		assert.GreaterOrEqual(t, time.Unix(0, reconcileNano).Sub(start), 1000*time.Millisecond, "reconcile ran before post-drain handoff window elapsed")
 		assert.LessOrEqual(t, reconcileNano, stoppedNano, "reconcile must run before StopInterNodeCommunication")
 		assert.True(t, s.platform.IsDraining(), "platform should be marked draining during shutdown")
 	})
