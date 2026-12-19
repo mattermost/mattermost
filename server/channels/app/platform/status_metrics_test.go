@@ -12,6 +12,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/config"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	emocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
@@ -21,8 +22,8 @@ import (
 func TestStatusCacheMetrics(t *testing.T) {
 	// newPlatform returns a platform whose status cache holds online statuses
 	// for cachedIDs, whose store has a status for each of storedIDs, and whose
-	// metrics are the given mock.
-	newPlatform := func(t *testing.T, metrics *emocks.MetricsInterface, cachedIDs, storedIDs []string) *PlatformService {
+	// metrics are the given ones.
+	newPlatform := func(t *testing.T, metrics einterfaces.MetricsInterface, cachedIDs, storedIDs []string) *PlatformService {
 		t.Helper()
 
 		statusCache := cache.NewLRU(&cache.CacheOptions{Size: 128, Name: "Status"})
@@ -49,57 +50,53 @@ func TestStatusCacheMetrics(t *testing.T) {
 		}
 	}
 
-	reads := map[string]func(ps *PlatformService, userIDs []string){
-		"GetStatusesByIds": func(ps *PlatformService, userIDs []string) {
+	reads := map[string]func(t *testing.T, ps *PlatformService, userIDs []string){
+		"GetStatusesByIds": func(t *testing.T, ps *PlatformService, userIDs []string) {
 			_, appErr := ps.GetStatusesByIds(userIDs)
 			require.Nil(t, appErr)
 		},
-		"GetUserStatusesByIds": func(ps *PlatformService, userIDs []string) {
+		"GetUserStatusesByIds": func(t *testing.T, ps *PlatformService, userIDs []string) {
 			_, appErr := ps.GetUserStatusesByIds(userIDs)
 			require.Nil(t, appErr)
 		},
 	}
 
+	// A zero total expects no call; the mock fails on any call it was not
+	// told to expect, so these also check that zero totals are skipped.
+	tests := []struct {
+		name           string
+		cached, stored []string
+		ids            []string
+		hits, misses   float64
+	}{
+		{name: "hits and misses", cached: []string{"a", "b"}, stored: []string{"x", "y", "z"}, ids: []string{"a", "x", "b", "y", "z"}, hits: 2, misses: 3},
+		{name: "only hits", cached: []string{"a", "b"}, ids: []string{"a", "b"}, hits: 2},
+		{name: "only misses", stored: []string{"x", "y"}, ids: []string{"x", "y"}, misses: 2},
+	}
+
 	for name, read := range reads {
 		t.Run(name, func(t *testing.T) {
-			t.Run("records each total once", func(t *testing.T) {
-				metrics := &emocks.MetricsInterface{}
-				metrics.On("AddMemCacheHitCounter", "Status", float64(2)).Return().Once()
-				metrics.On("AddMemCacheMissCounter", "Status", float64(3)).Return().Once()
-				ps := newPlatform(t, metrics, []string{"a", "b"}, []string{"x", "y", "z"})
+			for _, tc := range tests {
+				t.Run(tc.name, func(t *testing.T) {
+					metrics := &emocks.MetricsInterface{}
+					if tc.hits > 0 {
+						metrics.On("AddMemCacheHitCounter", "Status", tc.hits).Return().Once()
+					}
+					if tc.misses > 0 {
+						metrics.On("AddMemCacheMissCounter", "Status", tc.misses).Return().Once()
+					}
+					ps := newPlatform(t, metrics, tc.cached, tc.stored)
 
-				read(ps, []string{"a", "x", "b", "y", "z"})
+					read(t, ps, tc.ids)
 
-				metrics.AssertExpectations(t)
-			})
-
-			// The mock fails on any call it was not told to expect, so these
-			// also check that a zero total is not recorded.
-			t.Run("all hits records no misses", func(t *testing.T) {
-				metrics := &emocks.MetricsInterface{}
-				metrics.On("AddMemCacheHitCounter", "Status", float64(2)).Return().Once()
-				ps := newPlatform(t, metrics, []string{"a", "b"}, nil)
-
-				read(ps, []string{"a", "b"})
-
-				metrics.AssertExpectations(t)
-			})
-
-			t.Run("all misses records no hits", func(t *testing.T) {
-				metrics := &emocks.MetricsInterface{}
-				metrics.On("AddMemCacheMissCounter", "Status", float64(2)).Return().Once()
-				ps := newPlatform(t, metrics, nil, []string{"x", "y"})
-
-				read(ps, []string{"x", "y"})
-
-				metrics.AssertExpectations(t)
-			})
+					metrics.AssertExpectations(t)
+				})
+			}
 
 			t.Run("nil metrics", func(t *testing.T) {
 				ps := newPlatform(t, nil, []string{"a"}, []string{"x"})
-				ps.metricsIFace = nil
 
-				read(ps, []string{"a", "x"})
+				read(t, ps, []string{"a", "x"})
 			})
 		})
 	}

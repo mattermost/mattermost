@@ -84,6 +84,34 @@ func TestLabelValuesOrder(t *testing.T) {
 			series: func() prometheus.Metric { return mi.EtagHitCounters.With(prometheus.Labels{"route": "route_value"}) },
 		},
 		{
+			name:   "IncrementMemCacheHitCounter",
+			record: func() { mi.IncrementMemCacheHitCounter("increment_cache_value") },
+			series: func() prometheus.Metric {
+				return mi.MemCacheHitCounters.With(prometheus.Labels{"name": "increment_cache_value"})
+			},
+		},
+		{
+			name:   "IncrementMemCacheMissCounter",
+			record: func() { mi.IncrementMemCacheMissCounter("increment_cache_value") },
+			series: func() prometheus.Metric {
+				return mi.MemCacheMissCounters.With(prometheus.Labels{"name": "increment_cache_value"})
+			},
+		},
+		{
+			name:   "AddMemCacheHitCounter",
+			record: func() { mi.AddMemCacheHitCounter("add_cache_value", 1) },
+			series: func() prometheus.Metric {
+				return mi.MemCacheHitCounters.With(prometheus.Labels{"name": "add_cache_value"})
+			},
+		},
+		{
+			name:   "AddMemCacheMissCounter",
+			record: func() { mi.AddMemCacheMissCounter("add_cache_value", 1) },
+			series: func() prometheus.Metric {
+				return mi.MemCacheMissCounters.With(prometheus.Labels{"name": "add_cache_value"})
+			},
+		},
+		{
 			name:   "IncrementMemCacheInvalidationCounter",
 			record: func() { mi.IncrementMemCacheInvalidationCounter("cache_value") },
 			series: func() prometheus.Metric {
@@ -198,6 +226,8 @@ func BenchmarkLabelValues(b *testing.B) {
 		PluginHookTimeHistogram:   prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "hook"}, []string{"plugin_id", "hook_name", "success"}),
 		WebsocketEventCounters:    prometheus.NewCounterVec(prometheus.CounterOpts{Name: "ws"}, []string{"type"}),
 		NotificationTotalCounters: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "notification"}, []string{"type", "platform"}),
+		MemCacheHitCounters:       prometheus.NewCounterVec(prometheus.CounterOpts{Name: "mem_hit"}, []string{"name"}),
+		MemCacheMissCounters:      prometheus.NewCounterVec(prometheus.CounterOpts{Name: "mem_miss"}, []string{"name"}),
 	}
 
 	benchmarks := map[string]func(){
@@ -208,6 +238,10 @@ func BenchmarkLabelValues(b *testing.B) {
 		"ObservePluginHookDuration":    func() { mi.ObservePluginHookDuration("com.example.plugin", "MessageWillBePosted", true, 0.001) },
 		"IncrementWebsocketEvent":      func() { mi.IncrementWebsocketEvent(model.WebsocketEventPosted) },
 		"IncrementNotificationCounter": func() { mi.IncrementNotificationCounter(model.NotificationTypeWebsocket, model.NotificationNoPlatform) },
+		"IncrementMemCacheHitCounter":  func() { mi.IncrementMemCacheHitCounter("User") },
+		"IncrementMemCacheMissCounter": func() { mi.IncrementMemCacheMissCounter("User") },
+		"AddMemCacheHitCounter":        func() { mi.AddMemCacheHitCounter("User", 200) },
+		"AddMemCacheMissCounter":       func() { mi.AddMemCacheMissCounter("User", 200) },
 	}
 	for name, f := range benchmarks {
 		b.Run(name, func(b *testing.B) {
@@ -217,4 +251,13 @@ func BenchmarkLabelValues(b *testing.B) {
 			}
 		})
 	}
+
+	b.Run("IncrementMemCacheHitCounter/parallel", func(b *testing.B) {
+		b.ReportAllocs()
+		b.RunParallel(func(pb *testing.PB) {
+			for pb.Next() {
+				mi.IncrementMemCacheHitCounter("User")
+			}
+		})
+	})
 }

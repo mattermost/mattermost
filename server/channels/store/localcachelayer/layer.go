@@ -766,14 +766,13 @@ func (s *LocalCacheStore) doStandardReadCache(c cache.Cache, key string, value a
 func (s *LocalCacheStore) doMultiReadCache(cache cache.Cache, keys []string, values []any) []error {
 	errs := cache.GetMulti(keys, values)
 	if s.metrics != nil {
-		var hits, misses int
+		hits := 0
 		for _, err := range errs {
 			if err == nil {
 				hits++
-			} else {
-				misses++
 			}
 		}
+		misses := len(errs) - hits
 		// Record each total once instead of once per key. Skip zero totals so
 		// a label is only exported once that cache has seen a hit or a miss.
 		if hits > 0 {

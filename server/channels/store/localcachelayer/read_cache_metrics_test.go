@@ -29,46 +29,36 @@ func TestDoMultiReadCacheMetrics(t *testing.T) {
 		s.doMultiReadCache(c, keys, values)
 	}
 
-	t.Run("hits and misses are each recorded once with their totals", func(t *testing.T) {
-		metrics := &mocks.MetricsInterface{}
-		metrics.On("AddMemCacheHitCounter", "TestMultiRead", float64(3)).Return().Once()
-		metrics.On("AddMemCacheMissCounter", "TestMultiRead", float64(2)).Return().Once()
-		s := &LocalCacheStore{metrics: metrics, logger: logger}
+	// A zero total expects no call; the mock fails on any call it was not
+	// told to expect, so these also check that zero totals are skipped.
+	tests := []struct {
+		name         string
+		keys         []string
+		hits, misses float64
+	}{
+		{name: "hits and misses", keys: []string{"a", "x", "b", "y", "c"}, hits: 3, misses: 2},
+		{name: "only hits", keys: []string{"a", "b"}, hits: 2},
+		{name: "only misses", keys: []string{"x"}, misses: 1},
+		{name: "no keys", keys: []string{}},
+	}
 
-		read(s, []string{"a", "x", "b", "y", "c"})
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			metrics := &mocks.MetricsInterface{}
+			if tc.hits > 0 {
+				metrics.On("AddMemCacheHitCounter", "TestMultiRead", tc.hits).Return().Once()
+			}
+			if tc.misses > 0 {
+				metrics.On("AddMemCacheMissCounter", "TestMultiRead", tc.misses).Return().Once()
+			}
 
-		metrics.AssertExpectations(t)
-	})
+			read(&LocalCacheStore{metrics: metrics, logger: logger}, tc.keys)
 
-	t.Run("zero totals are not recorded", func(t *testing.T) {
-		metrics := &mocks.MetricsInterface{}
-		metrics.On("AddMemCacheHitCounter", "TestMultiRead", float64(2)).Return().Once()
-		s := &LocalCacheStore{metrics: metrics, logger: logger}
-
-		read(s, []string{"a", "b"})
-
-		// The mock fails on any call it was not told to expect, so this also
-		// checks that no miss is recorded.
-		metrics.AssertExpectations(t)
-
-		metrics = &mocks.MetricsInterface{}
-		metrics.On("AddMemCacheMissCounter", "TestMultiRead", float64(1)).Return().Once()
-		s = &LocalCacheStore{metrics: metrics, logger: logger}
-
-		read(s, []string{"x"})
-
-		metrics.AssertExpectations(t)
-
-		metrics = &mocks.MetricsInterface{}
-		s = &LocalCacheStore{metrics: metrics, logger: logger}
-
-		read(s, []string{})
-
-		metrics.AssertExpectations(t)
-	})
+			metrics.AssertExpectations(t)
+		})
+	}
 
 	t.Run("nil metrics", func(t *testing.T) {
-		s := &LocalCacheStore{logger: logger}
-		read(s, []string{"a", "x"})
+		read(&LocalCacheStore{logger: logger}, []string{"a", "x"})
 	})
 }
