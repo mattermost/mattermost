@@ -283,11 +283,11 @@ func (ps *PlatformService) UpdateLastActivityAtIfNeeded(session model.Session) {
 
 	if err := ps.Store.Session().UpdateLastActivityAt(session.Id, now); err != nil {
 		ps.Log().Warn("Failed to update LastActivityAt", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
+		return
 	}
 
-	session.LastActivityAt = now
-	if err := ps.AddSessionToCache(&session); err != nil {
-		ps.Log().Warn("Failed to add session to cache", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
+	if err := ps.sessionCache.Remove(session.Token); err != nil {
+		ps.Log().Warn("Failed to remove session from cache", mlog.String("user_id", session.UserId), mlog.String("session_id", session.Id), mlog.Err(err))
 	}
 }
 

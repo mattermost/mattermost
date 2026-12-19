@@ -141,20 +141,27 @@ func (ps *PlatformService) invalidateSessionAttributes(sessionID string) {
 	}
 }
 
-func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
+func (ps *PlatformService) GetSessionFromCache(token string) *model.Session {
 	var session model.Session
 	if err := ps.sessionCache.Get(token, &session); err == nil {
 		if m := ps.metricsIFace; m != nil {
 			m.IncrementMemCacheHitCounterSession()
 		}
-	} else {
-		if m := ps.metricsIFace; m != nil {
-			m.IncrementMemCacheMissCounterSession()
+		if session.Id != "" {
+			return &session
 		}
+		return nil
 	}
 
-	if session.Id != "" {
-		return &session, nil
+	if m := ps.metricsIFace; m != nil {
+		m.IncrementMemCacheMissCounterSession()
+	}
+	return nil
+}
+
+func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
+	if session := ps.GetSessionFromCache(token); session != nil {
+		return session, nil
 	}
 
 	return ps.GetSessionContext(rctx, token)
@@ -285,12 +292,13 @@ func (ps *PlatformService) ExtendSessionExpiry(session *model.Session, newExpiry
 		return err
 	}
 
-	// Update local cache. No need to invalidate cache for cluster as the session cache timeout
+	// Evict from local cache so the next lookup reloads the extended expiry from the DB.
+	// No need to invalidate cache for cluster as the session cache timeout
 	// ensures each node will get an extended expiry within the next 10 minutes.
 	// Worst case is another node may generate a redundant expiry update.
 	session.ExpiresAt = newExpiry
-	if err := ps.AddSessionToCache(session); err != nil {
-		ps.Logger().Error("Failed to update session cache", mlog.Err(err))
+	if err := ps.sessionCache.Remove(session.Token); err != nil {
+		ps.Logger().Error("Failed to remove session from cache", mlog.Err(err))
 	}
 
 	return nil
