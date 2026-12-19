@@ -186,6 +186,12 @@ body.app__body #root {
         grid-template: "lhs center rhs";
         grid-template-columns: min-content minmax(385px, 1fr) min-content;
 
+        // The fixed-width RHS must never cover the center channel at these widths, even when
+        // there is less than 385px left for it.
+        @media screen and (min-width: 901px) and (max-width: 1200px) {
+            grid-template-columns: min-content minmax(0, 1fr) min-content;
+        }
+
         &:has(.backstage-body) {
             background: inherit;
             padding: 0;

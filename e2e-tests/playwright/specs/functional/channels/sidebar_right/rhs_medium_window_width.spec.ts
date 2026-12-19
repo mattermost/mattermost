@@ -3,45 +3,52 @@
 
 import {ChannelsCenterView, expect, test} from '@mattermost/playwright-lib';
 
-/**
- * @objective Verify that at a window width between 901 and 1200px the open RHS does not cover the
- * center channel, so the post menu of a center channel post can be clicked to edit the post.
- */
-test(
-    'MM-61205 RHS does not cover center channel post actions at a medium window width',
-    {tag: '@channels'},
-    async ({pw}) => {
-        const {user, userClient, team} = await pw.initSetup();
-        const townSquare = await userClient.getChannelByName(team.id, 'town-square');
-        const root = await userClient.createPost({channel_id: townSquare.id, message: 'Post to edit'});
-        await userClient.createPost({channel_id: townSquare.id, root_id: root.id, message: 'Reply'});
+for (const windowWidth of [901, 1000, 1100, 1200]) {
+    /**
+     * @objective Verify that at a window width between 901 and 1200px the open RHS does not cover the
+     * center channel, so the post menu of a center channel post can be clicked to edit the post.
+     */
+    test(
+        `MM-61205 RHS does not cover center channel post actions at a ${windowWidth}px window width`,
+        {tag: '@channels'},
+        async ({pw}) => {
+            const {adminClient, user, userClient, team} = await pw.initSetup();
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
-        await page.setViewportSize({width: 1100, height: 800});
-        await channelsPage.goto(team.name, 'town-square');
-        await channelsPage.toBeVisible();
+            // # Add the user to a second team so the team sidebar takes up width too
+            const otherTeam = await adminClient.createTeam(await pw.random.team());
+            await adminClient.addToTeam(otherTeam.id, user.id);
 
-        // # Open the thread in the RHS
-        const post = await channelsPage.centerView.getPostById(root.id);
-        await post.reply();
-        await channelsPage.sidebarRight.toBeVisible();
+            const townSquare = await userClient.getChannelByName(team.id, 'town-square');
+            const root = await userClient.createPost({channel_id: townSquare.id, message: 'Post to edit'});
+            await userClient.createPost({channel_id: townSquare.id, root_id: root.id, message: 'Reply'});
 
-        // * Verify the RHS is 304px wide and starts where the center channel ends
-        const rhsBox = await channelsPage.sidebarRight.container.boundingBox();
-        // The center channel tucks its padding under the RHS, so measure its content
-        const centerBox = await channelsPage.centerView.container.locator('.channel-view-inner').boundingBox();
-        expect(rhsBox?.width).toBe(304);
-        expect(rhsBox!.x).toBeGreaterThanOrEqual(centerBox!.x + centerBox!.width);
+            const {channelsPage, page} = await pw.testBrowser.login(user);
+            await page.setViewportSize({width: windowWidth, height: 800});
+            await channelsPage.goto(team.name, 'town-square');
+            await channelsPage.toBeVisible();
 
-        // # Click the post menu of the center channel post and choose Edit
-        await post.hover();
-        await post.postMenu.clickOnDotMenu();
-        await channelsPage.postDotMenu.editMenuItem.click();
+            // # Open the thread in the RHS
+            const post = await channelsPage.centerView.getPostById(root.id);
+            await post.reply();
+            await channelsPage.sidebarRight.toBeVisible();
 
-        // * Verify the post opens for editing in the center channel
-        await expect(channelsPage.centerView.postEdit.input).toHaveValue('Post to edit');
-    },
-);
+            // * Verify the RHS is 304px wide and starts where the center channel ends
+            const rhsBox = await channelsPage.sidebarRight.container.boundingBox();
+            // The center channel tucks its padding under the RHS, so measure its content
+            const centerBox = await channelsPage.centerView.container.locator('.channel-view-inner').boundingBox();
+            expect(rhsBox?.width).toBe(304);
+            expect(rhsBox!.x).toBeGreaterThanOrEqual(centerBox!.x + centerBox!.width);
+
+            // # Click the post menu of the center channel post and choose Edit
+            await post.hover();
+            await post.postMenu.clickOnDotMenu();
+            await channelsPage.postDotMenu.editMenuItem.click();
+
+            // * Verify the post opens for editing in the center channel
+            await expect(channelsPage.centerView.postEdit.input).toHaveValue('Post to edit');
+        },
+    );
+}
 
 /**
  * @objective Verify that at a window width between 901 and 1200px a channel popout, which has no left
