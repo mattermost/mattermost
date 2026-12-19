@@ -3,8 +3,10 @@
 
 import {LogLevelEnum, LogNodeKey} from '@mattermost/types/admin';
 
+import {fakeNow} from 'tests/helpers/date';
+
 import type {LogObjectWithAdditionalInfo} from './types';
-import {LEVEL_GROUPS, formatLogValue, groupLevels, levelGroup, logRowTimeFormat, logRowTimeLength, logsNeedDate, newestLogTimes, nextDayStart} from './utils';
+import {LEVEL_GROUPS, enabledServerLevels, formatLogValue, groupLevels, logDownloadUrl, timeRangeBounds, levelGroup, logRowTimeFormat, logRowTimeLength, logsNeedDate, newestLogTimes, nextDayStart} from './utils';
 
 describe('components/admin_console/server_logs/utils', () => {
     test.each([
@@ -103,6 +105,59 @@ describe('components/admin_console/server_logs/utils', () => {
             ['UTC', '2026-03-12T23:59:59.999Z', '2026-03-13T00:00:00.000Z'],
         ])('in %s at %s', (timezone, now, expected) => {
             expect(nextDayStart(timezone, Date.parse(now))).toBe(Date.parse(expected));
+        });
+    });
+    describe('enabledServerLevels', () => {
+        test('should send no levels when every group is enabled', () => {
+            expect(enabledServerLevels(new Set(LEVEL_GROUPS))).toEqual([]);
+        });
+
+        test('should send the server levels of the enabled groups', () => {
+            expect(enabledServerLevels(new Set(['error', 'debug']))).toEqual([...groupLevels('error'), ...groupLevels('debug')]);
+        });
+    });
+
+    describe('timeRangeBounds', () => {
+        test('should leave all time unbounded', () => {
+            expect(timeRangeBounds(null)).toEqual({start: null, end: null});
+        });
+
+        test('should start a preset that many minutes ago, with no end', () => {
+            fakeNow('2026-10-20T12:00:00Z');
+            expect(timeRangeBounds(60)).toEqual({start: Date.parse('2026-10-20T11:00:00Z'), end: null});
+            jest.useRealTimers();
+        });
+
+        test('should keep both ends of a custom range', () => {
+            expect(timeRangeBounds({from: 1000, to: 2000})).toEqual({start: 1000, end: 2000});
+        });
+    });
+
+    describe('logDownloadUrl', () => {
+        test('should download the local log as it is without a node or filters', () => {
+            expect(logDownloadUrl('http://mm.example', {})).toBe('http://mm.example/api/v4/logs/download');
+            expect(logDownloadUrl('', {node: '', logLevels: [], search: '', fields: {}})).toBe('/api/v4/logs/download');
+        });
+
+        test('should send the node and every filter as the server reads them', () => {
+            const url = new URL(logDownloadUrl('http://mm.example', {
+                node: 'app-1',
+                logLevels: [LogLevelEnum.ERROR, LogLevelEnum.WARN],
+                dateFrom: '2026-12-01 10:00:00.000 +00:00',
+                dateTo: '2026-12-02 10:00:00.000 +00:00',
+                search: 'websocket & "closed"',
+                fields: {plugin_id: ['com.mattermost.calls', 'a,b']},
+            }));
+
+            expect(url.pathname).toBe('/api/v4/logs/download');
+            expect(Object.fromEntries(url.searchParams)).toEqual({
+                server_name: 'app-1',
+                log_levels: 'error,warn',
+                date_from: '2026-12-01 10:00:00.000 +00:00',
+                date_to: '2026-12-02 10:00:00.000 +00:00',
+                search: 'websocket & "closed"',
+                fields: '{"plugin_id":["com.mattermost.calls","a,b"]}',
+            });
         });
     });
 });

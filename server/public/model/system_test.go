@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -169,4 +170,69 @@ func logFilterTestFields(keys, values int, value string) map[string][]string {
 		fields[fmt.Sprintf("field_%d", i)] = slices.Repeat([]string{value}, values)
 	}
 	return fields
+}
+
+func TestLogFilterDownloadQuery(t *testing.T) {
+	t.Run("round trips every filter", func(t *testing.T) {
+		filter := &LogFilter{
+			ServerNames: []string{"app-1"},
+			LogLevels:   []string{"error", "warn"},
+			DateFrom:    "2026-12-01 10:00:00.000 +00:00",
+			DateTo:      "2026-12-02 10:00:00.000 +00:00",
+			Search:      `websocket "closed" & more`,
+			Fields:      map[string][]string{"plugin_id": {"com.mattermost.calls", "a,b"}},
+		}
+
+		parsed, appErr := LogFilterFromDownloadQuery(filter.logDownloadQuery())
+		require.Nil(t, appErr)
+		require.Equal(t, filter, parsed)
+	})
+
+	t.Run("an empty query is the unfiltered local log", func(t *testing.T) {
+		require.Empty(t, (&LogFilter{}).logDownloadQuery())
+		require.Empty(t, (*LogFilter)(nil).logDownloadQuery())
+
+		parsed, appErr := LogFilterFromDownloadQuery(url.Values{})
+		require.Nil(t, appErr)
+		require.Equal(t, &LogFilter{}, parsed)
+		require.False(t, parsed.FiltersEntries())
+	})
+
+	t.Run("skips empty levels and an empty server name", func(t *testing.T) {
+		parsed, appErr := LogFilterFromDownloadQuery(url.Values{"log_levels": {" error,,warn "}, "server_name": {""}})
+		require.Nil(t, appErr)
+		require.Equal(t, []string{"error", "warn"}, parsed.LogLevels)
+		require.Empty(t, parsed.ServerNames)
+	})
+
+	t.Run("rejects more than one server name", func(t *testing.T) {
+		_, appErr := LogFilterFromDownloadQuery(url.Values{"server_name": {"a", "b"}})
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.log_filter.download_query.server_name.app_error", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("rejects fields that aren't an object of string arrays", func(t *testing.T) {
+		for _, fields := range []string{"plugin_id", `["a"]`, `{"plugin_id":"calls"}`, `{"plugin_id":[1]}`} {
+			_, appErr := LogFilterFromDownloadQuery(url.Values{"fields": {fields}})
+			require.NotNil(t, appErr, fields)
+			require.Equal(t, "model.log_filter.download_query.fields.app_error", appErr.Id, fields)
+		}
+	})
+}
+
+func TestLogFilterFiltersEntries(t *testing.T) {
+	require.False(t, (*LogFilter)(nil).FiltersEntries())
+	require.False(t, (&LogFilter{}).FiltersEntries())
+	require.False(t, (&LogFilter{ServerNames: []string{"app-1"}}).FiltersEntries(), "a server name picks a node, not entries")
+
+	for name, filter := range map[string]*LogFilter{
+		"levels":    {LogLevels: []string{"error"}},
+		"date from": {DateFrom: "2026-12-01 10:00:00.000 +00:00"},
+		"date to":   {DateTo: "2026-12-01 10:00:00.000 +00:00"},
+		"search":    {Search: "websocket"},
+		"fields":    {Fields: map[string][]string{"plugin_id": {"calls"}}},
+	} {
+		require.True(t, filter.FiltersEntries(), name)
+	}
 }

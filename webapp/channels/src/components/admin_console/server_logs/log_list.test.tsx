@@ -12,7 +12,7 @@ import {act, renderWithContext, fireEvent, screen, waitFor, within} from 'tests/
 import {TestHelper} from 'utils/test_helper';
 
 import LogList, {loadPrefs} from './log_list';
-import type {LogObjectWithAdditionalInfo, PluginOption} from './types';
+import type {LogDownload, LogObjectWithAdditionalInfo, PluginOption} from './types';
 
 const PREFS_KEY = 'mm_admin_logs_prefs';
 
@@ -57,7 +57,7 @@ const baseProps = {
     onSearchChange: jest.fn(),
     search: '',
     onReload: jest.fn(),
-    downloadUrl: '',
+    download: {url: '/api/v4/logs/download', filtered: false} as LogDownload,
     liveTailEnabled: false,
     onToggleLiveTail: jest.fn(),
     pollInterval: 5000,
@@ -468,7 +468,7 @@ describe('components/admin_console/server_logs/LogList', () => {
 
             expect(screen.getByText('The search stopped before reaching older entries')).toBeInTheDocument();
             expect(screen.getByText('Searched back to 9:15 AM.')).toBeInTheDocument();
-            expect(screen.getByText(/Download the log file to search all of it/)).toBeInTheDocument();
+            expect(screen.getByText("Older entries weren't searched. The download searches the whole log file.")).toBeInTheDocument();
         });
 
         test('should name each node, and the day when it is not today', () => {
@@ -476,6 +476,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             renderListWith({
                 logs: [makeNodeLog('node-a', 'a'), makeNodeLog('node-b', 'b'), makeNodeLog('node-c', 'c')],
                 nodes: ['node-a', 'node-b', 'node-c'],
+                download: {url: null, filtered: true},
                 scanLimitedNodes: [
                     {node: 'node-a', scannedBackTo: '2026-03-10 09:15:00.000 Z'},
                     {node: 'node-c'},
@@ -485,7 +486,20 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(screen.getByText(/^Searched node-a back to Mar 10, 9:15\sAM\.$/)).toBeInTheDocument();
             expect(screen.getByText('The search on node-c stopped at its limit.')).toBeInTheDocument();
             expect(screen.queryByText(/node-b/, {selector: '.LogViewer__notice-line'})).not.toBeInTheDocument();
-            expect(screen.getByText("Older entries weren't searched.")).toBeInTheDocument();
+            expect(screen.getByText("Older entries weren't searched. Select a node to download every matching entry in its log file.")).toBeInTheDocument();
+        });
+
+        test('should point to the download when one node of a cluster is selected', () => {
+            renderListWith({
+                logs: [makeNodeLog('node-a', 'a'), makeNodeLog('node-b', 'b')],
+                nodes: ['node-a', 'node-b'],
+                selectedNode: 'node-a',
+                download: {url: '/api/v4/logs/download?server_name=node-a&search=a', filtered: true, node: 'node-a'},
+                scanLimitedNodes: [{node: 'node-a'}],
+            });
+
+            expect(screen.getByText('The search on node-a stopped at its limit.')).toBeInTheDocument();
+            expect(screen.getByText("Older entries weren't searched. The download searches the whole log file.")).toBeInTheDocument();
         });
 
         test('should only show the notice for the selected node', () => {

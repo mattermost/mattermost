@@ -70,6 +70,8 @@ const (
 	// Gossip communication
 	ClusterGossipEventRequestGetLogs                = "gossip_request_get_logs"
 	ClusterGossipEventResponseGetLogs               = "gossip_response_get_logs"
+	ClusterGossipEventRequestUploadLogFile          = "gossip_request_upload_log_file"
+	ClusterGossipEventResponseUploadLogFile         = "gossip_response_upload_log_file"
 	ClusterGossipEventRequestGenerateSupportPacket  = "gossip_request_generate_support_packet"
 	ClusterGossipEventResponseGenerateSupportPacket = "gossip_response_generate_support_packet"
 	ClusterGossipEventRequestGetClusterStats        = "gossip_request_cluster_stats"

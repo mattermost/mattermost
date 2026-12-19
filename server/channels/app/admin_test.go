@@ -22,8 +22,10 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
 
 func TestGetLatestVersion(t *testing.T) {
@@ -567,5 +569,130 @@ func TestGetLogs(t *testing.T) {
 			assert.Equal(t, localLines, getLogs(t))
 			assert.Equal(t, 0, cluster.queryLogsCalls)
 		})
+	})
+}
+
+// logFileCluster stands in for other nodes, writing a log file to the file store for each
+// UploadLogFile as the named node would.
+type logFileCluster struct {
+	testlib.FakeClusterInterface
+	fileBackend func() filestore.FileBackend
+	uploadErr   *model.AppError
+	uploads     []string
+	lastFilter  *model.LogFilter
+	lastUpload  string
+}
+
+func (c *logFileCluster) GetMyClusterInfo() *model.ClusterInfo {
+	return &model.ClusterInfo{Hostname: "node-1"}
+}
+
+func (c *logFileCluster) UploadLogFile(rctx request.CTX, nodeName, uploadID string, logFilter *model.LogFilter) *model.AppError {
+	c.uploads = append(c.uploads, nodeName)
+	c.lastFilter = logFilter
+	c.lastUpload = uploadID
+	if c.uploadErr != nil {
+		return c.uploadErr
+	}
+	if _, err := c.fileBackend().WriteFile(strings.NewReader("log file of "+nodeName+"\n"), platform.LogUploadPath(uploadID)); err != nil {
+		return model.NewAppError("UploadLogFile", "test.write_failed", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return nil
+}
+
+func TestLogFileNode(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("cluster", func(t *testing.T) {
+		th := SetupWithClusterMock(t, &logFileCluster{})
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ClusterSettings.Enable = true })
+
+		for _, serverName := range []string{"", "default", "node-1"} {
+			name, local, err := th.App.LogFileNode(th.Context, serverName)
+			require.NoError(t, err, serverName)
+			assert.Equal(t, "node-1", name, serverName)
+			assert.True(t, local, serverName)
+		}
+
+		name, local, err := th.App.LogFileNode(th.Context, "node-2")
+		require.NoError(t, err)
+		assert.Equal(t, "node-2", name)
+		assert.False(t, local)
+	})
+
+	t.Run("no cluster", func(t *testing.T) {
+		th := Setup(t)
+
+		for _, serverName := range []string{"", "default"} {
+			name, local, err := th.App.LogFileNode(th.Context, serverName)
+			require.NoError(t, err, serverName)
+			assert.Empty(t, name, "a single server's log isn't named after it")
+			assert.True(t, local, serverName)
+		}
+
+		_, _, err := th.App.LogFileNode(th.Context, "node-2")
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.admin.log_file_node.not_found.app_error", appErr.Id)
+		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+	})
+}
+
+func TestWriteLogFileFromNode(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	cluster := &logFileCluster{}
+	th := SetupWithClusterMock(t, cluster)
+	cluster.fileBackend = th.App.FileBackend
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ClusterSettings.Enable = true })
+
+	uploadedFileExists := func(t *testing.T) bool {
+		t.Helper()
+		exists, err := th.App.FileBackend().FileExists(platform.LogUploadPath(cluster.lastUpload))
+		require.NoError(t, err)
+		return exists
+	}
+
+	t.Run("streams the node's file from the file store and removes it", func(t *testing.T) {
+		filter := &model.LogFilter{ServerNames: []string{"node-2"}, LogLevels: []string{"error"}, Search: "websocket"}
+
+		var out strings.Builder
+		err := th.App.WriteRemoteLogFile(th.Context, &out, "node-2", filter)
+		require.NoError(t, err)
+
+		assert.Equal(t, "log file of node-2\n", out.String())
+		assert.Equal(t, []string{"node-2"}, cluster.uploads[len(cluster.uploads)-1:])
+		assert.Equal(t, filter, cluster.lastFilter, "the node filters its own file")
+		assert.True(t, model.IsValidId(cluster.lastUpload))
+		assert.False(t, uploadedFileExists(t))
+	})
+
+	t.Run("fails when the node does", func(t *testing.T) {
+		cluster.uploadErr = model.NewAppError("UploadLogFile", "ent.cluster.timeout.error", nil, "", http.StatusGatewayTimeout)
+		t.Cleanup(func() { cluster.uploadErr = nil })
+
+		var out strings.Builder
+		err := th.App.WriteRemoteLogFile(th.Context, &out, "node-3", &model.LogFilter{})
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "ent.cluster.timeout.error", appErr.Id)
+		assert.Empty(t, out.String(), "an error, not an empty file")
+	})
+
+	t.Run("fails when the node's file isn't in the file store", func(t *testing.T) {
+		original := cluster.fileBackend
+		cluster.fileBackend = func() filestore.FileBackend {
+			backend, err := filestore.NewFileBackend(filestore.FileBackendSettings{DriverName: model.ImageDriverLocal, Directory: t.TempDir()})
+			require.NoError(t, err)
+			return backend
+		}
+		t.Cleanup(func() { cluster.fileBackend = original })
+
+		var out strings.Builder
+		err := th.App.WriteRemoteLogFile(th.Context, &out, "node-2", &model.LogFilter{})
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "app.admin.write_log_file.app_error", appErr.Id)
+		assert.Empty(t, out.String())
 	})
 }

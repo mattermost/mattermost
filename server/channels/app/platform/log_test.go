@@ -570,7 +570,7 @@ func TestIsLogFilteredByDate(t *testing.T) {
 	} {
 		t.Run(tc.timestamp, func(t *testing.T) {
 			entry := &model.LogEntry{Timestamp: tc.timestamp}
-			assert.Equal(t, tc.filtered, isLogFilteredByDate(request.TestContext(t), filter, entry))
+			assert.Equal(t, tc.filtered, newLogDateRange(filter).excludes(entry))
 		})
 	}
 }

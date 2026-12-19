@@ -17,9 +17,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/klauspost/compress/gzhttp"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/utils"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/web"
@@ -438,29 +441,162 @@ func downloadLogs(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	file, err := c.App.Srv().Platform().OpenLogFile(c.AppContext)
-	if err != nil {
-		c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, err.Error(), http.StatusInternalServerError)
+	logFilter, appErr := model.LogFilterFromDownloadQuery(r.URL.Query())
+	if appErr != nil {
+		c.Err = appErr
 		return
 	}
-	defer file.Close()
-
-	stat, err := file.Stat()
-	if err != nil {
-		c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, err.Error(), http.StatusInternalServerError)
+	if appErr = logFilter.IsValid(); appErr != nil {
+		c.Err = appErr
 		return
 	}
 
-	// The server keeps writing to the file, so only send the bytes its size was taken from.
-	web.WriteFileResponse(config.LogFilename,
-		"text/plain",
-		stat.Size(),
-		time.Now(),
-		*c.App.Config().ServiceSettings.WebserverMode,
-		io.NewSectionReader(file, 0, stat.Size()),
-		true,
-		w,
-		r)
+	var serverName string
+	if len(logFilter.ServerNames) > 0 {
+		serverName = logFilter.ServerNames[0]
+	}
+	auditRec.AddMeta("server_name", serverName)
+	auditRec.AddMeta("filter", logFilter)
+
+	nodeName, local, err := c.App.LogFileNode(c.AppContext, serverName)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	filtered := logFilter.FiltersEntries()
+	filename := logDownloadFilename(nodeName, filtered, time.Now())
+	dw := newDeadlineWriter(c, w)
+	// The file changes all the time, so a download must never come from a cache
+	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+
+	var file *os.File
+	if local {
+		file, err = c.App.Srv().Platform().OpenLogFile(c.AppContext)
+		if err != nil {
+			c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		defer file.Close()
+
+		if !filtered {
+			stat, statErr := file.Stat()
+			if statErr != nil {
+				c.Err = model.NewAppError("downloadLogs", "api.system.logs.download_bytes_buffer.app_error", nil, statErr.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			auditRec.Success()
+
+			// The server keeps writing to the file, so only send the bytes its size was taken from.
+			web.WriteFileResponse(filename,
+				"text/plain",
+				stat.Size(),
+				time.Now(),
+				*c.App.Config().ServiceSettings.WebserverMode,
+				io.NewSectionReader(file, 0, stat.Size()),
+				true,
+				dw,
+				r)
+			return
+		}
+	}
+
+	// The size isn't known up front, so the headers go out with the first bytes, leaving an error
+	// before then to be sent as one
+	dw.filename = filename
+	if local {
+		// A filtered scan can run long before its first match, and a reverse proxy may close a
+		// response that sends nothing for that long. The file is open, so the headers go out now,
+		// and a later error aborts the response as any error past the first bytes does.
+		dw.start()
+		err = platform.CopyLogFile(c.AppContext, file, dw, logFilter)
+	} else {
+		err = c.App.WriteRemoteLogFile(c.AppContext, dw, nodeName, logFilter)
+	}
+	if err != nil {
+		if !dw.written {
+			c.Err = model.AsAppError(err)
+			return
+		}
+		c.Logger.Warn("Failed to send the log file", mlog.String("node", nodeName), mlog.Err(err))
+		// The status went out with the first bytes, so aborting is the only way to tell the client
+		// the file is incomplete
+		panic(http.ErrAbortHandler)
+	}
+	dw.markWritten()
+
+	auditRec.Success()
+}
+
+// deadlineWriter moves the connection's write deadline on before every write, so that a download
+// that keeps sending isn't cut off by ServiceSettings.WriteTimeout, while a client that stops
+// reading still is.
+type deadlineWriter struct {
+	http.ResponseWriter
+	controller *http.ResponseController
+	timeout    time.Duration
+	// filename, when set, is sent in the file headers that go out with the first bytes
+	filename string
+	written  bool
+}
+
+func newDeadlineWriter(c *Context, w http.ResponseWriter) *deadlineWriter {
+	dw := &deadlineWriter{
+		ResponseWriter: w,
+		controller:     http.NewResponseController(w),
+		timeout:        time.Duration(*c.App.Config().ServiceSettings.WriteTimeout) * time.Second,
+	}
+	// Scanning a log file, or waiting for another node's, can outlast the timeout before anything
+	// is written, and an error is written past this writer
+	if err := dw.controller.SetWriteDeadline(time.Time{}); err != nil {
+		c.Logger.Warn("Unable to lift the write deadline for a log download", mlog.Err(err))
+	}
+	return dw
+}
+
+// start sends the response's headers and status now, rather than with the first bytes. The
+// response isn't compressed, as the compressing writer holds the headers back until it has enough
+// of the body to decide, and it only sends them for a write, not for a flush.
+func (dw *deadlineWriter) start() {
+	dw.markWritten()
+	dw.Header().Set(gzhttp.HeaderNoCompression, "1")
+	dw.WriteHeader(http.StatusOK)
+	_, _ = dw.ResponseWriter.Write(nil)
+	// Unsupported only by writers that buffer the whole response anyway
+	_ = dw.controller.Flush()
+}
+
+func (dw *deadlineWriter) markWritten() {
+	if !dw.written {
+		dw.written = true
+		if dw.filename != "" {
+			web.SetFileResponseHeaders(dw.ResponseWriter, dw.filename, "text/plain", true)
+		}
+	}
+}
+
+func (dw *deadlineWriter) Write(p []byte) (int, error) {
+	dw.markWritten()
+	if dw.timeout > 0 {
+		// Unsupported by the writer only when the deadline was never lifted either
+		_ = dw.controller.SetWriteDeadline(time.Now().Add(dw.timeout))
+	}
+	return dw.ResponseWriter.Write(p)
+}
+
+// logDownloadFilename names a log download after what it holds and when it was made. The node's
+// name is empty on a single server. setHeaders escapes it for the header, and browsers drop any
+// path from the saved name.
+func logDownloadFilename(nodeName string, filtered bool, now time.Time) string {
+	name := "mattermost"
+	if filtered {
+		name += "_filtered"
+	}
+	if nodeName != "" {
+		name += "_" + nodeName
+	}
+	return name + "_" + now.UTC().Format("20060102T150405Z") + ".log"
 }
 
 func postLog(c *Context, w http.ResponseWriter, r *http.Request) {
