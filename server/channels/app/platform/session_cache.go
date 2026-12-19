@@ -27,8 +27,10 @@ type sessionCache struct {
 
 	// mut serializes add, clearUser and purge, so a session added while its
 	// user is being cleared is either removed or still indexed afterwards.
-	// Reads (get) do not take it.
-	mut     sync.Mutex
+	// Re-adding a token that is already indexed only needs the read lock:
+	// GetSession re-caches the session on every request, and those adds must
+	// not contend with each other. Reads (get) do not take it.
+	mut     sync.RWMutex
 	byUser  map[string]map[string]struct{}
 	indexed int
 	// maxIndexed bounds the index: once it holds more tokens than this,
@@ -45,6 +47,17 @@ func newSessionCache(c cache.Cache, maxIndexed int) *sessionCache {
 }
 
 func (sc *sessionCache) add(session *model.Session, ttl time.Duration) error {
+	// Fast path: the token is already indexed. Holding the read lock keeps
+	// clearUser, purge and pruneLocked out until the write lands, so the
+	// token stays indexed for as long as it is cached.
+	sc.mut.RLock()
+	if _, ok := sc.byUser[session.UserId][session.Token]; ok {
+		err := sc.cache.SetWithExpiry(session.Token, session, ttl)
+		sc.mut.RUnlock()
+		return err
+	}
+	sc.mut.RUnlock()
+
 	sc.mut.Lock()
 	defer sc.mut.Unlock()
 

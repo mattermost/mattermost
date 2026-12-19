@@ -143,6 +143,14 @@ func TestSessionCacheConcurrentAddAndClear(t *testing.T) {
 				require.NoError(t, sc.add(newTestSession(userID), time.Minute))
 			}
 		})
+		// Re-adding the same session, as GetSession does on every request,
+		// takes the read-lock path whenever the token is still indexed.
+		wg.Go(func() {
+			s := newTestSession(userID)
+			for range 200 {
+				require.NoError(t, sc.add(s, time.Minute))
+			}
+		})
 		wg.Go(func() {
 			for range 200 {
 				_, err := sc.clearUser(userID)
