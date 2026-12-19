@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/pkg/errors"
 	"github.com/prometheus/client_golang/prometheus"
@@ -93,6 +94,13 @@ type MetricsInterfaceImpl struct {
 	MemCacheMissCounters         *prometheus.CounterVec
 	MemCacheHitCounters          *prometheus.CounterVec
 	MemCacheInvalidationCounters *prometheus.CounterVec
+
+	// memCacheHitCounterByName and memCacheMissCounterByName hold the
+	// counter resolved from MemCacheHitCounters / MemCacheMissCounters for
+	// each cache name, so the hot path doesn't allocate a label map and
+	// look the counter up in the CounterVec on every cache read.
+	memCacheHitCounterByName  sync.Map // map[string]prometheus.Counter
+	memCacheMissCounterByName sync.Map // map[string]prometheus.Counter
 
 	MemCacheHitCounterSession          prometheus.Counter
 	MemCacheMissCounterSession         prometheus.Counter
@@ -2064,12 +2072,30 @@ func (mi *MetricsInterfaceImpl) IncrementEtagHitCounter(route string) {
 	mi.EtagHitCounters.With(prometheus.Labels{"route": route}).Inc()
 }
 
+// cachedCounter returns the counter for cacheName from byName, resolving it
+// from vec and storing it on first use.
+func cachedCounter(byName *sync.Map, vec *prometheus.CounterVec, cacheName string) prometheus.Counter {
+	if c, ok := byName.Load(cacheName); ok {
+		return c.(prometheus.Counter)
+	}
+	c, _ := byName.LoadOrStore(cacheName, vec.With(prometheus.Labels{"name": cacheName}))
+	return c.(prometheus.Counter)
+}
+
+func (mi *MetricsInterfaceImpl) memCacheMissCounter(cacheName string) prometheus.Counter {
+	return cachedCounter(&mi.memCacheMissCounterByName, mi.MemCacheMissCounters, cacheName)
+}
+
+func (mi *MetricsInterfaceImpl) memCacheHitCounter(cacheName string) prometheus.Counter {
+	return cachedCounter(&mi.memCacheHitCounterByName, mi.MemCacheHitCounters, cacheName)
+}
+
 func (mi *MetricsInterfaceImpl) IncrementMemCacheMissCounter(cacheName string) {
-	mi.MemCacheMissCounters.With(prometheus.Labels{"name": cacheName}).Inc()
+	mi.memCacheMissCounter(cacheName).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheHitCounter(cacheName string) {
-	mi.MemCacheHitCounters.With(prometheus.Labels{"name": cacheName}).Inc()
+	mi.memCacheHitCounter(cacheName).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheInvalidationCounter(cacheName string) {
@@ -2089,11 +2115,11 @@ func (mi *MetricsInterfaceImpl) IncrementMemCacheInvalidationCounterSession() {
 }
 
 func (mi *MetricsInterfaceImpl) AddMemCacheMissCounter(cacheName string, amount float64) {
-	mi.MemCacheMissCounters.With(prometheus.Labels{"name": cacheName}).Add(amount)
+	mi.memCacheMissCounter(cacheName).Add(amount)
 }
 
 func (mi *MetricsInterfaceImpl) AddMemCacheHitCounter(cacheName string, amount float64) {
-	mi.MemCacheHitCounters.With(prometheus.Labels{"name": cacheName}).Add(amount)
+	mi.memCacheHitCounter(cacheName).Add(amount)
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebsocketEvent(eventType model.WebsocketEventType) {
