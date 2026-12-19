@@ -167,3 +167,27 @@ func TestRootHTMLRevalidationAndCompression(t *testing.T) {
 		require.NotEqual(t, fakeRootHTML, res.Body.String())
 	})
 }
+
+func TestRootHTMLMissingDoesNotLeakPath(t *testing.T) {
+	th := Setup(t)
+
+	rootPath := "./client/root.html"
+	original, readErr := os.ReadFile(rootPath)
+	if err := os.Remove(rootPath); err != nil {
+		require.ErrorIs(t, err, os.ErrNotExist)
+	}
+	t.Cleanup(func() {
+		if readErr == nil {
+			_ = os.WriteFile(rootPath, original, 0600)
+		}
+	})
+
+	req, err := http.NewRequest(http.MethodGet, "/", nil)
+	require.NoError(t, err)
+	res := httptest.NewRecorder()
+	th.Web.MainRouter.ServeHTTP(res, req)
+
+	require.Equal(t, http.StatusInternalServerError, res.Code)
+	assert.NotContains(t, res.Body.String(), "root.html")
+	assert.NotContains(t, res.Body.String(), "client")
+}
