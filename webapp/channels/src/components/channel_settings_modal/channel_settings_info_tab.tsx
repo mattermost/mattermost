@@ -35,6 +35,7 @@ import Constants from 'utils/constants';
 import type {GlobalState} from 'types/store';
 
 import ChannelSettingsReadOnlyNotice from './channel_settings_read_only_notice';
+import {infoTabTextboxIds} from './info_tab_textbox_ids';
 
 type ChannelSettingsInfoTabProps = {
     channel: Channel;
@@ -624,7 +625,7 @@ function ChannelSettingsInfoTab({
             {/* Purpose Section*/}
             {!isDMorGroupChannel && (
                 <AdvancedTextbox
-                    id='channel_settings_purpose_textbox'
+                    id={infoTabTextboxIds.purpose}
                     value={channelPurpose}
                     channelId={channel.id}
                     onChange={handlePurposeChange}
@@ -645,7 +646,7 @@ function ChannelSettingsInfoTab({
 
             {/* Channel Header Section*/}
             <AdvancedTextbox
-                id='channel_settings_header_textbox'
+                id={infoTabTextboxIds.header}
                 value={channelHeader}
                 channelId={channel.id}
                 onChange={handleHeaderChange}
