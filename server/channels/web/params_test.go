@@ -142,6 +142,19 @@ func TestParamsFromRequest(t *testing.T) {
 			},
 		},
 		{
+			"page -1 on the channel members streaming route for me",
+			mustURL("/api/v4/users/me/channel_members?page=-1"),
+			map[string]string{"user_id": "me"},
+			&Params{
+				UserId:      "me",
+				Page:        -1,
+				PerPage:     PerPageDefault,
+				LogsPerPage: LogsPerPageDefault,
+				LimitAfter:  LimitDefault,
+				LimitBefore: LimitDefault,
+			},
+		},
+		{
 			"page below -1 on the channel members streaming route",
 			mustURL("/api/v4/users/" + testUserID + "/channel_members?page=-2"),
 			map[string]string{"user_id": testUserID},
