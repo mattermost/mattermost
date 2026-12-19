@@ -194,7 +194,10 @@ func broadcastBenchStartChurn(ps *PlatformService, userIDs []string) (stop func(
 func broadcastBenchStop(ps *PlatformService, conns []*WebConn, filler *model.WebSocketEvent) {
 	for _, wc := range conns {
 		for len(wc.send) < cap(wc.send) {
-			wc.send <- filler
+			select {
+			case wc.send <- filler:
+			default:
+			}
 		}
 	}
 	ps.PublishSkipClusterSend(model.NewWebSocketEvent(model.WebsocketEventPosted, "", "", "", nil, ""))
@@ -245,6 +248,11 @@ func broadcastBenchSample(r *rand.Rand, pool []string, n int) []string {
 
 func newBroadcastBenchPlatform(tb testing.TB, logger *mlog.Logger, st store.Store, channelIteration bool) *PlatformService {
 	tb.Helper()
+	return newBroadcastBenchPlatformWithHooks(tb, logger, st, channelIteration, nil)
+}
+
+func newBroadcastBenchPlatformWithHooks(tb testing.TB, logger *mlog.Logger, st store.Store, channelIteration bool, broadcastHooks map[string]BroadcastHook) *PlatformService {
+	tb.Helper()
 
 	configStore := config.NewTestMemoryStore()
 	cfg := configStore.Get()
@@ -260,7 +268,7 @@ func newBroadcastBenchPlatform(tb testing.TB, logger *mlog.Logger, st store.Stor
 		hashSeed:    maphash.MakeSeed(),
 	}
 	ps.clientConfigHash.Store("")
-	ps.hubStart(nil)
+	ps.hubStart(broadcastHooks)
 	return ps
 }
 

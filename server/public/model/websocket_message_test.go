@@ -7,6 +7,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"math"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -116,13 +119,85 @@ func TestWebSocketEvent_PrecomputeJSON(t *testing.T) {
 	event := NewWebSocketEvent(WebsocketEventPosted, "foo", "bar", "baz", nil, "")
 	event = event.SetSequence(7)
 
+	event.Add("post", `{"id":"abc"}`)
+
 	before, err := event.ToJSON()
 	require.NoError(t, err)
-	event.PrecomputeJSON()
-	after, err := event.ToJSON()
+	precomputed := event.PrecomputeJSON()
+	require.NotNil(t, precomputed.precomputedJSON)
+	after, err := precomputed.ToJSON()
 	require.NoError(t, err)
 
-	assert.Equal(t, before, after)
+	assert.JSONEq(t, string(before), string(after))
+}
+
+func TestWebSocketEvent_EncodePrecomputed(t *testing.T) {
+	base := benchPostedEvent().PrecomputeJSON()
+
+	for _, seq := range []int64{0, 7, -1, math.MaxInt64, math.MinInt64} {
+		t.Run(strconv.FormatInt(seq, 10), func(t *testing.T) {
+			ev := base.SetSequence(seq)
+			want, err := ev.ToJSON()
+			require.NoError(t, err)
+
+			t.Run("into a bytes.Buffer", func(t *testing.T) {
+				buf := bytes.NewBufferString("existing")
+				require.NoError(t, ev.Encode(json.NewEncoder(buf), buf))
+				assert.Equal(t, "existing"+string(want), buf.String())
+			})
+
+			t.Run("into a bytes.Buffer without allocating", func(t *testing.T) {
+				var buf bytes.Buffer
+				buf.Grow(2 * len(want))
+				enc := json.NewEncoder(&buf)
+				allocs := testing.AllocsPerRun(100, func() {
+					buf.Reset()
+					require.NoError(t, ev.Encode(enc, &buf))
+				})
+				assert.Zero(t, allocs)
+			})
+
+			t.Run("into another writer", func(t *testing.T) {
+				var sb strings.Builder
+				require.NoError(t, ev.Encode(json.NewEncoder(&sb), &sb))
+				assert.Equal(t, string(want), sb.String())
+			})
+
+			decoded, err := WebSocketEventFromJSON(bytes.NewReader(want))
+			require.NoError(t, err)
+			assert.Equal(t, seq, decoded.GetSequence())
+			assert.Equal(t, ev.EventType(), decoded.EventType())
+			assert.Equal(t, ev.GetData()["post"], decoded.GetData()["post"])
+			assert.Equal(t, ev.GetBroadcast().ChannelId, decoded.GetBroadcast().ChannelId)
+		})
+	}
+}
+
+func TestWebSocketEvent_RemovePrecomputedJSON(t *testing.T) {
+	ev := benchPostedEvent()
+	ev.GetBroadcast().OmitUsers = map[string]bool{"user1": true}
+	ev = ev.SetSequence(3).PrecomputeJSON()
+	precomputedJSON, err := ev.ToJSON()
+	require.NoError(t, err)
+
+	removed := ev.RemovePrecomputedJSON()
+	require.Nil(t, removed.precomputedJSON)
+	require.NotNil(t, ev.precomputedJSON)
+	removedJSON, err := removed.ToJSON()
+	require.NoError(t, err)
+	assert.JSONEq(t, string(precomputedJSON), string(removedJSON))
+
+	removed.Add("mentions", `["user1"]`)
+	removed.GetBroadcast().OmitUsers["user2"] = true
+	assert.NotContains(t, ev.GetData(), "mentions")
+	assert.NotContains(t, ev.GetBroadcast().OmitUsers, "user2")
+
+	var buf bytes.Buffer
+	require.NoError(t, removed.Encode(json.NewEncoder(&buf), &buf))
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(buf.Bytes(), &got))
+	assert.Equal(t, `["user1"]`, got["data"].(map[string]any)["mentions"])
+	assert.EqualValues(t, 3, got["seq"])
 }
 
 var stringSink []byte
@@ -317,5 +392,55 @@ func BenchmarkEncodeJSON(b *testing.B) {
 		ev = ev.SetSequence(seq)
 		err = ev.Encode(enc, io.Discard)
 		seq++
+	}
+}
+
+func benchPostedEvent() *WebSocketEvent {
+	post := &Post{
+		Id:        NewId(),
+		CreateAt:  GetMillis(),
+		UpdateAt:  GetMillis(),
+		UserId:    NewId(),
+		ChannelId: NewId(),
+		Message:   strings.Repeat("Lorem ipsum dolor sit amet, consectetur adipiscing elit. ", 12),
+		Type:      PostTypeDefault,
+	}
+	postJSON, _ := json.Marshal(post)
+
+	ev := NewWebSocketEvent(WebsocketEventPosted, "", post.ChannelId, "", nil, "")
+	ev.Add("post", string(postJSON))
+	ev.Add("channel_display_name", "Town Square")
+	ev.Add("channel_name", "town-square")
+	ev.Add("channel_type", ChannelTypeOpen)
+	ev.Add("sender_name", "@sender")
+	ev.Add("team_id", NewId())
+	ev.Add("set_online", true)
+	return ev
+}
+
+func BenchmarkWebSocketEvent_EncodePerConn(b *testing.B) {
+	ev := benchPostedEvent().PrecomputeJSON()
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	b.ReportAllocs()
+	for b.Loop() {
+		buf.Reset()
+		err = ev.SetSequence(42).Encode(enc, &buf)
+	}
+}
+
+func BenchmarkWebSocketEvent_PrecomputeJSON(b *testing.B) {
+	ev := benchPostedEvent()
+	b.ReportAllocs()
+	for b.Loop() {
+		ev.PrecomputeJSON()
+	}
+}
+
+func BenchmarkWebSocketEvent_RemovePrecomputedJSON(b *testing.B) {
+	ev := benchPostedEvent().PrecomputeJSON()
+	b.ReportAllocs()
+	for b.Loop() {
+		ev.RemovePrecomputedJSON()
 	}
 }
