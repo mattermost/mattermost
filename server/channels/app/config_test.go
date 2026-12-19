@@ -20,6 +20,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/config"
 )
 
 func TestAsymmetricSigningKey(t *testing.T) {
@@ -240,5 +241,36 @@ func TestAccessControlAuditTargetMissingWarning(t *testing.T) {
 
 		require.NoError(t, th.TestLogger.Flush())
 		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, accessControlAuditTargetMissingWarning)
+	})
+}
+
+func TestConfigureAuditSkipsAppLogFile(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	withAuditFile := func(logDir, auditFile string) func(*model.Config) {
+		return func(cfg *model.Config) {
+			cfg.LogSettings.EnableFile = model.NewPointer(true)
+			cfg.LogSettings.FileLocation = model.NewPointer(logDir)
+			cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
+			cfg.ExperimentalAuditSettings.FileName = model.NewPointer(auditFile)
+		}
+	}
+
+	t.Run("skips an audit file that is the app log file", func(t *testing.T) {
+		logDir := t.TempDir()
+		th := SetupConfig(t, withAuditFile(logDir, filepath.Join(logDir, config.LogFilename)))
+
+		assert.False(t, th.Server.Audit.IsActive(), "the audit target on the app log file must not be configured")
+		require.NoError(t, th.TestLogger.Flush())
+		testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, config.DuplicateFileTargetWarning)
+	})
+
+	t.Run("keeps an audit file of its own", func(t *testing.T) {
+		logDir := t.TempDir()
+		th := SetupConfig(t, withAuditFile(logDir, filepath.Join(logDir, "audit.log")))
+
+		assert.True(t, th.Server.Audit.IsActive())
+		require.NoError(t, th.TestLogger.Flush())
+		testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, config.DuplicateFileTargetWarning)
 	})
 }

@@ -119,6 +119,16 @@ func (ps *PlatformService) SaveConfig(newCfg *model.Config, sendConfigChangeClus
 		}
 	}
 
+	// An invalid logging config is left to the config store's validation, which reports it better.
+	if duplicates, err := ps.duplicateFileTargets(newCfg); err == nil && len(duplicates) > 0 {
+		duplicate := duplicates[0]
+		mlog.Error("Rejected config with two log file targets writing to the same file", mlog.Err(duplicate))
+		return nil, nil, model.NewAppError("saveConfig", "app.save_config.duplicate_log_file.app_error", map[string]any{
+			"Target":     fmt.Sprintf("%s %q", duplicate.Logger, duplicate.Target),
+			"KeptTarget": fmt.Sprintf("%s %q", duplicate.KeptLogger, duplicate.KeptTarget),
+		}, "", http.StatusBadRequest)
+	}
+
 	// Applied to every save. A TLS syslog or tcp certificate must be a base64-encoded PEM
 	// certificate unless that same string is already stored on the target with TLS on.
 	if err := config.ValidateAdvancedLoggingCerts(newCfg, ps.Config()); err != nil {
@@ -185,24 +195,21 @@ func (ps *PlatformService) ConfigureLogger(name string, logger *mlog.Logger, log
 	// advanced logging will be shutdown once license is loaded/checked.
 	var resultLevel = mlog.LvlInfo
 	var resultMsg string
-	var err error
-	var logConfigSrc config.LogConfigSrc
 	dsn := logSettings.GetAdvancedLoggingConfig()
 	if !utils.IsEmptyJSON(dsn) {
-		logConfigSrc, err = config.NewLogConfigSrc(dsn, ps.configStore)
-		if err != nil {
-			return fmt.Errorf("invalid config source for %s, %w", name, err)
-		}
 		resultMsg = fmt.Sprintf("Loaded Advanced Logging configuration for %s: %s", name, string(dsn))
 	} else {
 		resultLevel = mlog.LvlDebug
 		resultMsg = fmt.Sprintf("Advanced logging config not provided for %s", name)
 	}
 
-	cfg, err := config.MloggerConfigFromLoggerConfig(logSettings, logConfigSrc, getPath)
+	cfg, err := ps.EffectiveLoggerConfig(logSettings, getPath)
 	if err != nil {
 		return fmt.Errorf("invalid config source for %s, %w", name, err)
 	}
+
+	// Rejected on save, but a config loaded at startup may still have one, and failing would abort the boot.
+	duplicates := config.RemoveDuplicateFileTargets(config.NamedLoggerConfig{Name: config.AppLoggerName, Cfg: cfg})
 
 	// this will remove any existing targets and replace with those defined in cfg.
 	if err := logger.ConfigureTargets(cfg, nil); err != nil {
@@ -212,8 +219,58 @@ func (ps *PlatformService) ConfigureLogger(name string, logger *mlog.Logger, log
 	if resultMsg != "" {
 		ps.Log().Log(resultLevel, resultMsg)
 	}
+	for _, duplicate := range duplicates {
+		ps.Log().Warn(config.DuplicateFileTargetWarning, mlog.Err(duplicate))
+	}
 
 	return nil
+}
+
+// EffectiveLoggerConfig returns the targets ConfigureLogger applies for logSettings: the basic
+// console and file targets, then those of the advanced logging config.
+func (ps *PlatformService) EffectiveLoggerConfig(logSettings *model.LogSettings, getPath func(string) string) (mlog.LoggerConfiguration, error) {
+	var logConfigSrc config.LogConfigSrc
+	if dsn := logSettings.GetAdvancedLoggingConfig(); !utils.IsEmptyJSON(dsn) {
+		var err error
+		logConfigSrc, err = config.NewLogConfigSrc(dsn, ps.configStore)
+		if err != nil {
+			return nil, err
+		}
+	}
+	cfg, err := config.MloggerConfigFromLoggerConfig(logSettings, logConfigSrc, getPath)
+	if err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+// duplicateFileTargets returns the file targets that write to a file another target in cfg
+// already writes to, across the app and audit loggers.
+func (ps *PlatformService) duplicateFileTargets(cfg *model.Config) ([]config.DuplicateFileTarget, error) {
+	cfg = cfg.Clone()
+	cfg.SetDefaults()
+
+	appCfg, err := ps.EffectiveLoggerConfig(&cfg.LogSettings, config.GetLogFileLocation)
+	if err != nil {
+		return nil, err
+	}
+
+	var auditSrc config.LogConfigSrc
+	if dsn := cfg.ExperimentalAuditSettings.GetAdvancedLoggingConfig(); ps.License().HasAdvancedLogging() && !utils.IsEmptyJSON(dsn) {
+		auditSrc, err = config.NewLogConfigSrc(dsn, ps.configStore)
+		if err != nil {
+			return nil, err
+		}
+	}
+	auditCfg, err := config.EffectiveAuditConfig(cfg.ExperimentalAuditSettings, auditSrc)
+	if err != nil {
+		return nil, err
+	}
+
+	return config.RemoveDuplicateFileTargets(
+		config.NamedLoggerConfig{Name: config.AppLoggerName, Cfg: appCfg},
+		config.NamedLoggerConfig{Name: config.AuditLoggerName, Cfg: auditCfg},
+	), nil
 }
 
 func (ps *PlatformService) GetConfigStore() *config.Store {

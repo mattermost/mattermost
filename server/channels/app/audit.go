@@ -144,6 +144,18 @@ func (s *Server) configureAudit(adt *audit.Audit, bAllowAdvancedLogging bool) er
 		return err
 	}
 
+	// The app logger keeps its files, so an audit target on one of them is skipped rather than failing the boot.
+	// An app logger config that fails to build leaves the app logger with no files to conflict with.
+	appCfg, _ := s.platform.EffectiveLoggerConfig(&s.platform.Config().LogSettings, config.GetLogFileLocation)
+	for _, duplicate := range config.RemoveDuplicateFileTargets(
+		config.NamedLoggerConfig{Name: config.AppLoggerName, Cfg: appCfg},
+		config.NamedLoggerConfig{Name: config.AuditLoggerName, Cfg: cfg},
+	) {
+		if duplicate.Logger == config.AuditLoggerName {
+			s.Log().Warn(config.DuplicateFileTargetWarning, mlog.Err(duplicate))
+		}
+	}
+
 	return adt.Configure(cfg)
 }
 
