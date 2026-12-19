@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -74,6 +76,94 @@ func TestLoadLicenseStoreFailure(t *testing.T) {
 
 		require.Nil(t, th.Service.License())
 		licenseMock.AssertExpectations(t)
+	})
+}
+
+type failingLicenseSaveStore struct {
+	store.Store
+	licenseStore *failingLicenseSave
+}
+
+func (s *failingLicenseSaveStore) License() store.LicenseStore {
+	return s.licenseStore
+}
+
+type failingLicenseSave struct {
+	store.LicenseStore
+	saveCalls int
+}
+
+func (s *failingLicenseSave) Save(*model.LicenseRecord) error {
+	s.saveCalls++
+	// Let a retry succeed so a save loop ends instead of overflowing the stack.
+	if s.saveCalls > 1 {
+		return nil
+	}
+	return errors.New("licenses table rejects writes")
+}
+
+func TestSaveLicenseStoreFailure(t *testing.T) {
+	setup := func(t *testing.T) (*TestHelper, *failingLicenseSave) {
+		t.Helper()
+		t.Setenv(LicenseEnv, "")
+
+		th := Setup(t)
+		th.Service.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.EnableMattermostEntry = false
+		})
+
+		licenseStore := &failingLicenseSave{LicenseStore: th.Service.Store.License()}
+		originalStore := th.Service.Store
+		th.Service.Store = &failingLicenseSaveStore{Store: originalStore, licenseStore: licenseStore}
+		t.Cleanup(func() {
+			th.Service.Store = originalStore
+		})
+
+		return th, licenseStore
+	}
+
+	activeLicenseID := func(t *testing.T, th *TestHelper) string {
+		t.Helper()
+		system, err := th.Service.Store.System().GetByName(model.SystemActiveLicenseId)
+		var nfErr *store.ErrNotFound
+		if errors.As(err, &nfErr) {
+			return ""
+		}
+		require.NoError(t, err)
+		return system.Value
+	}
+
+	t.Run("loading a license from disk does not retry the save", func(t *testing.T) {
+		th, licenseStore := setup(t)
+
+		licenseFile := filepath.Join(t.TempDir(), "mattermost.mattermost-license")
+		require.NoError(t, os.WriteFile(licenseFile, validTestLicense, 0600))
+		th.Service.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.LicenseFileLocation = licenseFile
+		})
+
+		th.Service.LoadLicense()
+
+		require.Equal(t, 1, licenseStore.saveCalls)
+		require.Nil(t, th.Service.License())
+		require.Empty(t, activeLicenseID(t, th))
+	})
+
+	t.Run("keeps the previously active license", func(t *testing.T) {
+		th, licenseStore := setup(t)
+
+		current := model.NewTestLicense()
+		current.Id = model.NewId()
+		th.Service.SetLicense(current)
+		require.NoError(t, th.Service.Store.System().SaveOrUpdate(&model.System{Name: model.SystemActiveLicenseId, Value: current.Id}))
+
+		_, appErr := th.Service.SaveLicense(validTestLicense)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+
+		require.Equal(t, 1, licenseStore.saveCalls)
+		require.Same(t, current, th.Service.License())
+		require.Equal(t, current.Id, activeLicenseID(t, th))
 	})
 }
 
