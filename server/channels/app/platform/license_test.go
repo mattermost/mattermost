@@ -125,8 +125,7 @@ func TestSaveLicenseStoreFailure(t *testing.T) {
 	activeLicenseID := func(t *testing.T, th *TestHelper) string {
 		t.Helper()
 		system, err := th.Service.Store.System().GetByName(model.SystemActiveLicenseId)
-		var nfErr *store.ErrNotFound
-		if errors.As(err, &nfErr) {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return ""
 		}
 		require.NoError(t, err)
