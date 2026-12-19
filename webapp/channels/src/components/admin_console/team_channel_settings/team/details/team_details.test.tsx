@@ -796,6 +796,42 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
         });
     });
 
+    test('unassigns removed policies one at a time and stops at the first error', async () => {
+        const getTeamAccessControlPolicy = jest.fn().mockResolvedValue({
+            data: {policy: {id: '123', type: 'team', imports: ['parent1', 'parent2'], rules: []}, enforced: true},
+        });
+        const getAccessControlPolicy = jest.fn().mockImplementation((id: string) => Promise.resolve({
+            data: {id, name: `Policy ${id}`, type: 'parent', rules: []},
+        }));
+        const unassignTeamsFromAccessControlPolicy = jest.fn().mockResolvedValue({error: {message: 'policy update failed'}});
+        const props = {
+            ...baseProps,
+            abacSupported: true,
+            team: {...baseProps.team, policy_enforced: true},
+            actions: {
+                ...baseProps.actions,
+                getTeamAccessControlPolicy,
+                getAccessControlPolicy,
+                unassignTeamsFromAccessControlPolicy,
+                patchTeam: jest.fn().mockResolvedValue({data: {}}),
+            },
+        };
+        renderWithContext(<TeamDetails {...props}/>);
+
+        await waitFor(() => expect(screen.getByText('Policy parent2')).toBeInTheDocument());
+
+        for (let i = 0; i < 2; i++) {
+            // eslint-disable-next-line no-await-in-loop
+            await userEvent.click(screen.getAllByLabelText('Remove policy')[0]);
+            // eslint-disable-next-line no-await-in-loop
+            await userEvent.click(document.getElementById('confirmModalButton')!);
+        }
+        await userEvent.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(screen.getByText('policy update failed')).toBeInTheDocument());
+        expect(unassignTeamsFromAccessControlPolicy).toHaveBeenCalledTimes(1);
+    });
+
     test('does not re-assign an already-assigned policy on save', async () => {
         const getTeamAccessControlPolicy = jest.fn().mockResolvedValue({
             data: {policy: {id: '123', type: 'team', imports: ['parent1'], rules: []}, enforced: true},
