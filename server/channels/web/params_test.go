@@ -501,7 +501,6 @@ func mustURL(u string) *url.URL {
 func TestParamHelpersDoNotAllocateForAbsentParams(t *testing.T) {
 	allocs := testing.AllocsPerRun(100, func() {
 		parseBoolParam("")
-		parseOptionalBoolParam("")
 		atoiParam("")
 		parseInt64Param("")
 	})
@@ -511,24 +510,19 @@ func TestParamHelpersDoNotAllocateForAbsentParams(t *testing.T) {
 func TestParamHelpersMatchStrconv(t *testing.T) {
 	for _, v := range []string{"", "true", "false", "1", "0", "T", "yes", "-1", "42", " 42", "9223372036854775808", "abc"} {
 		wantBool, boolErr := strconv.ParseBool(v)
-		require.Equal(t, wantBool, parseBoolParam(v), v)
-		gotBool, ok := parseOptionalBoolParam(v)
+		gotBool, ok := parseBoolParam(v)
 		require.Equal(t, wantBool, gotBool, v)
 		require.Equal(t, boolErr == nil, ok, v)
 
 		wantInt, intErr := strconv.Atoi(v)
 		gotInt, ok := atoiParam(v)
 		require.Equal(t, intErr == nil, ok, v)
-		if ok {
-			require.Equal(t, wantInt, gotInt, v)
-		}
+		require.Equal(t, wantInt, gotInt, v)
 
 		wantInt64, int64Err := strconv.ParseInt(v, 10, 64)
 		gotInt64, ok := parseInt64Param(v)
 		require.Equal(t, int64Err == nil, ok, v)
-		if ok {
-			require.Equal(t, wantInt64, gotInt64, v)
-		}
+		require.Equal(t, wantInt64, gotInt64, v)
 	}
 }
 
