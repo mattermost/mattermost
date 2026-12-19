@@ -68,24 +68,54 @@ func TestPasswordHashingWhileServerIsBusy(t *testing.T) {
 		*cfg.TeamSettings.EnableUserCreation = true
 	})
 
-	t.Run("sign-up gets 503 with Retry-After instead of waiting indefinitely", func(t *testing.T) {
-		release := holdPasswordHashSlots(t)
+	t.Run("requests that wait too long get 503 with Retry-After", func(t *testing.T) {
+		user := th.CreateUser(t)
+		signUpEmail := model.NewTestEmail()
 
-		email := model.NewTestEmail()
-		start := time.Now()
-		_, resp, err := th.CreateClient().CreateUser(context.Background(), &model.User{
-			Email:    email,
-			Username: model.NewUsername(),
-			Password: model.NewTestPassword(),
+		t.Run("while every slot is in use", func(t *testing.T) {
+			holdPasswordHashSlots(t)
+
+			for _, tc := range []struct {
+				name string
+				send func() (*model.Response, error)
+			}{
+				{"sign-up", func() (*model.Response, error) {
+					_, resp, err := th.CreateClient().CreateUser(context.Background(), &model.User{
+						Email:    signUpEmail,
+						Username: model.NewUsername(),
+						Password: model.NewTestPassword(),
+					})
+					return resp, err
+				}},
+				{"password reset", func() (*model.Response, error) {
+					return th.SystemAdminClient.UpdateUserPassword(context.Background(), user.Id, "", model.NewTestPassword())
+				}},
+				{"login to a known account", func() (*model.Response, error) {
+					_, resp, err := th.CreateClient().Login(context.Background(), user.Email, user.Password)
+					return resp, err
+				}},
+				{"login to an unknown account", func() (*model.Response, error) {
+					_, resp, err := th.CreateClient().Login(context.Background(), model.NewTestEmail(), model.NewTestPassword())
+					return resp, err
+				}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+
+					start := time.Now()
+					resp, err := tc.send()
+					CheckErrorID(t, err, "app.password.hash_busy.app_error")
+					CheckServiceUnavailableStatus(t, resp)
+					require.Equal(t, strconv.Itoa(int(hashers.MaxRequestWait.Seconds())), resp.Header.Get("Retry-After"))
+					require.GreaterOrEqual(t, time.Since(start), hashers.MaxRequestWait)
+				})
+			}
 		})
-		CheckErrorID(t, err, "app.password.hash_busy.app_error")
-		CheckServiceUnavailableStatus(t, resp)
-		require.Equal(t, strconv.Itoa(int(hashers.MaxRequestWait.Seconds())), resp.Header.Get("Retry-After"))
-		require.GreaterOrEqual(t, time.Since(start), hashers.MaxRequestWait)
 
-		release()
-		_, appErr := th.App.GetUserByEmail(email)
+		_, appErr := th.App.GetUserByEmail(signUpEmail)
 		require.NotNil(t, appErr, "the user must not have been created")
+		_, _, err := th.CreateClient().Login(context.Background(), user.Email, user.Password)
+		require.NoError(t, err, "the password must not have changed")
 	})
 
 	t.Run("abandoned password reset does not hash once the client is gone", func(t *testing.T) {
