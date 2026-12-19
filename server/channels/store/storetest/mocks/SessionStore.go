@@ -121,6 +121,36 @@ func (_m *SessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.Session, e
 	return r0, r1
 }
 
+// GetIdentities provides a mock function with given fields: rctx, ids
+func (_m *SessionStore) GetIdentities(rctx request.CTX, ids []string) ([]*model.SessionIdentity, error) {
+	ret := _m.Called(rctx, ids)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetIdentities")
+	}
+
+	var r0 []*model.SessionIdentity
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) ([]*model.SessionIdentity, error)); ok {
+		return rf(rctx, ids)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) []*model.SessionIdentity); ok {
+		r0 = rf(rctx, ids)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.SessionIdentity)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, []string) error); ok {
+		r1 = rf(rctx, ids)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetLRUSessions provides a mock function with given fields: rctx, userID, limit, offset
 func (_m *SessionStore) GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error) {
 	ret := _m.Called(rctx, userID, limit, offset)

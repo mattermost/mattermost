@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -18,8 +17,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
-
-const attributeViewRefreshInterval = 30 * time.Second
 
 const accessControlChildPolicySearchLimit = 1000
 
@@ -2885,8 +2882,8 @@ func (a *App) ValidateExpressionAgainstRequester(rctx request.CTX, expression st
 }
 
 // BuildAccessControlSubject creates a fully populated Subject with user attributes and
-// scoped roles for use in AccessEvaluation calls. It also ensures the materialized
-// attribute view is refreshed periodically (at most once per attributeViewRefreshInterval).
+// scoped roles for use in AccessEvaluation calls. Attributes are read from the source of record,
+// never from the search index, so a decision sees every committed write.
 //
 // channelID is optional: when non-empty, the channel-scoped role for the user is resolved
 // from ChannelMember and appended to Subject.ScopedRoles so v0.4 channel resource policy
@@ -2895,8 +2892,6 @@ func (a *App) ValidateExpressionAgainstRequester(rctx request.CTX, expression st
 //
 // Team join evaluations pass channelID="" — no channel role exists at join time.
 func (a *App) BuildAccessControlSubject(rctx request.CTX, userID string, roles string, channelID string) (*model.Subject, *model.AppError) {
-	a.refreshAttributeViewIfStale(rctx)
-
 	// Group is the cached lookup; GetPropertyGroup reads the store on every call,
 	// and subjects are built on hot paths such as websocket delivery.
 	group, err := a.Srv().propertyService.Group(model.AccessControlPropertyGroupName)
@@ -3130,68 +3125,21 @@ func ResolveSystemRole(roles string) string {
 	return model.SystemUserRoleId
 }
 
-// invalidateAttributeViewCache forces the next refreshAttributeViewIfStale call to refresh.
-//
-// Deliberately not rate-limited: the REFRESH happens on the read side, so a bulk writer with no
-// evaluations in between still costs one refresh, while deferring a write loses it — a client asks
-// for a render decision once per change event and never re-asks.
-//
-// The marker is node-local and the matview shared, so in HA only the writing node gets live
-// visibility; elsewhere the bound stays the periodic one until this grows a cluster message.
-func (a *App) invalidateAttributeViewCache() {
-	ch := a.Srv().Channels()
-
-	if ch.attributeViewRefreshMut.TryLock() {
-		ch.attributeViewRefreshLast = time.Time{}
-		ch.attributeViewRefreshMut.Unlock()
-	} else {
-		// The in-flight refresh may have read the DB before this write landed, and it will
-		// overwrite the timer on completion, so flag a follow-up for the next caller.
-		ch.attributeViewNeedsRefresh.Store(true)
+// notifyAttributesChanged tells this node's search index which targets' attributes a write
+// changed. Peers learn of it from the attribute cache invalidation, or from their periodic pull.
+func (a *App) notifyAttributesChanged(objectType string, targetIDs []string) {
+	if len(targetIDs) == 0 {
+		return
+	}
+	if o := a.Srv().Platform().AccessControlSearchIndexObserver(); o != nil {
+		o.ObserveAttributesChanged(objectType, targetIDs)
 	}
 }
 
-// refreshAttributeViewsAfterOptionRemoval refreshes the attribute views before returning, for a
-// write that soft-deleted options of a field the views read, or the field itself.
-//
-// Until they are refreshed the views still project a removed option by name, so it keeps granting
-// under positive rules for as long as the read-side throttles leave them alone. Refreshing here
-// bounds that window by the write instead. The views are shared by every node, so one refresh is
-// seen cluster-wide, which the node-local marker invalidateAttributeViewCache sets is not.
-//
-// Callers run this before dropping the attribute caches, so that a cache refilled in between
-// cannot capture the projection from before the refresh.
-//
-// A failed refresh does not fail the write, which has already committed. The views are marked
-// stale instead, and the next read on this node refreshes them.
-func (a *App) refreshAttributeViewsAfterOptionRemoval(rctx request.CTX) {
-	if err := a.Srv().Store().Attributes().RefreshAttributes(); err != nil {
-		rctx.Logger().Error("Failed to refresh the attribute views after options were removed; holders of a removed option keep what it granted until the next refresh", mlog.Err(err))
-		a.invalidateAttributeViewCache()
+// notifyAttributeSchemaChanged tells this node's search index that a field or option changed,
+// which can change what every target resolves to.
+func (a *App) notifyAttributeSchemaChanged() {
+	if o := a.Srv().Platform().AccessControlSearchIndexObserver(); o != nil {
+		o.ObserveAttributeSchemaChanged()
 	}
-}
-
-// refreshAttributeViewIfStale refreshes the attribute materialized views if the
-// last refresh was more than attributeViewRefreshInterval ago. The refresh is
-// non-blocking: if another goroutine is already refreshing, this call returns
-// immediately.
-func (a *App) refreshAttributeViewIfStale(rctx request.CTX) {
-	ch := a.Srv().Channels()
-
-	if !ch.attributeViewRefreshMut.TryLock() {
-		return
-	}
-	defer ch.attributeViewRefreshMut.Unlock()
-
-	needsRefresh := ch.attributeViewNeedsRefresh.Swap(false)
-	if !needsRefresh && time.Since(ch.attributeViewRefreshLast) < attributeViewRefreshInterval {
-		return
-	}
-
-	if err := a.Srv().Store().Attributes().RefreshAttributes(); err != nil {
-		rctx.Logger().Warn("Failed to refresh attribute materialized view", mlog.Err(err))
-		return
-	}
-
-	ch.attributeViewRefreshLast = time.Now()
 }
