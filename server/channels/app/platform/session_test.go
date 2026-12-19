@@ -481,6 +481,10 @@ func TestUpdateLastActivityAtIfNeeded(t *testing.T) {
 		require.NoError(t, err)
 
 		oldActivity := staleActivityAt()
+		require.NoError(t, th.Service.Store.Session().UpdateLastActivityAt(session.Id, oldActivity))
+		before, err := th.Service.Store.Session().Get(th.Context, session.Id)
+		require.NoError(t, err)
+		require.Equal(t, oldActivity, before.LastActivityAt)
 		session.LastActivityAt = oldActivity
 
 		th.Service.UpdateLastActivityAtIfNeeded(*session)
