@@ -144,6 +144,18 @@ func (o *IncomingWebhook) PreUpdate() {
 	o.UpdateAt = GetMillis()
 }
 
+// we'll search for `"text": "..."` or `"fallback": "..."`, ...
+const payloadControlCharKeys = "text|fallback|pretext|author_name|title|value"
+
+// the regexp reads like this:
+// (?s): this flag let . match \n (default is false)
+// "(keys)": we search for the keys defined above
+// \s*:\s*: followed by 0..n spaces/tabs, a colon then 0..n spaces/tabs
+// ": a double-quote
+// (\\"|[^"])*: any number of times the `\"` string or any char but a double-quote
+// ": a double-quote
+var payloadControlCharsRegex = regexp.MustCompile(`(?s)"(` + payloadControlCharKeys + `)"\s*:\s*"(\\"|[^"])*"`)
+
 // escapeControlCharsFromPayload escapes control chars (\n, \t) from a byte slice.
 // Context:
 // JSON strings are not supposed to contain control characters such as \n, \t,
@@ -172,19 +184,6 @@ func (o *IncomingWebhook) PreUpdate() {
 // This function will search for `"key": "value"` pairs, and escape \n, \t
 // from the value.
 func escapeControlCharsFromPayload(by []byte) []byte {
-	// we'll search for `"text": "..."` or `"fallback": "..."`, ...
-	keys := "text|fallback|pretext|author_name|title|value"
-
-	// the regexp reads like this:
-	// (?s): this flag let . match \n (default is false)
-	// "(keys)": we search for the keys defined above
-	// \s*:\s*: followed by 0..n spaces/tabs, a colon then 0..n spaces/tabs
-	// ": a double-quote
-	// (\\"|[^"])*: any number of times the `\"` string or any char but a double-quote
-	// ": a double-quote
-	r := `(?s)"(` + keys + `)"\s*:\s*"(\\"|[^"])*"`
-	re := regexp.MustCompile(r)
-
 	// the function that will escape \n and \t on the regexp matches
 	repl := func(b []byte) []byte {
 		if bytes.Contains(b, []byte("\n")) {
@@ -197,7 +196,7 @@ func escapeControlCharsFromPayload(by []byte) []byte {
 		return b
 	}
 
-	return re.ReplaceAllFunc(by, repl)
+	return payloadControlCharsRegex.ReplaceAllFunc(by, repl)
 }
 
 func decodeIncomingWebhookRequest(by []byte) (*IncomingWebhookRequest, error) {
