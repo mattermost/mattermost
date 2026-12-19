@@ -47,7 +47,7 @@ import {SidebarSize} from 'components/resizable_sidebar/constants';
 import {ActionTypes, RHSStates, Constants} from 'utils/constants';
 import {canSearchFiles} from 'utils/file_utils';
 import {buildMentionSearchQuery, defaultMentionFilters, mentionKeysForTypes} from 'utils/mention_search';
-import {Mark, Measure, measureAndReport} from 'utils/performance_telemetry';
+import {Mark, Measure, measureAndReportOnNextPaint} from 'utils/performance_telemetry';
 import {getBrowserUtcOffset, getUtcOffsetForTimeZone} from 'utils/timezone';
 
 import type {ActionFunc, ActionFuncAsync, GlobalState, ThunkActionFunc} from 'types/store';
@@ -896,10 +896,9 @@ export function clearPendingChannelAttributeEdit() {
 
 export function measureRhsOpened() {
     return () => {
-        measureAndReport({
+        measureAndReportOnNextPaint({
             name: Measure.RhsLoad,
             startMark: Mark.PostSelected,
-            canFail: true,
         });
 
         performance.clearMarks(Mark.PostSelected);

@@ -3,8 +3,10 @@
 
 import React from 'react';
 
+import {waitForNextPaint} from 'tests/performance_mock';
 import {renderWithContext, act, runPostRenderAct, screen} from 'tests/react_testing_utils';
 import {PostRequestTypes} from 'utils/constants';
+import {Mark, Measure} from 'utils/performance_telemetry';
 
 import PostList, {MAX_EXTRA_PAGES_LOADED} from './post_list';
 
@@ -25,18 +27,6 @@ jest.mock('components/loading_screen', () => ({
             data-centered={centered}
         >{'Loading'}</div>
     ),
-}));
-
-jest.mock('actions/telemetry_actions', () => ({
-    clearMarks: jest.fn(),
-    mark: jest.fn(),
-}));
-
-jest.mock('utils/performance_telemetry', () => ({
-    Mark: {},
-    Measure: {},
-    measureAndReport: jest.fn(),
-    clearChannelSwitchMarks: jest.fn(),
 }));
 
 const actionsProp = {
@@ -728,6 +718,72 @@ describe('components/post_view/post_list', () => {
 
             expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
             expect(actionsProp.getTotalUsersStats).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('channel and team switch measures', () => {
+        const postIds = createFakePosIds(3);
+
+        afterEach(() => {
+            performance.clearMarks();
+            performance.clearMeasures();
+        });
+
+        test('should end channel_switch after the first paint of cached posts', async () => {
+            const click = performance.mark(Mark.ChannelLinkClicked);
+
+            renderWithContext(
+                <PostList
+                    {...baseProps}
+                    postListIds={postIds}
+                />,
+            );
+            const renderedAt = performance.now();
+
+            expect(performance.getEntriesByName(Measure.ChannelSwitch, 'measure')).toHaveLength(0);
+            expect(performance.getEntriesByName(Mark.ChannelLinkClicked, 'mark')).toHaveLength(0);
+
+            await waitForNextPaint();
+
+            const measures = performance.getEntriesByName(Measure.ChannelSwitch, 'measure') as PerformanceMeasure[];
+            expect(measures).toHaveLength(1);
+            expect(measures[0].startTime).toBe(click.startTime);
+            expect(measures[0].startTime + measures[0].duration).toBeGreaterThan(renderedAt);
+            expect(measures[0].detail.labels).toEqual({fresh: 'false'});
+            expect(performance.getEntriesByName(Measure.TeamSwitch, 'measure')).toHaveLength(0);
+        });
+
+        test('should end team_switch after the first paint of freshly loaded posts', async () => {
+            const click = performance.mark(Mark.TeamLinkClicked);
+
+            const {rerender} = renderWithContext(
+                <PostList
+                    {...baseProps}
+                    postListIds={undefined}
+                />,
+            );
+
+            await waitForNextPaint();
+            expect(performance.getEntriesByName(Measure.TeamSwitch, 'measure')).toHaveLength(0);
+
+            rerender(
+                <PostList
+                    {...baseProps}
+                    postListIds={postIds}
+                />,
+            );
+            const renderedAt = performance.now();
+
+            expect(performance.getEntriesByName(Measure.TeamSwitch, 'measure')).toHaveLength(0);
+
+            await waitForNextPaint();
+
+            const measures = performance.getEntriesByName(Measure.TeamSwitch, 'measure') as PerformanceMeasure[];
+            expect(measures).toHaveLength(1);
+            expect(measures[0].startTime).toBe(click.startTime);
+            expect(measures[0].startTime + measures[0].duration).toBeGreaterThan(renderedAt);
+            expect(measures[0].detail.labels).toEqual({fresh: 'true'});
+            expect(performance.getEntriesByName(Measure.ChannelSwitch, 'measure')).toHaveLength(0);
         });
     });
 });
