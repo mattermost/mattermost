@@ -311,6 +311,42 @@ func TestListCPAFields(t *testing.T) {
 	})
 }
 
+func TestListCPAFieldsSkipsScopedUserFields(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	systemField, resp, err := th.SystemAdminClient.CreateCPAField(context.Background(), &model.PropertyField{
+		Name: celSafeName(),
+		Type: model.PropertyFieldTypeText,
+	})
+	CheckCreatedStatus(t, resp)
+	require.NoError(t, err)
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+	for _, target := range []struct{ targetType, targetID string }{
+		{string(model.PropertyFieldTargetLevelChannel), th.BasicChannel.Id},
+		{string(model.PropertyFieldTargetLevelTeam), th.BasicTeam.Id},
+	} {
+		_, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: target.targetType,
+			TargetID:   target.targetID,
+		}, false, "")
+		require.Nil(t, appErr)
+	}
+
+	fields, resp, err := th.Client.ListCPAFields(context.Background())
+	CheckOKStatus(t, resp)
+	require.NoError(t, err)
+	require.Len(t, fields, 1, "team- and channel-scoped user fields are not profile attributes")
+	assert.Equal(t, systemField.ID, fields[0].ID)
+}
+
 // TestCPAFieldWithoutOwnersHasNoOwnersAttr guards the v2 read of an unowned
 // field. Clients take any attrs.owners entry to mean an integration owns the
 // values and lock the field for people, so the plugin wildcard every unowned
