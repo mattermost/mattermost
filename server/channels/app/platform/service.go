@@ -61,7 +61,7 @@ type PlatformService struct {
 
 	cacheProvider cache.Provider
 	statusCache   cache.Cache
-	sessionCache  cache.Cache
+	sessionCache  *sessionCache
 
 	asymmetricSigningKey atomic.Pointer[ecdsa.PrivateKey]
 	clientConfig         atomic.Value
@@ -400,7 +400,7 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 		return nil, fmt.Errorf("unable to create status cache: %w", err)
 	}
 
-	ps.sessionCache, err = cache.NewProvider().NewCache(&cache.CacheOptions{
+	sessionLRU, err := cache.NewProvider().NewCache(&cache.CacheOptions{
 		Name:           "Session",
 		Size:           model.SessionCacheSize,
 		Striped:        true,
@@ -409,6 +409,7 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not create session cache: %w", err)
 	}
+	ps.sessionCache = newSessionCache(sessionLRU, 2*model.SessionCacheSize)
 
 	// Step 8: Init License
 	if model.BuildEnterpriseReady == "true" {
