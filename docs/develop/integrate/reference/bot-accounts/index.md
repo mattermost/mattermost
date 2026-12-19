@@ -190,7 +190,7 @@ Active bot owners receive direct message reminders before their tokens expire. R
 
 You can also rotate tokens through the REST API:
 1. Use [GetUserAccessTokensForUser](https://api.mattermost.com/#operation/GetUserAccessTokensForUser) to list the existing tokens for the `bot` user.
-2. Use [CreateUserAccessToken](https://api.mattermost.com/#operation/CreateUserAccessToken) to generate a new token.
+2. Use [CreateUserAccessToken](https://api.mattermost.com/#operation/CreateUserAccessToken) to generate a new token. If your System Admin enforces a maximum token lifetime, set `expires_at` to a Unix timestamp in milliseconds that is in the future and within that limit. Otherwise, the request fails.
 3. Update the services that leverage the token with the new `token` value from step 2.
 4. Use [RevokeUserAccessToken](https://api.mattermost.com/#operation/RevokeUserAccessToken) to revoke the old token based on the `token_id`.
 
