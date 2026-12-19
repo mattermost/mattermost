@@ -1,6 +1,9 @@
 package logger
 
-import "time"
+import (
+	"maps"
+	"time"
+)
 
 const (
 	timed   = "__since"
@@ -46,13 +49,24 @@ type Logger interface {
 	Warnf(format string, args ...any)
 }
 
-func measure(lc LogContext) {
-	if lc[timed] == nil {
-		return
+// measure returns a copy of lc in which the start time set by Timed is
+// replaced by the time elapsed since then. It never modifies lc, so loggers
+// stay safe to use from several goroutines.
+func measure(lc LogContext) LogContext {
+	out := maps.Clone(lc)
+	if started, ok := out[timed].(time.Time); ok {
+		out[elapsed] = time.Since(started).String()
+		delete(out, timed)
 	}
-	started := lc[timed].(time.Time)
-	lc[elapsed] = time.Since(started).String()
-	delete(lc, timed)
+	return out
+}
+
+// merge returns a new context with the entries of base and then extra.
+func merge(base, extra LogContext) LogContext {
+	out := make(LogContext, len(base)+len(extra))
+	maps.Copy(out, base)
+	maps.Copy(out, extra)
+	return out
 }
 
 // Level assigns an integer to the LogLevel string
