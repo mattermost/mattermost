@@ -63,11 +63,10 @@ MarkdownManager.prototype.parse = function parse(markdown: string): JSONContent 
 
 // Typed `&nbsp;` is held as a placeholder while serializeToMarkdown removes the
 // serializer's own empty paragraph markers, then restored.
-const TYPED_NBSP = '\uE000nbsp;';
-const holdTypedNbsp = (node: JSONContent): JSONContent => ({
+const holdTypedNbsp = (node: JSONContent, placeholder: string): JSONContent => ({
     ...node,
-    ...(node.text ? {text: node.text.replaceAll('&nbsp;', TYPED_NBSP)} : {}),
-    ...(node.content ? {content: node.content.map(holdTypedNbsp)} : {}),
+    ...(node.text ? {text: node.text.replaceAll('&nbsp;', placeholder)} : {}),
+    ...(node.content ? {content: node.content.map((child) => holdTypedNbsp(child, placeholder))} : {}),
 });
 
 export const isRedundantLinkText = (text: string, href: string): boolean => {
@@ -184,8 +183,18 @@ export const plainTextContent = (text: string): JSONContent[] => text.split(/\r?
 }));
 
 export const serializeToMarkdown = (editor: Editor): string => {
+    const doc = stripRedundantLinkMarks(editor.getJSON());
+
+    // Grow the placeholder until it cannot already occur in the document.
+    const docText = JSON.stringify(doc);
+    let hold = '\uE000';
+    while (docText.includes(hold)) {
+        hold += '\uE000';
+    }
+    const placeholder = `${hold}nbsp;`;
+
     const markdown = editor.markdown ?
-        editor.markdown.serialize(holdTypedNbsp(stripRedundantLinkMarks(editor.getJSON()))) :
+        editor.markdown.serialize(holdTypedNbsp(doc, placeholder)) :
         editor.getMarkdown();
 
     // Strip &nbsp; artifacts the @tiptap/markdown serializer leaves around
@@ -194,5 +203,5 @@ export const serializeToMarkdown = (editor: Editor): string => {
         replace(/\n\n&nbsp;\n/g, '\n').
         replace(/\n\n&nbsp;$/g, '').
         replace(/^&nbsp;$/, '').
-        replaceAll(TYPED_NBSP, '&nbsp;');
+        replaceAll(placeholder, '&nbsp;');
 };

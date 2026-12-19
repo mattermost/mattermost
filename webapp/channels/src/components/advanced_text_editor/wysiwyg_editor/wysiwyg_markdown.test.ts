@@ -166,6 +166,7 @@ describe('serializeToMarkdown', () => {
         ['an HTML tag', '/code <div class="total">Price & tax</div>'],
         ['a lone non-breaking space entity', '&nbsp;'],
         ['a non-breaking space entity in text', 'use &nbsp; here'],
+        ['private use characters next to an entity', '\uE000nbsp; \uE000\uE000&nbsp; \uE000'],
     ])('leaves %s in typed text unescaped', (_, text) => {
         editor.commands.setContent(paragraph({type: 'text', text}));
 
