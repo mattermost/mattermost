@@ -4,6 +4,7 @@
 package model
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"maps"
@@ -274,10 +275,14 @@ func (ev *WebSocketEvent) PrecomputeJSON() *WebSocketEvent {
 	return evCopy
 }
 
+// RemovePrecomputedJSON returns a deep copy of the event without its precomputed JSON.
 func (ev *WebSocketEvent) RemovePrecomputedJSON() *WebSocketEvent {
-	evCopy := ev.DeepCopy()
-	evCopy.precomputedJSON = nil
-	return evCopy
+	return &WebSocketEvent{
+		event:     ev.event,
+		data:      maps.Clone(ev.data),
+		broadcast: ev.broadcast.copy(),
+		sequence:  ev.sequence,
+	}
 }
 
 // WithoutBroadcastHooks gets the broadcast hook information from a WebSocketEvent and returns the event without that.
@@ -428,6 +433,10 @@ func (ev *WebSocketEvent) ToJSON() ([]byte, error) {
 // Encode encodes the event to the given encoder.
 func (ev *WebSocketEvent) Encode(enc *json.Encoder, buf io.Writer) error {
 	if ev.precomputedJSON != nil {
+		if b, ok := buf.(*bytes.Buffer); ok {
+			ev.writePrecomputedJSON(b)
+			return nil
+		}
 		_, err := buf.Write(ev.precomputedJSONBuf())
 		return err
 	}
@@ -440,18 +449,46 @@ func (ev *WebSocketEvent) Encode(enc *json.Encoder, buf io.Writer) error {
 	})
 }
 
-// We write optimal code here sacrificing readability for
-// performance.
+const (
+	precomputedJSONEventPrefix     = `{"event": `
+	precomputedJSONDataPrefix      = `, "data": `
+	precomputedJSONBroadcastPrefix = `, "broadcast": `
+	precomputedJSONSeqPrefix       = `, "seq": `
+	precomputedJSONSuffix          = `}`
+	maxInt64Digits                 = len("-9223372036854775808")
+)
+
 func (ev *WebSocketEvent) precomputedJSONBuf() []byte {
-	return []byte(`{"event": ` +
-		string(ev.precomputedJSON.Event) +
-		`, "data": ` +
-		string(ev.precomputedJSON.Data) +
-		`, "broadcast": ` +
-		string(ev.precomputedJSON.Broadcast) +
-		`, "seq": ` +
-		strconv.Itoa(int(ev.sequence)) +
-		`}`)
+	return ev.appendPrecomputedJSON(make([]byte, 0, ev.precomputedJSONMaxLen()))
+}
+
+// writePrecomputedJSON runs once per recipient connection, so it writes into b's spare capacity
+// without allocating.
+func (ev *WebSocketEvent) writePrecomputedJSON(b *bytes.Buffer) {
+	b.Grow(ev.precomputedJSONMaxLen())
+	b.Write(ev.appendPrecomputedJSON(b.AvailableBuffer()))
+}
+
+func (ev *WebSocketEvent) precomputedJSONMaxLen() int {
+	p := ev.precomputedJSON
+	return len(precomputedJSONEventPrefix) + len(p.Event) +
+		len(precomputedJSONDataPrefix) + len(p.Data) +
+		len(precomputedJSONBroadcastPrefix) + len(p.Broadcast) +
+		len(precomputedJSONSeqPrefix) + maxInt64Digits +
+		len(precomputedJSONSuffix)
+}
+
+func (ev *WebSocketEvent) appendPrecomputedJSON(dst []byte) []byte {
+	p := ev.precomputedJSON
+	dst = append(dst, precomputedJSONEventPrefix...)
+	dst = append(dst, p.Event...)
+	dst = append(dst, precomputedJSONDataPrefix...)
+	dst = append(dst, p.Data...)
+	dst = append(dst, precomputedJSONBroadcastPrefix...)
+	dst = append(dst, p.Broadcast...)
+	dst = append(dst, precomputedJSONSeqPrefix...)
+	dst = strconv.AppendInt(dst, ev.sequence, 10)
+	return append(dst, precomputedJSONSuffix...)
 }
 
 func WebSocketEventFromJSON(data io.Reader) (*WebSocketEvent, error) {

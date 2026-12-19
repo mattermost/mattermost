@@ -245,6 +245,11 @@ func broadcastBenchSample(r *rand.Rand, pool []string, n int) []string {
 
 func newBroadcastBenchPlatform(tb testing.TB, logger *mlog.Logger, st store.Store, channelIteration bool) *PlatformService {
 	tb.Helper()
+	return newBroadcastBenchPlatformWithHooks(tb, logger, st, channelIteration, nil)
+}
+
+func newBroadcastBenchPlatformWithHooks(tb testing.TB, logger *mlog.Logger, st store.Store, channelIteration bool, broadcastHooks map[string]BroadcastHook) *PlatformService {
+	tb.Helper()
 
 	configStore := config.NewTestMemoryStore()
 	cfg := configStore.Get()
@@ -260,7 +265,7 @@ func newBroadcastBenchPlatform(tb testing.TB, logger *mlog.Logger, st store.Stor
 		hashSeed:    maphash.MakeSeed(),
 	}
 	ps.clientConfigHash.Store("")
-	ps.hubStart(nil)
+	ps.hubStart(broadcastHooks)
 	return ps
 }
 
