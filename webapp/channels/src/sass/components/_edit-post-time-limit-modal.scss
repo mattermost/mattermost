@@ -5,6 +5,26 @@
         font-weight: normal;
     }
 
+    .edit-post-time-limit-modal__time-limit {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        > label {
+            flex-shrink: 0;
+            margin: 0;
+        }
+
+        .form-control {
+            min-width: 0;
+            flex: 1;
+        }
+    }
+
+    .edit-post-time-limit-modal__radio {
+        width: auto;
+    }
+
     .edit-post-time-limit-modal__error {
         display: inline-block;
         width: 65%;
