@@ -252,6 +252,10 @@ func TestPublishPreparesEventOnce(t *testing.T) {
 	mentioned := model.NewId()
 	ps := newBroadcastBenchPlatformWithHooks(t, th.Service.logger, th.Service.Store, false,
 		map[string]BroadcastHook{hookID: &mentionUserHook{userID: mentioned}})
+	var conns []*WebConn
+	t.Cleanup(func() {
+		broadcastBenchStop(ps, conns, model.NewWebSocketEvent(model.WebsocketEventPosted, "", "", "", nil, ""))
+	})
 
 	var (
 		mu       sync.Mutex
@@ -277,6 +281,7 @@ func TestPublishPreparesEventOnce(t *testing.T) {
 
 	mentionedConn := newBroadcastBenchConn(ps, mentioned)
 	require.NoError(t, ps.HubRegister(mentionedConn))
+	conns = append(conns, mentionedConn)
 	// Two unmentioned connections, each on its own hub.
 	var others []*WebConn
 	usedHubs := map[*Hub]bool{}
@@ -289,6 +294,7 @@ func TestPublishPreparesEventOnce(t *testing.T) {
 		usedHubs[hub] = true
 		wc := newBroadcastBenchConn(ps, userID)
 		require.NoError(t, ps.HubRegister(wc))
+		conns = append(conns, wc)
 		others = append(others, wc)
 	}
 
