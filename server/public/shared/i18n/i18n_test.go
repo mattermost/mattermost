@@ -189,6 +189,15 @@ func TestGetTranslationsAndLocaleFromRequest(t *testing.T) {
 		})
 	}
 
+	t.Run("the request's locale wins over the default locale", func(t *testing.T) {
+		defaultClientLocale = "de"
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Header.Set("Accept-Language", "en")
+
+		_, locale := GetTranslationsAndLocaleFromRequest(r)
+		assert.Equal(t, "en", locale)
+	})
+
 	t.Run("unavailable default locale", func(t *testing.T) {
 		defaultClientLocale = "sw"
 

@@ -21,6 +21,7 @@ import (
 	"github.com/goccy/go-yaml"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 )
 
@@ -28,7 +29,18 @@ import (
 // tell the user about how far to trust it.
 type Packet struct {
 	Snapshot *healthcheck.Snapshot
-	Warnings []string
+	Warnings []Warning
+}
+
+// Warning is a translatable note about what the packet is missing.
+type Warning struct {
+	ID     string
+	Params map[string]any
+}
+
+// Text translates the warning with T.
+func (w Warning) Text(T i18n.TranslateFunc) string {
+	return T(w.ID, w.Params)
 }
 
 // ReadFile reads the Support Packet at path: the zip, or a directory it was unzipped to.
@@ -125,7 +137,7 @@ func readPacket(z *budgetedFS) (*Packet, error) {
 	}
 	diag, ok := configNode.Diag()
 	if leaderReported := ok && diag.Cluster.IsLeader; len(nodes) > 1 && !leaderReported {
-		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", configNode.Hostname))
+		warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.leader_unknown"), map[string]any{"Hostname": configNode.Hostname}})
 	}
 
 	configFile := model.SupportPacketConfigFileName
@@ -145,9 +157,9 @@ func readPacket(z *budgetedFS) (*Packet, error) {
 	found, err := z.readMember(model.PacketMetadataFileName, &metadata, yaml.Unmarshal)
 	switch {
 	case !found:
-		warnings = append(warnings, fmt.Sprintf("The packet has no %s, so the time it was generated is unknown.", model.PacketMetadataFileName))
+		warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.metadata_missing"), map[string]any{"File": model.PacketMetadataFileName}})
 	case err != nil:
-		warnings = append(warnings, fmt.Sprintf("%s. The time the packet was generated is unknown.", err))
+		warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.metadata_unreadable"), map[string]any{"Error": err.Error()}})
 	default:
 		snapshot.Version.Current = metadata.ServerVersion
 		if metadata.GeneratedAt > 0 {
@@ -163,9 +175,9 @@ func readPacket(z *budgetedFS) (*Packet, error) {
 	generationErrors, found, err := z.readRaw(model.SupportPacketErrorFile)
 	switch {
 	case err != nil:
-		warnings = append(warnings, fmt.Sprintf("%s.", err))
+		warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.errors_unreadable"), map[string]any{"Error": err.Error()}})
 	case found:
-		warnings = append(warnings, fmt.Sprintf("The server reported errors while generating the packet, so some data may be missing: %s", strings.TrimSpace(string(generationErrors))))
+		warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.generation_errors"), map[string]any{"Errors": strings.TrimSpace(string(generationErrors))}})
 	}
 
 	return &Packet{Snapshot: snapshot, Warnings: warnings}, nil
@@ -215,10 +227,10 @@ func isFile(fsys fs.FS, name string) (bool, error) {
 // readNodes returns one node per node directory, or, with no node directories, a single node
 // from the root files of a standalone packet. A node whose diagnostics.yaml does not parse
 // keeps nil Diagnostics and adds a warning; the other nodes are still read.
-func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []string) {
+func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []Warning) {
 	var (
 		nodes      []*healthcheck.NodeSnapshot
-		warnings   []string
+		warnings   []Warning
 		newestSeen int
 	)
 
@@ -227,7 +239,7 @@ func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []str
 		node := &healthcheck.NodeSnapshot{Hostname: hostname}
 		var diag model.SupportPacketDiagnostics
 		if _, err := z.readMember(path.Join(dir, model.SupportPacketDiagnosticsFileName), &diag, yaml.Unmarshal); err != nil {
-			warnings = append(warnings, fmt.Sprintf("%s. The node's diagnostics are ignored.", err))
+			warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.diagnostics_unreadable"), map[string]any{"Error": err.Error()}})
 			return node
 		}
 
@@ -242,7 +254,7 @@ func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []str
 		found, err := z.readMember(path.Join(dir, model.SupportPacketConfigFileName), &cfg, json.Unmarshal)
 		switch {
 		case err != nil:
-			warnings = append(warnings, fmt.Sprintf("%s. The node is left out of the config drift check.", err))
+			warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.config_unreadable"), map[string]any{"Error": err.Error()}})
 		case found && cfg.Config != nil:
 			node.Diagnostics.Config = &cfg
 		}
@@ -257,7 +269,7 @@ func readNodes(z *budgetedFS, dirs []string) ([]*healthcheck.NodeSnapshot, []str
 	}
 
 	if newestSeen > model.CurrentSupportPacketVersion {
-		warnings = append(warnings, fmt.Sprintf("The packet is from a newer server (Support Packet version %d, this build reads version %d). Upgrade mmctl: fields this build does not know may read as missing.", newestSeen, model.CurrentSupportPacketVersion))
+		warnings = append(warnings, Warning{healthcheck.TranslationId("health.packet.warning.newer_version"), map[string]any{"PacketVersion": newestSeen, "SupportedVersion": model.CurrentSupportPacketVersion}})
 	}
 
 	return nodes, warnings

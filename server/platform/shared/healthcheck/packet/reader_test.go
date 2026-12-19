@@ -25,6 +25,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	serveri18n "github.com/mattermost/mattermost/server/v8/i18n"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 	_ "github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/rules"
 )
@@ -399,7 +400,7 @@ func TestReadLeader(t *testing.T) {
 	t.Run("the node that reports is_leader leads", func(t *testing.T) {
 		leader, p := leaderOf(t, fixtureFiles(t, "ha"))
 		assert.Equal(t, "app-2.example.com", leader)
-		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(warningTexts(t, p), "\n"), unknownLeaderWarning)
 	})
 
 	t.Run("an older packet without is_leader falls back to the first hostname", func(t *testing.T) {
@@ -410,7 +411,7 @@ func TestReadLeader(t *testing.T) {
 
 		leader, p := leaderOf(t, files)
 		assert.Equal(t, "app-1.example.com", leader)
-		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		assert.Contains(t, warningTexts(t, p), "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
 	})
 
 	t.Run("an older packet whose first node is unreadable falls back to the first node with diagnostics", func(t *testing.T) {
@@ -421,7 +422,7 @@ func TestReadLeader(t *testing.T) {
 
 		leader, p := leaderOf(t, files)
 		assert.Equal(t, "app-2.example.com", leader)
-		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-2.example.com. Configuration findings may not match the leader's configuration.")
+		assert.Contains(t, warningTexts(t, p), "The packet does not record which node is the leader, so the configuration was read from app-2.example.com. Configuration findings may not match the leader's configuration.")
 
 		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
 		require.True(t, ok)
@@ -440,7 +441,7 @@ func TestReadLeader(t *testing.T) {
 		p := readFiles(t, files)
 		_, ok := p.Snapshot.Leader()
 		assert.False(t, ok)
-		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		assert.Contains(t, warningTexts(t, p), "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
 		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
 		require.True(t, ok)
 		assert.Equal(t, "http://app-1.internal.example.com", siteURL)
@@ -449,7 +450,7 @@ func TestReadLeader(t *testing.T) {
 	t.Run("a standalone packet's only node leads", func(t *testing.T) {
 		leader, p := leaderOf(t, fixtureFiles(t, "standalone"))
 		assert.Equal(t, "mm.example.com", leader)
-		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(warningTexts(t, p), "\n"), unknownLeaderWarning)
 	})
 }
 
@@ -458,9 +459,21 @@ func TestReadMissingMetadata(t *testing.T) {
 	delete(files, model.PacketMetadataFileName)
 
 	p := readFiles(t, files)
-	assert.Len(t, p.Warnings, 1)
+	assert.Equal(t, []string{"The packet has no metadata.yaml, so the time it was generated is unknown."}, warningTexts(t, p))
 	assert.True(t, p.Snapshot.CollectedAt.IsZero())
 	assert.Equal(t, "11.0.4", p.Snapshot.Version.Current, "taken from the leader's diagnostics")
+}
+
+func TestReadUnparsableMetadata(t *testing.T) {
+	files := fixtureFiles(t, "standalone")
+	files[model.PacketMetadataFileName] = []byte("generated_at: [")
+
+	p := readFiles(t, files)
+	texts := warningTexts(t, p)
+	require.Len(t, texts, 1)
+	assert.True(t, strings.HasPrefix(texts[0], "failed to parse metadata.yaml: "), texts[0])
+	assert.True(t, strings.HasSuffix(texts[0], ". The time the packet was generated is unknown."), texts[0])
+	assert.True(t, p.Snapshot.CollectedAt.IsZero())
 }
 
 func TestReadCloud(t *testing.T) {
@@ -581,7 +594,7 @@ func TestReadNewerDiagnosticsVersion(t *testing.T) {
 	p := readFiles(t, files)
 
 	require.Len(t, p.Warnings, 1)
-	assert.Contains(t, p.Warnings[0], "newer server")
+	assert.Contains(t, warningTexts(t, p)[0], "newer server")
 	assert.Contains(t, evaluate(t, p.Snapshot), finding{Code: "PUSH_BAD_SCHEME", State: healthcheck.StateFiring, Subject: pushSubject})
 }
 
@@ -592,7 +605,7 @@ func TestReadUnparsableNodeDiagnostics(t *testing.T) {
 	p := readFiles(t, files)
 
 	require.Len(t, p.Warnings, 1)
-	assert.Contains(t, p.Warnings[0], "app-3.example.com/diagnostics.yaml")
+	assert.Contains(t, warningTexts(t, p)[0], "app-3.example.com/diagnostics.yaml")
 
 	nodes := p.Snapshot.Nodes()
 	require.Len(t, nodes, 3)
@@ -661,8 +674,8 @@ func TestReadNodeConfigs(t *testing.T) {
 		assert.Empty(t, settings["app-3.example.com"])
 		assert.NotEmpty(t, settings["app-2.example.com"])
 		require.Len(t, p.Warnings, 1)
-		assert.Contains(t, p.Warnings[0], "app-3.example.com/sanitized_config.json")
-		assert.Contains(t, p.Warnings[0], "left out of the config drift check")
+		assert.Contains(t, warningTexts(t, p)[0], "app-3.example.com/sanitized_config.json")
+		assert.Contains(t, warningTexts(t, p)[0], "left out of the config drift check")
 	})
 
 	t.Run("a standalone packet's node config is read", func(t *testing.T) {
@@ -681,7 +694,7 @@ func TestReadGenerationErrors(t *testing.T) {
 	p := readFiles(t, files)
 
 	require.Len(t, p.Warnings, 1)
-	assert.Equal(t, "The server reported errors while generating the packet, so some data may be missing: 1 error occurred:\n\t* failed to get plugin list for Support Packet", p.Warnings[0])
+	assert.Equal(t, "The server reported errors while generating the packet, so some data may be missing: 1 error occurred:\n\t* failed to get plugin list for Support Packet", warningTexts(t, p)[0])
 	assert.True(t, p.Snapshot.Has(model.SectionPlugins))
 }
 
@@ -774,7 +787,7 @@ func TestReadInvalidPackets(t *testing.T) {
 			}
 		}
 		assert.Equal(t, []string{"app-1.example.com", "app-2.example.com"}, hostnames)
-		assert.Contains(t, p.Warnings, "failed to read app-3.example.com/diagnostics.yaml: the packet exceeds the total read limit. The node's diagnostics are ignored.")
+		assert.Contains(t, warningTexts(t, p), "failed to read app-3.example.com/diagnostics.yaml: the packet exceeds the total read limit. The node's diagnostics are ignored.")
 
 		present, err := p.Snapshot.SectionErr(model.SectionStats)
 		assert.True(t, present)
@@ -878,7 +891,10 @@ func TestReadDirectoryConfinesSymlinks(t *testing.T) {
 
 	p, err := ReadFile(dir)
 	require.NoError(t, err)
-	for _, warning := range p.Warnings {
+	texts := warningTexts(t, p)
+	require.Len(t, texts, 1)
+	assert.True(t, strings.HasPrefix(texts[0], "failed to read "+model.SupportPacketErrorFile+": "), texts[0])
+	for _, warning := range texts {
 		assert.NotContains(t, warning, "do-not-leak")
 	}
 }
@@ -957,4 +973,19 @@ func TestFixturesMatchTheModel(t *testing.T) {
 			})
 		}
 	}
+}
+
+// warningTexts returns the packet's warnings as mmctl prints them in English, failing t for a
+// warning en.json doesn't have or whose parameters don't fill its placeholders.
+func warningTexts(t *testing.T, p *Packet) []string {
+	T, err := serveri18n.Translations("en")
+	require.NoError(t, err)
+	texts := make([]string, 0, len(p.Warnings))
+	for _, warning := range p.Warnings {
+		text := warning.Text(T)
+		assert.NotEqual(t, warning.ID, text, "en.json has no %s", warning.ID)
+		assert.NotContains(t, text, "<no value>", warning.ID)
+		texts = append(texts, text)
+	}
+	return texts
 }

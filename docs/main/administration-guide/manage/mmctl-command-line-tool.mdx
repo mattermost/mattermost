@@ -3888,7 +3888,7 @@ mmctl health check [flags]
 ``` sh
 mmctl health check
 mmctl health check --include-resolved --include-muted
-mmctl health check --packet mm_support_packet.zip
+mmctl health check --packet mm_support_packet.zip --locale de
 ```
 
 **Options**
@@ -3897,6 +3897,7 @@ mmctl health check --packet mm_support_packet.zip
 -h, --help               help for check
 --include-muted          Include muted findings
 --include-resolved       Include resolved findings
+--locale string          Language of the report, as a server locale code such as de, ja or pt-BR (default "en")
 --packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 ```
 
@@ -3933,12 +3934,14 @@ mmctl health export <html|md> [flags]
 ``` sh
 mmctl health export html --output health-report.html
 mmctl health export md --packet mm_support_packet.zip
+mmctl health export html --locale ja --output health-report.html
 ```
 
 **Options**
 
 ``` sh
 -h, --help               help for export
+--locale string          Language of the report, as a server locale code such as de, ja or pt-BR (default "en")
 -o, --output string      File to write the report to, instead of stdout
 --packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 ```
@@ -3982,6 +3985,7 @@ mmctl health run --include-resolved --include-muted
 -h, --help               help for run
 --include-muted          Include muted findings
 --include-resolved       Include resolved findings
+--locale string          Language of the report, as a server locale code such as de, ja or pt-BR (default "en")
 ```
 
 **Options inherited from parent commands**
