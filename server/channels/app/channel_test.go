@@ -753,6 +753,31 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 	assert.Equal(t, publicChannel.Type, model.ChannelTypeOpen)
 }
 
+func TestUpdateChannelPrivacyStaleArchivedCopy(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channel := th.createChannel(t, th.BasicTeam, model.ChannelTypeOpen)
+	require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.BasicUser.Id))
+	stale, appErr := th.App.GetChannel(th.Context, channel.Id)
+	require.Nil(t, appErr)
+	require.NotZero(t, stale.DeleteAt)
+
+	_, appErr = th.App.RestoreChannel(th.Context, stale.DeepCopy(), th.BasicUser.Id, RestoreChannelOptions{})
+	require.Nil(t, appErr)
+
+	stale.Type = model.ChannelTypePrivate
+	_, appErr = th.App.UpdateChannelPrivacy(th.Context, stale, th.BasicUser, UpdateChannelPrivacyOptions{ByPerson: true})
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel.update_archived_privacy.conflict.app_error", appErr.Id)
+	assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+
+	stored, err := th.GetSqlStore().Channel().Get(channel.Id, false)
+	require.NoError(t, err)
+	assert.Equal(t, model.ChannelTypeOpen, stored.Type)
+	assert.Zero(t, stored.DeleteAt)
+}
+
 func TestUpdateChannelPrivacyRejectsSpace(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -3642,7 +3667,8 @@ func TestConvertGroupMessageToChannel(t *testing.T) {
 		UpdateAt: time.Now().Unix(),
 		Type:     model.ChannelTypeGroup,
 	}, nil)
-	mockChannelStore.On("Update", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.Channel")).Return(&model.Channel{}, nil)
+	// Like the SQL store, Update returns the channel it was given.
+	mockChannelStore.On("Update", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.Channel")).Return(func(_ request.CTX, channel *model.Channel) *model.Channel { return channel }, nil)
 	mockChannelStore.On("InvalidateChannel", "channelidchannelidchanneli")
 	mockChannelStore.On("InvalidateChannelByName", "team_id_1", "new_name").Times(1)
 	mockChannelStore.On("InvalidateChannelByName", "", "")
