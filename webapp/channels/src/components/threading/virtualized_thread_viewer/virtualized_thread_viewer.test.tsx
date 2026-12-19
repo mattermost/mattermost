@@ -10,7 +10,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Permissions} from 'mattermost-redux/constants';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import VirtualizedThreadViewer from './virtualized_thread_viewer';
@@ -24,7 +24,15 @@ jest.mock('components/dynamic_virtualized_list', () => {
             ReactMock.useImperativeHandle(ref, () => ({
                 scrollToItem: mockScrollToItem,
             }));
-            return <div data-testid='virtualized-list'/>;
+            return (
+                <div data-testid='virtualized-list'>
+                    {props.itemData.map((itemId: string) => (
+                        <ReactMock.Fragment key={itemId}>
+                            {props.children({data: props.itemData, itemId})}
+                        </ReactMock.Fragment>
+                    ))}
+                </div>
+            );
         }),
     };
 });
@@ -163,5 +171,43 @@ describe('components/threading/VirtualizedThreadViewer', () => {
         );
 
         expect(mockScrollToItem).not.toHaveBeenCalledWith(0, 'end', undefined);
+    });
+
+    test('should render the thread when its last post is missing from the store', () => {
+        renderWithContext(
+            <VirtualizedThreadViewer
+                {...baseProps}
+                lastPost={undefined}
+                replyListIds={[baseProps.selected.id]}
+            />,
+            baseState,
+        );
+
+        expect(screen.getByTestId('thread-viewer-row')).toBeInTheDocument();
+    });
+
+    test('should scroll to the bottom when the current user\'s post replaces a missing last post', () => {
+        const {rerender} = renderWithContext(
+            <VirtualizedThreadViewer
+                {...baseProps}
+                lastPost={undefined}
+            />,
+            baseState,
+        );
+
+        mockScrollToItem.mockClear();
+
+        rerender(
+            <VirtualizedThreadViewer
+                {...baseProps}
+                lastPost={TestHelper.getPostMock({
+                    id: 'newpost',
+                    root_id: baseProps.selected.id,
+                    user_id: 'user_id',
+                })}
+            />,
+        );
+
+        expect(mockScrollToItem).toHaveBeenCalledWith(0, 'end', undefined);
     });
 });
