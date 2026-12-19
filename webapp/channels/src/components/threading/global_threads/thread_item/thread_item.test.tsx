@@ -296,21 +296,21 @@ describe('components/threading/global_threads/thread_item', () => {
         test('should not repeat the heading when the fallback summarizes it', () => {
             const lines = renderAttachmentPost({
                 author_name: 'S2 — Serious',
-                title: 'MM-73213: iOS: Unread filter hides channels',
-                fallback: 'S2 — Serious: MM-73213: iOS: Unread filter hides channels',
+                title: 'Login page crashes on submit',
+                fallback: 'S2 — Serious: Login page crashes on submit',
             });
 
-            expect(lines).toEqual(['S2 — Serious: MM-73213: iOS: Unread filter hides channels']);
+            expect(lines).toEqual(['S2 — Serious: Login page crashes on submit']);
         });
 
         test('should show the title and pretext without a dangling author separator', () => {
             const lines = renderAttachmentPost({
                 pretext: 'S2 — Serious',
-                title: 'MM-73213: iOS: Unread filter hides channels',
-                fallback: 'S2 — Serious: MM-73213: iOS: Unread filter hides channels',
+                title: 'Login page crashes on submit',
+                fallback: 'S2 — Serious: Login page crashes on submit',
             });
 
-            expect(lines).toEqual(['MM-73213: iOS: Unread filter hides channels', 'S2 — Serious']);
+            expect(lines).toEqual(['Login page crashes on submit', 'S2 — Serious']);
         });
 
         test('should show the author alone when the attachment has no title', () => {
