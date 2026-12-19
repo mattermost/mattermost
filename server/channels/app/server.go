@@ -187,9 +187,11 @@ type Server struct {
 	draining    atomic.Bool
 	dbReadiness *dbReadinessChecker
 
-	shutdownDrainMu       sync.Mutex
-	shutdownDrainCancel   context.CancelFunc
-	shutdownDrainCanceled bool
+	shutdownDrainMu             sync.Mutex
+	shutdownDrainCancel         context.CancelFunc
+	shutdownDrainCanceled       bool
+	wsPostDrainHandoffWindow    time.Duration // zero value uses defaultWebSocketPostDrainHandoffWindow; override in tests
+	clusterStopReconcileTimeout time.Duration // zero value uses defaultClusterStopReconcileTimeout; override in tests
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -939,10 +941,37 @@ func (s *Server) startInterClusterServices(license *model.License) error {
 	return nil
 }
 
-const TimeToWaitForConnectionsToCloseOnServerShutdown = time.Second
+const (
+	TimeToWaitForConnectionsToCloseOnServerShutdown = time.Second
 
-// CancelShutdownDrain cancels any in-progress shutdown delay or WebSocket drain,
-// allowing Shutdown() to proceed immediately to stopping HTTP and exiting.
+	// defaultWebSocketPostDrainHandoffWindow keeps inter-node communication and
+	// websocket hubs alive after HubDrain finishes so clients closed in the last
+	// drain batches (which sleep 3-5s before reconnecting) can resume their dead
+	// queues from surviving peers.
+	defaultWebSocketPostDrainHandoffWindow = 7 * time.Second
+
+	// defaultClusterStopReconcileTimeout caps the cluster-wide WebConnCountForUser
+	// reconciliation pass for residual users after hubs stop during multi-node shutdown.
+	defaultClusterStopReconcileTimeout = 2 * time.Second
+)
+
+func (s *Server) postDrainHandoffWindow() time.Duration {
+	if s.wsPostDrainHandoffWindow > 0 {
+		return s.wsPostDrainHandoffWindow
+	}
+	return defaultWebSocketPostDrainHandoffWindow
+}
+
+func (s *Server) clusterStopReconcileTimeoutOrDefault() time.Duration {
+	if s.clusterStopReconcileTimeout > 0 {
+		return s.clusterStopReconcileTimeout
+	}
+	return defaultClusterStopReconcileTimeout
+}
+
+// CancelShutdownDrain cancels any in-progress shutdown delay, WebSocket drain,
+// post-drain handoff wait, or residual status reconciliation, allowing
+// Shutdown() to proceed immediately.
 func (s *Server) CancelShutdownDrain() {
 	s.shutdownDrainMu.Lock()
 	s.shutdownDrainCanceled = true
@@ -1010,6 +1039,7 @@ func (s *Server) Shutdown() {
 	drainCtx, drainCancel := s.getShutdownDrainContext()
 	defer drainCancel()
 
+	var drained int
 	if s.platform != nil && s.platform.Config() != nil {
 		shutdownDelay := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.ShutdownDelaySeconds)) * time.Second
 		if shutdownDelay > 0 {
@@ -1024,7 +1054,16 @@ func (s *Server) Shutdown() {
 
 		wsDrain := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.WebSocketDrainSeconds)) * time.Second
 		if wsDrain > 0 && drainCtx.Err() == nil {
-			s.platform.HubDrain(drainCtx, wsDrain)
+			drained = s.platform.HubDrain(drainCtx, wsDrain)
+		}
+	}
+
+	var otherNodesLive bool
+	var postDrainDeadline time.Time
+	if s.platform != nil {
+		otherNodesLive = s.platform.HasOtherLiveClusterNodes()
+		if otherNodesLive && drained > 0 && drainCtx.Err() == nil {
+			postDrainDeadline = time.Now().Add(s.postDrainHandoffWindow())
 		}
 	}
 
@@ -1078,6 +1117,27 @@ func (s *Server) Shutdown() {
 
 	// Before the cluster stops, so a run never collects without the other nodes.
 	s.Channels().stopHealthCheckWorkers()
+
+	if !postDrainDeadline.IsZero() && drainCtx.Err() == nil {
+		if remaining := time.Until(postDrainDeadline); remaining > 0 {
+			s.Log().Info("Waiting for post-drain WebSocket handoff window before stopping cluster communication", mlog.Duration("remaining", remaining))
+			timer := time.NewTimer(remaining)
+			select {
+			case <-drainCtx.Done():
+			case <-timer.C:
+			}
+			timer.Stop()
+		}
+	}
+
+	if s.platform != nil {
+		s.platform.HubStopWithDeferOffline(otherNodesLive)
+		if otherNodesLive && drainCtx.Err() == nil {
+			reconcileCtx, reconcileCancel := context.WithTimeout(drainCtx, s.clusterStopReconcileTimeoutOrDefault())
+			s.platform.ReconcileStoppedUserStatuses(reconcileCtx, time.Time{}, 0)
+			reconcileCancel()
+		}
+	}
 
 	if s.platform.Cluster() != nil {
 		s.platform.Cluster().StopInterNodeCommunication()
@@ -1309,8 +1369,10 @@ func (s *Server) Start() error {
 		return errors.Wrapf(err, "unable to ensure first run timestamp")
 	}
 
-	if err := s.Store().Status().ResetAll(); err != nil {
-		mlog.Error("Error to reset the server status.", mlog.Err(err))
+	if !s.platform.ShouldSkipStatusResetOnStart(context.Background()) {
+		if err := s.Store().Status().ResetAll(); err != nil {
+			mlog.Error("Error to reset the server status.", mlog.Err(err))
+		}
 	}
 
 	if s.MailServiceConfig().SendEmailNotifications {

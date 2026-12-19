@@ -10,6 +10,7 @@ import (
 	"hash/maphash"
 	"iter"
 	"maps"
+	"net"
 	"runtime"
 	"runtime/debug"
 	"slices"
@@ -100,6 +101,19 @@ type webConnHasUserMessage struct {
 
 var hubSemaphoreCount = runtime.NumCPU() * 4
 
+const (
+	// ClusterDiscoveryFreshWindow is the maximum age of a peer's ClusterDiscovery
+	// LastPingAt timestamp to treat it as a live peer candidate during startup,
+	// before memberlist gossip has completed its first join. Live nodes ping
+	// every DiscoveryServiceWritePing (60s), so 150s allows two missed intervals
+	// plus buffer while ignoring stale rows left by dead pods.
+	ClusterDiscoveryFreshWindow = 2*DiscoveryServiceWritePing + 30*time.Second
+
+	// clusterDiscoveryDialTimeout bounds the parallel TCP reachability probe to
+	// fresh ClusterDiscovery peers' gossip ports during startup.
+	clusterDiscoveryDialTimeout = time.Second
+)
+
 // Hub is the central place to manage all websocket connections in the server.
 // It handles different websocket events and sending messages to individual
 // user connections.
@@ -114,6 +128,9 @@ type Hub struct {
 	broadcast          chan *model.WebSocketEvent
 	stop               chan struct{}
 	didStop            chan struct{}
+	stopOnce           sync.Once
+	deferOfflineOnStop bool
+	stoppedUserIDs     []string
 	invalidateUser     chan *webConnInvalidateUserMessage
 	invalidateAll      chan struct{}
 	invalidateAllCache chan struct{}
@@ -188,62 +205,315 @@ func (ps *PlatformService) InvalidateCacheForWebhook(webhookID string) {
 	ps.Store.Webhook().InvalidateWebhookCache(webhookID)
 }
 
+// HasOtherLiveClusterNodes reports whether at least one other node is live in the cluster.
+// Returns false when clustering is disabled or this node is the only live member.
+// On error querying cluster info, returns true conservatively to avoid destructive
+// cluster-wide status resets or premature offline transitions.
+func (ps *PlatformService) HasOtherLiveClusterNodes() bool {
+	cluster := ps.Cluster()
+	if cluster == nil {
+		return false
+	}
+
+	infos, err := cluster.GetClusterInfos()
+	if err != nil {
+		ps.Log().Warn("Failed to get cluster infos; assuming other cluster nodes are live", mlog.Err(err))
+		return true
+	}
+
+	myID := cluster.GetClusterId()
+	otherNodes := 0
+	for _, info := range infos {
+		if info == nil {
+			continue
+		}
+		if myID != "" && info.Id == myID {
+			continue
+		}
+		if info.IPAddress == "" {
+			continue
+		}
+		otherNodes++
+	}
+	if myID == "" {
+		return otherNodes > 1
+	}
+	return otherNodes > 0
+}
+
+// ShouldSkipStatusResetOnStart reports whether Server.Start should skip
+// Status().ResetAll(). It returns true only when this node has an active
+// cluster identity (ClusterNodeID() != "") AND either another node is already
+// connected in gossip (HasOtherLiveClusterNodes) or a fresh ClusterDiscovery
+// row exists for another node (self-excluded by hostname/IP, not row.Id) whose
+// gossip port accepts a TCP connection within 1s.
+func (ps *PlatformService) ShouldSkipStatusResetOnStart(ctx context.Context) bool {
+	if ps.ClusterNodeID() == "" {
+		return false
+	}
+	if ps.HasOtherLiveClusterNodes() {
+		return true
+	}
+	return ps.hasReachableFreshClusterDiscoveryPeer(ctx)
+}
+
+func (ps *PlatformService) hasReachableFreshClusterDiscoveryPeer(ctx context.Context) bool {
+	if ps.Store == nil || ps.Config() == nil || ps.Config().ClusterSettings.ClusterName == nil {
+		return false
+	}
+	clusterName := *ps.Config().ClusterSettings.ClusterName
+	if clusterName == "" {
+		return false
+	}
+
+	rows, err := ps.Store.ClusterDiscovery().GetAll(model.CDSTypeApp, clusterName)
+	if err != nil {
+		ps.Log().Warn("Failed to query cluster discovery rows during startup status reset check", mlog.Err(err))
+		return false
+	}
+
+	selfHosts := make(map[string]struct{})
+	addSelfHost := func(h string) {
+		if h == "" {
+			return
+		}
+		selfHosts[h] = struct{}{}
+		if host, _, err := net.SplitHostPort(h); err == nil && host != "" {
+			selfHosts[host] = struct{}{}
+		}
+	}
+	if cluster := ps.Cluster(); cluster != nil {
+		if myInfo := cluster.GetMyClusterInfo(); myInfo != nil {
+			addSelfHost(myInfo.Hostname)
+			addSelfHost(myInfo.IPAddress)
+		}
+	}
+	if cfg := ps.Config(); cfg != nil {
+		if cfg.ClusterSettings.OverrideHostname != nil {
+			addSelfHost(*cfg.ClusterSettings.OverrideHostname)
+		}
+		if cfg.ClusterSettings.AdvertiseAddress != nil {
+			addSelfHost(*cfg.ClusterSettings.AdvertiseAddress)
+		}
+	}
+
+	cutoff := model.GetMillis() - ClusterDiscoveryFreshWindow.Milliseconds()
+	seenTargets := make(map[string]struct{})
+	var targets []string
+	for _, row := range rows {
+		if row == nil || row.Hostname == "" || row.LastPingAt < cutoff {
+			continue
+		}
+
+		rowHost := row.Hostname
+		if h, _, err := net.SplitHostPort(row.Hostname); err == nil && h != "" {
+			rowHost = h
+		}
+		if _, isSelf := selfHosts[row.Hostname]; isSelf {
+			continue
+		}
+		if _, isSelf := selfHosts[rowHost]; isSelf {
+			continue
+		}
+
+		addr := discoveryDialAddress(row)
+		if addr == "" {
+			continue
+		}
+		if _, dup := seenTargets[addr]; dup {
+			continue
+		}
+		seenTargets[addr] = struct{}{}
+		targets = append(targets, addr)
+	}
+
+	return probeAnyTCPReachable(ctx, targets, clusterDiscoveryDialTimeout)
+}
+
+func discoveryDialAddress(row *model.ClusterDiscovery) string {
+	if _, _, err := net.SplitHostPort(row.Hostname); err == nil {
+		return row.Hostname
+	}
+	if row.GossipPort <= 0 {
+		return ""
+	}
+	return net.JoinHostPort(row.Hostname, strconv.Itoa(int(row.GossipPort)))
+}
+
+func probeAnyTCPReachable(ctx context.Context, targets []string, timeout time.Duration) bool {
+	if len(targets) == 0 {
+		return false
+	}
+	dialCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	var reachable atomic.Bool
+	var wg sync.WaitGroup
+	dialer := &net.Dialer{Timeout: timeout}
+
+	for _, target := range targets {
+		wg.Go(func() {
+			conn, err := dialer.DialContext(dialCtx, "tcp", target)
+			if err == nil {
+				_ = conn.Close()
+				reachable.Store(true)
+				cancel()
+			}
+		})
+	}
+
+	wg.Wait()
+	return reachable.Load()
+}
+
+// ReconcileStoppedUserStatuses waits until wait has elapsed since stoppedAt
+// (aborting immediately if ctx is canceled), then queries peer cluster nodes
+// for each residual user whose connections were closed when the hubs stopped
+// and marks offline only users confirmed to have zero active connections on
+// other nodes. Errors, timeouts, and cancellation fail closed to online.
+func (ps *PlatformService) ReconcileStoppedUserStatuses(ctx context.Context, stoppedAt time.Time, wait time.Duration) {
+	cluster := ps.Cluster()
+	if cluster == nil {
+		return
+	}
+
+	seen := make(map[string]struct{})
+	var userIDs []string
+	for _, hub := range ps.hubs {
+		for _, userID := range hub.stoppedUserIDs {
+			if _, ok := seen[userID]; !ok {
+				seen[userID] = struct{}{}
+				userIDs = append(userIDs, userID)
+			}
+		}
+	}
+	if len(userIDs) == 0 {
+		return
+	}
+
+	if wait > 0 && !stoppedAt.IsZero() {
+		if remaining := wait - time.Since(stoppedAt); remaining > 0 {
+			timer := time.NewTimer(remaining)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return
+			case <-timer.C:
+			}
+		}
+	}
+
+	type countResult struct {
+		cnt int
+		err *model.AppError
+	}
+
+	for _, userID := range userIDs {
+		if ctx.Err() != nil {
+			ps.Log().Warn("Aborted stopped-user status reconciliation; leaving remaining users online", mlog.Err(ctx.Err()))
+			return
+		}
+
+		resCh := make(chan countResult, 1)
+		go func(uid string) {
+			cnt, appErr := cluster.WebConnCountForUser(uid)
+			resCh <- countResult{cnt: cnt, err: appErr}
+		}(userID)
+
+		select {
+		case <-ctx.Done():
+			ps.Log().Warn("Stopped-user status reconciliation timed out or canceled; leaving remaining users online",
+				mlog.String("user_id", userID),
+				mlog.Err(ctx.Err()))
+			return
+		case res := <-resCh:
+			if res.err != nil {
+				ps.Log().Error("Error in trying to get the webconn count from cluster", mlog.String("user_id", userID), mlog.Err(res.err))
+				continue
+			}
+			if ctx.Err() != nil {
+				ps.Log().Warn("Stopped-user status reconciliation timed out or canceled before offline write; leaving remaining users online",
+					mlog.String("user_id", userID),
+					mlog.Err(ctx.Err()))
+				return
+			}
+			if res.cnt == 0 {
+				ps.SetStatusOffline(userID, false, false)
+			}
+		}
+	}
+}
+
 // HubStop stops all the hubs.
 func (ps *PlatformService) HubStop() {
+	ps.HubStopWithDeferOffline(ps.HasOtherLiveClusterNodes())
+}
+
+// HubStopWithDeferOffline stops all hubs using a single caller-supplied
+// decision for whether to defer offline status updates for cluster
+// reconciliation.
+func (ps *PlatformService) HubStopWithDeferOffline(deferOffline bool) {
 	ps.logger.Info("stopping websocket hub connections")
 
 	for _, hub := range ps.hubs {
-		hub.Stop()
+		hub.StopWithDeferOffline(deferOffline)
 	}
 }
 
 // HubDrain closes active WebSocket connections across all hubs in equal batches
-// over duration, sending close code 1001 (Going Away). Hubs remain running so
-// other cluster nodes can still fetch dead queues for recently closed connections.
-func (ps *PlatformService) HubDrain(ctx context.Context, duration time.Duration) {
+// over duration, sending close code 1001 (Going Away), and returns the number
+// of connections closed. Hubs remain running so other cluster nodes can still
+// fetch dead queues for recently closed connections.
+func (ps *PlatformService) HubDrain(ctx context.Context, duration time.Duration) int {
 	if len(ps.hubs) == 0 {
-		return
+		return 0
 	}
 
 	ps.logger.Info("draining websocket hub connections", mlog.Duration("duration", duration))
 
+	var total atomic.Int64
 	var wg sync.WaitGroup
 	for _, hub := range ps.hubs {
 		wg.Go(func() {
-			hub.Drain(ctx, duration)
+			total.Add(int64(hub.Drain(ctx, duration)))
 		})
 	}
 	wg.Wait()
+	return int(total.Load())
 }
 
 // Drain closes the hub's active connections in equal batches over duration with
-// close code 1001 (Going Away), stopping early if ctx is canceled.
-func (h *Hub) Drain(ctx context.Context, duration time.Duration) {
+// close code 1001 (Going Away), stopping early if ctx is canceled, and returns
+// the number of connections closed.
+func (h *Hub) Drain(ctx context.Context, duration time.Duration) int {
 	reply := make(chan []*WebConn, 1)
 	select {
 	case h.snapshotConns <- reply:
 	case <-h.didStop:
-		return
+		return 0
 	case <-ctx.Done():
-		return
+		return 0
 	}
 
 	var conns []*WebConn
 	select {
 	case conns = <-reply:
 	case <-h.didStop:
-		return
+		return 0
 	case <-ctx.Done():
-		return
+		return 0
 	}
 
 	var deadline time.Time
 	if duration > 0 {
 		deadline = time.Now().Add(duration)
 	}
+	var drained int
 	drainConnections(ctx, conns, duration, time.Now, sleepWithContext, func(wc *WebConn) {
 		wc.CloseWithGoingAway(deadline)
+		drained++
 	})
+	return drained
 }
 
 func sleepWithContext(ctx context.Context, d time.Duration) bool {
@@ -757,15 +1027,24 @@ func (h *Hub) ProcessAsync(f func()) {
 	}()
 }
 
-// Stop stops the hub.
+// Stop stops the hub. It is safe to call multiple times.
 func (h *Hub) Stop() {
-	close(h.stop)
-	<-h.didStop
-	// Ensure that all remaining elements are processed
-	// before shutting down.
-	for range hubSemaphoreCount {
-		h.hubSemaphore <- struct{}{}
-	}
+	h.StopWithDeferOffline(h.platform.HasOtherLiveClusterNodes())
+}
+
+// StopWithDeferOffline stops the hub using the given deferOffline decision.
+// It is safe to call multiple times.
+func (h *Hub) StopWithDeferOffline(deferOffline bool) {
+	h.stopOnce.Do(func() {
+		h.deferOfflineOnStop = deferOffline
+		close(h.stop)
+		<-h.didStop
+		// Ensure that all remaining elements are processed
+		// before shutting down.
+		for range hubSemaphoreCount {
+			h.hubSemaphore <- struct{}{}
+		}
+	})
 }
 
 func (h *Hub) recordPostDelivery(marker *model.PostDeliveryMarker, userID string) {
@@ -854,7 +1133,9 @@ func (h *Hub) Start() {
 			case req := <-h.hasUser:
 				req.result <- connIndex.HasUser(req.userID)
 			case <-ticker.C:
-				connIndex.RemoveInactiveConnections()
+				if !h.platform.IsDraining() {
+					connIndex.RemoveInactiveConnections()
+				}
 			case webConnReg := <-h.register:
 				if webConnReg.conn.sendClosed.Load() {
 					continue
@@ -882,7 +1163,7 @@ func (h *Hub) Start() {
 
 				atomic.StoreInt64(&h.connectionCount, int64(connIndex.AllActive()))
 
-				if webConn.UserId == "" {
+				if webConn.UserId == "" || h.platform.IsDraining() {
 					continue
 				}
 
@@ -1054,9 +1335,23 @@ func (h *Hub) Start() {
 				}
 				reply <- active
 			case <-h.stop:
+				otherNodesLive := h.deferOfflineOnStop
+				var seen map[string]struct{}
+				if otherNodesLive {
+					seen = make(map[string]struct{})
+				}
 				for webConn := range connIndex.All() {
 					webConn.Close()
-					h.platform.SetStatusOffline(webConn.UserId, false, false)
+					if otherNodesLive {
+						if webConn.UserId != "" {
+							if _, ok := seen[webConn.UserId]; !ok {
+								seen[webConn.UserId] = struct{}{}
+								h.stoppedUserIDs = append(h.stoppedUserIDs, webConn.UserId)
+							}
+						}
+					} else {
+						h.platform.SetStatusOffline(webConn.UserId, false, false)
+					}
 				}
 
 				h.explicitStop = true
