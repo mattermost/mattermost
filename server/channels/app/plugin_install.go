@@ -81,6 +81,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Masterminds/semver/v3"
 
@@ -446,8 +447,17 @@ func extractPlugin(bundle io.ReadSeeker, extractDir string) (*model.Manifest, st
 
 	// If the root of the plugin bundle consists of exactly one directory, assume the plugin
 	// is contained therein. Otherwise the root directory is expected to contain the plugin.
-	if len(dir) == 1 && dir[0].IsDir() {
-		extractDir = filepath.Join(extractDir, dir[0].Name())
+	// Hidden files, such as the .DS_Store and AppleDouble (._*) files that macOS adds to
+	// archives, are ignored since they are not part of the plugin.
+	var entries []os.DirEntry
+	for _, entry := range dir {
+		if strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		entries = append(entries, entry)
+	}
+	if len(entries) == 1 && entries[0].IsDir() {
+		extractDir = filepath.Join(extractDir, entries[0].Name())
 	}
 
 	manifest, _, err := model.FindManifest(extractDir)
