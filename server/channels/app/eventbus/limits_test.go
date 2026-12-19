@@ -315,7 +315,8 @@ func TestRootActionCalls(t *testing.T) {
 		assert.Equal(t, model.ActingAsOriginUser, call.ActingAs)
 		assert.Equal(t, originID, call.OriginUserID)
 		assert.Equal(t, subscriberID, call.OriginUserSetBy)
-		assert.Equal(t, []string{subscriberID + "/" + publisherID + "/create_item as " + originID + " in " + call.TraceID}, tb.hooks.audits)
+		assert.Equal(t, []string{subscriberID + ">" + publisherID + "/create_item as " + originID + " in " + call.TraceID + ": ok"}, tb.hooks.actionAuditsRecorded())
+		assert.Empty(t, tb.hooks.audits, "the call is audited once, as an action on behalf of the user")
 
 		claims, err := tb.causes.parse(call.Cause)
 		require.NoError(t, err)
@@ -400,17 +401,12 @@ func TestActingUserRules(t *testing.T) {
 		assert.Equal(t, otherID, c.ActingUserID)
 		assert.Equal(t, model.ActingAsGrantedUser, c.ActingAs)
 		assert.Equal(t, originID, c.OriginUserID)
-		assert.Equal(t, []string{subscriberID + "/" + publisherID + "/create_item as " + otherID + " in " + c.TraceID}, tb.hooks.audits)
+		assert.Equal(t, []string{subscriberID + ">" + publisherID + "/create_item as " + otherID + " in " + c.TraceID + ": ok"}, tb.hooks.actionAuditsRecorded())
+		assert.Empty(t, tb.hooks.audits, "the call is audited once, as an action on behalf of the user")
 
 		claims, err := tb.causes.parse(c.Cause)
 		require.NoError(t, err)
 		assert.Equal(t, originID, claims.OriginUserID, "the target's emits keep the origin, not the granted user")
-	})
-
-	t.Run("acting as the origin user is not audited", func(t *testing.T) {
-		tb := newActionBus(t)
-		require.NoError(t, call(tb, originID))
-		assert.Empty(t, tb.hooks.audits)
 	})
 
 	t.Run("a caller without the grant may not act as any other user", func(t *testing.T) {
@@ -420,7 +416,7 @@ func TestActingUserRules(t *testing.T) {
 		require.ErrorIs(t, err, model.ErrActingUserNotAllowed)
 		assert.Equal(t, 1, tb.metrics.count("refusal:origin_user"))
 		assert.Empty(t, tb.hooks.actionCalls(publisherID))
-		assert.Empty(t, tb.hooks.audits)
+		assert.Empty(t, tb.hooks.actionAuditsRecorded())
 	})
 
 	t.Run("a granted user must be active", func(t *testing.T) {
@@ -428,7 +424,7 @@ func TestActingUserRules(t *testing.T) {
 		tb.hooks.inactiveUsers[otherID] = true
 		require.ErrorIs(t, call(tb, otherID), model.ErrActingUserInvalid)
 		assert.Empty(t, tb.hooks.actionCalls(publisherID))
-		assert.Empty(t, tb.hooks.audits)
+		assert.Empty(t, tb.hooks.actionAuditsRecorded())
 	})
 
 	t.Run("an origin user deactivated mid-chain is refused", func(t *testing.T) {
