@@ -58,10 +58,17 @@ MarkdownManager.prototype.parse = function parse(markdown: string): JSONContent 
 // Text typed into a paragraph is markdown source: `[label](url)`, an unclosed ``` that
 // keeps Enter from sending, `- [ ]` task markers, `<` and `&`. The serializer's backslash
 // escaping and HTML entity encoding would post those characters literally, so text is
-// written out unchanged, as in markdown editing. Typed `&nbsp;` is held as a placeholder
-// until serializeToMarkdown has removed the serializer's own empty paragraph markers.
+// written out unchanged, as in markdown editing.
+(MarkdownManager.prototype as unknown as {encodeTextForMarkdown: (text: string) => string}).encodeTextForMarkdown = (text) => text;
+
+// Typed `&nbsp;` is held as a placeholder while serializeToMarkdown removes the
+// serializer's own empty paragraph markers, then restored.
 const TYPED_NBSP = '\uE000nbsp;';
-(MarkdownManager.prototype as unknown as {encodeTextForMarkdown: (text: string) => string}).encodeTextForMarkdown = (text) => text.replaceAll('&nbsp;', TYPED_NBSP);
+const holdTypedNbsp = (node: JSONContent): JSONContent => ({
+    ...node,
+    ...(node.text ? {text: node.text.replaceAll('&nbsp;', TYPED_NBSP)} : {}),
+    ...(node.content ? {content: node.content.map(holdTypedNbsp)} : {}),
+});
 
 export const isRedundantLinkText = (text: string, href: string): boolean => {
     if (!text || !href) {
@@ -178,7 +185,7 @@ export const plainTextContent = (text: string): JSONContent[] => text.split(/\r?
 
 export const serializeToMarkdown = (editor: Editor): string => {
     const markdown = editor.markdown ?
-        editor.markdown.serialize(stripRedundantLinkMarks(editor.getJSON())) :
+        editor.markdown.serialize(holdTypedNbsp(stripRedundantLinkMarks(editor.getJSON()))) :
         editor.getMarkdown();
 
     // Strip &nbsp; artifacts the @tiptap/markdown serializer leaves around

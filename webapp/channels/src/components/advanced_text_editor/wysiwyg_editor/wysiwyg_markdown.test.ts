@@ -150,6 +150,12 @@ describe('serializeToMarkdown', () => {
         expect(serializeToMarkdown(editor)).toBe('hello\n\n&nbsp;');
     });
 
+    it('keeps typed non-breaking space entities in the editor markdown API', () => {
+        editor.commands.setContent(paragraph({type: 'text', text: 'use &nbsp; here'}));
+
+        expect(editor.getMarkdown()).toBe('use &nbsp; here');
+    });
+
     it.each([
         ['an unclosed code fence', '``` - [ ] example'],
         ['a tilde fence', '~~~'],
