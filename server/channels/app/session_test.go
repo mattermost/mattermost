@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -19,7 +20,10 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/enterprise/metrics"
 )
 
 func TestGetSessionIdleTimeoutInMinutes(t *testing.T) {
@@ -458,6 +462,71 @@ func TestApp_ExtendExpiryIfNeeded(t *testing.T) {
 			require.Equal(t, session.ExpiresAt, storedSession.ExpiresAt)
 		})
 	}
+
+	t.Run("revoked session is not cached when extending expiry", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.ExtendSessionLengthWithActivity = true })
+
+		t.Run("ExtendSessionExpiryIfNeeded", func(t *testing.T) {
+			session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: model.NewId()})
+			require.Nil(t, appErr)
+
+			session.ExpiresAt = model.GetMillis() + th.App.GetSessionLengthInMillis(session) - hourMillis
+			require.Nil(t, th.App.RevokeSession(th.Context, session))
+
+			th.App.ExtendSessionExpiryIfNeeded(th.Context, session)
+
+			got, getErr := th.App.GetSession(session.Token)
+			require.Nil(t, got)
+			require.NotNil(t, getErr)
+			require.Equal(t, http.StatusUnauthorized, getErr.StatusCode)
+		})
+
+		t.Run("PluginAPI.ExtendSessionExpiry", func(t *testing.T) {
+			api := th.SetupPluginAPI()
+
+			active, appErr := th.App.CreateSession(th.Context, &model.Session{
+				UserId:    model.NewId(),
+				ExpiresAt: model.GetMillis() + dayMillis,
+			})
+			require.Nil(t, appErr)
+
+			extendedExpiry := model.GetMillis() + 2*dayMillis
+			require.Nil(t, api.ExtendSessionExpiry(active.Id, extendedExpiry))
+			gotActive, getErr := th.App.GetSession(active.Token)
+			require.Nil(t, getErr)
+			require.Equal(t, extendedExpiry, gotActive.ExpiresAt)
+
+			revoked, appErr := th.App.CreateSession(th.Context, &model.Session{
+				UserId:    model.NewId(),
+				ExpiresAt: model.GetMillis() + dayMillis,
+			})
+			require.Nil(t, appErr)
+
+			original := th.App.Srv().Store()
+			var once sync.Once
+			th.App.Srv().SetStore(sessionStoreOverride{
+				Store: original,
+				sessions: &updateExpiresAtHookSessionStore{
+					SessionStore: original.Session(),
+					onAfterUpdate: func(sessionID string) {
+						if sessionID == revoked.Id {
+							once.Do(func() {
+								require.Nil(t, th.App.RevokeSession(th.Context, revoked))
+							})
+						}
+					},
+				},
+			})
+			t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+			_ = api.ExtendSessionExpiry(revoked.Id, model.GetMillis()+2*dayMillis)
+
+			got, getErr := th.App.GetSession(revoked.Token)
+			require.Nil(t, got)
+			require.NotNil(t, getErr)
+			require.Equal(t, http.StatusUnauthorized, getErr.StatusCode)
+		})
+	})
 }
 
 func TestGetCloudSession(t *testing.T) {
@@ -1084,5 +1153,285 @@ func TestGetSessionErrorDoesNotContainToken(t *testing.T) {
 		var sessionErr *model.AppError
 		require.ErrorAs(t, err, &sessionErr)
 		assertRedacted(t, token, sessionErr, "The provided token is invalid")
+	})
+}
+
+type updateExpiresAtHookSessionStore struct {
+	store.SessionStore
+	onAfterUpdate func(sessionID string)
+}
+
+func (s *updateExpiresAtHookSessionStore) UpdateExpiresAt(sessionID string, expiry int64) error {
+	err := s.SessionStore.UpdateExpiresAt(sessionID, expiry)
+	if err == nil && s.onAfterUpdate != nil {
+		s.onAfterUpdate(sessionID)
+	}
+	return err
+}
+
+type sessionCacheMetricsHook struct {
+	einterfaces.MetricsInterface
+	mu     sync.Mutex
+	onHit  func()
+	hits   atomic.Int64
+	misses atomic.Int64
+}
+
+func (m *sessionCacheMetricsHook) setOnHit(fn func()) {
+	m.mu.Lock()
+	m.onHit = fn
+	m.mu.Unlock()
+}
+
+func (m *sessionCacheMetricsHook) resetCounters() {
+	m.hits.Store(0)
+	m.misses.Store(0)
+}
+
+func (m *sessionCacheMetricsHook) IncrementMemCacheHitCounterSession() {
+	m.hits.Add(1)
+	if m.MetricsInterface != nil {
+		m.MetricsInterface.IncrementMemCacheHitCounterSession()
+	}
+	m.mu.Lock()
+	fn := m.onHit
+	m.mu.Unlock()
+	if fn != nil {
+		fn()
+	}
+}
+
+func (m *sessionCacheMetricsHook) IncrementMemCacheMissCounterSession() {
+	m.misses.Add(1)
+	if m.MetricsInterface != nil {
+		m.MetricsInterface.IncrementMemCacheMissCounterSession()
+	}
+}
+
+func TestGetSessionCacheBehavior(t *testing.T) {
+	// platform.RegisterMetricsInterface updates a package-level factory during Setup,
+	// so this test runs sequentially.
+	hook := &sessionCacheMetricsHook{}
+	restoreMetrics := func() {
+		platform.RegisterMetricsInterface(func(ps *platform.PlatformService, driver, dataSource string) einterfaces.MetricsInterface {
+			return metrics.New(ps, driver, dataSource)
+		})
+	}
+	platform.RegisterMetricsInterface(func(ps *platform.PlatformService, driver, dataSource string) einterfaces.MetricsInterface {
+		hook.MetricsInterface = metrics.New(ps, driver, dataSource)
+		return hook
+	})
+	defer restoreMetrics()
+
+	th := Setup(t).InitBasic(t)
+	restoreMetrics()
+
+	t.Run("returns active session on cache hit and cache miss", func(t *testing.T) {
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+		require.Nil(t, appErr)
+
+		// Cache hit path.
+		hook.resetCounters()
+		got, appErr := th.App.GetSession(session.Token)
+		require.Nil(t, appErr)
+		require.Equal(t, session.Id, got.Id)
+		require.Equal(t, int64(1), hook.hits.Load())
+		require.Equal(t, int64(0), hook.misses.Load())
+
+		// Cache miss path loads from the store and populates the cache.
+		th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
+		hook.resetCounters()
+		got, appErr = th.App.GetSession(session.Token)
+		require.Nil(t, appErr)
+		require.Equal(t, session.Id, got.Id)
+		require.Equal(t, int64(0), hook.hits.Load())
+		require.Equal(t, int64(1), hook.misses.Load())
+
+		// Subsequent lookup is served from the populated cache.
+		hook.resetCounters()
+		got, appErr = th.App.GetSession(session.Token)
+		require.Nil(t, appErr)
+		require.Equal(t, session.Id, got.Id)
+		require.Equal(t, int64(1), hook.hits.Load())
+		require.Equal(t, int64(0), hook.misses.Load())
+	})
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
+
+	cases := []struct {
+		name             string
+		createSession    func(t *testing.T) (*model.Session, func(t *testing.T))
+		expectNextToFail bool
+	}{
+		{
+			name: "cache cleared during lookup",
+			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
+				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+				require.Nil(t, appErr)
+				return session, func(_ *testing.T) {
+					th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
+				}
+			},
+			expectNextToFail: false,
+		},
+		{
+			name: "session revoked during lookup",
+			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
+				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+				require.Nil(t, appErr)
+				return session, func(t *testing.T) {
+					require.Nil(t, th.App.RevokeSession(th.Context, session))
+				}
+			},
+			expectNextToFail: true,
+		},
+		{
+			name: "all user sessions revoked during lookup",
+			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
+				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+				require.Nil(t, appErr)
+				return session, func(t *testing.T) {
+					require.Nil(t, th.App.RevokeAllSessions(th.Context, session.UserId))
+				}
+			},
+			expectNextToFail: true,
+		},
+		{
+			name: "all users sessions revoked during lookup",
+			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
+				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+				require.Nil(t, appErr)
+				return session, func(t *testing.T) {
+					require.Nil(t, th.App.RevokeSessionsFromAllUsers(th.Context))
+				}
+			},
+			expectNextToFail: true,
+		},
+		{
+			name: "oauth session revoked during lookup",
+			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
+				session, appErr := th.App.CreateSession(th.Context, &model.Session{
+					UserId:    th.BasicUser.Id,
+					IsOAuth:   true,
+					ExpiresAt: model.GetMillis() + dayMillis,
+				})
+				require.Nil(t, appErr)
+				_, err := th.App.Srv().Store().OAuth().SaveAccessData(&model.AccessData{
+					Token:       session.Token,
+					UserId:      session.UserId,
+					RedirectUri: "http://example.com",
+					ClientId:    model.NewId(),
+					ExpiresAt:   session.ExpiresAt,
+				})
+				require.NoError(t, err)
+				return session, func(t *testing.T) {
+					require.Nil(t, th.App.RevokeSession(th.Context, session))
+				}
+			},
+			expectNextToFail: true,
+		},
+		{
+			name: "personal access token revoked during lookup",
+			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
+				pat := createPersonalAccessToken(t, th, th.BasicUser.Id)
+				session, appErr := th.App.GetSession(pat.Token)
+				require.Nil(t, appErr)
+				return session, func(t *testing.T) {
+					require.Nil(t, th.App.RevokeUserAccessToken(th.Context, pat))
+				}
+			},
+			expectNextToFail: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run("cache hit does not write back to cache/"+tc.name, func(t *testing.T) {
+			session, duringCacheHit := tc.createSession(t)
+
+			var triggered atomic.Bool
+			hook.resetCounters()
+			hook.setOnHit(func() {
+				if triggered.CompareAndSwap(false, true) {
+					duringCacheHit(t)
+				}
+			})
+			t.Cleanup(func() { hook.setOnHit(nil) })
+
+			_, _ = th.App.GetSession(session.Token)
+			require.GreaterOrEqual(t, hook.hits.Load(), int64(1), "expected initial GetSession to read from cache")
+
+			hook.setOnHit(nil)
+			hook.resetCounters()
+
+			next, nextErr := th.App.GetSession(session.Token)
+			if tc.expectNextToFail {
+				require.Nil(t, next)
+				require.NotNil(t, nextErr)
+				require.Equal(t, http.StatusUnauthorized, nextErr.StatusCode)
+			} else {
+				require.Nil(t, nextErr)
+				require.NotNil(t, next)
+				require.Equal(t, session.Id, next.Id)
+			}
+
+			require.Equal(t, int64(0), hook.hits.Load(), "cache hit should not write entry back to cache")
+			require.Equal(t, int64(1), hook.misses.Load(), "expected cache miss on subsequent lookup")
+		})
+	}
+
+	t.Run("does not populate cache for non-cacheable lookups", func(t *testing.T) {
+		nonCacheable := []struct {
+			name  string
+			setup func(t *testing.T) string
+		}{
+			{
+				name: "session id instead of token",
+				setup: func(t *testing.T) string {
+					session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+					require.Nil(t, appErr)
+					th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
+					return session.Id
+				},
+			},
+			{
+				name: "empty token",
+				setup: func(_ *testing.T) string {
+					return ""
+				},
+			},
+			{
+				name: "expired session on cache miss",
+				setup: func(t *testing.T) string {
+					session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
+					require.Nil(t, appErr)
+					require.NoError(t, th.App.Srv().Store().Session().UpdateExpiresAt(session.Id, 1))
+					th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
+					return session.Token
+				},
+			},
+		}
+
+		for _, tc := range nonCacheable {
+			t.Run(tc.name, func(t *testing.T) {
+				lookupKey := tc.setup(t)
+
+				hook.resetCounters()
+				got, appErr := th.App.GetSession(lookupKey)
+				require.Nil(t, got)
+				require.NotNil(t, appErr)
+				require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+				require.Equal(t, int64(0), hook.hits.Load())
+				require.Equal(t, int64(1), hook.misses.Load())
+
+				// A repeat lookup must still miss the cache.
+				hook.resetCounters()
+				got, appErr = th.App.GetSession(lookupKey)
+				require.Nil(t, got)
+				require.NotNil(t, appErr)
+				require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+				require.Equal(t, int64(0), hook.hits.Load())
+				require.Equal(t, int64(1), hook.misses.Load())
+			})
+		}
 	})
 }
