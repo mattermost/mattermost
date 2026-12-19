@@ -264,7 +264,7 @@ func (rseworker *ResendInvitationEmailWorker) ResendEmails(logger mlog.LoggerIFa
 	}
 	for _, invite := range invitesWithErrors {
 		if invite != nil && invite.Error != nil {
-			logger.Error("Worker: Failed to resend invitation", mlog.String("email", invite.Email), mlog.Err(invite.Error))
+			logger.Error("Worker: Failed to resend invitation", mlog.Err(invite.Error))
 			return invite.Error
 		}
 	}
