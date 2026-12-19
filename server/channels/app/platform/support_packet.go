@@ -25,6 +25,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
@@ -136,6 +137,12 @@ func (ps *PlatformService) GenerateSupportPacket(rctx request.CTX, options *mode
 		functions["mattermost log"] = ps.GetLogFile
 	}
 
+	// In a cluster this is the node's own <hostname>/plugins.json.
+	functions["plugins"] = func(request.CTX) (*model.FileData, error) {
+		plugins, err := ps.GetSupportPacketPluginList()
+		return JSONFile(model.SupportPacketPluginsFileName, plugins, err)
+	}
+
 	var (
 		fileDatas []model.FileData
 		rErr      *multierror.Error
@@ -186,7 +193,9 @@ func supportPacketConfigFile(c *model.SupportPacketConfig, err error) (*model.Fi
 }
 
 // GetSupportPacketDiagnostics collects this node's diagnostics. Every node section is
-// recorded in Errors; a section is set to an error if any of its collection steps failed.
+// recorded in Errors, except the plugin list while plugins are off; a section is set to an
+// error if any of its collection steps failed. The plugin list is not part of diagnostics.yaml:
+// a Support Packet carries it as the node's plugins.json.
 // The returned error aggregates all failures.
 func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model.NodeDiagnostics, error) {
 	var (
@@ -417,11 +426,70 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.ElasticSearch.ServerPlugins = se.GetPlugins()
 	}
 
+	/* Plugins */
+	var plugins []model.NodePlugin
+	if env := ps.pluginsEnvironment(); env == nil {
+		// With plugins off there is no list to report, which is not the same as an empty one.
+		delete(sectionErrors, model.SectionPlugins)
+	} else if plugins, err = nodePlugins(env); err != nil {
+		fail(model.SectionPlugins, err)
+	}
+
 	collectProbes()
 
 	spConfig, _ := ps.GetSupportPacketConfig(rctx)
 
-	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors, Config: spConfig}, rErr.ErrorOrNil()
+	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors, Config: spConfig, Plugins: plugins}, rErr.ErrorOrNil()
+}
+
+func (ps *PlatformService) pluginsEnvironment() *plugin.Environment {
+	if ps.pluginEnv == nil {
+		return nil
+	}
+	return ps.pluginEnv.GetPluginsEnvironment()
+}
+
+// GetSupportPacketPluginList lists the plugins installed on this node as a Support Packet's
+// plugins.json does: enabled are the running ones, disabled every other one. It fails when
+// plugins are off.
+func (ps *PlatformService) GetSupportPacketPluginList() (*model.SupportPacketPluginList, error) {
+	env := ps.pluginsEnvironment()
+	if env == nil {
+		return nil, errors.New("failed to get plugin list for Support Packet: plugins are disabled")
+	}
+
+	bundles, err := env.Available()
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get plugin list for Support Packet")
+	}
+
+	var list model.SupportPacketPluginList
+	for _, bundle := range bundles {
+		if bundle.Manifest == nil {
+			continue
+		}
+		if env.IsActive(bundle.Manifest.Id) {
+			list.Enabled = append(list.Enabled, *bundle.Manifest)
+		} else {
+			list.Disabled = append(list.Disabled, *bundle.Manifest)
+		}
+	}
+	return &list, nil
+}
+
+// nodePlugins lists the plugins installed on this node. A plugin whose OnActivate is still
+// running is reported as starting.
+func nodePlugins(env *plugin.Environment) ([]model.NodePlugin, error) {
+	statuses, err := env.Statuses()
+	if err != nil {
+		return nil, errors.Wrap(err, "error while getting plugin statuses")
+	}
+
+	plugins := make([]model.NodePlugin, 0, len(statuses))
+	for _, status := range statuses {
+		plugins = append(plugins, model.NodePlugin{ID: status.PluginId, Version: status.Version, State: status.State})
+	}
+	return plugins, nil
 }
 
 // runningAsRoot returns nil for a negative euid, which os.Geteuid reports on Windows.

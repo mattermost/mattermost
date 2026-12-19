@@ -4,8 +4,6 @@
 package platform
 
 import (
-	"maps"
-	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -40,7 +38,7 @@ var pluginHealthOff = healthcheck.Rule{
 	Surface:       healthcheck.SurfaceProduct,
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       "PluginSettings.EnableHealthCheck",
-	Eval:          healthcheck.Gate(pluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginHealthOff),
+	Eval:          healthcheck.Gate((*healthcheck.Snapshot).PluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginHealthOff),
 }
 
 var pluginNotRunning = healthcheck.Rule{
@@ -54,15 +52,11 @@ var pluginNotRunning = healthcheck.Rule{
 	Volatility:     healthcheck.VolatilityProbe,
 	AppliesToCloud: true,
 	Subject:        "PluginSettings.PluginStates",
-	Eval:           healthcheck.Gate(pluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginNotRunning),
-}
-
-func pluginsEnabled(s *healthcheck.Snapshot) (bool, bool) {
-	return s.ConfigBool(func(cfg *model.Config) *bool { return cfg.PluginSettings.Enable })
+	Eval:           healthcheck.Gate((*healthcheck.Snapshot).PluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginNotRunning),
 }
 
 func evalPluginsOff(s *healthcheck.Snapshot) healthcheck.Result {
-	enabled, ok := pluginsEnabled(s)
+	enabled, ok := s.PluginsEnabled()
 	switch {
 	case !ok:
 		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
@@ -85,26 +79,42 @@ func evalPluginHealthOff(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 }
 
-// The plugin list marks a plugin enabled only while it runs, so enabled-but-listed-disabled means it stopped.
+// evalPluginNotRunning reads each node's own plugin list, so a plugin stopped on any node fires
+// whichever node runs the check. A plugin a node does not list is missing there, which
+// CLUSTER_PLUGIN_DRIFT reports, or a leftover state entry. When nothing fires but a node did not
+// report its list, the result is unknown, since that node may have a plugin stopped.
 func evalPluginNotRunning(s *healthcheck.Snapshot) healthcheck.Result {
-	if !s.Has(model.SectionPlugins) {
-		return healthcheck.Unknown(healthcheck.ReasonPluginsUnavailable)
+	reporting := s.NodesWithPlugins()
+
+	var ids, perNode []string
+	for _, id := range s.EnabledPluginIDs() {
+		var hostnames []string
+		for _, node := range reporting {
+			if p, ok := node.Plugin(id); ok && p.State != model.PluginStateRunning && p.State != model.PluginStateStarting {
+				hostnames = append(hostnames, node.Hostname)
+			}
+		}
+		if len(hostnames) > 0 {
+			ids = append(ids, id)
+			perNode = append(perNode, id+" ("+strings.Join(hostnames, ", ")+")")
+		}
 	}
 
-	states := s.Config.Config.PluginSettings.PluginStates
-	var notRunning []string
-	for _, id := range slices.Sorted(maps.Keys(states)) {
-		if states[id] == nil || !states[id].Enable {
-			continue
-		}
-		// A plugin in neither list is a leftover state entry for an uninstalled plugin.
-		if running, listed := s.PluginEnabled(id); listed && !running {
-			notRunning = append(notRunning, id)
-		}
+	switch {
+	case len(ids) > 0 && len(s.Nodes()) == 1:
+		// A single node gives the result a Support Packet of it gives.
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message")).WithDetail("plugins", strings.Join(ids, ", "))
+	case len(ids) > 0:
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message.nodes")).WithDetail("plugins", strings.Join(perNode, "; "))
 	}
 
-	if len(notRunning) == 0 {
-		return healthcheck.Resolved()
+	for _, node := range s.Nodes() {
+		if _, ok := node.Plugins(); !ok {
+			return node.Unavailable(model.SectionPlugins)
+		}
 	}
-	return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message")).WithDetail("plugins", strings.Join(notRunning, ", "))
+	if len(reporting) == 0 {
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+	}
+	return healthcheck.Resolved()
 }

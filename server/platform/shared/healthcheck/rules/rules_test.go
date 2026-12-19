@@ -59,6 +59,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"CLUSTER_NOT_LICENSED",
 		"CLUSTER_VERSION_SKEW",
 		"CLUSTER_CONFIG_DRIFT",
+		"CLUSTER_PLUGIN_DRIFT",
 		"NODE_NOT_RESPONDING",
 
 		// compliance
