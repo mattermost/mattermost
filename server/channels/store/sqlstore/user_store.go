@@ -179,7 +179,7 @@ func (us SqlUserStore) Save(rctx request.CTX, user *model.User) (*model.User, er
 		return nil, store.NewErrInvalidInput("User", "id", user.Id)
 	}
 
-	if err := user.PreSave(hashers.GetLatestHasher()); err != nil {
+	if err := user.PreSave(hashers.LatestHasherContext(rctx.Context())); err != nil {
 		return nil, err
 	}
 	if err := user.IsValid(); err != nil {
