@@ -1,0 +1,97 @@
+---
+title: "Calls overview: choose a version"
+---
+
+:::caution
+Draft. Cells marked **TBD** are unverified and must be confirmed before this page is published.
+:::
+
+Mattermost Calls provides self-hosted audio calling and screen sharing. Two versions are available, built on different media servers. This page explains the difference and helps you choose.
+
+- **Calls v1** uses Mattermost's own WebRTC stack. Media is handled either inside the Mattermost server (integrated) or by the separate RTCD service. Calls v1 will be deprecated when Calls v2.1 is released.
+- **Calls v2** uses [LiveKit](https://livekit.io) as the media server. It is the recommended version for new deployments.
+
+## Which version should I use?
+
+| Your situation | Recommendation |
+|---|---|
+| New installation | Use [Calls v2](v2/calls-v2-overview.mdx). See [How versions are selected](#how-versions-are-selected) for how to install it alongside or in place of v1. |
+| Existing server already running Calls v1 | Stay on v1 when you update Mattermost. Installing v2 never happens automatically. Plan a [migration to v2](migrate-v1-to-v2.mdx) when you are ready. |
+| You need multi-party video calls | Neither version supports them today. Multi-party video is planned for v2 after its first release. |
+| You cannot deploy or operate separate media infrastructure | Use v1 with integrated media. v2 does not work without external LiveKit infrastructure. |
+| You need to dial phone numbers from calls | Use v2 (requires an Enterprise Advanced license). v1 has no phone (SIP) support. |
+
+## How versions are selected
+
+Calls v1 and Calls v2 are separate plugins, and the way you switch between them depends on which v2 release you are running.
+
+| Release | Plugin ID | How you switch |
+|---|---|---|
+| Calls v1 | `com.mattermost.calls` | Pre-packaged with Mattermost, also available from the Marketplace. |
+| Calls v2.0.x (beta) | `com.mattermost.calls` (same as v1) | Upload the plugin you want. Only one can be installed at a time. |
+| Calls v2.1.x and later | `com.mattermost.calls_v2` | Calls v1 and Calls v2.1 are both pre-packaged with Mattermost v12.4 and later. Disable one and enable the other. |
+
+{/* TODO: URLs that contain the plugin ID, such as the LiveKit webhook (`/plugins/com.mattermost.calls/livekit-webhook`), the metrics endpoint and the SIP trunk status path, use `com.mattermost.calls_v2` for v2.1.x. They are documented for v2.0.x today and must be updated when the v2.1 docs go live. */}
+
+You can see a plugin's ID under its name in **System Console > Plugins > Plugin Management**, which is useful for telling the two Calls plugins apart.
+
+### Calls v2.0.x (beta)
+
+{/* TODO: when Calls v2.1 is pre-packaged, remove this section and the v2.0.x switch and rollback bullets (steps 4 and 8) in migrate-v1-to-v2.mdx. They exist only so beta testers can switch between v1 and v2. */}
+
+Calls v2.0.x uses the same plugin ID as Calls v1, so the two cannot be installed side by side. You switch by uploading one plugin over the other.
+
+To try Calls v2.0.x:
+
+1. In **System Console > Plugins > Plugin Management**, upload the Calls v2.0.x plugin bundle. Confirm the prompt to replace the installed plugin.
+2. Enable the plugin and [deploy and configure LiveKit](v2/calls-v2-overview.mdx).
+
+To go back to Calls v1:
+
+1. Remove the Calls v2.0.x plugin in **System Console > Plugins > Plugin Management**.
+2. Install Calls v1 again, either by uploading the Calls v1 plugin bundle (the same build that is pre-packaged with your Mattermost version) or by installing Calls from the Marketplace.
+3. Enable the plugin.
+
+Uploading or removing the plugin disconnects users who are on a call or connected to Calls. Before you switch, run `/call list-all` (system admins only) to see active calls, and switch in a quiet window.
+
+### Calls v2.1.x and later
+
+Calls v2.1.x uses its own plugin ID, `com.mattermost.calls_v2`, so it installs alongside Calls v1. Starting with Mattermost v12.4, Mattermost pre-packages Calls v1 and Calls v2.1 together. Only one of them can be enabled at a time.
+
+To switch versions:
+
+1. Disable the plugin you do not want in **System Console > Plugins > Plugin Management**.
+2. Enable the other plugin.
+
+Calls v2.1.x checks whether Calls v1 is installed and enabled, and does not activate if it is. If you enable Calls v2.1.x while Calls v1 is still enabled, Calls v2.1.x fails to start and logs the error `calls v1 (com.mattermost.calls) is enabled: disable it before enabling calls v2`. Disable Calls v1 first, then enable Calls v2.1.x.
+
+Switching disconnects users who are on a call or connected to Calls. Run `/call list-all` first and switch in a quiet window. In a high availability cluster, the change applies to every node.
+
+{/* TODO: confirm whether Calls v2.1 is installed and enabled automatically on Mattermost v12.4. The server auto-installs a pre-packaged plugin only if it was previously enabled, and by default only com.mattermost.calls is enabled. If v2.1 is enabled by default, it fails to start while v1 is enabled, and the admin must disable v1 and then enable v2 (disable and re-enable it if it already shows as failed). If it is not, document how an admin first installs and enables it. Disabled plugins are not re-enabled by auto-install. */}
+
+:::note
+Calls v2 requires a LiveKit deployment that you set up and operate, or LiveKit Cloud. Unlike v1, there is no option to run media inside the Mattermost server. Until LiveKit is deployed and configured, calls do not work.
+:::
+
+## Comparison
+
+| | Calls v1 | Calls v2 |
+|---|---|---|
+| Media server | Integrated in Mattermost, or RTCD | LiveKit (self-hosted or LiveKit Cloud) |
+| Integrated media (no extra infrastructure) | Yes | **No.** LiveKit is required. |
+| Audio calls and screen sharing | Yes | Yes |
+| Video | 1:1 calls in direct messages | 1:1 calls in direct messages, multi-party video is planned after that. |
+| Phone dialing (SIP outbound) | No | Yes, with an Enterprise Advanced license |
+| Phone dial-in (SIP inbound) | No | Planned |
+| High availability | RTCD with an external load balancer | Multiple LiveKit nodes sharing state through Redis |
+| Recording, transcription and live captions | Yes, using [Calls Offloader](calls-offloader-setup.mdx) | Yes, using [Calls Offloader](calls-offloader-setup.mdx) |
+| Minimum mobile and desktop app versions | See the [v1 guide](calls-deployment-guide.mdx) | **TBD** |
+| Status | Deprecated when v2.1 is released. Supported for one year after that. | Recommended |
+
+## Where to go next
+
+- [Calls v1](calls-deployment-guide.mdx): deploy and operate the existing integrated or RTCD-based Calls.
+- [Calls v2](v2/calls-v2-overview.mdx): deploy LiveKit with Docker Compose, Kubernetes with Helm, or LiveKit Cloud.
+- [Calls Offloader](calls-offloader-setup.mdx): the service used for recording and transcription.
+- [Calls Logging](calls-logging.mdx): collect logs and client diagnostics for troubleshooting, for both versions.
+- [Migrate from v1 to v2](migrate-v1-to-v2.mdx): switch an existing deployment.
