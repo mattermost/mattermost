@@ -29,6 +29,7 @@ class FakeGitHub:
         self.latest = {}
         self.tags = {}  # repo -> tag names
         self.path_commits = {}  # (repo, path) -> the last commit that touched it
+        self.path_history = {}  # (repo, path) -> [{"sha", "date"}] that touched it, newest first
         self.pulls_by_commit = {}  # (repo, sha) -> PRs
         self.writes = []
         self.milestone_list = {}  # repo -> milestones as the API lists them
@@ -63,8 +64,12 @@ class FakeGitHub:
         return any(c["sha"] == sha for c in self.repos.get(repo, {}).get("branches", {}).get(branch, []))
 
     def file(self, repo, path, ref):
-        commits = self.repos.get(repo, {}).get("branches", {}).get(ref)
-        return commits[-1]["files"].get(path) if commits else None
+        branches = self.repos.get(repo, {}).get("branches", {})
+        commits = branches.get(ref)
+        if commits:
+            return commits[-1]["files"].get(path)
+        at = next((c for history in branches.values() for c in history if c["sha"] == ref), None)
+        return at["files"].get(path) if at else None
 
     def matching_refs(self, repo, prefix):
         return [f"refs/heads/{b}" for b in self.repos.get(repo, {}).get("branches", {}) if f"heads/{b}".startswith(prefix)] + \
@@ -72,6 +77,9 @@ class FakeGitHub:
 
     def last_commit_for_path(self, repo, path, ref):
         return self.path_commits.get((repo, path))
+
+    def commits_for_path(self, repo, path, ref, since=None, limit=100):
+        return self.path_history.get((repo, path), [])[:limit]
 
     def commit_pulls(self, repo, sha):
         return self.pulls_by_commit.get((repo, sha), [])

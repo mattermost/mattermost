@@ -29,7 +29,6 @@ from changelog_release import (
     plugin_packages,
     plugin_version_link,
 )
-from check_config_changes_ci import _scan_struct_fields
 
 from . import release_docs_pr, templates, version_archive
 from .breaking_signals import CHECKER_LINE
@@ -335,6 +334,8 @@ def _security(labels: set) -> bool:
 def _config_changed(gh, commit: dict) -> bool:
     if CONFIG_GO not in commit.get("files", []) or not commit.get("parents"):
         return False
+    # Imported here: check_config_changes_ci needs requests, which the check-only workflows don't install.
+    from check_config_changes_ci import _scan_struct_fields
     before = _scan_struct_fields(gh.file(REPO, CONFIG_GO, commit["parents"][0]) or "")
     after = _scan_struct_fields(gh.file(REPO, CONFIG_GO, commit["sha"]) or "")
     return before != after

@@ -112,6 +112,10 @@ jobs:
         with:
           python-version: '3.11'
 
+      # release_docs imports PyYAML at load, so resolve needs it too.
+      - name: Install PyYAML
+        run: pip install pyyaml==6.0.2 --quiet
+
       - name: Resolve version and mode
         id: resolve
         working-directory: .github/scripts
