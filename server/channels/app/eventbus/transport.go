@@ -21,11 +21,17 @@ type eventEnvelope struct {
 	Visibility         model.EventVisibility
 	AllowedSubscribers []string
 	Payload            map[string]model.EventValue
-	TraceID            string
-	Hop                int
-	OriginUserID       string
-	Cause              model.EventCause
-	EmittedAt          int64
+	// Size is the encoded payload size, used to cap queue bytes.
+	Size int
+	// Path lists the links of the chain up to and including this emit.
+	Path            []string
+	TraceID         string
+	Hop             int
+	OriginUserID    string
+	OriginUserSetBy string
+	EmittedAt       int64
+	// ExpiresAt is when the trace's tokens expire, in Unix milliseconds, set when the trace starts.
+	ExpiresAt int64
 }
 
 func (e *eventEnvelope) fullName() string {

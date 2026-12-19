@@ -36,24 +36,32 @@ func (e *EventBusError) Wrapf(format string, args ...any) *EventBusError {
 }
 
 var (
-	ErrEventBusDisabled         = &EventBusError{ID: "event_bus.disabled", Message: "the plugin event bus is disabled"}
-	ErrEventNotRegistered       = &EventBusError{ID: "event_bus.event_not_registered", Message: "event is not registered"}
-	ErrEventGroupNotRegistered  = &EventBusError{ID: "event_bus.group_not_registered", Message: "event group is not registered"}
-	ErrEventDescriptorInvalid   = &EventBusError{ID: "event_bus.descriptor_invalid", Message: "descriptor is invalid"}
-	ErrEventSubscriptionInvalid = &EventBusError{ID: "event_bus.subscription_invalid", Message: "subscriptions are invalid"}
-	ErrEventPayloadInvalid      = &EventBusError{ID: "event_bus.payload_invalid", Message: "event payload is invalid"}
-	ErrSubscriberHookMissing    = &EventBusError{ID: "event_bus.subscriber_hook_missing", Message: "plugin does not implement OnEvent"}
-	ErrActionHookMissing        = &EventBusError{ID: "event_bus.action_hook_missing", Message: "plugin does not implement OnActionCall"}
-	ErrActionNotFound           = &EventBusError{ID: "event_bus.action_not_found", Message: "action is not registered"}
-	ErrActionCallerNotAllowed   = &EventBusError{ID: "event_bus.action_caller_not_allowed", Message: "plugin is not allowed to call this action"}
-	ErrActionFieldsInvalid      = &EventBusError{ID: "event_bus.action_fields_invalid", Message: "action fields are invalid"}
-	ErrActionResultInvalid      = &EventBusError{ID: "event_bus.action_result_invalid", Message: "action result is invalid"}
-	ErrActionCallFailed         = &EventBusError{ID: "event_bus.action_call_failed", Message: "action call failed"}
-	ErrActionTimeout            = &EventBusError{ID: "event_bus.action_timeout", Message: "action call timed out"}
-	ErrActingUserRequired       = &EventBusError{ID: "event_bus.acting_user_required", Message: "an acting user is required"}
-	ErrActingUserInvalid        = &EventBusError{ID: "event_bus.acting_user_invalid", Message: "acting user does not exist or is inactive"}
-	ErrActingUserNotAllowed     = &EventBusError{ID: "event_bus.acting_user_not_allowed", Message: "plugin may not act as that user"}
-	ErrPluginNotActive          = &EventBusError{ID: "event_bus.plugin_not_active", Message: "plugin is not active"}
+	ErrEventBusDisabled          = &EventBusError{ID: "event_bus.disabled", Message: "the plugin event bus is disabled"}
+	ErrEventNotRegistered        = &EventBusError{ID: "event_bus.event_not_registered", Message: "event is not registered"}
+	ErrEventGroupNotRegistered   = &EventBusError{ID: "event_bus.group_not_registered", Message: "event group is not registered"}
+	ErrEventDescriptorInvalid    = &EventBusError{ID: "event_bus.descriptor_invalid", Message: "descriptor is invalid"}
+	ErrEventSubscriptionInvalid  = &EventBusError{ID: "event_bus.subscription_invalid", Message: "subscriptions are invalid"}
+	ErrEventPayloadInvalid       = &EventBusError{ID: "event_bus.payload_invalid", Message: "event payload is invalid"}
+	ErrSubscriberHookMissing     = &EventBusError{ID: "event_bus.subscriber_hook_missing", Message: "plugin does not implement OnEvent"}
+	ErrActionHookMissing         = &EventBusError{ID: "event_bus.action_hook_missing", Message: "plugin does not implement OnActionCall"}
+	ErrActionNotFound            = &EventBusError{ID: "event_bus.action_not_found", Message: "action is not registered"}
+	ErrActionCallerNotAllowed    = &EventBusError{ID: "event_bus.action_caller_not_allowed", Message: "plugin is not allowed to call this action"}
+	ErrActionFieldsInvalid       = &EventBusError{ID: "event_bus.action_fields_invalid", Message: "action fields are invalid"}
+	ErrActionResultInvalid       = &EventBusError{ID: "event_bus.action_result_invalid", Message: "action result is invalid"}
+	ErrActionCallFailed          = &EventBusError{ID: "event_bus.action_call_failed", Message: "action call failed"}
+	ErrActionTimeout             = &EventBusError{ID: "event_bus.action_timeout", Message: "action call timed out"}
+	ErrActingUserRequired        = &EventBusError{ID: "event_bus.acting_user_required", Message: "an acting user is required"}
+	ErrActingUserInvalid         = &EventBusError{ID: "event_bus.acting_user_invalid", Message: "acting user does not exist or is inactive"}
+	ErrEventCauseInvalid         = &EventBusError{ID: "event_bus.cause_invalid", Message: "event cause is invalid"}
+	ErrEventCauseExpired         = &EventBusError{ID: "event_bus.cause_expired", Message: "event cause has expired"}
+	ErrEventCauseKeyUnavailable  = &EventBusError{ID: "event_bus.cause_key_unavailable", Message: "the key that signs event causes is not loaded yet"}
+	ErrActionCallTokenNotAllowed = &EventBusError{ID: "event_bus.action_call_token_not_allowed", Message: "an action call cannot use the cause of another action call"}
+	ErrEventDepthExceeded        = &EventBusError{ID: "event_bus.depth_exceeded", Message: "event chain is too deep"}
+	ErrEventBudgetExhausted      = &EventBusError{ID: "event_bus.budget_exhausted", Message: "event trace budget is spent"}
+	ErrActionCallLimitExceeded   = &EventBusError{ID: "event_bus.action_call_limit_exceeded", Message: "action call limit of the delivery cause is reached"}
+	ErrEventRootRateLimited      = &EventBusError{ID: "event_bus.root_rate_limited", Message: "plugin starts event chains too fast"}
+	ErrActingUserNotAllowed      = &EventBusError{ID: "event_bus.acting_user_not_allowed", Message: "plugin may not act as that user"}
+	ErrPluginNotActive           = &EventBusError{ID: "event_bus.plugin_not_active", Message: "plugin is not active"}
 )
 
 // EventGroup is a palette heading that holds a publisher's events and actions.
@@ -158,7 +166,9 @@ type ActionDescriptor struct {
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
 	AllowedCallers []string `json:"allowed_callers,omitempty"`
 	// TimeoutSeconds is the most the server will wait for OnActionCall; the server may cap it
-	// lower. Zero means the server default. It is not enforced yet.
+	// lower, and does for calls made while the caller's OnEvent is still running. Calls made later
+	// with the same delivery cause, such as from work the subscriber queued, are not capped. Zero
+	// means the server default.
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
 
@@ -309,7 +319,7 @@ func ValidateEventSubscriptions(subs []EventSubscription) error {
 }
 
 // SubscriptionOptions are hints. The server may cap or ignore them, and zero means the server
-// default. They are not applied yet: every subscriber gets one worker and the default queue size.
+// default. Today the server caps them at maximums an admin sets.
 type SubscriptionOptions struct {
 	// QueueSize is the most deliveries the subscriber wants pending, at most SubscriptionQueueSizeMax.
 	QueueSize int `json:"queue_size,omitempty"`
@@ -319,7 +329,7 @@ type SubscriptionOptions struct {
 
 const (
 	SubscriptionQueueSizeMax = 10000
-	SubscriptionWorkersMax   = 8
+	SubscriptionWorkersMax   = 24
 )
 
 // EventCause is an opaque token the server hands to plugins with each delivery and action
@@ -327,7 +337,10 @@ const (
 type EventCause string
 
 type EmitOptions struct {
-	// OriginUserID is the user whose action started the chain. It must be an active user.
+	// OriginUserID is the user whose action started the chain. It must be an active user, and
+	// only plugins an admin listed in PluginSettings.EventBusActOnBehalfPluginIds may set it. It
+	// applies only to emits that start a chain; an emit that continues one keeps the chain's
+	// origin. Starting a chain on behalf of a user is audited.
 	OriginUserID string `json:"origin_user_id,omitempty"`
 }
 
@@ -350,6 +363,8 @@ type EventDelivery struct {
 	OriginUserID    string                `json:"origin_user_id,omitempty"`
 	Cause           EventCause            `json:"cause"`
 	EmittedAt       int64                 `json:"emitted_at"`
+	// OriginUserSetBy is the plugin that started the chain on behalf of OriginUserID.
+	OriginUserSetBy string `json:"origin_user_set_by,omitempty"`
 }
 
 // ActionRequest is a call to another plugin's action.
@@ -357,23 +372,50 @@ type ActionRequest struct {
 	PluginID string                `json:"plugin_id"`
 	Action   string                `json:"action"`
 	Fields   map[string]EventValue `json:"fields"`
-	// ActingUserID is the requested acting user. It must be empty or the caller's bot for now.
+	// ActingUserID is the requested acting user: empty or the caller's bot, or the chain's origin
+	// user. If an admin listed the caller in PluginSettings.EventBusActOnBehalfPluginIds, it may
+	// name any active user instead, and the call is audited. On a call that starts a new chain,
+	// that user becomes the chain's origin; on a call that continues one, the chain keeps its
+	// origin. Any other user is refused.
 	ActingUserID string `json:"acting_user_id,omitempty"`
 	// Attributes are unvalidated claims from the caller, passed to the target as is. Targets must
 	// not rely on them for identity or authorization. See ValidateActionAttributes for limits.
 	Attributes map[string]string `json:"attributes,omitempty"`
 }
 
+// ActingUserKind says who ActionCall.ActingUserID is.
+type ActingUserKind string
+
+const (
+	// ActingAsBot means the acting user is the caller's bot.
+	ActingAsBot ActingUserKind = "bot"
+	// ActingAsOriginUser means the acting user is the user the chain was started on behalf of.
+	ActingAsOriginUser ActingUserKind = "origin_user"
+	// ActingAsGrantedUser means the caller, which an admin granted the right to act on behalf of
+	// users, named a user other than the chain's origin. CallerPluginID vouches for the user.
+	ActingAsGrantedUser ActingUserKind = "granted_user"
+)
+
 // ActionCall is what the target plugin receives in OnActionCall. The server sets
-// CallerPluginID, ActingUserID and Cause.
+// CallerPluginID, ActingUserID, ActingAs, the origin fields and Cause.
 type ActionCall struct {
 	Action         string                `json:"action"`
 	Fields         map[string]EventValue `json:"fields"`
 	CallerPluginID string                `json:"caller_plugin_id"`
 	ActingUserID   string                `json:"acting_user_id"`
 	Cause          EventCause            `json:"cause"`
+	// TraceID and Hop identify the chain the call belongs to, for logging.
+	TraceID string `json:"trace_id"`
+	Hop     int    `json:"hop"`
 	// Attributes are the caller's unvalidated claims; don't use them for identity or authorization.
 	Attributes map[string]string `json:"attributes,omitempty"`
+	// ActingAs says whether ActingUserID is the caller's bot, the chain's origin user, or a user
+	// the caller was granted to act as.
+	ActingAs ActingUserKind `json:"acting_as"`
+	// OriginUserID is the user the chain was started on behalf of, and OriginUserSetBy the
+	// plugin that started it. Both are empty when the chain has no origin user.
+	OriginUserID    string `json:"origin_user_id,omitempty"`
+	OriginUserSetBy string `json:"origin_user_set_by,omitempty"`
 }
 
 type ActionResult struct {

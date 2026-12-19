@@ -180,6 +180,12 @@ type MetricsInterfaceImpl struct {
 	SearchIndexJobDuration      *prometheus.HistogramVec
 	ActiveUsers                 prometheus.Gauge
 
+	PluginEventEmitCounter     *prometheus.CounterVec
+	PluginEventDeliveryCounter *prometheus.CounterVec
+	PluginEventDropCounter     *prometheus.CounterVec
+	PluginEventTimeoutCounter  *prometheus.CounterVec
+	PluginEventRefusalCounter  *prometheus.CounterVec
+
 	PluginHookTimeHistogram            *prometheus.HistogramVec
 	PluginMultiHookTimeHistogram       *prometheus.HistogramVec
 	PluginMultiHookServerTimeHistogram prometheus.Histogram
@@ -1017,6 +1023,66 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 	m.Registry.MustRegister(m.SearchIndexJobDuration)
 
 	// Plugin Subsystem
+
+	m.PluginEventEmitCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_emits_total",
+			Help:        "The total number of plugin events emitted.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventEmitCounter)
+
+	m.PluginEventDeliveryCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_deliveries_total",
+			Help:        "The total number of plugin event deliveries attempted.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventDeliveryCounter)
+
+	m.PluginEventDropCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_drops_total",
+			Help:        "The total number of plugin event deliveries dropped.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "event", "reason"},
+	)
+	m.Registry.MustRegister(m.PluginEventDropCounter)
+
+	m.PluginEventTimeoutCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_timeouts_total",
+			Help:        "The total number of plugin event deliveries that timed out.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventTimeoutCounter)
+
+	m.PluginEventRefusalCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_refusals_total",
+			Help:        "The total number of plugin event bus calls refused by an admission check, such as a loop limit or a missing cause.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"limit"},
+	)
+	m.Registry.MustRegister(m.PluginEventRefusalCounter)
 
 	m.PluginHookTimeHistogram = prometheus.NewHistogramVec(
 		withLabels(prometheus.HistogramOpts{
@@ -2214,6 +2280,26 @@ func (mi *MetricsInterfaceImpl) IncrementSearchIndexJobDBRetries(entity string) 
 
 func (mi *MetricsInterfaceImpl) ObserveSearchIndexJobDuration(outcome string, elapsed float64) {
 	mi.SearchIndexJobDuration.With(prometheus.Labels{"outcome": outcome}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventEmit(publisher string) {
+	mi.PluginEventEmitCounter.With(prometheus.Labels{"plugin_id": publisher}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventDelivery(subscriber string) {
+	mi.PluginEventDeliveryCounter.With(prometheus.Labels{"plugin_id": subscriber}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventDrop(subscriber, event, reason string) {
+	mi.PluginEventDropCounter.With(prometheus.Labels{"plugin_id": subscriber, "event": event, "reason": reason}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventTimeout(subscriber string) {
+	mi.PluginEventTimeoutCounter.With(prometheus.Labels{"plugin_id": subscriber}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventRefusal(limit string) {
+	mi.PluginEventRefusalCounter.With(prometheus.Labels{"limit": limit}).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64) {
