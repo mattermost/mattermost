@@ -55,6 +55,12 @@ describe('Profile > Profile Settings > Profile Picture', () => {
             invoke('attr', 'src').
             as('customProfilePictureSrc');
 
+        cy.get<string>('@customProfilePictureSrc').then((customSrc) => {
+            return cy.request({url: customSrc, encoding: 'binary'} as unknown as Partial<Cypress.RequestOptions>).
+                its('body').
+                as('customProfilePictureBytes');
+        });
+
         // # Go to Profile
         cy.uiOpenProfileModal('Profile Settings');
 
@@ -88,7 +94,7 @@ describe('Profile > Profile Settings > Profile Picture', () => {
 
                 return cy.request({url: resetSrc as string, encoding: 'binary'} as unknown as Partial<Cypress.RequestOptions>).
                     then(({body}) => {
-                        cy.fixture(customImageFile, 'binary').should('not.deep.equal', body);
+                        cy.get('@customProfilePictureBytes').should('not.deep.equal', body);
                     });
             });
     });
