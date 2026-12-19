@@ -260,10 +260,12 @@ func (s *SqlAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channel
 	argCount++
 	query = query.Where(sq.Expr(fmt.Sprintf("ChannelMembers.ChannelId = $%d", argCount), channelID))
 
+	// An explicit limit is capped at MaxPerPage, mirroring
+	// GetTeamMembersToRemove. An unset limit (0) still returns every removal
+	// candidate for the channel.
 	if opts.Limit > 0 {
-		query = query.Limit(uint64(opts.Limit))
-	} else if opts.Limit > MaxPerPage {
-		query = query.Limit(uint64(MaxPerPage))
+		limit := min(opts.Limit, MaxPerPage)
+		query = query.Limit(uint64(limit))
 	}
 
 	if opts.Cursor.TargetID != "" {
