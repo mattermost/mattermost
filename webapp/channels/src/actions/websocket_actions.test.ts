@@ -1705,6 +1705,10 @@ describe('handleLeaveTeam', () => {
             expect(batchAction?.payload).not.toEqual(expect.arrayContaining([
                 expect.objectContaining({type: 'LEAVE_CHANNEL', data: movedChannel}),
             ]));
+            expect(store.dispatch).toHaveBeenCalledWith({
+                type: 'LEAVE_TEAM',
+                data: {id: 'team', channelIds: new Set(['channel1'])},
+            });
         } finally {
             mockState = originalState;
         }

@@ -1335,7 +1335,13 @@ export function handleLeaveTeamEvent(msg: WebSocketMessages.UserRemovedFromTeam)
     ];
 
     const channelsPerTeam = getChannelsInTeam(state);
-    const channels = (channelsPerTeam && channelsPerTeam[msg.data.team_id]) || [];
+    const channels = new Set(channelsPerTeam?.[msg.data.team_id]);
+    for (const channelId of channels) {
+        const channel = getChannel(state, channelId);
+        if (channel && channel.team_id !== msg.data.team_id) {
+            channels.delete(channelId);
+        }
+    }
     const currentUser = getCurrentUser(state);
 
     for (const channel of channels) {
@@ -1348,7 +1354,7 @@ export function handleLeaveTeamEvent(msg: WebSocketMessages.UserRemovedFromTeam)
     if (currentUser.id === msg.data.user_id) {
         for (const channelId of channels) {
             const channel = getChannel(state, channelId);
-            if (channel && channel.team_id === msg.data.team_id) {
+            if (channel) {
                 actions.push({
                     type: ChannelTypes.LEAVE_CHANNEL,
                     data: channel,
