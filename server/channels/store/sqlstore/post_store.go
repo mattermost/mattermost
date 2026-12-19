@@ -3617,6 +3617,13 @@ func (s *SqlPostStore) GetPostRemindersForPost(postId string) ([]*model.PostRemi
 	return reminders, nil
 }
 
+func (s *SqlPostStore) TouchUpdateAt(postID string, updateAt int64) error {
+	if _, err := s.GetMaster().Exec(`UPDATE Posts SET UpdateAt = ? WHERE Id = ? AND DeleteAt = 0 AND UpdateAt < ?`, updateAt, postID, updateAt); err != nil {
+		return errors.Wrapf(err, "failed to touch UpdateAt of post with id=%s", postID)
+	}
+	return nil
+}
+
 func (s *SqlPostStore) DeleteAllPostRemindersForPost(postId string) error {
 	_, err := s.GetMaster().Exec(`DELETE from PostReminders WHERE PostId = ?`, postId)
 	if err != nil {

@@ -1634,6 +1634,24 @@ func (_m *PostStore) SetPostReminder(reminder *model.PostReminder) error {
 	return r0
 }
 
+// TouchUpdateAt provides a mock function with given fields: postID, updateAt
+func (_m *PostStore) TouchUpdateAt(postID string, updateAt int64) error {
+	ret := _m.Called(postID, updateAt)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TouchUpdateAt")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string, int64) error); ok {
+		r0 = rf(postID, updateAt)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
 // Update provides a mock function with given fields: rctx, newPost, oldPost
 func (_m *PostStore) Update(rctx request.CTX, newPost *model.Post, oldPost *model.Post) (*model.Post, error) {
 	ret := _m.Called(rctx, newPost, oldPost)

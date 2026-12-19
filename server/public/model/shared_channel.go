@@ -298,6 +298,9 @@ type SyncMsg struct {
 	MembershipChanges []*MembershipChangeMsg `json:"membership_changes,omitempty"`
 	Acknowledgements  []*PostAcknowledgement `json:"acknowledgements,omitempty"`
 	MentionTransforms map[string]string      `json:"mention_transforms,omitempty"`
+	// PostPropertyValues carries one snapshot per post in Posts that has syncable post property
+	// values. It is only sent and applied when the SharedChannelsPostPropertySync feature flag is on.
+	PostPropertyValues []*SyncPostPropertyValues `json:"post_property_values,omitempty"`
 	// Older servers omit this and send every guest as system_user, so a receiver must not
 	// promote a guest based on a message without it.
 	GuestRolesSynced bool `json:"guest_roles_synced,omitempty"`
@@ -336,6 +339,8 @@ type xmlSyncMsgFields struct {
 	Statuses          []*Status              `xml:"Statuses>Status,omitempty"`
 	MembershipChanges []*MembershipChangeMsg `xml:"MembershipChanges>MembershipChangeMsg,omitempty"`
 	Acknowledgements  []*PostAcknowledgement `xml:"Acknowledgements>PostAcknowledgement,omitempty"`
+
+	PostPropertyValues []*SyncPostPropertyValues `xml:"PostPropertyValues>SyncPostPropertyValues,omitempty"`
 }
 
 // xmlSyncMsgUser wraps a User with an ID attribute for XML map serialization.
@@ -365,6 +370,8 @@ func (sm *SyncMsg) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 		Statuses:          sm.Statuses,
 		MembershipChanges: sm.MembershipChanges,
 		Acknowledgements:  sm.Acknowledgements,
+
+		PostPropertyValues: sm.PostPropertyValues,
 	}
 	if err := e.EncodeElement(fields, xml.StartElement{Name: xml.Name{Local: "Fields"}}); err != nil {
 		return err
@@ -449,6 +456,7 @@ func (sm *SyncMsg) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 				sm.Statuses = fields.Statuses
 				sm.MembershipChanges = fields.MembershipChanges
 				sm.Acknowledgements = fields.Acknowledgements
+				sm.PostPropertyValues = fields.PostPropertyValues
 
 			case "Users":
 				sm.Users = make(map[string]*User)
@@ -544,6 +552,9 @@ type SyncResponse struct {
 	StatusErrors []string `json:"status_errors" xml:"StatusErrors>Error"` // user IDs for which the status sync failed
 
 	MembershipErrors []string `json:"membership_errors,omitempty" xml:"MembershipErrors>Error,omitempty"`
+
+	// PostPropertyValueErrors holds the IDs of posts whose property values could not be applied.
+	PostPropertyValueErrors []string `json:"post_property_value_errors,omitempty" xml:"PostPropertyValueErrors>Error,omitempty"`
 }
 
 // RegisterPluginOpts is passed by plugins to the `RegisterPluginForSharedChannels` plugin API

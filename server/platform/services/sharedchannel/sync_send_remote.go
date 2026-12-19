@@ -32,14 +32,15 @@ type syncData struct {
 	rc   *model.RemoteCluster
 	scr  *model.SharedChannelRemote
 
-	users             map[string]*model.User
-	profileImages     map[string]*model.User
-	posts             []*model.Post
-	reactions         []*model.Reaction
-	acknowledgements  []*model.PostAcknowledgement
-	statuses          []*model.Status
-	attachments       []attachment
-	mentionTransforms map[string]string
+	users              map[string]*model.User
+	profileImages      map[string]*model.User
+	posts              []*model.Post
+	postPropertyValues []*model.SyncPostPropertyValues
+	reactions          []*model.Reaction
+	acknowledgements   []*model.PostAcknowledgement
+	statuses           []*model.Status
+	attachments        []attachment
+	mentionTransforms  map[string]string
 
 	membershipChanges          []*model.MembershipChangeMsg
 	resultNextMembershipCursor int64
@@ -80,6 +81,7 @@ func (sd *syncData) isCursorChanged() bool {
 func (sd *syncData) setDataFromMsg(msg *model.SyncMsg) {
 	sd.users = msg.Users
 	sd.posts = msg.Posts
+	sd.postPropertyValues = msg.PostPropertyValues
 	sd.reactions = msg.Reactions
 	sd.acknowledgements = msg.Acknowledgements
 	sd.statuses = msg.Statuses
@@ -236,6 +238,11 @@ func (scs *Service) syncForRemote(task syncTask, rc *model.RemoteCluster) error 
 	// filter out any posts that don't need to be sent.
 	scs.filterPostsForSync(sd)
 
+	// fetch property values for the posts that remain, so they travel in the same message.
+	if err := scs.fetchPostPropertyValuesForSync(sd); err != nil {
+		return fmt.Errorf("cannot fetch post property values for sync of channel %s: %w", task.channelID, err)
+	}
+
 	// fetch attachments for posts
 	if err := scs.fetchPostAttachmentsForSync(sd); err != nil {
 		return fmt.Errorf("cannot fetch post attachments for sync %v: %w", sd, err)
@@ -380,6 +387,20 @@ func (scs *Service) fetchPostsForSync(sd *syncData) error {
 	sd.resultNextCursor = nextCursor
 	sd.resultRepeat = count >= maxPostsPerSync
 
+	return nil
+}
+
+// fetchPostPropertyValuesForSync populates the sync data with the property values of its posts.
+func (scs *Service) fetchPostPropertyValuesForSync(sd *syncData) error {
+	if len(sd.posts) == 0 {
+		return nil
+	}
+
+	values, err := scs.postPropertyValuesForSync(sd.task.channelID, sd.posts)
+	if err != nil {
+		return err
+	}
+	sd.postPropertyValues = values
 	return nil
 }
 
@@ -923,6 +944,7 @@ func (scs *Service) sendPostSyncData(sd *syncData) (bool, error) {
 
 	msg := model.NewSyncMsg(sd.task.channelID)
 	msg.Posts = sd.posts
+	msg.PostPropertyValues = sd.postPropertyValues
 	msg.MentionTransforms = sd.mentionTransforms
 
 	var delivered bool
@@ -938,6 +960,13 @@ func (scs *Service) sendPostSyncData(sd *syncData) (bool, error) {
 			for _, postID := range syncResp.PostErrors {
 				scs.handlePostError(postID, sd.task, sd.rc)
 			}
+		}
+		if len(syncResp.PostPropertyValueErrors) != 0 {
+			scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "Response indicates error for post property value(s) sync",
+				mlog.String("channel_id", sd.task.channelID),
+				mlog.String("remote_id", sd.rc.RemoteId),
+				mlog.Array("posts", syncResp.PostPropertyValueErrors),
+			)
 		}
 	})
 	return delivered, err
