@@ -2026,18 +2026,15 @@ func (mi *MetricsInterfaceImpl) ObserveClusterRequestDuration(elapsed float64) {
 }
 
 func (mi *MetricsInterfaceImpl) ObserveStoreMethodDuration(method string, success string, elapsed float64) {
-	mi.StoreTimesHistograms.With(prometheus.Labels{"method": method, "success": success}).Observe(elapsed)
+	mi.StoreTimesHistograms.WithLabelValues(method, success).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObserveAPIEndpointDuration(handler, method, statusCode, originClient, pageLoadContext string, elapsed float64) {
-	mi.APITimesHistograms.With(prometheus.Labels{"handler": handler, "method": method, "status_code": statusCode, "origin_client": originClient, "page_load_context": pageLoadContext}).Observe(elapsed)
+	mi.APITimesHistograms.WithLabelValues(handler, method, statusCode, originClient, pageLoadContext).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObserveRedisEndpointDuration(cacheName, operation string, elapsed float64) {
-	mi.RedisTimesHistograms.With(prometheus.Labels{
-		"cache_name": cacheName,
-		"operation":  operation,
-	}).Observe(elapsed)
+	mi.RedisTimesHistograms.WithLabelValues(cacheName, operation).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) IncrementClusterEventType(eventType model.ClusterEvent) {
@@ -2057,11 +2054,11 @@ func (mi *MetricsInterfaceImpl) IncrementLoginFail() {
 }
 
 func (mi *MetricsInterfaceImpl) IncrementEtagMissCounter(route string) {
-	mi.EtagMissCounters.With(prometheus.Labels{"route": route}).Inc()
+	mi.EtagMissCounters.WithLabelValues(route).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementEtagHitCounter(route string) {
-	mi.EtagHitCounters.With(prometheus.Labels{"route": route}).Inc()
+	mi.EtagHitCounters.WithLabelValues(route).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheMissCounter(cacheName string) {
@@ -2073,7 +2070,7 @@ func (mi *MetricsInterfaceImpl) IncrementMemCacheHitCounter(cacheName string) {
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheInvalidationCounter(cacheName string) {
-	mi.MemCacheInvalidationCounters.With(prometheus.Labels{"name": cacheName}).Inc()
+	mi.MemCacheInvalidationCounters.WithLabelValues(cacheName).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheMissCounterSession() {
@@ -2097,7 +2094,7 @@ func (mi *MetricsInterfaceImpl) AddMemCacheHitCounter(cacheName string, amount f
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebsocketEvent(eventType model.WebsocketEventType) {
-	mi.WebsocketEventCounters.With(prometheus.Labels{"type": string(eventType)}).Inc()
+	mi.WebsocketEventCounters.WithLabelValues(string(eventType)).Inc()
 }
 
 func normalizeDisconnectErrCode(disconnectErrCode string) string {
@@ -2129,11 +2126,11 @@ func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectFailure(reason string
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebSocketBroadcastBufferSize(hub string, amount float64) {
-	mi.WebSocketBroadcastBufferGauge.With(prometheus.Labels{"hub": hub}).Add(math.Abs(amount))
+	mi.WebSocketBroadcastBufferGauge.WithLabelValues(hub).Add(math.Abs(amount))
 }
 
 func (mi *MetricsInterfaceImpl) DecrementWebSocketBroadcastBufferSize(hub string, amount float64) {
-	mi.WebSocketBroadcastBufferGauge.With(prometheus.Labels{"hub": hub}).Add(-math.Abs(amount))
+	mi.WebSocketBroadcastBufferGauge.WithLabelValues(hub).Add(-math.Abs(amount))
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebSocketBroadcastUsersRegistered(hub string, amount float64) {
@@ -2217,11 +2214,11 @@ func (mi *MetricsInterfaceImpl) ObserveSearchIndexJobDuration(outcome string, el
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64) {
-	mi.PluginHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName, "success": strconv.FormatBool(success)}).Observe(elapsed)
+	mi.PluginHookTimeHistogram.WithLabelValues(pluginID, hookName, strconv.FormatBool(success)).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64) {
-	mi.PluginMultiHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID}).Observe(elapsed)
+	mi.PluginMultiHookTimeHistogram.WithLabelValues(pluginID).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginMultiHookDuration(elapsed float64) {
@@ -2229,7 +2226,7 @@ func (mi *MetricsInterfaceImpl) ObservePluginMultiHookDuration(elapsed float64) 
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginAPIDuration(pluginID, apiName string, success bool, elapsed float64) {
-	mi.PluginAPITimeHistogram.With(prometheus.Labels{"plugin_id": pluginID, "api_name": apiName, "success": strconv.FormatBool(success)}).Observe(elapsed)
+	mi.PluginAPITimeHistogram.WithLabelValues(pluginID, apiName, strconv.FormatBool(success)).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) GetLoggerMetricsCollector() mlog.MetricsCollector {
@@ -2344,27 +2341,27 @@ func normalizeNotificationPlatform(platform string) string {
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationCounter(notificationType model.NotificationType, platform string) {
-	mi.NotificationTotalCounters.With(prometheus.Labels{"type": string(notificationType), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationTotalCounters.WithLabelValues(string(notificationType), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationAckCounter(notificationType model.NotificationType, platform string) {
-	mi.NotificationAckCounters.With(prometheus.Labels{"type": string(notificationType), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationAckCounters.WithLabelValues(string(notificationType), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationSuccessCounter(notificationType model.NotificationType, platform string) {
-	mi.NotificationSuccessCounters.With(prometheus.Labels{"type": string(notificationType), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationSuccessCounters.WithLabelValues(string(notificationType), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationErrorCounter(notificationType model.NotificationType, errorReason model.NotificationReason, platform string) {
-	mi.NotificationErrorCounters.With(prometheus.Labels{"type": string(notificationType), "reason": string(errorReason), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationErrorCounters.WithLabelValues(string(notificationType), string(errorReason), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationNotSentCounter(notificationType model.NotificationType, notSentReason model.NotificationReason, platform string) {
-	mi.NotificationNotSentCounters.With(prometheus.Labels{"type": string(notificationType), "reason": string(notSentReason), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationNotSentCounters.WithLabelValues(string(notificationType), string(notSentReason), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationUnsupportedCounter(notificationType model.NotificationType, notSentReason model.NotificationReason, platform string) {
-	mi.NotificationUnsupportedCounters.With(prometheus.Labels{"type": string(notificationType), "reason": string(notSentReason), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationUnsupportedCounters.WithLabelValues(string(notificationType), string(notSentReason), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementHTTPWebSockets(originClient string) {
