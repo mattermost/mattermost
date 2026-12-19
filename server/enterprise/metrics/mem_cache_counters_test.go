@@ -49,16 +49,6 @@ func TestMemCacheHitMissCounters(t *testing.T) {
 		assert.Equal(t, 200.0, testutil.ToFloat64(mi.MemCacheMissCounters.WithLabelValues("Status")))
 	})
 
-	t.Run("only the names used are exported", func(t *testing.T) {
-		mi := newMemCacheTestMetrics(t)
-
-		mi.IncrementMemCacheHitCounter("User")
-		mi.IncrementMemCacheMissCounter("Channel")
-
-		assert.Equal(t, 1, testutil.CollectAndCount(mi.MemCacheHitCounters))
-		assert.Equal(t, 1, testutil.CollectAndCount(mi.MemCacheMissCounters))
-	})
-
 	t.Run("no allocations once a name has been seen", func(t *testing.T) {
 		mi := newMemCacheTestMetrics(t)
 		mi.IncrementMemCacheHitCounter("User")

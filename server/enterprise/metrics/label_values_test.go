@@ -16,7 +16,7 @@ import (
 // TestLabelValuesOrder checks that the methods passing label values by
 // position put each value on the right label: every label gets a distinct
 // value, and the series looked up by label name must hold the one recorded
-// observation.
+// observation. It also checks that recording does not allocate.
 func TestLabelValuesOrder(t *testing.T) {
 	mi := setupMetricsWithStoreMock(t)
 
@@ -183,6 +183,10 @@ func TestLabelValuesOrder(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.record()
 			require.Equal(t, 1.0, observations(t, tc.series()))
+
+			// These methods run on hot paths; once the series exists,
+			// recording to it must not allocate.
+			require.Zero(t, testing.AllocsPerRun(100, tc.record))
 		})
 	}
 }
