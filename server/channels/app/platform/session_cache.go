@@ -35,9 +35,13 @@ type sessionCache struct {
 	mut     sync.RWMutex
 	byUser  map[string]map[string]struct{}
 	indexed int
-	// maxIndexed bounds the index: once it holds more tokens than this,
-	// tokens no longer in the cache are dropped.
+	// maxIndexed is the size at which the index is first pruned of tokens
+	// no longer in the cache.
 	maxIndexed int
+	// pruneAt is the index size that triggers the next prune. After a prune
+	// it is at least twice the remaining size, so a cache holding more live
+	// tokens than maxIndexed does not trigger a prune on every new token.
+	pruneAt int
 }
 
 func newSessionCache(c cache.Cache, maxIndexed int) *sessionCache {
@@ -45,6 +49,7 @@ func newSessionCache(c cache.Cache, maxIndexed int) *sessionCache {
 		cache:      c,
 		byUser:     make(map[string]map[string]struct{}),
 		maxIndexed: maxIndexed,
+		pruneAt:    maxIndexed,
 	}
 }
 
@@ -77,7 +82,7 @@ func (sc *sessionCache) add(session *model.Session, ttl time.Duration) error {
 		sc.indexed++
 	}
 
-	if sc.indexed > sc.maxIndexed {
+	if sc.indexed > sc.pruneAt {
 		sc.pruneLocked()
 	}
 	return nil
@@ -115,13 +120,20 @@ func (sc *sessionCache) purge() error {
 
 	sc.byUser = make(map[string]map[string]struct{})
 	sc.indexed = 0
+	sc.pruneAt = sc.maxIndexed
 	return sc.cache.Purge()
 }
 
 // pruneLocked drops index entries whose token is no longer a key in the
 // cache. Scan returns keys without decoding values, so this is one pass over
-// the key space, and it runs at most once per maxIndexed - cache size adds.
+// the key space. Because pruneAt is then at least twice the remaining index
+// size, the cost of a prune is spread over at least as many adds as there
+// are live tokens.
 func (sc *sessionCache) pruneLocked() {
+	defer func() {
+		sc.pruneAt = max(sc.maxIndexed, 2*sc.indexed)
+	}()
+
 	live, err := sc.liveTokens()
 	if err != nil {
 		// Keep the index as it is: an oversized index is only a memory cost,

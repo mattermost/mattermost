@@ -96,7 +96,9 @@ func TestSessionCachePrune(t *testing.T) {
 	for range 500 {
 		last = newTestSession(model.NewId())
 		require.NoError(t, sc.add(last, time.Minute))
-		require.LessOrEqual(t, sc.indexed, maxIndexed, "index must stay bounded")
+		// The striped LRU holds up to 28 tokens for a requested size of 20,
+		// so after a prune the threshold is at most 2*28+1, below 2*maxIndexed.
+		require.LessOrEqual(t, sc.indexed, 2*maxIndexed, "index must stay bounded")
 	}
 
 	// Every token the cache still holds must still be indexed.
@@ -111,6 +113,47 @@ func TestSessionCachePrune(t *testing.T) {
 	_, err := sc.clearUser(last.UserId)
 	require.NoError(t, err)
 	assert.NotContains(t, cachedTokens(t, sc), last.Token)
+}
+
+// scanCountingCache counts Scan calls, which is how often the index is
+// pruned.
+type scanCountingCache struct {
+	cache.Cache
+	scans int
+}
+
+func (c *scanCountingCache) Scan(f func([]string) error) error {
+	c.scans++
+	return c.Cache.Scan(f)
+}
+
+func TestSessionCachePruneWithMoreLiveTokensThanMaxIndexed(t *testing.T) {
+	// The cache holds far more tokens than maxIndexed, as a striped LRU with
+	// many buckets can, so pruning finds nothing to drop. It must still not
+	// run on every add.
+	c, err := cache.NewProvider().NewCache(&cache.CacheOptions{
+		Name:           "Session",
+		Size:           10000,
+		Striped:        true,
+		StripedBuckets: 4,
+	})
+	require.NoError(t, err)
+	counting := &scanCountingCache{Cache: c}
+	const maxIndexed = 10
+	sc := newSessionCache(counting, maxIndexed)
+
+	const adds = 1000
+	for range adds {
+		require.NoError(t, sc.add(newTestSession(model.NewId()), time.Minute))
+	}
+
+	assert.Equal(t, adds, sc.indexed, "no live token may be dropped")
+	// The threshold doubles after each prune: 10, 22, 46, ... so about
+	// log2(adds/maxIndexed) prunes.
+	assert.LessOrEqual(t, counting.scans, 10)
+
+	require.NoError(t, sc.purge())
+	assert.Equal(t, maxIndexed, sc.pruneAt, "purge resets the threshold")
 }
 
 func TestSessionCachePurge(t *testing.T) {
