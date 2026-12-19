@@ -672,6 +672,92 @@ func TestCreatePostForPriority(t *testing.T) {
 	})
 }
 
+func TestUpdatePostPriority(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.PostPriority = true
+	})
+
+	createUrgentPost := func(t *testing.T) *model.Post {
+		t.Helper()
+		post, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "original", Metadata: &model.PostMetadata{
+			Priority: &model.PostPriority{Priority: new("urgent")},
+		}})
+		require.NoError(t, err)
+		return post
+	}
+
+	getStoredPriority := func(t *testing.T, postId string) *model.PostPriority {
+		t.Helper()
+		got, _, err := client.GetPost(context.Background(), postId, "")
+		require.NoError(t, err)
+		require.NotNil(t, got.GetPriority())
+		return got.GetPriority()
+	}
+
+	t.Run("should reject changing the priority and keep the stored one", func(t *testing.T) {
+		post := createUrgentPost(t)
+
+		_, resp, err := client.UpdatePost(context.Background(), post.Id, &model.Post{Id: post.Id, Message: "edited", Metadata: &model.PostMetadata{
+			Priority: &model.PostPriority{Priority: new("important")},
+		}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		stored := getStoredPriority(t, post.Id)
+		assert.Equal(t, "urgent", *stored.Priority)
+		got, _, err := client.GetPost(context.Background(), post.Id, "")
+		require.NoError(t, err)
+		assert.Equal(t, "original", got.Message)
+	})
+
+	t.Run("should reject requesting an acknowledgement on an existing post", func(t *testing.T) {
+		post := createUrgentPost(t)
+
+		_, resp, err := client.UpdatePost(context.Background(), post.Id, &model.Post{Id: post.Id, Message: "edited", Metadata: &model.PostMetadata{
+			Priority: &model.PostPriority{Priority: new("urgent"), RequestedAck: new(true)},
+		}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("should reject adding a priority to a post without one", func(t *testing.T) {
+		post, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: th.BasicChannel.Id, Message: "plain"})
+		require.NoError(t, err)
+
+		_, resp, err := client.UpdatePost(context.Background(), post.Id, &model.Post{Id: post.Id, Message: "edited", Metadata: &model.PostMetadata{
+			Priority: &model.PostPriority{Priority: new("urgent")},
+		}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("should allow editing the message when the priority is unchanged", func(t *testing.T) {
+		post := createUrgentPost(t)
+
+		updated, _, err := client.UpdatePost(context.Background(), post.Id, &model.Post{Id: post.Id, Message: "edited", Metadata: &model.PostMetadata{
+			Priority: &model.PostPriority{Priority: new("urgent")},
+		}})
+		require.NoError(t, err)
+		assert.Equal(t, "edited", updated.Message)
+		assert.Equal(t, "urgent", *getStoredPriority(t, post.Id).Priority)
+	})
+
+	t.Run("should allow editing the message when no priority is sent", func(t *testing.T) {
+		post := createUrgentPost(t)
+
+		updated, _, err := client.UpdatePost(context.Background(), post.Id, &model.Post{Id: post.Id, Message: "edited"})
+		require.NoError(t, err)
+		assert.Equal(t, "edited", updated.Message)
+		assert.Equal(t, "urgent", *getStoredPriority(t, post.Id).Priority)
+	})
+}
+
 func TestCreatePostWithOAuthClient(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
