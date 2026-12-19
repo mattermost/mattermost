@@ -56,6 +56,10 @@ func (ms *mockSuite) UserCanSeeOtherUser(rctx request.CTX, userID string, otherU
 	return true, nil
 }
 
+func (ms *mockSuite) GetViewUsersRestrictions(rctx request.CTX, userID string) (*model.ViewUsersRestrictions, *model.AppError) {
+	return nil, nil
+}
+
 func (ms *mockSuite) HasPermissionToReadChannel(rctx request.CTX, userID string, channel *model.Channel) (bool, bool) {
 	return true, true
 }
@@ -65,6 +69,10 @@ func (ms *mockSuite) HasPermissionToResolveChannelMention(rctx request.CTX, user
 }
 
 func (ms *mockSuite) HasPermissionToChannelAction(rctx request.CTX, userID string, roles string, channelID string, action string) bool {
+	return true
+}
+
+func (ms *mockSuite) HasChannelReadAccessByID(rctx request.CTX, userID string, channelID string) bool {
 	return true
 }
 
@@ -222,6 +230,11 @@ func setupTestHelper(dbStore store.Store, dbSettings *model.SqlSettings, enterpr
 
 	tb.Cleanup(func() {
 		th.Shutdown(tb)
+
+		// The testing package keeps a parallel test's cleanups, and whatever they
+		// capture, reachable until every test in the package finishes. Drop the
+		// shut-down service so it doesn't stay in memory for the rest of the run.
+		*th = TestHelper{}
 	})
 
 	return th
@@ -250,7 +263,7 @@ func (th *TestHelper) CreateTeam(tb testing.TB) *model.Team {
 	team := &model.Team{
 		DisplayName: "dn_" + id,
 		Name:        "name" + id,
-		Email:       "success+" + id + "@simulator.amazonses.com",
+		Email:       model.NewTestEmail(),
 		Type:        model.TeamOpen,
 	}
 
@@ -264,7 +277,7 @@ func (th *TestHelper) CreateUserOrGuest(tb testing.TB, guest bool) *model.User {
 	id := model.NewId()
 
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),
@@ -282,7 +295,7 @@ func (th *TestHelper) CreateAdmin(tb testing.TB) *model.User {
 	id := model.NewId()
 
 	user := &model.User{
-		Email:         "success+" + id + "@simulator.amazonses.com",
+		Email:         model.NewTestEmail(),
 		Username:      "un_" + id,
 		Nickname:      "nn_" + id,
 		Password:      model.NewTestPassword(),

@@ -40,6 +40,9 @@ export type ClientConfig = {
     DataRetentionFileRetentionHours: string;
     DataRetentionMessageRetentionHours: string;
     DefaultClientLocale: string;
+    DefaultDarkTheme: string;
+    DefaultFollowOSAppearance: string;
+    DefaultLightTheme: string;
     DefaultTheme: string;
     DiagnosticId: string;
     DiagnosticsEnabled: string;
@@ -130,18 +133,24 @@ export type ClientConfig = {
     FeatureFlagPermissionPolicies: string;
     FeatureFlagChannelPermissionPolicies: string;
     FeatureFlagPolicySimulation: string;
+    FeatureFlagChannelPermissionActions: string;
     FeatureFlagContentFlagging: string;
     FeatureFlagPostDeliveryTracking: string;
     FeatureFlagClassificationMarkings: string;
     FeatureFlagChannelAttributes: string;
     FeatureFlagChannelAttributesRequired: string;
     FeatureFlagPropertyFieldRank: string;
+    FeatureFlagPropertyFieldPermissionsV3: string;
+    FeatureFlagPropertyFieldBounds: string;
     FeatureFlagPropertyFieldGraph: string;
+    FeatureFlagOpenIdAttributeSync: string;
     FeatureFlagManagedChannelCategories: string;
     FeatureFlagSessionAttributes: string;
     FeatureFlagPostAttributes: string;
     FeatureFlagDiscoverableChannels: string;
     FeatureFlagRecurringScheduledPosts: string;
+    FeatureFlagProductRail: string;
+    FeatureFlagPasskeys: string;
 
     ForgotPasswordLink: string;
     GiphySdkKey: string;
@@ -222,12 +231,6 @@ export type ClientConfig = {
     PersistentNotificationIntervalMinutes: string;
     AllowPersistentNotificationsForGuests: string;
     DelayChannelAutocomplete: 'true' | 'false';
-    WranglerPermittedWranglerRoles: string;
-    WranglerAllowedEmailDomain: string;
-    WranglerMoveThreadMaxCount: string;
-    WranglerMoveThreadFromPrivateChannelEnable: string;
-    WranglerMoveThreadFromDirectMessageChannelEnable: string;
-    WranglerMoveThreadFromGroupMessageChannelEnable: string;
     ServiceEnvironment: string;
     UniqueEmojiReactionLimitPerPost: string;
     UsersStatusAndProfileFetchingPollIntervalMilliseconds: string;
@@ -235,6 +238,9 @@ export type ClientConfig = {
     ScheduledPosts: string;
     DeleteAccountLink: string;
     ContentFlaggingEnabled: 'true' | 'false';
+    PasskeyLoginEnabled: 'true' | 'false';
+    PasskeyEnrollmentEnabled: 'true' | 'false';
+    PasskeyEnrollmentPrompt: 'after_login' | 'never';
     UseAnonymousURLs: string;
 
     // Burn on Read Settings
@@ -368,6 +374,9 @@ export type ServiceSettings = {
     AllowedUntrustedInternalConnections: string;
     EnableMultifactorAuthentication: boolean;
     EnforceMultifactorAuthentication: boolean;
+    EnablePasskeyEnrollment: boolean;
+    PasskeyEnrollmentPrompt: 'after_login' | 'never';
+    EnablePasskeyLogin: boolean;
     EnableUserAccessTokens: boolean;
     MaximumPersonalAccessTokenLifetimeDays: number;
     AllowCorsFrom: string;
@@ -413,6 +422,7 @@ export type ServiceSettings = {
     EnableHardenedMode: boolean;
     ExperimentalStrictCSRFEnforcement: boolean;
     EnableEmailInvitations: boolean;
+    MaxEmailInvitationsPerUserPerHour: number;
     DisableBotsWhenOwnerIsDeactivated: boolean;
     EnableBotAccountCreation: boolean;
     EnableSVGs: boolean;
@@ -432,6 +442,7 @@ export type ServiceSettings = {
     ManagedResourcePaths: string;
     EnableCustomGroups: boolean;
     AllowSyncedDrafts: boolean;
+    DefaultMessageEditor: 'markdown' | 'rich_text';
     AllowPersistentNotifications: boolean;
     AllowPersistentNotificationsForGuests: boolean;
     PersistentNotificationIntervalMinutes: number;
@@ -538,16 +549,6 @@ export type PasswordSettings = {
     EnableForgotLink: boolean;
 };
 
-export type WranglerSettings = {
-    PermittedWranglerRoles: string[];
-    AllowedEmailDomain: string[];
-    MoveThreadMaxCount: number;
-    MoveThreadToAnotherTeamEnable: boolean;
-    MoveThreadFromPrivateChannelEnable: boolean;
-    MoveThreadFromDirectMessageChannelEnable: boolean;
-    MoveThreadFromGroupMessageChannelEnable: boolean;
-};
-
 export type ConnectedWorkspacesSettings = {
     EnableSharedChannels: boolean;
     EnableRemoteClusterService: boolean;
@@ -570,7 +571,6 @@ export type FileSettings = {
     EnablePublicLink: boolean;
     ExtractContent: boolean;
     ExtractContentTimeout: number;
-    ArchiveRecursion: boolean;
     PublicLinkSalt: string;
     InitialFont: string;
     AmazonS3AccessKeyId: string;
@@ -704,6 +704,9 @@ export type AnnouncementSettings = {
 export type ThemeSettings = {
     EnableThemeSelection: boolean;
     DefaultTheme: string;
+    DefaultFollowOSAppearance: boolean;
+    DefaultLightTheme: string;
+    DefaultDarkTheme: string;
     AllowCustomThemes: boolean;
     AllowedThemes: string[];
 };
@@ -720,6 +723,10 @@ export type SSOSettings = {
     ButtonText: string;
     ButtonColor: string;
     UsePreferredUsername: boolean;
+
+    // Space-separated scopes requested on top of profile, openid and email.
+    // Applied to the OpenID Connect service only.
+    AdditionalScopes: string;
 };
 
 export type Office365Settings = {
@@ -806,6 +813,7 @@ export type SamlSettings = {
     EnableSyncWithLdapIncludeAuth: boolean;
     IgnoreGuestsLdapSync: boolean;
     Verify: boolean;
+    VerifyAudience: boolean;
     Encrypt: boolean;
     SignRequest: boolean;
     IdpURL: string;
@@ -991,6 +999,10 @@ export type JobSettings = {
     CleanupConfigThresholdDays: number;
 };
 
+export type SiteHealthSettings = {
+    EnableAutomaticChecks: boolean;
+};
+
 export type PluginSettings = {
     Enable: boolean;
     EnableUploads: boolean;
@@ -1007,6 +1019,7 @@ export type PluginSettings = {
     MarketplaceURL: string;
     SignaturePublicKeyFiles: string[];
     ChimeraOAuthProxyURL: string;
+    RestrictUnauthenticatedWebappPlugins: boolean;
 };
 
 export type DisplaySettings = {
@@ -1033,6 +1046,7 @@ export type CloudSettings = {
     CWSMock: boolean;
     Disable: boolean;
     PreviewModalBucketURL: string;
+    PreviewLandingPath: string;
 };
 
 export type FeatureFlags = Record<string, string | boolean>;
@@ -1145,6 +1159,7 @@ export type AdminConfig = {
     DataRetentionSettings: DataRetentionSettings;
     MessageExportSettings: MessageExportSettings;
     JobSettings: JobSettings;
+    SiteHealthSettings: SiteHealthSettings;
     PluginSettings: PluginSettings;
     DisplaySettings: DisplaySettings;
     GuestAccountsSettings: GuestAccountsSettings;
@@ -1153,7 +1168,6 @@ export type AdminConfig = {
     FeatureFlags: FeatureFlags;
     ImportSettings: ImportSettings;
     ExportSettings: ExportSettings;
-    WranglerSettings: WranglerSettings;
     ConnectedWorkspacesSettings: ConnectedWorkspacesSettings;
     AccessControlSettings: AccessControlSettings;
     ContentFlaggingSettings: ContentFlaggingSettings;

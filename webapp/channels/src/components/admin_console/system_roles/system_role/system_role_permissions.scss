@@ -5,30 +5,31 @@
 }
 
 .SystemRolePermissions {
-    padding: 2rem 2rem 2rem 2rem;
-    background: #f5f5f5;
-    color: rgba(var(--sys-center-channel-color-rgb), 0.87);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    color: rgba(var(--center-channel-color-rgb), 0.87);
+
+    gap: var(--spacing-xxl); // 24px between parent permission sections
 
     .PermissionRow {
-        &:nth-child(even) {
-            background: rgba(255, 255, 255, 0.5);
-        }
-
         .PermissionSection {
             display: flex;
             height: auto;
             flex-direction: row;
+            align-items: center;
+            gap: var(--spacing-xxxl); // 32px between text and dropdown columns
 
             .PermissionSectionText {
                 display: flex;
                 flex-direction: column;
                 flex-grow: 3;
                 align-content: flex-start;
-                padding: 14px 16px;
-                margin-top: 10px;
+                padding: 0;
+                margin: 0;
 
                 .PermissionSectionText_title {
-                    color: rgba(var(--sys-center-channel-color-rgb), 0.87);
+                    color: rgba(var(--center-channel-color-rgb), 0.87);
                     font-size: 14px;
                     font-weight: 600;
                 }
@@ -39,8 +40,9 @@
             }
 
             .PermissionSectionDropdown {
-                padding: 0 16px;
-                margin: auto;
+                flex-shrink: 0;
+                padding: 0;
+                margin: 0;
 
                 .Menu__content {
                     min-width: 256px;
@@ -49,7 +51,7 @@
                 .MenuWrapper {
                     box-sizing: border-box;
                     border-radius: 4px;
-                    background: rgba(var(--sys-center-channel-color-rgb), 0.04);
+                    background: rgba(var(--center-channel-color-rgb), 0.04);
 
                     .PermissionSectionDropdownButton {
                         display: flex;
@@ -58,17 +60,17 @@
                         box-sizing: border-box;
                         justify-content: space-between;
                         padding: 1px 0 1px 4px;
-                        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+                        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
                         border-radius: 4px;
-                        background: var(--sys-center-channel-bg);
-                        color: var(--sys-center-channel-color);
+                        background: var(--center-channel-bg);
+                        color: var(--center-channel-color);
                         font-size: 12px;
                         font-style: normal;
                         font-weight: normal;
                         line-height: 28px;
 
                         &:hover {
-                            border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.48);
+                            border: 1px solid rgba(var(--center-channel-color-rgb), 0.48);
                         }
 
                         .PermissionSectionDropdownButton_text {
@@ -82,13 +84,13 @@
 
                         .PermissionSectionDropdownButton_more {
                             margin-right: 8px;
-                            color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+                            color: rgba(var(--center-channel-color-rgb), 0.75);
                         }
 
                         .PermissionSectionDropdownButton_icon {
                             min-width: 32px;
                             height: 31px;
-                            border-left: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+                            border-left: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
                             margin-top: -1px;
 
                             .Icon {
@@ -106,9 +108,9 @@
                         opacity: 1;
 
                         .PermissionSectionDropdownButton {
-                            border-color: rgba(var(--sys-center-channel-color-rgb), 0.16);
-                            background: rgba(var(--sys-center-channel-color-rgb), 0.08);
-                            color: var(--sys-center-channel-color);
+                            border-color: rgba(var(--center-channel-color-rgb), 0.16);
+                            background: rgba(var(--center-channel-color-rgb), 0.08);
+                            color: var(--center-channel-color);
                         }
                     }
                 }
@@ -131,56 +133,55 @@
         }
 
         .PermissionSubsections {
+            display: flex;
+            flex-direction: column;
             padding-left: 16px;
-            border-left: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
-            margin: 0 0 14px 16px;
+            border-left: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+            margin: var(--spacing-l) 0 0 16px;
+            gap: var(--spacing-l);
 
             .PermissionSection {
                 height: auto;
-                padding: 4px 0;
+                padding: 0;
 
                 .PermissionSectionText {
+                    padding: 0;
+                    margin: 0;
+
                     .PermissionSectionText_title {
                         font-size: 12px;
                         font-weight: 400;
                     }
-
-                    padding: 0;
-                    margin: auto;
                 }
 
                 .PermissionSection_description {
-                    span {
-                        border-radius: 2px;
-                        background: rgba(var(--sys-center-channel-color-rgb), 0.08);
-                    }
-
                     margin: 0;
                     font-size: 10px;
                     font-weight: 600;
                     line-height: 15px;
+
+                    span {
+                        border-radius: 2px;
+                        background: rgba(var(--center-channel-color-rgb), 0.08);
+                    }
                 }
 
                 .PermissionSectionDropdown {
-                    padding: 0 16px;
+                    padding: 0;
                     margin: 0;
                 }
-            }
-
-            .PermissionSection:last-of-type {
-                padding-bottom: 0;
             }
         }
     }
 
     .PermissionSectionDropdownOptions {
         .PermissionSectionDropdownOptions_label {
-            color: var(--sys-center-channel-color);
+            color: var(--center-channel-color);
             font-size: 14px;
         }
 
         .PermissionSectionDropdownOptions_description {
-            color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+            color: rgba(var(--center-channel-color-rgb), 0.75);
             font-size: 12px;
         }
     }

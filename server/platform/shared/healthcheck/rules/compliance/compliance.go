@@ -24,83 +24,63 @@ const (
 )
 
 var complianceNoDir = healthcheck.Rule{
-	Code:     "COMPLIANCE_NO_DIR",
-	Area:     model.AreaCompliance,
-	Severity: healthcheck.SeverityWarning,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.compliance_no_dir.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.compliance_no_dir.remediation"),
-		DocsURL:       "https://mattermost.com/pl/compliance-monitoring",
-		ConsolePath:   "/admin_console/compliance/monitoring",
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    "ComplianceSettings.Directory",
-	Eval:       requireFeature(func(f *model.Features) *bool { return f.Compliance }, evalComplianceNoDir),
+	Code:          "COMPLIANCE_NO_DIR",
+	Area:          model.AreaCompliance,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.compliance_no_dir.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.compliance_no_dir.remediation"),
+	DocsURL:       "https://mattermost.com/pl/compliance-monitoring",
+	ConsolePath:   "/admin_console/compliance/monitoring",
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "ComplianceSettings.Directory",
+	Eval:          healthcheck.Licensed(healthcheck.FeatureCompliance, healthcheck.Single(evalComplianceNoDir)),
 }
 
 var retentionTightBatches = healthcheck.Rule{
-	Code:     "RETENTION_TIGHT_BATCHES",
-	Area:     model.AreaCompliance,
-	Severity: healthcheck.SeverityInfo,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.retention_tight_batches.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.retention_tight_batches.remediation"),
-		DocsURL:       "https://mattermost.com/pl/data-retention-policy",
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    "DataRetentionSettings.TimeBetweenBatchesMilliseconds",
-	Eval:       requireFeature(func(f *model.Features) *bool { return f.DataRetention }, evalRetentionTightBatches),
+	Code:          "RETENTION_TIGHT_BATCHES",
+	Area:          model.AreaCompliance,
+	Severity:      healthcheck.SeverityInfo,
+	TitleID:       healthcheck.TranslationId("health.rule.retention_tight_batches.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.retention_tight_batches.remediation"),
+	DocsURL:       "https://mattermost.com/pl/data-retention-policy",
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "DataRetentionSettings.TimeBetweenBatchesMilliseconds",
+	Eval:          healthcheck.Licensed(healthcheck.FeatureDataRetention, healthcheck.Single(evalRetentionTightBatches)),
 }
 
 var exportGRTimeoutLow = healthcheck.Rule{
-	Code:     "EXPORT_GR_TIMEOUT_LOW",
-	Area:     model.AreaCompliance,
-	Severity: healthcheck.SeverityInfo,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.export_gr_timeout_low.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.export_gr_timeout_low.remediation"),
-		DocsURL:       "https://mattermost.com/pl/compliance-export",
-		ConsolePath:   "/admin_console/compliance/export",
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    "MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout",
-	Eval:       requireFeature(func(f *model.Features) *bool { return f.MessageExport }, evalExportGRTimeoutLow),
+	Code:          "EXPORT_GR_TIMEOUT_LOW",
+	Area:          model.AreaCompliance,
+	Severity:      healthcheck.SeverityInfo,
+	TitleID:       healthcheck.TranslationId("health.rule.export_gr_timeout_low.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.export_gr_timeout_low.remediation"),
+	DocsURL:       "https://mattermost.com/pl/compliance-export",
+	ConsolePath:   "/admin_console/compliance/export",
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "MessageExportSettings.GlobalRelaySettings.SMTPServerTimeout",
+	Eval:          healthcheck.Licensed(healthcheck.FeatureMessageExport, healthcheck.Single(evalExportGRTimeoutLow)),
 }
 
-// requireFeature resolves when the license lacks the feature the rule's runtime needs, so stale settings on an unlicensed server don't fire.
-func requireFeature(feature func(*model.Features) *bool, eval func(*healthcheck.Snapshot) []healthcheck.Result) func(*healthcheck.Snapshot) []healthcheck.Result {
-	return func(s *healthcheck.Snapshot) []healthcheck.Result {
-		granted, ok := s.LicenseFeature(feature)
-		if !ok {
-			return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonLicenseUnavailable)}
-		}
-		if !granted {
-			return []healthcheck.Result{healthcheck.Resolved()}
-		}
-		return eval(s)
-	}
-}
-
-func evalComplianceNoDir(s *healthcheck.Snapshot) []healthcheck.Result {
+func evalComplianceNoDir(s *healthcheck.Snapshot) healthcheck.Result {
 	enabled, ok := s.ConfigBool(func(cfg *model.Config) *bool { return cfg.ComplianceSettings.Enable })
 	if !ok {
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	}
 	if !enabled {
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 
 	dir, ok := s.ConfigString(func(cfg *model.Config) *string { return cfg.ComplianceSettings.Directory })
 	switch {
 	case !ok:
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	case dir == "":
-		return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.compliance_no_dir.message"))}
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.compliance_no_dir.message"))
 	default:
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 }
 
@@ -134,23 +114,23 @@ func retentionRuns(s *healthcheck.Snapshot) (runs bool, unknownReason string) {
 	return false, ""
 }
 
-func evalRetentionTightBatches(s *healthcheck.Snapshot) []healthcheck.Result {
+func evalRetentionTightBatches(s *healthcheck.Snapshot) healthcheck.Result {
 	runs, reason := retentionRuns(s)
 	if reason != "" {
-		return []healthcheck.Result{healthcheck.Unknown(reason)}
+		return healthcheck.Unknown(reason)
 	}
 	if !runs {
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 
 	pause, ok := s.ConfigInt(func(cfg *model.Config) *int { return cfg.DataRetentionSettings.TimeBetweenBatchesMilliseconds })
 	switch {
 	case !ok:
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	case pause < minTimeBetweenBatchesMilliseconds:
-		return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.retention_tight_batches.message")).WithDetail("value", strconv.Itoa(pause))}
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.retention_tight_batches.message")).WithDetail("value", strconv.Itoa(pause))
 	default:
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 }
 
@@ -165,13 +145,13 @@ func globalRelayEnabled(s *healthcheck.Snapshot) (enabled, ok bool) {
 	return format == model.ComplianceExportTypeGlobalrelay, ok
 }
 
-func evalExportGRTimeoutLow(s *healthcheck.Snapshot) []healthcheck.Result {
+func evalExportGRTimeoutLow(s *healthcheck.Snapshot) healthcheck.Result {
 	enabled, ok := globalRelayEnabled(s)
 	if !ok {
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	}
 	if !enabled {
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 
 	timeout, ok := s.ConfigInt(func(cfg *model.Config) *int {
@@ -182,10 +162,10 @@ func evalExportGRTimeoutLow(s *healthcheck.Snapshot) []healthcheck.Result {
 	})
 	switch {
 	case !ok:
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	case timeout < minGlobalRelaySMTPTimeoutSeconds:
-		return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.export_gr_timeout_low.message")).WithDetail("value", strconv.Itoa(timeout))}
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.export_gr_timeout_low.message")).WithDetail("value", strconv.Itoa(timeout))
 	default:
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 }

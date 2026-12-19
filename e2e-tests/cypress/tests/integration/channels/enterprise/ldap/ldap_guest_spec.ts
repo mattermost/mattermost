@@ -16,7 +16,7 @@ import * as TIMEOUTS from '@/fixtures/timeouts';
 import {getAdminAccount} from '@/support/env';
 import {getRandomId} from '@/utils';
 
-// assumes that E20 license is uploaded
+// assumes that an Enterprise license is uploaded
 // for setup with AWS: Follow the instructions mentioned in the mattermost/platform-private/config/ldap-test-setup.txt file
 describe('LDAP guest', () => {
     let testSettings: {siteName: string; siteUrl: string; teamName: string; user: null | Record<string, unknown>};
@@ -200,7 +200,7 @@ describe('LDAP guest', () => {
                     cy.get('.admin-console__header', {timeout: TIMEOUTS.ONE_MIN}).should('be.visible').and('have.text', 'Team Configuration');
 
                     // # Turn on sync group members
-                    cy.findByTestId('syncGroupSwitch').scrollIntoView().click();
+                    cy.findByTestId('syncGroupSwitch-button').scrollIntoView().click({force: true});
 
                     // # Add board group to team
                     cy.get('#addGroupsToTeamToggle').scrollIntoView().click();

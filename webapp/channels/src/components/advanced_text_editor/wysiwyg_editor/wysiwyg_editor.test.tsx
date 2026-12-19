@@ -30,6 +30,7 @@ jest.mock('@tiptap/react', () => {
                 isActive: () => false,
                 commands: {
                     clearContent: () => undefined,
+                    command: () => true,
                     focus: () => undefined,
                     blur: () => undefined,
                     insertContent: (content: unknown) => {
@@ -442,10 +443,6 @@ describe('WysiwygEditor', () => {
 
         test('parses markdown even when the clipboard also carries HTML', () => {
             expect(paste('# heading', '<meta charset="utf-8"><span># heading</span>')).toBe(true);
-        });
-
-        test('defers to ProseMirror when the HTML came from another editor', () => {
-            expect(paste('# heading', '<div data-pm-slice="1 1 []"><h1>heading</h1></div>')).toBe(false);
         });
 
         test('defers to ProseMirror when the text is not markdown', () => {

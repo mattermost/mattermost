@@ -2,10 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
-import {Button} from '@mattermost/shared/components/button';
+import {Button} from '@mattermost/compass-ui/components/button';
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
@@ -13,6 +13,8 @@ import type {UserProfile} from '@mattermost/types/users';
 import Scrollbars from 'components/common/scrollbars';
 import QuickInput from 'components/quick_input';
 import UserList from 'components/user_list';
+
+import {injectIntl} from 'utils/inject_intl';
 
 const NEXT_BUTTON_TIMEOUT = 500;
 
@@ -230,7 +232,7 @@ class SearchableUserList extends React.PureComponent<Props, State> {
                     <Button
                         id='searchableUserListNextBtn'
                         emphasis='tertiary'
-                        size='sm'
+                        size='small'
                         className='filter-control filter-control__next'
                         onClick={this.nextPage}
                         disabled={this.state.nextDisabled}
@@ -248,7 +250,7 @@ class SearchableUserList extends React.PureComponent<Props, State> {
                     <Button
                         id='searchableUserListPrevBtn'
                         emphasis='tertiary'
-                        size='sm'
+                        size='small'
                         className='filter-control filter-control__prev'
                         onClick={this.previousPage}
                     >

@@ -16,6 +16,7 @@ import (
 type Context struct {
 	t              i18n.TranslateFunc
 	session        model.Session
+	subject        *model.Subject
 	requestId      string
 	ipAddress      string
 	xForwardedFor  string
@@ -48,11 +49,15 @@ func EmptyContext(logger mlog.LoggerIFace) *Context {
 	}
 }
 
-// TestContext creates an empty context with a new logger to use in testing where a test helper is
-// not required.
+// TestContext creates a request context for tests that do not already have a
+// TestHelper. It is tagged as a local-mode admin, matching TestHelper.Context,
+// so property reads in tests that forget to set a caller still see what a
+// local admin would. Callers that need an explicit anonymous identity should
+// use RequestContextWithCallerID(..., "").
 func TestContext(tb testing.TB) *Context {
 	logger := mlog.CreateConsoleTestLogger(tb)
-	return EmptyContext(logger)
+	rctx := EmptyContext(logger)
+	return rctx.WithContext(model.WithCallerID(rctx.Context(), model.CallerIDLocalAdmin)).(*Context)
 }
 
 // clone creates a shallow copy of Context, allowing clones to apply per-request changes.
@@ -71,6 +76,10 @@ func (c *Context) GetT() i18n.TranslateFunc {
 
 func (c *Context) Session() *model.Session {
 	return &c.session
+}
+
+func (c *Context) Subject() *model.Subject {
+	return c.subject.Clone()
 }
 
 func (c *Context) RequestId() string {
@@ -129,6 +138,15 @@ func (c *Context) WithSession(s *model.Session) CTX {
 	} else {
 		rctx.session = *s
 	}
+	return rctx
+}
+
+func (c *Context) WithSubject(s *model.Subject) CTX {
+	if c.subject != nil {
+		return c
+	}
+	rctx := c.clone()
+	rctx.subject = s.Clone()
 	return rctx
 }
 
@@ -200,6 +218,7 @@ type CTX interface {
 	T(string, ...any) string
 	GetT() i18n.TranslateFunc
 	Session() *model.Session
+	Subject() *model.Subject
 	RequestId() string
 	IPAddress() string
 	XForwardedFor() string
@@ -211,6 +230,7 @@ type CTX interface {
 	Context() context.Context
 	WithT(i18n.TranslateFunc) CTX
 	WithSession(s *model.Session) CTX
+	WithSubject(s *model.Subject) CTX
 	WithRequestId(string) CTX
 	WithIPAddress(string) CTX
 	WithXForwardedFor(string) CTX

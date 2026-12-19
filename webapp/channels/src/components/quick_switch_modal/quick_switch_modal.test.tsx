@@ -2,13 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {IntlProvider, injectIntl} from 'react-intl';
+import {IntlProvider} from 'react-intl';
 
 import QuickSwitchModal, {QuickSwitchModal as QuickSwitchModalClass} from 'components/quick_switch_modal/quick_switch_modal';
 import ChannelNavigator from 'components/sidebar/channel_navigator/channel_navigator';
 
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 // Wrap the class component with injectIntl + forwardRef so refs work
 const QuickSwitchModalWithRef = injectIntl(QuickSwitchModalClass, {forwardRef: true});
@@ -32,11 +33,6 @@ describe('components/QuickSwitchModal', () => {
             withdrawJoinRequest: jest.fn().mockResolvedValue({data: true}),
         },
     };
-
-    it('should match snapshot', () => {
-        const {container} = renderWithContext(<QuickSwitchModal {...baseProps}/>);
-        expect(container).toMatchSnapshot();
-    });
 
     describe('handleSubmit', () => {
         it('should do nothing if nothing selected', () => {

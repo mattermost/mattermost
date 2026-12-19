@@ -11,6 +11,8 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
+	"regexp"
 	"slices"
 	"time"
 
@@ -27,6 +29,9 @@ const (
 	StartTLS = "STARTTLS"
 )
 
+// ErrSMTPNotConfigured is returned, before dialing, when the SMTP server or port is empty.
+var ErrSMTPNotConfigured = errors.New("SMTP server or port is not configured")
+
 type SMTPConfig struct {
 	ConnectionSecurity                string
 	SkipServerCertificateVerification bool
@@ -42,6 +47,11 @@ type SMTPConfig struct {
 	FeedbackName                      string
 	FeedbackEmail                     string
 	ReplyToAddress                    string
+}
+
+// IsConfigured reports whether both the SMTP server and port are set.
+func (c *SMTPConfig) IsConfigured() bool {
+	return c.Server != "" && c.Port != ""
 }
 
 type mailData struct {
@@ -116,8 +126,15 @@ func (a *loginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
 }
 
 func ConnectToSMTPServerAdvanced(config *SMTPConfig) (net.Conn, error) {
-	var conn net.Conn
-	var err error
+	return connectToSMTPServer(context.Background(), config)
+}
+
+// connectToSMTPServer dials the SMTP server, completing the TLS handshake for TLS connections.
+// ServerTimeout bounds the dial and ctx can cancel it.
+func connectToSMTPServer(ctx context.Context, config *SMTPConfig) (net.Conn, error) {
+	if !config.IsConfigured() {
+		return nil, ErrSMTPNotConfigured
+	}
 
 	smtpAddress := config.Server + ":" + config.Port
 	dialer := &net.Dialer{
@@ -125,22 +142,25 @@ func ConnectToSMTPServerAdvanced(config *SMTPConfig) (net.Conn, error) {
 	}
 
 	if config.ConnectionSecurity == TLS {
-		tlsconfig := &tls.Config{
-			InsecureSkipVerify: config.SkipServerCertificateVerification,
-			ServerName:         config.ServerName,
+		tlsDialer := &tls.Dialer{
+			NetDialer: dialer,
+			Config: &tls.Config{
+				InsecureSkipVerify: config.SkipServerCertificateVerification,
+				ServerName:         config.ServerName,
+			},
 		}
 
-		conn, err = tls.DialWithDialer(dialer, "tcp", smtpAddress, tlsconfig)
+		conn, err := tlsDialer.DialContext(ctx, "tcp", smtpAddress)
 		if err != nil {
 			return nil, errors.Wrap(err, "unable to connect to the SMTP server through TLS")
 		}
-	} else {
-		conn, err = dialer.Dial("tcp", smtpAddress)
-		if err != nil {
-			return nil, errors.Wrap(err, "unable to connect to the SMTP server")
-		}
+		return conn, nil
 	}
 
+	conn, err := dialer.DialContext(ctx, "tcp", smtpAddress)
+	if err != nil {
+		return nil, errors.Wrap(err, "unable to connect to the SMTP server")
+	}
 	return conn, nil
 }
 
@@ -148,29 +168,16 @@ func ConnectToSMTPServer(config *SMTPConfig) (net.Conn, error) {
 	return ConnectToSMTPServerAdvanced(config)
 }
 
+// NewSMTPClientAdvanced reads the server greeting and runs Hello, StartTLS and Auth. If ctx ends while it
+// waits for the greeting, it closes conn and returns ctx's error. The later steps are not bounded by ctx.
 func NewSMTPClientAdvanced(ctx context.Context, conn net.Conn, config *SMTPConfig) (*smtp.Client, error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	var c *smtp.Client
-	ec := make(chan error)
-	go func() {
-		var err error
-		c, err = smtp.NewClient(conn, config.ServerName+":"+config.Port)
-		if err != nil {
-			ec <- err
-			return
-		}
-		cancel()
-	}()
-
-	select {
-	case <-ctx.Done():
-		err := ctx.Err()
-		if err != nil && err.Error() != "context canceled" {
-			return nil, errors.Wrap(err, "unable to connect to the SMTP server")
-		}
-	case err := <-ec:
+	// smtp.NewClient takes no context; closing conn is the only way to unblock its read of the greeting.
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	c, err := smtp.NewClient(conn, config.ServerName+":"+config.Port)
+	if !stop() {
+		return nil, errors.Wrap(ctx.Err(), "unable to connect to the SMTP server")
+	}
+	if err != nil {
 		return nil, errors.Wrap(err, "unable to connect to the SMTP server")
 	}
 
@@ -186,7 +193,13 @@ func NewSMTPClientAdvanced(ctx context.Context, conn net.Conn, config *SMTPConfi
 			InsecureSkipVerify: config.SkipServerCertificateVerification,
 			ServerName:         config.ServerName,
 		}
-		c.StartTLS(tlsconfig)
+		if err := c.StartTLS(tlsconfig); err != nil {
+			var replyErr *textproto.Error
+			if errors.As(err, &replyErr) && (replyErr.Code == 500 || replyErr.Code == 502) {
+				return nil, errors.Wrap(err, "SMTP server does not support STARTTLS")
+			}
+			return nil, errors.Wrap(err, "unable to start TLS")
+		}
 	}
 
 	if config.EnableSMTPAuth {
@@ -205,21 +218,28 @@ func NewSMTPClient(ctx context.Context, conn net.Conn, config *SMTPConfig) (*smt
 	)
 }
 
-func TestConnection(config *SMTPConfig) error {
-	conn, err := ConnectToSMTPServer(config)
+// TestConnection connects to the SMTP server and runs the handshake up to authentication. ServerTimeout
+// bounds the whole test, and ctx can cancel it.
+func TestConnection(ctx context.Context, config *SMTPConfig) error {
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(config.ServerTimeout)*time.Second)
+	defer cancel()
+
+	conn, err := connectToSMTPServer(ctx, config)
 	if err != nil {
 		return errors.Wrap(err, "unable to connect")
 	}
 	defer conn.Close()
 
-	sec := config.ServerTimeout
-
-	ctx := context.Background()
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(sec)*time.Second)
-	defer cancel()
+	// net/smtp's Hello, StartTLS and Auth take no context; closing the connection is the only way to unblock them.
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	defer stop()
 
 	c, err := NewSMTPClient(ctx, conn, config)
 	if err != nil {
+		// Closing the connection surfaces as a network error; report the deadline or cancellation behind it.
+		if ctxErr := ctx.Err(); ctxErr != nil && !errors.Is(err, ctxErr) {
+			return errors.Wrapf(ctxErr, "unable to connect: %v", err)
+		}
 		return errors.Wrap(err, "unable to connect")
 	}
 	c.Close()
@@ -256,10 +276,6 @@ func SendMailUsingConfig(to, subject, htmlBody string, config *SMTPConfig, enabl
 
 // allows for sending an email with differing MIME/SMTP recipients
 func sendMailUsingConfigAdvanced(mail mailData, config *SMTPConfig) error {
-	if config.Server == "" {
-		return nil
-	}
-
 	conn, err := ConnectToSMTPServer(config)
 	if err != nil {
 		return err
@@ -306,8 +322,6 @@ func validateSingleAddress(value string) error {
 }
 
 func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) error {
-	mlog.Info("sending mail", mlog.String("to", mail.smtpTo))
-
 	htmlMessage := mail.htmlBody
 	text, err := html2text.FromString(htmlMessage)
 	if err != nil {
@@ -350,6 +364,9 @@ func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) e
 	if msgID == "" {
 		msgID = generateMessageID(config.Hostname)
 	}
+	// Nothing about the recipient is logged. The Message-ID ties this line to the SMTP server's own log, which has it.
+	mlog.Info("sending mail", mlog.String("message_id", msgID), mlog.String("category", mail.category))
+
 	// Must be SetGenHeader, not SetGenHeaderPreformatted: only genHeader suppresses go-mail's
 	// auto-generated Message-ID, otherwise we emit two and strict servers reject with a 554.
 	m.SetGenHeader(gomail.HeaderMessageID, msgID)
@@ -381,7 +398,12 @@ func sendMail(c smtpClient, mail mailData, date time.Time, config *SMTPConfig) e
 	}
 
 	if err = c.Rcpt(mail.smtpTo); err != nil {
-		return errors.Wrap(err, "failed to set the to address")
+		// SMTP servers often quote the rejected address in their reply; keep the reason, not the address.
+		reply := err.Error()
+		if mail.smtpTo != "" {
+			reply = regexp.MustCompile("(?i)"+regexp.QuoteMeta(mail.smtpTo)).ReplaceAllString(reply, "recipient")
+		}
+		return errors.Errorf("failed to set the to address: %s", reply)
 	}
 
 	w, err := c.Data()

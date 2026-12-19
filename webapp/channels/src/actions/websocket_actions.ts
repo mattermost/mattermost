@@ -9,6 +9,11 @@ import {batchActions} from 'redux-batched-actions';
 import type {WebSocketMessage, WebSocketMessages} from '@mattermost/client';
 import {WebSocketEvents} from '@mattermost/client';
 import {AlertCircleOutlineIcon, InformationOutlineIcon} from '@mattermost/compass-icons/components';
+import {
+    ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS,
+    ACCESS_CONTROL_ACTION_DOWNLOAD_FILE,
+    ACCESS_CONTROL_PERMISSION_ACTIONS,
+} from '@mattermost/types/access_control';
 import type {ChannelBookmarkWithFileInfo, UpdateChannelBookmarkResponse} from '@mattermost/types/channel_bookmarks';
 import type {Channel, ChannelJoinRequest, ChannelMembership} from '@mattermost/types/channels';
 import type {Draft} from '@mattermost/types/drafts';
@@ -19,11 +24,12 @@ import type {OpenDialogRequest} from '@mattermost/types/integrations';
 import type {Job} from '@mattermost/types/jobs';
 import type {Post, PostAcknowledgement} from '@mattermost/types/posts';
 import type {PreferenceType} from '@mattermost/types/preferences';
-import {supportsHierarchy, type PropertyValue} from '@mattermost/types/properties';
-import {SESSION_ATTRIBUTES_OBJECT_TYPE} from '@mattermost/types/properties_user';
+import {supportsHierarchy, type PropertyField, type PropertyFieldsScope, type PropertyValue} from '@mattermost/types/properties';
+import {SESSION_ATTRIBUTES_OBJECT_TYPE, USER_OBJECT_TYPE} from '@mattermost/types/properties_user';
 import type {Reaction} from '@mattermost/types/reactions';
 import type {Role} from '@mattermost/types/roles';
 import type {ScheduledPost} from '@mattermost/types/schedule_post';
+import type {GlobalState} from '@mattermost/types/store';
 import type {Team, TeamMembership} from '@mattermost/types/teams';
 import type {UserThread} from '@mattermost/types/threads';
 
@@ -59,13 +65,11 @@ import {
     markMultipleChannelsAsRead,
     getChannelMemberCountsByGroup,
     fetchAllMyChannelMembers,
-    fetchAllMyTeamsChannels,
     fetchChannelsAndMembers,
 } from 'mattermost-redux/actions/channels';
 import {clearErrors, logError} from 'mattermost-redux/actions/errors';
 import {setServerVersion, getClientConfig, getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {getGroup as fetchGroup} from 'mattermost-redux/actions/groups';
-import {getJobsByType} from 'mattermost-redux/actions/jobs';
 import {getServerLimits} from 'mattermost-redux/actions/limits';
 import {
     getCustomEmojiForReaction,
@@ -118,15 +122,16 @@ import {
     getChannelsInTeam,
     getCurrentChannel,
     getCurrentChannelId,
+    getMyChannelMemberships,
     getRedirectChannelNameForTeam,
     hasAutotranslationBecomeEnabled,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getIsUserStatusesConfigEnabled} from 'mattermost-redux/selectors/entities/common';
-import {getConfig, getFeatureFlagValue, getLicense, isPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getConfig, getCustomProfileAttributes, getFeatureFlagValue, getLicense, isChannelPermissionActionsEnabled, isPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getGroup} from 'mattermost-redux/selectors/entities/groups';
 import {getPost, getMostRecentPostIdInChannel, getTeamIdFromPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
-import {getPropertyFieldById, getPropertyGroupById} from 'mattermost-redux/selectors/entities/properties';
+import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getScheduledPostTeamId, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
 import {
@@ -139,11 +144,13 @@ import {
 } from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {hasV3Rules} from 'mattermost-redux/utils/property_utils';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import {handlePostExpired} from 'actions/burn_on_read_deletion';
 import {handleBurnOnReadPostRevealed, handleBurnOnReadAllRevealed} from 'actions/burn_on_read_websocket';
 import {loadChannelsForCurrentUser} from 'actions/channel_actions';
+import {reconcileChannelReadAccess, reconcileChannelReadAccessWithJitter} from 'actions/channel_read_access';
 import {
     getTeamsUsage,
 } from 'actions/cloud';
@@ -171,6 +178,7 @@ import {
     CLASSIFICATIONS_FIELD_TARGET_TYPE,
     CLASSIFICATIONS_FIELD_TARGET_ID,
 } from 'components/admin_console/classification_markings/utils';
+import {notifyAttributeFieldChanged} from 'components/admin_console/global_attributes/listing_events';
 import {EntityType, invalidateAccessControlAttributesCache} from 'components/common/hooks/useAccessControlAttributes';
 import DialogRouter from 'components/dialog_router';
 import InfoToast from 'components/info_toast/info_toast';
@@ -180,7 +188,7 @@ import RemovedFromChannelModal from 'components/removed_from_channel_modal';
 import WebSocketClient from 'client/web_websocket_client';
 import {loadPlugin, loadPluginsIfNecessary, removePlugin} from 'plugins';
 import {getHistory} from 'utils/browser_history';
-import {ActionTypes, Constants, AnnouncementBarMessages, JobStatuses, SocketEvents, UserStatuses, ModalIdentifiers, PageLoadContext} from 'utils/constants';
+import {ActionTypes, Constants, AnnouncementBarMessages, SocketEvents, UserStatuses, ModalIdentifiers, PageLoadContext} from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
 import {getIntl} from 'utils/i18n';
 import {MAX_OPEN_DIALOGS, getOpenDialogCount} from 'utils/interactive_dialog';
@@ -245,7 +253,7 @@ export function initialize() {
 
     WebSocketClient.addMessageListener(handleEvent);
     WebSocketClient.addFirstConnectListener(handleFirstConnect);
-    WebSocketClient.addReconnectListener(reconnect);
+    WebSocketClient.addReconnectListener(handleReconnect);
     WebSocketClient.addMissedMessageListener(restart);
     WebSocketClient.addCloseListener(handleClose);
 
@@ -257,7 +265,7 @@ export function close() {
 
     WebSocketClient.removeMessageListener(handleEvent);
     WebSocketClient.removeFirstConnectListener(handleFirstConnect);
-    WebSocketClient.removeReconnectListener(reconnect);
+    WebSocketClient.removeReconnectListener(handleReconnect);
     WebSocketClient.removeMissedMessageListener(restart);
     WebSocketClient.removeCloseListener(handleClose);
 }
@@ -272,6 +280,15 @@ export function unregisterPluginReconnectHandler(pluginId: string) {
     Reflect.deleteProperty(pluginReconnectHandlers, pluginId);
 }
 
+// When the server resumes a reopened socket it replays the missed events, so the thread syncs wait
+// for restart(), which runs only when it could not resume.
+function handleReconnect() {
+    reconnect({skipThreadSync: WebSocketClient.hasConnectionId()});
+}
+
+// The hello arrives only once the server has registered the new connection, while the reconnect
+// listener's requests can be answered before that, missing events broadcast in between. So
+// restart() runs the whole resync again, not just the thread syncs the reconnect skipped.
 function restart() {
     reconnect();
 
@@ -279,7 +296,7 @@ function restart() {
     dispatch(getClientConfig());
 }
 
-export function reconnect() {
+export function reconnect({skipThreadSync = false} = {}) {
     // eslint-disable-next-line
     console.log('Reconnecting WebSocket');
 
@@ -302,7 +319,11 @@ export function reconnect() {
             dispatch(handleRefreshAppsBindings());
         }
 
-        dispatch(fetchAllMyTeamsChannels());
+        // Access can change while disconnected, and fetchAllMyTeamsChannels adds
+        // what is visible but never drops what no longer is. reconcileChannelReadAccess
+        // does that fetch itself and then drops what the server stopped returning, so
+        // it stands in for the plain refresh rather than running alongside it.
+        dispatch(reconcileChannelReadAccess());
         if (isScheduledPostsEnabled(state)) {
             dispatch(fetchTeamScheduledPosts(currentTeamId, true, true));
         }
@@ -325,7 +346,7 @@ export function reconnect() {
 
         const crtEnabled = isCollapsedThreadsEnabled(state);
         dispatch(TeamActions.getMyTeamUnreads(crtEnabled));
-        if (crtEnabled) {
+        if (crtEnabled && !skipThreadSync) {
             const teams = getMyTeams(state);
             syncThreads(currentTeamId, currentUserId);
 
@@ -355,24 +376,29 @@ export function reconnect() {
         dispatch(getCustomProfileAttributeFields());
     }
 
-    // Refresh classification fields and values on reconnect when the feature flag is active
-    if (getFeatureFlagValue(state, 'ClassificationMarkings') === 'true') {
+    // Refresh classification fields on reconnect when the feature flag is active
+    const classificationMarkings = getFeatureFlagValue(state, 'ClassificationMarkings') === 'true';
+    if (classificationMarkings) {
         dispatch(
             fetchPropertyFields(
                 ACCESS_CONTROL_PROPERTY_GROUP,
                 CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE,
-                CLASSIFICATIONS_FIELD_TARGET_TYPE,
-                CLASSIFICATIONS_FIELD_TARGET_ID,
+                {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
             ),
         );
         dispatch(
             fetchPropertyFields(
                 ACCESS_CONTROL_PROPERTY_GROUP,
                 CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
-                CLASSIFICATIONS_FIELD_TARGET_TYPE,
-                CLASSIFICATIONS_FIELD_TARGET_ID,
+                {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
             ),
         );
+    }
+
+    // Classification Markings needs the system values; anyone else who cached them
+    // (a channel field's parent rule) fetched them once, so a value raised while
+    // the socket was down would keep hiding channel options it now allows.
+    if (classificationMarkings || state.entities.properties.values.byTargetId.system) {
         dispatch(fetchSystemPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP));
     }
 
@@ -573,7 +599,7 @@ export function handleEvent(msg: WebSocketMessage) {
         break;
 
     case WebSocketEvents.PermissionPolicyUpdated:
-        dispatch(handlePermissionPolicyUpdatedEvent());
+        dispatch(handlePermissionPolicyUpdatedEvent(msg));
         break;
 
     case WebSocketEvents.TeamAccessControlUpdated:
@@ -901,7 +927,14 @@ export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated)
 
 export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.ChannelAccessControlUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
+        // The server leaves the channel out for a member its read rules deny. The reconcile
+        // drops the channel; the refetch is for posts in other channels that ~mention it,
+        // which were resolved to its name and link while the member could still read it.
         if (!msg.data.channel) {
+            if (isPermissionPoliciesEnabled(doGetState())) {
+                doDispatch(refreshPostsAfterPolicyChange());
+                doDispatch(reconcileChannelReadAccessWithJitter());
+            }
             return;
         }
 
@@ -909,7 +942,13 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
         // Refresh the channel record so consumers see the latest
         // policy_enforced flag (and any other access-control-derived fields).
-        doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        // Only a channel the client still holds: one it dropped when read access went
+        // comes back with its membership from the reconcile below. Re-added here without
+        // one, the reconcile could not tell if access went again, and its name would keep
+        // resolving in ~mentions.
+        if (getChannel(doGetState(), channel.id)) {
+            doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        }
 
         // Drop any cached access control attributes for this channel so
         // consumers (e.g. the channel invite modal banner) refetch the
@@ -924,12 +963,14 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
         doDispatch(invalidateRenderDecisionsForChannel(channel.id));
         doDispatch(refreshPostsAfterPolicyChange(channel.id));
+        doDispatch(reconcileChannelReadAccessWithJitter());
     };
 }
 
 // Posts already loaded were sanitized under the old policy. Off-screen channels just lose their
 // chunks and reload on next visit; the channel in view is refetched explicitly, rather than via
-// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList.
+// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList. A
+// permalink view reloads the range around its focused post itself (PostList.componentDidUpdate).
 //
 // loadUnreads and not loadLatestPosts: the unread endpoint carries no ETag, so it cannot 304 onto
 // the metadata the old policy produced.
@@ -945,14 +986,34 @@ function refreshPostsAfterPolicyChange(channelId?: string): ThunkActionFunc<void
 }
 
 // Permission policies are system-scoped, hence no resource ID on the event and no narrower reset.
-export function handlePermissionPolicyUpdatedEvent(): ThunkActionFunc<void> {
+export function handlePermissionPolicyUpdatedEvent(msg: WebSocketMessages.PermissionPolicyUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         if (!isPermissionPoliciesEnabled(doGetState())) {
             return;
         }
 
-        doDispatch(clearRenderDecisions());
-        doDispatch(refreshPostsAfterPolicyChange());
+        // Every connected client gets this event, so each step runs only when an action it
+        // depends on changed. A server that predates the action list sends none, and then any
+        // action may have.
+        const {actions} = msg.data;
+        const changed = (...dependsOn: string[]) => !actions || dependsOn.some((action) => actions.includes(action));
+
+        // Every permission policy action is answered as a render decision, the channel write
+        // and management gates included.
+        if (changed(...ACCESS_CONTROL_PERMISSION_ACTIONS)) {
+            doDispatch(clearRenderDecisions());
+        }
+
+        // Loaded posts carry file metadata sanitized under download_file_attachment, and
+        // lists that drop posts of channels channel_read_access denies.
+        if (changed(ACCESS_CONTROL_ACTION_DOWNLOAD_FILE, ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS)) {
+            doDispatch(refreshPostsAfterPolicyChange());
+        }
+
+        // Only a channel_read_access change can hide or reveal a channel.
+        if (changed(ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS)) {
+            doDispatch(reconcileChannelReadAccessWithJitter());
+        }
     };
 }
 
@@ -1031,7 +1092,7 @@ function handleChannelJoinRequestUpdated(msg: WebSocketMessages.ChannelJoinReque
     };
 }
 
-function handleChannelMemberUpdatedEvent(msg: WebSocketMessages.ChannelMemberUpdated): ThunkActionFunc<void> {
+export function handleChannelMemberUpdatedEvent(msg: WebSocketMessages.ChannelMemberUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         const channelMember = JSON.parse(msg.data.channelMember) as ChannelMembership;
         const roles = channelMember.roles.split(' ');
@@ -1039,13 +1100,35 @@ function handleChannelMemberUpdatedEvent(msg: WebSocketMessages.ChannelMemberUpd
 
         const state = doGetState();
         const becameEnabled = hasAutotranslationBecomeEnabled(state, channelMember);
+        const channelRoleChanged = hasChannelRoleChanged(state, channelMember);
 
         doDispatch({type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER, data: channelMember});
 
         if (becameEnabled) {
             doDispatch(resetReloadPostsInChannel(channelMember.channel_id));
         }
+
+        // The role is an input to every channel decision, so the cached ones for this
+        // channel are stale; they are refetched on demand.
+        if (channelRoleChanged) {
+            doDispatch(invalidateRenderDecisionsForChannel(channelMember.channel_id));
+        }
+
+        if (channelRoleChanged && isChannelPermissionActionsEnabled(state)) {
+            doDispatch(reconcileChannelReadAccess());
+        }
     };
+}
+
+function hasChannelRoleChanged(state: GlobalState, member: ChannelMembership): boolean {
+    const previous = getMyChannelMemberships(state)[member.channel_id];
+    if (!previous) {
+        return false;
+    }
+
+    return previous.roles !== member.roles ||
+        previous.scheme_admin !== member.scheme_admin ||
+        previous.scheme_user !== member.scheme_user;
 }
 
 function debouncePostEvent(wait: number) {
@@ -1477,6 +1560,124 @@ export function handleUserAddedEvent(msg: WebSocketMessages.UserAddedToChannel):
     };
 }
 
+/**
+ * User attributes reach the server two ways: the custom profile attribute REST
+ * API, which emits custom_profile_attributes_field_*, and Attribute Management,
+ * which writes the same fields through the generic property-fields API and emits
+ * only property_field_*. Everything that renders user attributes reads the
+ * custom profile attribute slice, so the generic events have to land there too.
+ *
+ * property_field_* events for a system-targeted field fan out to every connected
+ * client, not just admins, and the custom profile attribute slice only exists
+ * under an Enterprise license. Gate on the license the same way the reconnect
+ * refresh does so unlicensed servers never touch the slice off these events.
+ *
+ * The access_control group lives under a server-generated UUID. The property
+ * group cache only learns that mapping once something fetches the group by name,
+ * so fall back to the cached definitions, which all come from that group. While
+ * neither is known a user-object field cannot be told apart from a plugin's own,
+ * so treat it as not-a-CPA-field; the mount and reconnect fetches pick up
+ * anything missed rather than refetch on every unrelated event.
+ */
+function isUserAttributeField(state: GlobalState, field: PropertyField): boolean {
+    if (field.object_type !== USER_OBJECT_TYPE || !isEnterpriseLicense(getLicense(state))) {
+        return false;
+    }
+    const groupId = getPropertyGroupByName(state, ACCESS_CONTROL_PROPERTY_GROUP)?.id ?? getCustomProfileAttributes(state)[0]?.group_id;
+    return Boolean(groupId) && field.group_id === groupId;
+}
+
+// The floor gives a database replica time to catch up with the write the event
+// announces; the spread keeps every client that received the broadcast from
+// fetching in the same second.
+const PROPERTY_FIELD_REFETCH_MIN_DELAY_MS = 1000;
+const PROPERTY_FIELD_REFETCH_MAX_DELAY_MS = 10 * 1000;
+
+// Scopes whose refetch is waiting to start. Its fetch is still to come, so it
+// already covers any event for the same scope that arrives meanwhile.
+const pendingPropertyFieldRefetches = new Set<string>();
+
+function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField): ThunkActionFunc<void> {
+    return (doDispatch) => {
+        const key = JSON.stringify([groupName, field.object_type, field.target_type, field.target_id]);
+        if (pendingPropertyFieldRefetches.has(key)) {
+            return;
+        }
+        pendingPropertyFieldRefetches.add(key);
+
+        const delay = PROPERTY_FIELD_REFETCH_MIN_DELAY_MS + (Math.random() * (PROPERTY_FIELD_REFETCH_MAX_DELAY_MS - PROPERTY_FIELD_REFETCH_MIN_DELAY_MS));
+        setTimeout(() => {
+            pendingPropertyFieldRefetches.delete(key);
+
+            // A field's target_type is a plain string, which can't narrow to
+            // one of the scope union's literal arms, hence the cast; the scope
+            // is spread straight into the query, so both keys are sent.
+            // The cached bucket also holds fields of other targets (system
+            // fields beside a team-targeted one), which a one-target result
+            // would evict, so it merges; deletions arrive as their own events.
+            doDispatch(fetchPropertyFields(groupName, field.object_type, {
+                targetType: field.target_type,
+                targetId: field.target_id,
+            } as PropertyFieldsScope, {replaceScope: false}));
+        }, delay);
+    };
+}
+
+// One custom profile attribute save sends both a property_field_* and a
+// custom_profile_attributes_* event. Each fetch reads the whole list, so a
+// refetch still waiting to start covers every event that arrives meanwhile.
+let customProfileAttributeFieldsRefetchPending = false;
+
+function refetchCustomProfileAttributeFieldsWithJitter(): ThunkActionFunc<void> {
+    return (doDispatch) => {
+        if (customProfileAttributeFieldsRefetchPending) {
+            return;
+        }
+        customProfileAttributeFieldsRefetchPending = true;
+
+        const delay = PROPERTY_FIELD_REFETCH_MIN_DELAY_MS + (Math.random() * (PROPERTY_FIELD_REFETCH_MAX_DELAY_MS - PROPERTY_FIELD_REFETCH_MIN_DELAY_MS));
+        setTimeout(() => {
+            customProfileAttributeFieldsRefetchPending = false;
+            doDispatch(getCustomProfileAttributeFields());
+        }, delay);
+    };
+}
+
+/*
+ * A custom profile attribute field event whose option list was withheld
+ * (options_omitted). Caching the stripped definition would blank the options
+ * for every reader, so the cached options from the field's own custom profile
+ * attribute entry ride along until the refetch brings this client's own list,
+ * which may hold options the cached copy lacks.
+ *
+ * With no cached copy, storeIfUncached puts the event's field in that slice
+ * before the refetch lands. The custom_profile_attributes_* socket events pass
+ * it because they are the only thing that writes the field there; the property
+ * field event does not, because it already stored the field in the properties
+ * slice and leaves this one to the refetch.
+ */
+function keepCachedCustomAttributeOptions(field: PropertyField, storeIfUncached = false): ThunkActionFunc<void> {
+    return (doDispatch, doGetState) => {
+        const cached = doGetState().entities.general.customProfileAttributes[field.id];
+        if (cached) {
+            doDispatch({
+                type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED,
+                data: {
+                    ...field,
+                    attrs: {
+                        ...field.attrs,
+                        options: cached.attrs?.options,
+                        options_count: cached.attrs?.options_count,
+                    },
+                },
+            });
+        } else if (storeIfUncached) {
+            doDispatch({type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED, data: field});
+        }
+        doDispatch(refetchCustomProfileAttributeFieldsWithJitter());
+    };
+}
+
 export function handlePropertyFieldCreatedOrUpdated(
     msg:
     | WebSocketMessages.PropertyFieldCreated |
@@ -1496,23 +1697,36 @@ export function handlePropertyFieldCreatedOrUpdated(
         // cached options ride along on the dispatch and a refetch of the field's
         // scope brings back the authoritative, per-caller-filtered list.
         const optionsOmitted = field.attrs?.options_omitted === true;
-        if (optionsOmitted) {
-            const state = doGetState();
-            const cached = getPropertyFieldById(state, field.id);
-            if (cached) {
-                field = {
-                    ...field,
-                    attrs: {
-                        ...field.attrs,
-                        options: cached.attrs?.options,
-                        options_count: cached.attrs?.options_count,
-                    },
-                };
-            }
+        const state = doGetState();
+        const cached = getPropertyFieldById(state, field.id);
+        if (optionsOmitted && cached) {
+            field = {
+                ...field,
+                attrs: {
+                    ...field.attrs,
+                    options: cached.attrs?.options,
+                    options_count: cached.attrs?.options_count,
+                },
+            };
+        }
 
+        // Broadcasts never carry bounds or mutability, and a field without them
+        // reads as one with no v3 rules, which would drop its limits and locks
+        // from the pickers. Keep the cached rules until the refetch settles them.
+        const rulesOmitted = cached !== undefined && hasV3Rules(cached) && !hasV3Rules(field);
+        if (rulesOmitted) {
+            field = {...field, bounds: cached.bounds, mutability: cached.mutability};
+        }
+
+        // Broadcasts never carry rules, so while v3 rules can exist every channel
+        // field event rereads its scope, including a field this client never
+        // cached, such as one just created with rules.
+        const rulesMayHaveChanged = field.object_type === 'channel' && getConfig(state).FeatureFlagPropertyFieldPermissionsV3 === 'true';
+
+        if (optionsOmitted || rulesOmitted || rulesMayHaveChanged) {
             const groupName = getPropertyGroupById(state, field.group_id)?.name;
             if (groupName) {
-                doDispatch(fetchPropertyFields(groupName, field.object_type, field.target_type, field.target_id));
+                doDispatch(refetchPropertyFieldsWithJitter(groupName, field));
             }
         }
 
@@ -1538,6 +1752,19 @@ export function handlePropertyFieldCreatedOrUpdated(
             data: {fields: [field]},
         });
 
+        notifyAttributeFieldChanged(field.group_id);
+
+        if (isUserAttributeField(doGetState(), field)) {
+            if (optionsOmitted) {
+                doDispatch(keepCachedCustomAttributeOptions(field));
+            } else {
+                doDispatch({
+                    type: msg.event === WebSocketEvents.PropertyFieldCreated ? GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED : GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED,
+                    data: field,
+                });
+            }
+        }
+
         // Session attribute field changed; forward the updated field to the Desktop App.
         if (msg.data.object_type === SESSION_ATTRIBUTES_OBJECT_TYPE) {
             DesktopApp.updateSessionAttribute(field);
@@ -1545,13 +1772,26 @@ export function handlePropertyFieldCreatedOrUpdated(
     };
 }
 
-function handlePropertyFieldDeleted(
+export function handlePropertyFieldDeleted(
     msg: WebSocketMessages.PropertyFieldDeleted,
 ): ThunkActionFunc<void> {
-    return (doDispatch) => {
+    return (doDispatch, doGetState) => {
+        // Read before the reducer drops the field; the payload itself names no group.
+        const groupId = getPropertyFieldById(doGetState(), msg.data.field_id)?.group_id;
+
         doDispatch({
             type: PropertyTypes.PROPERTY_FIELD_DELETED,
             data: {fieldId: msg.data.field_id},
+        });
+
+        notifyAttributeFieldChanged(groupId);
+
+        // The payload carries no field, so the group it belonged to is unknown
+        // here. The reducer leaves the slice alone for an id it doesn't hold,
+        // which is the same membership test a group check would make.
+        doDispatch({
+            type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_DELETED,
+            data: msg.data.field_id,
         });
     };
 }
@@ -1963,6 +2203,11 @@ function handleUserRoleUpdated(msg: WebSocketMessages.UserRoleUpdated) {
             store.dispatch(refreshPostsAfterPolicyChange());
         }
 
+        if (msg.data.user_id === getCurrentUserId(store.getState()) &&
+                isChannelPermissionActionsEnabled(store.getState())) {
+            store.dispatch(reconcileChannelReadAccess());
+        }
+
         if (demoted && global.location.pathname.startsWith('/admin_console')) {
             redirectUserToDefaultTeam();
         }
@@ -2221,13 +2466,6 @@ export function handleCloudSubscriptionChanged(msg: WebSocketMessages.CloudSubsc
         const license = getLicense(state);
 
         if (license.Cloud === 'true') {
-            if (msg.data.limits) {
-                doDispatch({
-                    type: CloudTypes.RECEIVED_CLOUD_LIMITS,
-                    data: msg.data.limits,
-                });
-            }
-
             if (msg.data.subscription) {
                 doDispatch({
                     type: CloudTypes.RECEIVED_CLOUD_SUBSCRIPTION,
@@ -2551,10 +2789,17 @@ export function handleCustomAttributeValuesUpdated(msg: WebSocketMessages.CPAVal
     };
 }
 
-export function handleCustomAttributesCreated(msg: WebSocketMessages.CPAFieldCreated) {
-    return {
-        type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED,
-        data: msg.data.field,
+export function handleCustomAttributesCreated(msg: WebSocketMessages.CPAFieldCreated): ThunkActionFunc<void> {
+    return (dispatch) => {
+        const field = msg.data.field;
+        if (field.attrs?.options_omitted === true) {
+            dispatch(keepCachedCustomAttributeOptions(field, true));
+            return;
+        }
+        dispatch({
+            type: GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED,
+            data: field,
+        });
     };
 }
 
@@ -2569,6 +2814,11 @@ export function handleCustomAttributesUpdated(msg: WebSocketMessages.CPAFieldUpd
                 type: UserTypes.CLEAR_CPA_VALUES,
                 data: {fieldId: field.id},
             });
+        }
+
+        if (field.attrs?.options_omitted === true) {
+            dispatch(keepCachedCustomAttributeOptions(field, true));
+            return;
         }
 
         // Update the field
@@ -2612,13 +2862,6 @@ export function handlePostTranslationUpdated(msg: WebSocketMessages.PostTranslat
     };
 }
 
-const terminalJobStatuses = new Set([
-    JobStatuses.SUCCESS,
-    JobStatuses.ERROR,
-    JobStatuses.WARNING,
-    JobStatuses.CANCELED,
-]);
-
 export function handleJobUpdated(msg: WebSocketMessages.JobUpdated): ThunkActionFunc<void> {
     return (dispatch) => {
         let job;
@@ -2631,13 +2874,6 @@ export function handleJobUpdated(msg: WebSocketMessages.JobUpdated): ThunkAction
             type: JobTypes.RECEIVED_JOB,
             data: job,
         });
-
-        // Re-fetch the full job list on terminal status to populate details
-        // (run time, error message) that are intentionally omitted from the
-        // WebSocket payload for security.
-        if (terminalJobStatuses.has(job.status)) {
-            dispatch(getJobsByType(job.type));
-        }
     };
 }
 

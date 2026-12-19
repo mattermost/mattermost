@@ -14,6 +14,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 )
 
 const (
@@ -27,6 +29,19 @@ func response(message string) *model.CommandResponse {
 		Text:         message,
 		Type:         model.PostTypeDefault,
 	}
+}
+
+// channelManagementDenied evaluates channel_management_access for the user the command
+// runs as, whether or not the request carries that user's session. Commands run through
+// the plugin API (a Playbooks checklist item, say) have none, and must not skip the
+// policy for it. Without a session the user is evaluated on their attributes and roles
+// alone, so a rule over user.session.* denies: the policy fails closed.
+func channelManagementDenied(a *app.App, rctx request.CTX, args *model.CommandArgs, channel *model.Channel) bool {
+	return !a.EnforceChannelManagementAccess(rctx, args.UserId, channel)
+}
+
+func channelManagementDeniedByID(a *app.App, rctx request.CTX, args *model.CommandArgs, channelID string) bool {
+	return !a.EnforceChannelManagementAccessByID(rctx, args.UserId, channelID)
 }
 
 // parseNamedArgs parses a command string into a map of arguments. It is assumed the
@@ -130,7 +145,7 @@ func tokenizeCommand(T i18n.TranslateFunc, cmd string) ([]commandToken, error) {
 				}
 				return nil, errors.New(T("api.command.named_args.unterminated_quote", map[string]any{"Near": near}))
 			}
-			if next, _ := utf8.DecodeRuneInString(after); after != "" && !unicode.IsSpace(next) {
+			if !atWordEnd(after) {
 				word, _ := nextWord(after)
 				return nil, errors.New(T("api.command.named_args.unexpected_value", map[string]any{"Near": errorAnchor(tokens, word)}))
 			}
@@ -142,6 +157,25 @@ func tokenizeCommand(T i18n.TranslateFunc, cmd string) ([]commandToken, error) {
 		rest = strings.TrimLeftFunc(rest, unicode.IsSpace)
 	}
 	return tokens, nil
+}
+
+// splitQuotedArg lets autocomplete end a quoted value where tokenizeCommand does.
+func splitQuotedArg(in string) (rest string, quoted, closed bool) {
+	open, size := utf8.DecodeRuneInString(in)
+	style, ok := quoteStyles[open]
+	if !ok {
+		return in, false, false
+	}
+	_, after, err := quotedToken(in[size:], open, style)
+	if err != nil || !atWordEnd(after) {
+		return in, true, false
+	}
+	return after, true, true
+}
+
+func atWordEnd(s string) bool {
+	next, _ := utf8.DecodeRuneInString(s)
+	return s == "" || unicode.IsSpace(next)
 }
 
 func nextWord(s string) (string, string) {
@@ -165,7 +199,7 @@ func quotedToken(s string, open rune, style quoteStyle) (commandToken, string, e
 		_, size := utf8.DecodeRuneInString(s[i:])
 		after := s[i+size:]
 		if r == style.close {
-			if next, _ := utf8.DecodeRuneInString(after); after == "" || unicode.IsSpace(next) {
+			if atWordEnd(after) {
 				return commandToken{text: s[:i], quoted: true}, after, nil
 			}
 		} else if unicode.IsSpace(r) && strings.HasPrefix(strings.TrimLeftFunc(after, unicode.IsSpace), "--") {

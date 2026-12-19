@@ -1,13 +1,17 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Channel} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import type {GlobalState} from 'types/store';
-import type {ChannelHeaderAction, ChannelSettingsTabComponent, MobileChannelHeaderButtonAction} from 'types/store/plugins';
+import type {ChannelBookmarksMenuAction, ChannelHeaderAction, ChannelInfoMenuAction, ChannelSettingsTabComponent, MobileChannelHeaderButtonAction} from 'types/store/plugins';
 
 import {
+    arePluginsLoadedForSession,
+    getChannelBookmarksMenuPluginComponents,
     getChannelHeaderMenuPluginComponents,
+    getChannelInfoMenuPluginComponents,
     getChannelMobileHeaderPluginButtons,
     getChannelSettingsTabs,
     getPluginUserSettings,
@@ -259,6 +263,101 @@ describe('Selectors.Plugins', () => {
             const state = makeState([firstRegistration, secondRegistration, thirdRegistration]);
 
             expect(getChannelSettingsTabs(state)).toEqual([firstRegistration, secondRegistration, thirdRegistration]);
+        });
+    });
+
+    describe('getChannelInfoMenuPluginComponents', () => {
+        const channel = {id: 'channel1'} as Channel;
+
+        function makeState(items: ChannelInfoMenuAction[]): GlobalState {
+            const state: DeepPartial<GlobalState> = {
+                plugins: {
+                    components: {
+                        ChannelInfoMenu: items,
+                    },
+                },
+            };
+            return state as GlobalState;
+        }
+
+        test('filters by shouldRender(state, channel)', () => {
+            const shown = {
+                id: 'shown',
+                shouldRender: (_state: GlobalState, ch: Channel) => ch.id === 'channel1',
+            } as ChannelInfoMenuAction;
+            const hidden = {
+                id: 'hidden',
+                shouldRender: () => false,
+            } as unknown as ChannelInfoMenuAction;
+            const noPredicate = {id: 'always'} as ChannelInfoMenuAction;
+
+            expect(getChannelInfoMenuPluginComponents(makeState([shown, hidden, noPredicate]), channel)).toEqual([
+                shown,
+                noPredicate,
+            ]);
+        });
+    });
+
+    describe('getChannelBookmarksMenuPluginComponents', () => {
+        function makeState(items: ChannelBookmarksMenuAction[]): GlobalState {
+            const state: DeepPartial<GlobalState> = {
+                plugins: {
+                    components: {
+                        ChannelBookmarksMenu: items,
+                    },
+                },
+            };
+            return state as GlobalState;
+        }
+
+        test('filters by shouldRender(state, channelId)', () => {
+            const shown = {
+                id: 'shown',
+                pluginId: 'plugin',
+                shouldRender: (_state: GlobalState, channelId: string): boolean => channelId === 'channel1',
+            } as ChannelBookmarksMenuAction;
+            const hidden = {
+                id: 'hidden',
+                shouldRender: () => false,
+            } as unknown as ChannelBookmarksMenuAction;
+            const noPredicate = {id: 'always'} as ChannelBookmarksMenuAction;
+
+            expect(getChannelBookmarksMenuPluginComponents(makeState([shown, hidden, noPredicate]), 'channel1')).toEqual([
+                shown,
+                noPredicate,
+            ]);
+            expect(getChannelBookmarksMenuPluginComponents(makeState([shown]), 'other')).toEqual([]);
+        });
+    });
+
+    describe('arePluginsLoadedForSession', () => {
+        const makeStatusState = (loadStatus?: {inFlight: number; syncedUserId?: string; syncFailed?: boolean}, currentUserId = 'user1') => ({
+            entities: {users: {currentUserId}},
+            plugins: {loadStatus},
+        }) as unknown as GlobalState;
+
+        it('is true when plugins were never fetched', () => {
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0}))).toBe(true);
+            expect(arePluginsLoadedForSession(makeStatusState(undefined))).toBe(true);
+        });
+
+        it('is false while any plugin is loading', () => {
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 1, syncedUserId: 'user1'}))).toBe(false);
+        });
+
+        it('is false after a failed synchronization even when nothing was recorded before', () => {
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncFailed: true}))).toBe(false);
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncedUserId: 'user1', syncFailed: true}))).toBe(false);
+        });
+
+        it('is false until the plugins are synchronized for the current user', () => {
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncedUserId: ''}))).toBe(false);
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncedUserId: 'other'}))).toBe(false);
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncedUserId: 'user1'}))).toBe(true);
+        });
+
+        it('is true for a logged out session synchronized while logged out', () => {
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncedUserId: ''}, ''))).toBe(true);
         });
     });
 });

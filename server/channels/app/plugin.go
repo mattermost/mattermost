@@ -79,6 +79,9 @@ func (ch *Channels) syncPluginsActiveState() {
 	ch.pluginsLock.RUnlock()
 
 	if pluginsEnvironment == nil {
+		if cfg := ch.cfgSvc.Config().PluginSettings.Enable; cfg != nil && !*cfg {
+			ch.revokeAllScopedSessions()
+		}
 		return
 	}
 
@@ -97,7 +100,7 @@ func (ch *Channels) syncPluginsActiveState() {
 		for _, plugin := range availablePlugins {
 			pluginID := plugin.Manifest.Id
 			pluginEnabled := false
-			if state, ok := config.PluginStates[pluginID]; ok {
+			if state, ok := config.PluginStates[pluginID]; ok && state != nil {
 				pluginEnabled = state.Enable
 			}
 
@@ -154,8 +157,17 @@ func (ch *Channels) syncPluginsActiveState() {
 			}(plugin)
 		}
 		wg.Wait()
+
+		if len(disabledPlugins) > 0 {
+			ids := make([]string, 0, len(disabledPlugins))
+			for _, plugin := range disabledPlugins {
+				ids = append(ids, plugin.Manifest.Id)
+			}
+			ch.revokeScopedSessionsForPlugins(ids)
+		}
 	} else { // If plugins are disabled, shutdown plugins.
 		pluginsEnvironment.Shutdown()
+		ch.revokeAllScopedSessions()
 	}
 
 	ch.notifyPluginStatusesChanged()
@@ -344,8 +356,8 @@ func (ch *Channels) syncPlugins() *model.AppError {
 				}
 				defer signature.Close()
 
-				if appErr = ch.verifyPlugin(logger, bundle, signature); appErr != nil {
-					logger.Error("Failed to validate plugin signature", mlog.Err(appErr))
+				if err := ch.verifyPlugin(logger, bundle, signature); err != nil {
+					logger.Error("Failed to validate plugin signature", mlog.Err(err))
 					return
 				}
 			}
@@ -410,7 +422,7 @@ func (a *App) getPluginManifests() ([]*model.Manifest, error) {
 	return manifests, nil
 }
 
-func (a *App) GetActivePluginManifests() ([]*model.Manifest, *model.AppError) {
+func (a *App) GetActivePluginManifests() ([]*model.Manifest, error) {
 	pluginsEnvironment := a.GetPluginsEnvironment()
 	if pluginsEnvironment == nil {
 		return nil, model.NewAppError("GetActivePluginManifests", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
@@ -483,15 +495,15 @@ func (ch *Channels) enablePlugin(id string) *model.AppError {
 // DisablePlugin will set the config for an installed plugin to disabled, triggering deactivation if active.
 // Notifies cluster peers through config change.
 func (a *App) DisablePlugin(id string) *model.AppError {
-	appErr := a.ch.disablePlugin(id)
-	if appErr != nil {
-		return appErr
+	err := a.ch.disablePlugin(id)
+	if err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil
 }
 
-func (ch *Channels) disablePlugin(id string) *model.AppError {
+func (ch *Channels) disablePlugin(id string) error {
 	pluginsEnvironment := ch.GetPluginsEnvironment()
 	if pluginsEnvironment == nil {
 		return model.NewAppError("DisablePlugin", "app.plugin.disabled.app_error", nil, "", http.StatusNotImplemented)
@@ -519,7 +531,6 @@ func (ch *Channels) disablePlugin(id string) *model.AppError {
 	ch.cfgSvc.UpdateConfig(func(cfg *model.Config) {
 		cfg.PluginSettings.PluginStates[id] = &model.PluginState{Enable: false}
 	})
-	ch.unregisterPluginCommands(id)
 
 	// This call will implicitly invoke SyncPluginsActiveState which will deactivate disabled plugins.
 	if _, _, err := ch.cfgSvc.SaveConfig(ch.cfgSvc.Config(), true); err != nil {
@@ -565,9 +576,9 @@ func (a *App) GetMarketplacePlugins(rctx request.CTX, filter *model.MarketplaceP
 	plugins := map[string]*model.MarketplacePlugin{}
 
 	if *a.Config().PluginSettings.EnableRemoteMarketplace && !filter.LocalOnly {
-		p, appErr := a.getRemotePlugins()
-		if appErr != nil {
-			return nil, appErr
+		p, err := a.getRemotePlugins()
+		if err != nil {
+			return nil, model.AsAppError(err)
 		}
 		plugins = p
 	}
@@ -603,7 +614,7 @@ func (a *App) GetMarketplacePlugins(rctx request.CTX, filter *model.MarketplaceP
 // getPrepackagedPlugin returns a pre-packaged plugin.
 //
 // If version is empty, the first matching plugin is returned.
-func (ch *Channels) getPrepackagedPlugin(pluginID, version string) (*plugin.PrepackagedPlugin, *model.AppError) {
+func (ch *Channels) getPrepackagedPlugin(pluginID, version string) (*plugin.PrepackagedPlugin, error) {
 	pluginsEnvironment := ch.GetPluginsEnvironment()
 	if pluginsEnvironment == nil {
 		return nil, model.NewAppError("getPrepackagedPlugin", "app.plugin.config.app_error", nil, "plugin environment is nil", http.StatusInternalServerError)
@@ -647,7 +658,7 @@ func (ch *Channels) getRemoteMarketplacePlugin(pluginID, version string) (*model
 	return plugin, nil
 }
 
-func (a *App) getRemotePlugins() (map[string]*model.MarketplacePlugin, *model.AppError) {
+func (a *App) getRemotePlugins() (map[string]*model.MarketplacePlugin, error) {
 	result := map[string]*model.MarketplacePlugin{}
 
 	pluginsEnvironment := a.GetPluginsEnvironment()
@@ -1224,8 +1235,8 @@ func (ch *Channels) buildPrepackagedPlugin(logger *mlog.Logger, pluginPath *plug
 	if _, err := pluginFile.Seek(0, io.SeekStart); err != nil {
 		return nil, "", errors.Wrapf(err, "Failed to seek to start of plugin file for signature verification: %s", pluginPath.bundlePath)
 	}
-	if appErr := ch.verifyPlugin(logger, pluginFile, signatureFile); appErr != nil {
-		return nil, "", errors.Wrapf(appErr, "Prepackaged plugin signature verification failed for %s using %s", pluginPath.bundlePath, pluginPath.signaturePath)
+	if err := ch.verifyPlugin(logger, pluginFile, signatureFile); err != nil {
+		return nil, "", errors.Wrapf(err, "Prepackaged plugin signature verification failed for %s using %s", pluginPath.bundlePath, pluginPath.signaturePath)
 	}
 
 	// Extract plugin after signature verification

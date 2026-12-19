@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {lazy, useEffect} from 'react';
+import React, {useEffect} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {cleanUpStatusAndProfileFetchingPoll} from 'mattermost-redux/actions/status_profile_polling';
@@ -15,7 +15,7 @@ import {makeAsyncComponent} from 'components/async_load';
 import CenterChannel from 'components/channel_layout/center_channel';
 import useGetFeatureFlagValue from 'components/common/hooks/useGetFeatureFlagValue';
 import LoadingScreen from 'components/loading_screen';
-import QueryParamActionController from 'components/query_param_actions/query_param_action_controller';
+import QuoteSelectionButton from 'components/quote_selection_button/quote_selection_button';
 import Sidebar from 'components/sidebar';
 import CRTPostsChannelResetWatcher from 'components/threading/channel_threads/posts_channel_reset_watcher';
 import UnreadsStatusHandler from 'components/unreads_status_handler';
@@ -23,10 +23,10 @@ import UnreadsStatusHandler from 'components/unreads_status_handler';
 import Pluggable from 'plugins/pluggable';
 import {Constants} from 'utils/constants';
 
-const ProductNoticesModal = makeAsyncComponent('ProductNoticesModal', lazy(() => import('components/product_notices_modal')));
-const ResetStatusModal = makeAsyncComponent('ResetStatusModal', lazy(() => import('components/reset_status_modal')));
-const MobileSidebarRight = makeAsyncComponent('MobileSidebarRight', lazy(() => import('components/mobile_sidebar_right')));
-const MarkAllAsReadToast = makeAsyncComponent('MarkAllAsReadToast', lazy(() => import('components/feature_toast/features/mark_all_as_read_toast')));
+const ProductNoticesModal = makeAsyncComponent('ProductNoticesModal', () => import('components/product_notices_modal'));
+const ResetStatusModal = makeAsyncComponent('ResetStatusModal', () => import('components/reset_status_modal'));
+const MobileSidebarRight = makeAsyncComponent('MobileSidebarRight', () => import('components/mobile_sidebar_right'));
+const MarkAllAsReadToast = makeAsyncComponent('MarkAllAsReadToast', () => import('components/feature_toast/features/mark_all_as_read_toast'));
 
 const BODY_CLASS_FOR_CHANNEL = ['channel-view'];
 
@@ -74,7 +74,6 @@ export default function ChannelController(props: Props) {
     return (
         <>
             <CRTPostsChannelResetWatcher/>
-            <QueryParamActionController/>
             <Sidebar/>
             <div
                 id='channel_view'
@@ -83,6 +82,7 @@ export default function ChannelController(props: Props) {
             >
                 <UnreadsStatusHandler/>
                 <ProductNoticesModal/>
+                <QuoteSelectionButton/>
                 {enableMarkAllReadShortcut && <MarkAllAsReadToast/>}
                 <div className={classNames('container-fluid channel-view-inner')}>
                     {props.shouldRenderCenterChannel ? <CenterChannel/> : <LoadingScreen centered={true}/>}

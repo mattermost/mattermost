@@ -8,6 +8,7 @@ import {DateTime} from 'luxon';
 import {getRandomId, newTestPassword} from '@/util';
 import {testConfig} from '@/test_config';
 import {REMOTE_USERS_HOUR_LIMIT_END_OF_THE_DAY, REMOTE_USERS_HOUR_LIMIT_BEGINNING_OF_THE_DAY} from '@/constant';
+import {WYSIWYG_EDITOR_TOUR_TIP_CATEGORY} from '@/wysiwyg_helpers';
 
 export async function createNewUserProfile(
     client: Client4,
@@ -30,6 +31,7 @@ export async function createNewUserProfile(
         await client.savePreferences(newUser.id, [
             {user_id: newUser.id, category: 'tutorial_step', name: newUser.id, value: '999'},
             {user_id: newUser.id, category: 'crt_thread_pane_step', name: newUser.id, value: '999'},
+            {user_id: newUser.id, category: WYSIWYG_EDITOR_TOUR_TIP_CATEGORY, name: newUser.id, value: '1'},
         ]);
     }
 
@@ -44,6 +46,26 @@ export async function createNewUserProfile(
 }
 
 /**
+ * `usersLimit` in webapp/channels/src/components/post_view/channel_intro_message/index.ts.
+ * Below it, a channel intro shows only the invite button and drops the favorite, "Set header"
+ * and notification preferences buttons.
+ */
+const CHANNEL_INTRO_ACTIONS_MIN_USERS = 10;
+
+/**
+ * Creates throwaway users until the server has enough of them for a channel intro to render its
+ * action buttons. Specs that drive those buttons must call this: on a reused server the user
+ * count depends on how many specs ran before, so the buttons are otherwise there only by luck.
+ */
+export async function ensureChannelIntroActions(client: Client4) {
+    const {total_users_count: totalUsers} = await client.getTotalUsersStats();
+
+    for (let i = totalUsers; i < CHANNEL_INTRO_ACTIONS_MIN_USERS; i++) {
+        await client.createUser(await createRandomUser('introfill'), '', '');
+    }
+}
+
+/**
  * Marks the tutorial and first-time onboarding task list as already seen for the given
  * user, so they don't cover the UI on their first visit to a channel. Useful for users
  * that aren't created via createNewUserProfile, e.g. SSO-provisioned accounts.
@@ -52,6 +74,7 @@ export async function setDefaultOnboardingPreferences(client: Client4, userId: U
     await client.savePreferences(userId, [
         {user_id: userId, category: 'tutorial_step', name: userId, value: '999'},
         {user_id: userId, category: 'crt_thread_pane_step', name: userId, value: '999'},
+        {user_id: userId, category: WYSIWYG_EDITOR_TOUR_TIP_CATEGORY, name: userId, value: '1'},
         {user_id: userId, category: 'onboarding_task_list', name: 'onboarding_task_list_show', value: 'false'},
         {user_id: userId, category: 'onboarding_task_list', name: 'onboarding_task_list_open', value: 'false'},
     ]);

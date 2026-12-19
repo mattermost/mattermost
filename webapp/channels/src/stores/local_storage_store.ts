@@ -6,17 +6,21 @@ import {getRedirectChannelNameForTeam} from 'mattermost-redux/selectors/entities
 import {getBasePath} from 'selectors/general';
 import store from 'stores/redux_store';
 
-import {PreviousViewedTypes} from 'utils/constants';
+import {MarkdownViews, PreviousViewedTypes} from 'utils/constants';
+import type {MarkdownView} from 'utils/constants';
 
 const getPreviousTeamIdKey = (userId: string) => ['user_prev_team', userId].join(':');
 const getPreviousChannelNameKey = (userId: string | null, teamId: string) => ['user_team_prev_channel', userId, teamId].join(':');
 const getPreviousViewedTypeKey = (userId: string | null, teamId: string) => ['user_team_prev_viewed_type', userId, teamId].join(':');
 const getPenultimateViewedTypeKey = (userId: string, teamId: string) => ['user_team_penultimate_viewed_type', userId, teamId].join(':');
 export const getPenultimateChannelNameKey = (userId: string, teamId: string) => ['user_team_penultimate_channel', userId, teamId].join(':');
+const getMarkdownViewKey = (surface: string, userId: string) => [`markdown_${surface}_view`, userId].join(':');
 const getRecentEmojisKey = (userId: string) => ['recent_emojis', userId].join(':');
 const getWasLoggedInKey = () => 'was_logged_in';
 const teamIdJoinedOnLoadKey = 'teamIdJoinedOnLoad';
 const wasNotifiedOfLogInKey = 'was_notified_of_login';
+const getPasskeyEnrolledKey = (userId: string) => ['passkey_enrolled', userId].join(':');
+const passkeyPromptSkippedKey = 'passkey_prompt_skipped';
 
 const getPathScopedKey = (path: string, key: string) => {
     if (path === '' || path === '/') {
@@ -69,6 +73,62 @@ class LocalStorageStoreClass {
 
     setPreviousViewedType(userId: string, teamId: string, channelType: string) {
         this.setItem(getPreviousViewedTypeKey(userId, teamId), channelType);
+    }
+
+    // Each surface that offers the Markdown toggle keeps its own choice, and owns what it falls back to
+    getMarkdownView(surface: string, userId: string, fallback: MarkdownView, state = store.getState()): MarkdownView {
+        let stored;
+        try {
+            stored = this.getItem(getMarkdownViewKey(surface, userId), state);
+        } catch {
+            // Storage can be blocked or disabled; use the surface default
+        }
+        return stored === MarkdownViews.RENDERED || stored === MarkdownViews.RAW ? stored : fallback;
+    }
+
+    setMarkdownView(surface: string, userId: string, view: MarkdownView) {
+        try {
+            this.setItem(getMarkdownViewKey(surface, userId), view);
+        } catch (error) {
+            // eslint-disable-next-line no-console
+            console.warn('Unable to store the Markdown view preference', error);
+        }
+    }
+
+    // Recorded per user: another account signing in on this browser has not necessarily enrolled.
+    // Recording must never break adding a passkey or signing in, so blocked storage is swallowed.
+    setPasskeyEnrolled(userId: string): void {
+        if (!userId) {
+            return;
+        }
+        try {
+            this.setItem(getPasskeyEnrolledKey(userId), 'true');
+        } catch (error) {
+            // eslint-disable-next-line no-console
+            console.warn('Unable to record that this user has a passkey in this browser', error);
+        }
+    }
+
+    setPasskeyPromptSkipped(loginKey: string): void {
+        try {
+            this.setItem(passkeyPromptSkippedKey, loginKey);
+        } catch (error) {
+            // eslint-disable-next-line no-console
+            console.warn('Unable to record that the passkey prompt was skipped', error);
+        }
+    }
+
+    // loginKey identifies one login, so a skip lasts for that login only. Unreadable storage means not due:
+    // a browser that cannot remember a skip would be prompted on every page load.
+    isPasskeyPromptDue(userId: string, loginKey: string): boolean {
+        if (!userId || !loginKey) {
+            return false;
+        }
+        try {
+            return this.getItem(getPasskeyEnrolledKey(userId)) !== 'true' && this.getItem(passkeyPromptSkippedKey) !== loginKey;
+        } catch {
+            return false;
+        }
     }
 
     getPenultimateViewedType(userId: string, teamId: string, state = store.getState()) {

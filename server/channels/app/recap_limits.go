@@ -36,7 +36,7 @@ func (a *App) AIRecapsEnabled() bool {
 	return a.Config().AIRecapsEnabled()
 }
 
-func (a *App) requireAIRecapsEnabled(where string) *model.AppError {
+func (a *App) requireAIRecapsEnabled(where string) error {
 	if !a.AIRecapsEnabled() {
 		return model.NewAppError(where, "api.recap.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
@@ -46,9 +46,9 @@ func (a *App) requireAIRecapsEnabled(where string) *model.AppError {
 // GetRecapLimitStatus returns the current user's limit status for UI display
 func (a *App) GetRecapLimitStatus(rctx request.CTX, userID string) (*model.RecapLimitStatus, *model.AppError) {
 	// Get effective limits
-	limits, appErr := a.GetEffectiveLimits()
-	if appErr != nil {
-		return nil, appErr
+	limits, err := a.GetEffectiveLimits()
+	if err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	startOfDay, appErr := a.getStartOfUserDay(rctx, userID)
@@ -93,9 +93,9 @@ func (a *App) GetRecapLimitStatus(rctx request.CTX, userID string) (*model.Recap
 }
 
 // GetEffectiveLimits returns the system-wide resolved recap limits.
-func (a *App) GetEffectiveLimits() (*model.EffectiveRecapLimits, *model.AppError) {
-	if appErr := a.requireAIRecapsEnabled("GetEffectiveLimits"); appErr != nil {
-		return nil, appErr
+func (a *App) GetEffectiveLimits() (*model.EffectiveRecapLimits, error) {
+	if err := a.requireAIRecapsEnabled("GetEffectiveLimits"); err != nil {
+		return nil, err
 	}
 
 	config := a.Config()

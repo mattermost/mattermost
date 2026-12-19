@@ -6,7 +6,6 @@ import {FormattedMessage} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
-import type {ButtonVariant} from '@mattermost/shared/components/button';
 
 import {focusElement} from 'utils/a11y_utils';
 
@@ -26,14 +25,20 @@ type Props = {
     title?: React.ReactNode;
 
     /*
+     * Id for the title, which also names the dialog. Needed when this opens over
+     * another modal, whose title would otherwise share the default id.
+     */
+    modalHeaderTextId?: string;
+
+    /*
      * Message to display in the body of the modal
      */
     message?: React.ReactNode;
 
     /*
-     * The variant to use for the confirm button
+     * Whether the confirm button uses destructive styling
      */
-    confirmButtonVariant?: ButtonVariant;
+    destructive?: boolean;
 
     /*
      * The CSS class to apply to the modal
@@ -120,8 +125,9 @@ type Props = {
 
 const ConfirmModal = ({
     title = '',
+    modalHeaderTextId,
     message = '',
-    confirmButtonVariant,
+    destructive,
     confirmButtonText = '',
     modalClass = '',
     id,
@@ -217,6 +223,8 @@ const ConfirmModal = ({
             onExited={handleExited}
             compassDesign={true}
             modalHeaderText={title}
+            modalHeaderTextId={modalHeaderTextId}
+            ariaLabelledby={modalHeaderTextId}
             isStacked={isStacked}
         >
             <div
@@ -236,7 +244,7 @@ const ConfirmModal = ({
                         <Button
                             type='button'
                             emphasis='primary'
-                            destructive={confirmButtonVariant === 'destructive'}
+                            destructive={destructive}
                             onClick={handleConfirm}
                             id='confirmModalButton'
                             autoFocus={true}

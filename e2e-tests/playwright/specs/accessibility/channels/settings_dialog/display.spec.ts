@@ -77,6 +77,10 @@ test(
         await page.keyboard.press('Tab');
         await pw.toBeFocusedWithFocusVisible(displaySettings.messageDisplayEditButton);
 
+        // # Press Tab to move focus to Rich text editing button
+        await page.keyboard.press('Tab');
+        await pw.toBeFocusedWithFocusVisible(displaySettings.wysiwygEditorEditButton);
+
         // # Press Tab to move focus to Click to open threads button
         await page.keyboard.press('Tab');
         await pw.toBeFocusedWithFocusVisible(displaySettings.clickToReplyEditButton);
@@ -84,6 +88,10 @@ test(
         // # Press Tab to move focus to Channel Display button
         await page.keyboard.press('Tab');
         await pw.toBeFocusedWithFocusVisible(displaySettings.channelDisplayModeEditButton);
+
+        // # Press Tab to move focus to Collapse category with unread channels button
+        await page.keyboard.press('Tab');
+        await pw.toBeFocusedWithFocusVisible(displaySettings.collapseCategoryWithUnreadsEditButton);
 
         // # Press Tab to move focus to Quick reactions button
         await page.keyboard.press('Tab');
@@ -162,11 +170,17 @@ test(
             - heading "Message Display" [level=4]
             - button "Message Display Edit": Edit
             - text: /.+/
+            - heading "Rich text editing" [level=4]
+            - button "Rich text editing Edit": Edit
+            - text: /(Markdown editing|Rich text editing.*)/
             - heading "Click to open threads" [level=4]
             - button "Click to open threads Edit": Edit
             - text: /.+/
             - heading "Channel Display" [level=4]
             - button "Channel Display Edit": Edit
+            - text: /.+/
+            - heading "Collapse category with unread channels" [level=4]
+            - button "Collapse category with unread channels Edit": Edit
             - text: /.+/
             - heading "Quick reactions on messages" [level=4]
             - button "Quick reactions on messages Edit": Edit
@@ -230,16 +244,20 @@ test(
           - heading "Theme" [level=4]
           - group "Theme":
             - text: Theme
-            - radio "Premade Themes" [checked]
-            - text: Premade Themes
-            - radio "Custom Theme"
-            - text: Custom Theme
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - link "See other themes"
+            - checkbox "Sync with OS appearance" [checked]
+            - group "Choose a light theme":
+              - radio "Premade themes" [checked]
+              - radio "Custom theme"
+              - radiogroup "Premade themes":
+                - radio "Denim" [checked]
+                - radio "Sapphire"
+                - radio "Quartz"
+            - group "Choose a dark theme":
+              - radio "Premade themes" [checked]
+              - radio "Custom theme"
+              - radiogroup "Premade themes":
+                - radio "Indigo"
+                - radio "Onyx" [checked]
           - separator
           - alert
           - button "Save"
@@ -357,10 +375,6 @@ test(
           - text: /.+/
           - combobox /.+/
           - text: Select which language Mattermost displays in the user interface.
-          - paragraph
-          - text: /.+/
-          - link "Mattermost Translation Server"
-          - text: /.+/
           - separator
           - alert
           - button "Save"

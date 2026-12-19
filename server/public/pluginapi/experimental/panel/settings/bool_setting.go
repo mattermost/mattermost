@@ -15,13 +15,11 @@ type boolSetting struct {
 // NewBoolSetting creates a new setting input for boolean values
 func NewBoolSetting(id, title, description, dependsOn string, store SettingStore) Setting {
 	return &boolSetting{
-		baseSetting: baseSetting{
-			title:       title,
-			description: description,
-			id:          id,
-			dependsOn:   dependsOn,
-		},
-		store: store,
+		title:       title,
+		description: description,
+		id:          id,
+		dependsOn:   dependsOn,
+		store:       store,
 	}
 }
 

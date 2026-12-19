@@ -92,8 +92,9 @@ func (a *App) SendReportToUser(rctx request.CTX, job *model.Job, format string) 
 	if requestingUserId == "" {
 		return model.NewAppError("SendReportToUser", "app.report.send_report_to_user.missing_user_id", nil, "", http.StatusInternalServerError)
 	}
+	// Only the Users export's message names a date range.
 	dateRange := job.Data["date_range"]
-	if dateRange == "" {
+	if dateRange == "" && job.Type != model.JobTypeExportPasskeyCoverage {
 		return model.NewAppError("SendReportToUser", "app.report.send_report_to_user.missing_date_range", nil, "", http.StatusInternalServerError)
 	}
 
@@ -128,14 +129,20 @@ func (a *App) SendReportToUser(rctx request.CTX, job *model.Job, format string) 
 		return err
 	}
 	T := i18n.GetUserTranslations(user.Locale)
+	var message string
+	if job.Type == model.JobTypeExportPasskeyCoverage {
+		message = T("app.report.send_report_to_user.passkey_coverage_export_finished")
+	} else {
+		message = T("app.report.send_report_to_user.export_finished", map[string]string{
+			"DateRange": getTranslatedDateRange(dateRange),
+		})
+	}
 	post := &model.Post{
 		ChannelId: channel.Id,
-		Message: T("app.report.send_report_to_user.export_finished", map[string]string{
-			"DateRange": getTranslatedDateRange(dateRange),
-		}),
-		Type:    model.PostTypeDefault,
-		UserId:  systemBot.UserId,
-		FileIds: []string{fileInfo.Id},
+		Message:   message,
+		Type:      model.PostTypeDefault,
+		UserId:    systemBot.UserId,
+		FileIds:   []string{fileInfo.Id},
 	}
 
 	_, _, err = a.CreatePost(rctx, post, channel, model.CreatePostFlags{SetOnline: true})
@@ -218,12 +225,18 @@ func (a *App) StartUsersBatchExport(rctx request.CTX, ro *model.UserReportOption
 		"search_term":        ro.SearchTerm,
 	}
 
-	// Check for existing jobs
-	if err := a.checkForExistingJobs(rctx, options, model.JobTypeExportUsersToCSV); err != nil {
+	return model.AsAppError(a.startReportExport(rctx, model.JobTypeExportUsersToCSV, options))
+}
+
+// startReportExport creates a CSV report job for the session's user, unless they already have one
+// pending or running with the same options, and tells them in a DM from the system bot that the
+// file will arrive there. options must carry requesting_user_id, and date_range for a Users export.
+func (a *App) startReportExport(rctx request.CTX, jobType string, options map[string]string) error {
+	if err := a.checkForExistingJobs(rctx, options, jobType); err != nil {
 		return err
 	}
 
-	_, err := a.Srv().Jobs.CreateJob(rctx, model.JobTypeExportUsersToCSV, options)
+	_, err := a.Srv().Jobs.CreateJob(rctx, jobType, options)
 	if err != nil {
 		return err
 	}
@@ -247,9 +260,15 @@ func (a *App) StartUsersBatchExport(rctx request.CTX, ro *model.UserReportOption
 			return
 		}
 		T := i18n.GetUserTranslations(user.Locale)
+		var message string
+		if jobType == model.JobTypeExportPasskeyCoverage {
+			message = T("app.report.start_passkey_coverage_export.started_export")
+		} else {
+			message = T("app.report.start_users_batch_export.started_export", map[string]string{"DateRange": getTranslatedDateRange(options["date_range"])})
+		}
 		post := &model.Post{
 			ChannelId: channel.Id,
-			Message:   T("app.report.start_users_batch_export.started_export", map[string]string{"DateRange": getTranslatedDateRange(ro.DateRange)}),
+			Message:   message,
 			Type:      model.PostTypeDefault,
 			UserId:    systemBot.UserId,
 		}
@@ -319,13 +338,10 @@ func (a *App) GetPostsForReporting(rctx request.CTX, queryParams model.ReportPos
 
 	response, err := a.Srv().Store().Post().GetPostsForReporting(rctx, queryParams)
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return nil, model.NewAppError("GetPostsForReporting", "app.post.get_posts_for_reporting.invalid_input_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetPostsForReporting", "app.post.get_posts_for_reporting.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetPostsForReporting", "app.post.get_posts_for_reporting.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	// Optionally enrich posts with metadata if requested

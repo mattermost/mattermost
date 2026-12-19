@@ -3,57 +3,40 @@
 
 import React from 'react';
 
+import type {AdminConfig} from '@mattermost/types/config';
+
 import DatabaseSettings from 'components/admin_console/database_settings';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 
-jest.mock('actions/admin_actions', () => {
-    const pingFn = () => {
-        return jest.fn(() => {
-            return {ActiveSearchBackend: 'none'};
-        });
-    };
-    return {
-        recycleDatabaseConnection: jest.fn(),
-        ping: pingFn,
-    };
-});
+jest.mock('components/admin_console/database', () => () => null);
 
-describe('components/DatabaseSettings', () => {
-    const baseProps = {
-        license: {
-            IsLicensed: 'true',
-            Cluster: 'true',
-        },
-    };
-    test('should match snapshot', () => {
+describe('components/admin_console/DatabaseSettings', () => {
+    test('points to the Search page instead of showing the database search settings', () => {
         const config = {
             SqlSettings: {
-                MaxIdleConns: 10,
-                MaxOpenConns: 100,
+                DriverName: 'postgres',
+                DataSource: 'postgres://mmuser:mostest@localhost/mattermost',
+                MaxIdleConns: 20,
+                MaxOpenConns: 300,
                 Trace: false,
-                DisableDatabaseSearch: true,
-                DataSource: 'postgres://mmuser:mostest_password@localhost/mattermost_test?sslmode=disable\u0026connect_timeout=10',
-                QueryTimeout: 10,
+                DisableDatabaseSearch: false,
+                QueryTimeout: 30,
                 AnalyticsQueryTimeout: 300,
-                ConnMaxLifetimeMilliseconds: 10,
-                ConnMaxIdleTimeMilliseconds: 20,
+                ConnMaxLifetimeMilliseconds: 3600000,
+                ConnMaxIdleTimeMilliseconds: 300000,
             },
             ServiceSettings: {
-                MinimumHashtagLength: 10,
+                MinimumHashtagLength: 3,
             },
-        };
-        const props = {
-            ...baseProps,
-            value: [],
-            config,
-            isDisabled: false,
-        };
-        const {container} = renderWithContext(
-            <DatabaseSettings
-                {...props}
-            />,
-        );
-        expect(container).toMatchSnapshot();
+        } as AdminConfig;
+
+        // DatabaseSettings reads config through OLDAdminSettings, whose props it doesn't declare.
+        const props = {config, license: {IsLicensed: 'false'}, isDisabled: false} as React.ComponentProps<typeof DatabaseSettings>;
+        renderWithContext(<DatabaseSettings {...props}/>);
+
+        expect(screen.queryByTestId('disableDatabaseSearchtrue')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Active search backend:')).not.toBeInTheDocument();
+        expect(screen.getByRole('link', {name: 'Search'})).toHaveAttribute('href', '/admin_console/environment/elasticsearch');
     });
 });

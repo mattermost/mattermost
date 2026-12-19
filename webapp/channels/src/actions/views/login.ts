@@ -4,12 +4,15 @@
 import {batchActions} from 'redux-batched-actions';
 
 import type {ServerError} from '@mattermost/types/errors';
+import type {PasskeyAssertionCredential} from '@mattermost/types/passkeys';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {UserTypes} from 'mattermost-redux/action_types';
 import {logError} from 'mattermost-redux/actions/errors';
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {Client4} from 'mattermost-redux/client';
+
+import {loadPluginsIfNecessary} from 'plugins';
 
 import type {ActionFuncAsync, DispatchFunc} from 'types/store';
 
@@ -49,6 +52,10 @@ async function performLogin(
         return {error};
     }
 
+    // Logged out clients may only have received pre-auth plugins, so load the rest before the caller
+    // navigates to routes that plugins may register.
+    await loadPluginsIfNecessary();
+
     return {data: true};
 }
 
@@ -61,6 +68,19 @@ export function login(loginId: string, password: string, mfaToken = ''): ActionF
 export function loginWithDesktopToken(token: string): ActionFuncAsync {
     return async (dispatch) => {
         return performLogin(dispatch, () => Client4.loginWithDesktopToken(token));
+    };
+}
+
+// Resolves with the signed-in user's id, which the caller cannot read back from the store until it re-renders.
+export function loginWithPasskey(ceremonyId: string, credential: PasskeyAssertionCredential): ActionFuncAsync<string> {
+    return async (dispatch) => {
+        let userId = '';
+        const result = await performLogin(dispatch, async () => {
+            const profile = await Client4.finishPasskeyLogin(ceremonyId, credential);
+            userId = profile.id;
+            return profile;
+        });
+        return result.error ? {error: result.error} : {data: userId};
     };
 }
 

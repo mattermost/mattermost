@@ -5,12 +5,14 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,12 +25,14 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	putils "github.com/mattermost/mattermost/server/public/utils"
 	"github.com/mattermost/mattermost/server/v8/channels/app/email"
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
 	"github.com/mattermost/mattermost/server/v8/channels/app/password/hashers"
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mfa"
 )
 
@@ -44,7 +48,7 @@ const (
 
 func (a *App) CreateUserWithToken(rctx request.CTX, user *model.User, token *model.Token) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !token.IsInvitationToken() {
@@ -145,10 +149,20 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 	// Atomically consume the token to prevent race conditions where concurrent
 	// requests could reuse the same single-use token to create multiple sessions.
 	// Try both valid token types for guest magic links.
-	token, err := a.ConsumeTokenOnce(model.TokenTypeGuestMagicLinkInvitation, tokenString)
-	if err != nil {
+	// Invitation tokens are only consumed while guest accounts are enabled.
+	guestAccountsEnabled := *a.Config().GuestAccountsSettings.Enable
+
+	var token *model.Token
+	var err *model.AppError
+	if guestAccountsEnabled {
+		token, err = a.ConsumeTokenOnce(model.TokenTypeGuestMagicLinkInvitation, tokenString)
+	}
+	if err != nil || !guestAccountsEnabled {
 		token, err = a.ConsumeTokenOnce(model.TokenTypeGuestMagicLink, tokenString)
 		if err != nil {
+			if !guestAccountsEnabled {
+				return nil, model.NewAppError("AuthenticateUserForGuestMagicLink", "api.user.create_user.guest_accounts.disabled.app_error", nil, "", http.StatusBadRequest)
+			}
 			return nil, model.NewAppError("AuthenticateUserForGuestMagicLink", "api.user.guest_magic_link.invalid_token.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 		}
 	}
@@ -183,7 +197,8 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 	}
 
 	// Generate username from email
-	username := model.CleanUsername(rctx.Logger(), strings.Split(email, "@")[0])
+	localPart, _, _ := strings.Cut(email, "@")
+	username := model.CleanUsername(rctx.Logger(), localPart)
 	// Ensure username is unique by appending random suffix if needed
 	// Try up to 10 times to find a unique username
 	originalUsername := username
@@ -226,7 +241,7 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 
 func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteId, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	team, nErr := a.Srv().Store().Team().GetByInviteId(inviteId)
@@ -264,7 +279,7 @@ func (a *App) CreateUserWithInviteId(rctx request.CTX, user *model.User, inviteI
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user with inviteId", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -277,7 +292,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email to the new user, created by system admin", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
@@ -285,7 +300,7 @@ func (a *App) CreateUserAsAdmin(rctx request.CTX, user *model.User, redirect str
 
 func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect string) (*model.User, *model.AppError) {
 	if err := a.IsUserSignUpAllowed(); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if !a.IsFirstUserAccount() && !*a.Config().TeamSettings.EnableOpenServer {
@@ -301,13 +316,13 @@ func (a *App) CreateUserFromSignup(rctx request.CTX, user *model.User, redirect 
 	}
 
 	if err := a.Srv().EmailService.SendWelcomeEmail(ruser.Id, ruser.Email, ruser.EmailVerified, ruser.DisableWelcomeEmail, ruser.Locale, a.GetSiteURL(), redirect); err != nil {
-		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.Err(err))
+		rctx.Logger().Warn("Failed to send welcome email on create user from signup", mlog.String("recipient_user_id", ruser.Id), mlog.Err(err))
 	}
 
 	return ruser, nil
 }
 
-func (a *App) IsUserSignUpAllowed() *model.AppError {
+func (a *App) IsUserSignUpAllowed() error {
 	if !*a.Config().EmailSettings.EnableSignUpWithEmail || !*a.Config().TeamSettings.EnableUserCreation {
 		err := model.NewAppError("IsUserSignUpAllowed", "api.user.create_user.signup_email_disabled.app_error", nil, "", http.StatusNotImplemented)
 		return err
@@ -331,6 +346,16 @@ func (a *App) CreateGuest(rctx request.CTX, user *model.User) (*model.User, *mod
 	return a.createUserOrGuest(rctx, user, true)
 }
 
+// followOSAppearanceByDefault reports whether new accounts start synced with the OS appearance.
+// Like the other theme settings, the admin's choice applies only with theme management licensed.
+func (a *App) followOSAppearanceByDefault() bool {
+	license := a.License()
+	if license == nil || !*license.Features.ThemeManagement {
+		return true
+	}
+	return *a.Config().ThemeSettings.DefaultFollowOSAppearance
+}
+
 func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) (*model.User, *model.AppError) {
 	atUserLimit, limitErr := a.isAtUserLimit()
 	if limitErr != nil {
@@ -348,6 +373,12 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	if err := a.isUniqueToGroupNames(user.Username); err != nil {
 		err.Where = "createUserOrGuest"
 		return nil, err
+	}
+
+	if err := a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+		appErr := model.AsAppError(err)
+		appErr.Where = "createUserOrGuest"
+		return nil, appErr
 	}
 
 	ruser, nErr := a.ch.srv.userService.CreateUser(rctx, user, users.UserCreateOptions{Guest: guest})
@@ -405,7 +436,22 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	tutorialStepPref := model.Preference{UserId: ruser.Id, Category: model.PreferenceCategoryTutorialSteps, Name: ruser.Id, Value: "0"}
 	gmASdmPref := model.Preference{UserId: ruser.Id, Category: model.PreferenceCategorySystemNotice, Name: "GMasDM", Value: "true"}
 
-	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref}
+	wysiwygEditorPref := model.Preference{
+		UserId:   ruser.Id,
+		Category: model.PreferenceCategoryDisplaySettings,
+		Name:     model.PreferenceNameWysiwygEditor,
+		Value:    strconv.FormatBool(*a.Config().ServiceSettings.DefaultMessageEditor == model.DefaultMessageEditorRichText),
+	}
+
+	preferences := model.Preferences{recommendedNextStepsPref, tutorialStepPref, gmASdmPref, wysiwygEditorPref}
+	if !ruser.IsBot && !ruser.IsRemote() && a.followOSAppearanceByDefault() {
+		preferences = append(preferences, model.Preference{
+			UserId:   ruser.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameSyncThemeWithOS,
+			Value:    "true",
+		})
+	}
 	if err := a.Srv().Store().Preference().Save(preferences); err != nil {
 		rctx.Logger().Warn("Encountered error saving user preferences", mlog.Err(err))
 	}
@@ -464,9 +510,7 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 	if getErr != nil {
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.create.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(getErr)
 	}
-	if user.AuthService == "" {
-		user.AuthService = service
-	}
+	user.AuthService = cmp.Or(user.AuthService, service)
 
 	found := true
 	count := 0
@@ -494,6 +538,14 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 			}
 			return userByEmail, false, nil
 		}
+		// Admins need the incoming auth data to relink the account, e.g. when the
+		// identity provider issued a new ID to a returning user.
+		rctx.Logger().Warn("SSO login rejected: the email belongs to an existing user with different auth data",
+			mlog.String("user_id", userByEmail.Id),
+			mlog.String("existing_auth_service", userByEmail.AuthService),
+			mlog.String("auth_service", user.AuthService),
+			mlog.String("auth_data", *user.AuthData),
+		)
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.already_attached.app_error", map[string]any{"Service": service, "Auth": userByEmail.AuthService}, "email="+user.Email+" authData="+*user.AuthData, http.StatusBadRequest)
 	}
 
@@ -1158,10 +1210,11 @@ func (a *App) UpdatePasswordAsUser(rctx request.CTX, userID, currentPassword, ne
 	}
 
 	if err := a.DoubleCheckPassword(rctx, user, currentPassword); err != nil {
-		if err.Id == "api.user.check_user_password.invalid.app_error" {
-			err = model.NewAppError("updatePassword", "api.user.update_password.incorrect.app_error", nil, "", http.StatusBadRequest)
+		var appErr *model.AppError
+		if errors.As(err, &appErr) && appErr.Id == "api.user.check_user_password.invalid.app_error" {
+			return model.NewAppError("updatePassword", "api.user.update_password.incorrect.app_error", nil, "", http.StatusBadRequest)
 		}
-		return err
+		return model.AsAppError(err)
 	}
 
 	T := i18n.GetUserTranslations(user.Locale)
@@ -1212,6 +1265,7 @@ func (a *App) invalidateUserChannelMembersCaches(rctx request.CTX, userID string
 	for _, team := range teamsForUser {
 		channelsForUser, err := a.GetChannelsForTeamForUser(rctx, team.Id, userID, &model.ChannelSearchOpts{
 			IncludeDeleted: false,
+			IncludeHidden:  true,
 			LastDeleteAt:   0,
 		})
 		if err != nil {
@@ -1552,6 +1606,22 @@ func (a *App) isUniqueToGroupNames(val string) *model.AppError {
 	return nil
 }
 
+func (a *App) isUniqueToUserIDs(rctx request.CTX, val string) error {
+	normalized := model.NormalizeUsername(model.SanitizeUnicode(val))
+	if normalized == "" || !model.IsValidId(normalized) {
+		return nil
+	}
+	var notFoundErr *store.ErrNotFound
+	user, err := a.Srv().Store().User().Get(rctx, normalized)
+	if err != nil && !errors.As(err, &notFoundErr) {
+		return model.NewAppError("isUniqueToUserIDs", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if user != nil {
+		return model.NewAppError("isUniqueToUserIDs", "app.user.save.username_exists.app_error", nil, fmt.Sprintf("user id %s exists", val), http.StatusBadRequest)
+	}
+	return nil
+}
+
 func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications bool) (*model.User, *model.AppError) {
 	prev, err := a.ch.srv.userService.GetUser(rctx, user.Id)
 	if err != nil {
@@ -1572,6 +1642,12 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if err := a.isUniqueToGroupNames(user.Username); err != nil {
 			err.Where = "UpdateUser"
 			return nil, err
+		}
+
+		if err = a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+			appErr := model.AsAppError(err)
+			appErr.Where = "UpdateUser"
+			return nil, appErr
 		}
 
 		// Blocks renaming a bot's user into a protected username; see CreateBot/PatchBot.
@@ -1660,13 +1736,13 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 			if *a.Config().EmailSettings.RequireEmailVerification {
 				a.Srv().Go(func() {
 					if err := a.SendEmailVerification(newUser, newEmail, ""); err != nil {
-						rctx.Logger().Error("Failed to send email verification", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email verification", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			} else {
 				a.Srv().Go(func() {
 					if err := a.Srv().EmailService.SendEmailChangeEmail(userUpdate.Old.Email, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-						rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+						rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 					}
 				})
 			}
@@ -1675,7 +1751,7 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 		if newUser.Username != userUpdate.Old.Username {
 			a.Srv().Go(func() {
 				if err := a.Srv().EmailService.SendChangeUsernameEmail(newUser.Username, newUser.Email, newUser.Locale, a.GetSiteURL()); err != nil {
-					rctx.Logger().Error("Failed to send change username email", mlog.Err(err))
+					rctx.Logger().Error("Failed to send change username email", mlog.String("recipient_user_id", newUser.Id), mlog.Err(err))
 				}
 			})
 		}
@@ -1744,7 +1820,7 @@ func (a *App) UpdateMfa(rctx request.CTX, activate bool, userID, token string) *
 		}
 
 		if err := a.Srv().EmailService.SendMfaChangeEmail(user.Email, activate, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send mfa change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send mfa change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1762,7 +1838,7 @@ func (a *App) UpdatePasswordByUserIdSendEmail(rctx request.CTX, userID, newPassw
 
 func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword string) *model.AppError {
 	if err := a.IsPasswordValid(rctx, newPassword); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	// remote/synthetic users cannot update password via any mechanism
@@ -1786,28 +1862,26 @@ func (a *App) UpdatePassword(rctx request.CTX, user *model.User, newPassword str
 
 	a.InvalidateCacheForUser(user.Id)
 
+	return a.revokeSessionsForPasswordUpdate(rctx, user)
+}
+
+func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User) *model.AppError {
 	if *a.Config().ServiceSettings.TerminateSessionsOnPasswordChange {
-		// Get currently active sessions if request is user-initiated to retain it
+		// Keep the requester's session if the request is user-initiated, unless it's an OAuth
+		// session: then it's revoked with its grant, so no refresh token outlives the change.
 		currentSession := ""
-		if rctx.Session() != nil && rctx.Session().UserId == user.Id {
+		if rctx.Session() != nil && rctx.Session().UserId == user.Id && !rctx.Session().IsOAuth {
 			currentSession = rctx.Session().Id
 		}
 
-		sessions, err := a.GetSessions(rctx, user.Id)
+		removed, err := a.Srv().Platform().RevokeSessionsExcept(rctx, user.Id, currentSession)
+		if len(removed) > 0 {
+			a.Srv().Go(func() {
+				a.sendMobileWipeSignal(rctx, removed...)
+			})
+		}
 		if err != nil {
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-		}
-
-		// Revoke all but current session
-		for _, session := range sessions {
-			if session.Id == currentSession {
-				continue
-			}
-
-			err := a.RevokeSessionById(rctx, session.Id)
-			if err != nil {
-				return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-			}
 		}
 	}
 
@@ -1821,7 +1895,7 @@ func (a *App) UpdatePasswordSendEmail(rctx request.CTX, user *model.User, newPas
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
-			rctx.Logger().Error("Failed to send password change email", mlog.Err(err))
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 		}
 	})
 
@@ -1834,13 +1908,29 @@ func (a *App) UpdateHashedPasswordByUserId(rctx request.CTX, userID, newHashedPa
 		return err
 	}
 
-	return a.UpdateHashedPassword(user, newHashedPassword)
+	if err := a.UpdateHashedPassword(rctx, user, newHashedPassword); err != nil {
+		return err
+	}
+
+	T := i18n.GetUserTranslations(user.Locale)
+	method := T("api.user.reset_password.method")
+	a.Srv().Go(func() {
+		if err := a.Srv().EmailService.SendPasswordChangeEmail(user.Email, method, user.Locale, a.GetSiteURL()); err != nil {
+			rctx.Logger().Error("Failed to send password change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
+		}
+	})
+
+	return nil
 }
 
-func (a *App) UpdateHashedPassword(user *model.User, newHashedPassword string) *model.AppError {
+func (a *App) UpdateHashedPassword(rctx request.CTX, user *model.User, newHashedPassword string) *model.AppError {
 	// remote/synthetic users cannot update password via any mechanism
 	if user.IsRemote() {
 		return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError)
+	}
+
+	if user.IsMagicLinkEnabled() {
+		return model.NewAppError("UpdatePassword", "api.user.update_password.magic_link.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if err := a.Srv().Store().User().UpdatePassword(user.Id, newHashedPassword); err != nil {
@@ -1849,7 +1939,7 @@ func (a *App) UpdateHashedPassword(user *model.User, newHashedPassword string) *
 
 	a.InvalidateCacheForUser(user.Id)
 
-	return nil
+	return a.revokeSessionsForPasswordUpdate(rctx, user)
 }
 
 func (a *App) ResetPasswordFromToken(rctx request.CTX, userSuppliedTokenString, newPassword string) *model.AppError {
@@ -1914,6 +2004,11 @@ func (a *App) resetPasswordFromToken(rctx request.CTX, userSuppliedTokenString, 
 }
 
 func (a *App) SendPasswordReset(rctx request.CTX, email string, siteURL string) (bool, *model.AppError) {
+	// Checked before the user lookup, so every address gets the same answer and no unusable token is created.
+	if !a.Srv().MailServiceConfig().IsConfigured() {
+		return false, model.NewAppError("SendPasswordReset", "api.user.send_password_reset.smtp_not_configured.app_error", nil, "", http.StatusNotImplemented).Wrap(mail.ErrSMTPNotConfigured)
+	}
+
 	user, err := a.GetUserByEmail(email)
 	if err != nil {
 		return false, nil
@@ -2146,127 +2241,189 @@ func (a *App) PermanentDeleteUser(rctx request.CTX, user *model.User) *model.App
 		return err
 	}
 
-	if err := a.Srv().Store().Session().PermanentDeleteSessionsByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.session.permanent_delete_sessions_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().UserAccessToken().DeleteAllForUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.user_access_token.delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().OAuth().PermanentDeleteAuthDataByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.oauth.permanent_delete_auth_data_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Webhook().PermanentDeleteIncomingByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.webhooks.permanent_delete_incoming_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Webhook().PermanentDeleteOutgoingByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.webhooks.permanent_delete_outgoing_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Command().PermanentDeleteByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.user.permanentdeleteuser.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Preference().PermanentDeleteByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.preference.permanent_delete_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Channel().PermanentDeleteMembersByUser(rctx, user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.channel.permanent_delete_members_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Group().PermanentDeleteMembersByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.group.permanent_delete_members_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Post().PermanentDeleteByUser(rctx, user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.post.permanent_delete_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Reaction().PermanentDeleteByUser(rctx, user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.reaction.permanent_delete_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().ScheduledPost().PermanentDeleteByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.scheduled_post.permanent_delete_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Draft().PermanentDeleteByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.drafts.permanent_delete_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Bot().PermanentDelete(user.Id); err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
-			return model.NewAppError("PermanentDeleteUser", "app.bot.permenent_delete.bad_id", map[string]any{"user_id": invErr.Value}, "", http.StatusBadRequest).Wrap(err)
-		default: // last fallback in case it doesn't map to an existing app error.
-			return model.NewAppError("PermanentDeleteUser", "app.bot.permanent_delete.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	if err := a.permanentDeleteUserData(rctx, user.Id); err != nil {
+		var limitErr *store.ErrLimitExceeded
+		if errors.As(err, &limitErr) {
+			return model.NewAppError("PermanentDeleteUser", "app.user.permanent_delete.post_limit.app_error", map[string]any{"Max": limitErr.Count}, "", http.StatusUnprocessableEntity).Wrap(err)
 		}
-	}
-
-	infos, err := a.Srv().Store().FileInfo().GetForUser(user.Id)
-	if err != nil {
-		rctx.Logger().Warn("Error getting file list for user from FileInfoStore", mlog.Err(err))
-	}
-
-	a.RemoveFilesFromFileStore(rctx, infos)
-
-	// delete directory containing user's profile image
-	profileImageDirectory := getProfileImageDirectory(user.Id)
-	profileImagePath := getProfileImagePath(user.Id)
-	resProfileImageExists, errProfileImageExists := a.FileExists(profileImagePath)
-
-	fileHandlingErrorsFound := false
-
-	if errProfileImageExists != nil {
-		fileHandlingErrorsFound = true
-		rctx.Logger().Warn(
-			"Error checking existence of profile image.",
-			mlog.String("path", profileImagePath),
-			mlog.Err(errProfileImageExists),
-		)
-	}
-
-	if resProfileImageExists {
-		errRemoveDirectory := a.RemoveDirectory(profileImageDirectory)
-
-		if errRemoveDirectory != nil {
-			fileHandlingErrorsFound = true
-			rctx.Logger().Warn(
-				"Unable to remove profile image directory",
-				mlog.String("path", profileImageDirectory),
-				mlog.Err(errRemoveDirectory),
-			)
-		}
-	}
-
-	if _, err := a.Srv().Store().FileInfo().PermanentDeleteByUser(rctx, user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.file_info.permanent_delete_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().User().PermanentDelete(rctx, user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.user.permanent_delete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Audit().PermanentDeleteByUser(user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.audit.permanent_delete_by_user.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-
-	if err := a.Srv().Store().Team().RemoveAllMembersByUser(rctx, user.Id); err != nil {
-		return model.NewAppError("PermanentDeleteUser", "app.team.remove_member.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return model.NewAppError("PermanentDeleteUser", "app.user.permanent_delete.incomplete.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	a.InvalidateCacheForUser(user.Id)
 
-	if fileHandlingErrorsFound {
-		return model.NewAppError("PermanentDeleteUser", "app.file_info.permanent_delete_by_user.app_error", nil, "Couldn't delete profile image of the user.", http.StatusAccepted)
+	rctx.Logger().Warn("Permanently deleted account", mlog.String("user_email", user.Email), mlog.String("user_id", user.Id))
+
+	return nil
+}
+
+// permanentDeleteUserData deletes a deactivated user's data. Every delete must be safe to repeat,
+// and none may remove data a later one needs to find, so that running the delete again after any
+// failure finishes the job. The Users row therefore goes last.
+func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
+	ss := a.Srv().Store()
+
+	if err := ss.Session().PermanentDeleteSessionsByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.UserAccessToken().DeleteAllForUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Passkey().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.OAuth().PermanentDeleteAuthDataByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.OAuth().RemoveAuthDataByUserId(userID); err != nil {
+		return err
+	}
+	if err := ss.DesktopTokens().DeleteByUserId(userID); err != nil {
+		return err
+	}
+	if err := ss.CommandWebhook().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Webhook().PermanentDeleteIncomingByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Webhook().PermanentDeleteOutgoingByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Command().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Preference().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Channel().PermanentDeleteMembersByUser(rctx, userID); err != nil {
+		return err
+	}
+	if err := ss.Channel().PermanentDeleteSidebarByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.ChannelMemberHistory().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Group().PermanentDeleteMembersByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Team().RemoveAllMembersByUser(rctx, userID); err != nil {
+		return err
 	}
 
-	rctx.Logger().Warn("Permanently deleted account", mlog.String("user_email", user.Email), mlog.String("user_id", user.Id))
+	// Files go before posts: once a post is gone, nothing leads back to the files attached to it.
+	if err := a.permanentDeleteUserFiles(rctx, userID); err != nil {
+		return err
+	}
+	if err := ss.Post().PermanentDeleteByUser(rctx, userID); err != nil {
+		return err
+	}
+
+	if err := ss.Post().PermanentDeletePostRemindersByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Thread().PermanentDeleteMembershipsByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.PostAcknowledgement().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.ReadReceipt().PermanentDeleteByUser(rctx, userID); err != nil {
+		return err
+	}
+	if err := ss.Reaction().PermanentDeleteByUser(rctx, userID); err != nil {
+		return err
+	}
+	if err := ss.ScheduledPost().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Draft().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Status().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.ProductNotices().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.UserTermsOfService().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.NotifyAdmin().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.UploadSession().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.SharedChannel().PermanentDeleteUsersByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.PropertyValue().DeleteForTarget("", model.PropertyValueTargetTypeUser, userID); err != nil {
+		return err
+	}
+
+	// Scheduled recaps go before recaps, as the scheduler keeps creating recaps until they are gone.
+	if err := ss.ScheduledRecap().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Recap().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+
+	if err := ss.ChannelJoinRequest().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Audit().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
+	if err := ss.Bot().PermanentDelete(userID); err != nil {
+		return err
+	}
+	if err := a.permanentDeleteUserProfileImage(userID); err != nil {
+		return err
+	}
+
+	return ss.User().PermanentDelete(rctx, userID)
+}
+
+// permanentDeleteUserFiles removes every file that deleting the user would orphan from storage,
+// deleting each file info only once its files are gone so a failure leaves it to be retried.
+func (a *App) permanentDeleteUserFiles(rctx request.CTX, userID string) error {
+	const batchSize = 1000
+	for {
+		infos, err := a.Srv().Store().FileInfo().GetForPermanentDeleteByUser(userID, batchSize)
+		if err != nil {
+			return err
+		}
+
+		if len(infos) == 0 {
+			return nil
+		}
+
+		for _, info := range infos {
+			for _, path := range []string{info.Path, info.PreviewPath, info.ThumbnailPath} {
+				if path == "" {
+					continue
+				}
+				if appErr := a.RemoveFileFromFileStore(rctx, path); appErr != nil && appErr.StatusCode != http.StatusNotFound {
+					return errors.Wrapf(appErr, "failed to remove the files of FileInfo with id=%s", info.Id)
+				}
+			}
+
+			if err := a.Srv().Store().FileInfo().PermanentDelete(rctx, info.Id); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+// permanentDeleteUserProfileImage removes the user's profile image directory. It is removed
+// unconditionally: a removal that only got as far as deleting the image leaves the directory
+// behind, and every backend tolerates the directory already being gone.
+func (a *App) permanentDeleteUserProfileImage(userID string) error {
+	if appErr := a.RemoveDirectory(getProfileImageDirectory(userID)); appErr != nil {
+		return errors.Wrap(appErr, "failed to remove the profile image")
+	}
 
 	return nil
 }
@@ -2276,10 +2433,20 @@ func (a *App) PermanentDeleteAllUsers(rctx request.CTX) *model.AppError {
 	if err != nil {
 		return model.NewAppError("PermanentDeleteAllUsers", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+
+	var failed []string
 	for _, user := range users {
 		if appErr := a.PermanentDeleteUser(rctx, user); appErr != nil {
-			rctx.Logger().Warn("Error while deleting user", mlog.Err(appErr))
+			rctx.Logger().Warn("Error while deleting user", mlog.String("user_id", user.Id), mlog.Err(appErr))
+			failed = append(failed, user.Username)
 		}
+	}
+
+	if len(failed) > 0 {
+		return model.NewAppError("PermanentDeleteAllUsers", "app.user.permanent_delete_all.incomplete.app_error", map[string]any{
+			"Count":     len(failed),
+			"Usernames": strings.Join(failed, ", "),
+		}, "", http.StatusInternalServerError)
 	}
 
 	return nil
@@ -2347,7 +2514,7 @@ func (a *App) VerifyEmailFromToken(rctx request.CTX, userSuppliedTokenString str
 	if user.Email != tokenData.Email {
 		a.Srv().Go(func() {
 			if err := a.Srv().EmailService.SendEmailChangeEmail(user.Email, tokenData.Email, user.Locale, a.GetSiteURL()); err != nil {
-				rctx.Logger().Error("Failed to send email change email", mlog.Err(err))
+				rctx.Logger().Error("Failed to send email change email", mlog.String("recipient_user_id", user.Id), mlog.Err(err))
 			}
 		})
 	}
@@ -2739,7 +2906,7 @@ func (a *App) UserCanSeeOtherUser(rctx request.CTX, userID string, otherUserId s
 	if len(restrictions.Channels) > 0 {
 		result, err := a.userBelongsToChannels(otherUserId, restrictions.Channels)
 		if err != nil {
-			return false, err
+			return false, model.AsAppError(err)
 		}
 		if result {
 			return true, nil
@@ -2749,7 +2916,7 @@ func (a *App) UserCanSeeOtherUser(rctx request.CTX, userID string, otherUserId s
 	return false, nil
 }
 
-func (a *App) userBelongsToChannels(userID string, channelIDs []string) (bool, *model.AppError) {
+func (a *App) userBelongsToChannels(userID string, channelIDs []string) (bool, error) {
 	belongs, err := a.Srv().Store().Channel().UserBelongsToChannels(userID, channelIDs)
 	if err != nil {
 		return false, model.NewAppError("userBelongsToChannels", "app.channel.user_belongs_to_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -2773,6 +2940,10 @@ func (a *App) GetViewUsersRestrictions(rctx request.CTX, userID string) (*model.
 		if a.HasPermissionToTeam(rctx, userID, teamID, model.PermissionViewMembers) {
 			teamIDsWithPermission = append(teamIDsWithPermission, teamID)
 		}
+	}
+
+	if session := requestScopedSession(rctx, userID); session != nil {
+		return a.scopedViewUsersRestrictions(rctx, session, teamIDsWithPermission), nil
 	}
 
 	userChannelMembers, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, userID, true, true)
@@ -2901,7 +3072,7 @@ func (a *App) DemoteUserToGuest(rctx request.CTX, user *model.User) *model.AppEr
 	return nil
 }
 
-func (a *App) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
+func (a *App) PublishUserTyping(userID, channelID, parentId string) error {
 	omitUsers := make(map[string]bool, 1)
 	omitUsers[userID] = true
 
@@ -2995,6 +3166,14 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 	}
 
 	if !options.ThreadsOnly {
+		// Leave denied channels out of the totals, and of the page query, which shares
+		// options. The thread queries don't skip archived channels, so neither does this.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
+		if err != nil {
+			return nil, model.AsAppError(err)
+		}
+		options.ExcludeChannelIds = denied
+
 		eg.Go(func() error {
 			totalUnreadThreads, err := a.Srv().Store().Thread().GetTotalUnreadThreads(userID, teamID, options)
 			if err != nil {
@@ -3045,7 +3224,7 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 
 	if !options.TotalsOnly {
 		eg.Go(func() error {
-			threads, err := a.Srv().Store().Thread().GetThreadsForUser(rctx, userID, teamID, options)
+			threads, err := a.threadsForUserPage(rctx, userID, teamID, options, !options.ThreadsOnly)
 			if err != nil {
 				return errors.Wrapf(err, "failed to get threads for user id=%s", userID)
 			}
@@ -3076,6 +3255,81 @@ func (a *App) GetThreadsForUser(rctx request.CTX, userID, teamID string, options
 	a.populatePostListTranslations(rctx, list)
 
 	return &result, nil
+}
+
+// defaultThreadsPageSize mirrors the page size SqlThreadStore.GetThreadsForUser
+// applies when the caller leaves PageSize unset.
+const defaultThreadsPageSize = 30
+
+// threadsForUserPage reads one page of the user's threads, leaving out denied channels.
+// deniedKnown says the caller already set options.ExcludeChannelIds; otherwise it is
+// worked out here, and only once a read turns up a denied thread.
+func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, options model.GetUserThreadsOpts, deniedKnown bool) ([]*model.ThreadResponse, error) {
+	fetch := func(opts model.GetUserThreadsOpts) ([]*model.ThreadResponse, error) {
+		return a.Srv().Store().Thread().GetThreadsForUser(rctx, userID, teamID, opts)
+	}
+
+	if !a.ChannelAccessEnforcementActive() {
+		return fetch(options)
+	}
+
+	keep := func(thread *model.ThreadResponse) bool {
+		return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
+	}
+
+	if !deniedKnown {
+		// Working out the denied list evaluates every channel the user is in, too much for
+		// each page of a scroll, so read the page first: usually nothing in it is denied.
+		page, err := fetch(options)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(page, func(thread *model.ThreadResponse) bool { return !keep(thread) }) {
+			return page, nil
+		}
+
+		// Filtering here would leave the page short and the client would stop paging, so
+		// leave denied channels out in the query and read the page again.
+		denied, err := a.channelReadAccessDeniedChannelIDs(rctx, userID, true)
+		if err != nil {
+			return nil, err
+		}
+		options.ExcludeChannelIds = denied
+	}
+
+	advance := func(opts model.GetUserThreadsOpts, page []*model.ThreadResponse) model.GetUserThreadsOpts {
+		last := page[len(page)-1].PostId
+		if opts.After != "" {
+			opts.After = last
+		} else {
+			opts.Before = last
+		}
+		return opts
+	}
+
+	// The store reads a zero PageSize as its own default; FetchUntil would read it as
+	// "no results", so the two have to agree.
+	want := int(options.PageSize)
+	if want == 0 {
+		want = defaultThreadsPageSize
+	}
+	threads, _, truncated, err := putils.FetchUntil(options, want, fetch, keep,
+		func(page []*model.ThreadResponse) model.GetUserThreadsOpts {
+			return advance(options, page)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	if truncated {
+		rctx.Logger().Warn("Gave up filling a page of threads; the policy denies most of this user's channels",
+			mlog.String("user_id", userID),
+			mlog.String("team_id", teamID),
+			mlog.Int("rounds", putils.FetchUntilMaxRounds),
+		)
+	}
+
+	return threads, nil
 }
 
 func (a *App) GetThreadMembershipForUser(userId, threadId string) (*model.ThreadMembership, *model.AppError) {
@@ -3218,6 +3472,8 @@ func (a *App) UpdateThreadFollowForUserFromChannelAdd(rctx request.CTX, userID, 
 	}
 	auditRec.Success()
 
+	// Carries the thread's root post, so it must not reach a user the channel's policy denies.
+	a.setupBroadcastHookForChannelReadAccess(post.ChannelId, message)
 	a.Publish(message)
 	return nil
 }

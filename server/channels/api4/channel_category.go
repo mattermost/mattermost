@@ -11,6 +11,16 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
+func filterCategoryChannelsByReadAccess(c *Context, category *model.SidebarCategoryWithChannels) {
+	if category == nil {
+		return
+	}
+
+	// Evaluated for the session, not the queried user, like getChannelsForUser: a
+	// requester acting for someone else must not learn of a channel their own policy denies.
+	category.Channels = c.App.FilterChannelIDsByReadAccess(c.AppContext, c.AppContext.Session().UserId, category.Channels)
+}
+
 func getCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireUserId().RequireTeamId()
 	if c.Err != nil {
@@ -31,6 +41,10 @@ func getCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.Requ
 	if appErr != nil {
 		c.Err = appErr
 		return
+	}
+
+	for _, category := range categories.Categories {
+		filterCategoryChannelsByReadAccess(c, category)
 	}
 
 	categoriesJSON, err := json.Marshal(categories)
@@ -189,6 +203,8 @@ func getCategoryForTeamForUser(c *Context, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	filterCategoryChannelsByReadAccess(c, categories)
+
 	categoriesJSON, err := json.Marshal(categories)
 	if err != nil {
 		c.Err = model.NewAppError("getCategoryForTeamForUser", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -242,6 +258,11 @@ func updateCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.R
 	if appErr != nil {
 		c.Err = appErr
 		return
+	}
+
+	// The stored categories keep the channels the user can't read; answer with what a GET would.
+	for _, category := range categories {
+		filterCategoryChannelsByReadAccess(c, category)
 	}
 
 	categoriesJSON, err := json.Marshal(categories)
@@ -352,6 +373,9 @@ func updateCategoryForTeamForUser(c *Context, w http.ResponseWriter, r *http.Req
 		c.Err = appErr
 		return
 	}
+
+	// The stored category keeps the channels the user can't read; answer with what a GET would.
+	filterCategoryChannelsByReadAccess(c, categories[0])
 
 	categoryJSON, err := json.Marshal(categories[0])
 	if err != nil {

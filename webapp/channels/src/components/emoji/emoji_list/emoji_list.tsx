@@ -5,7 +5,10 @@ import React from 'react';
 import type {ChangeEvent, ChangeEventHandler, JSX} from 'react';
 import {defineMessage, FormattedMessage} from 'react-intl';
 
-import {Button} from '@mattermost/shared/components/button';
+import {ChevronLeftIcon} from '@mattermost/compass-icons/components';
+import {Button} from '@mattermost/compass-ui/components/button';
+import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
+import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {CustomEmoji} from '@mattermost/types/emojis';
 
 import {deleteCustomEmoji} from 'mattermost-redux/actions/emojis';
@@ -17,8 +20,9 @@ import LoadingScreen from 'components/loading_screen';
 import LocalizedPlaceholderInput from 'components/localized_placeholder_input';
 import SaveButton from 'components/save_button';
 import NextIcon from 'components/widgets/icons/fa_next_icon';
-import PreviousIcon from 'components/widgets/icons/fa_previous_icon';
 import SearchIcon from 'components/widgets/icons/fa_search_icon';
+
+import {isSearchShortcut} from 'utils/keyboard';
 
 const EMOJI_PER_PAGE = 50;
 const EMOJI_SEARCH_DELAY_MILLISECONDS = 200;
@@ -59,6 +63,7 @@ interface State {
 
 export default class EmojiList extends React.PureComponent<Props, State> {
     private searchTimeout: NodeJS.Timeout | null;
+    private searchInput = React.createRef<HTMLInputElement>();
 
     constructor(props: Props) {
         super(props);
@@ -73,6 +78,8 @@ export default class EmojiList extends React.PureComponent<Props, State> {
     }
 
     async componentDidMount(): Promise<void> {
+        document.addEventListener('keydown', this.handleKeyDown);
+
         this.props.actions.getCustomEmojis(0, EMOJI_PER_PAGE + 1, Emoji.SORT_BY_NAME, true).
             then(({data}: ActionResult<CustomEmoji[]>) => {
                 this.setState({loading: false});
@@ -81,6 +88,18 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                 }
             });
     }
+
+    componentWillUnmount(): void {
+        document.removeEventListener('keydown', this.handleKeyDown);
+    }
+
+    handleKeyDown = (e: KeyboardEvent): void => {
+        if (isSearchShortcut(e) && this.searchInput.current) {
+            e.preventDefault();
+            this.searchInput.current.focus();
+            this.searchInput.current.select();
+        }
+    };
 
     nextPage = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
         if (e) {
@@ -190,9 +209,13 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                     className='backstage-list__item backstage-list__empty'
                 >
                     <td colSpan={4}>
-                        <FormattedMessage
-                            id='emoji_list.empty'
-                            defaultMessage='No custom emoji found'
+                        <EmptyState
+                            title={
+                                <FormattedMessage
+                                    id='emoji_list.empty'
+                                    defaultMessage='No custom emoji found'
+                                />
+                            }
                         />
                     </td>
                 </tr>,
@@ -252,8 +275,8 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                     <Button
                         emphasis='tertiary'
                         onClick={this.previousPage}
+                        leadingIcon={<Icon glyph={<ChevronLeftIcon/>}/>}
                     >
-                        <PreviousIcon additionalClassName='mr-2'/>
                         <FormattedMessage
                             id='filtered_user_list.prev'
                             defaultMessage='Previous'
@@ -274,6 +297,7 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                             placeholder={defineMessage({id: 'emoji_list.search', defaultMessage: 'Search Custom Emoji'})}
                             onChange={this.onSearchChange}
                             style={style.search}
+                            ref={this.searchInput}
                         />
                     </div>
                 </div>

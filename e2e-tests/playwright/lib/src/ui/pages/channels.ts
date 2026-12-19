@@ -23,7 +23,7 @@ import {
     ChannelsSidebarLeft,
 } from '@/ui/components';
 import {duration} from '@/util';
-import {testConfig} from '@/test_config';
+
 export default class ChannelsPage {
     readonly channels = 'Channels';
 
@@ -66,6 +66,8 @@ export default class ChannelsPage {
     readonly userGroupsModal;
     readonly leaveTeamModal;
     readonly archivedChannelMessage;
+    readonly unarchiveChannelModal;
+    readonly convertGmModal;
     readonly switchProductMenu;
 
     readonly postContainer;
@@ -134,7 +136,7 @@ export default class ChannelsPage {
         // Menus
         // The channel header dropdown menu's accessible name is "<channel> Channel Menu".
         this.channelMenu = new components.ChannelMenu(page.getByRole('menu', {name: /Channel Menu/i}));
-        this.postDotMenu = new components.PostDotMenu(page.getByRole('menu', {name: 'Post extra options'}));
+        this.postDotMenu = new components.PostDotMenu(page.getByRole('menu', {name: /^(Post extra options|more)$/i}));
         this.postReminderMenu = new components.PostReminderMenu(page.getByRole('menu', {name: 'Set a reminder for:'}));
         this.userAccountMenu = new components.UserAccountMenu(page.locator('#userAccountMenu'));
         this.scheduleMessageMenu = new components.ScheduleMessageMenu(page.locator('#dropdown_send_post_options'));
@@ -153,6 +155,8 @@ export default class ChannelsPage {
         // Posts
         this.postContainer = page.getByTestId('post-message-text');
         this.archivedChannelMessage = page.locator('#channelArchivedMessage');
+        this.unarchiveChannelModal = new components.UnarchiveChannelModal(page.locator('#unarchiveChannelModal'));
+        this.convertGmModal = new components.ConvertGmModal(page.locator('#convert-gm-to-channel-modal'));
 
         // Search results
         this.searchResultsContainer = page.locator('#search-items-container');
@@ -218,7 +222,7 @@ export default class ChannelsPage {
                 channelsUrl += `${prefix}/${channelName}`;
             }
         }
-        await this.page.goto(new URL(channelsUrl, testConfig.baseURL).href);
+        await this.page.goto(channelsUrl);
 
         return channelsUrl;
     }
@@ -233,7 +237,7 @@ export default class ChannelsPage {
     // Force the /messages route for group-message slugs that do not start with '@'.
     async gotoMessage(teamName: string, channelName: string) {
         const channelsUrl = `/${teamName}/messages/${channelName}`;
-        await this.page.goto(new URL(channelsUrl, testConfig.baseURL).href);
+        await this.page.goto(channelsUrl);
 
         return channelsUrl;
     }
@@ -305,8 +309,35 @@ export default class ChannelsPage {
     async archiveChannel() {
         const channelMenu = await this.openChannelMenu();
         await channelMenu.archiveToggle.click();
-        await this.page.getByRole('button', {name: 'Archive', exact: true}).click();
-        await expect(this.archivedChannelMessage).toBeVisible();
+        const confirm = this.page.locator('#deleteChannelModalDeleteButton');
+        await expect(confirm).toBeVisible();
+        await confirm.click();
+        await expect(this.page.locator('#deleteChannelModal')).toBeHidden();
+    }
+
+    /**
+     * Opens the Unarchive confirmation from the channel header menu. The menu
+     * item's accessible name flips between "Archive Channel" and "Unarchive
+     * Channel" depending on the channel's current state -- this only makes
+     * sense to call while viewing an already-archived channel.
+     */
+    async openUnarchiveChannelModal() {
+        const channelMenu = await this.openChannelMenu();
+        await channelMenu.archiveToggle.click();
+        await this.unarchiveChannelModal.toBeVisible();
+
+        return this.unarchiveChannelModal;
+    }
+
+    /**
+     * Opens the "Convert to Private Channel" dialog from a group message's header menu.
+     */
+    async openConvertGmModal() {
+        const channelMenu = await this.openChannelMenu();
+        await channelMenu.openConvertToPrivate();
+        await this.convertGmModal.toBeVisible();
+
+        return this.convertGmModal;
     }
 
     /**
@@ -478,11 +509,13 @@ export default class ChannelsPage {
     }
 
     /**
-     * Logs the current user out via the user account menu.
+     * Logs the current user out via the user account menu, and waits for the full page reload that follows.
+     * The webapp routes to /login first and reloads only after purging its store, so a navigation started before
+     * the reload is interrupted by it.
      */
     async logout() {
         const menu = await this.openUserAccountMenu();
-        await menu.logout.click();
+        await Promise.all([this.page.waitForEvent('domcontentloaded'), menu.logout.click()]);
     }
 
     async openProfileModal() {

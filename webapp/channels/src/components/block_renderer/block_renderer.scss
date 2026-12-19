@@ -53,16 +53,14 @@ $mm-blocks-container-max-heights: (
     button {
         align-self: flex-start;
 
-        //override global .btn padding and font size:
-        &.btn {
-            height: 36px;
-            padding: 8px 16px;
-            font-size: 14px;
-        }
-
         .LoadingSpinner .spinner {
             margin-right: 0px;
         }
+    }
+
+    // Compass Button medium size with mm_blocks padding (overrides token padding).
+    .mm-blocks-button {
+        padding: 8px 16px !important;
     }
 
     .mm-blocks-container {
@@ -220,20 +218,17 @@ $mm-blocks-container-max-heights: (
         margin: 0;
     }
 
-    // Button styles automatically add a margin between button siblings.
-    // We handle this with flex gap, so we remove this margin.
-    .btn + .btn {
-        margin-left: 0px;
-    }
-
     // Legacy attachment action colors (`ActionButton` STATUS_COLORS).
+    // Compass Button uses `--button-fg` for label/icon color.
     .mm-blocks-button--good,
     .mm-blocks-button--success {
+        --button-fg: rgb(var(--semantic-color-success));
         background-color: rgba(var(--semantic-color-success), 0.08) !important;
         color: rgb(var(--semantic-color-success)) !important;
 
         &:hover:not(:disabled),
         &:focus:not(:disabled) {
+            --button-fg: rgb(var(--semantic-color-success));
             background-color: rgba(var(--semantic-color-success), 0.12) !important;
             color: rgb(var(--semantic-color-success)) !important;
         }
@@ -244,35 +239,19 @@ $mm-blocks-container-max-heights: (
     }
 
     .mm-blocks-button--warning {
+        --button-fg: rgb(var(--semantic-color-warning));
         background-color: rgba(var(--semantic-color-warning), 0.08) !important;
         color: rgb(var(--semantic-color-warning)) !important;
 
         &:hover:not(:disabled),
         &:focus:not(:disabled) {
+            --button-fg: rgb(var(--semantic-color-warning));
             background-color: rgba(var(--semantic-color-warning), 0.12) !important;
             color: rgb(var(--semantic-color-warning)) !important;
         }
 
         &:active:not(:disabled) {
             background-color: rgba(var(--semantic-color-warning), 0.16) !important;
-        }
-    }
-
-    // Avoid global `.app__body .btn.btn-danger` (filled red + white text), which overrides
-    // `.btn.btn-tertiary.btn-danger`. Matches legacy `ActionButton` danger styling.
-    .mm-blocks-button--danger {
-        background-color: rgba(var(--semantic-color-danger), 0.08) !important;
-        color: rgb(var(--semantic-color-danger)) !important;
-
-        &:hover:not(:disabled),
-        &:focus:not(:disabled) {
-            background-color: rgba(var(--semantic-color-danger), 0.12) !important;
-            color: rgb(var(--semantic-color-danger)) !important;
-        }
-
-        &:active:not(:disabled) {
-            background-color: rgba(var(--semantic-color-danger), 0.16) !important;
-            color: rgb(var(--semantic-color-danger)) !important;
         }
     }
 
@@ -517,6 +496,93 @@ $mm-blocks-container-max-heights: (
             &-content {
                 transition: none;
             }
+        }
+    }
+
+    .mm-blocks-fields {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .mm-blocks-fields__row {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 10px;
+
+        &--pair {
+            flex-direction: row;
+            gap: 16px;
+
+            > .mm-blocks-field {
+                min-width: 0;
+                flex: 1 1 0;
+            }
+        }
+    }
+
+    .mm-blocks-field {
+        min-width: 0;
+    }
+
+    .mm-blocks-field__label {
+        margin-bottom: 2px;
+        color: $mm-blocks-text-muted;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        line-height: 16px;
+        overflow-wrap: anywhere;
+        text-transform: uppercase;
+    }
+
+    .mm-blocks-field__value {
+        font-size: 13px;
+        line-height: 18px;
+        overflow-wrap: anywhere;
+
+        &--hop {
+            padding: 0;
+            border: none;
+            background: none;
+            color: var(--link-color);
+            cursor: pointer;
+            font: inherit;
+            text-align: left;
+        }
+
+        &--tone-good,
+        &--tone-warning,
+        &--tone-danger,
+        &--tone-critical {
+            display: inline-block;
+            padding: 0 6px;
+            border-radius: 3px;
+            font-weight: 600;
+            line-height: 18px;
+        }
+
+        &--tone-good {
+            background: rgba(var(--semantic-color-success), 0.16);
+            color: rgb(var(--semantic-color-success));
+        }
+
+        &--tone-warning {
+            background: rgba(var(--semantic-color-warning), 0.2);
+            color: rgb(var(--semantic-color-warning));
+        }
+
+        &--tone-danger {
+            background: rgba(var(--semantic-color-danger), 0.16);
+            color: rgb(var(--semantic-color-danger));
+        }
+
+        &--tone-critical {
+            background: #cc0500;
+            color: #ffffff;
         }
     }
 }

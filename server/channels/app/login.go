@@ -24,7 +24,11 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
-const cwsTokenEnv = "CWS_CLOUD_TOKEN"
+const (
+	cwsTokenEnv = "CWS_CLOUD_TOKEN"
+	// cwsLoginIDEnv names the only user the CWS token may log in as. CWS login is refused when unset.
+	cwsLoginIDEnv = "CWS_CLOUD_LOGIN_ID"
+)
 
 func (a *App) AuthenticateUserForLogin(rctx request.CTX, id, loginId, password, mfaToken, cwsToken string, ldapOnly bool) (user *model.User, err *model.AppError) {
 	// Do statistics
@@ -38,23 +42,39 @@ func (a *App) AuthenticateUserForLogin(rctx request.CTX, id, loginId, password, 
 		}
 	}()
 
-	if password == "" && !isCWSLogin(a, cwsToken) {
+	cwsLogin := cwsToken != ""
+	if password == "" && !cwsLogin {
 		return nil, model.NewAppError("AuthenticateUserForLogin", "api.user.login.blank_pwd.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if cwsLogin && !a.cwsLoginIDMatches(id, loginId) {
+		return nil, model.NewAppError("AuthenticateUserForLogin",
+			"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	// Get the MM user we are trying to login
 	if user, err = a.GetUserForLogin(rctx, id, loginId); err != nil {
+		if !cwsLogin {
+			checkDecoyPassword(rctx.Logger(), password)
+		}
 		return nil, err
 	}
 
 	// CWS login allow to use the one-time token to login the users when they're redirected to their
 	// installation for the first time
-	if isCWSLogin(a, cwsToken) {
-		if err = checkUserNotBot(user); err != nil {
-			return nil, err
+	if cwsLogin {
+		if err := checkUserNotDisabled(user); err != nil {
+			return nil, model.AsAppError(err)
+		}
+		if err := checkUserNotBot(user); err != nil {
+			return nil, model.AsAppError(err)
+		}
+		if user.LastLogin > 0 {
+			return nil, model.NewAppError("AuthenticateUserForLogin",
+				"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusBadRequest)
 		}
 		token, err := a.Srv().Store().Token().GetByToken(cwsToken)
-		if nfErr := new(store.ErrNotFound); err != nil && !errors.As(err, &nfErr) {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); err != nil && !ok {
 			rctx.Logger().Debug("Error retrieving the cws token from the store", mlog.Err(err))
 			return nil, model.NewAppError("AuthenticateUserForLogin",
 				"api.user.login_by_cws.invalid_token.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -133,6 +153,14 @@ func (a *App) GetUserForLogin(rctx request.CTX, id, loginId string) (*model.User
 }
 
 func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, user *model.User, opts model.LoginOptions) (*model.Session, *model.AppError) {
+	if err := checkUserNotDisabled(user); err != nil {
+		return nil, model.AsAppError(err)
+	}
+
+	if err := checkUserNotBot(user); err != nil {
+		return nil, model.AsAppError(err)
+	}
+
 	var rejectionReason string
 	pluginContext := pluginContext(rctx)
 	a.ch.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
@@ -199,6 +227,14 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 	bname := getBrowserName(ua, r.UserAgent())
 	bversion := getBrowserVersion(ua, r.UserAgent())
 
+	loginMethod := model.SessionLoginMethodStandard
+	if opts.IsPasskey {
+		loginMethod = model.SessionLoginMethodPasskey
+	}
+	session.AddProp(model.SessionPropLoginMethod, loginMethod)
+	if opts.IsPasskey && opts.PasskeyId != "" {
+		session.AddProp(model.SessionPropPasskeyId, opts.PasskeyId)
+	}
 	session.AddProp(model.SessionPropPlatform, plat)
 	session.AddProp(model.SessionPropOs, os)
 	session.AddProp(model.SessionPropBrowser, fmt.Sprintf("%v/%v", bname, bversion))
@@ -274,7 +310,7 @@ func (a *App) AttachCloudSessionCookie(rctx request.CTX, w http.ResponseWriter, 
 		if len(strings.Split(domain, ".")) != 4 {
 			return
 		}
-		workspaceName = strings.SplitN(domain, ".", 2)[0]
+		workspaceName, _, _ = strings.Cut(domain, ".")
 		domain = strings.SplitN(domain, ".", 3)[2]
 		domain = "." + domain
 	}
@@ -334,15 +370,34 @@ func (a *App) AttachSessionCookies(rctx request.CTX, w http.ResponseWriter, r *h
 		Secure:  secure,
 	}
 
+	// The webapp can't see session props, so this cookie tells it to skip MFA setup for
+	// passkey sessions. Any other session expires it, even when the request carried none:
+	// an SSO callback may arrive without it, and a stale one must not outlive a passkey session.
+	loginMethodCookie := &http.Cookie{
+		Name:    model.SessionCookieLoginMethod,
+		Path:    subpath,
+		MaxAge:  -1,
+		Expires: time.Unix(0, 0),
+		Domain:  domain,
+		Secure:  secure,
+	}
+	if rctx.Session().Props[model.SessionPropLoginMethod] == model.SessionLoginMethodPasskey {
+		loginMethodCookie.Value = model.SessionLoginMethodPasskey
+		loginMethodCookie.MaxAge = maxAgeSeconds
+		loginMethodCookie.Expires = expiresAt
+	}
+
 	if secure && utils.CheckEmbeddedCookie(r) {
 		sessionCookie.SameSite = http.SameSiteNoneMode
 		userCookie.SameSite = http.SameSiteNoneMode
 		csrfCookie.SameSite = http.SameSiteNoneMode
+		loginMethodCookie.SameSite = http.SameSiteNoneMode
 	}
 
 	http.SetCookie(w, sessionCookie)
 	http.SetCookie(w, userCookie)
 	http.SetCookie(w, csrfCookie)
+	http.SetCookie(w, loginMethodCookie)
 
 	// For context see: https://mattermost.atlassian.net/browse/MM-39583
 	if a.License().IsCloud() {
@@ -357,6 +412,13 @@ func GetProtocol(r *http.Request) string {
 	return "http"
 }
 
-func isCWSLogin(a *App, token string) bool {
-	return a.License().IsCloud() && token != ""
+// cwsLoginIDMatches reports whether CWS_CLOUD_LOGIN_ID is set and login_id matches it
+// case-insensitively, as GetForLogin does. strings.EqualFold is not used because it folds
+// more than SQL lower() (e.g. σ and ς), so it could accept a login_id resolving to another user.
+func (a *App) cwsLoginIDMatches(id, loginID string) bool {
+	expected := a.Srv().cwsLoginIDOverride
+	if expected == "" {
+		expected = os.Getenv(cwsLoginIDEnv)
+	}
+	return expected != "" && id == "" && strings.ToLower(loginID) == strings.ToLower(expected) //nolint:staticcheck
 }

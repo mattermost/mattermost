@@ -11,7 +11,7 @@ import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
-import {SearchTypes} from 'mattermost-redux/action_types';
+import {ChannelTypes, PostTypes, SearchTypes} from 'mattermost-redux/action_types';
 import * as SearchActions from 'mattermost-redux/actions/search';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 
@@ -25,6 +25,8 @@ import {
     showFlaggedPosts,
     showPinnedPosts,
     showMentions,
+    showEntity,
+    closeEntity,
     closeRightHandSide,
     showRHSPlugin,
     hideRHSPlugin,
@@ -40,15 +42,20 @@ import {
     showChannelMembers,
     openShowEditHistory,
     updateSearchTeam,
+    updateMentionFilters,
+    replyToLatestPostInChannel,
 } from 'actions/views/rhs';
+import {getSelectedPostId} from 'selectors/rhs';
+import configureStore from 'store';
 
 import mockStore from 'tests/test_store';
 import {ActionTypes, RHSStates, Constants} from 'utils/constants';
+import {defaultMentionFilters} from 'utils/mention_search';
 import {TestHelper} from 'utils/test_helper';
 import {getUtcOffsetForTimeZone} from 'utils/timezone';
 
 import type {GlobalState} from 'types/store';
-import type {RhsState} from 'types/store/rhs';
+import type {EntitySelection, MentionFilters, RhsState} from 'types/store/rhs';
 import type {ViewsState} from 'types/store/views';
 
 const currentChannelId = '123';
@@ -63,6 +70,8 @@ const previousSelectedPost = {
     root_id: 'root123',
 } as Post;
 
+const GroupSelectors = require('mattermost-redux/selectors/entities/groups');
+GroupSelectors.getMyGroupMentionKeys = jest.fn(() => []);
 const UserSelectors = require('mattermost-redux/selectors/entities/users');
 UserSelectors.getCurrentUserMentionKeys = jest.fn(() => [{key: '@here'}, {key: '@mattermost'}, {key: '@channel'}, {key: '@all'}]);
 
@@ -124,6 +133,7 @@ describe('rhs view actions', () => {
                 rhsState: null,
                 filesSearchExtFilter: [] as string[],
                 searchType: '',
+                mentionFilters: defaultMentionFilters,
             },
             posts: {
                 editingPost: {
@@ -198,6 +208,168 @@ describe('rhs view actions', () => {
 
                 expect(store.getActions()[0]).toEqual(action);
             });
+        });
+    });
+
+    describe('replyToLatestPostInChannel', () => {
+        const channelId = 'channel1';
+        const olderRoot = TestHelper.getPostMock({id: 'older_root', type: '', channel_id: channelId, user_id: currentUserId, create_at: 1000});
+        const pendingPostId = `${currentUserId}:2000`;
+        const pendingRoot = TestHelper.getPostMock({id: pendingPostId, pending_post_id: pendingPostId, type: '', channel_id: channelId, user_id: currentUserId, create_at: 2000});
+        const confirmedRoot = {...pendingRoot, id: 'confirmed_root'};
+
+        function setupStore() {
+            const realStore = configureStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        posts: {[olderRoot.id]: olderRoot},
+                        postsInChannel: {[channelId]: [{order: [olderRoot.id], recent: true}]},
+                        postsInThread: {},
+                    },
+                },
+            });
+            realStore.dispatch({type: PostTypes.RECEIVED_NEW_POST, data: pendingRoot, features: {crtEnabled: false}});
+            return realStore;
+        }
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('opens a confirmed newest root from another user immediately', async () => {
+            const receivedRoot = TestHelper.getPostMock({id: 'received_root', type: '', channel_id: channelId, user_id: 'other_user', create_at: 3000});
+            const realStore = configureStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        posts: {[olderRoot.id]: olderRoot, [receivedRoot.id]: receivedRoot},
+                        postsInChannel: {[channelId]: [{order: [receivedRoot.id, olderRoot.id], recent: true}]},
+                        postsInThread: {},
+                    },
+                },
+            });
+
+            const result = await realStore.dispatch(replyToLatestPostInChannel(channelId));
+
+            expect(result).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(receivedRoot.id);
+        });
+
+        test('waits for a pending newest root to be confirmed instead of opening the previous root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(confirmedRoot.id);
+        });
+
+        test('opens nothing when the pending newest root fails', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('keeps the thread the user opened while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ActionTypes.SELECT_POST, postId: olderRoot.id, channelId, timestamp: 1});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe(olderRoot.id);
+        });
+
+        test('opens nothing when the user switches channels while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ChannelTypes.SELECT_CHANNEL, data: 'other_channel'});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('keeps another RHS view the user opened while waiting for the pending newest root', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: ActionTypes.UPDATE_RHS_STATE, state: RHSStates.FLAG});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+            expect(realStore.getState().views.rhs.rhsState).toBe(RHSStates.FLAG);
+        });
+
+        test('waits for a retried root that still carries the failed flag', async () => {
+            const realStore = setupStore();
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+
+            // Retry re-sends the failed post with the same pending id and failed still set
+            realStore.dispatch({type: PostTypes.RECEIVED_NEW_POST, data: {...pendingRoot, failed: true}, features: {crtEnabled: false}});
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: true});
+            expect(getSelectedPostId(realStore.getState())).toBe(confirmedRoot.id);
+        });
+
+        test('opens nothing when the pending newest root is cancelled while waiting', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            realStore.dispatch({type: PostTypes.POST_REMOVED, data: pendingRoot});
+            await jest.advanceTimersByTimeAsync(100);
+
+            expect(await promise).toEqual({data: false});
+            expect(getSelectedPostId(realStore.getState())).toBe('');
+        });
+
+        test('opens nothing when the pending newest root is not confirmed before the timeout', async () => {
+            const realStore = setupStore();
+
+            const promise = realStore.dispatch(replyToLatestPostInChannel(channelId));
+            await jest.advanceTimersByTimeAsync(5000);
+
+            expect(await promise).toEqual({data: false});
+
+            realStore.dispatch({type: PostTypes.RECEIVED_POST, data: confirmedRoot, features: {crtEnabled: false}});
+            await jest.advanceTimersByTimeAsync(1000);
+
+            expect(getSelectedPostId(realStore.getState())).toBe('');
         });
     });
 
@@ -284,12 +456,14 @@ describe('rhs view actions', () => {
         });
 
         test('it dispatches searchPosts correctly for Recent Mentions', () => {
-            const terms = `@here test search ${currentUsername} @${currentUsername} ${currentUserFirstName} custom-hyphenated-term`;
+            // The keys arrive already quoted: buildMentionSearchQuery quotes them before it adds
+            // the in: and date modifiers, which is the last point at which a key that looks like a
+            // modifier can still be told from a real one.
+            const terms = `"@here" "custom-hyphenated-term" "@${currentUsername}" in:channel_id on:2026-03-12`;
             store.dispatch(performSearch(terms, '', true));
 
-            const mentionsQuotedTerms = `"@here" "test" "search" "${currentUsername}" "@${currentUsername}" "${currentUserFirstName}" "custom-hyphenated-term"`;
             const compareStore = mockStore(initialState);
-            compareStore.dispatch(SearchActions.searchPostsWithParams('', {include_deleted_channels: true, terms: mentionsQuotedTerms, is_or_search: true, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
+            compareStore.dispatch(SearchActions.searchPostsWithParams('', {include_deleted_channels: true, terms, is_or_search: true, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
             compareStore.dispatch(SearchActions.searchFilesWithParams('', {include_deleted_channels: true, terms, is_or_search: true, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
 
             expect(store.getActions()).toEqual(compareStore.getActions());
@@ -506,7 +680,7 @@ describe('rhs view actions', () => {
 
             const compareStore = mockStore(initialState);
 
-            compareStore.dispatch(performSearch('@mattermost ', '', true));
+            compareStore.dispatch(performSearch('"@mattermost"', '', true));
             compareStore.dispatch(batchActions([
                 {
                     type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
@@ -516,9 +690,123 @@ describe('rhs view actions', () => {
                     type: ActionTypes.UPDATE_RHS_STATE,
                     state: RHSStates.MENTION,
                 },
+                {
+                    type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
+                    teamId: null,
+                },
+                {
+                    type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
+                    filters: defaultMentionFilters,
+                },
             ]));
 
             expect(store.getActions()).toEqual(compareStore.getActions());
+        });
+
+        test('it clears any filters left over from an earlier mention search', () => {
+            const filtered = cloneDeep(initialState);
+            set(filtered, 'views.rhs.mentionFilters', {channelIds: [currentChannelId], mentionTypes: ['direct'], date: 'today'});
+            set(filtered, 'views.rhs.searchTeam', currentTeamId);
+
+            store = mockStore(filtered);
+            store.dispatch(showMentions());
+
+            const searchAction = store.getActions().find(({type}) => type === 'MOCK_SEARCH_POSTS');
+            expect(searchAction.args[0]).toEqual('');
+            expect(searchAction.args[1].terms).toEqual('"@mattermost"');
+
+            const batch = store.getActions().find(({type}) => type === 'BATCHING_REDUCER.BATCH');
+            expect(batch.payload).toContainEqual({type: ActionTypes.UPDATE_RHS_MENTION_FILTERS, filters: defaultMentionFilters});
+            expect(batch.payload).toContainEqual({type: ActionTypes.UPDATE_RHS_SEARCH_TEAM, teamId: null});
+        });
+    });
+
+    describe('updateMentionFilters', () => {
+        function searchFor(filters: Partial<MentionFilters>, teamId: string | null, state = initialState) {
+            store = mockStore(state);
+            store.dispatch(updateMentionFilters({...defaultMentionFilters, ...filters}, teamId));
+
+            const search = store.getActions().find(({type}) => type === 'MOCK_SEARCH_POSTS');
+            const batch = store.getActions().find(({type}) => type === 'BATCHING_REDUCER.BATCH');
+
+            return {search, batch};
+        }
+
+        test('it composes the whole query, with the keys quoted and the modifiers left to filter', () => {
+            jest.useFakeTimers().setSystemTime(new Date('2026-03-12T09:00:00Z'));
+
+            const {search} = searchFor({channelIds: ['channel1', 'channel2'], date: 'today'}, currentTeamId);
+
+            expect(search.args[0]).toEqual(currentTeamId);
+            expect(search.args[1].terms).toEqual('"@mattermost" in:channel1 in:channel2 on:2026-03-12');
+            expect(search.args[1].is_or_search).toBe(true);
+
+            jest.useRealTimers();
+        });
+
+        test('it keeps the channels picked after the team was changed in the same popover session', () => {
+            // The popover clears the selection when the team changes, so channels arriving beside a
+            // new team were picked on that team and have to survive the apply.
+            const {search, batch} = searchFor({channelIds: ['channel1']}, currentTeamId);
+
+            expect(search.args[1].terms).toEqual('"@mattermost" in:channel1');
+            expect(batch.payload).toContainEqual({
+                type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
+                filters: {...defaultMentionFilters, channelIds: ['channel1']},
+            });
+            expect(batch.payload).toContainEqual({type: ActionTypes.UPDATE_RHS_SEARCH_TEAM, teamId: currentTeamId});
+        });
+
+        test('it searches every team when no team is picked', () => {
+            const {search, batch} = searchFor({channelIds: ['channel1']}, null);
+
+            expect(search.args[0]).toEqual('');
+            expect(batch.payload).toContainEqual({type: ActionTypes.UPDATE_RHS_SEARCH_TEAM, teamId: null});
+        });
+
+        test('it clears the results rather than searching when no mention key is left to match', () => {
+            UserSelectors.getCurrentUserMentionKeys.mockReturnValueOnce([{key: '@mattermost'}]);
+
+            // There are no group mention keys in this store, so filtering to groups leaves nothing
+            // to match, and an in: or date filter on its own would return every post it allows.
+            const {search} = searchFor({mentionTypes: ['group']}, null);
+
+            expect(search).toBeUndefined();
+            expect(store.getActions().some(({type}) => type === 'MOCK_CLEAR_SEARCH')).toBe(true);
+        });
+    });
+
+    describe('showSearchResults for a mention search', () => {
+        const filtered = () => {
+            const state = cloneDeep(initialState);
+            set(state, 'views.rhs.rhsState', RHSStates.MENTION);
+            set(state, 'views.rhs.searchTerms', '@mattermost ');
+            set(state, 'views.rhs.mentionFilters', {...defaultMentionFilters, channelIds: ['channel1']});
+            return state;
+        };
+
+        test('it re-runs the search with the filters it was showing', () => {
+            const state = filtered();
+            set(state, 'views.rhs.searchTeam', currentTeamId);
+
+            store = mockStore(state);
+            store.dispatch(showSearchResults(true));
+
+            const search = store.getActions().find(({type}) => type === 'MOCK_SEARCH_POSTS');
+            expect(search.args[0]).toEqual(currentTeamId);
+            expect(search.args[1].terms).toEqual('"@mattermost" in:channel1');
+        });
+
+        test('it stays across every team when the search was never scoped to one', () => {
+            const state = filtered();
+            set(state, 'views.rhs.searchTeam', null);
+
+            store = mockStore(state);
+            store.dispatch(showSearchResults(true));
+
+            const search = store.getActions().find(({type}) => type === 'MOCK_SEARCH_POSTS');
+            expect(search.args[0]).toEqual('');
+            expect(search.args[1].is_or_search).toBe(true);
         });
     });
 
@@ -769,10 +1057,10 @@ describe('rhs view actions', () => {
         });
 
         it('opens a mention search', () => {
-            store.dispatch(openAtPrevious({isMentionSearch: true}));
+            store.dispatch(openAtPrevious({isRecentMentions: true}));
             const compareStore = mockStore(initialState);
 
-            compareStore.dispatch(performSearch('@mattermost ', '', true));
+            compareStore.dispatch(performSearch('"@mattermost"', '', true));
             compareStore.dispatch(batchActions([
                 {
                     type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
@@ -781,6 +1069,14 @@ describe('rhs view actions', () => {
                 {
                     type: ActionTypes.UPDATE_RHS_STATE,
                     state: RHSStates.MENTION,
+                },
+                {
+                    type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
+                    teamId: null,
+                },
+                {
+                    type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
+                    filters: defaultMentionFilters,
                 },
             ]));
 
@@ -818,7 +1114,7 @@ describe('rhs view actions', () => {
                 return {data: 'data'};
             });
 
-            await store.dispatch(openAtPrevious({isFlaggedPosts: true}));
+            await store.dispatch(openAtPrevious({isSavedPosts: true}));
 
             expect(SearchActions.getFlaggedPosts).toHaveBeenCalled();
 
@@ -1013,6 +1309,155 @@ describe('rhs view actions', () => {
             store.dispatch(unsuppressRHS);
             expect(store.getActions()).toEqual([{
                 type: ActionTypes.UNSUPPRESS_RHS,
+            }]);
+        });
+    });
+
+    describe('showEntity', () => {
+        it('opens the entity sidebar with the selection', () => {
+            const entity: EntitySelection = {
+                typeId: 'mm:time',
+                value: '16:30',
+                label: 'Time',
+                postId: 'post1',
+                occurrence: '0:5',
+            };
+            store.dispatch(showEntity(entity));
+
+            expect(store.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.ENTITY,
+                entity,
+                previousSelectedPostId: '',
+                previousPluggableId: '',
+            }]);
+        });
+
+        it('remembers the open thread so Back can restore it', () => {
+            const entity: EntitySelection = {
+                typeId: 'mm:time',
+                value: '16:30',
+                label: 'Time',
+            };
+            const testState = {...initialState};
+            testState.views.rhs.selectedPostId = 'post1';
+            testState.views.rhs.previousRhsStates = [RHSStates.SEARCH as RhsState];
+            const threadStore = mockStore(testState);
+
+            threadStore.dispatch(showEntity(entity));
+
+            expect(threadStore.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.ENTITY,
+                entity,
+                previousSelectedPostId: 'post1',
+                previousPluggableId: '',
+                preservePreviousRhsStates: true,
+            }]);
+        });
+
+        it('remembers the covered plugin panel id', () => {
+            const entity: EntitySelection = {
+                typeId: 'mm:time',
+                value: '16:30',
+                label: 'Time',
+            };
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.PLUGIN as RhsState;
+            testState.views.rhs.pluggableId = pluggableId;
+            testState.views.rhs.selectedPostId = '';
+            const pluginStore = mockStore(testState);
+
+            pluginStore.dispatch(showEntity(entity));
+
+            expect(pluginStore.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.ENTITY,
+                entity,
+                previousSelectedPostId: '',
+                previousPluggableId: pluggableId,
+                previousRhsState: RHSStates.PLUGIN,
+            }]);
+        });
+    });
+
+    describe('closeEntity', () => {
+        it('restores the covered thread without duplicating previousRhsStates', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = previousSelectedPost.id;
+            testState.views.rhs.previousRhsStates = [RHSStates.SEARCH as RhsState];
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            const actions = entityStore.getActions();
+            expect(actions[0]).toMatchObject({
+                type: ActionTypes.SELECT_POST,
+                postId: previousSelectedPost.root_id,
+                channelId: previousSelectedPost.channel_id,
+                preservePreviousRhsStates: true,
+            });
+            expect(actions[0].previousRhsState).toBeUndefined();
+        });
+
+        it('emits preservePreviousRhsStates so search → thread → entity → X keeps search under the thread', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = previousSelectedPost.id;
+            testState.views.rhs.previousRhsStates = [RHSStates.SEARCH as RhsState];
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            expect(entityStore.getActions()[0]).toMatchObject({
+                type: ActionTypes.SELECT_POST,
+                preservePreviousRhsStates: true,
+            });
+            expect(entityStore.getActions()[0].previousRhsState).toBeUndefined();
+        });
+
+        it('closes the RHS when nothing was underneath', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = '';
+            testState.views.rhs.previousRhsStates = [];
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            expect(entityStore.getActions()).toEqual([{
+                type: 'BATCHING_REDUCER.BATCH',
+                meta: {batch: true},
+                payload: [
+                    {
+                        type: ActionTypes.UPDATE_RHS_STATE,
+                        state: null,
+                    },
+                    {
+                        type: ActionTypes.SELECT_POST,
+                        postId: '',
+                        channelId: '',
+                        timestamp: 0,
+                    },
+                ],
+            }]);
+        });
+
+        it('restores the covered plugin panel with its pluggableId', async () => {
+            const testState = cloneDeep(initialState);
+            testState.views.rhs.rhsState = RHSStates.ENTITY as RhsState;
+            testState.views.rhs.previousSelectedPostId = '';
+            testState.views.rhs.previousRhsStates = [RHSStates.PLUGIN as RhsState];
+            testState.views.rhs.previousPluggableId = pluggableId;
+            const entityStore = mockStore(testState);
+
+            await entityStore.dispatch(closeEntity());
+
+            expect(entityStore.getActions()).toEqual([{
+                type: ActionTypes.UPDATE_RHS_STATE,
+                state: RHSStates.PLUGIN,
+                pluggableId,
             }]);
         });
     });

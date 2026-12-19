@@ -724,5 +724,120 @@ describe('PostUtils', () => {
 
             expect(shouldUpdatePost(post, stored)).toBe(true);
         });
+
+        // Hydration can fail on one fetch and succeed on the next without the post
+        // itself changing, so update_at says nothing about it. Both directions matter:
+        // one leaves `Attributes unavailable` frozen on a healthy post, the other
+        // leaves stale chips on a post whose values could not be read.
+        it('should return true when hydration started failing', () => {
+            const stored = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {} as Post['metadata'],
+            });
+            const post = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {property_values_unavailable: true} as Post['metadata'],
+            });
+
+            expect(shouldUpdatePost(post, stored)).toBe(true);
+        });
+
+        it('should return true when hydration stopped failing', () => {
+            const stored = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {property_values_unavailable: true} as Post['metadata'],
+            });
+            const post = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {property_values_unavailable: false} as Post['metadata'],
+            });
+
+            expect(shouldUpdatePost(post, stored)).toBe(true);
+        });
+
+        // Search, pinned, flagged and getPostsByIds never ask for hydration, so their
+        // posts carry no flag. That says nothing about the values and must not clear a
+        // stored true, or the chips go back to rendering the values left from before
+        // the lookup failed.
+        it('should return false when an unhydrated response meets a stored failure', () => {
+            const stored = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {property_values_unavailable: true} as Post['metadata'],
+            });
+            const post = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {} as Post['metadata'],
+            });
+
+            expect(shouldUpdatePost(post, stored)).toBe(false);
+        });
+
+        // A post stored without the flag counts as false, so a hydrated response that
+        // loaded fine is the same answer.
+        it('should return false when hydration succeeds on a post stored without the flag', () => {
+            const stored = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {} as Post['metadata'],
+            });
+            const post = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {property_values_unavailable: false} as Post['metadata'],
+            });
+
+            expect(shouldUpdatePost(post, stored)).toBe(false);
+        });
+
+        // Every caller that never asked for hydration sits on this branch, which is what
+        // bounds the blast radius of the check.
+        it('should return false when neither post was hydrated', () => {
+            const stored = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {} as Post['metadata'],
+            });
+            const post = TestHelper.getPostMock({
+                ...storedPost,
+                metadata: {} as Post['metadata'],
+            });
+
+            expect(shouldUpdatePost(post, stored)).toBe(false);
+        });
+
+        // The server resolves ~channel mentions for each viewer on every fetch, so losing or
+        // regaining read access to the mentioned channel changes them without touching update_at.
+        describe('channel mentions', () => {
+            const secret = {display_name: 'Secret', team_name: 'team1'};
+            const withMentions = (channelMentions?: Record<string, unknown>) => TestHelper.getPostMock({
+                ...storedPost,
+                props: channelMentions ? {channel_mentions: channelMentions} : {},
+            });
+
+            it('should return true when a mention is no longer resolved', () => {
+                expect(shouldUpdatePost(withMentions(), withMentions({secret}))).toBe(true);
+            });
+
+            it('should return true when a mention becomes resolved', () => {
+                expect(shouldUpdatePost(withMentions({secret}), withMentions())).toBe(true);
+            });
+
+            it('should return true when one of several mentions is no longer resolved', () => {
+                const town = {display_name: 'Town Square', team_name: 'team1'};
+
+                expect(shouldUpdatePost(withMentions({town}), withMentions({town, secret}))).toBe(true);
+            });
+
+            it('should return true when a mentioned channel was renamed', () => {
+                expect(shouldUpdatePost(withMentions({secret: {...secret, display_name: 'Renamed'}}), withMentions({secret}))).toBe(true);
+            });
+
+            // Websocket events keep the channel id the server uses for its own checks; fetches
+            // strip it. That difference alone must not churn the stored post.
+            it('should return false when only the channel id differs', () => {
+                expect(shouldUpdatePost(withMentions({secret}), withMentions({secret: {...secret, id: 'channel1'}}))).toBe(false);
+            });
+
+            it('should return false when the mentions are the same', () => {
+                expect(shouldUpdatePost(withMentions({secret}), withMentions({secret: {...secret}}))).toBe(false);
+            });
+        });
     });
 });

@@ -24,6 +24,7 @@ import AutoHeightSwitcher, {AutoHeightSlots} from 'components/common/auto_height
 import EditPost from 'components/edit_post';
 import FileAttachmentListContainer from 'components/file_attachment_list';
 import MessageWithAdditionalContent from 'components/message_with_additional_content';
+import PostAttributesChips from 'components/post_attributes/post_attributes_chips';
 import PriorityLabel from 'components/post_priority/post_priority_label';
 import PostProfilePicture from 'components/post_profile_picture';
 import PostAcknowledgements from 'components/post_view/acknowledgements';
@@ -131,6 +132,10 @@ export type Props = {
     shortcutReactToLastPostEmittedFrom?: string;
     isPostAcknowledgementsEnabled: boolean;
     isPostPriorityEnabled: boolean;
+    isPostAttributesEnabled?: boolean;
+
+    /** A board's card: its plugin shows the card's attributes inside its own preview, so core's chips stay off. */
+    isBoardCard?: boolean;
     isCardOpen?: boolean;
     canDelete?: boolean;
     pluginActions: PostActionComponent[];
@@ -698,7 +703,14 @@ function PostComponent(props: Props) {
 
     let priority;
     if (post.metadata?.priority && props.isPostPriorityEnabled && post.state !== Posts.POST_DELETED) {
-        priority = <span className='d-flex'><PriorityLabel priority={post.metadata.priority.priority}/></span>;
+        priority = (
+            <span className='d-flex'>
+                <PriorityLabel
+                    priority={post.metadata.priority.priority}
+                    size='xs-plus'
+                />
+            </span>
+        );
     }
 
     // Burn-on-Read badge logic
@@ -835,7 +847,7 @@ function PostComponent(props: Props) {
                                 {...props}
                                 isSystemMessage={isSystemMessage}
                             />
-                            <div className='badges-wrapper col d-flex align-items-center'>
+                            <div className='badges-wrapper'>
                                 {showTimestamp &&
                                     <PostTime
                                         isPermalink={!(Posts.POST_DELETED === post.state || isPostPendingOrFailed(post))}
@@ -895,6 +907,12 @@ function PostComponent(props: Props) {
                                 }
                                 {visibleMessage}
                             </div>
+                            {props.isPostAttributesEnabled && !props.isBoardCard && !isSystemMessage && !props.shouldDisplayBurnOnReadConcealed && post.state !== Posts.POST_DELETED && (
+                                <PostAttributesChips
+                                    post={post}
+                                    channel={props.channel}
+                                />
+                            )}
                             {!isModal && !props.isPostBeingEdited &&
                             <PostOptions
                                 {...props}

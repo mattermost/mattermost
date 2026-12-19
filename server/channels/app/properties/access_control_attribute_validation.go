@@ -11,12 +11,15 @@ import (
 	"maps"
 	"math"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 var (
@@ -42,6 +45,8 @@ type DirectChannelChecker func(rctx request.CTX, channelID string) (bool, error)
 //     ([model.ValidateCPAFieldName]); on update this fires only when Name
 //     actually changes, so pre-existing fields with non-conforming names
 //     remain editable on all other attrs (lenient grandfather)
+//   - refuses the field types access policies cannot read (number,
+//     checkbox; see PropertyFieldType.SupportsAccessControl)
 //   - trims whitespace on string attrs
 //   - applies the visibility default when unset
 //   - clears attrs that don't apply to the field type (options on non-select,
@@ -72,6 +77,11 @@ type DirectChannelChecker func(rctx request.CTX, channelID string) (bool, error)
 // flag flip takes effect without restarting the hook.
 type RequiredAttributeEnforcementProvider func() bool
 
+// OpenIDAttributeSyncProvider reports whether linking attributes to OpenID
+// Connect claims is currently enabled. Backed by a closure over live config,
+// like RequiredAttributeEnforcementProvider.
+type OpenIDAttributeSyncProvider func() bool
+
 type AccessControlAttributeValidationHook struct {
 	BasePropertyHook
 	propertyService              *PropertyService
@@ -80,6 +90,7 @@ type AccessControlAttributeValidationHook struct {
 	pluginChecker                PluginChecker
 	directChannelChecker         DirectChannelChecker
 	requiredAttributeEnforcement RequiredAttributeEnforcementProvider
+	openIDAttributeSync          OpenIDAttributeSyncProvider
 }
 
 var _ PropertyHook = (*AccessControlAttributeValidationHook)(nil)
@@ -107,6 +118,11 @@ type AccessControlAttributeValidationHookConfig struct {
 	// field, classification included; a required field on any other object
 	// type (post, user) is always enforced regardless of this provider.
 	RequiredAttributeEnforcement RequiredAttributeEnforcementProvider
+	// OpenIDAttributeSync reports whether attributes may be linked to OpenID
+	// Connect claims. A nil provider defaults to enabled. When it reports
+	// false, a new or changed openid link is refused; an existing one rides
+	// along untouched.
+	OpenIDAttributeSync OpenIDAttributeSyncProvider
 }
 
 // NewAccessControlAttributeValidationHook creates a hook that validates field attributes and
@@ -123,6 +139,7 @@ func NewAccessControlAttributeValidationHook(ps *PropertyService, cfg AccessCont
 		pluginChecker:                cfg.PluginChecker,
 		directChannelChecker:         cfg.DirectChannelChecker,
 		requiredAttributeEnforcement: cfg.RequiredAttributeEnforcement,
+		openIDAttributeSync:          cfg.OpenIDAttributeSync,
 	}
 }
 
@@ -138,15 +155,51 @@ func (h *AccessControlAttributeValidationHook) requiredEnforced() bool {
 	return h.requiredAttributeEnforcement == nil || h.requiredAttributeEnforcement()
 }
 
+// validatePostField refuses a post field that is not system-scoped. Any other
+// field passes. The error never names the field.
+func validatePostField(field *model.PropertyField) error {
+	if field.ObjectType != model.PropertyFieldObjectTypePost {
+		return nil
+	}
+	if field.TargetType != string(model.PropertyFieldTargetLevelSystem) {
+		return fmt.Errorf("post fields must be system-scoped: %w", ErrInvalidFieldAttrs)
+	}
+	return nil
+}
+
+// openIDAttributeSyncEnabled reports whether attributes may be linked to
+// OpenID Connect claims. A nil provider defaults to enabled.
+func (h *AccessControlAttributeValidationHook) openIDAttributeSyncEnabled() bool {
+	return h.openIDAttributeSync == nil || h.openIDAttributeSync()
+}
+
 // sanitizeAndValidateFieldAttrs trims string attrs, applies the visibility
 // default, clears attrs that don't apply to the field type, validates each
 // attr, and auto-IDs+validates options for select-shaped fields. Mutates
-// field.Attrs in place. prevType is the field's type before this operation.
-// prevType is empty on creation of a new field. prevActions is the field's
-// attrs["actions"] before this operation, nil on creation.
-func (h *AccessControlAttributeValidationHook) sanitizeAndValidateFieldAttrs(field *model.PropertyField, prevType model.PropertyFieldType, prevActions any, prevRequired bool) error {
+// field.Attrs in place. existing is the field before this operation, nil on
+// creation of a new field (or when an update targets a field that does not
+// exist, which the store reports later): every rule then treats the field as
+// brand new, with nothing to grandfather.
+func (h *AccessControlAttributeValidationHook) sanitizeAndValidateFieldAttrs(rctx request.CTX, field, existing *model.PropertyField) error {
+	// Access policies and the attribute views they read have no notion of a
+	// number or a boolean, so those types are refused here, whether a field is
+	// created with one or changed to one, rather than stored and then ignored or
+	// misread by every rule.
+	if !field.Type.SupportsAccessControl() {
+		return fmt.Errorf("a %s field cannot be an access control attribute: %w", field.Type, ErrInvalidFieldAttrs)
+	}
+
 	if field.Attrs == nil {
 		field.Attrs = model.StringInterface{}
+	}
+
+	var prevType model.PropertyFieldType
+	var prevActions any
+	var prevRequired bool
+	if existing != nil {
+		prevType = existing.Type
+		prevActions = existing.Attrs[model.PropertyFieldAttrActions]
+		prevRequired = model.IsPropertyFieldRequired(existing)
 	}
 
 	for _, key := range trimmedFieldAttrKeys {
@@ -161,7 +214,7 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateFieldAttrs(fie
 
 	// Type-based attr clearing: select-shaped fields keep options, and only
 	// the types that can be populated from an identity source keep their
-	// ldap/saml link (see PropertyFieldType.SupportsExternalSync).
+	// ldap/saml/openid link (see PropertyFieldType.SupportsExternalSync).
 	isSelect := field.Type.SupportsOptions()
 	isText := field.Type == model.PropertyFieldTypeText
 	managed, _ := field.Attrs[model.PropertyFieldAttrManaged].(string)
@@ -177,8 +230,62 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateFieldAttrs(fie
 		delete(field.Attrs, model.PropertyFieldAttributeOptionsOmitted)
 	}
 	if !field.Type.SupportsExternalSync() {
-		delete(field.Attrs, model.PropertyFieldAttrLDAP)
-		delete(field.Attrs, model.PropertyFieldAttrSAML)
+		for _, source := range model.PropertySyncSources() {
+			delete(field.Attrs, model.PropertySyncSourceAttr(source))
+		}
+	}
+	if err := h.validateSyncSources(field, existing); err != nil {
+		return err
+	}
+	if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+		readUnlockOverStaleEditable(field, existing)
+	}
+	// change_policy only ever meant something on a channel field, so elsewhere it
+	// is dropped before validation rather than refused: an integration still
+	// sending it is warned instead of broken. A raise/lower policy on a field
+	// that isn't a rank is stripped by the validation below; read it first so
+	// that is logged too.
+	oldKeys := oldPolicyKeysWritten(field, existing)
+	// Read before validation, which deletes change_policy "any" and nulls. A nil
+	// key or blank change_policy states nothing: it is how a plugin leaves a key
+	// unset, as the plugin RPC can't omit one. Nor does a raise/lower policy the
+	// validation strips, which would otherwise read as an unlock, except on a rank
+	// changing type: it carries its stored policy along, and that unlock is what
+	// keeps the type change saveable.
+	sentPolicy, _ := field.Attrs[model.PropertyFieldAttrChangePolicy].(string)
+	sentPolicy = strings.TrimSpace(sentPolicy)
+	stripped := model.IsOrderedPropertyFieldChangePolicy(sentPolicy) && field.Type != model.PropertyFieldTypeRank
+	wasRank := existing != nil && existing.Type == model.PropertyFieldTypeRank
+	statesPolicy := sentPolicy != "" && (!stripped || wasRank) || field.Attrs[model.PropertyFieldAttrEditable] != nil
+	loggable := stripped
+	if field.ObjectType != model.PropertyFieldObjectTypeChannel {
+		dropOldPolicyKeys(field)
+		loggable = true
+	}
+	// Both old keys are validated first: the translation below reads them.
+	for _, key := range boolFieldAttrKeys {
+		if err := model.SanitizeAndValidatePropertyFieldBoolAttr(field, key); err != nil {
+			return fmt.Errorf("%s: %w", err.Error(), ErrInvalidFieldAttrs)
+		}
+	}
+	if err := model.SanitizeAndValidatePropertyFieldChangePolicy(field); err != nil {
+		return fmt.Errorf("%s: %w", err.Error(), ErrInvalidFieldAttrs)
+	}
+	oldFormatWrite, err := translateChangePolicy(field, existing, statesPolicy)
+	if err != nil {
+		return err
+	}
+	if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+		// Tells the bounds hook, which runs after this one, to let the translated
+		// self rule or write_once through the flag gate.
+		changePolicyWritesFrom(rctx).record(field.ID, oldFormatWrite)
+	}
+	if oldFormatWrite && len(oldKeys) == 0 {
+		// Unlocking with change_policy "any" or editable=true names none of them.
+		oldKeys = []string{model.PropertyFieldAttrChangePolicy}
+	}
+	if oldFormatWrite || loggable {
+		h.propertyService.warnOldPolicyKeys(rctx, field, oldKeys)
 	}
 
 	if err := model.ValidatePropertyFieldVisibility(field); err != nil {
@@ -192,7 +299,7 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateFieldAttrs(fie
 	if managed != "" && managed != "admin" {
 		return fmt.Errorf("invalid managed %q (must be empty or %q): %w", managed, "admin", ErrInvalidFieldAttrs)
 	}
-	if err := h.sanitizeAndValidateOwners(field); err != nil {
+	if err := h.sanitizeAndValidateOwners(field, existing); err != nil {
 		return err
 	}
 	if dn, _ := field.Attrs[model.PropertyFieldAttrDisplayName].(string); utf8.RuneCountInString(dn) > model.PropertyFieldNameMaxRunes {
@@ -206,23 +313,21 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateFieldAttrs(fie
 	if err := model.ValidatePropertyFieldSortOrder(field); err != nil {
 		return fmt.Errorf("%s: %w", err.Error(), ErrInvalidFieldAttrs)
 	}
-	for _, key := range boolFieldAttrKeys {
-		if err := model.SanitizeAndValidatePropertyFieldBoolAttr(field, key); err != nil {
-			return fmt.Errorf("%s: %w", err.Error(), ErrInvalidFieldAttrs)
-		}
-	}
 	// The kill switch blocks only newly marking a channel field required: a
 	// field that predates the switch being engaged keeps its required=true
 	// attr untouched (same lenient-grandfather rationale as Name and
 	// Actions above), so it snaps back to enforced the moment the switch
 	// flips off again. Non-channel fields (post, user) are never gated by
 	// this flag, matching the value-enforcement side in validateValues.
-	if field.ObjectType == model.PropertyFieldObjectTypeChannel && !h.requiredEnforced() &&
+	// An update is judged by its stored ObjectType: the store never writes a
+	// submitted one, so a fake type would otherwise skip the gate.
+	objectType := field.ObjectType
+	if existing != nil {
+		objectType = existing.ObjectType
+	}
+	if objectType == model.PropertyFieldObjectTypeChannel && !h.requiredEnforced() &&
 		model.IsPropertyFieldRequired(field) && !prevRequired {
 		return newRequiredAttrDisabledError(field)
-	}
-	if err := model.SanitizeAndValidatePropertyFieldChangePolicy(field); err != nil {
-		return fmt.Errorf("%s: %w", err.Error(), ErrInvalidFieldAttrs)
 	}
 	// Lenient grandfather, same rationale as Name: a PATCH merges attrs, so a
 	// field carrying an actions value that predates (or has since fallen out of)
@@ -275,6 +380,7 @@ var trimmedFieldAttrKeys = []string{
 	model.PropertyFieldAttrManaged,
 	model.PropertyFieldAttrLDAP,
 	model.PropertyFieldAttrSAML,
+	model.PropertyFieldAttrOpenID,
 	model.PropertyFieldAttrDisplayName,
 }
 
@@ -372,19 +478,22 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateOptions(field 
 // sanitizeAndValidateOwners normalizes and validates the owners attr on a
 // field. Each entry is trimmed and must be well-formed ({id, type, scopes}
 // with a recognized type); scopes are trimmed and deduped; duplicate owner
-// entries (same type+id) are merged. An empty or absent list is removed so
-// HasPropertyFieldOwners stays false. The normalized list is written back in
-// canonical form ([]any of maps) so downstream readers see a single shape.
+// entries (same type+id) are merged by mergeDuplicateOwners. An empty or
+// absent list is removed so HasPropertyFieldOwners stays false. The
+// normalized list is written back in canonical form ([]any of maps) so
+// downstream readers see a single shape.
 //
 // Defensive bounds (see the Property Owner* constants) cap the id and scope
 // lengths and the number of owners/scopes so a buggy or hostile owner cannot
-// bloat the Attrs blob. They are deliberately far above real usage.
+// bloat the Attrs blob. They are deliberately far above real usage. The owner
+// cap skips the synthetic owners a projected echo of existing carries, since
+// they are dropped before saving.
 //
 // An unrecognized owner type is rejected here, but an owner that simply does
 // not correspond to any real installed plugin/service is intentionally
 // accepted: it is a harmless no-op (the field stays locked to its real owners),
 // so the system fails safe and access is checked at the moment of action.
-func (h *AccessControlAttributeValidationHook) sanitizeAndValidateOwners(field *model.PropertyField) error {
+func (h *AccessControlAttributeValidationHook) sanitizeAndValidateOwners(field, existing *model.PropertyField) error {
 	raw, ok := field.Attrs[model.PropertyAttrsOwners]
 	if !ok || raw == nil {
 		return nil
@@ -404,9 +513,8 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateOwners(field *
 		return nil
 	}
 
-	normalized := make([]model.PropertyOwner, 0, len(owners))
-	indexByKey := make(map[string]int, len(owners))
-	for _, owner := range owners {
+	for i := range owners {
+		owner := &owners[i]
 		owner.ID = strings.TrimSpace(owner.ID)
 		owner.Type = strings.TrimSpace(owner.Type)
 		if owner.ID == "" {
@@ -434,22 +542,20 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateOwners(field *
 			scopes = append(scopes, scope)
 		}
 		owner.Scopes = scopes
-
-		key := owner.Type + "\x00" + owner.ID
-		if idx, dup := indexByKey[key]; dup {
-			for _, scope := range owner.Scopes {
-				if !slices.Contains(normalized[idx].Scopes, scope) {
-					normalized[idx].Scopes = append(normalized[idx].Scopes, scope)
-				}
-			}
-			continue
-		}
-		indexByKey[key] = len(normalized)
-		normalized = append(normalized, owner)
 	}
+	normalized := mergeDuplicateOwners(owners)
 
-	if len(normalized) > model.PropertyOwnersMaxPerField {
-		return fmt.Errorf("invalid owners: too many owners (%d), max is %d: %w", len(normalized), model.PropertyOwnersMaxPerField, ErrInvalidFieldAttrs)
+	saved := len(normalized)
+	if existing != nil {
+		synthetic := syntheticOwnerIdentities(existing)
+		for _, owner := range normalized {
+			if synthetic[model.Identity{Type: owner.Type, ID: owner.ID}] {
+				saved--
+			}
+		}
+	}
+	if saved > model.PropertyOwnersMaxPerField {
+		return fmt.Errorf("invalid owners: too many owners (%d), max is %d: %w", saved, model.PropertyOwnersMaxPerField, ErrInvalidFieldAttrs)
 	}
 	for _, owner := range normalized {
 		if len(owner.Scopes) > model.PropertyOwnerScopesMax {
@@ -467,6 +573,44 @@ func (h *AccessControlAttributeValidationHook) sanitizeAndValidateOwners(field *
 	}
 	field.Attrs[model.PropertyAttrsOwners] = canonical
 	return nil
+}
+
+// mergeDuplicateOwners merges owners sharing a type and id into the first
+// one, unioning Scopes and Allow in first-seen order; a map would make the
+// order random. The projection splits a scoped owner into a value half and
+// an unscoped rest (see grantsFromLegacy), and the union converts back to
+// the same two grants. An empty Allow means every action, so it absorbs the
+// other entry's list. owners is not modified.
+func mergeDuplicateOwners(owners []model.PropertyOwner) []model.PropertyOwner {
+	appendMissing := func(into, from []string) []string {
+		into = slices.Clip(into)
+		for _, s := range from {
+			if !slices.Contains(into, s) {
+				into = append(into, s)
+			}
+		}
+		return into
+	}
+
+	merged := make([]model.PropertyOwner, 0, len(owners))
+	indexByIdentity := make(map[model.Identity]int, len(owners))
+	for _, owner := range owners {
+		identity := model.Identity{Type: owner.Type, ID: owner.ID}
+		idx, dup := indexByIdentity[identity]
+		if !dup {
+			indexByIdentity[identity] = len(merged)
+			merged = append(merged, owner)
+			continue
+		}
+		first := &merged[idx]
+		first.Scopes = appendMissing(first.Scopes, owner.Scopes)
+		if len(first.Allow) == 0 || len(owner.Allow) == 0 {
+			first.Allow = nil
+		} else {
+			first.Allow = appendMissing(first.Allow, owner.Allow)
+		}
+	}
+	return merged
 }
 
 // validateRankOptions enforces that every option on a rank field carries a
@@ -527,19 +671,25 @@ func rankSortKey(rank *int) int {
 // enforceGroupPermissions pins schema-edit permissions for fields in
 // managed groups and applies the managed=admin upgrade to PermissionValues:
 //   - PermissionField and PermissionOptions are always set to sysadmin so
-//     that only admins can modify field definitions and options.
+//     that only admins can modify field definitions and options. A protected
+//     field gets PermissionField none instead, the only level IsValid
+//     accepts with Protected. On update, Protected follows the protected
+//     attr (see pinFieldPermission).
 //   - When managed="admin", PermissionValues is set to sysadmin. This is
 //     gated on PermissionManageSystem; callers without an identifiable
 //     caller ID (e.g. internal callers with no session on rctx) are
 //     treated as non-admin and rejected. A plugin listed as an owner of a
 //     field that is already admin-managed is exempt, so it can edit the
 //     field or remove itself as owner without being a system admin.
-//   - When the field is owner-managed, PermissionValues is pinned to sysadmin.
-//     Human value writes are already blocked authoritatively by
-//     checkOwnerValueWriteAccess in the property-service hook, but pinning
-//     sysadmin here is the safe fallback: if the owners list is ever dropped,
-//     the field defaults to admin-only rather than becoming writable by every
-//     member.
+//   - When the field is created owner-managed or an update changes its owners,
+//     PermissionValues is pinned to sysadmin. Human value writes are already
+//     blocked authoritatively by the converted restriction
+//     (PermissionsFromLegacy forces value.write to none for an owner-managed
+//     field), but pinning sysadmin here is the safe fallback: if the owners
+//     list is ever dropped, the field defaults to admin-only rather than
+//     becoming writable by every member. An unchanged echo is not pinned: a
+//     projected read reports every grant as an owner, and pinning it would
+//     reconvert value.write to none on a field nobody touched.
 //   - Otherwise, PermissionValues is left as-is when set, and default-filled
 //     by ObjectType when nil (member for user fields, sysadmin for system
 //     and template). Caller pins are never downgraded.
@@ -570,18 +720,35 @@ func (h *AccessControlAttributeValidationHook) enforceGroupPermissions(rctx requ
 			}
 		}
 		field.PermissionValues = &sysadmin
-	} else if model.HasPropertyFieldOwners(field) {
+	} else if model.HasPropertyFieldOwners(field) && (existing == nil || legacyOwnersChanged(field, existing)) {
 		field.PermissionValues = &sysadmin
 	} else if field.PermissionValues == nil {
 		defaultLevel := defaultPermissionValuesForObjectType(field.ObjectType)
 		field.PermissionValues = &defaultLevel
 	}
 
-	// Fields in managed groups always require sysadmin for field/options edits.
-	field.PermissionField = &sysadmin
+	// Fields in managed groups require sysadmin for field/options edits.
+	pinFieldPermission(field, existing)
 	field.PermissionOptions = &sysadmin
 
 	return field, nil
+}
+
+// pinFieldPermission pins PermissionField to sysadmin, or to none on a
+// protected field. The stored columns are written from Permissions, so
+// pinning none grants nobody anything. On update, protection comes from the
+// attr alone: the projection reports Protected whenever field.write is none,
+// so an echo that clears the attr still carries Protected, and reconverting
+// from it would keep the field locked.
+func pinFieldPermission(field, existing *model.PropertyField) {
+	if existing != nil {
+		field.Protected = model.IsPropertyFieldProtected(field)
+	}
+	level := model.PermissionLevelSysadmin
+	if field.Protected {
+		level = model.PermissionLevelNone
+	}
+	field.PermissionField = &level
 }
 
 // defaultPermissionValuesForObjectType returns the PermissionValues level a
@@ -592,12 +759,16 @@ func (h *AccessControlAttributeValidationHook) enforceGroupPermissions(rctx requ
 // that any member reading the channel would otherwise be able to overwrite,
 // and these values are expected to feed access-control policy decisions, so
 // the safer default is channel-admin (or sysadmin) rather than membership.
+// Post fields default to creator for the same reason: at member, anyone who can
+// read the channel could set the values on anyone's post there.
 func defaultPermissionValuesForObjectType(objectType string) model.PermissionLevel {
 	switch objectType {
 	case model.PropertyFieldObjectTypeSystem, model.PropertyFieldObjectTypeTemplate:
 		return model.PermissionLevelSysadmin
 	case model.PropertyFieldObjectTypeChannel:
 		return model.PermissionLevelAdmin
+	case model.PropertyFieldObjectTypePost:
+		return model.PermissionLevelCreator
 	default:
 		return model.PermissionLevelMember
 	}
@@ -617,12 +788,16 @@ func (h *AccessControlAttributeValidationHook) PreCreatePropertyField(rctx reque
 		return nil, appErr
 	}
 
+	if err := validatePostField(field); err != nil {
+		return nil, err
+	}
+
 	// Create: no prior type, actions, or required state, so a rank field here is
 	// authored directly and its ranks are validated strictly rather than
 	// repaired, actions get the strict check with nothing to grandfather, and a
 	// required=true channel field is rejected outright if the kill switch is on
 	// (there is nothing to grandfather on a brand new field).
-	if err := h.sanitizeAndValidateFieldAttrs(field, "", nil, false); err != nil {
+	if err := h.sanitizeAndValidateFieldAttrs(rctx, field, nil); err != nil {
 		return nil, err
 	}
 
@@ -637,7 +812,11 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyField(rctx reque
 	// Lenient grandfather: only validate Name against CEL rules when it
 	// actually changes, so pre-existing fields whose names predate this
 	// validation remain editable on all other attrs.
-	existing, err := h.propertyService.getPropertyField(rctx, groupID, field.ID)
+	//
+	// From the primary, which the field being written was built from: a replica
+	// lacking an option the sync just added would make a rename read as adding
+	// that option, which only the sync may do.
+	existing, err := h.propertyService.getPropertyField(store.RequestContextWithMaster(rctx), groupID, field.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -647,14 +826,24 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyField(rctx reque
 		}
 	}
 
-	if err := h.sanitizeAndValidateFieldAttrs(field, existing.Type, existing.Attrs[model.PropertyFieldAttrActions], model.IsPropertyFieldRequired(existing)); err != nil {
+	if err = validatePostField(field); err != nil {
 		return nil, err
 	}
-	if err := h.validateSyncedOptionsOwnership(rctx, existing, field); err != nil {
+	if err = h.sanitizeAndValidateFieldAttrs(rctx, field, existing); err != nil {
+		return nil, err
+	}
+	if err = h.validateSyncedOptionsOwnership(rctx, existing, field); err != nil {
 		return nil, err
 	}
 
-	return h.enforceGroupPermissions(rctx, field, existing)
+	field, err = h.enforceGroupPermissions(rctx, field, existing)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.checkRequiredFillable(rctx, field, existing); err != nil {
+		return nil, err
+	}
+	return field, nil
 }
 
 func (h *AccessControlAttributeValidationHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, fields []*model.PropertyField) ([]*model.PropertyField, error) {
@@ -668,7 +857,7 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyFields(rctx requ
 	for i, f := range fields {
 		fieldIDs[i] = f.ID
 	}
-	existingFields, err := h.propertyService.getPropertyFields(rctx, groupID, fieldIDs)
+	existingFields, err := h.propertyService.getPropertyFields(store.RequestContextWithMaster(rctx), groupID, fieldIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -685,19 +874,15 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyFields(rctx requ
 			}
 		}
 
-		// prevType stays empty when the field isn't found (the store surfaces
-		// the not-found error later); strict rank validation is the safe
-		// default for that path, and prevRequired stays false so a required
-		// channel field is rejected outright rather than grandfathered.
-		var prevType model.PropertyFieldType
-		var prevActions any
-		var prevRequired bool
-		if existing != nil {
-			prevType = existing.Type
-			prevActions = existing.Attrs[model.PropertyFieldAttrActions]
-			prevRequired = model.IsPropertyFieldRequired(existing)
+		if err := validatePostField(field); err != nil {
+			return nil, fmt.Errorf("field %s: %w", field.ID, err)
 		}
-		if err := h.sanitizeAndValidateFieldAttrs(field, prevType, prevActions, prevRequired); err != nil {
+
+		// existing is nil when the field isn't found (the store surfaces the
+		// not-found error later): strict rank validation is the safe default
+		// for that path, and a required channel field is rejected outright
+		// rather than grandfathered.
+		if err := h.sanitizeAndValidateFieldAttrs(rctx, field, existing); err != nil {
 			return nil, fmt.Errorf("field %s: %w", field.ID, err)
 		}
 		if existing != nil {
@@ -708,6 +893,9 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyFields(rctx requ
 
 		updated, err := h.enforceGroupPermissions(rctx, field, existing)
 		if err != nil {
+			return nil, fmt.Errorf("field %s: %w", field.ID, err)
+		}
+		if err := h.checkRequiredFillable(rctx, updated, existing); err != nil {
 			return nil, fmt.Errorf("field %s: %w", field.ID, err)
 		}
 		fields[i] = updated
@@ -752,7 +940,7 @@ func isFieldSync(field *model.PropertyField, callerID string) bool {
 // no copy of, the template's. Attribute Management edits the template alone, so
 // a user field created before the template was linked carries no copy, and the
 // sync follows the template for it.
-func (h *AccessControlAttributeValidationHook) isDefinitionSync(rctx request.CTX, field *model.PropertyField, callerID string) bool {
+func (ps *PropertyService) isDefinitionSync(rctx request.CTX, field *model.PropertyField, callerID string) bool {
 	if model.PropertySyncSourceForCallerID(callerID) == "" {
 		return false
 	}
@@ -762,7 +950,7 @@ func (h *AccessControlAttributeValidationHook) isDefinitionSync(rctx request.CTX
 	if field.LinkSourceID() == "" {
 		return false
 	}
-	template, err := h.propertyService.getPropertyFieldFromMaster(rctx, field.GroupID, field.LinkSourceID())
+	template, err := ps.getPropertyFieldFromMaster(rctx, field.GroupID, field.LinkSourceID())
 	if err != nil {
 		return false
 	}
@@ -771,14 +959,14 @@ func (h *AccessControlAttributeValidationHook) isDefinitionSync(rctx request.CTX
 
 // syncedOptionsLockedError is an AppError so that its i18n key survives the
 // HTTP layer's mapPropertyServiceError fallback.
-func syncedOptionsLockedError(where string, field *model.PropertyField) *model.AppError {
+func syncedOptionsLockedError(where string, field *model.PropertyField) error {
 	details := fmt.Sprintf("field %s: options of a synced field are managed by %s sync", field.ID, model.GetPropertyFieldSyncSource(field))
 	return model.NewAppError(where, "app.property_field.synced_options_locked.app_error", nil, details, http.StatusForbidden)
 }
 
 // syncSourceUnlinkedError refuses a sync changing a field that is not synced
 // from its source, such as one an admin unlinked while a sync job was running.
-func syncSourceUnlinkedError(where string, field *model.PropertyField, source string) *model.AppError {
+func syncSourceUnlinkedError(where string, field *model.PropertyField, source string) error {
 	details := fmt.Sprintf("field %s is not synced from %s", field.ID, source)
 	return model.NewAppError(where, "app.property_field.sync_source_unlinked.app_error", nil, details, http.StatusConflict)
 }
@@ -888,19 +1076,7 @@ func optionNamesByID(field *model.PropertyField) (map[string]string, error) {
 func (h *AccessControlAttributeValidationHook) validateValueAgainstField(field *model.PropertyField, value *model.PropertyValue) ([]string, error) {
 	switch field.Type {
 	case model.PropertyFieldTypeText:
-		var str string
-		if err := json.Unmarshal(value.Value, &str); err != nil {
-			return nil, fmt.Errorf("expected string value: %w", err)
-		}
-		if len(strings.TrimSpace(str)) > model.PropertyFieldValueTypeTextMaxLength {
-			return nil, fmt.Errorf("text value exceeds maximum length of %d characters", model.PropertyFieldValueTypeTextMaxLength)
-		}
-
-		valueType := model.GetPropertyFieldValueType(field)
-		if valueType == "" {
-			return nil, nil
-		}
-		return nil, model.ValidatePropertyValueForValueType(valueType, value.Value)
+		return nil, model.ValidatePropertyTextValue(field, value.Value)
 
 	case model.PropertyFieldTypeSelect, model.PropertyFieldTypeRank:
 		var str string
@@ -1037,13 +1213,29 @@ func (h *AccessControlAttributeValidationHook) validateValues(rctx request.CTX, 
 	if !h.isGroupManaged(groupID) {
 		return nil
 	}
-	callerID := h.propertyService.extractCallerID(rctx)
 
 	// Authorization precedes validation, and refusing here avoids the field
 	// round trip below.
 	if err := h.refuseDirectChannelValueWrite(rctx, values); err != nil {
 		return err
 	}
+
+	return h.validateValueContents(rctx, values)
+}
+
+// ValidateValueWrite runs the content checks of a value write without writing.
+// The direct-channel refusal is left to the write: it is what a caller
+// converting a group message has to change the channel for first.
+func (h *AccessControlAttributeValidationHook) ValidateValueWrite(rctx request.CTX, values []*model.PropertyValue) error {
+	if len(values) == 0 || !h.isGroupManaged(values[0].GroupID) {
+		return nil
+	}
+	return h.validateValueContents(rctx, values)
+}
+
+func (h *AccessControlAttributeValidationHook) validateValueContents(rctx request.CTX, values []*model.PropertyValue) error {
+	groupID := values[0].GroupID
+	callerID := h.propertyService.extractCallerID(rctx)
 
 	// Collect unique field IDs
 	fieldIDSet := make(map[string]struct{})
@@ -1093,7 +1285,7 @@ func (h *AccessControlAttributeValidationHook) validateValues(rctx request.CTX, 
 		// stay behind to satisfy an access policy.
 		if (field.ObjectType != model.PropertyFieldObjectTypeChannel || h.requiredEnforced()) &&
 			model.IsPropertyFieldRequired(field) && model.IsEmptyPropertyValue(value.Value) &&
-			!h.isDefinitionSync(rctx, field, callerID) {
+			!h.propertyService.isDefinitionSync(rctx, field, callerID) {
 			return newRequiredValueError(field)
 		}
 		if len(optionIDs) == 0 {
@@ -1134,141 +1326,7 @@ func (h *AccessControlAttributeValidationHook) validateValues(rctx request.CTX, 
 		}
 	}
 
-	return h.validateChangePolicy(rctx, groupID, values, fieldMap)
-}
-
-// validateChangePolicy enforces attrs.change_policy: a value may be set once,
-// and after that may only move in the direction its policy allows. It runs on
-// every write path into the group, so a direct API call is refused the same way
-// the UI refuses to offer the edit.
-//
-// Only channel targets are covered. The same group holds user attributes, which
-// LDAP/SAML sync rewrites on login; locking those would break the sync. Other
-// object types are a separate decision.
-//
-// This is a read-then-write with no transaction around it, so two concurrent
-// first writes can both pass. That is the window the rest of the property system
-// already lives with, and the loser overwrites a value set milliseconds earlier.
-func (h *AccessControlAttributeValidationHook) validateChangePolicy(rctx request.CTX, groupID string, values []*model.PropertyValue, fieldMap map[string]*model.PropertyField) error {
-	// Grouped by target so one search covers every governed field on a channel:
-	// PropertyValueSearchOpts carries a single FieldID, so a per-field lookup
-	// would cost a round trip each. "any" is the default and the common case,
-	// so an ordinary write does no query at all.
-	governed := map[string][]*model.PropertyValue{}
-	for _, value := range values {
-		if value.TargetType != model.PropertyValueTargetTypeChannel {
-			continue
-		}
-		field, ok := fieldMap[value.FieldID]
-		if !ok || model.GetPropertyFieldChangePolicy(field) == model.PropertyFieldChangePolicyAny {
-			continue
-		}
-		governed[value.TargetID] = append(governed[value.TargetID], value)
-	}
-
-	for targetID, pending := range governed {
-		existing, err := h.getValuesForTarget(rctx, groupID, model.PropertyValueTargetTypeChannel, targetID)
-		if err != nil {
-			return err
-		}
-
-		existingByFieldID := make(map[string]*model.PropertyValue, len(existing))
-		for _, value := range existing {
-			existingByFieldID[value.FieldID] = value
-		}
-
-		for _, value := range pending {
-			old, ok := existingByFieldID[value.FieldID]
-
-			// A user-initiated clear leaves a null-valued row behind rather than
-			// deleting it, so the presence of a row is not proof of a set value.
-			if !ok || model.IsEmptyPropertyValue(old.Value) {
-				continue
-			}
-			if err := checkValueMove(fieldMap[value.FieldID], old.Value, value.Value); err != nil {
-				return err
-			}
-		}
-	}
-
 	return nil
-}
-
-// checkValueMove decides whether a field's policy permits replacing old with
-// next. Both are known non-empty on the old side; next may be empty, which is a
-// clear.
-func checkValueMove(field *model.PropertyField, old, next json.RawMessage) error {
-	policy := model.GetPropertyFieldChangePolicy(field)
-
-	if policy == model.PropertyFieldChangePolicyNever {
-		return newChangePolicyError(field, policy)
-	}
-
-	// Clearing is the largest downgrade there is, and re-setting afterwards
-	// would launder a value straight past a directional policy.
-	if model.IsEmptyPropertyValue(next) {
-		return newChangePolicyError(field, policy)
-	}
-
-	ranks := buildOptionRankMap(field)
-	oldRank, oldOK := singleOptionRank(field.Type, old, ranks)
-	newRank, newOK := singleOptionRank(field.Type, next, ranks)
-
-	// Fail closed: an option deleted from the field leaves a comparison that
-	// cannot be made, and an unresolvable comparison on a marking must not
-	// default to permitted.
-	if !oldOK || !newOK {
-		return newChangePolicyError(field, policy)
-	}
-
-	// Higher rank is higher, matching filterSharedOnlyRankFieldOptions, which
-	// exposes every option at or below the caller's own rank.
-	switch policy {
-	case model.PropertyFieldChangePolicyRaiseOnly:
-		if newRank > oldRank {
-			return nil
-		}
-	case model.PropertyFieldChangePolicyLowerOnly:
-		if newRank < oldRank {
-			return nil
-		}
-	}
-
-	return newChangePolicyError(field, policy)
-}
-
-// singleOptionRank resolves the rank of the one option a rank value carries. A
-// rank field is select-shaped, so anything other than exactly one known option
-// is unresolvable.
-func singleOptionRank(fieldType model.PropertyFieldType, raw json.RawMessage, ranks map[string]int) (int, bool) {
-	optionIDs, err := extractOptionIDsFromValue(fieldType, raw)
-	if err != nil || len(optionIDs) != 1 {
-		return 0, false
-	}
-	for optionID := range optionIDs {
-		rank, ok := ranks[optionID]
-		return rank, ok
-	}
-	return 0, false
-}
-
-// newChangePolicyError returns the refusal for a policy. The AppError is
-// returned rather than a sentinel so its specific i18n key survives the HTTP
-// layer's mapPropertyServiceError fallback, the same way the CEL name errors do.
-//
-// Each key is written inline: i18n-extract only sees IDs passed literally to
-// NewAppError, and drops any it cannot find from en.json.
-func newChangePolicyError(field *model.PropertyField, policy string) error {
-	details := fmt.Sprintf("field %s: change policy %q does not permit this change", field.ID, policy)
-
-	switch policy {
-	case model.PropertyFieldChangePolicyRaiseOnly:
-		return model.NewAppError("UpsertPropertyValues", "app.property_value.change_policy.raise_only.app_error", nil, details, http.StatusForbidden)
-	case model.PropertyFieldChangePolicyLowerOnly:
-		return model.NewAppError("UpsertPropertyValues", "app.property_value.change_policy.lower_only.app_error", nil, details, http.StatusForbidden)
-	default:
-		return model.NewAppError("UpsertPropertyValues", "app.property_value.change_policy.never.app_error", nil, details, http.StatusForbidden)
-	}
 }
 
 // newDirectChannelValueError returns the refusal for a hand-written DM/GM
@@ -1289,6 +1347,226 @@ func newRequiredValueError(field *model.PropertyField) error {
 // field required while required-attribute enforcement is disabled: nothing
 // would enforce it, and an admin authoring it now would reasonably expect the
 // opposite.
+// validateSyncSources applies the rules on which identity sources may sync a
+// field. An OpenID Connect link is exclusive: OpenID Connect users never pass
+// through the AD/LDAP or SAML sync, so under the AD/LDAP-first precedence a
+// field also linked to one of those would be locked against the OpenID Connect
+// sync and never written for its users. AD/LDAP plus SAML stays allowed.
+//
+// While the OpenIdAttributeSync kill switch is engaged, an openid link may not
+// be added or changed. One that predates the switch rides along untouched, so
+// the field stays editable on every other attr, and removing it is allowed.
+func (h *AccessControlAttributeValidationHook) validateSyncSources(field, existing *model.PropertyField) error {
+	sources := model.GetPropertyFieldSyncSources(field)
+	if slices.Contains(sources, model.PropertySyncSourceOpenID) && len(sources) > 1 {
+		details := fmt.Sprintf("field %s: an openid link cannot be combined with an ldap or saml link", field.ID)
+		return model.NewAppError("UpsertPropertyField", "app.property_field.sync_source_exclusive.app_error", nil, details, http.StatusBadRequest)
+	}
+
+	claim, _ := field.Attrs[model.PropertyFieldAttrOpenID].(string)
+	var prevClaim string
+	if existing != nil {
+		prevClaim, _ = existing.Attrs[model.PropertyFieldAttrOpenID].(string)
+	}
+	if claim != "" && claim != prevClaim && !h.openIDAttributeSyncEnabled() {
+		details := fmt.Sprintf("field %s: cannot link to an OpenID Connect claim while OpenID Connect attribute sync is disabled", field.ID)
+		return model.NewAppError("UpsertPropertyField", "app.property_field.openid_sync_disabled.app_error", nil, details, http.StatusBadRequest)
+	}
+	return nil
+}
+
+// changePolicyDeprecatedMessage is logged for every write of the old keys.
+const changePolicyDeprecatedMessage = "change_policy and editable are deprecated; set mutability and bounds instead"
+
+// oldPolicyKeysWritten lists the old keys field carries that differ from the
+// stored field's, so a save echoing what it was shown writes none. change_policy
+// "any", nil or blank, and editable=true or nil, mean the same as absent and
+// don't count.
+func oldPolicyKeysWritten(field, existing *model.PropertyField) []string {
+	changed := func(key string) bool {
+		return existing == nil || !reflect.DeepEqual(field.Attrs[key], existing.Attrs[key])
+	}
+	var keys []string
+	p, _ := field.Attrs[model.PropertyFieldAttrChangePolicy].(string)
+	if p = strings.TrimSpace(p); p != "" && p != model.PropertyFieldChangePolicyAny &&
+		changed(model.PropertyFieldAttrChangePolicy) {
+		keys = append(keys, model.PropertyFieldAttrChangePolicy)
+	}
+	if field.Attrs[model.PropertyFieldAttrEditable] == false && changed(model.PropertyFieldAttrEditable) {
+		keys = append(keys, model.PropertyFieldAttrEditable)
+	}
+	return keys
+}
+
+// readUnlockOverStaleEditable strips the stale key an unlock arrives with, so the
+// unlock isn't taken for an echo of the stored lock. Every save of a locked field
+// stores editable=false beside change_policy, and a PATCH merges attrs while a
+// plugin sends back what it read, so an unlock still carries one of them.
+// change_policy "any" drops an editable=false equal to the stored one;
+// editable=true that differs from the stored one, sent beside the stored
+// change_policy, drops that change_policy.
+func readUnlockOverStaleEditable(field, existing *model.PropertyField) {
+	if existing == nil {
+		return
+	}
+	sameAsStored := func(key string) bool {
+		return reflect.DeepEqual(field.Attrs[key], existing.Attrs[key])
+	}
+	p, _ := field.Attrs[model.PropertyFieldAttrChangePolicy].(string)
+	switch {
+	case strings.TrimSpace(p) == model.PropertyFieldChangePolicyAny:
+		if field.Attrs[model.PropertyFieldAttrEditable] == false && sameAsStored(model.PropertyFieldAttrEditable) {
+			delete(field.Attrs, model.PropertyFieldAttrEditable)
+		}
+	case field.Attrs[model.PropertyFieldAttrEditable] == true && !sameAsStored(model.PropertyFieldAttrEditable) &&
+		sameAsStored(model.PropertyFieldAttrChangePolicy):
+		delete(field.Attrs, model.PropertyFieldAttrChangePolicy)
+	}
+}
+
+// dropOldPolicyKeys removes change_policy and editable=false from a field they
+// don't apply to. editable=true stays: it means the same as absent, and content
+// flagging sets it on its own fields.
+func dropOldPolicyKeys(field *model.PropertyField) {
+	delete(field.Attrs, model.PropertyFieldAttrChangePolicy)
+	if editable, ok := field.Attrs[model.PropertyFieldAttrEditable].(bool); ok && !editable {
+		delete(field.Attrs, model.PropertyFieldAttrEditable)
+	}
+}
+
+// warnOldPolicyKeys logs a write of the old keys, so integrations still using
+// them can be found. Nothing is logged for no keys.
+func (ps *PropertyService) warnOldPolicyKeys(rctx request.CTX, field *model.PropertyField, keys []string) {
+	if len(keys) == 0 {
+		return
+	}
+	rctx.Logger().Warn(changePolicyDeprecatedMessage,
+		mlog.String("caller_id", ps.extractCallerID(rctx)),
+		mlog.String("field_id", field.ID),
+		mlog.String("group_id", field.GroupID),
+		mlog.String("keys", strings.Join(keys, ",")),
+	)
+}
+
+// changePolicyBaseline returns the mutability and bounds the change_policy
+// translation judges a save against: the stored field's, or for a channel field locked only by its old
+// change_policy (the startup conversion hasn't reached it yet) that policy
+// translated. On create it is mutable with no rules.
+func changePolicyBaseline(existing *model.PropertyField) (model.PropertyFieldMutability, model.PropertyBounds) {
+	if existing == nil {
+		return model.PropertyFieldMutabilityMutable, nil
+	}
+	mutability, bounds := existing.Mutability.OrMutable(), existing.Bounds
+	if existing.ObjectType != model.PropertyFieldObjectTypeChannel ||
+		model.PropertyFieldChangePolicyFromSettings(mutability, bounds) != model.PropertyFieldChangePolicyAny {
+		return mutability, bounds
+	}
+	if m, b, err := model.PropertyFieldSettingsFromChangePolicy(model.GetPropertyFieldChangePolicy(existing), bounds); err == nil {
+		return m, b
+	}
+	return mutability, bounds
+}
+
+// translateChangePolicy settles a channel field's mutability and bounds from the
+// old change_policy / editable keys, then rewrites the old keys from the result so
+// they always match (v2 readers, mobile and a rolled-back server read them). Only
+// channel fields translate: change_policy was never enforced on others. It reports
+// whether the save is an old-format write, one whose old policy differs from the
+// stored field's. That write sets the settings from the policy; any other save
+// keeps the settings it states, with unstated ones (mutability "", bounds nil)
+// taken from the baseline. A caller sending back the policy it was shown is not
+// using the old format, and nor is one whose attrs carry neither old key, or
+// carry them only nil, as a blank change_policy, or as a raise/lower policy on
+// a field that isn't and wasn't a rank (statesPolicy false): every locked
+// field's attrs carry the keys the server derived, so a whole-object update
+// that rebuilds attrs without them would otherwise unlock a field it never
+// meant to. Like an omitted mutability, an omitted, nil, blank or stripped key
+// is not an unlock; change_policy "any" or editable=true is.
+func translateChangePolicy(field, existing *model.PropertyField, statesPolicy bool) (bool, error) {
+	if field.ObjectType != model.PropertyFieldObjectTypeChannel {
+		return false, nil
+	}
+
+	policy := model.GetPropertyFieldChangePolicy(field)
+	oldFormatWrite := statesPolicy && (existing == nil && policy != model.PropertyFieldChangePolicyAny ||
+		existing != nil && policy != model.GetPropertyFieldChangePolicy(existing))
+
+	mutability, bounds := field.Mutability, field.Bounds
+	baseMutability, baseBounds := changePolicyBaseline(existing)
+	if mutability == "" {
+		mutability = baseMutability
+	}
+	if bounds == nil {
+		bounds = baseBounds
+	}
+	if oldFormatWrite {
+		if !model.PropertyFieldChangePolicyDescribes(baseMutability, baseBounds) {
+			details := fmt.Sprintf("field %s: its rules can't be expressed with change_policy", field.ID)
+			return false, model.NewAppError("UpsertPropertyField", "app.property_field.change_policy_unsupported.app_error", nil, details, http.StatusBadRequest)
+		}
+		var err error
+		if mutability, bounds, err = model.PropertyFieldSettingsFromChangePolicy(policy, bounds); err != nil {
+			return false, fmt.Errorf("%s: %w", err.Error(), ErrInvalidFieldAttrs)
+		}
+		if changePolicyConflicts(field, existing, mutability, bounds) {
+			details := fmt.Sprintf("field %s: change_policy disagrees with the mutability or bounds in the same request", field.ID)
+			return false, model.NewAppError("UpsertPropertyField", "app.property_field.change_policy_conflict.app_error", nil, details, http.StatusBadRequest)
+		}
+	}
+
+	// Mutable and no rules stay unstated, as the update path refills them from the
+	// stored field. An old-format write states them: that is how it unlocks.
+	if oldFormatWrite || mutability != model.PropertyFieldMutabilityMutable {
+		field.Mutability = mutability
+	}
+	if oldFormatWrite || (field.Bounds == nil && len(bounds) > 0) {
+		field.Bounds = bounds
+	}
+	field.Attrs = model.SetPropertyFieldChangePolicyAttrs(field.Attrs, model.PropertyFieldChangePolicyFromSettings(mutability, bounds))
+	return oldFormatWrite, nil
+}
+
+// changePolicyConflicts reports whether an old-format write also changes
+// mutability or the self rules to something its change_policy doesn't translate
+// to. Changed is judged against the stored field, so an echo of it is not a
+// change; on create anything stated is.
+func changePolicyConflicts(field, existing *model.PropertyField, translatedMutability model.PropertyFieldMutability, translatedBounds model.PropertyBounds) bool {
+	var storedBounds model.PropertyBounds
+	storedMutability := model.PropertyFieldMutabilityMutable
+	if existing != nil {
+		storedMutability, storedBounds = existing.Mutability.OrMutable(), existing.Bounds
+	}
+	changesMutability := field.Mutability != "" &&
+		(existing == nil || field.Mutability.OrMutable() != storedMutability)
+	if changesMutability && field.Mutability.OrMutable() != translatedMutability {
+		return true
+	}
+	if field.Bounds != nil && !model.PropertyBoundsEqual(selfRules(field.Bounds), selfRules(storedBounds)) {
+		return !model.PropertyBoundsEqual(selfRules(field.Bounds), selfRules(translatedBounds))
+	}
+	return false
+}
+
+func selfRules(bounds model.PropertyBounds) model.PropertyBounds {
+	var out model.PropertyBounds
+	for _, r := range bounds {
+		if r.Reference == model.PropertyBoundsReferenceSelf {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// checkRequiredFillable runs CheckRequiredChannelFieldFillable on an update
+// after the group permissions are pinned, so the field is judged on the
+// value.write tier it is stored with. Creates are judged by the service itself.
+func (h *AccessControlAttributeValidationHook) checkRequiredFillable(rctx request.CTX, field, existing *model.PropertyField) error {
+	if !h.propertyService.requiredFillableEnforced() {
+		return nil
+	}
+	return h.propertyService.CheckRequiredChannelFieldFillable(rctx, field, existing)
+}
+
 func newRequiredAttrDisabledError(field *model.PropertyField) error {
 	details := fmt.Sprintf("field %s: cannot mark required while required-attribute enforcement is disabled", field.ID)
 	return model.NewAppError("UpsertPropertyField", "app.property_field.required_disabled.app_error", nil, details, http.StatusBadRequest)
@@ -1296,7 +1574,7 @@ func newRequiredAttrDisabledError(field *model.PropertyField) error {
 
 // getValuesForTarget loads every value stored against one target, paging with
 // the same bounds as the access-control lookups.
-func (h *AccessControlAttributeValidationHook) getValuesForTarget(rctx request.CTX, groupID, targetType, targetID string) ([]*model.PropertyValue, error) {
+func (ps *PropertyService) getValuesForTarget(rctx request.CTX, groupID, targetType, targetID string) ([]*model.PropertyValue, error) {
 	allValues := []*model.PropertyValue{}
 	var cursor model.PropertyValueSearchCursor
 
@@ -1314,7 +1592,7 @@ func (h *AccessControlAttributeValidationHook) getValuesForTarget(rctx request.C
 			opts.Cursor = cursor
 		}
 
-		values, err := h.propertyService.searchPropertyValues(rctx, groupID, opts)
+		values, err := ps.searchPropertyValues(rctx, groupID, opts)
 		if err != nil {
 			return nil, fmt.Errorf("failed to load existing values for target %s: %w", targetID, err)
 		}
@@ -1377,10 +1655,8 @@ func (h *AccessControlAttributeValidationHook) PreUpdatePropertyValues(rctx requ
 	return values, nil
 }
 
-// PreDeletePropertyValue closes the gap a literal delete would otherwise leave in
-// change_policy: a delete is indistinguishable from a clear, which every
-// non-"any" policy already refuses on the upsert path. Without this, deleting a
-// locked value and writing a fresh one would launder it past its policy.
+// PreDeletePropertyValue applies the DM/GM and required checks to a delete, which
+// is indistinguishable from a clear. The bounds hook refuses deleting a locked value.
 func (h *AccessControlAttributeValidationHook) PreDeletePropertyValue(rctx request.CTX, groupID string, id string) error {
 	if !h.isGroupManaged(groupID) {
 		return nil
@@ -1397,12 +1673,11 @@ func (h *AccessControlAttributeValidationHook) PreDeletePropertyValue(rctx reque
 	if dcErr := h.refuseDirectChannelValueWrite(rctx, []*model.PropertyValue{value}); dcErr != nil {
 		return dcErr
 	}
-	return h.refuseGovernedDelete(rctx, groupID, []*model.PropertyValue{value})
+	return h.refuseRequiredDelete(rctx, groupID, []*model.PropertyValue{value})
 }
 
-// PreDeletePropertyValuesForTarget covers the same gap for a target-wide delete
-// (e.g. via the plugin API). Other target types are untouched -- see
-// validateChangePolicy for why enforcement is scoped to channels.
+// PreDeletePropertyValuesForTarget applies the same checks to a target-wide delete
+// (e.g. via the plugin API), for channel targets only.
 func (h *AccessControlAttributeValidationHook) PreDeletePropertyValuesForTarget(rctx request.CTX, groupID string, targetType string, targetID string) error {
 	if targetType != model.PropertyValueTargetTypeChannel || !h.isGroupManaged(groupID) {
 		return nil
@@ -1415,16 +1690,16 @@ func (h *AccessControlAttributeValidationHook) PreDeletePropertyValuesForTarget(
 	}}); err != nil {
 		return err
 	}
-	values, err := h.getValuesForTarget(rctx, groupID, targetType, targetID)
+	values, err := h.propertyService.getValuesForTarget(rctx, groupID, targetType, targetID)
 	if err != nil {
 		return err
 	}
-	return h.refuseGovernedDelete(rctx, groupID, values)
+	return h.refuseRequiredDelete(rctx, groupID, values)
 }
 
-// refuseGovernedDelete refuses to delete any set channel value that is required,
-// or governed by a non-"any" change policy.
-func (h *AccessControlAttributeValidationHook) refuseGovernedDelete(rctx request.CTX, groupID string, values []*model.PropertyValue) error {
+// refuseRequiredDelete refuses to delete any set value of a required field. A locked
+// field's value is refused by the bounds hook.
+func (h *AccessControlAttributeValidationHook) refuseRequiredDelete(rctx request.CTX, groupID string, values []*model.PropertyValue) error {
 	if !h.isGroupManaged(groupID) {
 		return nil
 	}
@@ -1463,16 +1738,11 @@ func (h *AccessControlAttributeValidationHook) refuseGovernedDelete(rctx request
 			continue
 		}
 		// Required is enforced for every target type, matching the write path
-		// in validateValues. change_policy stays channel-only -- see
-		// validateChangePolicy for why. The kill switch is likewise scoped to
-		// channel attributes: a required post/user field stays enforced
-		// regardless of the flag.
+		// in validateValues. The kill switch is scoped to channel attributes: a
+		// required post/user field stays enforced regardless of the flag.
 		if (field.ObjectType != model.PropertyFieldObjectTypeChannel || h.requiredEnforced()) &&
 			model.IsPropertyFieldRequired(field) {
 			return newRequiredValueError(field)
-		}
-		if v.TargetType == model.PropertyValueTargetTypeChannel && model.GetPropertyFieldChangePolicy(field) != model.PropertyFieldChangePolicyAny {
-			return newChangePolicyError(field, model.GetPropertyFieldChangePolicy(field))
 		}
 	}
 

@@ -6,8 +6,12 @@ package api4
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"os"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -17,19 +21,78 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// newMockAccessControlService returns an AccessControl mock that answers the channel read-access
+// check made for every published post once ABAC is on. A mock installed by one subtest is still in
+// place during the next subtest's setup posts, so every mock needs it, not only those in tests that
+// post. Tests asserting on ActionHasPermissionPolicy must build a bare mock instead.
+func newMockAccessControlService() *mocks.AccessControlServiceInterface {
+	m := &mocks.AccessControlServiceInterface{}
+	// A channel with its own policy is also asked whether that policy governs the action.
+	ungovernedChannelAccess(m)
+	return m
+}
+
 // allowSelfInclusion stubs QueryUsersForExpression so checkSelfInclusion
-// succeeds for userID. Maybe() so tests whose expressions skip the check
-// ("true"/empty) still pass AssertExpectations.
+// succeeds for userID, and ExpressionToVisualAST so the advanced-rule check
+// sees every rule as table-editable. Maybe() so tests whose expressions skip
+// the checks ("true"/empty) still pass AssertExpectations.
 func allowSelfInclusion(mockACS *mocks.AccessControlServiceInterface, userID string) {
+	mockACS.On("ExpressionToVisualAST", mock.Anything, mock.Anything).
+		Return(&model.VisualExpression{}, nil).
+		Maybe()
 	mockACS.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
 		Return([]*model.User{{Id: userID}}, int64(1), nil).
 		Maybe()
+}
+
+func ungovernedChannelAccess(mockACS *mocks.AccessControlServiceInterface) {
+	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).
+		Return(false, nil).
+		Maybe()
+	mockACS.On("ResourcePolicyGovernsAction", mock.Anything, mock.Anything, mock.Anything).
+		Return(false, nil).
+		Maybe()
+}
+
+// requireAdvancedEditor swaps allowSelfInclusion's ExpressionToVisualAST stub for one
+// that reports every rule as needing the Advanced editor.
+func requireAdvancedEditor(mockACS *mocks.AccessControlServiceInterface) {
+	kept := mockACS.ExpectedCalls[:0]
+	for _, call := range mockACS.ExpectedCalls {
+		if call.Method != "ExpressionToVisualAST" {
+			kept = append(kept, call)
+		}
+	}
+	mockACS.ExpectedCalls = kept
+	mockACS.On("ExpressionToVisualAST", mock.Anything, mock.Anything).
+		Return(nil, model.NewAppError("ExpressionToVisualAST", "app.pap.expression_to_visual_ast.app_error", nil, "", http.StatusBadRequest))
 }
 
 // maskingOffTestConfig disables attribute-value masking for policy-endpoint
 // tests that do not cover masking. ABAC and other ABAC sub-flags default on.
 func maskingOffTestConfig(cfg *model.Config) {
 	cfg.FeatureFlags.AttributeValueMasking = false
+}
+
+// setupMaskingOff is SetupConfig(t, maskingOffTestConfig) shielded from the developer's environment.
+func setupMaskingOff(t *testing.T) *TestHelper {
+	t.Helper()
+	clearFeatureFlagEnv(t)
+	return SetupConfig(t, maskingOffTestConfig)
+}
+
+// clearFeatureFlagEnv unsets every MM_FEATUREFLAGS_* variable until the test ends. Env overrides
+// win over config on every load, so a flag exported in a developer's shell would otherwise cancel
+// the flags the test sets. Must run before Setup; not usable from parallel tests.
+func clearFeatureFlagEnv(t *testing.T) {
+	t.Helper()
+	for _, kv := range os.Environ() {
+		key, _, _ := strings.Cut(kv, "=")
+		if strings.HasPrefix(strings.ToUpper(key), "MM_FEATUREFLAGS_") {
+			t.Setenv(key, "") // registers restoring the original value on cleanup
+			require.NoError(t, os.Unsetenv(key))
+		}
+	}
 }
 
 func allowTestFeatureFlagUpdates(t *testing.T, th *TestHelper) {
@@ -47,11 +110,12 @@ func restoreABACFeatureFlagDefaults(cfg *model.Config) {
 	cfg.FeatureFlags.PermissionPolicies = true
 	cfg.FeatureFlags.ChannelPermissionPolicies = true
 	cfg.FeatureFlags.PolicySimulation = true
+	cfg.FeatureFlags.ChannelPermissionActions = true
 	cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
 }
 
 func TestCreateAccessControlPolicy(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	samplePolicy := &model.AccessControlPolicy{
 		ID:       th.BasicChannel.Id,
@@ -107,8 +171,9 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 		}
 
 		// Create and set up the mock
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -152,8 +217,9 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 		}
 
 		// Create and set up the mock
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		notFound := model.NewAppError("GetPolicy", "app.access_control.not_found.app_error", nil, "", http.StatusNotFound)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), privateChannel.Id).Return(nil, notFound)
 		allowSelfInclusion(mockAccessControlService, channelAdmin.Id)
@@ -251,8 +317,9 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 		require.True(t, ok, "SetLicense should return true")
 
 		// Create and set up the mock
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		// Set up mock expectations
 		mockAccessControlService.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).Return(samplePolicy, nil).Times(1)
@@ -273,8 +340,9 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 		require.True(t, ok, "SetLicense should return true")
 
 		// Create and set up the mock
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		ch := th.CreatePrivateChannel(t)
 
@@ -355,8 +423,9 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 			},
 		}
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).Return(permissionPolicy, nil).Times(1)
 
 		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
@@ -396,14 +465,83 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 				},
 			}
 
-			mockAccessControlService := &mocks.AccessControlServiceInterface{}
+			mockAccessControlService := newMockAccessControlService()
 			th.App.Srv().Channels().AccessControl = mockAccessControlService
+			ungovernedChannelAccess(mockAccessControlService)
 			mockAccessControlService.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).Return(policy, nil).Times(1)
 
 			_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), policy)
 			require.NoError(t, err, "system admin should create a %s policy", policyType)
 			CheckOKStatus(t, resp)
 		}
+	})
+
+	t.Run("team policy with a complex CEL expression", func(t *testing.T) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+			cfg.FeatureFlags.TeamMembershipAccessControl = true
+		})
+
+		complexExpr := `(user.attributes.location == "US" || user.attributes.location == "EU") && user.attributes.department == "Eng"`
+		newTeamPolicy := func() *model.AccessControlPolicy {
+			return &model.AccessControlPolicy{
+				ID:       th.BasicTeam.Id,
+				Type:     model.AccessControlPolicyTypeTeam,
+				Name:     "team-complex",
+				Version:  model.AccessControlPolicyVersionV0_3,
+				Revision: 1,
+				Rules: []model.AccessControlPolicyRule{
+					{
+						Expression: complexExpr,
+						Actions:    []string{model.AccessControlPolicyActionMembership},
+					},
+				},
+			}
+		}
+
+		t.Run("system admin saves it", func(t *testing.T) {
+			policy := newTeamPolicy()
+			mockACS := newMockAccessControlService()
+			th.App.Srv().Channels().AccessControl = mockACS
+			mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.MatchedBy(func(p *model.AccessControlPolicy) bool {
+				return p.Type == model.AccessControlPolicyTypeTeam &&
+					p.Version == model.AccessControlPolicyVersionV0_3 &&
+					len(p.Rules) == 1 &&
+					p.Rules[0].Expression == complexExpr
+			})).Return(policy, nil).Once()
+
+			created, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), policy)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+			require.Equal(t, complexExpr, created.Rules[0].Expression)
+			mockACS.AssertExpectations(t)
+		})
+
+		t.Run("PAP rejection is returned unchanged", func(t *testing.T) {
+			mockACS := newMockAccessControlService()
+			th.App.Srv().Channels().AccessControl = mockACS
+			mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).
+				Return(nil, model.NewAppError("SavePolicy", "app.pap.save_policy.team_resource_attributes", nil, "", http.StatusBadRequest)).Once()
+
+			_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), newTeamPolicy())
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "app.pap.save_policy.team_resource_attributes")
+		})
+
+		t.Run("regular user cannot save it", func(t *testing.T) {
+			th.LoginBasic(t)
+			mockACS := newMockAccessControlService()
+			th.App.Srv().Channels().AccessControl = mockACS
+
+			_, resp, err := th.Client.CreateAccessControlPolicy(context.Background(), newTeamPolicy())
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+			mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+		})
 	})
 
 	t.Run("CreateChannelPolicy with permission rules rejected when ChannelPermissionPolicies sub-flag is off", func(t *testing.T) {
@@ -487,6 +625,14 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
+		// Install the mock before creating the channel: channel creation
+		// publishes websocket events that consult the access control service,
+		// and the previous subtests leave a bare mock behind that panics on
+		// those calls.
+		mockAccessControlService := newMockAccessControlService()
+		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
+
 		// Use a real private channel for the policy ID; channel-
 		// scope creation runs an eligibility check that fetches the
 		// channel even for system admins. The sibling
@@ -509,8 +655,6 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 			},
 		}
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
-		th.App.Srv().Channels().AccessControl = mockAccessControlService
 		// We only care that the gate let the request through to the
 		// PAP; the validation chain past this point is exercised by
 		// other tests, so the mock returns success straight away.
@@ -536,8 +680,9 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		// SavePolicy should never be reached — the guard rejects before that.
 		mockAccessControlService.On("SavePolicy", mock.Anything, mock.Anything).
 			Return(nil, model.NewAppError("SavePolicy", "should.not.be.called", nil, "", http.StatusInternalServerError)).Maybe()
@@ -570,7 +715,7 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 // A channel/team admin can't change a policy's parent imports or team-scope through the general
 // update endpoint — those belong to the assign/unassign paths. System admins still can.
 func TestCreateAccessControlPolicyPreservesSystemManagedFields(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	parentID := model.NewId()
 
@@ -587,8 +732,9 @@ func TestCreateAccessControlPolicyPreservesSystemManagedFields(t *testing.T) {
 	}
 
 	enableABAC := func() *mocks.AccessControlServiceInterface {
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
 		})
@@ -629,6 +775,8 @@ func TestCreateAccessControlPolicyPreservesSystemManagedFields(t *testing.T) {
 		mockACS := enableABAC()
 		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("string"), mock.AnythingOfType("model.SubjectSearchOptions")).
 			Return([]*model.User{{Id: teamAdmin.Id}}, int64(1), nil)
+		mockACS.On("ExpressionToVisualAST", mock.Anything, mock.Anything).
+			Return(&model.VisualExpression{}, nil).Maybe()
 		return mockACS
 	}
 
@@ -832,10 +980,50 @@ func TestCreateAccessControlPolicyPreservesSystemManagedFields(t *testing.T) {
 		CheckOKStatus(t, resp)
 		mockACS.AssertExpectations(t)
 	})
+
+	// Replaces the permissive default so the rule under test needs the Advanced editor.
+	complexRule := "user.attributes.department == 'a' || user.attributes.team == 'b'"
+
+	t.Run("channel admin cannot write a rule that needs the Advanced editor", func(t *testing.T) {
+		ch, client, mockACS := setupChannelAdmin(t)
+		requireAdvancedEditor(mockACS)
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), ch.Id).Return(nil, notFound)
+
+		req := &model.AccessControlPolicy{
+			ID:      ch.Id,
+			Type:    model.AccessControlPolicyTypeChannel,
+			Version: model.AccessControlPolicyVersionV0_3,
+			Rules:   membershipRule(complexRule),
+		}
+		_, resp, err := client.CreateAccessControlPolicy(context.Background(), req)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		require.Contains(t, err.Error(), "advanced logic")
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin cannot write a rule that needs the Advanced editor", func(t *testing.T) {
+		mockACS := setupTeamAdmin(t)
+		defer th.LoginBasic(t)
+		requireAdvancedEditor(mockACS)
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), th.BasicTeam.Id).Return(nil, notFound)
+
+		req := &model.AccessControlPolicy{
+			ID:      th.BasicTeam.Id,
+			Type:    model.AccessControlPolicyTypeTeam,
+			Version: model.AccessControlPolicyVersionV0_3,
+			Rules:   membershipRule(complexRule),
+		}
+		_, resp, err := th.Client.CreateAccessControlPolicy(context.Background(), req)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		require.Contains(t, err.Error(), "advanced logic")
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
 }
 
 func TestGetAccessControlPolicy(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	samplePolicy := &model.AccessControlPolicy{
 		ID:       model.NewId(),
@@ -861,8 +1049,9 @@ func TestGetAccessControlPolicy(t *testing.T) {
 		require.True(t, ok, "SetLicense should return true")
 
 		// Create and set up the mock
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), samplePolicy.ID).Return(samplePolicy, nil).Times(1)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
@@ -896,8 +1085,9 @@ func TestGetAccessControlPolicy(t *testing.T) {
 
 		// No policy exists yet for this channel.
 		notFound := model.NewAppError("GetPolicy", "app.access_control.not_found.app_error", nil, "", http.StatusNotFound)
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), privateChannel.Id).Return(nil, notFound)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
@@ -930,8 +1120,9 @@ func TestGetAccessControlPolicy(t *testing.T) {
 		require.NoError(t, err)
 
 		notFound := model.NewAppError("GetPolicy", "app.access_control.not_found.app_error", nil, "", http.StatusNotFound)
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), otherChannel.Id).Return(nil, notFound)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
@@ -948,8 +1139,9 @@ func TestGetAccessControlPolicy(t *testing.T) {
 		require.True(t, ok, "SetLicense should return true")
 
 		// Create and set up the mock
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), samplePolicy.ID).Return(samplePolicy, nil).Times(1)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
@@ -963,7 +1155,7 @@ func TestGetAccessControlPolicy(t *testing.T) {
 }
 
 func TestDeleteAccessControlPolicy(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	samplePolicyID := model.NewId()
 
@@ -977,8 +1169,9 @@ func TestDeleteAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		// Mock the GetPolicy call that happens in ValidateAccessControlPolicyPermission
 		channelPolicy := &model.AccessControlPolicy{
@@ -1008,8 +1201,9 @@ func TestDeleteAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		channelPolicy := &model.AccessControlPolicy{
 			ID:       samplePolicyID,
@@ -1041,8 +1235,9 @@ func TestDeleteAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		// DeleteAccessControlPolicy resolves the policy first to decide whether
 		// to broadcast a channel access-control update after deletion.
@@ -1072,7 +1267,7 @@ func TestDeleteAccessControlPolicy(t *testing.T) {
 }
 
 func TestCheckExpression(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	t.Run("CheckExpression without license", func(t *testing.T) {
 		_, resp, err := th.SystemAdminClient.CheckExpression(context.Background(), "true")
@@ -1084,8 +1279,9 @@ func TestCheckExpression(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1100,8 +1296,9 @@ func TestCheckExpression(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("CheckExpression", mock.AnythingOfType("*request.Context"), "true").Return([]model.CELExpressionError{}, nil).Times(1)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
@@ -1118,8 +1315,9 @@ func TestCheckExpression(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("CheckExpression", mock.AnythingOfType("*request.Context"), "true").Return([]model.CELExpressionError{
 			{
 				Line:    1,
@@ -1137,6 +1335,28 @@ func TestCheckExpression(t *testing.T) {
 		CheckOKStatus(t, resp)
 		require.NotEmpty(t, errors, "expected errors")
 	}, "CheckExpression with system admin errors returned")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+
+		mockAccessControlService := newMockAccessControlService()
+		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		expression := `user.attributes.Department == "Engineering" ? true : false`
+		mockAccessControlService.On("CheckMembershipExpression", mock.AnythingOfType("*request.Context"), expression).Return([]model.CELExpressionError{
+			{Message: "membership sync cannot evaluate this rule: ternary operator is not supported"},
+		}, nil).Times(1)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		})
+
+		errors, resp, err := client.CheckMembershipExpression(context.Background(), expression)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Len(t, errors, 1)
+		mockAccessControlService.AssertNotCalled(t, "CheckExpression", mock.Anything, mock.Anything)
+	}, "CheckExpression with the membership flag runs the membership check")
 
 	t.Run("CheckExpression with channel admin for their channel", func(t *testing.T) {
 		// Reload config to pick up the feature flag
@@ -1159,8 +1379,9 @@ func TestCheckExpression(t *testing.T) {
 		_, _, err = channelAdminClient.Login(context.Background(), channelAdmin.Email, channelAdmin.Password)
 		require.NoError(t, err)
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("CheckExpression", mock.AnythingOfType("*request.Context"), "true").Return([]model.CELExpressionError{}, nil).Times(1)
 
 		// Channel admin should be able to check expressions for their channel
@@ -1204,10 +1425,43 @@ func TestCheckExpression(t *testing.T) {
 		require.NotNil(t, resp)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 	})
+
+	t.Run("team admin with own teamId is allowed", func(t *testing.T) {
+		mockACS := setupTeamAdminABAC(t, th)
+		mockACS.On("CheckExpression", mock.Anything, "true").Return([]model.CELExpressionError{}, nil).Once()
+
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		body, mErr := json.Marshal(map[string]string{"expression": "true", "teamId": th.BasicTeam.Id})
+		require.NoError(t, mErr)
+
+		resp, err := th.Client.DoAPIPost(context.Background(), "/access_control_policies/cel/check", string(body))
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("team admin with another team's teamId is forbidden", func(t *testing.T) {
+		mockACS := setupTeamAdminABAC(t, th)
+		otherTeam := th.CreateTeam(t)
+
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		body, mErr := json.Marshal(map[string]string{"expression": "true", "teamId": otherTeam.Id})
+		require.NoError(t, mErr)
+
+		resp, err := th.Client.DoAPIPost(context.Background(), "/access_control_policies/cel/check", string(body))
+		require.Error(t, err)
+		require.NotNil(t, resp)
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		mockACS.AssertNotCalled(t, "CheckExpression", mock.Anything, mock.Anything)
+	})
 }
 
 func TestTestExpression(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	t.Run("TestExpression without license", func(t *testing.T) {
 		_, resp, err := th.SystemAdminClient.TestExpression(context.Background(), model.QueryExpressionParams{})
@@ -1219,8 +1473,9 @@ func TestTestExpression(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1235,8 +1490,9 @@ func TestTestExpression(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), "true", model.SubjectSearchOptions{}).Return([]*model.User{}, int64(0), nil).Times(1)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
@@ -1251,10 +1507,108 @@ func TestTestExpression(t *testing.T) {
 		require.Empty(t, usersResp.Users, "expected no users")
 		require.Equal(t, int64(0), usersResp.Total, "expected count 0 users")
 	}, "TestExpression with system admin")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), "true", mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.TeamID == th.BasicTeam.Id
+		})).Return([]*model.User{{Id: th.BasicUser.Id}}, int64(1), nil).Once()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		})
+
+		usersResp, resp, err := client.TestExpression(context.Background(), model.QueryExpressionParams{
+			Expression: "true",
+			TeamId:     th.BasicTeam.Id,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, int64(1), usersResp.Total)
+		mockACS.AssertExpectations(t)
+	}, "system admin with teamId scopes results to team members")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+
+		complexExpr := `(user.attributes.Location == "US" || user.attributes.Location == "EU") && user.attributes.Department == "Eng"`
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), complexExpr, mock.AnythingOfType("model.SubjectSearchOptions")).
+			Return([]*model.User{{Id: th.BasicUser.Id}}, int64(1), nil).Once()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		})
+
+		usersResp, resp, err := client.TestExpression(context.Background(), model.QueryExpressionParams{
+			Expression: complexExpr,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, int64(1), usersResp.Total)
+		mockACS.AssertExpectations(t)
+	}, "system admin complex expression is passed through unchanged")
+
+	t.Run("team admin with teamId uses the team-context path", func(t *testing.T) {
+		setupTeamAdminABAC(t, th)
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		// setupTeamAdminABAC registers a catch-all QueryUsersForExpression that
+		// would shadow the expectations below; start from a clean mock.
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		mockACS.On("QueryUsersForExpression", mock.Anything, "true", mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.SubjectID == th.TeamAdminUser.Id && o.Limit == 1 && o.ExcludeNativeAttributes
+		})).Return([]*model.User{{Id: th.TeamAdminUser.Id}}, int64(1), nil).Once()
+		mockACS.On("QueryUsersForExpression", mock.Anything, "true", mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.TeamID == th.BasicTeam.Id && o.SubjectID == ""
+		})).Return([]*model.User{{Id: th.BasicUser.Id}}, int64(1), nil).Once()
+
+		body, mErr := json.Marshal(map[string]string{"expression": "true", "teamId": th.BasicTeam.Id})
+		require.NoError(t, mErr)
+
+		resp, err := th.Client.DoAPIPost(context.Background(), "/access_control_policies/cel/test", string(body))
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		defer resp.Body.Close()
+
+		var testResp model.AccessControlPolicyTestResponse
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&testResp))
+		require.Len(t, testResp.Users, 1)
+		require.Equal(t, th.BasicUser.Id, testResp.Users[0].Id)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("regular user with teamId is forbidden", func(t *testing.T) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		})
+
+		body, mErr := json.Marshal(map[string]string{"expression": "true", "teamId": th.BasicTeam.Id})
+		require.NoError(t, mErr)
+
+		resp, err := th.Client.DoAPIPost(context.Background(), "/access_control_policies/cel/test", string(body))
+		require.Error(t, err)
+		require.NotNil(t, resp)
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
 }
 
 func TestSearchAccessControlPolicies(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	t.Run("SearchAccessControlPolicies without license", func(t *testing.T) {
 		_, resp, err := th.SystemAdminClient.SearchAccessControlPolicies(context.Background(), model.AccessControlPolicySearch{})
@@ -1266,8 +1620,9 @@ func TestSearchAccessControlPolicies(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1282,8 +1637,9 @@ func TestSearchAccessControlPolicies(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("SearchPolicies", mock.AnythingOfType("*request.Context"), model.AccessControlPolicySearch{
 			Term: "engineering",
 		}).Return([]*model.AccessControlPolicy{}, int64(0), nil).Times(1)
@@ -1322,8 +1678,9 @@ func TestSearchAccessControlPolicies(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("SearchPolicies", mock.AnythingOfType("*request.Context"), model.AccessControlPolicySearch{
 			Term: "test",
 			Type: model.AccessControlPolicyTypePermission,
@@ -1354,8 +1711,9 @@ func TestSearchTeamAccessControlPolicies(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1424,7 +1782,7 @@ func TestSearchTeamAccessControlPolicies(t *testing.T) {
 }
 
 func TestAssignAccessPolicy(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	samplePolicy := &model.AccessControlPolicy{
 		ID:       model.NewId(),
@@ -1449,8 +1807,9 @@ func TestAssignAccessPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1484,8 +1843,9 @@ func TestAssignAccessPolicy(t *testing.T) {
 		//   2. Per channel: GetPolicy(channelId) — checks for an existing child policy
 		notFound := model.NewAppError("GetPolicy", "app.access_control.not_found.app_error", nil, "", 404)
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), samplePolicy.ID).Return(samplePolicy, nil).Once()
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), privateCh.Id).Return(nil, notFound).Once()
 		mockAccessControlService.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).Return(child, nil).Once()
@@ -1501,7 +1861,7 @@ func TestAssignAccessPolicy(t *testing.T) {
 }
 
 func TestUnassignAccessPolicy(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	samplePolicy := &model.AccessControlPolicy{
 		ID:       model.NewId(),
@@ -1526,8 +1886,9 @@ func TestUnassignAccessPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1554,8 +1915,9 @@ func TestUnassignAccessPolicy(t *testing.T) {
 		appErr := child.Inherit(samplePolicy)
 		require.Nil(t, appErr)
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), samplePolicy.ID).Return(samplePolicy, nil).Times(1)
 		mockAccessControlService.On("SearchPolicies", mock.AnythingOfType("*request.Context"), model.AccessControlPolicySearch{
 			Type:     model.AccessControlPolicyTypeChannel,
@@ -1574,7 +1936,7 @@ func TestUnassignAccessPolicy(t *testing.T) {
 }
 
 func TestGetChannelsForAccessControlPolicy(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	samplePolicy := &model.AccessControlPolicy{
 		ID:       model.NewId(),
@@ -1599,8 +1961,9 @@ func TestGetChannelsForAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1615,8 +1978,9 @@ func TestGetChannelsForAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), samplePolicy.ID).Return(samplePolicy, nil).Times(1)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
@@ -1632,7 +1996,7 @@ func TestGetChannelsForAccessControlPolicy(t *testing.T) {
 }
 
 func TestSearchChannelsForAccessControlPolicy(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	newSamplePolicy := func() *model.AccessControlPolicy {
 		return &model.AccessControlPolicy{
@@ -1656,8 +2020,15 @@ func TestSearchChannelsForAccessControlPolicy(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		mockAccessControlService.On("QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything).
+			Return([]*model.User{{Id: th.TeamAdminUser.Id}}, int64(1), nil).Maybe()
+		mockAccessControlService.On("NormalizePolicy", mock.Anything, mock.Anything).
+			Return(func(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+				return policy, nil
+			}).Maybe()
+		ungovernedChannelAccess(mockAccessControlService)
 
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -1846,7 +2217,7 @@ func TestSearchChannelsForAccessControlPolicy(t *testing.T) {
 }
 
 func TestSetActiveStatus(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	samplePolicy := &model.AccessControlPolicy{
 		ID:       th.BasicChannel.Id,
@@ -1895,8 +2266,9 @@ func TestSetActiveStatus(t *testing.T) {
 			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
 		})
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		policies, resp, err := client.SetAccessControlPolicyActive(context.Background(), updateReq)
 		require.NoError(t, err)
@@ -1954,9 +2326,10 @@ func TestSetActiveStatus(t *testing.T) {
 			},
 		}
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), privateChannel.Id).Return(channelPolicy, nil)
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 
 		// Channel admin should be able to set active status for their channel
 		policies, resp, err := channelAdminClient.SetAccessControlPolicyActive(context.Background(), channelUpdateReq)
@@ -2012,8 +2385,9 @@ func TestSetActiveStatus(t *testing.T) {
 		_, _, err = channelAdminClient.Login(context.Background(), channelAdmin.Email, channelAdmin.Password)
 		require.NoError(t, err)
 
-		mockAccessControlService := &mocks.AccessControlServiceInterface{}
+		mockAccessControlService := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockAccessControlService
+		ungovernedChannelAccess(mockAccessControlService)
 		mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), channelB.Id).Return(channelBPolicy, nil)
 
 		// Attempt to update the policy for channel B (which the admin doesn't have access to)
@@ -2042,7 +2416,7 @@ func wirePolicyStore(t *testing.T, th *TestHelper) {
 
 	policies := th.App.Srv().Store().AccessControlPolicy()
 
-	mockACS := &mocks.AccessControlServiceInterface{}
+	mockACS := newMockAccessControlService()
 	mockACS.On("SavePolicy", mock.Anything, mock.Anything).Return(
 		func(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
 			saved, err := policies.Save(rctx, policy)
@@ -2060,12 +2434,13 @@ func wirePolicyStore(t *testing.T, th *TestHelper) {
 			return policy, nil
 		})
 	th.App.Srv().Channels().AccessControl = mockACS
+	ungovernedChannelAccess(mockACS)
 }
 
 // TestAccessControlPolicyAutoAddWire pins the wire contract for auto-add now
 // that it lives on the membership rule instead of the policy's Active flag.
 func TestAccessControlPolicyAutoAddWire(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 	wirePolicyStore(t, th)
 
 	client := th.SystemAdminClient
@@ -2187,11 +2562,28 @@ func TestAccessControlPolicyAutoAddWire(t *testing.T) {
 
 func setupTeamAdminABAC(t *testing.T, th *TestHelper) *mocks.AccessControlServiceInterface {
 	t.Helper()
+	mockACS := setupTeamAdminABACService(t, th)
+	allowSelfInclusion(mockACS, th.TeamAdminUser.Id)
+	return mockACS
+}
+
+// setupTeamAdminABACService applies the team-admin ABAC test config without
+// stubbing QueryUsersForExpression. setupTeamAdminABAC adds allowSelfInclusion
+// on top. Tests that need one expression to match the caller and another not
+// to match register QueryUsersForExpression themselves: allowSelfInclusion's
+// match-any expectation is registered first and would win for every expression.
+func setupTeamAdminABACService(t *testing.T, th *TestHelper) *mocks.AccessControlServiceInterface {
+	t.Helper()
 	ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 	require.True(t, ok, "SetLicense should return true")
 
-	mockACS := &mocks.AccessControlServiceInterface{}
+	mockACS := newMockAccessControlService()
 	th.App.Srv().Channels().AccessControl = mockACS
+	mockACS.On("NormalizePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).
+		Return(func(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+			return policy, nil
+		}).Maybe()
+	ungovernedChannelAccess(mockACS)
 
 	updateTestFeatureFlags(t, th, func(cfg *model.Config) {
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
@@ -2199,7 +2591,6 @@ func setupTeamAdminABAC(t *testing.T, th *TestHelper) *mocks.AccessControlServic
 	})
 
 	th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
-	allowSelfInclusion(mockACS, th.TeamAdminUser.Id)
 	return mockACS
 }
 
@@ -2286,8 +2677,9 @@ func TestResponseMaskingOnPolicyEndpoints(t *testing.T) {
 		// validatePolicyExpressionValues rejects unknown-field references before
 		// MaskPolicyExpressions ever runs, and we can't seed a real shared_only
 		// CPA field without plugin context. End-to-end paths are covered by E2E.
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 		stored := newPolicy(th.BasicChannel.Id)
 		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), stored.ID).Return(stored, nil)
 		mockACS.On("ExpressionToVisualAST", mock.Anything, mock.Anything).Return(unknownFieldAST, nil).Maybe()
@@ -2679,6 +3071,32 @@ func TestDeleteAccessControlPolicyTeamAdmin(t *testing.T) {
 		require.Equal(t, 403, r.StatusCode)
 	})
 
+	t.Run("team admin cannot delete their team policy when its rule needs the Advanced editor", func(t *testing.T) {
+		mockACS := setupTeamAdminABAC(t, th)
+
+		complexRule := `user.attributes.dept == "eng" || user.attributes.role == "lead"`
+		teamPolicy := &model.AccessControlPolicy{
+			ID:    th.BasicTeam.Id,
+			Type:  model.AccessControlPolicyTypeTeam,
+			Rules: []model.AccessControlPolicyRule{{Actions: []string{"membership"}, Expression: complexRule}},
+		}
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), th.BasicTeam.Id).Return(teamPolicy, nil).Maybe()
+		requireAdvancedEditor(mockACS)
+
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		r, err := th.Client.DoAPIDelete(
+			context.Background(),
+			"/access_control_policies/"+th.BasicTeam.Id+"?team_id="+th.BasicTeam.Id,
+		)
+		require.Error(t, err)
+		defer r.Body.Close()
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		CheckErrorID(t, err, "app.pap.save_policy.advanced_rule_requires_system_admin")
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
 	t.Run("regular user is denied", func(t *testing.T) {
 		mockACS := setupTeamAdminABAC(t, th)
 
@@ -3028,6 +3446,320 @@ func TestUnassignAccessPolicyTeamAdmin(t *testing.T) {
 	})
 }
 
+// TestAccessControlPolicyTeamAdminStoredRules checks team-admin requests for a
+// parent policy against that policy's stored rules.
+//
+// When the caller does not satisfy the stored rules, the handler returns 403
+// with the manage_team_access_rules permission error. When the caller does
+// satisfy the stored rules, the handler returns 200.
+//
+// Update submits a different expression, one the caller does satisfy. Delete
+// uses a parent with no channel children. The other cases persist a child
+// channel policy on a private channel of the caller's team so the parent is
+// assigned to that channel.
+//
+// Get cases may pass channelId of a child channel. Those cases omit team_id,
+// pass team_id for another team the caller belongs to, or sign in as a
+// channel member.
+func TestAccessControlPolicyTeamAdminStoredRules(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	// Distinct from newParentPolicy's stored expression. The update row submits
+	// this expression, which the caller satisfies, while the stored expression
+	// does not.
+	const submittedExpr = "user.attributes.department == 'platform'"
+
+	type storedRuleCase struct {
+		name                string
+		action              string
+		callerSatisfies     bool
+		withPrivateChannel  bool
+		withPublicChannel   bool
+		joinPublicChannel   bool
+		channelQuery        bool
+		omitTeamID          bool
+		otherTeamMember     bool
+		asChannelMember     bool
+		privateChannelQuery bool
+		systemAdmin         bool
+		assertChildRemains  bool
+		mixedActivate       bool
+		want                int
+	}
+
+	cases := []storedRuleCase{
+		{name: "assign when caller does not satisfy stored rules", action: "assign", withPrivateChannel: true, want: http.StatusForbidden},
+		{name: "unassign when caller does not satisfy stored rules", action: "unassign", withPrivateChannel: true, assertChildRemains: true, want: http.StatusForbidden},
+		{name: "activate when caller does not satisfy stored rules", action: "activate", withPrivateChannel: true, want: http.StatusForbidden},
+		{name: "update when caller does not satisfy stored rules", action: "update", withPrivateChannel: true, want: http.StatusForbidden},
+		{name: "delete when caller does not satisfy stored rules", action: "delete", want: http.StatusForbidden},
+		{name: "get when caller does not satisfy stored rules", action: "get", withPrivateChannel: true, want: http.StatusForbidden},
+		{name: "get channels when caller does not satisfy stored rules", action: "get_channels", withPrivateChannel: true, want: http.StatusForbidden},
+		{name: "search channels when caller does not satisfy stored rules", action: "search_channels", withPrivateChannel: true, want: http.StatusForbidden},
+		{name: "get when caller satisfies stored rules", action: "get", callerSatisfies: true, withPrivateChannel: true, want: http.StatusOK},
+		{name: "assign when caller satisfies stored rules", action: "assign", callerSatisfies: true, withPrivateChannel: true, want: http.StatusOK},
+		{name: "update when caller satisfies stored rules", action: "update", callerSatisfies: true, withPrivateChannel: true, want: http.StatusOK},
+		{name: "delete when caller satisfies stored rules", action: "delete", callerSatisfies: true, want: http.StatusOK},
+		{name: "get for a system admin when stored rules match no user", action: "get", withPrivateChannel: true, systemAdmin: true, want: http.StatusOK},
+		{name: "get when parent has only a public channel and caller does not satisfy stored rules", action: "get", withPublicChannel: true, want: http.StatusOK},
+		{name: "delete when parent has only a public channel and caller does not satisfy stored rules", action: "delete", withPublicChannel: true, want: http.StatusOK},
+		{name: "assign a private channel when parent has no channels and caller does not satisfy stored rules", action: "assign", want: http.StatusForbidden},
+		{name: "assign a private channel when parent has only a public channel and caller does not satisfy stored rules", action: "assign", withPublicChannel: true, want: http.StatusForbidden},
+		{name: "activate when the batch lists a policy the caller satisfies before one they do not", action: "activate", withPrivateChannel: true, mixedActivate: true, want: http.StatusForbidden},
+		{name: "get with the id of a joined public channel when the parent also has a private channel and caller does not satisfy stored rules", action: "get", withPrivateChannel: true, withPublicChannel: true, joinPublicChannel: true, channelQuery: true, want: http.StatusOK},
+		{name: "get with the id of a joined public channel and no team id when the parent also has a private channel and caller does not satisfy stored rules", action: "get", withPrivateChannel: true, withPublicChannel: true, joinPublicChannel: true, channelQuery: true, omitTeamID: true, want: http.StatusOK},
+		{name: "get with the id of a joined public channel and a team id for another team when the parent also has a private channel and caller does not satisfy stored rules", action: "get", withPrivateChannel: true, withPublicChannel: true, joinPublicChannel: true, channelQuery: true, otherTeamMember: true, want: http.StatusOK},
+		{name: "get with the id of a joined public channel for a channel member when the parent also has a private channel and caller does not satisfy stored rules", action: "get", withPrivateChannel: true, withPublicChannel: true, joinPublicChannel: true, channelQuery: true, omitTeamID: true, asChannelMember: true, want: http.StatusOK},
+		{name: "get with the id of a private channel the caller has not joined when caller does not satisfy stored rules", action: "get", withPrivateChannel: true, privateChannelQuery: true, want: http.StatusForbidden},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mockACS := setupTeamAdminABACService(t, th)
+			mockACS.Test(t)
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.ServiceSettings.EnableDeveloper = true
+			})
+
+			parent := newParentPolicy(th.BasicTeam.Id)
+			require.NotEmpty(t, parent.Rules)
+			storedExpr := parent.Rules[0].Expression
+			require.NotEqual(t, storedExpr, submittedExpr)
+
+			savedParent, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, parent)
+			require.NoError(t, err)
+			t.Cleanup(func() {
+				_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, savedParent.ID)
+			})
+
+			saveChild := func(ch *model.Channel) {
+				t.Helper()
+				child := &model.AccessControlPolicy{
+					ID:      ch.Id,
+					Type:    model.AccessControlPolicyTypeChannel,
+					Version: model.AccessControlPolicyVersionV0_3,
+					Props:   map[string]any{},
+				}
+				require.Nil(t, child.Inherit(savedParent))
+				savedChild, childErr := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, child)
+				require.NoError(t, childErr)
+				t.Cleanup(func() {
+					_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, savedChild.ID)
+				})
+				mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), ch.Id).
+					Return(savedChild, nil).Maybe()
+			}
+
+			var linked *model.Channel
+			if tc.withPrivateChannel {
+				linked = th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, model.ChannelTypePrivate, th.BasicTeam.Id)
+				saveChild(linked)
+			}
+			var publicLinked *model.Channel
+			if tc.withPublicChannel {
+				publicLinked = th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, model.ChannelTypeOpen, th.BasicTeam.Id)
+				saveChild(publicLinked)
+			}
+
+			var matchingParent *model.AccessControlPolicy
+			if tc.mixedActivate {
+				other := newParentPolicy(th.BasicTeam.Id)
+				other.Rules = []model.AccessControlPolicyRule{{
+					Expression: submittedExpr,
+					Actions:    []string{"membership"},
+				}}
+				var otherErr error
+				matchingParent, otherErr = th.App.Srv().Store().AccessControlPolicy().Save(th.Context, other)
+				require.NoError(t, otherErr)
+				t.Cleanup(func() {
+					_ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, matchingParent.ID)
+				})
+				mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), matchingParent.ID).
+					Return(matchingParent, nil).Maybe()
+			}
+
+			var assignTarget *model.Channel
+			if tc.action == "assign" {
+				assignTarget = th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, model.ChannelTypePrivate, th.BasicTeam.Id)
+			}
+
+			matchedUser := []*model.User{}
+			matchedCount := int64(0)
+			if tc.callerSatisfies {
+				matchedUser = []*model.User{{Id: th.TeamAdminUser.Id}}
+				matchedCount = 1
+			}
+			// Register the stored expression before any broader expectation.
+			// testify uses the first match.
+			mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), storedExpr, mock.Anything).
+				Return(matchedUser, matchedCount, nil).Maybe()
+			if (tc.action == "update" && !tc.callerSatisfies) || tc.mixedActivate {
+				mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), submittedExpr, mock.Anything).
+					Return([]*model.User{{Id: th.TeamAdminUser.Id}}, int64(1), nil).Maybe()
+			}
+
+			mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), savedParent.ID).
+				Return(savedParent, nil).Maybe()
+			notFound := model.NewAppError("GetPolicy", "app.access_control.not_found.app_error", nil, "", http.StatusNotFound)
+			mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), mock.Anything).
+				Return(nil, notFound).Maybe()
+			mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).
+				Return(func(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+					return policy, nil
+				}).Maybe()
+			mockACS.On("DeletePolicy", mock.AnythingOfType("*request.Context"), mock.Anything).
+				Return(nil).Maybe()
+			mockACS.On("NormalizePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).
+				Return(func(rctx request.CTX, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
+					return policy, nil
+				}).Maybe()
+
+			client := th.Client
+			if tc.systemAdmin {
+				client = th.SystemAdminClient
+			} else if tc.asChannelMember {
+				th.LoginBasic(t)
+				defer th.LoginBasic(t)
+				if tc.joinPublicChannel {
+					require.NotNil(t, publicLinked)
+					th.AddUserToChannel(t, th.BasicUser, publicLinked)
+				}
+			} else {
+				makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+				defer th.LoginBasic(t)
+				if tc.joinPublicChannel {
+					require.NotNil(t, publicLinked)
+					th.AddUserToChannel(t, th.TeamAdminUser, publicLinked)
+				}
+			}
+
+			// otherTeamMember signs the caller into a second team as a member.
+			// The request's team_id is that team. The caller remains a team
+			// admin of the channel's team.
+			var otherTeam *model.Team
+			if tc.otherTeamMember {
+				otherTeam = th.CreateTeamWithClient(t, th.SystemAdminClient)
+				th.LinkUserToTeam(t, th.TeamAdminUser, otherTeam)
+				_, _, loginErr := th.Client.Login(context.Background(), th.TeamAdminUser.Email, th.TeamAdminUser.Password)
+				require.NoError(t, loginErr)
+			}
+
+			teamQuery := "?team_id=" + th.BasicTeam.Id
+			var resp *http.Response
+			switch tc.action {
+			case "assign":
+				resp, err = client.DoAPIPostJSON(context.Background(),
+					"/access_control_policies/"+savedParent.ID+"/assign",
+					map[string]any{
+						"channel_ids": []string{assignTarget.Id},
+						"team_id":     th.BasicTeam.Id,
+					})
+			case "unassign":
+				resp, err = client.DoAPIDeleteJSON(context.Background(),
+					"/access_control_policies/"+savedParent.ID+"/unassign",
+					map[string]any{
+						"channel_ids": []string{linked.Id},
+						"team_id":     th.BasicTeam.Id,
+					})
+			case "activate":
+				entries := []model.AccessControlPolicyActiveUpdate{
+					{ID: savedParent.ID, Active: true},
+				}
+				// The policy the caller satisfies is listed first, so a handler
+				// that writes as it goes would change that policy before it
+				// rejects the later entry.
+				if tc.mixedActivate {
+					require.NotNil(t, matchingParent)
+					entries = []model.AccessControlPolicyActiveUpdate{
+						{ID: matchingParent.ID, Active: true},
+						{ID: savedParent.ID, Active: true},
+					}
+				}
+				resp, err = client.DoAPIPutJSON(context.Background(),
+					"/access_control_policies/activate",
+					model.AccessControlPolicyActiveUpdateRequest{
+						TeamID:  th.BasicTeam.Id,
+						Entries: entries,
+					})
+			case "update":
+				body := *savedParent
+				if !tc.callerSatisfies {
+					body.Rules = []model.AccessControlPolicyRule{{
+						Expression: submittedExpr,
+						Actions:    []string{"membership"},
+					}}
+				}
+				resp, err = client.DoAPIPutJSON(context.Background(),
+					"/access_control_policies"+teamQuery,
+					&body)
+			case "delete":
+				resp, err = client.DoAPIDelete(context.Background(),
+					"/access_control_policies/"+savedParent.ID+teamQuery)
+			case "get":
+				getPath := "/access_control_policies/" + savedParent.ID
+				sep := "?"
+				if !tc.omitTeamID {
+					teamID := th.BasicTeam.Id
+					if otherTeam != nil {
+						teamID = otherTeam.Id
+					}
+					getPath += sep + "team_id=" + teamID
+					sep = "&"
+				}
+				if tc.channelQuery {
+					require.NotNil(t, publicLinked)
+					getPath += sep + "channelId=" + publicLinked.Id
+					sep = "&"
+				}
+				if tc.privateChannelQuery {
+					require.NotNil(t, linked)
+					getPath += sep + "channelId=" + linked.Id
+				}
+				resp, err = client.DoAPIGet(context.Background(), getPath, "")
+			case "get_channels":
+				resp, err = client.DoAPIGet(context.Background(),
+					"/access_control_policies/"+savedParent.ID+"/resources/channels"+teamQuery+"&limit=100", "")
+			case "search_channels":
+				resp, err = client.DoAPIPostJSON(context.Background(),
+					"/access_control_policies/"+savedParent.ID+"/resources/channels/search"+teamQuery,
+					map[string]any{})
+			default:
+				t.Fatalf("unknown action %s", tc.action)
+			}
+			require.NotNil(t, resp)
+			defer resp.Body.Close()
+			require.Equalf(t, tc.want, resp.StatusCode, "status got %d want %d", resp.StatusCode, tc.want)
+			if tc.want != http.StatusForbidden {
+				require.NoError(t, err)
+				return
+			}
+
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			require.Equal(t, "api.context.permissions.app_error", appErr.Id)
+			require.Contains(t, appErr.DetailedError, "permission="+model.PermissionManageTeamAccessRules.Id)
+			if tc.assertChildRemains {
+				require.NotNil(t, linked)
+				stillThere, storeErr := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, linked.Id)
+				require.NoError(t, storeErr)
+				require.Equal(t, model.AccessControlPolicyTypeChannel, stillThere.Type)
+				require.Contains(t, stillThere.Imports, savedParent.ID)
+			}
+			if tc.mixedActivate {
+				require.NotNil(t, matchingParent)
+				reloaded, storeErr := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, matchingParent.ID)
+				require.NoError(t, storeErr)
+				require.Equal(t, matchingParent.AutoAddMembers(), reloaded.AutoAddMembers())
+				require.Equal(t, matchingParent.Active, reloaded.Active)
+				denied, storeErr := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, savedParent.ID)
+				require.NoError(t, storeErr)
+				require.Equal(t, savedParent.AutoAddMembers(), denied.AutoAddMembers())
+				require.Equal(t, savedParent.Active, denied.Active)
+			}
+		})
+	}
+}
+
 func TestScopeReconciliationCrossTeam(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
@@ -3149,7 +3881,7 @@ func TestScopeReconciliationCrossTeam(t *testing.T) {
 // proxies to the access-control service which we mock here so the test
 // stays focused on the API surface (auth + payload validation).
 func TestSimulatePolicyForUsers(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	t.Run("returns 501 when umbrella PermissionPolicies flag is disabled", func(t *testing.T) {
 		// Set the Enterprise Advanced license up-front so any future
@@ -3246,8 +3978,9 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 		})
 		defer updateTestFeatureFlags(t, th, restoreABACFeatureFlagDefaults)
 
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 
 		body := mustMarshal(t, model.PolicySimulationByUsersParams{
 			Policy: &model.AccessControlPolicy{ID: model.NewId(), Type: model.AccessControlPolicyTypeChannel},
@@ -3270,12 +4003,13 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 		})
 		defer updateTestFeatureFlags(t, th, restoreABACFeatureFlagDefaults)
 
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		mockACS.On("SimulatePolicyForUsers", mock.Anything, mock.Anything).Return(
 			&model.PolicySimulationResponse{Results: []model.PolicySimulationUserResult{}, Total: 0},
 			(*model.AppError)(nil),
 		)
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 
 		body := mustMarshal(t, model.PolicySimulationByUsersParams{
 			Policy:  &model.AccessControlPolicy{ID: model.NewId(), Type: model.AccessControlPolicyTypeChannel, Version: model.AccessControlPolicyVersionV0_4},
@@ -3300,8 +4034,9 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 		})
 		defer updateTestFeatureFlags(t, th, restoreABACFeatureFlagDefaults)
 
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 
 		th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
 		teamAdminUser := th.CreateUser(t)
@@ -3356,7 +4091,7 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 			Kind:    model.PolicySimulationEvaluationKindAnd,
 			Outcome: model.PolicySimulationEvaluationOutcomeFalse,
 		}
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		mockACS.On("SimulatePolicyForUsers", mock.Anything, mock.Anything).Return(
 			&model.PolicySimulationResponse{
 				Results: []model.PolicySimulationUserResult{{
@@ -3378,6 +4113,7 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 			(*model.AppError)(nil),
 		)
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 
 		th.AddUserToChannel(t, th.BasicUser, privateChannel)
 
@@ -3415,7 +4151,7 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 			Kind:    model.PolicySimulationEvaluationKindAnd,
 			Outcome: model.PolicySimulationEvaluationOutcomeFalse,
 		}
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		mockACS.On("SimulatePolicyForUsers", mock.Anything, mock.Anything).Return(
 			&model.PolicySimulationResponse{
 				Results: []model.PolicySimulationUserResult{{
@@ -3437,6 +4173,7 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 			(*model.AppError)(nil),
 		)
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 
 		body := mustMarshal(t, model.PolicySimulationByUsersParams{
 			Policy:  &model.AccessControlPolicy{ID: model.NewId(), Type: model.AccessControlPolicyTypeChannel, Version: model.AccessControlPolicyVersionV0_4},
@@ -3455,6 +4192,113 @@ func TestSimulatePolicyForUsers(t *testing.T) {
 		require.NotNil(t, blame.EvaluationTree)
 		require.Equal(t, model.PolicySimulationEvaluationKindAnd, blame.EvaluationTree.Kind)
 	})
+}
+
+// TestConvertToVisualASTLocalModeTagsCaller checks that local mode's masked
+// visual AST reads the referenced field as the local admin: an empty caller
+// has the access control hook hide the field's options from the masking.
+func TestConvertToVisualASTLocalModeTagsCaller(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	th.ConfigStore.SetReadOnlyFF(false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.AttributeValueMasking = true
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+	})
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "clearance" + model.NewId(),
+		Type:       model.PropertyFieldTypeSelect,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Attrs: model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "Secret"}},
+		},
+	}, false, "")
+	require.Nil(t, appErr)
+
+	expression := `user.attributes.` + field.Name + ` == "Secret"`
+	mockACS := &mocks.AccessControlServiceInterface{}
+	th.App.Srv().Channels().AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = nil })
+	mockACS.On("ExpressionToVisualAST", mock.Anything, expression).Return(&model.VisualExpression{
+		Conditions: []model.Condition{{
+			Attribute: "user.attributes." + field.Name,
+			Operator:  "==",
+			Value:     "Secret",
+			ValueType: model.LiteralValue,
+		}},
+	}, nil)
+
+	untaggedCalls := observeUntaggedPropertyCalls(t, th)
+
+	resp, err := th.LocalClient.DoAPIPost(context.Background(), "/access_control_policies/cel/visual_ast", string(mustMarshal(t, map[string]string{"expression": expression})))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	require.Empty(t, untaggedCalls())
+}
+
+// TestGetAccessControlPolicyLocalModeTagsCaller checks that local mode's GET
+// of a policy masks its expressions reading the referenced field as the local
+// admin. Local admin and an empty caller are masked alike, so the response
+// cannot tell them apart; only the access control hook's no-caller observer
+// can.
+func TestGetAccessControlPolicyLocalModeTagsCaller(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	th.ConfigStore.SetReadOnlyFF(false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.AttributeValueMasking = true
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+	})
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "clearance" + model.NewId(),
+		Type:       model.PropertyFieldTypeSelect,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Attrs: model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "Secret"}},
+		},
+	}, false, "")
+	require.Nil(t, appErr)
+
+	expression := `user.attributes.` + field.Name + ` == "Secret"`
+	policy := &model.AccessControlPolicy{
+		ID:       model.NewId(),
+		Type:     model.AccessControlPolicyTypeChannel,
+		Version:  model.AccessControlPolicyVersionV0_3,
+		Revision: 1,
+		Rules:    []model.AccessControlPolicyRule{{Expression: expression, Actions: []string{model.AccessControlPolicyActionMembership}}},
+	}
+	mockACS := &mocks.AccessControlServiceInterface{}
+	th.App.Srv().Channels().AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = nil })
+	mockACS.On("GetPolicy", mock.Anything, policy.ID).Return(policy, nil)
+	// The masking looks up each field the expression references through the
+	// resolver it is handed.
+	mockACS.On("MaskExpressionForCaller", mock.Anything, expression, mock.Anything).Run(func(args mock.Arguments) {
+		if _, err := args.Get(2).(model.MaskingFieldResolver).Resolve(model.PropertyFieldObjectTypeUser, field.Name); err != nil {
+			t.Errorf("resolving %s: %v", field.Name, err)
+		}
+	}).Return(expression, false, nil)
+
+	untaggedCalls := observeUntaggedPropertyCalls(t, th)
+
+	_, resp, err := th.LocalClient.GetAccessControlPolicy(context.Background(), policy.ID)
+	require.NoError(t, err)
+	CheckOKStatus(t, resp)
+	mockACS.AssertCalled(t, "MaskExpressionForCaller", mock.Anything, expression, mock.Anything)
+
+	require.Empty(t, untaggedCalls())
 }
 
 // TestGetFieldsAutocompleteResourceFields exercises the HTTP boundary of
@@ -3546,6 +4390,33 @@ func TestGetFieldsAutocompleteResourceFields(t *testing.T) {
 		require.Nil(t, find(asked, channelField.ID), "include_resource_fields must not surface a channel field while off")
 	})
 
+	// A local-mode session names no user, so the handler has to tag it as the
+	// local admin: an empty caller has the access control hook hide every
+	// field's options.
+	t.Run("local mode sees a field's options", func(t *testing.T) {
+		selectField, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "clearance" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{
+					map[string]any{"name": "Secret"},
+					map[string]any{"name": "Top secret"},
+				},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		fields := get(t, th.LocalClient, "?limit=100")
+		found := find(fields, selectField.ID)
+		require.NotNil(t, found, "select field must be present for local mode")
+		cpaField, err := model.NewCPAFieldFromPropertyField(found)
+		require.NoError(t, err)
+		require.Len(t, cpaField.Attrs.Options, 2, "local mode must see the field's options")
+	})
+
 	t.Run("regular user without manage-system is denied when unscoped", func(t *testing.T) {
 		resp, err := th.Client.DoAPIGet(context.Background(), base+"?limit=100", "")
 		require.Error(t, err)
@@ -3559,6 +4430,26 @@ func TestGetFieldsAutocompleteResourceFields(t *testing.T) {
 		defer resp.Body.Close()
 		require.Equal(t, http.StatusForbidden, resp.StatusCode)
 	})
+}
+
+// observeUntaggedPropertyCalls records, until the test ends, every call the
+// property access control hook refuses, or hides options or values from, for
+// want of a caller ID, and returns a func reading what it has recorded.
+func observeUntaggedPropertyCalls(t *testing.T, th *TestHelper) func() []string {
+	t.Helper()
+	var mut sync.Mutex
+	var calls []string
+	th.App.Srv().SetPropertyNoCallerObserverForTests(func(operation, groupID string, fieldIDs []string) {
+		mut.Lock()
+		defer mut.Unlock()
+		calls = append(calls, fmt.Sprintf("%s group_id=%s field_ids=%v", operation, groupID, fieldIDs))
+	})
+	t.Cleanup(func() { th.App.Srv().SetPropertyNoCallerObserverForTests(nil) })
+	return func() []string {
+		mut.Lock()
+		defer mut.Unlock()
+		return slices.Clone(calls)
+	}
 }
 
 func mustMarshal(t *testing.T, v any) []byte {
@@ -3580,10 +4471,11 @@ func TestGetChannelAccessControlAttributes(t *testing.T) {
 
 		// Provide a mock that would return values if queried, to prove the
 		// gate short-circuits before any attribute values are read.
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		mockACS.On("GetPolicyRuleAttributes", mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string][]string{"team": {"engineering"}}, (*model.AppError)(nil))
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = nil })
 
 		resp, err := th.Client.DoAPIGet(context.Background(), url, "")
@@ -3604,10 +4496,11 @@ func TestGetChannelAccessControlAttributes(t *testing.T) {
 			cfg.AccessControlSettings.EnableChannelPolicyIndicators = model.NewPointer(true)
 		})
 
-		mockACS := &mocks.AccessControlServiceInterface{}
+		mockACS := newMockAccessControlService()
 		mockACS.On("GetPolicyRuleAttributes", mock.Anything, th.BasicChannel.Id, model.AccessControlPolicyActionMembership).
 			Return(map[string][]string{}, (*model.AppError)(nil)).Once()
 		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
 		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = nil })
 
 		resp, err := th.Client.DoAPIGet(context.Background(), url, "")
@@ -3619,10 +4512,163 @@ func TestGetChannelAccessControlAttributes(t *testing.T) {
 	})
 }
 
+// Policies carrying channel_read_access. The action is a permission action, so
+// a channel policy still has to clear the ChannelPermissionPolicies gate, while
+// a system permission policy only needs the PermissionPolicies umbrella.
+//
+// Every subtest installs a mock access-control service. Without one,
+// Srv().ch.AccessControl is nil and CreateOrUpdateAccessControlPolicy returns
+// its own 501 ("Policy Administration Point is not initialized"), which is
+// indistinguishable from a gate's 501 — a status-only assertion would then
+// pass even with the gate deleted. So assert the error ID, not just the status.
+func TestCreateAccessControlPolicyChannelReadAccess(t *testing.T) {
+	th := setupMaskingOff(t).InitBasic(t)
+
+	ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	require.True(t, ok, "SetLicense should return true")
+
+	const channelPermissionsDisabledID = "api.access_control_policy.channel_permission_policies.feature_disabled"
+
+	// installMockACS lets the ungated path reach a real 200, so any 501 can
+	// only have come from a feature-flag gate.
+	installMockACS := func(t *testing.T) {
+		t.Helper()
+		mockACS := newMockAccessControlService()
+		mockACS.On("SavePolicy", mock.Anything, mock.Anything).
+			Return(&model.AccessControlPolicy{ID: th.BasicChannel.Id}, (*model.AppError)(nil))
+		mockACS.On("NormalizePolicy", mock.Anything, mock.Anything).
+			Return(&model.AccessControlPolicy{ID: th.BasicChannel.Id}, (*model.AppError)(nil))
+		original := th.App.Srv().Channels().AccessControl
+		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
+		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = original })
+	}
+
+	setFlags := func(t *testing.T, fn func(cfg *model.Config)) {
+		t.Helper()
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			restoreABACFeatureFlagDefaults(cfg)
+			fn(cfg)
+		})
+		t.Cleanup(func() { updateTestFeatureFlags(t, th, restoreABACFeatureFlagDefaults) })
+	}
+
+	systemPolicy := func() *model.AccessControlPolicy {
+		return &model.AccessControlPolicy{
+			ID:       model.NewId(),
+			Name:     "Channel read access policy " + model.NewId(),
+			Type:     model.AccessControlPolicyTypePermission,
+			Version:  model.AccessControlPolicyVersionV0_3,
+			Revision: 1,
+			Roles:    []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{{
+				Expression: "user.attributes.team == 'engineering'",
+				Actions:    []string{model.AccessControlPolicyActionChannelReadAccess},
+			}},
+		}
+	}
+
+	channelPolicy := func() *model.AccessControlPolicy {
+		return &model.AccessControlPolicy{
+			ID:       th.BasicChannel.Id,
+			Type:     model.AccessControlPolicyTypeChannel,
+			Version:  model.AccessControlPolicyVersionV0_4,
+			Revision: 1,
+			Rules: []model.AccessControlPolicyRule{{
+				Name:       "Members only",
+				Role:       model.ChannelUserRoleId,
+				Expression: "user.attributes.team == 'engineering'",
+				Actions:    []string{model.AccessControlPolicyActionChannelReadAccess},
+			}},
+		}
+	}
+
+	t.Run("both policy types are accepted by default", func(t *testing.T) {
+		installMockACS(t)
+		setFlags(t, func(cfg *model.Config) {})
+
+		_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), systemPolicy())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), channelPolicy())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("umbrella off rejects both policy types", func(t *testing.T) {
+		installMockACS(t)
+		setFlags(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = false
+		})
+
+		// A permission-type policy hits the umbrella gate at the top of the
+		// handler.
+		_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), systemPolicy())
+		CheckErrorID(t, err, "api.access_control_policy.permission_policies.feature_disabled")
+		CheckNotImplementedStatus(t, resp)
+
+		// A channel policy skips that one, so it lands on the channel-scope
+		// gate, whose helper also requires the umbrella.
+		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), channelPolicy())
+		CheckErrorID(t, err, channelPermissionsDisabledID)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("ChannelPermissionActions off rejects both policy types", func(t *testing.T) {
+		installMockACS(t)
+		setFlags(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelPermissionActions = false
+		})
+
+		_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), systemPolicy())
+		CheckErrorID(t, err, "api.access_control_policy.channel_permission_actions.feature_disabled")
+		CheckNotImplementedStatus(t, resp)
+
+		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), channelPolicy())
+		CheckErrorID(t, err, "api.access_control_policy.channel_permission_actions.feature_disabled")
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("ChannelPermissionActions off also rejects write and management access", func(t *testing.T) {
+		// The three channel-access actions share the one flag.
+		installMockACS(t)
+		setFlags(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelPermissionActions = false
+		})
+
+		for _, action := range []string{model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionChannelManagementAccess} {
+			policy := systemPolicy()
+			policy.Rules[0].Actions = []string{action}
+			_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), policy)
+			CheckErrorID(t, err, "api.access_control_policy.channel_permission_actions.feature_disabled")
+			CheckNotImplementedStatus(t, resp)
+		}
+	})
+
+	t.Run("channel policy still needs ChannelPermissionPolicies", func(t *testing.T) {
+		// channel_read_access is a permission action, so the channel-scope gate
+		// applies. A channel policy needs that flag; a system permission policy
+		// only needs the umbrella.
+		installMockACS(t)
+		setFlags(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.ChannelPermissionPolicies = false
+		})
+
+		_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), channelPolicy())
+		CheckErrorID(t, err, channelPermissionsDisabledID)
+		CheckNotImplementedStatus(t, resp)
+
+		_, resp, err = th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), systemPolicy())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+}
+
 // TestCreateAccessControlPolicyBurnOnRead ensures create_burn_on_read_post action
 // is gated by the umbrella feature flag for Permission Policies.
 func TestCreateAccessControlPolicyBurnOnRead(t *testing.T) {
-	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+	th := setupMaskingOff(t).InitBasic(t)
 
 	ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 	require.True(t, ok, "SetLicense should return true")

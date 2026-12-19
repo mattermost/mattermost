@@ -352,10 +352,6 @@
         }
     }
 
-    .line-switch__toggle {
-        margin: 8px 0;
-    }
-
     .backstage-list__item {
         .item-actions,
         .actions {
@@ -388,13 +384,6 @@
 
     .emoji-picker__header {
         display: block;
-    }
-
-    .emoji-picker__categories {
-        .emoji-picker__category {
-            width: 30px;
-            height: 30px;
-        }
     }
 
     .emoji-picker__items {
@@ -532,8 +521,7 @@
     .integration-option {
         width: 100%;
         height: auto;
-        flex: 0 0 100%;
-        margin: 0 0 30px;
+        margin: 0;
         margin-left: 0;
     }
 
@@ -559,7 +547,7 @@
     }
 
     .multi-select__container, .multi-select__error {
-        .btn {
+        > button {
             display: block;
             min-width: 50px;
         }
@@ -651,7 +639,7 @@
     .backstage-form__footer {
         .has-error {
             max-width: 100%;
-            margin-bottom: 16px;
+            margin: 0 0 16px;
             float: none !important;
         }
     }
@@ -778,6 +766,11 @@
             }
 
             .status-wrapper {
+                // The inline badge sits lower at mobile widths, so lift it 2px more than on desktop (_post.scss)
+                .user-status-badge {
+                    top: 2px;
+                }
+
                 &::after {
                     bottom: 3px;
 
@@ -898,6 +891,19 @@
             .post__body {
                 padding-bottom: 0; // default is 0.2em, defined in _components/_post.scss
                 margin-top: 5px;
+            }
+        }
+
+        // On mobile each consecutive reply shows its header row above the bordered .post__body, so the bar is
+        // segmented anyway; keep the pre-fix spacing (2px moved from .post padding to the header/body).
+        &.same--root.post--comment.same--user:not(.post--compact) {
+            .post__header {
+                padding-top: 2px;
+            }
+
+            .post__body {
+                padding-top: 0;
+                padding-bottom: 2px;
             }
         }
 
@@ -1308,6 +1314,10 @@
 
                 .SidebarChannel {
                     height: 45px;
+
+                    &.hasChildren {
+                        height: auto;
+                    }
 
                     .SidebarLink {
                         width: 290px;

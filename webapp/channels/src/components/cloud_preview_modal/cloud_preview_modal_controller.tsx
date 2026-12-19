@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState, useEffect, lazy} from 'react';
+import React, {useState, useEffect} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
@@ -30,7 +30,7 @@ const CLOUD_PREVIEW_MODAL_SHOWN_PREF = 'cloud_preview_modal_shown';
 // Lazy load the controller component and content data together
 const PreviewModalController = makeAsyncComponent(
     'PreviewModalController',
-    lazy(() => import('./preview_modal_content_controller')),
+    () => import('./preview_modal_content_controller'),
 );
 
 const CloudPreviewModal: React.FC = () => {
@@ -109,13 +109,13 @@ const CloudPreviewModal: React.FC = () => {
         return null;
     }
 
-    // Show FAB only if modal has been shown before and modal is not currently open
-    const shouldShowFAB = hasModalBeenShown && !showModal;
-
     // Only render the controller if we pass the license checks
     // Use dynamic content if available and not empty, fallback to hardcoded content
     const contentToUse = (dynamicModalContent && dynamicModalContent.length > 0) ? dynamicModalContent : modalContent;
     const contentData = team?.name ? filteredContentByUseCase(contentToUse) : [];
+
+    // Show FAB only if modal has been shown before, modal is not currently open, and there is content to reopen
+    const shouldShowFAB = hasModalBeenShown && !showModal && contentData.length > 0;
 
     // Show loading state while fetching dynamic content
     if (contentLoading) {

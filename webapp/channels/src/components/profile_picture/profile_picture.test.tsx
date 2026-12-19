@@ -2,77 +2,47 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {ComponentProps} from 'react';
 
-import {render} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 
 import ProfilePicture from './index';
 
-type Props = ComponentProps<typeof ProfilePicture>;
-
-describe('components/ProfilePicture', () => {
-    const baseProps: Props = {
-        src: 'http://example.com/image.png',
-        status: 'away',
+describe('components/ProfilePicture status badge', () => {
+    const baseProps = {
+        src: 'http://localhost:8065/api/v4/users/user_id/image',
+        username: 'someone',
+        status: 'online',
     };
 
-    test('should match snapshot, no user specified, default props', () => {
-        const props: Props = baseProps;
-        const {container} = render(
-            <ProfilePicture {...props}/>,
-        );
+    test('shows the status badge with its label for a user', () => {
+        renderWithContext(<ProfilePicture {...baseProps}/>);
 
-        expect(container).toMatchSnapshot();
+        expect(screen.getByRole('img', {name: 'Online'})).toBeInTheDocument();
     });
 
-    test('should match snapshot, profile and src, default props', () => {
-        const props: Props = {
-            ...baseProps,
-            profileSrc: baseProps.src,
-            userId: 'uid',
-            src: 'http://example.com/emoji.png',
-        };
-        const {container} = render(
-            <ProfilePicture {...props}/>,
+    test('shows no status badge when no status is available', () => {
+        renderWithContext(
+            <ProfilePicture
+                {...baseProps}
+                status={undefined}
+            />,
         );
 
-        expect(container).toMatchSnapshot();
+        expect(screen.queryByRole('img', {name: 'Online'})).not.toBeInTheDocument();
     });
 
-    test('should match snapshot, no user specified, overridden props', () => {
-        const props: Props = {
-            ...baseProps,
-            size: 'xl',
-        };
-        const {container} = render(
-            <ProfilePicture {...props}/>,
+    test.each([
+        ['a bot', {isBot: true}],
+        ['a webhook post', {fromWebhook: true}],
+        ['an auto-responder post', {fromAutoResponder: true}],
+    ])('shows no status badge for %s even when a status is passed', (_, extraProps) => {
+        renderWithContext(
+            <ProfilePicture
+                {...baseProps}
+                {...extraProps}
+            />,
         );
 
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, user specified', () => {
-        const props: Props = {
-            ...baseProps,
-            username: 'username',
-        };
-        const {container} = render(
-            <ProfilePicture {...props}/>,
-        );
-
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, user specified, overridden props', () => {
-        const props: Props = {
-            ...baseProps,
-            username: 'username',
-            size: 'xs',
-        };
-        const {container} = render(
-            <ProfilePicture {...props}/>,
-        );
-
-        expect(container).toMatchSnapshot();
+        expect(screen.queryByRole('img', {name: 'Online'})).not.toBeInTheDocument();
     });
 });

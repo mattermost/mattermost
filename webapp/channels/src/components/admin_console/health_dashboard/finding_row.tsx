@@ -3,15 +3,16 @@
 
 import classNames from 'classnames';
 import React, {useId} from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
-import {BellOffOutlineIcon, ChevronRightIcon, ChevronUpIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
+import {BellOffOutlineIcon, ChevronDownIcon, ChevronUpIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
 import type {HealthFinding} from '@mattermost/types/health';
 
-import {getHealthFindingSection, isHealthFindingMuted} from 'mattermost-redux/utils/health_utils';
+import {getHealthFindingTone, isHealthFindingMuted} from 'mattermost-redux/utils/health_utils';
 
 import {AreaIcon, AreaLabel} from './area';
 import FindingDetail from './finding_detail';
+import FindingText from './finding_text';
 import MuteButton from './mute_button';
 import MutedBy from './muted_by';
 import {severityMessages, ToneIcon} from './severity';
@@ -22,48 +23,38 @@ type Props = {
     now: number;
     expanded: boolean;
     onToggle: (fingerprint: string) => void;
-    onMute: (fingerprint: string) => void;
-    onUnmute: (fingerprint: string) => void;
+    onMute?: (fingerprint: string) => void;
+    onUnmute?: (fingerprint: string) => void;
     hideArea?: boolean;
+    hideSeverity?: boolean;
 };
 
-const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideArea = false}: Props) => {
+const badges = {
+    ...severityMessages,
+    ...defineMessages({
+        unknown: {id: 'admin.health_dashboard.finding.unknown', defaultMessage: "Couldn't run"},
+        resolved: {id: 'admin.health_dashboard.finding.resolved', defaultMessage: 'Resolved'},
+        nodeLeft: {id: 'admin.health_dashboard.finding.node_left', defaultMessage: 'Server no longer present'},
+    }),
+};
+
+const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideArea = false, hideSeverity = false}: Props) => {
     const {formatMessage} = useIntl();
     const detailId = useId();
 
-    const tone = getHealthFindingSection(finding);
+    const tone = getHealthFindingTone(finding);
     const title = finding.title || finding.code;
     const muted = isHealthFindingMuted(finding);
-    const severity = formatMessage(severityMessages[finding.severity]);
 
     let message = finding.message;
     if (!message && finding.state === 'unknown') {
         message = formatMessage({
             id: 'admin.health_dashboard.finding.unknown_fallback',
-            defaultMessage: 'This check could not run, so its result is unknown.',
+            defaultMessage: "This check couldn't run, and the server didn't say why.",
         });
     }
 
-    let badge: React.ReactNode = severity;
-    if (finding.state === 'unknown') {
-        badge = (
-            <FormattedMessage
-                id='admin.health_dashboard.finding.unknown_badge'
-                defaultMessage='Unknown ({severity} if firing)'
-                values={{severity}}
-            />
-        );
-    } else if (finding.state === 'resolved') {
-        badge = (
-            <FormattedMessage
-                id='admin.health_dashboard.finding.resolved_badge'
-                defaultMessage='Resolved ({severity} when firing)'
-                values={{severity}}
-            />
-        );
-    }
-
-    const Chevron = expanded ? ChevronUpIcon : ChevronRightIcon;
+    const Chevron = expanded ? ChevronUpIcon : ChevronDownIcon;
 
     return (
         <li
@@ -97,9 +88,24 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                                 />
                             ) : title}
                         </span>
-                        {message && <span className='HealthFinding__message'>{message}</span>}
+                        {message && (
+                            <span className='HealthFinding__message'>
+                                <FindingText
+                                    text={message}
+                                    links={false}
+                                />
+                            </span>
+                        )}
                         <span className='HealthFinding__meta'>
-                            <span className='HealthFinding__badge'>{badge}</span>
+                            {/* The section heading names the state, but not that the server is gone. */}
+                            {(!hideSeverity || tone === 'nodeLeft') && (
+                                <span
+                                    className='HealthFinding__badge'
+                                    data-testid='healthFindingBadge'
+                                >
+                                    <FormattedMessage {...badges[tone]}/>
+                                </span>
+                            )}
                             {!hideArea && (
                                 <span
                                     className='HealthFinding__tag'
@@ -138,25 +144,34 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                             )}
                         </span>
                     </span>
+                </button>
+                {onMute && onUnmute && (
+                    <span className='HealthFinding__action'>
+                        <MuteButton
+                            finding={finding}
+                            onMute={onMute}
+                            onUnmute={onUnmute}
+                        />
+                    </span>
+                )}
+
+                {/* Mute can't be nested in the header button, so the chevron after it is a pointer-only copy of that toggle. */}
+                <button
+                    type='button'
+                    className='HealthFinding__chevron'
+                    tabIndex={-1}
+                    aria-hidden={true}
+                    onClick={() => onToggle(finding.fingerprint)}
+                >
                     <Chevron
-                        className='HealthFinding__chevron'
                         size={18}
                         color='currentColor'
-                        aria-hidden={true}
                     />
                 </button>
-                <span className='HealthFinding__action'>
-                    <MuteButton
-                        finding={finding}
-                        onMute={onMute}
-                        onUnmute={onUnmute}
-                    />
-                </span>
             </div>
             <FindingDetail
                 id={detailId}
                 finding={finding}
-                now={now}
                 hidden={!expanded}
             />
         </li>

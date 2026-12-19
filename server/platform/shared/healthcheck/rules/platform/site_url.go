@@ -21,61 +21,57 @@ const (
 )
 
 var siteURLEmpty = healthcheck.Rule{
-	Code:     "SITE_URL_EMPTY",
-	Area:     model.AreaPlatform,
-	Severity: healthcheck.SeverityCritical,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.site_url_empty.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.site_url_empty.remediation"),
-		DocsURL:       siteURLDocsURL,
-		ConsolePath:   siteURLConsolePath,
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    siteURLSubject,
-	Eval:       evalSiteURLEmpty,
+	Code:          "SITE_URL_EMPTY",
+	Area:          model.AreaPlatform,
+	Severity:      healthcheck.SeverityCritical,
+	TitleID:       healthcheck.TranslationId("health.rule.site_url_empty.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.site_url_empty.remediation"),
+	DocsURL:       siteURLDocsURL,
+	ConsolePath:   siteURLConsolePath,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       siteURLSubject,
+	Eval:          healthcheck.Single(evalSiteURLEmpty),
 }
 
 var siteURLHTTP = healthcheck.Rule{
-	Code:     "SITE_URL_HTTP",
-	Area:     model.AreaPlatform,
-	Severity: healthcheck.SeverityWarning,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.site_url_http.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.site_url_http.remediation"),
-		DocsURL:       siteURLDocsURL,
-		ConsolePath:   siteURLConsolePath,
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    siteURLSubject,
-	Eval:       evalSiteURLHTTP,
+	Code:          "SITE_URL_HTTP",
+	Area:          model.AreaPlatform,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.site_url_http.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.site_url_http.remediation"),
+	DocsURL:       siteURLDocsURL,
+	ConsolePath:   siteURLConsolePath,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       siteURLSubject,
+	Eval:          healthcheck.Single(evalSiteURLHTTP),
 }
 
 func siteURL(s *healthcheck.Snapshot) (string, bool) {
 	return s.ConfigString(func(cfg *model.Config) *string { return cfg.ServiceSettings.SiteURL })
 }
 
-func evalSiteURLEmpty(s *healthcheck.Snapshot) []healthcheck.Result {
+func evalSiteURLEmpty(s *healthcheck.Snapshot) healthcheck.Result {
 	url, ok := siteURL(s)
 	switch {
 	case !ok:
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	case url == "":
-		return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.site_url_empty.message"))}
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.site_url_empty.message"))
 	default:
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 }
 
-func evalSiteURLHTTP(s *healthcheck.Snapshot) []healthcheck.Result {
+func evalSiteURLHTTP(s *healthcheck.Snapshot) healthcheck.Result {
 	url, ok := siteURL(s)
 	switch {
 	case !ok:
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	case strings.HasPrefix(strings.ToLower(url), "http://"):
-		return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.site_url_http.message")).WithDetail("url", url)}
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.site_url_http.message")).WithDetail("url", url)
 	default:
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 }

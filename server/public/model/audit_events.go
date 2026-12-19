@@ -29,6 +29,8 @@ const (
 
 	AuditEventChannelMembershipAdded   = "channelMembershipAdded"   // user auto-added to a channel by its membership policy
 	AuditEventChannelMembershipRemoved = "channelMembershipRemoved" // user removed from a channel by its membership policy
+
+	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
 )
 
 // Audit & Certificates
@@ -62,22 +64,6 @@ const (
 	AuditEventUpdateChannelBookmark          = "updateChannelBookmark"          // update bookmark
 	AuditEventUpdateChannelBookmarkSortOrder = "updateChannelBookmarkSortOrder" // update display order of bookmarks
 	AuditEventListChannelBookmarksForChannel = "listChannelBookmarksForChannel" // list bookmarks for channel
-)
-
-// Boards
-const (
-	AuditEventCreateBoard = "createBoard" // create board channel
-)
-
-// Views
-const (
-	AuditEventCreateView          = "createView"          // create view in channel
-	AuditEventGetView             = "getView"             // get view by ID
-	AuditEventUpdateView          = "updateView"          // update view
-	AuditEventDeleteView          = "deleteView"          // delete view
-	AuditEventListViewsForChannel = "listViewsForChannel" // list views for channel
-	AuditEventUpdateViewSortOrder = "updateViewSortOrder" // update view sort order
-	AuditEventGetPostsForView     = "getPostsForView"     // get posts for view
 )
 
 // Channel Categories
@@ -148,12 +134,15 @@ const (
 	AuditEventAutoSelectPushNotificationServer = "autoSelectPushNotificationServer" // automatically switch push notification server based on license entitlement
 	AuditEventConfigReload                     = "configReload"                     // reload server configuration
 	AuditEventGetConfig                        = "getConfig"                        // get current server configuration
+	AuditEventGetConfigHistory                 = "getConfigHistory"                 // list saved server configurations
+	AuditEventGetHistoricalConfig              = "getHistoricalConfig"              // get a saved server configuration
 	AuditEventLocalGetClientConfig             = "localGetClientConfig"             // get client configuration locally
 	AuditEventLocalGetConfig                   = "localGetConfig"                   // get server configuration locally
 	AuditEventLocalPatchConfig                 = "localPatchConfig"                 // update server configuration locally
 	AuditEventLocalUpdateConfig                = "localUpdateConfig"                // update server configuration locally
 	AuditEventMigrateConfig                    = "migrateConfig"                    // migrate configs with file values from one store to another
 	AuditEventPatchConfig                      = "patchConfig"                      // update server configuration
+	AuditEventRestoreHistoricalConfig          = "restoreHistoricalConfig"          // replace the server configuration with a saved one
 	AuditEventUpdateConfig                     = "updateConfig"                     // update server configuration
 )
 
@@ -176,20 +165,33 @@ const (
 	AuditEventDeletePropertyField = "deletePropertyField" // delete property field
 	AuditEventGetPropertyFields   = "getPropertyFields"   // list property fields
 	AuditEventPatchPropertyField  = "patchPropertyField"  // update property field
+
+	AuditEventSearchGlobalAttributeListing = "searchGlobalAttributeListing" // search the Global Attributes listing
 )
 
 // Property Field Options
 const (
-	AuditEventCreatePropertyFieldOptions = "createPropertyFieldOptions" // add options to a property field
-	AuditEventDeletePropertyFieldOptions = "deletePropertyFieldOptions" // delete options of a property field
-	AuditEventGetPropertyFieldOptions    = "getPropertyFieldOptions"    // list the options of a property field
-	AuditEventPatchPropertyFieldOptions  = "patchPropertyFieldOptions"  // update options of a property field
+	AuditEventCreatePropertyFieldOptions   = "createPropertyFieldOptions"   // add options to a property field
+	AuditEventDeletePropertyFieldOptions   = "deletePropertyFieldOptions"   // delete options of a property field
+	AuditEventGetPropertyFieldOptions      = "getPropertyFieldOptions"      // list the options of a property field
+	AuditEventGetPropertyFieldOptionsInUse = "getPropertyFieldOptionsInUse" // report which options of a property field are in use
+	AuditEventPatchPropertyFieldOptions    = "patchPropertyFieldOptions"    // update options of a property field
 )
 
 // Property Values
 const (
 	AuditEventGetPropertyValues   = "getPropertyValues"   // get property values for target
 	AuditEventPatchPropertyValues = "patchPropertyValues" // update property values for target
+
+	AuditEventGetPropertyBoundsBreaches = "getPropertyBoundsBreaches" // list the stored values a proposed bounds or container value change would leave out of bounds
+)
+
+// Channel Attribute Compliance
+const (
+	AuditEventGetPropertyFieldMissingValues      = "getPropertyFieldMissingValues"      // list channels missing a value for a channel attribute
+	AuditEventGetPropertyFieldComplianceSummary  = "getPropertyFieldComplianceSummary"  // get channel attribute compliance summary
+	AuditEventGetPropertyFieldsComplianceSummary = "getPropertyFieldsComplianceSummary" // get compliance summary for a not-yet-created channel attribute
+	AuditEventNotifyPropertyFieldMissingValues   = "notifyPropertyFieldMissingValues"   // notify channel admins of a missing channel attribute value
 )
 
 // Data Retention Policies
@@ -254,8 +256,9 @@ const (
 
 // Health Dashboard
 const (
-	AuditEventMuteHealthFinding   = "muteHealthFinding"   // mute health dashboard finding
-	AuditEventUnmuteHealthFinding = "unmuteHealthFinding" // unmute health dashboard finding
+	AuditEventExportHealthFindings = "exportHealthFindings" // export health dashboard findings as a report
+	AuditEventMuteHealthFinding    = "muteHealthFinding"    // mute health dashboard finding
+	AuditEventUnmuteHealthFinding  = "unmuteHealthFinding"  // unmute health dashboard finding
 )
 
 // Imports
@@ -322,6 +325,8 @@ const (
 	AuditEventGetFirstAdminVisitMarketplaceStatus = "getFirstAdminVisitMarketplaceStatus" // get first admin visit status
 	AuditEventInstallMarketplacePlugin            = "installMarketplacePlugin"            // install plugin from official marketplace
 	AuditEventInstallPluginFromURL                = "installPluginFromURL"                // install plugin from external URL
+	AuditEventLocalAddPluginPublicKey             = "localAddPluginPublicKey"             // add plugin signature public key locally
+	AuditEventLocalDeletePluginPublicKey          = "localDeletePluginPublicKey"          // delete plugin signature public key locally
 	AuditEventRemovePlugin                        = "removePlugin"                        // delete plugin
 	AuditEventSetFirstAdminVisitMarketplaceStatus = "setFirstAdminVisitMarketplaceStatus" // set first admin visit status
 	AuditEventUploadPlugin                        = "uploadPlugin"                        // upload plugin file to server for installation
@@ -341,7 +346,6 @@ const (
 	AuditEventGetPostsByIds                      = "getPostsByIds"                      // get posts by ids
 	AuditEventGetThreadForUser                   = "getThreadForUser"                   // get thread for user
 	AuditEventLocalDeletePost                    = "localDeletePost"                    // delete post locally
-	AuditEventMoveThread                         = "moveThread"                         // move thread and replies to different channel
 	AuditEventNotificationAck                    = "notificationAck"                    // notification ack
 	AuditEventPatchPost                          = "patchPost"                          // update post meta properties
 	AuditEventRestorePostVersion                 = "restorePostVersion"                 // restore post to previous version
@@ -444,10 +448,8 @@ const (
 	AuditEventInvalidateCaches           = "invalidateCaches"           // clear server caches
 	AuditEventLocalCheckIntegrity        = "localCheckIntegrity"        // check database integrity locally
 	AuditEventQueryLogs                  = "queryLogs"                  // search server log entries
-	AuditEventRestartServer              = "restartServer"              // restart Mattermost server process
 	AuditEventSetServerBusy              = "setServerBusy"              // set server busy status to disallow any operations
 	AuditEventUpdateViewedProductNotices = "updateViewedProductNotices" // update viewed status of product notices
-	AuditEventUpgradeToEnterprise        = "upgradeToEnterprise"        // upgrade server to Enterprise edition
 )
 
 // Teams
@@ -500,17 +502,21 @@ const (
 // Users
 const (
 	AuditEventAttachDeviceId                     = "attachDeviceId"                     // attach device IDs (standard or VoIP) to user session for mobile app
+	AuditEventCreateScopedSession                = "createScopedSession"                // plugin created a scoped session for a user
 	AuditEventCreateUser                         = "createUser"                         // create user account
 	AuditEventCreateUserAccessToken              = "createUserAccessToken"              // create personal access token for user API access
+	AuditEventDeletePasskey                      = "deletePasskey"                      // delete a passkey, the user's own or, by a system admin, anyone's; ends the sessions it started
 	AuditEventDeleteUser                         = "deleteUser"                         // delete user account
 	AuditEventDemoteUserToGuest                  = "demoteUserToGuest"                  // demote regular user to guest account with limited permissions
 	AuditEventDisableUserAccessToken             = "disableUserAccessToken"             // disable user personal access token
 	AuditEventEnableUserAccessToken              = "enableUserAccessToken"              // enable user personal access token
+	AuditEventExportPasskeyCoverage              = "exportPasskeyCoverage"              // start a CSV export of every user who could add a passkey, with their passkey count
 	AuditEventExtendSessionExpiry                = "extendSessionExpiry"                // extend user session expiration time
 	AuditEventLocalDeleteUser                    = "localDeleteUser"                    // delete user locally
 	AuditEventLocalPermanentDeleteAllUsers       = "localPermanentDeleteAllUsers"       // permanently delete all users locally
 	AuditEventLogin                              = "login"                              // user login to system
 	AuditEventLoginWithDesktopToken              = "loginWithDesktopToken"              // user login to system with desktop token
+	AuditEventLoginWithPasskey                   = "loginWithPasskey"                   // user login to system with a passkey
 	AuditEventLogout                             = "logout"                             // user logout from system
 	AuditEventMarkMessagesRead                   = "markAllMessagesRead"                // user marked all direct and group messages as read
 	AuditEventMarkTeamRead                       = "markFullTeamRead"                   // user marked an entire team as read
@@ -518,10 +524,13 @@ const (
 	AuditEventMigrateAuthToSaml                  = "migrateAuthToSaml"                  // migrate user authentication method to SAML
 	AuditEventPatchUser                          = "patchUser"                          // update user properties
 	AuditEventPromoteGuestToUser                 = "promoteGuestToUser"                 // promote guest account to regular user
+	AuditEventRegisterPasskey                    = "registerPasskey"                    // add a passkey to the user's own account
+	AuditEventRenamePasskey                      = "renamePasskey"                      // rename one of the user's own passkeys
 	AuditEventResetPassword                      = "resetPassword"                      // reset user password
 	AuditEventResetPasswordFailedAttempts        = "resetPasswordFailedAttempts"        // reset failed password attempt counter
 	AuditEventRevokeAllSessionsAllUsers          = "revokeAllSessionsAllUsers"          // revoke all active sessions for all users
 	AuditEventRevokeAllSessionsForUser           = "revokeAllSessionsForUser"           // revoke all active sessions for specific user
+	AuditEventRevokePasskeySessions              = "revokePasskeySessions"              // revoke all active passkey-started sessions for all users
 	AuditEventRevokeSession                      = "revokeSession"                      // revoke specific user session
 	AuditEventRejectExpiredUserAccessToken       = "rejectExpiredUserAccessToken"       // rejected an API request because the personal access token has expired
 	AuditEventRevokeUserAccessToken              = "revokeUserAccessToken"              // revoke user personal access token
@@ -538,6 +547,7 @@ const (
 	AuditEventUpdateUserAuth                     = "updateUserAuth"                     // update user authentication method
 	AuditEventUpdateUserMfa                      = "updateUserMfa"                      // update user multi-factor authentication settings
 	AuditEventUpdateUserRoles                    = "updateUserRoles"                    // update user roles
+	AuditEventVerifyPasskey                      = "verifyPasskey"                      // confirm that this device holds one of the user's own passkeys; starts no session
 	AuditEventVerifyUserEmail                    = "verifyUserEmail"                    // verify user email address using verification token
 	AuditEventVerifyUserEmailWithoutToken        = "verifyUserEmailWithoutToken"        // verify user email address without verification token
 )

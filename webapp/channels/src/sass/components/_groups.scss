@@ -1,7 +1,4 @@
-@use "utils/functions";
 @use "utils/variables";
-
-@use 'sass:color';
 
 #ldap_groups {
     overflow: visible;
@@ -19,7 +16,7 @@
         position: relative;
         display: flex;
         padding: 8px 20px;
-        background: variables.$white;
+        background: var(--center-channel-bg);
 
         .group-list-search {
             position: relative;
@@ -27,10 +24,10 @@
             max-width: 280px;
             height: 30px;
             flex-grow: 1;
-            border: 1px solid rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
             border-radius: 15px;
             margin-top: 2px;
-            stroke: variables.$dark-gray;
+            stroke: rgba(var(--center-channel-color-rgb), 0.72);
 
             input {
                 width: 100%;
@@ -64,8 +61,8 @@
             top: 40px;
             width: 303px;
             padding: 20px;
-            border: 1px solid rgba(0, 0, 0, 0.1);
-            background-color: white;
+            border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+            background-color: var(--center-channel-bg);
 
             .search-groups-btn {
                 right: 20px;
@@ -78,27 +75,14 @@
             }
 
             .filter-row {
+                display: flex;
                 height: 30px;
+                align-items: center;
                 vertical-align: middle;
             }
 
             .filter-check {
-                display: inline-block;
-                width: 18px;
-                height: 18px;
-                border: 2px solid variables.$dark-gray;
-                border-radius: 3px;
-                margin-right: 7px;
-                vertical-align: middle;
-
-                &.checked {
-                    border: 0;
-
-                    svg {
-                        background: variables.$white;
-                        fill: variables.$primary-color;
-                    }
-                }
+                margin-right: 0;
             }
         }
     }
@@ -107,9 +91,9 @@
         display: flex;
         flex-direction: row;
         padding: 0.5em 0;
-        border-bottom: solid 1px rgba(0, 0, 0, 0.1);
+        border-bottom: solid 1px rgba(var(--center-channel-color-rgb), 0.12);
         font-size: 1.1em;
-        font-weight: bold;
+        font-weight: 600;
 
         .group-name {
             margin-left: 16px;
@@ -118,7 +102,7 @@
         .group-description {
             display: block;
             width: 150px;
-            color: variables.$black;
+            color: var(--center-channel-color);
             opacity: 1;
 
             &.adjusted {
@@ -132,7 +116,7 @@
     }
 
     .groups-list--body {
-        background: variables.$bg--gray;
+        background: var(--admin-console-bg);
         cursor: pointer;
 
         .groups-list-loading {
@@ -142,8 +126,8 @@
 
         .groups-list-empty {
             margin-top: 1rem;
-            background: functions.alpha-color(variables.$white, 0.5);
-            color: variables.$gray;
+            background: rgba(var(--center-channel-bg-rgb), 0.5);
+            color: rgba(var(--center-channel-color-rgb), 0.56);
             font-size: 1.6rem;
             text-align: center;
 
@@ -163,11 +147,11 @@
         align-items: center;
         justify-content: flex-end;
         padding: 5px;
-        border-top: solid 1px rgba(0, 0, 0, 0.1);
-        background: variables.$white;
+        border-top: solid 1px rgba(var(--center-channel-color-rgb), 0.12);
+        background: var(--center-channel-bg);
 
         .btn-tertiary {
-            color: variables.$dark-gray;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
 
             &.disabled {
                 opacity: 0.5;
@@ -176,29 +160,13 @@
 
         .counter {
             margin-bottom: 2px;
-            color: variables.$dark-gray;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             font-size: 1.1em;
         }
     }
 
     .group-check {
-        display: flex;
-        min-width: 18px;
-        min-height: 18px;
-        align-items: center;
-        justify-content: space-around;
-        border: 2px solid variables.$dark-gray;
-        border-radius: 3px;
-        margin: 5px 5px 4px 14px;
-
-        &.checked {
-            border: 0;
-
-            svg {
-                background: variables.$white;
-                fill: variables.$primary-color;
-            }
-        }
+        margin-left: 14px;
     }
 
     .group-name {
@@ -236,16 +204,16 @@
 
         >a {
             padding: 3px 5px;
-            color: variables.$black;
+            color: var(--center-channel-color);
             text-decoration: none;
 
             &:hover {
                 border-radius: 3px;
-                background-color: variables.$light-gray;
+                background-color: rgba(var(--center-channel-color-rgb), 0.12);
             }
 
             &.warning {
-                color: variables.$red;
+                color: var(--error-text);
             }
         }
     }
@@ -267,7 +235,7 @@
 
     .group {
         &.checked {
-            background-color: color.adjust(variables.$primary-color, $lightness: 40%);
+            background-color: rgba(var(--button-bg-rgb), 0.08);
 
             .group-description {
                 opacity: 1;
@@ -275,11 +243,11 @@
         }
 
         &:nth-child(even) {
-            background: functions.alpha-color(variables.$white, 0.5);
+            background: rgba(var(--center-channel-bg-rgb), 0.5);
         }
 
         &.checked:nth-child(even) {
-            background-color: color.adjust(variables.$primary-color, $lightness: 40%);
+            background-color: rgba(var(--button-bg-rgb), 0.08);
         }
 
         .group-row {
@@ -299,8 +267,8 @@
         border: 2px solid variables.$transparent;
 
         &:hover {
-            border-left: 2px solid variables.$primary-color;
-            background-color: color.adjust(variables.$primary-color, $lightness: 45%);
+            border-left: 2px solid var(--button-bg);
+            background-color: rgba(var(--button-bg-rgb), 0.08);
 
             .group-description {
                 opacity: 1;
@@ -363,7 +331,7 @@
             display: none;
             width: 100%;
             height: 100%;
-            background: variables.$light-gray;
+            background: rgba(var(--center-channel-color-rgb), 0.12);
             text-align: center;
 
             &.active {
@@ -379,20 +347,20 @@
 
         .group-users-empty {
             padding: 20px;
-            background: functions.alpha-color(variables.$white, 0.5);
-            color: variables.$gray;
+            background: rgba(var(--center-channel-bg-rgb), 0.5);
+            color: rgba(var(--center-channel-color-rgb), 0.56);
             font-size: 1.5em;
             text-align: center;
         }
 
         .group-users-row {
-            &:nth-child(even) {
-                background: functions.alpha-color(variables.$white, 0.5);
-            }
-
             display: flex;
             align-items: center;
             padding: 10px 15px;
+
+            &:nth-child(even) {
+                background: rgba(var(--center-channel-bg-rgb), 0.5);
+            }
 
             .profile-picture {
                 width: 32px;
@@ -410,7 +378,7 @@
 
                 .display-name,
                 .email {
-                    color: variables.$gray;
+                    color: rgba(var(--center-channel-color-rgb), 0.56);
                 }
             }
 
@@ -427,7 +395,7 @@
         justify-content: flex-end;
         padding: 5px;
         margin: 0 15px 15px 15px;
-        background: variables.$white;
+        background: var(--center-channel-bg);
 
         &.empty {
             height: 0;
@@ -436,7 +404,7 @@
         }
 
         .btn-tertiary {
-            color: variables.$dark-gray;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
 
             &.disabled {
                 opacity: 0.5;
@@ -445,7 +413,7 @@
 
         .counter {
             margin-bottom: 2px;
-            color: variables.$dark-gray;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             font-size: 1.1em;
         }
     }
@@ -459,18 +427,18 @@
             width: 100%;
 
             th {
+                padding: 6px 20px;
+                border-bottom: solid 1px rgba(var(--center-channel-color-rgb), 0.12);
+
                 &:first-child {
                     width: 100%;
                     padding-left: 0;
                 }
-
-                padding: 6px 20px;
-                border-bottom: solid 1px functions.alpha-color(#ccc, 0.75);
             }
 
             tr {
                 &:not(:last-child) {
-                    border-bottom: solid 1px functions.alpha-color(#ccc, 0.75);
+                    border-bottom: solid 1px rgba(var(--center-channel-color-rgb), 0.12);
                 }
 
                 &:last-child {
@@ -490,31 +458,12 @@
                 &:not(:first-child) {
                     text-align: center;
                     vertical-align: middle;
-                }
-            }
 
-            .checkbox {
-                display: inline-block;
-                width: 18px;
-                height: 18px;
-                padding: 0;
-                border: 2px solid variables.$dark-gray;
-                border-radius: 3px;
-                background: none;
-
-                > * {
-                    pointer-events: none;
-                }
-
-                &.disabled {
-                    border-color: variables.$light-gray;
-                }
-
-                &.checked {
-                    border: 0;
-
-                    svg {
-                        fill: #145dbf;
+                    // Compass Checkbox root is a full-width label; shrink it so the control stays centered.
+                    > label {
+                        display: inline-flex;
+                        width: auto;
+                        justify-content: center;
                     }
                 }
             }
@@ -530,15 +479,15 @@
 
     .group-teams-and-channels-empty {
         padding: 20px;
-        background: functions.alpha-color(variables.$white, 0.5);
-        color: variables.$gray;
+        background: rgba(var(--center-channel-bg-rgb), 0.5);
+        color: rgba(var(--center-channel-color-rgb), 0.56);
         font-size: 1.5em;
         text-align: center;
     }
 
     .group-teams-and-channels--header {
         font-size: 1.1em;
-        font-weight: bold;
+        font-weight: 600;
     }
 
     .group-teams-and-channels--body {
@@ -552,7 +501,7 @@
 
         .group-teams-and-channels-row {
             &:nth-child(even) {
-                background: functions.alpha-color(variables.$white, 0.5);
+                background: rgba(var(--center-channel-bg-rgb), 0.5);
             }
 
             .team-icon,
@@ -588,7 +537,7 @@
             .type {
                 flex: 1;
                 margin-left: -29px;
-                color: #454448;
+                color: var(--center-channel-color);
                 opacity: 50%;
             }
 
@@ -629,9 +578,9 @@
             .teams-list--header {
                 display: flex;
                 justify-content: space-between;
-                border-bottom: 1px solid variables.$dark-gray;
+                border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.48);
                 font-size: 1.1em;
-                font-weight: bold;
+                font-weight: 600;
             }
         }
     }
@@ -644,27 +593,25 @@
 }
 
 .group-profile-add-menu {
+    // Button now lives in Compass AdminPanel headerActions — no need to
+    // pull it up over a legacy body-header seam (that clipped under overflow).
     position: relative;
-    margin-top: -36px;
-    margin-left: 10px;
-
-    .fa-caret-down {
-        margin-left: 5px;
-    }
+    margin-top: 0;
+    margin-left: 0;
 
     .add-team-or-channel-menu {
         position: absolute;
         top: 33px;
         width: 100%;
         padding: 5px 8px;
-        border: 1px solid variables.$gray;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.32);
         border-radius: 2px;
-        background: variables.$white;
+        background: var(--center-channel-bg);
 
         a {
             display: block;
             padding: 7px;
-            color: variables.$dark-gray;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
         }
     }
 }
@@ -678,7 +625,7 @@
 
 .group-users-to-remove-modal-description {
     padding: 16px;
-    background-color: #f5f5f5;
+    background-color: rgba(var(--center-channel-color-rgb), 0.04);
 }
 
 .group-description.group-user-removal-column {
@@ -701,7 +648,7 @@
         position: relative;
         z-index: 5;
         top: 2rem;
-        border-color: #333;
+        border-color: var(--center-channel-color);
         margin: 0;
         opacity: 0.12;
     }
@@ -724,19 +671,11 @@
     opacity: 0.8;
 }
 
-.AdminChannelDetails_archiveContainer {
-    position: relative;
-    left: -22px;
-    display: block;
-    width: 920px;
-    padding-top: 20px;
-    padding-left: 20px;
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
-    margin-top: 20px;
-}
-
-.AdminChannelDetails_archiveContainer .channel-icon__archive,
-.AdminChannelDetails_archiveContainer .channel-icon__unarchive {
+// Archive/Unarchive actions live in Compass AdminPanelFooter; keep icon sizing
+// for any remaining channel-icon archive glyphs in this surface.
+.channel-icon__archive,
+.channel-icon__unarchive {
     width: 16px;
     height: 16px;
 }
+

@@ -95,6 +95,13 @@ func doCommand(a *app.App, rctx request.CTX, args *model.CommandArgs, message st
 		}
 	}
 
+	if channelManagementDenied(a, rctx, args, channel) {
+		return &model.CommandResponse{
+			Text:         args.T("api.channel.channel_management_access.abac_denied.app_error"),
+			ResponseType: model.CommandResponseTypeEphemeral,
+		}
+	}
+
 	if message == "" {
 		return &model.CommandResponse{
 			Text:         args.T("api.command_remove.message.app_error"),
@@ -104,7 +111,7 @@ func doCommand(a *app.App, rctx request.CTX, args *model.CommandArgs, message st
 
 	targetUsername := ""
 
-	targetUsername = strings.SplitN(message, " ", 2)[0]
+	targetUsername, _, _ = strings.Cut(message, " ")
 	targetUsername = strings.TrimPrefix(targetUsername, "@")
 
 	userProfile, nErr := a.Srv().Store().User().GetByUsername(targetUsername)

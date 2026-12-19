@@ -4,6 +4,8 @@
 package sqlstore
 
 import (
+	"database/sql"
+
 	sq "github.com/mattermost/squirrel"
 	"github.com/pkg/errors"
 
@@ -58,15 +60,15 @@ func (s *SqlPropertyGroupStore) Register(group *model.PropertyGroup) (*model.Pro
 	return group, nil
 }
 
-func (s *SqlPropertyGroupStore) IncrementVersion(name string) error {
+func (s *SqlPropertyGroupStore) SetVersion(name string, version int) error {
 	builder := s.getQueryBuilder().
 		Update("PropertyGroups").
-		Set("Version", sq.Expr("Version + 1")).
+		Set("Version", version).
 		Where(sq.Eq{"Name": name})
 
 	_, err := s.GetMaster().ExecBuilder(builder)
 	if err != nil {
-		return errors.Wrap(err, "property_group_increment_version_exec")
+		return errors.Wrap(err, "property_group_set_version_exec")
 	}
 
 	return nil
@@ -102,7 +104,10 @@ func (s *SqlPropertyGroupStore) GetByID(id string) (*model.PropertyGroup, error)
 
 	var propertyGroup model.PropertyGroup
 	if err := s.GetReplica().Get(&propertyGroup, queryString, args...); err != nil {
-		return nil, store.NewErrNotFound("PropertyGroup", id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, store.NewErrNotFound("PropertyGroup", id)
+		}
+		return nil, errors.Wrap(err, "property_group_get_by_id")
 	}
 
 	return &propertyGroup, nil

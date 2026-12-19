@@ -2,32 +2,44 @@
 // See LICENSE.txt for license information.
 
 import cloneDeep from 'lodash/cloneDeep';
+import nock from 'nock';
 import type {IntlShape} from 'react-intl';
 import type {AnyAction} from 'redux';
 
 import type {WebSocketMessage, WebSocketMessages} from '@mattermost/client';
-import {WebSocketEvents} from '@mattermost/client';
+import {WebSocketClient, WebSocketEvents} from '@mattermost/client';
+import {
+    ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
+    ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS,
+    ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS,
+    ACCESS_CONTROL_ACTION_DOWNLOAD_FILE,
+    ACCESS_CONTROL_ACTION_UPLOAD_FILE,
+} from '@mattermost/types/access_control';
 import type {ChannelType} from '@mattermost/types/channels';
+import type {Job, JobStatus} from '@mattermost/types/jobs';
 import type {Post} from '@mattermost/types/posts';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {ChannelTypes, CloudTypes, JobTypes, PostTypes, RenderPermissionTypes, TeamTypes} from 'mattermost-redux/action_types';
 import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
-import {fetchAllMyTeamsChannels, getChannelMember} from 'mattermost-redux/actions/channels';
-import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
+import {getChannelMember} from 'mattermost-redux/actions/channels';
+import {getClientConfig, getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {getGroup} from 'mattermost-redux/actions/groups';
-import {getJobsByType} from 'mattermost-redux/actions/jobs';
 import {
     getPostThreads,
     getPostsAround,
     receivedNewPost,
 } from 'mattermost-redux/actions/posts';
+import {fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
+import {getCountsAndThreadsSince} from 'mattermost-redux/actions/threads';
 import {getUser} from 'mattermost-redux/actions/users';
+import {Client4} from 'mattermost-redux/client';
 import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/general';
 import {getStatusForUserId, getUser as stateUser} from 'mattermost-redux/selectors/entities/users';
 
+import {reconcileChannelReadAccess, reconcileChannelReadAccessWithJitter} from 'actions/channel_read_access';
 import {handleNewPost} from 'actions/post_actions';
 import {syncPostsInChannel} from 'actions/views/channel';
 import {closeRightHandSide} from 'actions/views/rhs';
@@ -48,6 +60,7 @@ import type {GlobalState} from 'types/store';
 import {
     handleChannelUpdatedEvent,
     handleChannelAccessControlUpdatedEvent,
+    handleChannelMemberUpdatedEvent,
     handlePermissionPolicyUpdatedEvent,
     handleTeamAccessControlUpdatedEvent,
     handleEvent,
@@ -72,7 +85,18 @@ import {
     handleCustomAttributesUpdated,
     handleCustomAttributesDeleted,
     handleJobUpdated,
+    initialize as initializeWebSocket,
+    close as closeWebSocket,
 } from './websocket_actions';
+
+// A real client per test, so the connection id a test ends with doesn't leak into the next one.
+let mockWebSocketClient = new WebSocketClient();
+jest.mock('client/web_websocket_client', () => ({
+    __esModule: true,
+    get default() {
+        return mockWebSocketClient;
+    },
+}));
 
 jest.mock('mattermost-redux/actions/posts', () => ({
     ...jest.requireActual('mattermost-redux/actions/posts'),
@@ -92,9 +116,20 @@ jest.mock('mattermost-redux/actions/status_profile_polling', () => ({
     batchFetchStatusesProfilesGroupsFromPosts: jest.fn(() => ({type: ''})),
 }));
 
+jest.mock('mattermost-redux/actions/properties', () => ({
+    ...jest.requireActual('mattermost-redux/actions/properties'),
+    fetchSystemPropertyValues: jest.fn(() => ({type: 'MOCK_FETCH_SYSTEM_PROPERTY_VALUES'})),
+}));
+
 jest.mock('mattermost-redux/actions/general', () => ({
     ...jest.requireActual('mattermost-redux/actions/general'),
+    getClientConfig: jest.fn(() => ({type: 'MOCK_GET_CLIENT_CONFIG'})),
     getCustomProfileAttributeFields: jest.fn(() => ({type: 'CUSTOM_PROFILE_ATTRIBUTE_FIELDS_RECEIVED'})),
+}));
+
+jest.mock('mattermost-redux/actions/threads', () => ({
+    ...jest.requireActual('mattermost-redux/actions/threads'),
+    getCountsAndThreadsSince: jest.fn(() => ({type: 'MOCK_GET_COUNTS_AND_THREADS_SINCE'})),
 }));
 
 jest.mock('mattermost-redux/actions/groups', () => ({
@@ -112,7 +147,13 @@ jest.mock('mattermost-redux/actions/channels', () => ({
     getChannelStats: jest.fn(() => ({type: 'GET_CHANNEL_STATS'})),
     getChannelMember: jest.fn(() => ({type: 'GET_CHANNEL_MEMBER'})),
     fetchAllMyChannelMembers: jest.fn(() => ({type: 'FETCH_ALL_MY_CHANNEL_MEMBERS'})),
-    fetchAllMyTeamsChannels: jest.fn(),
+}));
+
+// The reconciliation itself is covered by channel_read_access.test.ts; here only the
+// delegation matters, so each entry point stands in as a single recognisable action.
+jest.mock('actions/channel_read_access', () => ({
+    reconcileChannelReadAccess: jest.fn(() => ({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'})),
+    reconcileChannelReadAccessWithJitter: jest.fn(() => ({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'})),
 }));
 
 jest.mock('actions/post_actions', () => ({
@@ -152,10 +193,6 @@ jest.mock('mattermost-redux/actions/shared_channels', () => ({
         channelId,
         forceRefresh,
     })),
-}));
-
-jest.mock('mattermost-redux/actions/jobs', () => ({
-    getJobsByType: jest.fn((jobType) => ({type: 'MOCK_GET_JOBS_BY_TYPE', jobType})),
 }));
 
 let mockState = {
@@ -222,6 +259,9 @@ let mockState = {
         },
         preferences: {
             myPreferences: {},
+        },
+        properties: {
+            values: {byTargetId: {}},
         },
         teams: {
             currentTeamId: 'currentTeamId',
@@ -946,9 +986,10 @@ describe('reconnect', () => {
         expect(fetchMyCategories).toHaveBeenCalledWith('currentTeamId');
     });
 
-    test('should call fetchAllMyTeamsChannels when socket reconnects', () => {
+    test('should reconcile channel read access without delay when socket reconnects', () => {
         reconnect();
-        expect(fetchAllMyTeamsChannels).toHaveBeenCalled();
+        expect(reconcileChannelReadAccess).toHaveBeenCalled();
+        expect(reconcileChannelReadAccessWithJitter).not.toHaveBeenCalled();
     });
 
     test('should reload custom profile attribute fields on reconnect', () => {
@@ -998,6 +1039,188 @@ describe('reconnect', () => {
 
         // Restore mock state
         mockState = clonedMockState;
+    });
+
+    describe('system property values', () => {
+        const cachedSystemValues = {entities: {properties: {values: {byTargetId: {system: {field1: {field_id: 'field1', value: 'opt_mid'}}}}}}};
+        const classificationMarkingsOn = {entities: {general: {config: {FeatureFlagClassificationMarkings: 'true'}}}};
+        let originalState: GlobalState;
+
+        beforeEach(() => {
+            originalState = mockState;
+            jest.mocked(fetchSystemPropertyValues).mockClear();
+        });
+
+        afterEach(() => {
+            mockState = originalState;
+        });
+
+        test('refetches cached system values with Classification Markings off', () => {
+            mockState = mergeObjects(mockState, cachedSystemValues);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+            expect(fetchSystemPropertyValues).toHaveBeenCalledWith('access_control');
+        });
+
+        test('fetches them once with Classification Markings on', () => {
+            mockState = mergeObjects(mergeObjects(mockState, cachedSystemValues), classificationMarkingsOn);
+
+            reconnect();
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+        });
+
+        test('fetches nothing when no system values are cached', () => {
+            reconnect();
+
+            expect(fetchSystemPropertyValues).not.toHaveBeenCalled();
+        });
+    });
+});
+
+describe('resync when the websocket reconnects', () => {
+    class FakeSocket {
+        static instances: FakeSocket[] = [];
+
+        readyState: number = WebSocket.CONNECTING;
+        onopen: (() => void) | null = null;
+        onclose: ((event: CloseEvent) => void) | null = null;
+        onmessage: ((event: {data: string}) => void) | null = null;
+
+        constructor(public url: string) {
+            FakeSocket.instances.push(this);
+        }
+
+        send() {}
+
+        close() {
+            this.readyState = WebSocket.CLOSED;
+        }
+
+        open() {
+            this.readyState = WebSocket.OPEN;
+            this.onopen?.();
+        }
+
+        drop() {
+            this.readyState = WebSocket.CLOSED;
+            this.onclose?.(new CloseEvent('close', {code: 1006}));
+        }
+
+        hello(connectionId: string) {
+            this.onmessage?.({data: JSON.stringify({event: WebSocketEvents.Hello, seq: 0, data: {connection_id: connectionId}})});
+        }
+    }
+
+    const crtWithThreadsInTwoTeams = {
+        entities: {
+            general: {config: {CollapsedThreads: 'always_on'}},
+            teams: {
+                teams: {otherTeam: {id: 'otherTeam', name: 'other', delete_at: 0}},
+                myMembers: {currentTeamId: {team_id: 'currentTeamId'}, otherTeam: {team_id: 'otherTeam'}},
+            },
+            threads: {
+                threads: {
+                    thread1: {id: 'thread1', is_following: true, last_reply_at: 100},
+                    thread2: {id: 'thread2', is_following: true, last_reply_at: 200},
+                },
+                threadsInTeam: {currentTeamId: ['thread1'], otherTeam: ['thread2']},
+                unreadThreadsInTeam: {},
+                counts: {},
+                countsIncludingDirect: {},
+            },
+        },
+    };
+
+    let originalState: GlobalState;
+
+    function latestSocket() {
+        return FakeSocket.instances[FakeSocket.instances.length - 1];
+    }
+
+    function syncedThreadTeams() {
+        return jest.mocked(getCountsAndThreadsSince).mock.calls.map(([, teamId]) => teamId);
+    }
+
+    // Connects, then drops the socket and waits for the client to open a new one. Without a
+    // connection id, the first socket drops before its hello.
+    function connectThenReopen(firstConnectionId?: string) {
+        initializeWebSocket();
+        latestSocket().open();
+        if (firstConnectionId) {
+            latestSocket().hello(firstConnectionId);
+        }
+
+        latestSocket().drop();
+        jest.advanceTimersByTime(10000);
+        latestSocket().open();
+    }
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        FakeSocket.instances = [];
+        mockWebSocketClient = new WebSocketClient({newWebSocketFn: (url) => new FakeSocket(url) as unknown as WebSocket});
+        originalState = mockState;
+        mockState = mergeObjects(mockState, crtWithThreadsInTwoTeams);
+    });
+
+    afterEach(() => {
+        closeWebSocket();
+        jest.useRealTimers();
+        mockState = originalState;
+    });
+
+    test('should skip the thread syncs when the server resumes the connection', () => {
+        connectThenReopen('connection1');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(1);
+        expect(getCountsAndThreadsSince).not.toHaveBeenCalled();
+        expect(getClientConfig).not.toHaveBeenCalled();
+    });
+
+    test('should resync again after the hello, but sync threads once, when the server restarted', () => {
+        connectThenReopen('connection1');
+        latestSocket().hello('connection2');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(2);
+        expect(syncPostsInChannel).toHaveBeenCalledTimes(2);
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+    });
+
+    test('should sync threads on a reconnect when the first socket dropped before its hello', () => {
+        connectThenReopen();
+        latestSocket().hello('connection1');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
+        expect(getClientConfig).not.toHaveBeenCalled();
+    });
+
+    test('should run the whole resync when a socket opened after close gets a new connection id', () => {
+        initializeWebSocket();
+        latestSocket().open();
+        latestSocket().hello('connection1');
+        closeWebSocket();
+
+        initializeWebSocket();
+        latestSocket().open();
+        expect(fetchMyCategories).not.toHaveBeenCalled();
+
+        latestSocket().hello('connection2');
+
+        expect(fetchMyCategories).toHaveBeenCalledTimes(1);
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
+        expect(getClientConfig).toHaveBeenCalledTimes(1);
+    });
+
+    test('should sync threads when reconnect is called directly', () => {
+        reconnect();
+
+        expect(syncedThreadTeams()).toEqual(['currentTeamId', 'otherTeam']);
     });
 });
 
@@ -1126,13 +1349,17 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('dispatches RECEIVED_CHANNEL with parsed channel and invalidates attribute cache', () => {
-        // Current channel differs from the updated channel, so no post reconciliation.
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel'}}));
         const channel = {
             id: 'channel-ac-1',
             team_id: 'team-1',
             policy_enforced: true,
         };
+
+        // Current channel differs from the updated channel, so no post reconciliation.
+        const testStore = configureStore(withPermissionPolicies({channels: {
+            currentChannelId: 'other-channel',
+            channels: {[channel.id]: {...channel, policy_enforced: false}},
+        }}));
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
             data: {
                 channel: JSON.stringify(channel),
@@ -1155,14 +1382,17 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
                 type: PostTypes.RESET_POSTS_IN_CHANNEL,
                 channelId: 'channel-ac-1',
             },
+            {
+                type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER',
+            },
         ]);
         expect(invalidateAccessControlAttributesCache).toHaveBeenCalledTimes(1);
         expect(invalidateAccessControlAttributesCache).toHaveBeenCalledWith('channel', 'channel-ac-1');
     });
 
     test('refetches the posts when the updated channel is the one being viewed', () => {
-        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
         const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}}}));
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
@@ -1172,13 +1402,13 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
     });
 
     test('updates the channel but drops no render state when permission policies are disabled', () => {
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
         const testStore = configureStore({
             entities: {
                 general: {config: {FeatureFlagPermissionPolicies: 'false'}},
-                channels: {currentChannelId: 'channel-ac-1'},
+                channels: {currentChannelId: channel.id, channels: {[channel.id]: channel}},
             },
         });
-        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
 
@@ -1186,13 +1416,46 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
         expect(types).toEqual([ChannelTypes.RECEIVED_CHANNEL]);
     });
 
-    test('returns early when msg.data.channel is missing', () => {
-        const testStore = configureStore({});
+    // The channel was dropped when read access went. Re-adding it here would bring back
+    // the record without the membership, so the reconcile restores both together.
+    test('does not re-add a channel the client dropped, and leaves it to the reconcile', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'other-channel', channels: {}}}));
+        const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
+
+        testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
+
+        const types = testStore.getActions().map((a) => a.type);
+        expect(types).not.toContain(ChannelTypes.RECEIVED_CHANNEL);
+        expect(types).toContain('MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER');
+    });
+
+    test('does nothing without the channel when permission policies are disabled', () => {
+        const testStore = configureStore({entities: {general: {config: {FeatureFlagPermissionPolicies: 'false'}}}});
         const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {}});
 
         testStore.dispatch(handleChannelAccessControlUpdatedEvent(msg));
 
         expect(testStore.getActions()).toEqual([]);
+        expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
+    });
+
+    test('refetches posts and reconciles when the server left the channel out for a denied member', () => {
+        const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-in-view'}}));
+        const msg = wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({
+            broadcast: {channel_id: 'channel-ac-1'},
+            data: {channel: ''},
+        });
+
+        testStore.dispatch(handleChannelAccessControlUpdatedEvent(msg));
+
+        // No channel record to store; the reconcile drops the channel. Posts in every channel
+        // are dropped and the one in view refetched, because a ~mention of the denied channel
+        // anywhere still shows the name and link it resolved to before.
+        expect(testStore.getActions()).toEqual([
+            {type: PostTypes.RESET_POSTS_IN_CHANNEL},
+            {type: 'MOCK_LOAD_UNREADS', channelId: 'channel-in-view'},
+            {type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'},
+        ]);
         expect(invalidateAccessControlAttributesCache).not.toHaveBeenCalled();
     });
 });
@@ -1248,14 +1511,7 @@ describe('handleCloudSubscriptionChanged', () => {
         const initialState = {
             entities: {
                 cloud: {
-                    limits: {
-                        messages: {
-                            history: 10000,
-                        },
-                        integrations: {
-                            enabled: 10,
-                        },
-                    },
+                    subscription: {...baseSubscription},
                 },
                 general: {
                     license: {
@@ -1264,11 +1520,6 @@ describe('handleCloudSubscriptionChanged', () => {
                 },
             },
         } as unknown as GlobalState;
-        const newLimits = {
-            messages: {
-                history: 10001,
-            },
-        };
 
         const newSubscription = {
             ...baseSubscription,
@@ -1277,7 +1528,6 @@ describe('handleCloudSubscriptionChanged', () => {
         const msg = wsMessage<WebSocketMessages.CloudSubscriptionChanged>({
             event: WebSocketEvents.CloudSubscriptionChanged,
             data: {
-                limits: newLimits,
                 subscription: newSubscription,
             },
         });
@@ -1288,48 +1538,7 @@ describe('handleCloudSubscriptionChanged', () => {
         expect(testStore.getActions()).toEqual([]);
     });
 
-    test('when on cloud, entirely replaces cloud limits in store', () => {
-        const initialState = {
-            entities: {
-                cloud: {
-                    limits: {
-                        messages: {
-                            history: 10000,
-                        },
-                        integrations: {
-                            enabled: 10,
-                        },
-                    },
-                },
-                general: {
-                    license: {
-                        Cloud: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState;
-        const newLimits = {
-            messages: {
-                history: 10001,
-            },
-        };
-        const msg = wsMessage<WebSocketMessages.CloudSubscriptionChanged>({
-            event: WebSocketEvents.CloudSubscriptionChanged,
-            data: {
-                limits: newLimits,
-            },
-        });
-
-        const testStore = configureStore(initialState);
-        testStore.dispatch(handleCloudSubscriptionChanged(msg));
-
-        expect(testStore.getActions()).toContainEqual({
-            type: CloudTypes.RECEIVED_CLOUD_LIMITS,
-            data: newLimits,
-        });
-    });
-
-    test('when on cloud, entirely replaces cloud limits in store', () => {
+    test('when on cloud, replaces cloud subscription in store', () => {
         const initialState = {
             entities: {
                 cloud: {
@@ -1365,6 +1574,12 @@ describe('handleCloudSubscriptionChanged', () => {
 });
 
 describe('handlePluginEnabled/handlePluginDisabled', () => {
+    // The load status bookkeeping is covered with the plugin loader, not by these tests.
+    const pluginDispatchCalls = () => jest.mocked(store.dispatch).mock.calls.filter(([action]) => {
+        const type = (action as unknown as AnyAction)?.type;
+        return type !== ActionTypes.PLUGIN_LOADS_STARTED && type !== ActionTypes.PLUGIN_LOADS_FINISHED;
+    });
+
     const windowWithPlugins = window as unknown as {plugins: Record<string, {initialize: jest.Mock}>};
 
     const origError = console.error;
@@ -1423,18 +1638,18 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
             expect((document.getElementsByTagName as jest.Mock)()[0].appendChild).toHaveBeenCalledTimes(1);
             expect(mockScript.dataset.pluginVersion).toBe(manifest.version);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(1);
+            expect(pluginDispatchCalls()).toHaveLength(1);
 
-            let dispatchArg = jest.mocked(store.dispatch).mock.calls[0][0] as unknown as AnyAction;
+            let dispatchArg = pluginDispatchCalls()[0][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
             // Assert handlePluginEnabled is idempotent
             handlePluginEnabled(wsMessage<WebSocketMessages.Plugin>({data: {manifest}}));
 
-            expect(store.dispatch).toHaveBeenCalledTimes(2);
+            expect(pluginDispatchCalls()).toHaveLength(2);
 
-            dispatchArg = jest.mocked(store.dispatch).mock.calls[1][0] as unknown as AnyAction;
+            dispatchArg = pluginDispatchCalls()[1][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
@@ -1464,7 +1679,7 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
             expect(document.getElementsByTagName).toHaveBeenCalledTimes(1);
             expect((document.getElementsByTagName as jest.Mock)()[0].appendChild).toHaveBeenCalledTimes(1);
 
-            let dispatchArg = jest.mocked(store.dispatch).mock.calls[0][0] as unknown as AnyAction;
+            let dispatchArg = pluginDispatchCalls()[0][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
@@ -1478,21 +1693,21 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
 
             expect(document.createElement).toHaveBeenCalledTimes(2);
 
-            dispatchArg = jest.mocked(store.dispatch).mock.calls[1][0] as unknown as AnyAction;
+            dispatchArg = pluginDispatchCalls()[1][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifestv2);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(4);
-            const dispatchRemovedArg = jest.mocked(store.dispatch).mock.calls[2][0] as unknown as (dispatch: typeof store.dispatch) => void;
+            expect(pluginDispatchCalls()).toHaveLength(4);
+            const dispatchRemovedArg = pluginDispatchCalls()[2][0] as unknown as (dispatch: typeof store.dispatch) => void;
             expect(typeof dispatchRemovedArg).toBe('function');
             dispatchRemovedArg(store.dispatch);
 
-            dispatchArg = jest.mocked(store.dispatch).mock.calls[3][0] as unknown as AnyAction;
+            dispatchArg = pluginDispatchCalls()[3][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifestv2);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(6);
-            const dispatchReceivedArg4 = jest.mocked(store.dispatch).mock.calls[5][0] as unknown as AnyAction;
+            expect(pluginDispatchCalls()).toHaveLength(6);
+            const dispatchReceivedArg4 = pluginDispatchCalls()[5][0] as unknown as AnyAction;
 
             expect(dispatchReceivedArg4.type).toBe(ActionTypes.REMOVED_WEBAPP_PLUGIN);
             expect(dispatchReceivedArg4.data).toBe(manifestv2);
@@ -1558,19 +1773,19 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
             // Assert handlePluginDisabled is idempotent
             handlePluginDisabled(wsMessage<WebSocketMessages.Plugin>({data: {manifest}}));
 
-            expect(store.dispatch).toHaveBeenCalledTimes(3);
+            expect(pluginDispatchCalls()).toHaveLength(3);
 
-            const dispatchArg = jest.mocked(store.dispatch).mock.calls[0][0] as unknown as AnyAction;
+            const dispatchArg = pluginDispatchCalls()[0][0] as unknown as AnyAction;
             expect(dispatchArg.type).toBe(ActionTypes.RECEIVED_WEBAPP_PLUGIN);
             expect(dispatchArg.data).toBe(manifest);
 
-            const dispatchRemovedArg = jest.mocked(store.dispatch).mock.calls[1][0] as unknown as (dispatch: typeof store.dispatch) => void;
+            const dispatchRemovedArg = pluginDispatchCalls()[1][0] as unknown as (dispatch: typeof store.dispatch) => void;
 
             expect(typeof dispatchRemovedArg).toBe('function');
             dispatchRemovedArg(store.dispatch);
 
-            expect(store.dispatch).toHaveBeenCalledTimes(5);
-            const dispatchReceivedArg3 = jest.mocked(store.dispatch).mock.calls[4][0] as unknown as AnyAction;
+            expect(pluginDispatchCalls()).toHaveLength(5);
+            const dispatchReceivedArg3 = pluginDispatchCalls()[4][0] as unknown as AnyAction;
             expect(dispatchReceivedArg3.type).toBe(ActionTypes.REMOVED_WEBAPP_PLUGIN);
             expect(dispatchReceivedArg3.data).toBe(manifest);
 
@@ -1808,10 +2023,14 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
         };
     }
 
+    function policyUpdated(actions?: string[]) {
+        return wsMessage<WebSocketMessages.PermissionPolicyUpdated>({data: actions ? {actions} : {}});
+    }
+
     test('clears render decisions and resets every loaded channel in a single action', () => {
         const testStore = configureStore(stateWith('visible-channel', ['visible-channel', 'other-channel']));
 
-        testStore.dispatch(handlePermissionPolicyUpdatedEvent());
+        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([ACCESS_CONTROL_ACTION_DOWNLOAD_FILE])));
 
         const actions = testStore.getActions();
         expect(actions.map((a) => a.type)).toContain(RenderPermissionTypes.CLEAR_RENDER_DECISIONS);
@@ -1821,10 +2040,50 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
         expect(actions).toContainEqual({type: 'MOCK_LOAD_UNREADS', channelId: 'visible-channel'});
     });
 
+    test('reconciles the channel list when channel_read_access changed', () => {
+        const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
+
+        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([ACCESS_CONTROL_ACTION_UPLOAD_FILE, ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS])));
+
+        expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'});
+    });
+
+    // An older server sends no list, and then any action may have changed.
+    test('reconciles the channel list when the event names no actions', () => {
+        const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
+
+        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated()));
+
+        expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS_WITH_JITTER'});
+    });
+
+    // Only channel_read_access hides or reveals a channel, and neither changes a loaded post.
+    test.each([
+        [ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS],
+        [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS],
+    ])('only clears render decisions when %s changed', (action) => {
+        const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
+
+        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([action])));
+
+        const types = testStore.getActions().map((a) => a.type);
+        expect(types).toEqual([RenderPermissionTypes.CLEAR_RENDER_DECISIONS]);
+        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+    });
+
+    // An auto-add toggle changes no rule.
+    test('does nothing when the change touched no action', () => {
+        const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
+
+        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([])));
+
+        expect(testStore.getActions()).toEqual([]);
+    });
+
     test('does nothing when permission policies are disabled', () => {
         const testStore = configureStore(stateWith('visible-channel', ['visible-channel'], false));
 
-        testStore.dispatch(handlePermissionPolicyUpdatedEvent());
+        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS])));
 
         expect(testStore.getActions()).toEqual([]);
     });
@@ -2075,6 +2334,84 @@ describe('handleCustomAttributeCRUD', () => {
             const user = testStore.getState().entities.users.profiles.user1;
             expect(user.custom_profile_attributes).toBeTruthy();
             expect(user.custom_profile_attributes![field1.id]).toEqual('some value');
+        });
+    });
+
+    describe('events that withhold the option list', () => {
+        const options = [{id: 'opt1', name: 'One'}, {id: 'opt2', name: 'Two'}];
+        const cached = {...field1, type: 'select', attrs: {options, options_count: 2}};
+        const withheld = (event: object) => ({
+            ...field1,
+            type: 'select',
+            name: 'Renamed',
+            attrs: {options: [], options_omitted: true},
+            ...event,
+        });
+
+        // The refetch waits out a random delay. Flushing it after every test
+        // keeps one still pending from swallowing the next test's refetch.
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.mocked(getCustomProfileAttributeFields).mockClear();
+        });
+
+        afterEach(() => {
+            jest.runOnlyPendingTimers();
+            jest.useRealTimers();
+        });
+
+        function seeded() {
+            return realConfigureStore({
+                entities: {general: {customProfileAttributes: {[field1.id]: cached}}},
+            } as unknown as DeepPartial<GlobalState>);
+        }
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event keeps the cached options, takes the new name and refetches', (_, action) => {
+            const testStore = seeded();
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            const stored = getCustomProfileAttributes(testStore.getState())[0];
+            expect(stored.name).toEqual('Renamed');
+            expect(stored.attrs?.options).toEqual(options);
+            expect(stored.attrs?.options_count).toEqual(2);
+
+            // The seeded store has no roles, so this is a non-admin client. It
+            // refetches anyway: the cached list may lack an option added since.
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([
+            ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
+            ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
+        ])('%s event with no cached copy stores the field and refetches', (_, action) => {
+            const testStore = realConfigureStore(makeInitialState());
+
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
+            testStore.dispatch(action());
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].name).toEqual('Renamed');
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
+        });
+
+        test('an event without the flag replaces the options', () => {
+            const testStore = seeded();
+
+            testStore.dispatch(handleCustomAttributesUpdated({
+                data: {field: {...cached, attrs: {options: [options[0]], options_count: 1}}},
+            } as unknown as WebSocketMessages.CPAFieldUpdated));
+
+            expect(getCustomProfileAttributes(testStore.getState())[0].attrs?.options).toEqual([options[0]]);
+            jest.runAllTimers();
+            expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
         });
     });
 });
@@ -2349,8 +2686,57 @@ describe('handleFileUploadRejected', () => {
 });
 
 describe('handleJobUpdated', () => {
-    beforeEach(() => {
-        jest.mocked(getJobsByType).mockClear();
+    const runningJob: Job = {
+        id: 'job1',
+        type: 'ldap_sync',
+        status: 'in_progress',
+        priority: 0,
+        progress: 0,
+        create_at: 1000,
+        start_at: 2000,
+        last_activity_at: 2000,
+        data: {},
+    };
+
+    const makeStore = () => realConfigureStore({
+        entities: {
+            jobs: {
+                jobs: {[runningJob.id]: runningJob},
+                jobsByTypeList: {ldap_sync: [runningJob]},
+            },
+        },
+    });
+
+    beforeAll(() => {
+        Client4.setUrl('http://localhost:8065');
+    });
+
+    afterEach(() => {
+        nock.cleanAll();
+    });
+
+    test.each<[JobStatus, Job['data']]>([
+        ['success', {}],
+        ['warning', {}],
+        ['canceled', {}],
+        ['error', {error: 'Unable to connect to AD/LDAP server.'}],
+    ])('applies a finished "%s" job from the event alone, without re-fetching it', async (status, data) => {
+        const staleJobsRequest = nock(Client4.getBaseRoute()).
+            get(/\/jobs(\/|$)/).
+            query(true).
+            reply(200, [runningJob]);
+
+        const finishedJob = {...runningJob, status, last_activity_at: 5000, data};
+        const msg = wsMessage<WebSocketMessages.JobUpdated>({data: {job: JSON.stringify(finishedJob)}});
+
+        const testStore = makeStore();
+        testStore.dispatch(handleJobUpdated(msg));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const {jobs, jobsByTypeList} = testStore.getState().entities.jobs;
+        expect(jobs.job1).toEqual(finishedJob);
+        expect(jobsByTypeList.ldap_sync).toEqual([finishedJob]);
+        expect(staleJobsRequest.isDone()).toBe(false);
     });
 
     test('dispatches RECEIVED_JOB with the parsed job on valid JSON', () => {
@@ -2374,34 +2760,118 @@ describe('handleJobUpdated', () => {
 
         expect(testStore.getActions()).toHaveLength(0);
     });
+});
 
-    test.each([
-        ['success', 'ldap_sync'],
-        ['error', 'message_export'],
-        ['warning', 'data_retention'],
-        ['canceled', 'elasticsearch_post_indexing'],
-    ])('re-fetches job list on terminal status "%s"', (status, type) => {
-        const job = {id: 'job1', type, status};
-        const msg = wsMessage<WebSocketMessages.JobUpdated>({data: {job: JSON.stringify(job)}});
+// A read rule can target a system role or a channel role, so a change to the current
+// user's role can hide or reveal channels, and the channel list is reconciled at once.
+describe('channel read access on role changes', () => {
+    const channelPermissionActions = (enabled: boolean) => ({
+        entities: {general: {config: {FeatureFlagChannelPermissionActions: String(enabled)}}},
+    });
 
-        const testStore = configureStore(mockState);
-        testStore.dispatch(handleJobUpdated(msg));
+    describe('system role', () => {
+        let originalState: typeof mockState;
+        beforeEach(() => {
+            originalState = mockState;
+        });
+        afterEach(() => {
+            mockState = originalState;
+        });
 
-        expect(testStore.getActions()).toContainEqual({
-            type: 'MOCK_GET_JOBS_BY_TYPE',
-            jobType: type,
+        const roleUpdated = (userId: string) => ({
+            event: WebSocketEvents.UserRoleUpdated,
+            data: {user_id: userId, roles: 'system_user'},
+        } as unknown as WebSocketMessage);
+
+        test('reconciles when the role of the current user changes', () => {
+            mockState = mergeObjects(mockState, channelPermissionActions(true));
+
+            handleEvent(roleUpdated('currentUserId'));
+
+            expect(reconcileChannelReadAccess).toHaveBeenCalled();
+            expect(store.dispatch).toHaveBeenCalledWith({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
+        test('does not reconcile when the role of another user changes', () => {
+            mockState = mergeObjects(mockState, channelPermissionActions(true));
+
+            handleEvent(roleUpdated('user'));
+
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
+
+        test('does not reconcile while channel permission actions are off', () => {
+            mockState = mergeObjects(mockState, channelPermissionActions(false));
+
+            handleEvent(roleUpdated('currentUserId'));
+
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
         });
     });
 
-    test('does not re-fetch on non-terminal status', () => {
-        const job = {id: 'job1', type: 'ldap_sync', status: 'in_progress'};
-        const msg = wsMessage<WebSocketMessages.JobUpdated>({data: {job: JSON.stringify(job)}});
+    describe('channel role', () => {
+        const channelId = 'role-channel';
+        const member = {
+            channel_id: channelId,
+            user_id: 'currentUserId',
+            roles: 'channel_user',
+            scheme_user: true,
+            scheme_admin: false,
+            notify_props: {},
+        };
+        const stateWithMember = (enabled: boolean) => mergeObjects(mockState, mergeObjects(channelPermissionActions(enabled), {
+            entities: {channels: {myMembers: {[channelId]: member}}},
+        }));
+        const memberUpdated = (changes: Record<string, unknown>) => wsMessage<WebSocketMessages.ChannelMemberUpdated>({
+            data: {channelMember: JSON.stringify({...member, ...changes})},
+        });
 
-        const testStore = configureStore(mockState);
-        testStore.dispatch(handleJobUpdated(msg));
+        test.each([
+            ['promoted through the scheme', {scheme_admin: true}],
+            ['given an explicit role', {roles: 'channel_user custom_role'}],
+        ])('reconciles when the current user is %s', (_, changes) => {
+            const testStore = configureStore(stateWithMember(true));
 
-        expect(testStore.getActions()).not.toContainEqual(
-            expect.objectContaining({type: 'MOCK_GET_JOBS_BY_TYPE'}),
-        );
+            testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated(changes)));
+
+            expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
+        test('invalidates the cached decisions for the channel when the role changes', () => {
+            const testStore = configureStore(stateWithMember(true));
+
+            testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated({scheme_admin: true})));
+
+            expect(testStore.getActions()).toContainEqual({
+                type: RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL,
+                data: {channelId, generation: expect.any(Number)},
+            });
+        });
+
+        test('keeps the cached decisions when only notification preferences change', () => {
+            const testStore = configureStore(stateWithMember(true));
+
+            testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated({notify_props: {desktop: 'none'}})));
+
+            expect(testStore.getActions()).not.toContainEqual(expect.objectContaining({
+                type: RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL,
+            }));
+        });
+
+        test('does not reconcile when only notification preferences change', () => {
+            const testStore = configureStore(stateWithMember(true));
+
+            testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated({notify_props: {desktop: 'none'}})));
+
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
+
+        test('does not reconcile while channel permission actions are off', () => {
+            const testStore = configureStore(stateWithMember(false));
+
+            testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated({scheme_admin: true})));
+
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        });
     });
 });

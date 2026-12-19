@@ -6,7 +6,9 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -36,13 +38,10 @@ func (a *App) GetSidebarCategoriesForTeamForUser(rctx request.CTX, userID, teamI
 	}
 
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSidebarCategoriesForTeamForUser", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetSidebarCategoriesForTeamForUser", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetSidebarCategoriesForTeamForUser", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return categories, nil
@@ -60,13 +59,10 @@ func (a *App) GetSidebarCategories(rctx request.CTX, userID string, teamID strin
 	}
 
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return categories, nil
@@ -75,13 +71,10 @@ func (a *App) GetSidebarCategories(rctx request.CTX, userID string, teamID strin
 func (a *App) GetSidebarCategoryOrder(rctx request.CTX, userID, teamID string) ([]string, *model.AppError) {
 	categories, err := a.Srv().Store().Channel().GetSidebarCategoryOrder(userID, teamID)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return categories, nil
@@ -90,13 +83,10 @@ func (a *App) GetSidebarCategoryOrder(rctx request.CTX, userID, teamID string) (
 func (a *App) GetSidebarCategory(rctx request.CTX, categoryId string) (*model.SidebarCategoryWithChannels, *model.AppError) {
 	category, err := a.Srv().Store().Channel().GetSidebarCategory(categoryId)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return category, nil
@@ -105,13 +95,10 @@ func (a *App) GetSidebarCategory(rctx request.CTX, categoryId string) (*model.Si
 func (a *App) CreateSidebarCategory(rctx request.CTX, userID, teamID string, newCategory *model.SidebarCategoryWithChannels) (*model.SidebarCategoryWithChannels, *model.AppError) {
 	category, err := a.Srv().Store().Channel().CreateSidebarCategory(userID, teamID, newCategory)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("CreateSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("CreateSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("CreateSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryCreated, teamID, "", userID, nil, "")
 	message.Add("category_id", category.Id)
@@ -122,16 +109,12 @@ func (a *App) CreateSidebarCategory(rctx request.CTX, userID, teamID string, new
 func (a *App) UpdateSidebarCategoryOrder(rctx request.CTX, userID, teamID string, categoryOrder []string) *model.AppError {
 	err := a.Srv().Store().Channel().UpdateSidebarCategoryOrder(userID, teamID, categoryOrder)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return model.NewAppError("UpdateSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		case errors.As(err, &invErr):
+		} else if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return model.NewAppError("UpdateSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return model.NewAppError("UpdateSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return model.NewAppError("UpdateSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryOrderUpdated, teamID, "", userID, nil, "")
 	message.Add("order", categoryOrder)
@@ -139,15 +122,29 @@ func (a *App) UpdateSidebarCategoryOrder(rctx request.CTX, userID, teamID string
 	return nil
 }
 
+// UpdateSidebarCategories replaces the channels of each given category with the ones it lists,
+// except for channels the user can't read right now: those stay in the category they are stored
+// in (see keepReadDeniedSidebarChannels). The returned categories hold every stored channel,
+// readable or not; callers that answer a client must filter them.
 func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, *model.AppError) {
+	categories, keepErr := a.keepReadDeniedSidebarChannels(rctx, userID, teamID, categories)
+	if keepErr != nil {
+		return nil, model.AsAppError(keepErr)
+	}
+
 	updatedCategories, originalCategories, err := a.Srv().Store().Channel().UpdateSidebarCategories(userID, teamID, categories)
 	if err != nil {
 		return nil, model.NewAppError("UpdateSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	// The event goes to the user's clients, which must not learn of a channel they can't read.
+	// Muting works from the same view: muting a category leaves its hidden channels as they
+	// were, since muting one would send the user a channel_member_updated event for it.
+	visibleCategories := a.filterSidebarCategoriesByReadAccess(rctx, userID, updatedCategories)
+
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryUpdated, teamID, "", userID, nil, "")
 
-	updatedCategoriesJSON, jsonErr := json.Marshal(updatedCategories)
+	updatedCategoriesJSON, jsonErr := json.Marshal(visibleCategories)
 	if jsonErr != nil {
 		return nil, model.NewAppError("UpdateSidebarCategories", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(jsonErr)
 	}
@@ -156,9 +153,157 @@ func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, c
 
 	a.Publish(message)
 
-	a.muteChannelsForUpdatedCategories(rctx, userID, updatedCategories, originalCategories)
+	a.muteChannelsForUpdatedCategories(rctx, userID, visibleCategories, originalCategories)
 
 	return updatedCategories, nil
+}
+
+// keepReadDeniedSidebarChannels puts back the channels that an update would take out of a
+// category only because the user can't read them right now. A client is sent only the channels
+// it may read, and the store replaces a category's channels with the ones the update lists, so
+// without this a reorder, collapse, rename or favorite made while a channel is denied would drop
+// that channel from its category: it would come back in the Channels category, and no longer a
+// favorite, once access returned.
+//
+// A stored channel is put back when the update places it in no category and either the user or
+// the requester is denied reading it. The requester counts too because the client they used was
+// sent only what they may read. Put-back channels go to the bottom of the category they are
+// stored in, keeping their stored order. The given categories are not modified.
+func (a *App) keepReadDeniedSidebarChannels(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, error) {
+	if len(categories) == 0 || !a.ChannelAccessEnforcementActive() {
+		return categories, nil
+	}
+
+	stored, err := a.Srv().Store().Channel().GetSidebarCategories(userID, teamID)
+	if err != nil {
+		return nil, model.NewAppError("UpdateSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	storedByID := make(map[string]*model.SidebarCategoryWithChannels, len(stored.Categories))
+	for _, category := range stored.Categories {
+		storedByID[category.Id] = category
+	}
+
+	placed := make(map[string]struct{})
+	for _, category := range categories {
+		for _, channelID := range category.Channels {
+			placed[channelID] = struct{}{}
+		}
+	}
+
+	// leftOut holds, per category in the update, the stored channels that the update places nowhere.
+	leftOut := make(map[string][]string)
+	var candidates []string
+	for _, category := range categories {
+		storedCategory, ok := storedByID[category.Id]
+		// The store doesn't keep channels for the Direct Messages category, and DMs and GMs
+		// are never read-denied anyway.
+		if !ok || storedCategory.Type == model.SidebarCategoryDirectMessages {
+			continue
+		}
+
+		for _, channelID := range storedCategory.Channels {
+			if _, ok := placed[channelID]; !ok {
+				leftOut[category.Id] = append(leftOut[category.Id], channelID)
+				candidates = append(candidates, channelID)
+			}
+		}
+	}
+
+	if len(candidates) == 0 {
+		return categories, nil
+	}
+
+	denied := a.readDeniedChannelIDs(rctx, userID, candidates)
+	if requesterID := rctx.Session().UserId; requesterID != "" && requesterID != userID {
+		maps.Copy(denied, a.readDeniedChannelIDs(rctx, requesterID, candidates))
+	}
+
+	if len(denied) == 0 {
+		return categories, nil
+	}
+
+	result := make([]*model.SidebarCategoryWithChannels, len(categories))
+	for i, category := range categories {
+		result[i] = category
+
+		var kept []string
+		for _, channelID := range leftOut[category.Id] {
+			if _, ok := denied[channelID]; !ok {
+				continue
+			}
+			// Marking it placed keeps a category listed twice in the update from getting it twice.
+			if _, ok := placed[channelID]; ok {
+				continue
+			}
+			placed[channelID] = struct{}{}
+			kept = append(kept, channelID)
+		}
+
+		if len(kept) == 0 {
+			continue
+		}
+
+		withKept := *category
+		withKept.Channels = append(slices.Clone(category.Channels), kept...)
+		result[i] = &withKept
+	}
+
+	return result, nil
+}
+
+// readDeniedChannelIDs returns the channels among channelIDs that userID may not read.
+func (a *App) readDeniedChannelIDs(rctx request.CTX, userID string, channelIDs []string) map[string]struct{} {
+	allowed := a.FilterChannelIDsByReadAccess(WithChannelAccessMemo(rctx), userID, channelIDs)
+
+	denied := make(map[string]struct{})
+	if len(allowed) == len(channelIDs) {
+		return denied
+	}
+
+	allowedSet := make(map[string]struct{}, len(allowed))
+	for _, channelID := range allowed {
+		allowedSet[channelID] = struct{}{}
+	}
+	for _, channelID := range channelIDs {
+		if _, ok := allowedSet[channelID]; !ok {
+			denied[channelID] = struct{}{}
+		}
+	}
+
+	return denied
+}
+
+// filterSidebarCategoriesByReadAccess returns copies of the categories without the channels
+// userID may not read. The given categories are not modified.
+func (a *App) filterSidebarCategoriesByReadAccess(rctx request.CTX, userID string, categories []*model.SidebarCategoryWithChannels) []*model.SidebarCategoryWithChannels {
+	if !a.ChannelAccessEnforcementActive() {
+		return categories
+	}
+
+	var channelIDs []string
+	for _, category := range categories {
+		channelIDs = append(channelIDs, category.Channels...)
+	}
+
+	denied := a.readDeniedChannelIDs(rctx, userID, channelIDs)
+	if len(denied) == 0 {
+		return categories
+	}
+
+	filtered := make([]*model.SidebarCategoryWithChannels, len(categories))
+	for i, category := range categories {
+		visible := *category
+		visible.Channels = make([]string, 0, len(category.Channels))
+		for _, channelID := range category.Channels {
+			if _, ok := denied[channelID]; !ok {
+				visible.Channels = append(visible.Channels, channelID)
+			}
+		}
+		filtered[i] = &visible
+	}
+
+	return filtered
 }
 
 func (a *App) muteChannelsForUpdatedCategories(rctx request.CTX, userID string, updatedCategories []*model.SidebarCategoryWithChannels, originalCategories []*model.SidebarCategoryWithChannels) {
@@ -269,13 +414,10 @@ func diffChannelsBetweenCategories(updatedCategories []*model.SidebarCategoryWit
 func (a *App) DeleteSidebarCategory(rctx request.CTX, userID, teamID, categoryId string) *model.AppError {
 	err := a.Srv().Store().Channel().DeleteSidebarCategory(categoryId)
 	if err != nil {
-		var invErr *store.ErrInvalidInput
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return model.NewAppError("DeleteSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		default:
-			return model.NewAppError("DeleteSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return model.NewAppError("DeleteSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryDeleted, teamID, "", userID, nil, "")
@@ -309,7 +451,7 @@ func (a *App) SetChannelManagedCategory(rctx request.CTX, channelID, categoryNam
 		Value:      nameJSON,
 	}
 
-	if _, appErr := a.UpsertPropertyValues(rctx, []*model.PropertyValue{value}, model.PropertyFieldObjectTypeChannel, channelID, ""); appErr != nil {
+	if _, appErr := a.UpsertPropertyValues(rctxWithSessionCallerID(rctx), []*model.PropertyValue{value}, model.PropertyFieldObjectTypeChannel, channelID, ""); appErr != nil {
 		return model.NewAppError("SetChannelManagedCategory", "app.managed_category.set.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
 	}
 
@@ -317,6 +459,8 @@ func (a *App) SetChannelManagedCategory(rctx request.CTX, channelID, categoryNam
 }
 
 func (a *App) ClearChannelManagedCategory(rctx request.CTX, channelID string) *model.AppError {
+	rctx = rctxWithSessionCallerID(rctx)
+
 	values, appErr := a.SearchPropertyValues(rctx, a.Channels().managedCategoryGroupID, model.PropertyValueSearchOpts{
 		FieldID:   a.Channels().managedCategoryFieldID,
 		TargetIDs: []string{channelID},
@@ -335,6 +479,33 @@ func (a *App) ClearChannelManagedCategory(rctx request.CTX, channelID string) *m
 	}
 
 	return nil
+}
+
+// rctxWithSessionCallerID tags rctx with the property-service caller ID the
+// access control hook needs, taken from the request's session. The managed
+// category entry points and channel creation's attribute values reach here
+// from the channel handlers, where the session's user ID is the right caller
+// to attribute the write to, and from PluginAPI.CreateChannel, which has no
+// session. Post hydration uses it to identify the viewer of a post read, and
+// the policy simulation's redaction to read CPA fields as the requester. A
+// local-mode session (empty UserId, full privileges) is tagged
+// CallerIDLocalAdmin instead, matching how api4's sessionCallerID does it for
+// other property writes.
+func rctxWithSessionCallerID(rctx request.CTX) request.CTX {
+	session := rctx.Session()
+	if session.IsUnrestricted() {
+		return RequestContextWithCallerID(rctx, model.CallerIDLocalAdmin)
+	}
+	if session.UserId != "" {
+		return RequestContextWithCallerID(rctx, session.UserId)
+	}
+	// No session user means the caller is not an HTTP request, so keep
+	// whatever caller the context already carries: PluginAPI.CreateChannel
+	// tags the plugin's manifest ID before it calls in. Overwriting that with
+	// an empty caller would have the hook refuse the write, and CreateChannel
+	// logs and drops that error, so the channel would quietly come back with
+	// no managed category at all.
+	return rctx
 }
 
 // GetVisibleManagedCategoryMappings returns a map of channelID -> categoryName for all channels
@@ -357,7 +528,10 @@ func (a *App) GetVisibleManagedCategoryMappings(rctx request.CTX, teamID string)
 		channelIDs = append(channelIDs, ch.Id)
 	}
 
-	values, appErr := a.SearchPropertyValues(rctx, a.Channels().managedCategoryGroupID, model.PropertyValueSearchOpts{
+	// Tagged like the write and the clear: this read goes through the access
+	// control hook, and an untagged context names nobody, which filters every
+	// value out and hands back an empty map instead of the caller's categories.
+	values, appErr := a.SearchPropertyValues(rctxWithSessionCallerID(rctx), a.Channels().managedCategoryGroupID, model.PropertyValueSearchOpts{
 		FieldID:   a.Channels().managedCategoryFieldID,
 		TargetIDs: channelIDs,
 		PerPage:   len(channelIDs),

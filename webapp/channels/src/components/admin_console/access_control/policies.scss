@@ -3,7 +3,6 @@
 
     .DataGrid {
         padding: 0;
-        background-color: rgba(var(--sys-white-rgb), 0.04);
 
         &_search {
             height: 4em;
@@ -40,12 +39,11 @@
                 min-height: 40px;
                 padding-left: 12px !important;
                 border-left: none;
-                background-color: rgba(var(--sys-white-rgb), 0.04);
                 cursor: pointer;
 
                 &:hover {
                     border-left: none;
-                    background-color: rgba(0, 0, 0, 0.05);
+                    background-color: rgba(var(--center-channel-color-rgb), 0.05);
                 }
 
                 .policy-name,
@@ -67,33 +65,6 @@
                     width: 100%;
                     justify-content: flex-end;
                     padding-right: 8px;
-                }
-
-                .policy-menu-button {
-                    display: flex;
-                    width: 32px;
-                    height: 32px;
-                    align-items: center;
-                    justify-content: center;
-                    padding: 0;
-                    border: none;
-                    border-radius: 4px;
-                    background: transparent;
-                    color: rgba(var(--center-channel-color-rgb), 0.56);
-                    cursor: pointer;
-
-                    &:hover {
-                        background: rgba(var(--center-channel-color-rgb), 0.08);
-                        color: rgba(var(--center-channel-color-rgb), 0.72);
-                    }
-
-                    .icon {
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        font-size: 18px;
-                        line-height: 18px;
-                    }
                 }
             }
         }
@@ -118,20 +89,10 @@
             
             p {
                 margin: 0;
-                color: rgba(63, 67, 80, 0.72);
+                color: rgba(var(--center-channel-color-rgb), 0.72);
             }
         }
         
-        .btn-primary {
-            display: flex;
-            align-items: center;
-            padding: 10px 16px;
-            gap: 8px;
-            
-            .icon {
-                font-size: 18px;
-            }
-        }
     }
 
     .action-wrapper {
@@ -148,12 +109,12 @@
             border: none;
             border-radius: 4px;
             background: transparent;
-            color: rgba(63, 67, 80, 0.72);
+            color: rgba(var(--center-channel-color-rgb), 0.72);
             cursor: pointer;
 
             &:hover {
-                background-color: rgba(63, 67, 80, 0.08);
-                color: rgba(63, 67, 80, 0.8);
+                background-color: rgba(var(--center-channel-color-rgb), 0.08);
+                color: rgba(var(--center-channel-color-rgb), 0.8);
             }
 
             .icon {

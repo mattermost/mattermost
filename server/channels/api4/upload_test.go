@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -56,6 +57,14 @@ func TestCreateUpload(t *testing.T) {
 		require.Nil(t, u)
 		CheckErrorID(t, err, "api.upload.create.upload_too_large.app_error")
 		require.Equal(t, http.StatusRequestEntityTooLarge, resp.StatusCode)
+	})
+
+	t.Run("body over the payload size limit", func(t *testing.T) {
+		filename := strings.Repeat("a", int(*th.App.Config().ServiceSettings.MaximumPayloadSizeBytes)+bytes.MinRead)
+		body := `{"channel_id":"` + th.BasicChannel.Id + `","filename":"` + filename + `","file_size":1}`
+		r, err := th.Client.DoAPIPost(context.Background(), "/uploads", body)
+		CheckErrorID(t, err, "api.context.request_body_too_large.app_error")
+		CheckRequestEntityTooLargeStatus(t, model.BuildResponse(r))
 	})
 
 	t.Run("not allowed in cloud", func(t *testing.T) {
@@ -232,6 +241,103 @@ func TestCreateUpload(t *testing.T) {
 			),
 			rus.Path,
 		)
+	})
+}
+
+func TestCreateUploadABACEnforcement(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupUploadFileAttachmentABAC(t)
+
+	newUploadSession := func() *model.UploadSession {
+		return &model.UploadSession{
+			ChannelId: th.BasicChannel.Id,
+			Filename:  "upload",
+			FileSize:  1024,
+		}
+	}
+
+	t.Run("rejected when the policy denies the upload action", func(t *testing.T) {
+		mockUploadFileAttachmentPolicy(t, th, th.BasicChannel.Id)
+
+		u, resp, err := th.Client.CreateUpload(context.Background(), newUploadSession())
+		require.Error(t, err)
+		require.Nil(t, u)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, uploadFileAttachmentDeniedErrorID)
+	})
+
+	t.Run("succeeds when the policy allows the upload action", func(t *testing.T) {
+		mockUploadFileAttachmentPolicy(t, th)
+
+		u, resp, err := th.Client.CreateUpload(context.Background(), newUploadSession())
+		require.NoError(t, err)
+		require.NotNil(t, u)
+		CheckCreatedStatus(t, resp)
+	})
+
+	t.Run("unaffected when ABAC is disabled", func(t *testing.T) {
+		mockUploadFileAttachmentPolicy(t, th, th.BasicChannel.Id)
+		disableABACForTest(t, th)
+
+		u, resp, err := th.Client.CreateUpload(context.Background(), newUploadSession())
+		require.NoError(t, err)
+		require.NotNil(t, u)
+		CheckCreatedStatus(t, resp)
+	})
+
+	t.Run("import uploads are not gated by the policy", func(t *testing.T) {
+		mockUploadFileAttachmentPolicy(t, th, th.BasicChannel.Id)
+
+		us := &model.UploadSession{
+			Filename: "import.zip",
+			FileSize: 1024,
+			Type:     model.UploadTypeImport,
+		}
+		u, resp, err := th.SystemAdminClient.CreateUpload(context.Background(), us)
+		require.NoError(t, err)
+		require.NotNil(t, u)
+		CheckCreatedStatus(t, resp)
+	})
+}
+
+func TestUploadDataABACEnforcement(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupUploadFileAttachmentABAC(t)
+
+	// The session is created while the policy still allows uploads; the policy
+	// tightens before the bytes are sent.
+	createSession := func(t *testing.T) (*model.UploadSession, []byte) {
+		t.Helper()
+
+		us, resp, err := th.Client.CreateUpload(context.Background(), &model.UploadSession{
+			ChannelId: th.BasicChannel.Id,
+			Filename:  "upload",
+			FileSize:  1024,
+		})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		return us, randomBytes(t, int(us.FileSize))
+	}
+
+	t.Run("rejected when the policy denies the upload action", func(t *testing.T) {
+		us, data := createSession(t)
+		mockUploadFileAttachmentPolicy(t, th, th.BasicChannel.Id)
+
+		info, resp, err := th.Client.UploadData(context.Background(), us.Id, bytes.NewReader(data))
+		require.Error(t, err)
+		require.Nil(t, info)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, uploadFileAttachmentDeniedErrorID)
+	})
+
+	t.Run("succeeds when the policy allows the upload action", func(t *testing.T) {
+		us, data := createSession(t)
+		mockUploadFileAttachmentPolicy(t, th)
+
+		info, _, err := th.Client.UploadData(context.Background(), us.Id, bytes.NewReader(data))
+		require.NoError(t, err)
+		require.NotNil(t, info)
 	})
 }
 

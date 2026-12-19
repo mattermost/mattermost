@@ -6,6 +6,8 @@ package storetest
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -29,7 +31,14 @@ func TestPropertyValueStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("SearchPropertyValues", func(t *testing.T) { testSearchPropertyValues(t, rctx, ss, s) })
 	t.Run("DeleteForField", func(t *testing.T) { testDeleteForField(t, rctx, ss) })
 	t.Run("DeleteForTarget", func(t *testing.T) { testDeleteForTarget(t, rctx, ss) })
+	t.Run("DeleteForTargetExceptFields", func(t *testing.T) { testDeleteForTargetExceptFields(t, rctx, ss) })
+	t.Run("UpsertIfUnchanged", func(t *testing.T) { testUpsertIfUnchanged(t, rctx, ss) })
+	t.Run("UpdateIfUnchanged", func(t *testing.T) { testUpdateIfUnchanged(t, rctx, ss) })
 	t.Run("GetReferencedOptionIDs", func(t *testing.T) { testGetReferencedOptionIDs(t, rctx, ss) })
+	t.Run("CountForField", func(t *testing.T) { testCountForField(t, rctx, ss) })
+	t.Run("ListValuesOutsideOptions", func(t *testing.T) { testListValuesOutsideOptions(t, rctx, ss) })
+	t.Run("CountValuesHoldingOptions", func(t *testing.T) { testCountValuesHoldingOptions(t, rctx, ss) })
+	t.Run("SelectOptionIDsInUse", func(t *testing.T) { testSelectOptionIDsInUse(t, rctx, ss) })
 }
 
 func testCreatePropertyValue(t *testing.T, _ request.CTX, ss store.Store) {
@@ -79,8 +88,9 @@ func testCreatePropertyValue(t *testing.T, _ request.CTX, ss store.Store) {
 	t.Run("should enforce the value's uniqueness", func(t *testing.T) {
 		newValue.ID = ""
 		value, err := ss.PropertyValue().Create(newValue)
-		require.Error(t, err)
 		require.Zero(t, value)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
 	})
 
 	t.Run("should allow empty CreatedBy and UpdatedBy", func(t *testing.T) {
@@ -245,8 +255,9 @@ func testCreateManyPropertyValues(t *testing.T, rctx request.CTX, ss store.Store
 		}
 
 		values, err := ss.PropertyValue().CreateMany([]*model.PropertyValue{value2, value3})
-		require.Error(t, err)
 		require.Zero(t, values)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
 
 		// Verify the unique value was not created due to transaction rollback
 		results, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
@@ -1294,6 +1305,23 @@ func testSearchPropertyValues(t *testing.T, rctx request.CTX, ss store.Store, s 
 			expectedIDs: []string{value1.ID},
 		},
 		{
+			name: "filter by ids",
+			opts: model.PropertyValueSearchOpts{
+				IDs:     []string{value1.ID, value3.ID},
+				PerPage: 10,
+			},
+			expectedIDs: []string{value1.ID, value3.ID},
+		},
+		{
+			name: "filter by ids within a group",
+			opts: model.PropertyValueSearchOpts{
+				GroupID: groupID,
+				IDs:     []string{value1.ID, value3.ID},
+				PerPage: 10,
+			},
+			expectedIDs: []string{value1.ID},
+		},
+		{
 			name: "filter by group_id and target_type including deleted",
 			opts: model.PropertyValueSearchOpts{
 				GroupID:        groupID,
@@ -2207,5 +2235,809 @@ func testGetReferencedOptionIDs(t *testing.T, _ request.CTX, ss store.Store) {
 		ids, err := ss.PropertyValue().GetReferencedOptionIDs("", []string{fieldID})
 		require.NoError(t, err)
 		require.ElementsMatch(t, []string{optA, optB, optD}, ids)
+	})
+}
+
+func testCountForField(t *testing.T, _ request.CTX, ss store.Store) {
+	groupID := model.NewId()
+	fieldID := model.NewId()
+
+	put := func(t *testing.T, gID, fID, raw string) *model.PropertyValue {
+		t.Helper()
+		value, err := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   model.NewId(),
+			TargetType: "user",
+			GroupID:    gID,
+			FieldID:    fID,
+			Value:      json.RawMessage(raw),
+		})
+		require.NoError(t, err)
+		return value
+	}
+
+	t.Run("should fail when the field id is empty", func(t *testing.T) {
+		var invalidErr *store.ErrInvalidInput
+		_, err := ss.PropertyValue().CountForField(groupID, "")
+		require.ErrorAs(t, err, &invalidErr)
+	})
+
+	t.Run("should count non-empty live rows for the field and ignore empties, other fields, other groups and soft-deletes", func(t *testing.T) {
+		n, err := ss.PropertyValue().CountForField(groupID, fieldID)
+		require.NoError(t, err)
+		require.EqualValues(t, 0, n)
+
+		put(t, groupID, fieldID, `"hello"`)
+		put(t, groupID, fieldID, `5`)
+		put(t, groupID, fieldID, `null`)
+		put(t, groupID, fieldID, `""`)
+		put(t, groupID, fieldID, `[]`)
+		deleted := put(t, groupID, fieldID, `"gone"`)
+		require.NoError(t, ss.PropertyValue().Delete(groupID, deleted.ID))
+		put(t, groupID, model.NewId(), `"other-field"`)
+		put(t, model.NewId(), fieldID, `"other-group"`)
+
+		n, err = ss.PropertyValue().CountForField(groupID, fieldID)
+		require.NoError(t, err)
+		require.EqualValues(t, 2, n)
+
+		n, err = ss.PropertyValue().CountForField("", fieldID)
+		require.NoError(t, err)
+		require.EqualValues(t, 3, n)
+	})
+}
+
+func testListValuesOutsideOptions(t *testing.T, rctx request.CTX, ss store.Store) {
+	groupID := model.NewId()
+	fieldID := model.NewId()
+	optA, optB, optC := model.NewId(), model.NewId(), model.NewId()
+	allowed := []string{optA, optB}
+
+	put := func(t *testing.T, gID, fID, targetType, targetID, raw string) *model.PropertyValue {
+		t.Helper()
+		value, err := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   targetID,
+			TargetType: targetType,
+			GroupID:    gID,
+			FieldID:    fID,
+			Value:      json.RawMessage(raw),
+		})
+		require.NoError(t, err)
+		return value
+	}
+	// list pages one field's values, as a single query, and returns how many match in all and the
+	// page's target IDs.
+	list := func(t *testing.T, q store.OutsideOptionsQuery, ranks map[string]int, offset, limit int) (int64, []string) {
+		t.Helper()
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions([]store.OutsideOptionsQuery{q}, ranks, "", offset, limit)
+		require.NoError(t, err)
+		var n int64
+		for _, c := range counts {
+			n += c
+		}
+		targets := make([]string, len(values))
+		for i, v := range values {
+			targets[i] = v.TargetID
+		}
+		return n, targets
+	}
+	count := func(t *testing.T, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string) {
+		t.Helper()
+		return list(t, store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: optionIDs, Scope: scope}, nil, 0, examples)
+	}
+
+	t.Run("should fail on input that cannot be counted", func(t *testing.T) {
+		var invalidErr *store.ErrInvalidInput
+
+		listOne := func(q store.OutsideOptionsQuery, offset, limit int) error {
+			_, _, err := ss.PropertyValue().ListValuesOutsideOptions([]store.OutsideOptionsQuery{q}, nil, "", offset, limit)
+			return err
+		}
+
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, OptionIDs: allowed}, 0, 1), &invalidErr)
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: allowed}, 0, -1), &invalidErr)
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: allowed}, -1, 1), &invalidErr)
+		require.ErrorAs(t, listOne(store.OutsideOptionsQuery{GroupID: groupID, FieldID: fieldID, OptionIDs: allowed, Scope: &store.PostValueScope{ChannelValue: optA}}, 0, 1), &invalidErr)
+	})
+
+	t.Run("should match nothing without queries", func(t *testing.T) {
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions(nil, nil, "", 0, 10)
+		require.NoError(t, err)
+		require.Empty(t, counts)
+		require.Empty(t, values)
+	})
+
+	t.Run("should count only non-empty values that name an option outside the set", func(t *testing.T) {
+		raws := []string{`"` + optA + `"`, `"` + optB + `"`, `"` + optC + `"`, `["` + optA + `","` + optB + `"]`, `["` + optA + `","` + optC + `"]`, `null`, `""`, `[]`}
+		targets := make([]string, len(raws))
+		for i, raw := range raws {
+			targets[i] = model.NewId()
+			put(t, groupID, fieldID, "test_type", targets[i], raw)
+		}
+
+		n, examples := count(t, allowed, nil, 10)
+		require.EqualValues(t, 2, n)
+		require.ElementsMatch(t, []string{targets[2], targets[4]}, examples)
+		require.True(t, slices.IsSorted(examples))
+
+		n, examples = count(t, allowed, nil, 0)
+		require.EqualValues(t, 2, n)
+		require.Empty(t, examples)
+	})
+
+	t.Run("should count a number or an object and ignore other fields, groups and soft-deleted rows", func(t *testing.T) {
+		before, _ := count(t, allowed, nil, 0)
+
+		deleted := put(t, groupID, fieldID, "test_type", model.NewId(), `"`+optC+`"`)
+		require.NoError(t, ss.PropertyValue().Delete(groupID, deleted.ID))
+		put(t, groupID, model.NewId(), "test_type", model.NewId(), `"`+optC+`"`)
+		put(t, model.NewId(), fieldID, "test_type", model.NewId(), `"`+optC+`"`)
+		after, _ := count(t, allowed, nil, 0)
+		require.Equal(t, before, after)
+
+		put(t, groupID, fieldID, "test_type", model.NewId(), `{"x":1}`)
+		put(t, groupID, fieldID, "test_type", model.NewId(), `5`)
+		after, _ = count(t, allowed, nil, 0)
+		require.Equal(t, before+2, after)
+	})
+
+	t.Run("should count every non-empty value when no option is allowed", func(t *testing.T) {
+		n, _ := count(t, nil, nil, 0)
+		inSet, _ := count(t, allowed, nil, 0)
+		require.Greater(t, n, inSet)
+		// the live non-empty values: "a", "b", "c", two arrays, {"x":1}, 5
+		require.EqualValues(t, 7, n)
+	})
+
+	t.Run("should order by rank, highest first, then by target ID, and page", func(t *testing.T) {
+		g, f := model.NewId(), model.NewId()
+		optD := model.NewId()
+		ranks := map[string]int{optA: 1, optC: 3, optD: 2}
+		cIDs := []string{model.NewId(), model.NewId()}
+		slices.Sort(cIDs)
+		for _, id := range cIDs {
+			put(t, g, f, "test_type", id, `"`+optC+`"`)
+		}
+		d := put(t, g, f, "test_type", model.NewId(), `"`+optD+`"`)
+		unranked := put(t, g, f, "test_type", model.NewId(), `["`+optC+`"]`)
+		q := store.OutsideOptionsQuery{GroupID: g, FieldID: f, OptionIDs: allowed}
+
+		n, targets := list(t, q, ranks, 0, 10)
+		require.EqualValues(t, 4, n)
+		require.Equal(t, []string{cIDs[0], cIDs[1], d.TargetID, unranked.TargetID}, targets)
+
+		n, targets = list(t, q, ranks, 1, 2)
+		require.EqualValues(t, 4, n)
+		require.Equal(t, []string{cIDs[1], d.TargetID}, targets)
+
+		n, targets = list(t, q, ranks, 4, 2)
+		require.EqualValues(t, 4, n)
+		require.Empty(t, targets)
+
+		n, targets = list(t, q, nil, 0, 1)
+		require.EqualValues(t, 4, n)
+		require.Equal(t, []string{slices.Min([]string{cIDs[0], d.TargetID, unranked.TargetID})}, targets)
+	})
+
+	t.Run("should list the values of every query together", func(t *testing.T) {
+		g, f1, f2 := model.NewId(), model.NewId(), model.NewId()
+		ranks := map[string]int{optA: 1, optB: 2, optC: 3}
+		low := put(t, g, f1, "test_type", model.NewId(), `"`+optB+`"`)
+		high := put(t, g, f2, "test_type", model.NewId(), `"`+optC+`"`)
+		put(t, g, f2, "test_type", model.NewId(), `"`+optA+`"`)
+
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions([]store.OutsideOptionsQuery{
+			{GroupID: g, FieldID: f1, OptionIDs: []string{optA}},
+			{GroupID: g, FieldID: f2, OptionIDs: []string{optA, optB}},
+		}, ranks, "", 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, map[string]int64{"test_type": 2}, counts)
+		require.Len(t, values, 2)
+		require.Equal(t, high.ID, values[0].ID)
+		require.Equal(t, f2, values[0].FieldID)
+		require.JSONEq(t, `"`+optC+`"`, string(values[0].Value))
+		require.Equal(t, low.ID, values[1].ID)
+		require.Equal(t, f1, values[1].FieldID)
+	})
+
+	t.Run("should count each target type and page through one", func(t *testing.T) {
+		g, channelField, postField := model.NewId(), model.NewId(), model.NewId()
+		ranks := map[string]int{optA: 1, optB: 2, optC: 3}
+		channels := []string{model.NewId(), model.NewId()}
+		slices.Sort(channels)
+		for _, id := range channels {
+			put(t, g, channelField, model.PropertyValueTargetTypeChannel, id, `"`+optB+`"`)
+		}
+		post := put(t, g, postField, model.PropertyValueTargetTypePost, model.NewId(), `"`+optC+`"`)
+		queries := []store.OutsideOptionsQuery{
+			{GroupID: g, FieldID: channelField, OptionIDs: []string{optA}},
+			{GroupID: g, FieldID: postField, OptionIDs: []string{optA}},
+		}
+		all := map[string]int64{model.PropertyValueTargetTypeChannel: 2, model.PropertyValueTargetTypePost: 1}
+
+		counts, values, err := ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, "", 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Len(t, values, 3)
+
+		counts, values, err = ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, model.PropertyValueTargetTypeChannel, 1, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Len(t, values, 1)
+		require.Equal(t, channels[1], values[0].TargetID)
+
+		counts, values, err = ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, model.PropertyValueTargetTypePost, 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Len(t, values, 1)
+		require.Equal(t, post.ID, values[0].ID)
+
+		counts, values, err = ss.PropertyValue().ListValuesOutsideOptions(queries, ranks, model.PropertyValueTargetTypeUser, 0, 10)
+		require.NoError(t, err)
+		require.Equal(t, all, counts)
+		require.Empty(t, values)
+	})
+
+	t.Run("with a scope", func(t *testing.T) {
+		g, f, k := model.NewId(), model.NewId(), model.NewId()
+		c1, c2 := model.NewId(), model.NewId()
+		post := func(channelID string) *model.Post {
+			p, err := ss.Post().Save(rctx, &model.Post{ChannelId: channelID, UserId: model.NewId(), Message: NewTestID()})
+			require.NoError(t, err)
+			put(t, g, f, model.PropertyValueTargetTypePost, p.Id, `"`+optC+`"`)
+			return p
+		}
+		p1, p2, p3, p4 := post(c1), post(c1), post(c2), post(c1)
+		require.NoError(t, ss.Post().Delete(rctx, p4.Id, model.GetMillis(), model.NewId()))
+		channelValue := put(t, g, f, model.PropertyValueTargetTypeChannel, c1, `"`+optC+`"`)
+		put(t, g, k, model.PropertyValueTargetTypeChannel, c1, `"`+optA+`"`)
+
+		countScope := func(t *testing.T, scope *store.PostValueScope) (int64, []string) {
+			t.Helper()
+			return list(t, store.OutsideOptionsQuery{GroupID: g, FieldID: f, OptionIDs: allowed, Scope: scope}, nil, 0, 10)
+		}
+
+		t.Run("should count the value on a channel only without a scope", func(t *testing.T) {
+			n, targets := countScope(t, nil)
+			require.EqualValues(t, 5, n)
+			require.Contains(t, targets, channelValue.TargetID)
+
+			n, targets = countScope(t, &store.PostValueScope{})
+			require.EqualValues(t, 3, n)
+			require.ElementsMatch(t, []string{p1.Id, p2.Id, p3.Id}, targets)
+		})
+
+		t.Run("should keep posts of the given channel", func(t *testing.T) {
+			n, targets := countScope(t, &store.PostValueScope{ChannelID: c1})
+			require.EqualValues(t, 2, n)
+			require.ElementsMatch(t, []string{p1.Id, p2.Id}, targets)
+		})
+
+		t.Run("should keep posts by the value their channel holds", func(t *testing.T) {
+			n, targets := countScope(t, &store.PostValueScope{ChannelFieldID: k, ChannelValue: optA})
+			require.EqualValues(t, 2, n)
+			require.ElementsMatch(t, []string{p1.Id, p2.Id}, targets)
+
+			n, targets = countScope(t, &store.PostValueScope{ChannelFieldID: k})
+			require.EqualValues(t, 1, n)
+			require.Equal(t, []string{p3.Id}, targets)
+
+			n, _ = countScope(t, &store.PostValueScope{ChannelID: c2, ChannelFieldID: k, ChannelValue: optA})
+			require.EqualValues(t, 0, n)
+		})
+
+		t.Run("should treat a soft-deleted or empty channel value as no value", func(t *testing.T) {
+			old := put(t, g, k, model.PropertyValueTargetTypeChannel, c2, `"`+optA+`"`)
+			require.NoError(t, ss.PropertyValue().Delete(g, old.ID))
+			n, targets := countScope(t, &store.PostValueScope{ChannelFieldID: k})
+			require.EqualValues(t, 1, n)
+			require.Equal(t, []string{p3.Id}, targets)
+
+			put(t, g, k, model.PropertyValueTargetTypeChannel, c2, `null`)
+			n, targets = countScope(t, &store.PostValueScope{ChannelFieldID: k})
+			require.EqualValues(t, 1, n)
+			require.Equal(t, []string{p3.Id}, targets)
+			n, _ = countScope(t, &store.PostValueScope{ChannelFieldID: k, ChannelValue: optA})
+			require.EqualValues(t, 2, n)
+		})
+	})
+}
+
+func testCountValuesHoldingOptions(t *testing.T, rctx request.CTX, ss store.Store) {
+	groupID := model.NewId()
+	fieldID := model.NewId()
+	optA, optB, optC := model.NewId(), model.NewId(), model.NewId()
+
+	put := func(t *testing.T, gID, fID, targetType, targetID, raw string) *model.PropertyValue {
+		t.Helper()
+		value, err := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   targetID,
+			TargetType: targetType,
+			GroupID:    gID,
+			FieldID:    fID,
+			Value:      json.RawMessage(raw),
+		})
+		require.NoError(t, err)
+		return value
+	}
+	count := func(t *testing.T, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string) {
+		t.Helper()
+		n, targets, err := ss.PropertyValue().CountValuesHoldingOptions(groupID, fieldID, optionIDs, scope, examples)
+		require.NoError(t, err)
+		return n, targets
+	}
+
+	t.Run("should fail on input that cannot be counted", func(t *testing.T) {
+		var invalidErr *store.ErrInvalidInput
+
+		_, _, err := ss.PropertyValue().CountValuesHoldingOptions(groupID, "", []string{optA}, nil, 1)
+		require.ErrorAs(t, err, &invalidErr)
+
+		_, _, err = ss.PropertyValue().CountValuesHoldingOptions(groupID, fieldID, []string{}, nil, 1)
+		require.ErrorAs(t, err, &invalidErr)
+
+		_, _, err = ss.PropertyValue().CountValuesHoldingOptions(groupID, fieldID, nil, nil, 1)
+		require.ErrorAs(t, err, &invalidErr)
+
+		_, _, err = ss.PropertyValue().CountValuesHoldingOptions(groupID, fieldID, []string{optA}, nil, -1)
+		require.ErrorAs(t, err, &invalidErr)
+
+		_, _, err = ss.PropertyValue().CountValuesHoldingOptions(groupID, fieldID, []string{optA}, &store.PostValueScope{ChannelValue: optA}, 1)
+		require.ErrorAs(t, err, &invalidErr)
+	})
+
+	t.Run("should count the values that name one of the options and nothing else", func(t *testing.T) {
+		raws := []string{
+			`"` + optA + `"`, `"` + optB + `"`, `"` + optC + `"`,
+			`["` + optB + `","` + optC + `"]`, `["` + optA + `","` + optC + `"]`,
+			`null`, `""`, `[]`, `5`, `{"` + optA + `":1}`,
+		}
+		targets := make([]string, len(raws))
+		for i, raw := range raws {
+			targets[i] = model.NewId()
+			put(t, groupID, fieldID, "test_type", targets[i], raw)
+		}
+
+		n, examples := count(t, []string{optA}, nil, 10)
+		require.EqualValues(t, 2, n)
+		require.ElementsMatch(t, []string{targets[0], targets[4]}, examples)
+		require.True(t, slices.IsSorted(examples))
+
+		n, _ = count(t, []string{optA, optB}, nil, 0)
+		require.EqualValues(t, 4, n)
+	})
+
+	t.Run("should ignore other fields, groups and soft-deleted rows", func(t *testing.T) {
+		before, _ := count(t, []string{optA}, nil, 0)
+
+		deleted := put(t, groupID, fieldID, "test_type", model.NewId(), `"`+optA+`"`)
+		require.NoError(t, ss.PropertyValue().Delete(groupID, deleted.ID))
+		put(t, groupID, model.NewId(), "test_type", model.NewId(), `"`+optA+`"`)
+		put(t, model.NewId(), fieldID, "test_type", model.NewId(), `"`+optA+`"`)
+
+		after, _ := count(t, []string{optA}, nil, 0)
+		require.Equal(t, before, after)
+	})
+
+	t.Run("should return the lowest target IDs as examples", func(t *testing.T) {
+		g, f := model.NewId(), model.NewId()
+		ids := []string{model.NewId(), model.NewId(), model.NewId()}
+		for _, id := range ids {
+			put(t, g, f, "test_type", id, `"`+optA+`"`)
+		}
+		slices.Sort(ids)
+
+		n, examples, err := ss.PropertyValue().CountValuesHoldingOptions(g, f, []string{optA}, nil, 1)
+		require.NoError(t, err)
+		require.EqualValues(t, 3, n)
+		require.Equal(t, ids[:1], examples)
+
+		n, examples, err = ss.PropertyValue().CountValuesHoldingOptions(g, f, []string{optA}, nil, 0)
+		require.NoError(t, err)
+		require.EqualValues(t, 3, n)
+		require.Empty(t, examples)
+	})
+
+	t.Run("should count values on live posts only with a scope", func(t *testing.T) {
+		g, f := model.NewId(), model.NewId()
+		channelID := model.NewId()
+		post := func() *model.Post {
+			p, err := ss.Post().Save(rctx, &model.Post{ChannelId: channelID, UserId: model.NewId(), Message: NewTestID()})
+			require.NoError(t, err)
+			put(t, g, f, model.PropertyValueTargetTypePost, p.Id, `"`+optA+`"`)
+			return p
+		}
+		live, gone := post(), post()
+		require.NoError(t, ss.Post().Delete(rctx, gone.Id, model.GetMillis(), model.NewId()))
+		put(t, g, f, model.PropertyValueTargetTypeChannel, channelID, `"`+optA+`"`)
+
+		n, _, err := ss.PropertyValue().CountValuesHoldingOptions(g, f, []string{optA}, nil, 0)
+		require.NoError(t, err)
+		require.EqualValues(t, 3, n)
+
+		n, examples, err := ss.PropertyValue().CountValuesHoldingOptions(g, f, []string{optA}, &store.PostValueScope{}, 10)
+		require.NoError(t, err)
+		require.EqualValues(t, 1, n)
+		require.Equal(t, []string{live.Id}, examples)
+	})
+}
+
+// liveValueRow is the one live value a test field holds for a test target.
+type liveValueRow struct {
+	groupID, fieldID, targetID string
+}
+
+func newLiveValueRow() liveValueRow {
+	return liveValueRow{groupID: model.NewId(), fieldID: model.NewId(), targetID: model.NewId()}
+}
+
+func (r liveValueRow) value(raw string) *model.PropertyValue {
+	return &model.PropertyValue{
+		TargetID:   r.targetID,
+		TargetType: "test_type",
+		GroupID:    r.groupID,
+		FieldID:    r.fieldID,
+		Value:      json.RawMessage(raw),
+	}
+}
+
+func (r liveValueRow) key() store.PropertyValueKey {
+	return store.PropertyValueKey{FieldID: r.fieldID, TargetID: r.targetID}
+}
+
+func (r liveValueRow) stored(t *testing.T, rctx request.CTX, ss store.Store) json.RawMessage {
+	t.Helper()
+	results, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
+		GroupID:   r.groupID,
+		FieldID:   r.fieldID,
+		TargetIDs: []string{r.targetID},
+		PerPage:   10,
+	})
+	require.NoError(t, err)
+	if len(results) == 0 {
+		return nil
+	}
+	require.Len(t, results, 1)
+	return results[0].Value
+}
+
+func testUpsertIfUnchanged(t *testing.T, rctx request.CTX, ss store.Store) {
+	seed := func(t *testing.T) liveValueRow {
+		row := newLiveValueRow()
+		_, err := ss.PropertyValue().Create(row.value(`"a"`))
+		require.NoError(t, err)
+		return row
+	}
+
+	t.Run("should write when the row still holds what was read", func(t *testing.T) {
+		row := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): json.RawMessage(`"a"`)}
+		values, err := ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{row.value(`"b"`)}, read)
+		require.NoError(t, err)
+		require.Len(t, values, 1)
+		require.JSONEq(t, `"b"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should compare as jsonb, so spacing does not matter", func(t *testing.T) {
+		row := newLiveValueRow()
+		_, err := ss.PropertyValue().Create(row.value(`["x","y"]`))
+		require.NoError(t, err)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): json.RawMessage(`["x",   "y"]`)}
+		_, err = ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{row.value(`["z"]`)}, read)
+		require.NoError(t, err)
+		require.JSONEq(t, `["z"]`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should refuse when the row holds something else", func(t *testing.T) {
+		row := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): json.RawMessage(`"z"`)}
+		values, err := ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{row.value(`"b"`)}, read)
+		require.Nil(t, values)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+		require.JSONEq(t, `"a"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should refuse when no live row was expected but one exists", func(t *testing.T) {
+		row := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): nil}
+		_, err := ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{row.value(`"b"`)}, read)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+		require.JSONEq(t, `"a"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should write unconditionally when the key is absent", func(t *testing.T) {
+		row := seed(t)
+		other := map[store.PropertyValueKey]json.RawMessage{
+			{FieldID: model.NewId(), TargetID: row.targetID}: json.RawMessage(`"zzz"`),
+		}
+		_, err := ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{row.value(`"b"`)}, other)
+		require.NoError(t, err)
+		require.JSONEq(t, `"b"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should insert when there is no live row, whatever was expected", func(t *testing.T) {
+		for _, expected := range []json.RawMessage{nil, json.RawMessage(`"a"`)} {
+			row := newLiveValueRow()
+			read := map[store.PropertyValueKey]json.RawMessage{row.key(): expected}
+			_, err := ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{row.value(`"b"`)}, read)
+			require.NoError(t, err)
+			require.JSONEq(t, `"b"`, string(row.stored(t, rctx, ss)))
+		}
+	})
+
+	t.Run("should write nothing when a later value of the batch conflicts", func(t *testing.T) {
+		first := newLiveValueRow()
+		second := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{second.key(): json.RawMessage(`"z"`)}
+		_, err := ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{first.value(`"b"`), second.value(`"b"`)}, read)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+		require.Nil(t, first.stored(t, rctx, ss))
+		require.JSONEq(t, `"a"`, string(second.stored(t, rctx, ss)))
+	})
+
+	t.Run("should let exactly one of two simultaneous first writes win", func(t *testing.T) {
+		for round := range 20 {
+			row := newLiveValueRow()
+			read := map[store.PropertyValueKey]json.RawMessage{row.key(): nil}
+			start := make(chan struct{})
+			errs := make([]error, 2)
+			var wg sync.WaitGroup
+			for i, raw := range []string{`"one"`, `"two"`} {
+				wg.Go(func() {
+					<-start
+					_, errs[i] = ss.PropertyValue().UpsertIfUnchanged([]*model.PropertyValue{row.value(raw)}, read)
+				})
+			}
+			close(start)
+			wg.Wait()
+
+			winner := 0
+			if errs[0] != nil {
+				winner = 1
+			}
+			require.NoError(t, errs[winner], "round %d", round)
+			var ec *store.ErrConflict
+			require.ErrorAs(t, errs[1-winner], &ec, "round %d", round)
+			require.JSONEq(t, []string{`"one"`, `"two"`}[winner], string(row.stored(t, rctx, ss)), "round %d", round)
+		}
+	})
+}
+
+func testUpdateIfUnchanged(t *testing.T, rctx request.CTX, ss store.Store) {
+	seed := func(t *testing.T) (liveValueRow, *model.PropertyValue) {
+		row := newLiveValueRow()
+		created, err := ss.PropertyValue().Create(row.value(`"a"`))
+		require.NoError(t, err)
+		return row, created
+	}
+	withValue := func(v *model.PropertyValue, raw string) []*model.PropertyValue {
+		c := *v
+		c.Value = json.RawMessage(raw)
+		return []*model.PropertyValue{&c}
+	}
+
+	t.Run("should write when the row still holds what was read", func(t *testing.T) {
+		row, created := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): json.RawMessage(`"a"`)}
+		_, err := ss.PropertyValue().UpdateIfUnchanged(row.groupID, withValue(created, `"b"`), read)
+		require.NoError(t, err)
+		require.JSONEq(t, `"b"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should refuse when the row holds something else", func(t *testing.T) {
+		row, created := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): json.RawMessage(`"z"`)}
+		values, err := ss.PropertyValue().UpdateIfUnchanged(row.groupID, withValue(created, `"b"`), read)
+		require.Nil(t, values)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+		require.JSONEq(t, `"a"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should write a row that is still not live when no live row was expected", func(t *testing.T) {
+		row, created := seed(t)
+		require.NoError(t, ss.PropertyValue().Delete(row.groupID, created.ID))
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): nil}
+		toWrite := withValue(created, `"b"`)
+		toWrite[0].DeleteAt = 0
+		_, err := ss.PropertyValue().UpdateIfUnchanged(row.groupID, toWrite, read)
+		require.NoError(t, err)
+		require.JSONEq(t, `"b"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should refuse a live row when no live row was expected", func(t *testing.T) {
+		row, created := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): nil}
+		_, err := ss.PropertyValue().UpdateIfUnchanged(row.groupID, withValue(created, `"b"`), read)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+		require.JSONEq(t, `"a"`, string(row.stored(t, rctx, ss)))
+	})
+
+	t.Run("should refuse a soft-deleted row when a value was expected", func(t *testing.T) {
+		row, created := seed(t)
+		require.NoError(t, ss.PropertyValue().Delete(row.groupID, created.ID))
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): json.RawMessage(`"a"`)}
+		_, err := ss.PropertyValue().UpdateIfUnchanged(row.groupID, withValue(created, `"b"`), read)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+	})
+
+	t.Run("should report an ID with no row as a conflict", func(t *testing.T) {
+		row, created := seed(t)
+		missing := withValue(created, `"b"`)
+		missing[0].ID = model.NewId()
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): json.RawMessage(`"a"`)}
+		_, err := ss.PropertyValue().UpdateIfUnchanged(row.groupID, missing, read)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+	})
+
+	t.Run("should behave as Update when the key is absent", func(t *testing.T) {
+		row, created := seed(t)
+		_, err := ss.PropertyValue().UpdateIfUnchanged(row.groupID, withValue(created, `"b"`), nil)
+		require.NoError(t, err)
+		require.JSONEq(t, `"b"`, string(row.stored(t, rctx, ss)))
+
+		missing := withValue(created, `"c"`)
+		missing[0].ID = model.NewId()
+		other := map[store.PropertyValueKey]json.RawMessage{{FieldID: model.NewId(), TargetID: row.targetID}: json.RawMessage(`"zzz"`)}
+		_, err = ss.PropertyValue().UpdateIfUnchanged(row.groupID, missing, other)
+		require.Error(t, err)
+		var ec *store.ErrConflict
+		require.NotErrorAs(t, err, &ec)
+	})
+
+	t.Run("should write nothing when one value of the batch conflicts", func(t *testing.T) {
+		row1, created1 := seed(t)
+		row2, created2 := seed(t)
+		read := map[store.PropertyValueKey]json.RawMessage{row2.key(): json.RawMessage(`"z"`)}
+		batch := append(withValue(created1, `"b"`), withValue(created2, `"b"`)...)
+		_, err := ss.PropertyValue().UpdateIfUnchanged("", batch, read)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+		require.JSONEq(t, `"a"`, string(row1.stored(t, rctx, ss)))
+		require.JSONEq(t, `"a"`, string(row2.stored(t, rctx, ss)))
+	})
+
+	t.Run("should report reviving a row beside a live one as a conflict", func(t *testing.T) {
+		row, created := seed(t)
+		require.NoError(t, ss.PropertyValue().Delete(row.groupID, created.ID))
+		_, err := ss.PropertyValue().Create(row.value(`"live"`))
+		require.NoError(t, err)
+		read := map[store.PropertyValueKey]json.RawMessage{row.key(): nil}
+		toWrite := withValue(created, `"b"`)
+		toWrite[0].DeleteAt = 0
+		_, err = ss.PropertyValue().UpdateIfUnchanged(row.groupID, toWrite, read)
+		var ec *store.ErrConflict
+		require.ErrorAs(t, err, &ec)
+		require.JSONEq(t, `"live"`, string(row.stored(t, rctx, ss)))
+	})
+}
+
+func testDeleteForTargetExceptFields(t *testing.T, rctx request.CTX, ss store.Store) {
+	groupID := model.NewId()
+	targetID := model.NewId()
+	otherTargetID := model.NewId()
+	fieldA, fieldB, fieldC := model.NewId(), model.NewId(), model.NewId()
+
+	seed := func(t *testing.T) {
+		for _, tc := range []struct{ target, field string }{
+			{targetID, fieldA}, {targetID, fieldB}, {targetID, fieldC}, {otherTargetID, fieldA},
+		} {
+			_, err := ss.PropertyValue().Create(&model.PropertyValue{
+				TargetID: tc.target, TargetType: "test_type", GroupID: groupID, FieldID: tc.field,
+				Value: json.RawMessage(`"v"`),
+			})
+			require.NoError(t, err)
+		}
+	}
+	fieldsOf := func(t *testing.T, target string) []string {
+		results, err := ss.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{
+			GroupID: groupID, TargetIDs: []string{target}, PerPage: 10,
+		})
+		require.NoError(t, err)
+		ids := make([]string, len(results))
+		for i, r := range results {
+			ids[i] = r.FieldID
+		}
+		return ids
+	}
+
+	t.Run("should return error if targetType or targetID is empty", func(t *testing.T) {
+		var eii *store.ErrInvalidInput
+		require.ErrorAs(t, ss.PropertyValue().DeleteForTargetExceptFields(groupID, "", targetID, nil), &eii)
+		require.ErrorAs(t, ss.PropertyValue().DeleteForTargetExceptFields(groupID, "test_type", "", nil), &eii)
+	})
+
+	t.Run("should keep the listed fields and delete the rest of the target", func(t *testing.T) {
+		seed(t)
+		require.NoError(t, ss.PropertyValue().DeleteForTargetExceptFields(groupID, "test_type", targetID, []string{fieldB}))
+		require.Equal(t, []string{fieldB}, fieldsOf(t, targetID))
+		require.Equal(t, []string{fieldA}, fieldsOf(t, otherTargetID))
+	})
+
+	t.Run("should delete every value of the target when nothing is kept", func(t *testing.T) {
+		require.NoError(t, ss.PropertyValue().DeleteForTargetExceptFields(groupID, "test_type", targetID, nil))
+		require.Empty(t, fieldsOf(t, targetID))
+		require.Equal(t, []string{fieldA}, fieldsOf(t, otherTargetID))
+	})
+}
+
+func testSelectOptionIDsInUse(t *testing.T, _ request.CTX, ss store.Store) {
+	groupID := model.NewId()
+	fieldID := model.NewId()
+	dependentID := model.NewId()
+	otherFieldID := model.NewId()
+
+	create := func(t *testing.T, targetType, fID, raw string) *model.PropertyValue {
+		t.Helper()
+		value, err := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   model.NewId(),
+			TargetType: targetType,
+			GroupID:    groupID,
+			FieldID:    fID,
+			Value:      json.RawMessage(raw),
+		})
+		require.NoError(t, err)
+		return value
+	}
+
+	selectOpt, multiOpt, linkedOpt, deletedOpt, otherFieldOpt, userOpt, unusedOpt := model.NewId(), model.NewId(), model.NewId(), model.NewId(), model.NewId(), model.NewId(), model.NewId()
+	all := []string{selectOpt, multiOpt, linkedOpt, deletedOpt, otherFieldOpt, userOpt, unusedOpt}
+
+	create(t, "channel", fieldID, `"`+selectOpt+`"`)
+	create(t, "channel", fieldID, `["`+multiOpt+`", "`+model.NewId()+`"]`)
+	create(t, "channel", dependentID, `["`+linkedOpt+`"]`)
+	deleted := create(t, "channel", fieldID, `"`+deletedOpt+`"`)
+	create(t, "channel", otherFieldID, `"`+otherFieldOpt+`"`)
+	create(t, "user", fieldID, `"`+userOpt+`"`)
+	create(t, "channel", fieldID, `null`)
+	create(t, "channel", fieldID, `""`)
+	require.NoError(t, ss.PropertyValue().Delete(groupID, deleted.ID))
+
+	t.Run("should return nothing for empty inputs", func(t *testing.T) {
+		ids, err := ss.PropertyValue().SelectOptionIDsInUse(groupID, nil, all)
+		require.NoError(t, err)
+		require.NotNil(t, ids)
+		require.Empty(t, ids)
+
+		ids, err = ss.PropertyValue().SelectOptionIDsInUse(groupID, []string{fieldID}, nil)
+		require.NoError(t, err)
+		require.NotNil(t, ids)
+		require.Empty(t, ids)
+	})
+
+	t.Run("should find select and multiselect options of the field", func(t *testing.T) {
+		ids, err := ss.PropertyValue().SelectOptionIDsInUse(groupID, []string{fieldID}, all)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{selectOpt, multiOpt}, ids)
+	})
+
+	t.Run("should include values held on linked fields", func(t *testing.T) {
+		ids, err := ss.PropertyValue().SelectOptionIDsInUse(groupID, []string{fieldID, dependentID}, all)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{selectOpt, multiOpt, linkedOpt}, ids)
+	})
+
+	t.Run("should only report the options asked about", func(t *testing.T) {
+		ids, err := ss.PropertyValue().SelectOptionIDsInUse(groupID, []string{fieldID, dependentID}, []string{multiOpt, unusedOpt})
+		require.NoError(t, err)
+		require.Equal(t, []string{multiOpt}, ids)
+	})
+
+	t.Run("should return an empty slice when nothing is in use", func(t *testing.T) {
+		ids, err := ss.PropertyValue().SelectOptionIDsInUse(groupID, []string{fieldID}, []string{unusedOpt, deletedOpt, userOpt, otherFieldOpt})
+		require.NoError(t, err)
+		require.NotNil(t, ids)
+		require.Empty(t, ids)
+	})
+
+	t.Run("should ignore other groups", func(t *testing.T) {
+		ids, err := ss.PropertyValue().SelectOptionIDsInUse(model.NewId(), []string{fieldID}, all)
+		require.NoError(t, err)
+		require.Empty(t, ids)
 	})
 }

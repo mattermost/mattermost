@@ -2,9 +2,11 @@
 // See LICENSE.txt for license information.
 
 import {createStore} from 'redux';
+import type {AnyAction} from 'redux';
 
-import type {PluginManifest} from '@mattermost/types/plugins';
+import type {ClientPluginManifest, PluginManifest} from '@mattermost/types/plugins';
 
+import {Client4} from 'mattermost-redux/client';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 
 import {unregisterAdminConsolePlugin} from 'actions/admin_actions';
@@ -14,10 +16,11 @@ import pluginsReducer from 'reducers/plugins';
 import store from 'stores/redux_store';
 
 import type PluginRegistry from 'plugins/registry';
+import {ActionTypes} from 'utils/constants';
 
 import {logPluginLoadFailure, removeWebappPlugin} from './actions';
 
-import {loadPlugin, removePlugin} from './index';
+import {ensureAuthenticatedPluginsLoaded, loadPlugin, loadPluginsIfNecessary, removePlugin} from './index';
 
 jest.mock('stores/redux_store', () => ({
     getState: jest.fn(() => ({})),
@@ -328,5 +331,209 @@ describe('loadPlugin', () => {
         jest.mocked(registerPluginWebSocketEvent).mockClear();
         registry.registerWebSocketEventHandler('after unload', jest.fn());
         expect(registerPluginWebSocketEvent).not.toHaveBeenCalled();
+    });
+});
+
+describe('plugin synchronization', () => {
+    let state: {entities: {users: {currentUserId: string}}; plugins: {plugins: Record<string, PluginManifest>}};
+
+    function setCurrentUserId(currentUserId: string) {
+        state = {...state, entities: {users: {currentUserId}}};
+    }
+
+    beforeEach(() => {
+        state = {entities: {users: {currentUserId: ''}}, plugins: {plugins: {}}};
+        jest.mocked(store.getState).mockImplementation(() => state as any);
+        jest.mocked(store.dispatch).mockImplementation((action: any) => {
+            if (typeof action === 'function') {
+                return action(store.dispatch, store.getState);
+            }
+            if (action?.type === ActionTypes.RECEIVED_WEBAPP_PLUGINS) {
+                const plugins = Object.fromEntries((action.data as PluginManifest[]).map((m) => [m.id, m]));
+                state = {...state, plugins: {plugins}};
+            }
+            return action;
+        });
+        jest.spyOn(console, 'log').mockImplementation(() => {});
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+        jest.mocked(store.getState).mockImplementation(() => ({}) as any);
+        jest.mocked(store.dispatch).mockReset();
+    });
+
+    test('loadPluginsIfNecessary waits for newly listed plugins to finish loading', async () => {
+        const manifest = {
+            id: 'sync-test-plugin',
+            version: '1.0.0',
+            webapp: {bundle_path: '/static/plugins/sync-test-plugin/main.js'},
+        } as PluginManifest;
+        jest.spyOn(Client4, 'getWebappPlugins').mockResolvedValue([manifest as ClientPluginManifest]);
+
+        let resolved = false;
+        const result = loadPluginsIfNecessary().then(() => {
+            resolved = true;
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(document.getElementById('plugin_' + manifest.id)).not.toBeNull();
+        expect(resolved).toBe(false);
+
+        const initialize = jest.fn();
+        pluginWindow.registerPlugin(manifest.id, {initialize});
+        await result;
+
+        expect(initialize).toHaveBeenCalledTimes(1);
+
+        removePlugin(manifest);
+        delete pluginWindow.plugins[manifest.id];
+    });
+
+    test('ensureAuthenticatedPluginsLoaded only re-synchronizes when the list was fetched for another session', async () => {
+        const getWebappPlugins = jest.spyOn(Client4, 'getWebappPlugins').mockResolvedValue([]);
+
+        // Fetched while logged out, as on the login page.
+        await loadPluginsIfNecessary();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(1);
+
+        await ensureAuthenticatedPluginsLoaded();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(1);
+
+        setCurrentUserId('user1');
+        await ensureAuthenticatedPluginsLoaded();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(2);
+
+        await ensureAuthenticatedPluginsLoaded();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(2);
+
+        setCurrentUserId('user2');
+        await ensureAuthenticatedPluginsLoaded();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(3);
+    });
+
+    test('ensureAuthenticatedPluginsLoaded re-synchronizes after a failed fetch for the same session', async () => {
+        const getWebappPlugins = jest.spyOn(Client4, 'getWebappPlugins').
+            mockRejectedValueOnce(new Error('network error')).
+            mockResolvedValue([]);
+
+        // The fetch made right after login fails.
+        setCurrentUserId('user3');
+        await loadPluginsIfNecessary();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(1);
+
+        await ensureAuthenticatedPluginsLoaded();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(2);
+
+        await ensureAuthenticatedPluginsLoaded();
+        expect(getWebappPlugins).toHaveBeenCalledTimes(2);
+    });
+
+    describe('load status tracking', () => {
+        const loadStatusActions = () => jest.mocked(store.dispatch).mock.calls.
+            map(([action]) => action as unknown as {type: string; data?: {syncedUserId?: string; syncFailed?: boolean}}).
+            filter((action) => action?.type === ActionTypes.PLUGIN_LOADS_STARTED || action?.type === ActionTypes.PLUGIN_LOADS_FINISHED);
+
+        const reducedLoadStatus = () => loadStatusActions().reduce<{inFlight: number; syncedUserId?: string; syncFailed?: boolean}>(
+            (loadStatus, action) => pluginsReducer({loadStatus} as Parameters<typeof pluginsReducer>[0], action as AnyAction).loadStatus,
+            {inFlight: 0},
+        );
+
+        afterEach(() => {
+            jest.mocked(getConfig).mockImplementation(() => ({PluginsEnabled: 'true'}) as any);
+        });
+
+        test('loadPluginsIfNecessary brackets the synchronization and records the session user', async () => {
+            jest.spyOn(Client4, 'getWebappPlugins').mockResolvedValue([]);
+            setCurrentUserId('user1');
+
+            await loadPluginsIfNecessary();
+
+            expect(loadStatusActions()).toEqual([
+                {type: ActionTypes.PLUGIN_LOADS_STARTED},
+                {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: 'user1'}},
+            ]);
+        });
+
+        test('records the logged out session as an empty user id', async () => {
+            jest.spyOn(Client4, 'getWebappPlugins').mockResolvedValue([]);
+
+            await loadPluginsIfNecessary();
+
+            expect(loadStatusActions().at(-1)).toEqual({type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: ''}});
+        });
+
+        test('finishes and flags the synchronization as failed when the plugin list cannot be fetched', async () => {
+            jest.spyOn(Client4, 'getWebappPlugins').mockRejectedValue(new Error('network error'));
+            setCurrentUserId('user1');
+
+            await loadPluginsIfNecessary();
+
+            expect(loadStatusActions()).toEqual([
+                {type: ActionTypes.PLUGIN_LOADS_STARTED},
+                {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: 'user1', syncFailed: true}},
+            ]);
+        });
+
+        test('a failed fetch leaves the reducer load status flagged as failed until a later fetch succeeds', async () => {
+            jest.spyOn(Client4, 'getWebappPlugins').
+                mockRejectedValueOnce(new Error('network error')).
+                mockResolvedValue([]);
+            setCurrentUserId('user1');
+
+            await loadPluginsIfNecessary();
+
+            expect(reducedLoadStatus()).toEqual({inFlight: 0, syncedUserId: 'user1', syncFailed: true});
+
+            await loadPluginsIfNecessary();
+
+            const loadStatus = reducedLoadStatus();
+            expect(loadStatus.inFlight).toBe(0);
+            expect(loadStatus.syncedUserId).toBe('user1');
+            expect(loadStatus.syncFailed).toBeFalsy();
+        });
+
+        test('a successful empty plugin list records the synchronized user in the reducer load status', async () => {
+            jest.spyOn(Client4, 'getWebappPlugins').mockResolvedValue([]);
+            setCurrentUserId('user1');
+
+            await loadPluginsIfNecessary();
+
+            const loadStatus = reducedLoadStatus();
+            expect(loadStatus).toEqual({inFlight: 0, syncedUserId: 'user1'});
+        });
+
+        test('does not record a session when plugins are disabled and none were fetched before', async () => {
+            jest.mocked(getConfig).mockImplementation(() => ({PluginsEnabled: 'false'}) as any);
+
+            await loadPluginsIfNecessary();
+
+            expect(loadStatusActions()).toEqual([
+                {type: ActionTypes.PLUGIN_LOADS_STARTED},
+                {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: undefined}},
+            ]);
+        });
+
+        test('records the session when plugins became disabled after an earlier synchronization', async () => {
+            state = {...state, plugins: {...state.plugins, loadStatus: {inFlight: 0, syncedUserId: ''}}} as typeof state;
+            jest.mocked(getConfig).mockImplementation(() => ({PluginsEnabled: 'false'}) as any);
+            setCurrentUserId('user1');
+
+            await loadPluginsIfNecessary();
+
+            expect(loadStatusActions().at(-1)).toEqual({type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: 'user1'}});
+        });
+
+        test('loadPlugin marks the load in progress without recording a session', async () => {
+            jest.mocked(getConfig).mockImplementation(() => ({PluginsEnabled: 'false'}) as any);
+
+            await loadPlugin({id: 'status-test', version: '1.0.0', webapp: {bundle_path: '/x.js'}} as PluginManifest);
+
+            expect(loadStatusActions()).toEqual([
+                {type: ActionTypes.PLUGIN_LOADS_STARTED},
+                {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: undefined}},
+            ]);
+        });
     });
 });

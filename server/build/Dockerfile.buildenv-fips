@@ -1,7 +1,36 @@
-FROM cgr.dev/mattermost.com/go-msft-fips:1.26.7.1-dev@sha256:ae345a37a612265894a7e7f318be45680663346cb7992613916e196daf38e839
+# Go toolchain only. Must stay the first FROM: buildenv-tag.sh reads the Go version from it.
+FROM cgr.dev/mattermost.com/go-openssl-fips:1.27.5-dev@sha256:3e0af1ceb4a84ca9bc27ae24d806716ebdd2daaf731f502926f2810331779f9c AS go
+
+# The production FIPS runtime image. Must match the base image in Dockerfile.fips (checked by buildenv-tag.sh).
+FROM cgr.dev/mattermost.com/glibc-openssl-fips:16@sha256:0718ac97b4bec26e964019772743cec8c52c6e14208e14c2e978f395998b19aa AS production
+
+# The -dev variant from the same Chainguard build as the production image, so builds and tests use the
+# OpenSSL, FIPS provider and OpenSSL config that ship. When bumping, pick the 16-dev digest pushed alongside
+# the production digest (chainctl images history glibc-openssl-fips:16-dev --parent=mattermost.com).
+FROM cgr.dev/mattermost.com/glibc-openssl-fips:16-dev@sha256:25eb93944a65f8d532e67cb79e2490c8ba19ebe51ae1a545e4a24559be5ea7b9
 ARG NODE_VERSION=24.11.1
 
-RUN apk add curl ca-certificates mailcap unrtf wv poppler-utils tzdata gpg xmlsec
+USER 0:0
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Select the OpenSSL backend. Also overrides the toolchain's insecurepath GODEBUG defaults.
+ENV GODEBUG=cgr_fips=openssl
+ENV GOTOOLCHAIN=local
+
+RUN apk add --no-cache build-base curl ca-certificates mailcap unrtf wv poppler-utils tzdata gpg xmlsec
+
+COPY --from=go /usr/lib/go /usr/lib/go
+RUN ln -s /usr/lib/go/bin/go /usr/bin/go && ln -s /usr/lib/go/bin/gofmt /usr/bin/gofmt
+
+# Fail if the packages above changed any production package or crypto file
+RUN --mount=type=bind,from=production,target=/production \
+    packages() { awk -F: '$1 == "P" { p = $2 } $1 == "V" { print p "-" $2 }' "$1/usr/lib/apk/db/installed" | sort; } && \
+    crypto_files() { (cd "$1" && find usr/lib etc -maxdepth 2 \( -path 'usr/lib/libcrypto.so*' -o -path 'usr/lib/libssl.so*' \
+        -o -path 'usr/lib/ossl-modules*/*' -o -path 'etc/ssl*/openssl.cnf' -o -path 'etc/ssl*/fipsmodule.cnf' \) \
+        -exec sha256sum {} + | sort -k2); } && \
+    missing=$(comm -23 <(packages /production) <(packages /)) && \
+    if [[ -n "${missing}" ]]; then echo "Production packages missing or at a different version:" >&2; echo "${missing}" >&2; exit 1; fi && \
+    { diff <(crypto_files /production) <(crypto_files /) || { echo "Crypto files differ from production" >&2; exit 1; }; }
 
 # Download and install node via nvm
 RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash

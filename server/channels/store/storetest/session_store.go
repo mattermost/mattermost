@@ -41,7 +41,24 @@ func TestSessionStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("GetLRUSessions", func(t *testing.T) { testGetLRUSessions(t, rctx, ss) })
 	t.Run("GetSessionsWithActiveDeviceIds", func(t *testing.T) { testGetSessionsWithActiveDeviceIds(t, rctx, ss) })
 	t.Run("GetAllSessionsWithActiveDeviceIds", func(t *testing.T) { testGetAllSessionsWithActiveDeviceIds(t, rctx, ss) })
+	t.Run("GetSessionsByLoginMethod", func(t *testing.T) { testGetSessionsByLoginMethod(t, rctx, ss) })
+	t.Run("GetSessionsByPasskeyId", func(t *testing.T) { testGetSessionsByPasskeyId(t, rctx, ss) })
 	t.Run("GetMobileSessionMetadata", func(t *testing.T) { testGetMobileSessionMetadata(t, rctx, ss) })
+	t.Run("GetScopedSessions", func(t *testing.T) { testGetScopedSessions(t, rctx, ss) })
+	t.Run("SessionGetDoesNotLeakToken", func(t *testing.T) { testSessionGetDoesNotLeakToken(t, rctx, ss) })
+}
+
+// Session().Get accepts either a session id or a session token and cannot tell them
+// apart, so the value must never reach the error it returns. MM-70121.
+func testSessionGetDoesNotLeakToken(t *testing.T, rctx request.CTX, ss store.Store) {
+	token := model.NewId()
+
+	_, err := ss.Session().Get(rctx, token)
+	require.Error(t, err)
+
+	var nfErr *store.ErrNotFound
+	require.ErrorAs(t, err, &nfErr)
+	assert.NotContains(t, err.Error(), token)
 }
 
 func testSessionStoreSave(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -647,6 +664,85 @@ func testGetAllSessionsWithActiveDeviceIds(t *testing.T, rctx request.CTX, ss st
 	require.True(t, sessionIds[s4.Id], "expected expired session included for wipe")
 }
 
+func testGetSessionsByLoginMethod(t *testing.T, rctx request.CTX, ss store.Store) {
+	userId1 := model.NewId()
+	userId2 := model.NewId()
+	expires := model.GetMillis() + 100000
+
+	save := func(userId string, props model.StringMap) *model.Session {
+		s, err := ss.Session().Save(rctx, &model.Session{UserId: userId, ExpiresAt: expires, Props: props})
+		require.NoError(t, err)
+		return s
+	}
+	passkey1 := save(userId1, model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey})
+	passkey2 := save(userId2, model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey})
+	standard := save(userId1, model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodStandard})
+	noProps := save(userId2, nil)
+
+	ids := func(method string) map[string]bool {
+		sessions, err := ss.Session().GetSessionsByLoginMethod(method)
+		require.NoError(t, err)
+		got := map[string]bool{}
+		for _, s := range sessions {
+			got[s.Id] = true
+		}
+		return got
+	}
+
+	got := ids(model.SessionLoginMethodPasskey)
+	require.True(t, got[passkey1.Id], "expected user1 passkey session")
+	require.True(t, got[passkey2.Id], "expected user2 passkey session")
+	require.False(t, got[standard.Id], "expected standard session excluded")
+	require.False(t, got[noProps.Id], "expected session without props excluded")
+
+	got = ids(model.SessionLoginMethodStandard)
+	require.True(t, got[standard.Id], "expected standard session")
+	require.False(t, got[passkey1.Id])
+	require.False(t, got[passkey2.Id])
+	require.False(t, got[noProps.Id])
+}
+
+func testGetSessionsByPasskeyId(t *testing.T, rctx request.CTX, ss store.Store) {
+	userA := model.NewId()
+	userB := model.NewId()
+	passkeyP := model.NewId()
+	passkeyQ := model.NewId()
+	expires := model.GetMillis() + 100000
+
+	save := func(userId string, props model.StringMap) *model.Session {
+		s, err := ss.Session().Save(rctx, &model.Session{UserId: userId, ExpiresAt: expires, Props: props})
+		require.NoError(t, err)
+		return s
+	}
+	passkeyProps := func(passkeyID string) model.StringMap {
+		return model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey, model.SessionPropPasskeyId: passkeyID}
+	}
+	p1 := save(userA, passkeyProps(passkeyP))
+	p2 := save(userA, passkeyProps(passkeyP))
+	q := save(userA, passkeyProps(passkeyQ))
+	standard := save(userA, model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodStandard})
+	noPasskeyId := save(userA, model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey})
+	otherUser := save(userB, passkeyProps(passkeyP))
+
+	sessions, err := ss.Session().GetSessionsByPasskeyId(userA, passkeyP)
+	require.NoError(t, err)
+	got := map[string]bool{}
+	for _, s := range sessions {
+		got[s.Id] = true
+	}
+	require.Len(t, got, 2)
+	require.True(t, got[p1.Id])
+	require.True(t, got[p2.Id])
+	require.False(t, got[q.Id], "expected other passkey's session excluded")
+	require.False(t, got[standard.Id], "expected standard session excluded")
+	require.False(t, got[noPasskeyId.Id], "expected passkey session without passkey id excluded")
+	require.False(t, got[otherUser.Id], "expected other user's session excluded")
+
+	sessions, err = ss.Session().GetSessionsByPasskeyId(userA, model.NewId())
+	require.NoError(t, err)
+	require.Empty(t, sessions)
+}
+
 func testGetMobileSessionMetadata(t *testing.T, rctx request.CTX, ss store.Store) {
 	userId1 := model.NewId()
 	userId2 := model.NewId()
@@ -726,4 +822,32 @@ func testGetMobileSessionMetadata(t *testing.T, rctx request.CTX, ss store.Store
 		}
 	}
 	require.True(t, found)
+}
+
+func testGetScopedSessions(t *testing.T, rctx request.CTX, ss store.Store) {
+	now := model.GetMillis()
+	save := func(props model.StringMap, expiresAt int64) *model.Session {
+		session, err := ss.Session().Save(rctx, &model.Session{UserId: model.NewId(), Props: props, ExpiresAt: expiresAt})
+		require.NoError(t, err)
+		return session
+	}
+
+	scoped := save(model.StringMap{model.SessionPropScope: `{"created_by_plugin_id":"p"}`}, now+60000)
+	malformed := save(model.StringMap{model.SessionPropScope: "{"}, now+60000)
+	save(model.StringMap{model.SessionPropScope: `{"created_by_plugin_id":"p"}`}, now-1)
+	unscoped := save(model.StringMap{"other": "x"}, now+60000)
+
+	sessions, err := ss.Session().GetScopedSessions(rctx)
+	require.NoError(t, err)
+	var ids []string
+	for _, session := range sessions {
+		ids = append(ids, session.Id)
+	}
+	assert.Contains(t, ids, scoped.Id)
+	assert.Contains(t, ids, malformed.Id)
+	assert.NotContains(t, ids, unscoped.Id)
+	for _, session := range sessions {
+		assert.True(t, session.IsScoped())
+		assert.Greater(t, session.ExpiresAt, now)
+	}
 }

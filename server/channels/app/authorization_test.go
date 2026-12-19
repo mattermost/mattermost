@@ -7,6 +7,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -18,7 +19,9 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/teams"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func TestSessionHasPermissionTo(t *testing.T) {
@@ -264,6 +267,7 @@ func TestSessionHasPermissionToChannel(t *testing.T) {
 		// Playbooks DB job requires a plugin mock
 		pluginStore := mocks.PluginStore{}
 		pluginStore.On("List", mock.Anything, mock.Anything, mock.Anything).Return([]string{}, nil)
+		pluginStore.On("ListWithOptions", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return([]string{}, nil)
 		mockStore.On("Plugin").Return(&pluginStore)
 
 		mockChannelStore := mocks.ChannelStore{}
@@ -615,6 +619,78 @@ func TestSessionHasPermissionToManageUserOrBot(t *testing.T) {
 	})
 }
 
+func TestSessionHasPermissionToUserCredentials(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	systemManagerUser := th.CreateUser(t)
+	systemManagerUser, appErr := th.App.UpdateUserRoles(th.Context, systemManagerUser.Id, model.SystemUserRoleId+" "+model.SystemManagerRoleId, false)
+	require.Nil(t, appErr)
+
+	userManagerUser := th.CreateUser(t)
+	userManagerUser, appErr = th.App.UpdateUserRoles(th.Context, userManagerUser.Id, model.SystemUserRoleId+" "+model.SystemUserManagerRoleId, false)
+	require.Nil(t, appErr)
+
+	readOnlyAdminUser := th.CreateUser(t)
+	readOnlyAdminUser, appErr = th.App.UpdateUserRoles(th.Context, readOnlyAdminUser.Id, model.SystemUserRoleId+" "+model.SystemReadOnlyAdminRoleId, false)
+	require.Nil(t, appErr)
+
+	t.Run("nil or empty user is denied", func(t *testing.T) {
+		session := model.Session{
+			UserId: th.BasicUser.Id,
+			Roles:  model.SystemUserRoleId,
+		}
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, nil))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, &model.User{}))
+	})
+
+	t.Run("unrestricted session is allowed", func(t *testing.T) {
+		session := model.Session{
+			Local: true,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.SystemAdminUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+	})
+
+	t.Run("manage_system session is allowed for all users", func(t *testing.T) {
+		session := model.Session{
+			UserId: th.SystemAdminUser.Id,
+			Roles:  model.SystemUserRoleId + " " + model.SystemAdminRoleId,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.SystemAdminUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.BasicUser))
+	})
+
+	t.Run("user can access own credentials", func(t *testing.T) {
+		session := model.Session{
+			UserId: systemManagerUser.Id,
+			Roles:  systemManagerUser.Roles,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+	})
+
+	t.Run("user manager can access equal or lower privileged users, not higher privileged roles", func(t *testing.T) {
+		session := model.Session{
+			UserId: userManagerUser.Id,
+			Roles:  userManagerUser.Roles,
+		}
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.BasicUser))
+		assert.True(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, userManagerUser))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, systemManagerUser))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, readOnlyAdminUser))
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.SystemAdminUser))
+	})
+
+	t.Run("caller lacking base system_user role cannot access system_user credentials", func(t *testing.T) {
+		session := model.Session{
+			UserId: userManagerUser.Id,
+			Roles:  model.SystemUserManagerRoleId,
+		}
+		assert.False(t, th.App.SessionHasPermissionToUserCredentials(th.Context, session, th.BasicUser))
+	})
+}
+
 func TestHasPermissionToCategory(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -796,33 +872,6 @@ func TestHasPermissionToReadChannel(t *testing.T) {
 			expected:                true,
 			isAdmin:                 true,
 		},
-		{
-			name:                    "Can read open board if team permissions and compliance disabled",
-			configComplianceEnabled: false,
-			channelDeleted:          false,
-			canReadChannel:          false,
-			channelType:             model.ChannelTypeOpenBoard,
-			canReadPublicChannel:    true,
-			expected:                true,
-		},
-		{
-			name:                    "Cannot read open board if compliance enabled",
-			configComplianceEnabled: true,
-			channelDeleted:          false,
-			canReadChannel:          false,
-			channelType:             model.ChannelTypeOpenBoard,
-			canReadPublicChannel:    true,
-			expected:                false,
-		},
-		{
-			name:                    "Cannot read private board if not member",
-			configComplianceEnabled: false,
-			channelDeleted:          false,
-			canReadChannel:          false,
-			channelType:             model.ChannelTypePrivateBoard,
-			canReadPublicChannel:    false,
-			expected:                false,
-		},
 	}
 
 	for _, tc := range ttcc {
@@ -844,26 +893,6 @@ func TestHasPermissionToReadChannel(t *testing.T) {
 
 			var channel *model.Channel
 			switch tc.channelType {
-			case model.ChannelTypeOpenBoard, model.ChannelTypePrivateBoard:
-				kanban := &model.KanbanProps{
-					GroupBy: model.KanbanGroupBy{
-						FieldID: model.NewId(),
-						Columns: []model.KanbanColumn{
-							{ID: model.NewId(), Name: "Todo", OptionIDs: []string{model.NewId()}},
-						},
-					},
-				}
-				viewProps, _ := kanban.ToProps()
-				view := &model.View{CreatorId: th.SystemAdminUser.Id, Type: model.ViewTypeKanban, Title: "Board", Props: viewProps}
-				ch, _, storeErr := th.App.Srv().Store().Channel().SaveBoardChannel(th.Context, &model.Channel{
-					TeamId:      team.Id,
-					DisplayName: "Board " + model.NewId(),
-					Name:        "board-" + model.NewId(),
-					Type:        tc.channelType,
-					CreatorId:   th.SystemAdminUser.Id,
-				}, -1, view)
-				require.NoError(t, storeErr)
-				channel = ch
 			case model.ChannelTypeOpen:
 				channel = th.CreateChannel(t, team)
 			default:
@@ -937,14 +966,6 @@ func TestHasPermissionToResolveChannelMention(t *testing.T) {
 			expected:                false,
 		},
 		{
-			name:                    "open board, team member, compliance ON -> resolves",
-			configComplianceEnabled: true,
-			channelType:             model.ChannelTypeOpenBoard,
-			isChannelMember:         false,
-			isTeamMember:            true,
-			expected:                true,
-		},
-		{
 			name:                    "private, channel member -> resolves",
 			configComplianceEnabled: false,
 			channelType:             model.ChannelTypePrivate,
@@ -984,26 +1005,6 @@ func TestHasPermissionToResolveChannelMention(t *testing.T) {
 
 			var channel *model.Channel
 			switch tc.channelType {
-			case model.ChannelTypeOpenBoard:
-				kanban := &model.KanbanProps{
-					GroupBy: model.KanbanGroupBy{
-						FieldID: model.NewId(),
-						Columns: []model.KanbanColumn{
-							{ID: model.NewId(), Name: "Todo", OptionIDs: []string{model.NewId()}},
-						},
-					},
-				}
-				viewProps, _ := kanban.ToProps()
-				view := &model.View{CreatorId: th.SystemAdminUser.Id, Type: model.ViewTypeKanban, Title: "Board", Props: viewProps}
-				ch, _, storeErr := th.App.Srv().Store().Channel().SaveBoardChannel(th.Context, &model.Channel{
-					TeamId:      team.Id,
-					DisplayName: "Board " + model.NewId(),
-					Name:        "board-" + model.NewId(),
-					Type:        tc.channelType,
-					CreatorId:   th.SystemAdminUser.Id,
-				}, -1, view)
-				require.NoError(t, storeErr)
-				channel = ch
 			case model.ChannelTypePrivate:
 				channel = th.CreatePrivateChannel(t, team)
 			default:
@@ -1059,18 +1060,18 @@ func TestSessionHasPermissionToChannelByPost(t *testing.T) {
 	assert.Nil(t, appErr)
 
 	t.Run("read channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session, post.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(*session2, post.Id, model.PermissionReadChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session, post.Id, model.PermissionReadChannel))
+		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(th.Context, *session2, post.Id, model.PermissionReadChannel))
 	})
 
 	t.Run("read archived channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session, archivedPost.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(*session2, archivedPost.Id, model.PermissionReadChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session, archivedPost.Id, model.PermissionReadChannel))
+		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(th.Context, *session2, archivedPost.Id, model.PermissionReadChannel))
 	})
 
 	t.Run("read public channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session, post.Id, model.PermissionReadPublicChannel))
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session2, post.Id, model.PermissionReadPublicChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session, post.Id, model.PermissionReadPublicChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session2, post.Id, model.PermissionReadPublicChannel))
 	})
 
 	t.Run("read channel - user is admin", func(t *testing.T) {
@@ -1080,41 +1081,7 @@ func TestSessionHasPermissionToChannelByPost(t *testing.T) {
 		})
 		require.Nil(t, err)
 
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*adminSession, post.Id, model.PermissionReadChannel))
-	})
-}
-
-func TestHasPermissionToChannelByPost(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := Setup(t).InitBasic(t)
-
-	channel := th.CreateChannel(t, th.BasicTeam)
-	_, appErr := th.App.AddUserToChannel(th.Context, th.BasicUser, channel, false)
-	assert.Nil(t, appErr)
-	post := th.CreatePost(t, channel)
-
-	archivedChannel := th.CreateChannel(t, th.BasicTeam)
-	archivedPost := th.CreatePost(t, archivedChannel)
-	appErr = th.App.DeleteChannel(th.Context, archivedChannel, th.SystemAdminUser.Id)
-	assert.Nil(t, appErr)
-
-	t.Run("read channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser.Id, post.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser2.Id, post.Id, model.PermissionReadChannel))
-	})
-
-	t.Run("read archived channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser.Id, archivedPost.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser2.Id, archivedPost.Id, model.PermissionReadChannel))
-	})
-
-	t.Run("read public channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser.Id, post.Id, model.PermissionReadPublicChannel))
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser2.Id, post.Id, model.PermissionReadPublicChannel))
-	})
-
-	t.Run("read channel - user is admin", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.SystemAdminUser.Id, post.Id, model.PermissionReadChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *adminSession, post.Id, model.PermissionReadChannel))
 	})
 }
 
@@ -1474,6 +1441,9 @@ func TestHasPermissionToEditPropertyField(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
+		if tc.field != nil {
+			tc.field.Permissions = model.PermissionsFromLegacy(tc.field, model.LegacyConversionOpts{ConvertAttrs: true})
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, th.App.HasPermissionToEditPropertyField(th.Context, tc.userID, tc.field))
 		})
@@ -1717,6 +1687,9 @@ func TestHasPermissionToSetPropertyFieldValues(t *testing.T) {
 	const unusedValueTargetID = ""
 
 	for _, tc := range testCases {
+		if tc.field != nil {
+			tc.field.Permissions = model.PermissionsFromLegacy(tc.field, model.LegacyConversionOpts{ConvertAttrs: true})
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, th.App.HasPermissionToSetPropertyFieldValues(th.Context, tc.userID, tc.field, unusedValueTargetID))
 		})
@@ -1856,6 +1829,9 @@ func TestHasPermissionToManagePropertyFieldOptions(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
+		if tc.field != nil {
+			tc.field.Permissions = model.PermissionsFromLegacy(tc.field, model.LegacyConversionOpts{ConvertAttrs: true})
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, th.App.HasPermissionToManagePropertyFieldOptions(th.Context, tc.userID, tc.field))
 		})
@@ -1883,7 +1859,7 @@ func TestSessionHasPermissionToEditPropertyField(t *testing.T) {
 			expected: false,
 		},
 		{
-			name:    "protected field returns false even for unrestricted session",
+			name:    "unconverted protected field returns false even for unrestricted session",
 			session: model.Session{UserId: th.SystemAdminUser.Id, Local: true},
 			field: &model.PropertyField{
 				GroupID:           groupID,
@@ -1898,7 +1874,7 @@ func TestSessionHasPermissionToEditPropertyField(t *testing.T) {
 			expected: false,
 		},
 		{
-			name:    "nil permissions returns false even for unrestricted session",
+			name:    "unconverted field with nil permissions returns false even for unrestricted session",
 			session: model.Session{UserId: th.SystemAdminUser.Id, Local: true},
 			field: &model.PropertyField{
 				GroupID:    groupID,
@@ -2009,6 +1985,14 @@ func TestSessionHasPermissionToEditPropertyField(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
+		// A Local session bypasses the decision outright once the field
+		// carries Permissions (SessionPropertyFieldEditBasis stops short-
+		// circuiting on Protected/nil-Permissions and falls through to
+		// IsUnrestricted). A case that denies a Local session relies on the
+		// field staying unconverted to keep hitting that short circuit.
+		if tc.field != nil && (!tc.session.Local || tc.expected) {
+			tc.field.Permissions = model.PermissionsFromLegacy(tc.field, model.LegacyConversionOpts{ConvertAttrs: true})
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, th.App.SessionHasPermissionToEditPropertyField(th.Context, tc.session, tc.field))
 		})
@@ -2044,7 +2028,7 @@ func TestSessionHasPermissionToSetPropertyFieldValues(t *testing.T) {
 			expected: false,
 		},
 		{
-			name:    "nil permissions returns false even for unrestricted session",
+			name:    "unconverted field with nil permissions returns false even for unrestricted session",
 			session: model.Session{UserId: th.SystemAdminUser.Id, Local: true},
 			field: &model.PropertyField{
 				GroupID:    groupID,
@@ -2250,6 +2234,11 @@ func TestSessionHasPermissionToSetPropertyFieldValues(t *testing.T) {
 	const unusedValueTargetID = ""
 
 	for _, tc := range testCases {
+		// See TestSessionHasPermissionToEditPropertyField for why a Local
+		// session that must be denied needs the field left unconverted.
+		if tc.field != nil && (!tc.session.Local || tc.expected) {
+			tc.field.Permissions = model.PermissionsFromLegacy(tc.field, model.LegacyConversionOpts{ConvertAttrs: true})
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, tc.session, tc.field, unusedValueTargetID))
 		})
@@ -2277,7 +2266,7 @@ func TestSessionHasPermissionToManagePropertyFieldOptions(t *testing.T) {
 			expected: false,
 		},
 		{
-			name:    "nil permissions returns false even for unrestricted session",
+			name:    "unconverted field with nil permissions returns false even for unrestricted session",
 			session: model.Session{UserId: th.SystemAdminUser.Id, Local: true},
 			field: &model.PropertyField{
 				GroupID:    groupID,
@@ -2389,6 +2378,11 @@ func TestSessionHasPermissionToManagePropertyFieldOptions(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
+		// See TestSessionHasPermissionToEditPropertyField for why a Local
+		// session that must be denied needs the field left unconverted.
+		if tc.field != nil && (!tc.session.Local || tc.expected) {
+			tc.field.Permissions = model.PermissionsFromLegacy(tc.field, model.LegacyConversionOpts{ConvertAttrs: true})
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.expected, th.App.SessionHasPermissionToManagePropertyFieldOptions(th.Context, tc.session, tc.field))
 		})
@@ -2412,7 +2406,7 @@ func TestSessionHasPropertyFieldPermissionAdmin(t *testing.T) {
 		// Edit and ManageOptions operate on the field definition; admin
 		// means admin of the field's TargetType+TargetID.
 		fieldFor := func(target model.PropertyFieldTargetLevel, targetID string) *model.PropertyField {
-			return &model.PropertyField{
+			field := &model.PropertyField{
 				GroupID:           groupID,
 				Name:              "admin only " + string(target),
 				Type:              model.PropertyFieldTypeText,
@@ -2423,6 +2417,8 @@ func TestSessionHasPropertyFieldPermissionAdmin(t *testing.T) {
 				PermissionValues:  model.NewPointer(model.PermissionLevelSysadmin),
 				PermissionOptions: model.NewPointer(model.PermissionLevelAdmin),
 			}
+			field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
+			return field
 		}
 		fieldOps := func(t *testing.T, session model.Session, field *model.PropertyField, want bool) {
 			t.Helper()
@@ -2467,7 +2463,7 @@ func TestSessionHasPropertyFieldPermissionAdmin(t *testing.T) {
 		// ObjectType + the value's TargetID — the channel classification
 		// shape: one global field, per-channel values.
 		fieldFor := func(objectType string) *model.PropertyField {
-			return &model.PropertyField{
+			field := &model.PropertyField{
 				GroupID:           groupID,
 				Name:              "values admin " + objectType,
 				Type:              model.PropertyFieldTypeText,
@@ -2477,6 +2473,8 @@ func TestSessionHasPropertyFieldPermissionAdmin(t *testing.T) {
 				PermissionValues:  model.NewPointer(model.PermissionLevelAdmin),
 				PermissionOptions: model.NewPointer(model.PermissionLevelSysadmin),
 			}
+			field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
+			return field
 		}
 
 		t.Run("channel-object value: admin of the value's channel passes", func(t *testing.T) {
@@ -2558,6 +2556,7 @@ func TestSessionHasPropertyFieldPermissionAdmin(t *testing.T) {
 				PermissionValues:  model.NewPointer(model.PermissionLevelAdmin),
 				PermissionOptions: model.NewPointer(model.PermissionLevelSysadmin),
 			}
+			field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
 
 			_, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, th.BasicUser.Id,
 				model.ChannelUserRoleId+" "+model.ChannelAdminRoleId)
@@ -2604,6 +2603,7 @@ func TestSessionHasPermissionToSetPropertyFieldValues_PostMember(t *testing.T) {
 		PermissionValues:  model.NewPointer(model.PermissionLevelMember),
 		PermissionOptions: model.NewPointer(model.PermissionLevelSysadmin),
 	}
+	field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
 
 	post := th.CreatePost(t, th.BasicChannel) // authored by BasicUser
 
@@ -2623,7 +2623,7 @@ func TestSessionHasPermissionToSetPropertyFieldValues_DirectAndGroupChannels(t *
 	groupID := registerTestPropertyGroup(t, th)
 
 	fieldFor := func(objectType string, level model.PermissionLevel) *model.PropertyField {
-		return &model.PropertyField{
+		field := &model.PropertyField{
 			GroupID:           groupID,
 			Name:              objectType + " values " + string(level),
 			Type:              model.PropertyFieldTypeText,
@@ -2633,6 +2633,8 @@ func TestSessionHasPermissionToSetPropertyFieldValues_DirectAndGroupChannels(t *
 			PermissionValues:  model.NewPointer(level),
 			PermissionOptions: model.NewPointer(model.PermissionLevelSysadmin),
 		}
+		field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
+		return field
 	}
 
 	memberField := fieldFor(model.PropertyFieldObjectTypeChannel, model.PermissionLevelMember)
@@ -2930,6 +2932,10 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 	session := func(u *model.User) model.Session {
 		return model.Session{UserId: u.Id, Roles: model.SystemUserRoleId}
 	}
+	converted := func(field *model.PropertyField) *model.PropertyField {
+		field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
+		return field
+	}
 
 	// Both channel types have no channel-admin tier, so both must resolve the
 	// admin level to participation. GMs additionally carry no CreatorId, so
@@ -2948,7 +2954,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 			// by its participants, so pinning permission_field=admin does not
 			// lock them out.
 			t.Run("field level", func(t *testing.T) {
-				field := &model.PropertyField{
+				field := converted(&model.PropertyField{
 					GroupID:           groupID,
 					Name:              "scoped " + model.NewId(),
 					Type:              model.PropertyFieldTypeText,
@@ -2958,7 +2964,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 					PermissionField:   model.NewPointer(model.PermissionLevelAdmin),
 					PermissionValues:  model.NewPointer(model.PermissionLevelAdmin),
 					PermissionOptions: model.NewPointer(model.PermissionLevelAdmin),
-				}
+				})
 
 				assert.True(t, th.App.SessionHasPermissionToEditPropertyField(th.Context, session(plainMember), field))
 				assert.True(t, th.App.SessionHasPermissionToManagePropertyFieldOptions(th.Context, session(plainMember), field))
@@ -2973,25 +2979,25 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 			// Value-level admin dispatches on the value's own target, so both
 			// the channel-object and post-object arms need covering.
 			t.Run("value level", func(t *testing.T) {
-				channelField := &model.PropertyField{
+				channelField := converted(&model.PropertyField{
 					GroupID:          groupID,
 					Name:             "channel values " + model.NewId(),
 					Type:             model.PropertyFieldTypeText,
 					ObjectType:       model.PropertyFieldObjectTypeChannel,
 					TargetType:       string(model.PropertyFieldTargetLevelSystem),
 					PermissionValues: model.NewPointer(model.PermissionLevelAdmin),
-				}
+				})
 				assert.True(t, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, session(plainMember), channelField, tc.channel.Id))
 				assert.False(t, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, session(outsider), channelField, tc.channel.Id))
 
-				postField := &model.PropertyField{
+				postField := converted(&model.PropertyField{
 					GroupID:          groupID,
 					Name:             "post values " + model.NewId(),
 					Type:             model.PropertyFieldTypeText,
 					ObjectType:       model.PropertyFieldObjectTypePost,
 					TargetType:       string(model.PropertyFieldTargetLevelSystem),
 					PermissionValues: model.NewPointer(model.PermissionLevelAdmin),
-				}
+				})
 				assert.True(t, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, session(plainMember), postField, post.Id))
 				assert.False(t, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, session(outsider), postField, post.Id))
 
@@ -3019,7 +3025,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 			// rename, retype, delete or re-option it by virtue of being in the
 			// conversation its values land on.
 			t.Run("system-scoped field is not administered by participants", func(t *testing.T) {
-				systemField := &model.PropertyField{
+				systemField := converted(&model.PropertyField{
 					GroupID:           groupID,
 					Name:              "system scoped " + model.NewId(),
 					Type:              model.PropertyFieldTypeText,
@@ -3028,7 +3034,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 					PermissionField:   model.NewPointer(model.PermissionLevelAdmin),
 					PermissionValues:  model.NewPointer(model.PermissionLevelAdmin),
 					PermissionOptions: model.NewPointer(model.PermissionLevelAdmin),
-				}
+				})
 
 				// Precondition: the participant really does administer this
 				// conversation, so the denials below are the TargetType dispatch and
@@ -3065,7 +3071,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 		require.Nil(t, appErr)
 		guestSession := session(guest)
 
-		adminField := &model.PropertyField{
+		adminField := converted(&model.PropertyField{
 			GroupID:           groupID,
 			Name:              "guest dm admin " + model.NewId(),
 			Type:              model.PropertyFieldTypeText,
@@ -3075,7 +3081,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 			PermissionField:   model.NewPointer(model.PermissionLevelAdmin),
 			PermissionValues:  model.NewPointer(model.PermissionLevelAdmin),
 			PermissionOptions: model.NewPointer(model.PermissionLevelAdmin),
-		}
+		})
 
 		// Precondition: the guest really is in the channel, so the denials
 		// below are the guest check and not a missing membership.
@@ -3089,7 +3095,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 
 		// The member level is untouched: a guest still reaches a field scoped
 		// to a DM they belong to.
-		memberField := &model.PropertyField{
+		memberField := converted(&model.PropertyField{
 			GroupID:           groupID,
 			Name:              "guest dm member " + model.NewId(),
 			Type:              model.PropertyFieldTypeText,
@@ -3099,7 +3105,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 			PermissionField:   model.NewPointer(model.PermissionLevelMember),
 			PermissionValues:  model.NewPointer(model.PermissionLevelMember),
 			PermissionOptions: model.NewPointer(model.PermissionLevelMember),
-		}
+		})
 		assert.True(t, th.App.SessionHasPermissionToEditPropertyField(th.Context, guestSession, memberField))
 		assert.True(t, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, guestSession, memberField, guestDM.Id))
 	})
@@ -3114,7 +3120,7 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 			model.SystemUserRoleId+" "+model.SystemReadOnlyAdminRoleId, false)
 		require.Nil(t, appErr)
 
-		field := &model.PropertyField{
+		field := converted(&model.PropertyField{
 			GroupID:           groupID,
 			Name:              "normal scoped " + model.NewId(),
 			Type:              model.PropertyFieldTypeText,
@@ -3124,19 +3130,19 @@ func TestPropertyFieldAdminOnDirectAndGroupChannels(t *testing.T) {
 			PermissionField:   model.NewPointer(model.PermissionLevelAdmin),
 			PermissionValues:  model.NewPointer(model.PermissionLevelAdmin),
 			PermissionOptions: model.NewPointer(model.PermissionLevelAdmin),
-		}
+		})
 
 		// A system-scoped post-object field: the value arm resolves against the
 		// post's channel rather than the field's target, so it needs its own
 		// assertion even though the channel is the same.
-		postField := &model.PropertyField{
+		postField := converted(&model.PropertyField{
 			GroupID:          groupID,
 			Name:             "normal post values " + model.NewId(),
 			Type:             model.PropertyFieldTypeText,
 			ObjectType:       model.PropertyFieldObjectTypePost,
 			TargetType:       string(model.PropertyFieldTargetLevelSystem),
 			PermissionValues: model.NewPointer(model.PermissionLevelAdmin),
-		}
+		})
 		basicPost := th.CreatePost(t, th.BasicChannel)
 
 		for _, tc := range []struct {
@@ -3186,6 +3192,7 @@ func TestSessionHasPermissionToSetPropertyFieldValues_PostCreator(t *testing.T) 
 		PermissionValues:  model.NewPointer(model.PermissionLevelCreator),
 		PermissionOptions: model.NewPointer(model.PermissionLevelSysadmin),
 	}
+	field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
 
 	// The author must hold no admin role in the post's channel, or this test
 	// would pass through the admin arm and prove nothing about the creator arm.
@@ -3377,6 +3384,7 @@ func TestSessionHasPermissionToSetPropertyFieldValues_ChannelCreator(t *testing.
 		PermissionValues:  model.NewPointer(model.PermissionLevelCreator),
 		PermissionOptions: model.NewPointer(model.PermissionLevelSysadmin),
 	}
+	field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
 
 	require.Equal(t, th.BasicUser.Id, th.BasicChannel.CreatorId, "BasicChannel is expected to be created by BasicUser")
 
@@ -3553,7 +3561,7 @@ func TestPropertyFieldCreatorLevel_FieldAndOptions(t *testing.T) {
 	// scoped to. ObjectType stays post because validation only permits the
 	// creator level on post- and channel-object fields.
 	fieldFor := func(target model.PropertyFieldTargetLevel, targetID, createdBy string) *model.PropertyField {
-		return &model.PropertyField{
+		field := &model.PropertyField{
 			ID:                model.NewId(),
 			GroupID:           groupID,
 			Name:              "creator field " + string(target),
@@ -3566,6 +3574,8 @@ func TestPropertyFieldCreatorLevel_FieldAndOptions(t *testing.T) {
 			PermissionValues:  model.NewPointer(model.PermissionLevelSysadmin),
 			PermissionOptions: model.NewPointer(model.PermissionLevelCreator),
 		}
+		field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{ConvertAttrs: false})
+		return field
 	}
 
 	// The creator must hold no admin role in any of the three scopes, or the
@@ -3772,4 +3782,689 @@ func TestPropertyFieldCreatorLevel_FieldAndOptions(t *testing.T) {
 			assert.Equal(t, tc.allowed, th.App.SessionHasPermissionToManagePropertyFieldOptions(th.Context, tc.session, tc.field), "manage options")
 		})
 	}
+}
+
+// TestPropertyFieldPermissionEntryPointsUseDecision covers the migrated
+// (Permissions-populated) path through the six entry points, one case per
+// action rather than one per function — the legacy path is already covered
+// by every other case in this file, none of which sets Permissions.
+func TestPropertyFieldPermissionEntryPointsUseDecision(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	groupID := registerTestPropertyGroup(t, th)
+
+	t.Run("field.write admin tier allows a channel admin and denies a plain member, with PermissionField left nil", func(t *testing.T) {
+		field := &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "migrated field write admin",
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelChannel),
+			TargetID:   th.BasicChannel.Id,
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field: model.WriteOnly{Write: model.PermissionLevelAdmin},
+				},
+			},
+		}
+
+		_, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, th.BasicUser.Id,
+			model.ChannelUserRoleId+" "+model.ChannelAdminRoleId)
+		require.Nil(t, appErr)
+		t.Cleanup(func() {
+			_, _ = th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, th.BasicUser.Id, model.ChannelUserRoleId)
+		})
+
+		channelAdmin := model.Session{UserId: th.BasicUser.Id, Roles: model.SystemUserRoleId}
+		channelMember := model.Session{UserId: th.BasicUser2.Id, Roles: model.SystemUserRoleId}
+
+		assert.True(t, th.App.SessionHasPermissionToEditPropertyField(th.Context, channelAdmin, field))
+		assert.False(t, th.App.SessionHasPermissionToEditPropertyField(th.Context, channelMember, field))
+	})
+
+	t.Run("Protected no longer denies once Permissions is populated", func(t *testing.T) {
+		field := &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "migrated protected field",
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelChannel),
+			TargetID:   th.BasicChannel.Id,
+			Protected:  true,
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field: model.WriteOnly{Write: model.PermissionLevelAdmin},
+				},
+			},
+		}
+
+		_, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, th.BasicUser.Id,
+			model.ChannelUserRoleId+" "+model.ChannelAdminRoleId)
+		require.Nil(t, appErr)
+		t.Cleanup(func() {
+			_, _ = th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, th.BasicUser.Id, model.ChannelUserRoleId)
+		})
+
+		channelAdmin := model.Session{UserId: th.BasicUser.Id, Roles: model.SystemUserRoleId}
+		assert.True(t, th.App.SessionHasPermissionToEditPropertyField(th.Context, channelAdmin, field))
+	})
+
+	t.Run("value.write denied by restrictions but allowed by a matching user grant, for that user only", func(t *testing.T) {
+		field := &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "migrated field value grant",
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Value: model.ReadWrite{Write: model.PermissionLevelNone},
+				},
+				Grants: []model.Grant{
+					{
+						Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
+						Allow:    []string{model.PropertyActionValueWrite},
+					},
+				},
+			},
+		}
+
+		grantedUser := model.Session{UserId: th.BasicUser.Id, Roles: model.SystemUserRoleId}
+		otherUser := model.Session{UserId: th.BasicUser2.Id, Roles: model.SystemUserRoleId}
+
+		assert.True(t, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, grantedUser, field, th.BasicUser.Id))
+		assert.False(t, th.App.SessionHasPermissionToSetPropertyFieldValues(th.Context, otherUser, field, th.BasicUser2.Id))
+	})
+
+	t.Run("unrestricted session is allowed even when restrictions deny everything and grants are empty", func(t *testing.T) {
+		field := &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "migrated field deny all",
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field:  model.WriteOnly{Write: model.PermissionLevelNone},
+					Value:  model.ReadWrite{Write: model.PermissionLevelNone},
+					Option: model.ReadWrite{Write: model.PermissionLevelNone},
+				},
+			},
+		}
+
+		local := model.Session{UserId: th.BasicUser.Id, Local: true}
+		assert.True(t, th.App.SessionHasPermissionToEditPropertyField(th.Context, local, field))
+	})
+}
+
+func TestSessionHasPermissionWithError(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	localSession := model.Session{
+		UserId: th.BasicUser.Id,
+		Roles:  model.SystemUserRoleId,
+		Local:  true,
+	}
+	adminSession := model.Session{
+		UserId: th.SystemAdminUser.Id,
+		Roles:  model.SystemAdminRoleId,
+	}
+	userSession := model.Session{
+		UserId: th.BasicUser.Id,
+		Roles:  model.SystemUserRoleId,
+	}
+
+	t.Run("rolesGrantPermissionWithError surfaces role store failure while boolean wrapper returns false", func(t *testing.T) {
+		thMock := SetupWithStoreMock(t)
+		mockStore := thMock.App.Srv().Store().(*mocks.Store)
+		mockRoleStore := mocks.RoleStore{}
+		mockRoleStore.On("GetByNames", mock.Anything).Return(nil, fmt.Errorf("role db down"))
+		mockStore.On("Role").Return(&mockRoleStore)
+
+		granted, err := thMock.App.rolesGrantPermissionWithError([]string{model.SystemAdminRoleId}, model.PermissionManageSystem.Id)
+		require.False(t, granted)
+		require.Error(t, err)
+		require.False(t, thMock.App.RolesGrantPermission([]string{model.SystemAdminRoleId}, model.PermissionManageSystem.Id))
+	})
+
+	t.Run("sessionHasPermissionToWithError handles unrestricted, role checks, and store errors", func(t *testing.T) {
+		granted, err := th.App.sessionHasPermissionToWithError(localSession, model.PermissionManageSystem.Id)
+		require.True(t, granted)
+		require.NoError(t, err)
+
+		granted, err = th.App.sessionHasPermissionToWithError(adminSession, model.PermissionManageSystem.Id)
+		require.True(t, granted)
+		require.NoError(t, err)
+
+		granted, err = th.App.sessionHasPermissionToWithError(userSession, model.PermissionManageSystem.Id)
+		require.False(t, granted)
+		require.NoError(t, err)
+
+		thMock := SetupWithStoreMock(t)
+		mockStore := thMock.App.Srv().Store().(*mocks.Store)
+		mockRoleStore := mocks.RoleStore{}
+		mockRoleStore.On("GetByNames", mock.Anything).Return(nil, fmt.Errorf("role db down"))
+		mockStore.On("Role").Return(&mockRoleStore)
+
+		granted, err = thMock.App.sessionHasPermissionToWithError(userSession, model.PermissionCreateBot.Id)
+		require.False(t, granted)
+		require.Error(t, err)
+		require.False(t, thMock.App.SessionHasPermissionTo(userSession, model.PermissionCreateBot))
+	})
+
+	t.Run("sessionHasPermissionToTeamWithError validates team ID and fails closed on team and fallback role errors", func(t *testing.T) {
+		granted, err := th.App.sessionHasPermissionToTeamWithError(localSession, "", model.PermissionManageTeam.Id)
+		require.False(t, granted)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		require.Equal(t, "app.access_control.invalid_resource.app_error", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+
+		granted, err = th.App.sessionHasPermissionToTeamWithError(localSession, th.BasicTeam.Id, model.PermissionManageTeam.Id)
+		require.True(t, granted)
+		require.NoError(t, err)
+
+		t.Run("team member role lookup error", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByNames", []string{model.TeamUserRoleId}).Return(nil, fmt.Errorf("team role lookup failed"))
+			mockStore.On("Role").Return(&mockRoleStore)
+
+			sess := model.Session{
+				UserId: th.SystemAdminUser.Id,
+				Roles:  model.SystemAdminRoleId,
+				TeamMembers: []*model.TeamMember{
+					{TeamId: th.BasicTeam.Id, UserId: th.SystemAdminUser.Id, Roles: model.TeamUserRoleId},
+				},
+			}
+			granted, err := thMock.App.sessionHasPermissionToTeamWithError(sess, th.BasicTeam.Id, model.PermissionManageTeam.Id)
+			require.False(t, granted)
+			require.Error(t, err)
+			require.False(t, thMock.App.SessionHasPermissionToTeam(sess, th.BasicTeam.Id, model.PermissionManageTeam))
+		})
+
+		t.Run("system role fallback error without team membership", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByNames", []string{model.SystemUserRoleId}).Return(nil, fmt.Errorf("system role lookup failed"))
+			mockStore.On("Role").Return(&mockRoleStore)
+
+			granted, err := thMock.App.sessionHasPermissionToTeamWithError(userSession, th.BasicTeam.Id, model.PermissionManageTeam.Id)
+			require.False(t, granted)
+			require.Error(t, err)
+			require.False(t, thMock.App.SessionHasPermissionToTeam(userSession, th.BasicTeam.Id, model.PermissionManageTeam))
+		})
+
+		t.Run("system role fallback error after team role does not grant permission", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByNames", []string{model.TeamUserRoleId}).Return([]*model.Role{{Name: model.TeamUserRoleId}}, nil)
+			mockRoleStore.On("GetByNames", []string{model.SystemUserRoleId}).Return(nil, fmt.Errorf("system role lookup failed"))
+			mockStore.On("Role").Return(&mockRoleStore)
+
+			sess := model.Session{
+				UserId: th.BasicUser.Id,
+				Roles:  model.SystemUserRoleId,
+				TeamMembers: []*model.TeamMember{
+					{TeamId: th.BasicTeam.Id, UserId: th.BasicUser.Id, Roles: model.TeamUserRoleId},
+				},
+			}
+			granted, err := thMock.App.sessionHasPermissionToTeamWithError(sess, th.BasicTeam.Id, model.PermissionManageTeam.Id)
+			require.False(t, granted)
+			require.Error(t, err)
+			require.False(t, thMock.App.SessionHasPermissionToTeam(sess, th.BasicTeam.Id, model.PermissionManageTeam))
+		})
+	})
+
+	t.Run("sessionHasPermissionToChannelWithError validates channel and fails closed on every store error branch", func(t *testing.T) {
+		granted, isMember, err := th.App.sessionHasPermissionToChannelWithError(th.Context, localSession, "", model.PermissionAddReaction.Id)
+		require.False(t, granted)
+		require.False(t, isMember)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		require.Equal(t, "app.access_control.invalid_resource.app_error", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+
+		granted, isMember, err = th.App.sessionHasPermissionToChannelWithError(th.Context, localSession, model.NewId(), model.PermissionAddReaction.Id)
+		require.False(t, granted)
+		require.False(t, isMember)
+		require.Error(t, err)
+		appErr = nil
+		require.ErrorAs(t, err, &appErr)
+		require.Equal(t, http.StatusNotFound, appErr.StatusCode)
+
+		granted, isMember, err = th.App.sessionHasPermissionToChannelWithError(th.Context, localSession, th.BasicChannel.Id, model.PermissionAddReaction.Id)
+		require.True(t, granted)
+		require.False(t, isMember)
+		require.NoError(t, err)
+
+		granted, isMember, err = th.App.sessionHasPermissionToChannelWithError(th.Context, userSession, th.BasicChannel.Id, model.PermissionAddReaction.Id)
+		require.True(t, granted)
+		require.True(t, isMember)
+		require.NoError(t, err)
+
+		t.Run("non-404 GetChannel store error", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", th.BasicChannel.Id, true).Return(nil, fmt.Errorf("channel db down"))
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			granted, isMember, err := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, localSession, th.BasicChannel.Id, model.PermissionAddReaction.Id)
+			require.False(t, granted)
+			require.False(t, isMember)
+			require.Error(t, err)
+			var storeAppErr *model.AppError
+			require.ErrorAs(t, err, &storeAppErr)
+			require.Equal(t, "app.channel.get.find.app_error", storeAppErr.Id)
+			require.Equal(t, http.StatusInternalServerError, storeAppErr.StatusCode)
+
+			rbacOnlyGranted, rbacOnlyMember := thMock.App.SessionHasPermissionToChannelRBACOnly(thMock.Context, localSession, th.BasicChannel.Id, model.PermissionAddReaction)
+			require.False(t, rbacOnlyGranted)
+			require.False(t, rbacOnlyMember)
+
+			chanGranted, chanMember := thMock.App.SessionHasPermissionToChannel(thMock.Context, localSession, th.BasicChannel.Id, model.PermissionAddReaction)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+		})
+
+		t.Run("channel member lookup error", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", th.BasicChannel.Id, true).Return(th.BasicChannel, nil)
+			mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, th.SystemAdminUser.Id, true, true).Return(nil, fmt.Errorf("channel member db down"))
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			granted, isMember, err := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, adminSession, th.BasicChannel.Id, model.PermissionAddReaction.Id)
+			require.False(t, granted)
+			require.False(t, isMember)
+			require.Error(t, err)
+
+			rbacOnlyGranted, rbacOnlyMember := thMock.App.SessionHasPermissionToChannelRBACOnly(thMock.Context, adminSession, th.BasicChannel.Id, model.PermissionAddReaction)
+			require.False(t, rbacOnlyGranted)
+			require.False(t, rbacOnlyMember)
+		})
+
+		t.Run("channel member role lookup error preserves isMember", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", th.BasicChannel.Id, true).Return(th.BasicChannel, nil)
+			mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, th.BasicUser.Id, true, true).Return(map[string]string{
+				th.BasicChannel.Id: model.ChannelUserRoleId,
+			}, nil)
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByNames", []string{model.ChannelUserRoleId}).Return(nil, fmt.Errorf("channel role lookup failed"))
+			mockStore.On("Role").Return(&mockRoleStore)
+
+			granted, isMember, err := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, userSession, th.BasicChannel.Id, model.PermissionAddReaction.Id)
+			require.False(t, granted)
+			require.True(t, isMember)
+			require.Error(t, err)
+
+			rbacOnlyGranted, rbacOnlyMember := thMock.App.SessionHasPermissionToChannelRBACOnly(thMock.Context, userSession, th.BasicChannel.Id, model.PermissionAddReaction)
+			require.False(t, rbacOnlyGranted)
+			require.True(t, rbacOnlyMember)
+
+			chanGranted, chanMember := thMock.App.SessionHasPermissionToChannel(thMock.Context, userSession, th.BasicChannel.Id, model.PermissionAddReaction)
+			require.False(t, chanGranted)
+			require.True(t, chanMember)
+		})
+
+		t.Run("manage system role lookup error", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", th.BasicChannel.Id, true).Return(th.BasicChannel, nil)
+			mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, th.SystemAdminUser.Id, true, true).Return(map[string]string{}, nil)
+			mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, th.BasicUser.Id, true, true).Return(map[string]string{
+				th.BasicChannel.Id: model.ChannelUserRoleId,
+			}, nil)
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByNames", []string{model.SystemAdminRoleId}).Return(nil, fmt.Errorf("sysadmin role lookup failed"))
+			mockRoleStore.On("GetByNames", []string{model.ChannelUserRoleId}).Return([]*model.Role{{Name: model.ChannelUserRoleId}}, nil)
+			mockRoleStore.On("GetByNames", []string{model.SystemUserRoleId}).Return(nil, fmt.Errorf("user role lookup failed"))
+			mockRoleStore.On("GetByNames", []string{model.TeamUserRoleId}).Return([]*model.Role{{
+				Name:        model.TeamUserRoleId,
+				Permissions: []string{model.PermissionAddReaction.Id},
+			}}, nil)
+			mockRoleStore.On("GetByNames", []string{model.TeamAdminRoleId}).Return([]*model.Role{{
+				Name:        model.TeamAdminRoleId,
+				Permissions: []string{model.PermissionManageChannelRoles.Id},
+			}}, nil)
+			mockStore.On("Role").Return(&mockRoleStore)
+
+			adminSessWithTeamRole := adminSession
+			adminSessWithTeamRole.TeamMembers = []*model.TeamMember{
+				{TeamId: th.BasicTeam.Id, UserId: th.SystemAdminUser.Id, Roles: model.TeamUserRoleId},
+			}
+			granted, isMember, err := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, adminSessWithTeamRole, th.BasicChannel.Id, model.PermissionAddReaction.Id)
+			require.False(t, granted)
+			require.False(t, isMember)
+			require.Error(t, err)
+
+			userSessWithTeamRole := userSession
+			userSessWithTeamRole.TeamMembers = []*model.TeamMember{
+				{TeamId: th.BasicTeam.Id, UserId: th.BasicUser.Id, Roles: model.TeamAdminRoleId},
+			}
+			granted, isMember, err = thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, userSessWithTeamRole, th.BasicChannel.Id, model.PermissionManageChannelRoles.Id)
+			require.False(t, granted)
+			require.True(t, isMember)
+			require.Error(t, err)
+		})
+
+		t.Run("team fallback error on team-scoped channel", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", th.BasicChannel.Id, true).Return(th.BasicChannel, nil)
+			mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, th.BasicUser.Id, true, true).Return(map[string]string{
+				th.BasicChannel.Id: model.ChannelUserRoleId,
+			}, nil)
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByNames", []string{model.ChannelUserRoleId}).Return([]*model.Role{{Name: model.ChannelUserRoleId}}, nil)
+			mockRoleStore.On("GetByNames", []string{model.SystemUserRoleId}).Return([]*model.Role{{Name: model.SystemUserRoleId}}, nil)
+			mockRoleStore.On("GetByNames", []string{model.TeamUserRoleId}).Return(nil, fmt.Errorf("team role lookup failed"))
+			mockStore.On("Role").Return(&mockRoleStore)
+
+			sess := model.Session{
+				UserId: th.BasicUser.Id,
+				Roles:  model.SystemUserRoleId,
+				TeamMembers: []*model.TeamMember{
+					{TeamId: th.BasicTeam.Id, UserId: th.BasicUser.Id, Roles: model.TeamUserRoleId},
+				},
+			}
+			granted, isMember, err := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, sess, th.BasicChannel.Id, model.PermissionManageChannelRoles.Id)
+			require.False(t, granted)
+			require.True(t, isMember)
+			require.Error(t, err)
+
+			rbacOnlyGranted, rbacOnlyMember := thMock.App.SessionHasPermissionToChannelRBACOnly(thMock.Context, sess, th.BasicChannel.Id, model.PermissionManageChannelRoles)
+			require.False(t, rbacOnlyGranted)
+			require.True(t, rbacOnlyMember)
+		})
+
+		t.Run("system fallback error on non-team channel", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			dmChannel := &model.Channel{
+				Id:   model.NewId(),
+				Type: model.ChannelTypeDirect,
+			}
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", dmChannel.Id, true).Return(dmChannel, nil)
+			mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, th.BasicUser.Id, true, true).Return(map[string]string{
+				dmChannel.Id: model.ChannelUserRoleId,
+			}, nil)
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByNames", []string{model.ChannelUserRoleId}).Return([]*model.Role{{Name: model.ChannelUserRoleId}}, nil)
+			mockRoleStore.On("GetByNames", []string{model.SystemUserRoleId}).Return([]*model.Role{{Name: model.SystemUserRoleId}}, nil).Once()
+			mockRoleStore.On("GetByNames", []string{model.SystemUserRoleId}).Return(nil, fmt.Errorf("system role fallback lookup failed")).Once()
+			mockStore.On("Role").Return(&mockRoleStore)
+
+			granted, isMember, err := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, userSession, dmChannel.Id, model.PermissionAddReaction.Id)
+			require.False(t, granted)
+			require.True(t, isMember)
+			require.Error(t, err)
+		})
+	})
+
+	t.Run("scoped session", func(t *testing.T) {
+		otherTeam := th.CreateTeam(t)
+		otherChannel := th.CreatePrivateChannel(t, otherTeam)
+		scopedSession := mintScoped(t, th, th.BasicUser.Id, &model.SessionScope{
+			Permissions: []string{model.PermissionReadChannel.Id, model.PermissionViewTeam.Id},
+			Resources: model.SessionScopeResources{
+				ChannelIDs: []string{th.BasicChannel.Id},
+			},
+			CreatedByPluginID: scopeTestPluginID,
+		})
+
+		granted, err := th.App.sessionHasPermissionToWithError(*scopedSession, model.PermissionViewTeam.Id)
+		require.False(t, granted)
+		require.NoError(t, err)
+
+		granted, err = th.App.sessionHasPermissionToTeamWithError(*scopedSession, th.BasicTeam.Id, model.PermissionViewTeam.Id)
+		require.True(t, granted)
+		require.NoError(t, err)
+
+		granted, err = th.App.sessionHasPermissionToTeamWithError(*scopedSession, otherTeam.Id, model.PermissionViewTeam.Id)
+		require.False(t, granted)
+		require.NoError(t, err)
+
+		granted, err = th.App.sessionHasPermissionToTeamWithError(*scopedSession, th.BasicTeam.Id, model.PermissionManageTeam.Id)
+		require.False(t, granted)
+		require.NoError(t, err)
+
+		missingTeamID := model.NewId()
+		granted, err = th.App.sessionHasPermissionToTeamWithError(*scopedSession, missingTeamID, model.PermissionViewTeam.Id)
+		require.False(t, granted)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		require.Equal(t, http.StatusNotFound, appErr.StatusCode)
+		require.False(t, th.App.SessionHasPermissionToTeam(*scopedSession, missingTeamID, model.PermissionViewTeam))
+
+		rctx := th.Context.WithSession(scopedSession)
+		granted, isMember, err := th.App.sessionHasPermissionToChannelWithError(rctx, *scopedSession, th.BasicChannel.Id, model.PermissionReadChannel.Id)
+		require.True(t, granted)
+		require.False(t, isMember)
+		require.NoError(t, err)
+
+		granted, isMember, err = th.App.sessionHasPermissionToChannelWithError(rctx, *scopedSession, otherChannel.Id, model.PermissionReadChannel.Id)
+		require.False(t, granted)
+		require.False(t, isMember)
+		require.NoError(t, err)
+
+		t.Run("team lookup error on scoped team and channel checks", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", th.BasicChannel.Id, true).Return(th.BasicChannel, nil)
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			mockTeamStore := mocks.TeamStore{}
+			mockTeamStore.On("Get", th.BasicTeam.Id).Return(nil, fmt.Errorf("team db down"))
+			mockStore.On("Team").Return(&mockTeamStore)
+			thMock.App.ch.srv.teamService, err = teams.New(teams.ServiceConfig{
+				TeamStore:    &mockTeamStore,
+				ChannelStore: &mockChannelStore,
+				GroupStore:   &mocks.GroupStore{},
+				Users:        thMock.App.ch.srv.userService,
+				WebHub:       thMock.App.ch.srv.platform,
+				ConfigFn:     thMock.App.ch.srv.platform.Config,
+				LicenseFn:    thMock.App.ch.srv.License,
+			})
+			require.NoError(t, err)
+
+			teamGranted, teamErr := thMock.App.sessionHasPermissionToTeamWithError(*scopedSession, th.BasicTeam.Id, model.PermissionViewTeam.Id)
+			require.False(t, teamGranted)
+			require.Error(t, teamErr)
+			require.False(t, thMock.App.SessionHasPermissionToTeam(*scopedSession, th.BasicTeam.Id, model.PermissionViewTeam))
+
+			chanGranted, chanMember, chanErr := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, *scopedSession, th.BasicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.Error(t, chanErr)
+
+			rbacOnlyGranted, rbacOnlyMember := thMock.App.SessionHasPermissionToChannelRBACOnly(thMock.Context, *scopedSession, th.BasicChannel.Id, model.PermissionReadChannel)
+			require.False(t, rbacOnlyGranted)
+			require.False(t, rbacOnlyMember)
+
+			fullChanGranted, fullChanMember := thMock.App.SessionHasPermissionToChannel(thMock.Context, *scopedSession, th.BasicChannel.Id, model.PermissionReadChannel)
+			require.False(t, fullChanGranted)
+			require.False(t, fullChanMember)
+		})
+
+		t.Run("listed channel lookup error on scoped team check", func(t *testing.T) {
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockTeamStore := mocks.TeamStore{}
+			mockTeamStore.On("Get", th.BasicTeam.Id).Return(th.BasicTeam, nil)
+			mockStore.On("Team").Return(&mockTeamStore)
+
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("GetMany", []string{th.BasicChannel.Id}, true).Return(nil, fmt.Errorf("listed channels db down"))
+			mockStore.On("Channel").Return(&mockChannelStore)
+			thMock.App.ch.srv.teamService, err = teams.New(teams.ServiceConfig{
+				TeamStore:    &mockTeamStore,
+				ChannelStore: &mockChannelStore,
+				GroupStore:   &mocks.GroupStore{},
+				Users:        thMock.App.ch.srv.userService,
+				WebHub:       thMock.App.ch.srv.platform,
+				ConfigFn:     thMock.App.ch.srv.platform.Config,
+				LicenseFn:    thMock.App.ch.srv.License,
+			})
+			require.NoError(t, err)
+
+			teamGranted, teamErr := thMock.App.sessionHasPermissionToTeamWithError(*scopedSession, th.BasicTeam.Id, model.PermissionViewTeam.Id)
+			require.False(t, teamGranted)
+			require.Error(t, teamErr)
+			require.False(t, thMock.App.SessionHasPermissionToTeam(*scopedSession, th.BasicTeam.Id, model.PermissionViewTeam))
+		})
+
+		t.Run("system_user role lookup error on open-team public-channel grant", func(t *testing.T) {
+			openTeam := &model.Team{Id: model.NewId(), Type: model.TeamOpen, AllowOpenInvite: true}
+			publicChannel := &model.Channel{Id: model.NewId(), TeamId: openTeam.Id, Type: model.ChannelTypeOpen}
+			openGrantSession := forgeScoped(t, th.BasicUser.Id, &model.SessionScope{
+				Permissions: []string{model.PermissionReadChannel.Id, model.PermissionViewTeam.Id},
+				Resources: model.SessionScopeResources{
+					OpenTeamPublicChannels: true,
+				},
+				CreatedByPluginID: scopeTestPluginID,
+			})
+
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockTeamStore := mocks.TeamStore{}
+			mockTeamStore.On("Get", openTeam.Id).Return(openTeam, nil)
+			mockStore.On("Team").Return(&mockTeamStore)
+
+			mockChannelStore := mocks.ChannelStore{}
+			mockChannelStore.On("Get", publicChannel.Id, true).Return(publicChannel, nil)
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			mockRoleStore := mocks.RoleStore{}
+			mockRoleStore.On("GetByName", mock.Anything, model.SystemUserRoleId).Return(nil, fmt.Errorf("role db down"))
+			mockStore.On("Role").Return(&mockRoleStore)
+			thMock.App.ch.srv.teamService, err = teams.New(teams.ServiceConfig{
+				TeamStore:    &mockTeamStore,
+				ChannelStore: &mockChannelStore,
+				GroupStore:   &mocks.GroupStore{},
+				Users:        thMock.App.ch.srv.userService,
+				WebHub:       thMock.App.ch.srv.platform,
+				ConfigFn:     thMock.App.ch.srv.platform.Config,
+				LicenseFn:    thMock.App.ch.srv.License,
+			})
+			require.NoError(t, err)
+
+			teamGranted, teamErr := thMock.App.sessionHasPermissionToTeamWithError(*openGrantSession, openTeam.Id, model.PermissionViewTeam.Id)
+			require.False(t, teamGranted)
+			require.Error(t, teamErr)
+			require.False(t, thMock.App.SessionHasPermissionToTeam(*openGrantSession, openTeam.Id, model.PermissionViewTeam))
+
+			chanGranted, chanMember, chanErr := thMock.App.sessionHasPermissionToChannelWithError(thMock.Context, *openGrantSession, publicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.Error(t, chanErr)
+		})
+
+		t.Run("post lookup returns 404 on sql.ErrNoRows and 500 on store failure", func(t *testing.T) {
+			scoped, allowed, postErr := th.App.evaluateSessionScopeWithError(rctx, scopedSession, model.PermissionReadChannel.Id, SessionScopeTarget{PostID: model.NewId()})
+			require.True(t, scoped)
+			require.False(t, allowed)
+			require.Error(t, postErr)
+			var notFoundErr *model.AppError
+			require.ErrorAs(t, postErr, &notFoundErr)
+			require.Equal(t, http.StatusNotFound, notFoundErr.StatusCode)
+
+			thMock := SetupWithStoreMock(t)
+			mockStore := thMock.App.Srv().Store().(*mocks.Store)
+			mockChannelStore := mocks.ChannelStore{}
+			postID := model.NewId()
+			mockChannelStore.On("GetForPost", postID).Return(nil, fmt.Errorf("post db down"))
+			mockStore.On("Channel").Return(&mockChannelStore)
+
+			scoped, allowed, postErr = thMock.App.evaluateSessionScopeWithError(thMock.Context, scopedSession, model.PermissionReadChannel.Id, SessionScopeTarget{PostID: postID})
+			require.True(t, scoped)
+			require.False(t, allowed)
+			require.Error(t, postErr)
+			var dbErr *model.AppError
+			require.ErrorAs(t, postErr, &dbErr)
+			require.Equal(t, http.StatusInternalServerError, dbErr.StatusCode)
+		})
+
+		t.Run("channel_read_access subject and evaluation errors propagate through memo", func(t *testing.T) {
+			th2 := SetupConfig(t, func(cfg *model.Config) {
+				cfg.FeatureFlags.PermissionPolicies = true
+				cfg.FeatureFlags.ChannelPermissionActions = true
+			}).InitBasic(t)
+			th2.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+			th2.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+			})
+			origACS := th2.App.Srv().Channels().AccessControl
+			t.Cleanup(func() { th2.App.Srv().Channels().AccessControl = origACS })
+
+			listedScope := &model.SessionScope{
+				Permissions:       []string{model.PermissionReadChannel.Id},
+				Resources:         model.SessionScopeResources{ChannelIDs: []string{th2.BasicChannel.Id}},
+				CreatedByPluginID: scopeTestPluginID,
+			}
+			validScoped := mintScoped(t, th2, th2.BasicUser.Id, listedScope)
+
+			// Subject lookup failure (missing user on stand-in session with empty session Id)
+			missingUserScoped := forgeScoped(t, model.NewId(), listedScope)
+			missingUserScoped.Id = ""
+			mockSubjectErr := &einterfacesmocks.AccessControlServiceInterface{}
+			mockSubjectErr.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).Return(true, (*model.AppError)(nil))
+			th2.App.Srv().Channels().AccessControl = mockSubjectErr
+
+			memoCtx := WithChannelAccessMemo(th2.Context.WithSession(missingUserScoped))
+			require.False(t, th2.App.HasChannelReadAccess(memoCtx, missingUserScoped.UserId, th2.BasicChannel))
+			chanGranted, chanMember, chanErr := th2.App.sessionHasPermissionToChannelWithError(memoCtx, *missingUserScoped, th2.BasicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.Error(t, chanErr)
+
+			// Evaluation failure vs completed policy denial
+			mockEvalErr := &einterfacesmocks.AccessControlServiceInterface{}
+			mockEvalErr.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).Return(true, (*model.AppError)(nil))
+			mockEvalErr.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "eval.failed", nil, "", http.StatusInternalServerError))
+			th2.App.Srv().Channels().AccessControl = mockEvalErr
+
+			evalMemoCtx := WithChannelAccessMemo(th2.Context.WithSession(validScoped))
+			require.False(t, th2.App.HasChannelReadAccess(evalMemoCtx, validScoped.UserId, th2.BasicChannel))
+			chanGranted, chanMember, chanErr = th2.App.sessionHasPermissionToChannelWithError(evalMemoCtx, *validScoped, th2.BasicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.Error(t, chanErr)
+
+			mockPolicyDeny := &einterfacesmocks.AccessControlServiceInterface{}
+			mockPolicyDeny.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).Return(true, (*model.AppError)(nil))
+			mockPolicyDeny.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+			th2.App.Srv().Channels().AccessControl = mockPolicyDeny
+
+			denyCtx := WithChannelAccessMemo(th2.Context.WithSession(validScoped))
+			chanGranted, chanMember, chanErr = th2.App.sessionHasPermissionToChannelWithError(denyCtx, *validScoped, th2.BasicChannel.Id, model.PermissionReadChannel.Id)
+			require.False(t, chanGranted)
+			require.False(t, chanMember)
+			require.NoError(t, chanErr)
+		})
+	})
 }

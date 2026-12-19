@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,8 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/entities"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 type PluginAPI struct {
@@ -38,6 +41,14 @@ func NewPluginAPI(a *App, rctx request.CTX, manifest *model.Manifest) *PluginAPI
 		app:      a,
 		logger:   a.Log().Sugar(mlog.String("plugin_id", manifest.Id)),
 	}
+}
+
+// Close releases what the plugin registered through this API. The plugin
+// environment calls it once the plugin's process and RPC connection are gone.
+func (api *PluginAPI) Close() error {
+	api.app.ch.unregisterPluginCommands(api.id)
+	entities.RemoveOwner(api.id)
+	return nil
 }
 
 func (api *PluginAPI) checkLDAPLicense() error {
@@ -82,6 +93,26 @@ func (api *PluginAPI) LoadPluginConfiguration(dest any) error {
 
 func (api *PluginAPI) RegisterCommand(command *model.Command) error {
 	return api.app.RegisterPluginCommand(api.id, command)
+}
+
+func (api *PluginAPI) RegisterEntityType(t *model.EntityType) *model.AppError {
+	return model.AsAppError(api.app.RegisterPluginEntityType(api.id, t))
+}
+
+func (api *PluginAPI) RegisterEntityMatcher(m *model.EntityMatcher) *model.AppError {
+	return model.AsAppError(api.app.RegisterPluginEntityMatcher(api.id, m))
+}
+
+func (api *PluginAPI) UnregisterEntityMatcher(name string) *model.AppError {
+	return model.AsAppError(api.app.UnregisterPluginEntityMatcher(api.id, name))
+}
+
+func (api *PluginAPI) RegisterEntityProvider(p *model.EntityProvider) *model.AppError {
+	return model.AsAppError(api.app.RegisterPluginEntityProvider(api.id, p))
+}
+
+func (api *PluginAPI) RegisterEntityTerms(typeName string, terms []model.EntityTerm) *model.AppError {
+	return model.AsAppError(api.app.RegisterPluginEntityTerms(api.id, typeName, terms))
 }
 
 func (api *PluginAPI) UnregisterCommand(teamID, trigger string) error {
@@ -196,7 +227,7 @@ func (api *PluginAPI) GetTeamByName(name string) (*model.Team, *model.AppError) 
 }
 
 func (api *PluginAPI) GetTeamsUnreadForUser(userID string) ([]*model.TeamUnread, *model.AppError) {
-	return api.app.GetTeamsUnreadForUser("", userID, false)
+	return api.app.GetTeamsUnreadForUser(api.ctx, "", userID, false)
 }
 
 func (api *PluginAPI) UpdateTeam(team *model.Team) (*model.Team, *model.AppError) {
@@ -337,10 +368,22 @@ func (api *PluginAPI) CreateSession(session *model.Session) (*model.Session, *mo
 	return api.app.CreateSession(api.ctx, session)
 }
 
+func (api *PluginAPI) CreateScopedSession(req *model.CreateScopedSessionRequest) (*model.Session, *model.AppError) {
+	session, err := api.app.CreateScopedSession(api.ctx, api.id, req)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return session, nil
+}
+
 func (api *PluginAPI) ExtendSessionExpiry(sessionID string, expiresAt int64) *model.AppError {
 	session, err := api.app.ch.srv.platform.GetSessionByID(api.ctx, sessionID)
 	if err != nil {
 		return model.NewAppError("extendSessionExpiry", "app.session.get_sessions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if session.IsScoped() && (expiresAt <= 0 || expiresAt > session.CreateAt+model.SessionScopeMaxLifetimeMillis) {
+		return model.NewAppError("extendSessionExpiry", "app.session.create_scoped.expires_at.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if err := api.app.ch.srv.platform.ExtendSessionExpiry(session, expiresAt); err != nil {
@@ -473,7 +516,10 @@ func (api *PluginAPI) CreateChannel(channel *model.Channel) (*model.Channel, *mo
 		channel.Name = model.NewId()
 	}
 
-	return api.app.CreateChannel(api.ctx, channel, false)
+	// Tagged with the plugin's ID so the managed category and attribute value
+	// writes CreateChannel makes are attributed to the plugin; api.ctx carries
+	// no caller, which the property access control hook refuses.
+	return api.app.CreateChannel(api.psaPluginContext(), channel, false)
 }
 
 func (api *PluginAPI) DeleteChannel(channelID string) *model.AppError {
@@ -489,7 +535,7 @@ func (api *PluginAPI) RestoreChannel(channelID string) *model.AppError {
 	if err != nil {
 		return err
 	}
-	_, err = api.app.RestoreChannel(api.ctx, channel, "")
+	_, err = api.app.RestoreChannel(api.ctx, channel, "", RestoreChannelOptions{})
 	return err
 }
 
@@ -499,6 +545,35 @@ func (api *PluginAPI) GetPublicChannelsForTeam(teamID string, page, perPage int)
 		return nil, err
 	}
 	return channels, err
+}
+
+func (api *PluginAPI) GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError) {
+	if !model.IsValidId(teamID) {
+		return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "team_id"}, "", http.StatusBadRequest)
+	}
+	if !model.IsValidId(userID) {
+		return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "user_id"}, "", http.StatusBadRequest)
+	}
+	for _, channelID := range channelIDs {
+		if !model.IsValidId(channelID) {
+			return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "channel_id"}, "", http.StatusBadRequest)
+		}
+	}
+	if len(channelIDs) == 0 {
+		return []*model.Channel{}, nil
+	}
+
+	channels, err := api.app.GetPublicChannelsByIdsForTeamForUser(api.ctx, teamID, userID, channelIDs)
+	if appErr := model.AsAppError(err); appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return []*model.Channel{}, nil
+		}
+		return nil, appErr
+	}
+	if channels == nil {
+		return []*model.Channel{}, nil
+	}
+	return channels, nil
 }
 
 func (api *PluginAPI) GetChannel(channelID string) (*model.Channel, *model.AppError) {
@@ -914,7 +989,23 @@ func (api *PluginAPI) CreatePost(post *model.Post) (*model.Post, *model.AppError
 	// UserId, system types, etc.); we do not clear RemoteId here.
 	post.SanitizeProps()
 
-	post, _, appErr = api.app.CreatePost(api.ctx, post, channel, model.CreatePostFlags{
+	rctx := api.ctx
+	if values := post.Metadata.GetPropertyValues(); len(values) > 0 {
+		// The property hook judges the write against the plugin's own grants when CreatePost
+		// stores the values after the save; a denial there removes the post again.
+		rctx = api.psaPluginContext()
+
+		// With the flag off, CreatePost refuses the values itself before saving.
+		if api.app.Config().FeatureFlags.PostAttributes {
+			prepared, _, err := api.app.PreparePostPropertyValuesForCreate(rctx, values, channel)
+			if err != nil {
+				return nil, model.AsAppError(err)
+			}
+			post.Metadata.PropertyValues = prepared
+		}
+	}
+
+	post, _, appErr = api.app.CreatePost(rctx, post, channel, model.CreatePostFlags{
 		TriggerWebhooks:    true,
 		SetOnline:          true,
 		FromPlugin:         true,
@@ -966,6 +1057,57 @@ func (api *PluginAPI) GetPostThread(postID string) (*model.PostList, *model.AppE
 	return list, appErr
 }
 
+func (api *PluginAPI) GetThreadFollowers(threadID string) ([]string, *model.AppError) {
+	if !model.IsValidId(threadID) {
+		return nil, model.NewAppError("GetThreadFollowers", "plugin.api.thread.invalid_thread_id.app_error", nil, "", http.StatusBadRequest)
+	}
+	followers, err := api.app.Srv().Store().Thread().GetThreadFollowers(threadID, true)
+	if err != nil {
+		return nil, model.NewAppError("GetThreadFollowers", "plugin.api.get_thread_followers.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if len(followers) == 0 {
+		return followers, nil
+	}
+
+	// A deactivated user keeps their memberships, so they are dropped here.
+	users, appErr := api.app.GetUsersByIds(api.ctx, followers, &store.UserGetByIdsOpts{IsAdmin: true})
+	if appErr != nil {
+		return nil, appErr
+	}
+	active := make([]string, 0, len(users))
+	for _, user := range users {
+		if user.DeleteAt == 0 {
+			active = append(active, user.Id)
+		}
+	}
+	return active, nil
+}
+
+func (api *PluginAPI) SetThreadFollowing(userID, threadID string, following bool) *model.AppError {
+	if !model.IsValidId(userID) {
+		return model.NewAppError("SetThreadFollowing", "plugin.api.thread.invalid_user_id.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !model.IsValidId(threadID) {
+		return model.NewAppError("SetThreadFollowing", "plugin.api.thread.invalid_thread_id.app_error", nil, "", http.StatusBadRequest)
+	}
+	// The membership table doesn't reference Users, so an unknown id would be stored as a follower.
+	if _, appErr := api.app.GetUser(api.ctx, userID); appErr != nil {
+		return appErr
+	}
+	post, appErr := api.app.GetSinglePost(api.ctx, threadID, false)
+	if appErr != nil {
+		return appErr
+	}
+	if post.RootId != "" {
+		return model.NewAppError("SetThreadFollowing", "plugin.api.thread.not_root_post.app_error", nil, "", http.StatusBadRequest)
+	}
+	channel, appErr := api.app.GetChannel(api.ctx, post.ChannelId)
+	if appErr != nil {
+		return appErr
+	}
+	return api.app.UpdateThreadFollowForUser(userID, channel.TeamId, threadID, following)
+}
+
 func (api *PluginAPI) GetPost(postID string) (*model.Post, *model.AppError) {
 	post, appErr := api.app.GetSinglePost(api.ctx, postID, false)
 	if post != nil {
@@ -1012,27 +1154,73 @@ func (api *PluginAPI) GetPostsForChannel(channelID string, page, perPage int) (*
 }
 
 func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError) {
-	// Grant mm_blocks_actions write access only when the plugin's update
-	// actually includes the prop, AND the value passes validation.
-	// Otherwise the freeze in UpdatePost preserves whatever the original
-	// post had — plugins that update unrelated fields don't accidentally
-	// drop or corrupt mm_blocks_actions.
-	allowMmBlocksActionsUpdate := false
-	if post.GetProp(model.PostPropsMmBlocksActions) != nil {
-		if err := model.ValidateMmBlocksActions(post); err != nil {
-			return nil, model.NewAppError("UpdatePost", "plugin.api.update_post.mm_blocks_actions.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		}
-		allowMmBlocksActionsUpdate = true
+	if post == nil {
+		return nil, model.NewAppError("UpdatePost", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
 	}
 
 	// Display-identity props are not granted AllowIdentityPropsUpdate: no
 	// render path honors a plugin-authored override (see CreatePost above), so
 	// SanitizeProps' default strip-and-preserve-from-old behavior applies to
 	// plugin edits like any other non-federated caller.
-	post, _, appErr := api.app.UpdatePost(api.ctx, post, &model.UpdatePostOptions{
-		SafeUpdate:                 false,
-		AllowMmBlocksActionsUpdate: allowMmBlocksActionsUpdate,
-	})
+	options := &model.UpdatePostOptions{}
+	if appErr := api.grantPluginMmBlocksActionsUpdate("UpdatePost", post, options); appErr != nil {
+		return nil, appErr
+	}
+	return api.updatePostForPlugin(post, options)
+}
+
+// UpdatePostWithOptions updates a post using the supplied options.
+func (api *PluginAPI) UpdatePostWithOptions(post *model.Post, options *model.UpdatePostOptions) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePostWithOptions", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
+	options = options.Copy()
+	if options == nil {
+		options = &model.UpdatePostOptions{}
+	}
+
+	if options.FileCreatorID != "" {
+		if !model.IsValidId(options.FileCreatorID) {
+			return nil, model.NewAppError("UpdatePostWithOptions", "plugin.api.update_post_with_options.invalid_file_creator.app_error", nil, "", http.StatusBadRequest)
+		}
+		if _, appErr := api.app.GetUser(api.ctx, options.FileCreatorID); appErr != nil {
+			return nil, appErr
+		}
+	}
+
+	if options.AllowMmBlocksActionsUpdate {
+		if appErr := api.rejectInvalidMmBlocksActions("UpdatePostWithOptions", post); appErr != nil {
+			return nil, appErr
+		}
+	}
+
+	return api.updatePostForPlugin(post, options)
+}
+
+// grantPluginMmBlocksActionsUpdate sets the grant when the post carries a
+// valid mm_blocks_actions value. An invalid value is an error, so UpdatePost
+// does not save a post that tried to write a bad registry.
+func (api *PluginAPI) grantPluginMmBlocksActionsUpdate(where string, post *model.Post, options *model.UpdatePostOptions) *model.AppError {
+	if post.GetProp(model.PostPropsMmBlocksActions) == nil {
+		return nil
+	}
+	if appErr := api.rejectInvalidMmBlocksActions(where, post); appErr != nil {
+		return appErr
+	}
+	options.AllowMmBlocksActionsUpdate = true
+	return nil
+}
+
+func (api *PluginAPI) rejectInvalidMmBlocksActions(where string, post *model.Post) *model.AppError {
+	if err := model.ValidateMmBlocksActions(post); err != nil {
+		return model.NewAppError(where, "plugin.api.update_post.mm_blocks_actions.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+	}
+	return nil
+}
+
+func (api *PluginAPI) updatePostForPlugin(post *model.Post, options *model.UpdatePostOptions) (*model.Post, *model.AppError) {
+	post, _, appErr := api.app.UpdatePost(api.ctx, post, options)
 	if post != nil {
 		post = post.ForPlugin()
 	}
@@ -1110,28 +1298,83 @@ func (api *PluginAPI) GetFile(fileID string) ([]byte, *model.AppError) {
 	return api.app.GetFile(api.ctx, fileID)
 }
 
-func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
-	if sessionID == "" || fileID == "" || !model.IsPermissionAction(action) {
-		return false
+func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
+	if !model.IsValidId(sessionID) {
+		return nil
 	}
 
 	session, appErr := api.app.GetSessionById(api.ctx, sessionID)
-	if appErr != nil || session == nil || session.IsValid() != nil {
+	if appErr != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
+		return nil
+	}
+
+	if api.app.isSessionIdleTimedOut(session) {
+		return nil
+	}
+
+	user, appErr := api.app.GetUser(api.ctx, session.UserId)
+	if appErr != nil || user == nil || user.DeleteAt != 0 {
+		return nil
+	}
+
+	return session
+}
+
+func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, channelID, action string) bool {
+	if session == nil || !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
 		return false
 	}
 
-	session, appErr = api.app.GetSession(session.Token)
-	if appErr != nil || session == nil || session.Id != sessionID {
-		return false
-	}
-
-	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
-	if appErr != nil || fileInfo.ChannelId == "" {
+	channel, err := api.app.Srv().getChannel(api.ctx, channelID)
+	if err != nil || channel == nil {
 		return false
 	}
 
 	rctx := api.ctx.WithSession(session)
-	return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, fileInfo.ChannelId, action)
+	switch action {
+	case model.AccessControlPolicyActionChannelReadAccess:
+		return api.app.HasChannelReadAccess(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelWriteAccess:
+		return api.app.channelWriteAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelManagementAccess:
+		return api.app.channelManagementAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	default:
+		if model.IsChannelPermissionAction(action) {
+			return false
+		}
+		return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, channel.Id, action)
+	}
+}
+
+func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
+	if !model.IsValidId(fileID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
+	if appErr != nil || fileInfo == nil || fileInfo.DeleteAt != 0 || fileInfo.ChannelId == "" {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, fileInfo.ChannelId, action)
+}
+
+func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	if !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, channelID, action)
 }
 
 func (api *PluginAPI) UploadFile(data []byte, channelID string, filename string) (*model.FileInfo, *model.AppError) {
@@ -1272,7 +1515,11 @@ func (api *PluginAPI) KVSetWithExpiry(key string, value []byte, expireInSeconds 
 }
 
 func (api *PluginAPI) KVGet(key string) ([]byte, *model.AppError) {
-	return api.app.GetPluginKey(api.id, key)
+	value, err := api.app.GetPluginKey(api.id, key)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return value, nil
 }
 
 func (api *PluginAPI) KVDelete(key string) *model.AppError {
@@ -1280,11 +1527,18 @@ func (api *PluginAPI) KVDelete(key string) *model.AppError {
 }
 
 func (api *PluginAPI) KVDeleteAll() *model.AppError {
-	return api.app.DeleteAllKeysForPlugin(api.id)
+	if err := api.app.DeleteAllKeysForPlugin(api.id); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) KVList(page, perPage int) ([]string, *model.AppError) {
 	return api.app.ListPluginKeys(api.id, page, perPage)
+}
+
+func (api *PluginAPI) KVListWithOptions(page, perPage int, options model.PluginKVListOptions) ([]string, *model.AppError) {
+	return api.app.ListPluginKeysWithOptions(api.id, options, page, perPage)
 }
 
 func (api *PluginAPI) PublishWebSocketEvent(event string, payload map[string]any, broadcast *model.WebsocketBroadcast) {
@@ -1294,7 +1548,10 @@ func (api *PluginAPI) PublishWebSocketEvent(event string, payload map[string]any
 }
 
 func (api *PluginAPI) SendToastMessage(userID, connectionID, message string, options model.SendToastMessageOptions) *model.AppError {
-	return api.app.SendToastMessage(userID, connectionID, message, options)
+	if err := api.app.SendToastMessage(userID, connectionID, message, options); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) HasPermissionTo(userID string, permission *model.Permission) bool {
@@ -1337,9 +1594,7 @@ func (api *PluginAPI) LogWarn(msg string, keyValuePairs ...any) {
 func (api *PluginAPI) CreateBot(bot *model.Bot) (*model.Bot, *model.AppError) {
 	// Bots created by a plugin should use the plugin's ID for the creator field, unless
 	// otherwise specified by the plugin.
-	if bot.OwnerId == "" {
-		bot.OwnerId = api.id
-	}
+	bot.OwnerId = cmp.Or(bot.OwnerId, api.id)
 	// Bots cannot be owners of other bots
 	if user, err := api.app.GetUser(api.ctx, bot.OwnerId); err == nil {
 		if user.IsBot {
@@ -1380,7 +1635,10 @@ func (api *PluginAPI) EnsureBotUser(bot *model.Bot) (string, error) {
 }
 
 func (api *PluginAPI) PublishUserTyping(userID, channelID, parentId string) *model.AppError {
-	return api.app.PublishUserTyping(userID, channelID, parentId)
+	if err := api.app.PublishUserTyping(userID, channelID, parentId); err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }
 
 func (api *PluginAPI) PluginHTTP(request *http.Request) *http.Response {
@@ -1550,12 +1808,10 @@ func (api *PluginAPI) UpdateCommand(commandID string, updatedCmd *model.Command)
 	updatedCmd.UpdateAt = model.GetMillis()
 	updatedCmd.DeleteAt = oldCmd.DeleteAt
 	updatedCmd.PluginId = api.id
-	if updatedCmd.TeamId == "" {
-		updatedCmd.TeamId = oldCmd.TeamId
-	}
+	updatedCmd.TeamId = cmp.Or(updatedCmd.TeamId, oldCmd.TeamId)
 
-	if appErr := api.app.validateCommandTriggerUniqueness(updatedCmd.TeamId, updatedCmd.Trigger, updatedCmd.Id); appErr != nil {
-		return nil, appErr
+	if err := api.app.validateCommandTriggerUniqueness(updatedCmd.TeamId, updatedCmd.Trigger, updatedCmd.Id); err != nil {
+		return nil, err
 	}
 
 	return api.app.Srv().Store().Command().Update(updatedCmd)
@@ -1596,7 +1852,8 @@ func (api *PluginAPI) DeleteOAuthApp(appID string) *model.AppError {
 func (api *PluginAPI) PublishPluginClusterEvent(ev model.PluginClusterEvent,
 	opts model.PluginClusterEventSendOptions,
 ) error {
-	if api.app.Cluster() == nil {
+	cluster := api.app.Cluster()
+	if cluster == nil {
 		return nil
 	}
 
@@ -1607,20 +1864,47 @@ func (api *PluginAPI) PublishPluginClusterEvent(ev model.PluginClusterEvent,
 		Props: map[string]string{
 			"PluginID": api.id,
 			"EventID":  ev.Id,
+			"SourceID": cluster.GetClusterId(),
 		},
 		Data: ev.Data,
 	}
 
 	// If TargetId is empty we broadcast to all other cluster nodes.
 	if opts.TargetId == "" {
-		api.app.Cluster().SendClusterMessage(msg)
+		cluster.SendClusterMessage(msg)
 	} else {
-		if err := api.app.Cluster().SendClusterMessageToNode(opts.TargetId, msg); err != nil {
+		if err := cluster.SendClusterMessageToNode(opts.TargetId, msg); err != nil {
 			return fmt.Errorf("failed to send message to cluster node %q: %w", opts.TargetId, err)
 		}
 	}
 
 	return nil
+}
+
+// GetClusterNodeID returns the cluster ID of this node, or an empty string when
+// it hasn't joined a cluster.
+func (api *PluginAPI) GetClusterNodeID() string {
+	return api.app.ClusterNodeID()
+}
+
+// GetClusterNodes returns the nodes connected to the cluster, or an empty list
+// when this node hasn't joined one. Nodes that are only registered are left
+// out: their Id is a registration ID, which can't be used as a TargetId.
+func (api *PluginAPI) GetClusterNodes() ([]*model.ClusterInfo, error) {
+	nodes := []*model.ClusterInfo{}
+	if api.app.ClusterNodeID() == "" {
+		return nodes, nil
+	}
+	infos, err := api.app.GetClusterStatus(api.ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, info := range infos {
+		if info.IPAddress != "" {
+			nodes = append(nodes, info)
+		}
+	}
+	return nodes, nil
 }
 
 // RequestTrialLicense requests a trial license and installs it in the server
@@ -1713,6 +1997,10 @@ func (api *PluginAPI) UpdateSharedChannelCursor(channelID, remoteID string, cusr
 	return api.app.UpdateSharedChannelCursor(channelID, remoteID, cusror)
 }
 
+func (api *PluginAPI) GetSharedChannelCursor(channelID, remoteID string) (model.GetPostsSinceForSyncCursor, error) {
+	return api.app.GetSharedChannelCursor(api.id, channelID, remoteID)
+}
+
 func (api *PluginAPI) SyncSharedChannel(channelID string) error {
 	return api.app.SyncSharedChannel(channelID)
 }
@@ -1785,6 +2073,20 @@ func (api *PluginAPI) psaPluginContextWithOptions(options model.PropertyRequestO
 	return requestContextWithCallerIDAndOptions(api.ctx, api.manifest.Id, options)
 }
 
+// projectLegacyPermissionsForEach returns fields with each one's legacy
+// permission keys projected from its permissions object, so a plugin reading
+// a batch keeps seeing Protected/PermissionField/PermissionValues/
+// PermissionOptions/access_mode/owners computed from the same source a v2
+// caller's single-field read uses. Each linked template is read once.
+func (api *PluginAPI) projectLegacyPermissionsForEach(rctx request.CTX, fields []*model.PropertyField) []*model.PropertyField {
+	templates := make(map[string]*model.PropertyField)
+	projected := make([]*model.PropertyField, len(fields))
+	for i, field := range fields {
+		projected[i] = api.app.projectLegacyPermissions(rctx, field, templates)
+	}
+	return projected
+}
+
 func (api *PluginAPI) CreatePropertyField(field *model.PropertyField) (*model.PropertyField, error) {
 	createdField, appErr := api.app.CreatePropertyField(api.psaPluginContext(), field, false, "")
 	if appErr != nil {
@@ -1794,27 +2096,37 @@ func (api *PluginAPI) CreatePropertyField(field *model.PropertyField) (*model.Pr
 }
 
 func (api *PluginAPI) GetPropertyField(groupID, fieldID string) (*model.PropertyField, error) {
-	field, appErr := api.app.GetPropertyField(api.psaPluginContext(), groupID, fieldID)
+	rctx := api.psaPluginContext()
+	field, appErr := api.app.GetPropertyField(rctx, groupID, fieldID)
 	if appErr != nil {
 		return nil, appErr
 	}
-	return field, nil
+	return api.app.projectLegacyPermissions(rctx, field, make(map[string]*model.PropertyField)), nil
 }
 
 func (api *PluginAPI) GetPropertyFields(groupID string, ids []string) ([]*model.PropertyField, error) {
-	fields, appErr := api.app.GetPropertyFields(api.psaPluginContext(), groupID, ids)
+	rctx := api.psaPluginContext()
+	fields, appErr := api.app.GetPropertyFields(rctx, groupID, ids)
 	if appErr != nil {
 		return nil, appErr
 	}
-	return fields, nil
+	return api.projectLegacyPermissionsForEach(rctx, fields), nil
 }
 
 func (api *PluginAPI) UpdatePropertyField(groupID string, field *model.PropertyField) (*model.PropertyField, error) {
-	updatedField, _, appErr := api.app.UpdatePropertyField(api.psaPluginContext(), groupID, field, false, "")
+	rctx := api.psaPluginContext()
+	updatedField, _, appErr := api.app.UpdatePropertyField(rctx, groupID, field, false, "")
 	if appErr != nil {
 		return nil, appErr
 	}
-	return updatedField, nil
+	// The plugin gets its own view of the field, as a read would give it, so
+	// a masked plugin is not shown the options the update was applied over.
+	// The read is pinned to the primary: a replica may not have the update yet.
+	callerView, appErr := api.app.GetPropertyField(RequestContextWithMaster(rctx), groupID, updatedField.ID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return callerView, nil
 }
 
 func (api *PluginAPI) DeletePropertyField(groupID, fieldID string) error {
@@ -1825,11 +2137,12 @@ func (api *PluginAPI) DeletePropertyField(groupID, fieldID string) error {
 }
 
 func (api *PluginAPI) SearchPropertyFields(groupID string, opts model.PropertyFieldSearchOpts) ([]*model.PropertyField, error) {
-	fields, appErr := api.app.SearchPropertyFields(api.psaPluginContext(), groupID, opts)
+	rctx := api.psaPluginContext()
+	fields, appErr := api.app.SearchPropertyFields(rctx, groupID, opts)
 	if appErr != nil {
 		return nil, appErr
 	}
-	return fields, nil
+	return api.projectLegacyPermissionsForEach(rctx, fields), nil
 }
 
 func (api *PluginAPI) CountPropertyFields(groupID string, includeDeleted bool) (int64, error) {
@@ -1976,19 +2289,40 @@ func (api *PluginAPI) GetPropertyGroup(name string) (*model.PropertyGroup, error
 }
 
 func (api *PluginAPI) GetPropertyFieldByName(groupID, targetID, name string) (*model.PropertyField, error) {
-	field, appErr := api.app.GetPropertyFieldByName(api.psaPluginContext(), groupID, targetID, name)
+	rctx := api.psaPluginContext()
+	field, appErr := api.app.GetPropertyFieldByName(rctx, groupID, targetID, name)
 	if appErr != nil {
 		return nil, appErr
 	}
-	return field, nil
+	return api.app.projectLegacyPermissions(rctx, field, make(map[string]*model.PropertyField)), nil
 }
 
 func (api *PluginAPI) UpdatePropertyFields(groupID string, fields []*model.PropertyField) ([]*model.PropertyField, error) {
-	updatedFields, _, appErr := api.app.UpdatePropertyFields(api.psaPluginContext(), groupID, fields, false, "")
+	rctx := api.psaPluginContext()
+	updatedFields, _, appErr := api.app.UpdatePropertyFields(rctx, groupID, fields, false, "")
 	if appErr != nil {
 		return nil, appErr
 	}
-	return updatedFields, nil
+
+	// Same as UpdatePropertyField: return the plugin's view of each field. The
+	// read comes back in storage order, so put it back in the update's order.
+	ids := make([]string, len(updatedFields))
+	for i, field := range updatedFields {
+		ids[i] = field.ID
+	}
+	callerViews, appErr := api.app.GetPropertyFields(RequestContextWithMaster(rctx), groupID, ids)
+	if appErr != nil {
+		return nil, appErr
+	}
+	viewByID := make(map[string]*model.PropertyField, len(callerViews))
+	for _, view := range callerViews {
+		viewByID[view.ID] = view
+	}
+	result := make([]*model.PropertyField, len(updatedFields))
+	for i, field := range updatedFields {
+		result[i] = viewByID[field.ID]
+	}
+	return result, nil
 }
 
 func (api *PluginAPI) UpdatePropertyValues(groupID string, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
@@ -2022,15 +2356,30 @@ func (api *PluginAPI) DeletePropertyValuesForField(groupID, fieldID string) erro
 }
 
 func (api *PluginAPI) EvaluateAccessControl(userID, resourceType, resourceID, action string) (*model.AccessDecision, *model.AppError) {
-	return api.app.EvaluatePluginAccessRequest(api.ctx, api.id, userID, resourceType, resourceID, action)
+	// Tagged with the plugin's ID so the property reads the evaluation makes
+	// are attributed to the plugin; api.ctx carries no caller, which the
+	// property access control hook refuses.
+	return api.app.EvaluatePluginAccessRequest(api.psaPluginContext(), api.id, userID, resourceType, resourceID, action)
+}
+
+func (api *PluginAPI) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	// Same attribution as EvaluateAccessControl: the subject build reads
+	// properties on the plugin's behalf.
+	resp, err := api.app.EvaluatePluginAccessEvaluations(api.psaPluginContext(), api.id, req)
+	return resp, model.AsAppError(err)
 }
 
 func (api *PluginAPI) SaveAccessControlPolicy(actingUserID string, policy *model.AccessControlPolicy) (*model.AccessControlPolicy, *model.AppError) {
-	return api.app.SavePluginAccessControlPolicy(api.ctx, api.id, actingUserID, policy)
+	// Tagged with the plugin's ID so the existence probe's policy read is
+	// attributed to the plugin; api.ctx carries no caller. The save itself runs
+	// as the acting user.
+	return api.app.SavePluginAccessControlPolicy(api.psaPluginContext(), api.id, actingUserID, policy)
 }
 
 func (api *PluginAPI) GetAccessControlPolicy(id string) (*model.AccessControlPolicy, *model.AppError) {
-	return api.app.GetPluginAccessControlPolicy(api.ctx, api.id, id)
+	// Tagged with the plugin's ID so the policy normalization's field lookups
+	// are attributed to the plugin; api.ctx carries no caller.
+	return api.app.GetPluginAccessControlPolicy(api.psaPluginContext(), api.id, id)
 }
 
 func (api *PluginAPI) DeleteAccessControlPolicy(actingUserID, resourceType, id string) *model.AppError {
@@ -2039,6 +2388,11 @@ func (api *PluginAPI) DeleteAccessControlPolicy(actingUserID, resourceType, id s
 
 func (api *PluginAPI) CheckAccessControlExpression(actingUserID, resourceType, expression string) ([]model.CELExpressionError, *model.AppError) {
 	return api.app.CheckPluginAccessControlExpression(api.ctx, api.id, actingUserID, resourceType, expression)
+}
+
+func (api *PluginAPI) CheckAccessControlExpressionForSearch(actingUserID, resourceType, expression string) ([]model.CELExpressionError, *model.AppError) {
+	errs, err := api.app.CheckPluginAccessControlExpressionForSearch(api.ctx, api.id, actingUserID, resourceType, expression)
+	return errs, model.AsAppError(err)
 }
 
 func (api *PluginAPI) QueryUsersForAccessControlExpression(actingUserID, resourceType, expression, term, cursorID string, limit int) (*model.AccessControlPolicyTestResponse, *model.AppError) {
@@ -2088,4 +2442,18 @@ func (api *PluginAPI) DeletePropertyValuesForFieldWithOptions(groupID, fieldID s
 		return appErr
 	}
 	return nil
+}
+
+// serverMutexAPI lets cluster.Mutex keep its lease in the plugin key value store, under the
+// core server's reserved plugin ID.
+type serverMutexAPI struct {
+	a *App
+}
+
+func (m serverMutexAPI) KVSetWithOptions(key string, value []byte, options model.PluginKVSetOptions) (bool, *model.AppError) {
+	return m.a.SetPluginKeyWithOptions(model.CoreServerPluginID, key, value, options)
+}
+
+func (m serverMutexAPI) LogError(msg string, keyValuePairs ...any) {
+	m.a.Log().Sugar().Errorw(msg, keyValuePairs...)
 }

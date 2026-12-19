@@ -119,9 +119,7 @@
     }
 
     .react-select__control.react-select-auto {
-        overflow: auto;
         min-height: 48px;
-        max-height: 125px;
         padding: 3px 0;
     }
 
@@ -179,7 +177,6 @@
         button {
             padding: 0;
             margin-top: -3px;
-            font-size: 16px;
         }
     }
 }
@@ -198,8 +195,8 @@ body:not(.app__body) {
     .channel-invite,
     .user-groups-modal-create {
         .multi-select__wrapper {
-            border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
-            background: rgba(var(--sys-center-channel-bg-rgb), 1);
+            border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+            background: rgba(var(--center-channel-bg-rgb), 1);
         }
     }
 }

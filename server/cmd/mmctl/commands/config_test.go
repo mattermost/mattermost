@@ -11,10 +11,12 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -163,6 +165,43 @@ func (s *MmctlUnitTestSuite) TestConfigGetCmd() {
 		s.Require().Len(printer.GetErrorLines(), 0)
 	})
 
+	s.Run("Get a feature flag value for a given key", func() {
+		printer.Clean()
+		args := []string{"FeatureFlags.HealthDashboard"}
+		outputConfig := &model.Config{}
+		outputConfig.SetDefaults()
+		outputConfig.FeatureFlags.HealthDashboard = false
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(outputConfig, &model.Response{}, nil).
+			Times(1)
+
+		err := configGetCmdF(s.client, &cobra.Command{}, args)
+		s.Require().NoError(err)
+		s.Require().Equal([]any{false}, printer.GetLines())
+		s.Require().Empty(printer.GetErrorLines())
+	})
+
+	s.Run("Get error for a feature flag if the server leaves out the FeatureFlags section", func() {
+		printer.Clean()
+		args := []string{"FeatureFlags.HealthDashboard"}
+		outputConfig := &model.Config{}
+		outputConfig.SetDefaults()
+		outputConfig.FeatureFlags = nil
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(outputConfig, &model.Response{}, nil).
+			Times(1)
+
+		err := configGetCmdF(s.client, &cobra.Command{}, args)
+		s.Require().EqualError(err, "invalid key")
+		s.Require().Empty(printer.GetLines())
+	})
+
 	s.Run("Should handle the response error", func() {
 		printer.Clean()
 		args := []string{"SqlSettings.DriverName"}
@@ -281,6 +320,118 @@ func (s *MmctlUnitTestSuite) TestConfigGetCmd() {
 
 		err := configGetCmdF(s.client, &cobra.Command{}, args)
 		s.Require().NotNil(err)
+		s.Require().Len(printer.GetLines(), 0)
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Get a cloud restricted value that isn't a pointer", func() {
+		printer.Clean()
+		args := []string{"RateLimitSettings.VaryByHeader"}
+		outputConfig := &model.Config{}
+		outputConfig.SetDefaults()
+		outputConfig.RateLimitSettings.VaryByHeader = "X-Forwarded-For"
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(outputConfig, &model.Response{}, nil).
+			Times(1)
+
+		err := configGetCmdF(s.client, &cobra.Command{}, args)
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Require().Equal("X-Forwarded-For", printer.GetLines()[0])
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Get an empty cloud restricted value that isn't a pointer from a server that isn't Cloud", func() {
+		printer.Clean()
+		args := []string{"ClientRequirements.AndroidLatestVersion"}
+		outputConfig := &model.Config{}
+		outputConfig.SetDefaults()
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(outputConfig, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetOldClientLicense(context.TODO(), "").
+			Return(map[string]string{"IsLicensed": "true", "Cloud": "false"}, &model.Response{}, nil).
+			Times(1)
+
+		err := configGetCmdF(s.client, &cobra.Command{}, args)
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Require().Equal("", printer.GetLines()[0])
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Get cloud restricted error if a value that isn't a pointer is empty on a Cloud server", func() {
+		printer.Clean()
+		args := []string{"ClientRequirements.AndroidLatestVersion"}
+		outputConfig := &model.Config{}
+		outputConfig.SetDefaults()
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(outputConfig, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetOldClientLicense(context.TODO(), "").
+			Return(map[string]string{"IsLicensed": "true", "Cloud": "true"}, &model.Response{}, nil).
+			Times(1)
+
+		err := configGetCmdF(s.client, &cobra.Command{}, args)
+		s.Require().EqualError(err, "accessing this config path: ClientRequirements.AndroidLatestVersion is restricted in a cloud environment")
+		s.Require().Len(printer.GetLines(), 0)
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Get an empty cloud restricted value that isn't a pointer in local mode", func() {
+		printer.Clean()
+		prevLocal := viper.GetBool("local")
+		viper.Set("local", true)
+		defer viper.Set("local", prevLocal)
+		args := []string{"ClientRequirements.AndroidLatestVersion"}
+		outputConfig := &model.Config{}
+		outputConfig.SetDefaults()
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(outputConfig, &model.Response{}, nil).
+			Times(1)
+
+		err := configGetCmdF(s.client, &cobra.Command{}, args)
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Require().Equal("", printer.GetLines()[0])
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Get error if checking for a Cloud server fails", func() {
+		printer.Clean()
+		args := []string{"ClientRequirements.AndroidLatestVersion"}
+		outputConfig := &model.Config{}
+		outputConfig.SetDefaults()
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(outputConfig, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetOldClientLicense(context.TODO(), "").
+			Return(nil, &model.Response{}, errors.New("mock error")).
+			Times(1)
+
+		err := configGetCmdF(s.client, &cobra.Command{}, args)
+		s.Require().EqualError(err, "failed to check whether the server is a Cloud server: mock error")
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 0)
 	})
@@ -622,6 +773,29 @@ func (s *MmctlUnitTestSuite) TestConfigSetCmd() {
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 0)
 	})
+
+	s.Run("Get a read-only error for a feature flag", func() {
+		printer.Clean()
+
+		err := configSetCmdF(s.client, &cobra.Command{}, []string{"FeatureFlags.HealthDashboard", "true"})
+		s.Require().EqualError(err, "feature flags are read-only through the config API; set MM_FEATUREFLAGS_HEALTHDASHBOARD on the server and restart it. Use `mmctl config get FeatureFlags.HealthDashboard` to check the current value")
+		s.Require().Empty(printer.GetLines())
+	})
+
+	s.Run("Get an invalid path error for a feature flag that doesn't exist", func() {
+		printer.Clean()
+
+		err := configSetCmdF(s.client, &cobra.Command{}, []string{"FeatureFlags.NoSuchFlag", "true"})
+		s.Require().ErrorIs(err, ErrConfigInvalidPath)
+		s.Require().Empty(printer.GetLines())
+	})
+}
+
+func captureWarnings(s *MmctlUnitTestSuite) *bytes.Buffer {
+	var buf bytes.Buffer
+	printer.SetErrorWriter(&buf)
+	s.T().Cleanup(func() { printer.SetErrorWriter(os.Stderr) })
+	return &buf
 }
 
 func (s *MmctlUnitTestSuite) TestConfigPatchCmd() {
@@ -648,6 +822,7 @@ func (s *MmctlUnitTestSuite) TestConfigPatchCmd() {
 
 	s.Run("Patch config with a valid file", func() {
 		printer.Clean()
+		warnings := captureWarnings(s)
 		defaultConfig := &model.Config{}
 		defaultConfig.SetDefaults()
 		brandValue := "BrandText"
@@ -675,6 +850,37 @@ func (s *MmctlUnitTestSuite) TestConfigPatchCmd() {
 		s.Require().Len(printer.GetLines(), 1)
 		s.Require().Equal(printer.GetLines()[0], inputConfig)
 		s.Require().Len(printer.GetErrorLines(), 0)
+		s.Require().Empty(warnings.String())
+	})
+
+	s.Run("Warn about a FeatureFlags section and patch the rest", func() {
+		printer.Clean()
+		warnings := captureWarnings(s)
+		patchFile := filepath.Join(s.T().TempDir(), "config.json")
+		s.Require().NoError(os.WriteFile(patchFile, []byte(`{"featureflags": {"HealthDashboard": false}, "TeamSettings": {"SiteName": "ADifferentName"}}`), 0600))
+
+		currentConfig := &model.Config{}
+		currentConfig.SetDefaults()
+		expectedConfig := &model.Config{}
+		expectedConfig.SetDefaults()
+		expectedConfig.TeamSettings.SiteName = model.NewPointer("ADifferentName")
+		expectedConfig.FeatureFlags.HealthDashboard = false
+
+		s.client.
+			EXPECT().
+			GetConfig(context.TODO()).
+			Return(currentConfig, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			PatchConfig(context.TODO(), expectedConfig).
+			Return(expectedConfig, &model.Response{}, nil).
+			Times(1)
+
+		err = configPatchCmdF(s.client, &cobra.Command{}, []string{patchFile})
+		s.Require().NoError(err)
+		s.Require().Equal([]any{expectedConfig}, printer.GetLines())
+		s.Require().Contains(warnings.String(), featureFlagsIgnoredWarning)
 	})
 
 	s.Run("Correctly patch with a valid file that affects plugins", func() {
@@ -817,6 +1023,91 @@ func (s *MmctlUnitTestSuite) TestConfigResetCmd() {
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 0)
 	})
+
+	s.Run("Should fail for feature flags without asking for confirmation", func() {
+		testCases := []struct {
+			arg         string
+			expectedErr string
+		}{
+			{
+				arg:         "FeatureFlags.HealthDashboard",
+				expectedErr: "feature flags are read-only through the config API; set MM_FEATUREFLAGS_HEALTHDASHBOARD on the server and restart it. Use `mmctl config get FeatureFlags.HealthDashboard` to check the current value",
+			},
+			{
+				arg:         "FeatureFlags",
+				expectedErr: "feature flags are read-only through the config API; set MM_FEATUREFLAGS_<NAME> on the server and restart it. Use `mmctl config get FeatureFlags` to check the current values",
+			},
+		}
+		for _, tc := range testCases {
+			printer.Clean()
+			resetCmd := &cobra.Command{}
+			resetCmd.Flags().Bool("confirm", false, "")
+
+			err := configResetCmdF(s.client, resetCmd, []string{"SqlSettings.DriverName", tc.arg})
+			s.Require().EqualError(err, tc.expectedErr)
+			s.Require().Empty(printer.GetLines())
+		}
+	})
+}
+
+func (s *MmctlUnitTestSuite) TestConfigEditCmd() {
+	setEditorScript := func(sedExpr string) {
+		script := filepath.Join(s.T().TempDir(), "editor.sh")
+		s.Require().NoError(os.WriteFile(script, []byte("#!/bin/sh\nsed -i.bak '"+sedExpr+"' \"$1\" && rm \"$1.bak\"\n"), 0700))
+		s.T().Setenv("EDITOR", script)
+	}
+
+	testCases := []struct {
+		name        string
+		sedExpr     string
+		change      func(*model.Config)
+		wantWarning bool
+	}{
+		{
+			name:        "Warn if a feature flag is changed",
+			sedExpr:     `s/"HealthDashboard": true/"HealthDashboard": false/`,
+			change:      func(cfg *model.Config) { cfg.FeatureFlags.HealthDashboard = false },
+			wantWarning: true,
+		},
+		{
+			name:    "Don't warn if no feature flag is changed",
+			sedExpr: `s/"SiteName": "Mattermost"/"SiteName": "ADifferentName"/`,
+			change:  func(cfg *model.Config) { cfg.TeamSettings.SiteName = model.NewPointer("ADifferentName") },
+		},
+	}
+	for _, tc := range testCases {
+		s.Run(tc.name, func() {
+			printer.Clean()
+			warnings := captureWarnings(s)
+			setEditorScript(tc.sedExpr)
+
+			currentConfig := &model.Config{}
+			currentConfig.SetDefaults()
+			expectedConfig := &model.Config{}
+			expectedConfig.SetDefaults()
+			tc.change(expectedConfig)
+
+			s.client.
+				EXPECT().
+				GetConfig(context.TODO()).
+				Return(currentConfig, &model.Response{}, nil).
+				Times(1)
+			s.client.
+				EXPECT().
+				UpdateConfig(context.TODO(), expectedConfig).
+				Return(expectedConfig, &model.Response{}, nil).
+				Times(1)
+
+			err := configEditCmdF(s.client, &cobra.Command{}, nil)
+			s.Require().NoError(err)
+			s.Require().Equal([]any{expectedConfig}, printer.GetLines())
+			if tc.wantWarning {
+				s.Require().Contains(warnings.String(), featureFlagsIgnoredWarning)
+			} else {
+				s.Require().Empty(warnings.String())
+			}
+		})
+	}
 }
 
 func (s *MmctlUnitTestSuite) TestConfigShowCmd() {
@@ -957,6 +1248,62 @@ func TestCloudRestricted(t *testing.T) {
 		path := "ServiceSettings.EnableDeveloper"
 
 		require.True(t, cloudRestricted(cfg, parseConfigPath(path)))
+	})
+}
+
+func (s *MmctlUnitTestSuite) TestConfigRollbackCmd() {
+	configID := model.NewId()
+	changes := []*model.ConfigChange{{Path: "TeamSettings.SiteName", OldValue: "New Site", NewValue: "Old Site"}}
+	expectRestore := func(dryRun bool, changes []*model.ConfigChange) {
+		s.client.
+			EXPECT().
+			RestoreHistoricalConfig(context.TODO(), configID, dryRun).
+			Return(changes, &model.Response{}, nil).
+			Times(1)
+	}
+
+	s.Run("Should only list the changes with --dry-run", func() {
+		printer.Clean()
+		expectRestore(true, changes)
+
+		err := configRollbackCmdF(s.client, newConfigRollbackCmd(s.T(), false, true), []string{configID})
+		s.Require().NoError(err)
+		s.Require().Equal([]any{&configRollbackResult{ConfigId: configID, DryRun: true, Changes: changes}}, printer.GetLines())
+	})
+
+	s.Run("Should roll back without listing the changes first with --confirm", func() {
+		printer.Clean()
+		expectRestore(false, changes)
+
+		err := configRollbackCmdF(s.client, newConfigRollbackCmd(s.T(), true, false), []string{configID})
+		s.Require().NoError(err)
+		s.Require().Equal([]any{&configRollbackResult{ConfigId: configID, Changes: changes}}, printer.GetLines())
+	})
+
+	s.Run("Should list the changes and ask for confirmation without --confirm", func() {
+		printer.Clean()
+		expectRestore(true, changes)
+
+		err := configRollbackCmdF(s.client, newConfigRollbackCmd(s.T(), false, false), []string{configID})
+		s.Require().EqualError(err, "could not proceed, either enable --confirm flag or use an interactive shell to complete operation: this is not an interactive shell")
+		s.Require().Empty(printer.GetLines(), "the changes should be printed before asking")
+	})
+
+	s.Run("Should not ask for confirmation when no settings would change", func() {
+		printer.Clean()
+		expectRestore(true, []*model.ConfigChange{})
+
+		err := configRollbackCmdF(s.client, newConfigRollbackCmd(s.T(), false, false), []string{configID})
+		s.Require().NoError(err)
+		s.Require().Equal([]any{&configRollbackResult{ConfigId: configID, DryRun: true, Changes: []*model.ConfigChange{}}}, printer.GetLines())
+	})
+
+	s.Run("Should fail for an invalid configuration ID", func() {
+		printer.Clean()
+
+		err := configRollbackCmdF(s.client, newConfigRollbackCmd(s.T(), true, false), []string{"not-an-id"})
+		s.Require().EqualError(err, "invalid configuration ID: not-an-id")
+		s.Require().Empty(printer.GetLines())
 	})
 }
 

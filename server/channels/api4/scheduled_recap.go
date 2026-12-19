@@ -6,6 +6,7 @@ package api4
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -17,7 +18,7 @@ import (
 func requireScheduledRecapOwnership(c *Context) *model.ScheduledRecap {
 	recap, err := c.App.GetScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return nil
 	}
 
@@ -82,6 +83,14 @@ func createScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	recap.Enabled = true
 
+	if recap.ChannelMode == model.ChannelModeSpecific {
+		kept, ok := requireChannelReadAccessForIDs(c, recap.ChannelIds)
+		if !ok {
+			return
+		}
+		recap.ChannelIds = kept
+	}
+
 	auditRec := c.MakeAuditRecord(model.AuditEventCreateScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
@@ -91,7 +100,7 @@ func createScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	savedRecap, err := c.App.CreateScheduledRecap(c.AppContext, &recap)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -146,7 +155,7 @@ func getScheduledRecaps(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	recaps, err := c.App.GetScheduledRecapsForUser(c.AppContext, c.Params.Page, c.Params.PerPage)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -192,6 +201,14 @@ func updateScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	recap.RunCount = existingRecap.RunCount
 	recap.Enabled = existingRecap.Enabled
 
+	if recap.ChannelMode == model.ChannelModeSpecific {
+		kept, ok := requireChannelReadAccessForAddedIDs(c, existingRecap.ChannelIds, recap.ChannelIds)
+		if !ok {
+			return
+		}
+		recap.ChannelIds = kept
+	}
+
 	auditRec := c.MakeAuditRecord(model.AuditEventUpdateScheduledRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("scheduled_recap")
@@ -200,7 +217,7 @@ func updateScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	updatedRecap, err := c.App.UpdateScheduledRecap(c.AppContext, &recap)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -235,7 +252,7 @@ func deleteScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(existingRecap)
 
 	if err := c.App.DeleteScheduledRecap(c.AppContext, c.Params.ScheduledRecapId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -267,7 +284,7 @@ func pauseScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	pausedRecap, err := c.App.PauseScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -303,7 +320,7 @@ func resumeScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	resumedRecap, err := c.App.ResumeScheduledRecap(c.AppContext, c.Params.ScheduledRecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -313,4 +330,39 @@ func resumeScheduledRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(resumedRecap); err != nil {
 		c.Logger.Warn("Error encoding response", mlog.Err(err))
 	}
+}
+
+// requireChannelReadAccessForAddedIDs gates only the channels an update adds to a
+// scheduled recap. Channels it already had are kept as they are: a read denial can be
+// temporary (off the VPN, say), and every run checks each channel's access anyway, so
+// editing just the schedule while one is denied must not drop it for good. Added
+// channels the user can't read are left out, as on create; the update is refused only
+// when nothing would remain.
+func requireChannelReadAccessForAddedIDs(c *Context, existingIDs, channelIDs []string) (kept []string, ok bool) {
+	var added []string
+	for _, channelID := range channelIDs {
+		if !slices.Contains(existingIDs, channelID) {
+			added = append(added, channelID)
+		}
+	}
+	if len(added) == 0 {
+		return channelIDs, true
+	}
+
+	allowedAdded := c.App.FilterChannelIDsByReadAccess(c.AppContext, c.AppContext.Session().UserId, added)
+	kept = make([]string, 0, len(channelIDs))
+	for _, channelID := range channelIDs {
+		if slices.Contains(existingIDs, channelID) || slices.Contains(allowedAdded, channelID) {
+			kept = append(kept, channelID)
+		}
+	}
+	if len(kept) == 0 {
+		// Nothing survived, so the first added id is necessarily one of the denials;
+		// running it back through the enforcement gate records the witness
+		// SetPermissionError needs.
+		requireChannelReadAccessByID(c, added[0])
+		return nil, false
+	}
+
+	return kept, true
 }

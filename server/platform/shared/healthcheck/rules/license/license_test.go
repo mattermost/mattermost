@@ -23,7 +23,7 @@ func newSnapshot() *healthcheck.Snapshot {
 	diag := &model.SupportPacketDiagnostics{License: model.SupportPacketLicense{
 		Users:        500,
 		SkuShortName: model.LicenseShortSkuEnterprise,
-		ExpiresAt:    collectedAt.Add(365 * day).UnixMilli(),
+		ExpiresAt:    model.SupportPacketTime{Time: collectedAt.Add(365 * day)},
 	}}
 	s := healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{{
 		Hostname:    "app-1",
@@ -108,7 +108,7 @@ func TestExpiryRules(t *testing.T) {
 	rules := []healthcheck.Rule{licenseExpired, licenseExpiring}
 	expiringIn := func(d time.Duration) *healthcheck.Snapshot {
 		s := newSnapshot()
-		licenseOf(s).ExpiresAt = collectedAt.Add(d).UnixMilli()
+		licenseOf(s).ExpiresAt = model.SupportPacketTime{Time: collectedAt.Add(d)}
 		return s
 	}
 
@@ -176,7 +176,7 @@ func TestExpiryRules(t *testing.T) {
 				now := time.Now().Truncate(time.Millisecond)
 				s := newSnapshot()
 				s.CollectedAt = now.Add(-40 * day)
-				licenseOf(s).ExpiresAt = now.Add(-20 * day).UnixMilli()
+				licenseOf(s).ExpiresAt = model.SupportPacketTime{Time: now.Add(-20 * day)}
 				return s
 			},
 			want: map[string]want{"LICENSE_EXPIRED": resolved, "LICENSE_EXPIRING": firing(20)},
@@ -194,7 +194,7 @@ func TestExpiryRules(t *testing.T) {
 			name: "expiry not recorded",
 			snapshot: func() *healthcheck.Snapshot {
 				s := newSnapshot()
-				licenseOf(s).ExpiresAt = 0
+				licenseOf(s).ExpiresAt = model.SupportPacketTime{}
 				return s
 			},
 			want: map[string]want{"LICENSE_EXPIRED": unknown(healthcheck.ReasonLicenseUnavailable), "LICENSE_EXPIRING": unknown(healthcheck.ReasonLicenseUnavailable)},
@@ -220,11 +220,11 @@ func TestExpiryRules(t *testing.T) {
 	t.Run("firing results carry the expiry date", func(t *testing.T) {
 		t.Parallel()
 
-		expired := evalLicenseExpired(expiringIn(-3 * day))[0]
+		expired := evalLicenseExpired(expiringIn(-3 * day))
 		assert.Equal(t, "health.rule.license_expired.message", expired.MessageID)
 		assert.Equal(t, "2026-09-22", expired.Details["expires_at"])
 
-		expiring := evalLicenseExpiring(expiringIn(20 * day))[0]
+		expiring := evalLicenseExpiring(expiringIn(20 * day))
 		assert.Equal(t, "health.rule.license_expiring.message", expiring.MessageID)
 		assert.Equal(t, "2026-10-15", expiring.Details["expires_at"])
 	})
@@ -238,11 +238,11 @@ func TestExpiryRules(t *testing.T) {
 			return s
 		}
 
-		expired := evalLicenseExpired(trial(-3 * day))[0]
+		expired := evalLicenseExpired(trial(-3 * day))
 		assert.Equal(t, "health.rule.license_expired.message.trial", expired.MessageID)
 		assert.Equal(t, "2026-09-22", expired.Details["expires_at"])
 
-		expiring := evalLicenseExpiring(trial(20 * day))[0]
+		expiring := evalLicenseExpiring(trial(20 * day))
 		assert.Equal(t, "health.rule.license_expiring.message.trial", expiring.MessageID)
 		assert.Equal(t, "2026-10-15", expiring.Details["expires_at"])
 	})

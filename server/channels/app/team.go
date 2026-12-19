@@ -5,11 +5,11 @@ package app
 
 import (
 	"bytes"
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -28,79 +28,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 )
-
-func (a *App) AdjustTeamsFromProductLimits(teamLimits *model.TeamsLimits) *model.AppError {
-	maxActiveTeams := *teamLimits.Active
-	teams, appErr := a.GetAllTeams()
-	if appErr != nil {
-		return appErr
-	}
-
-	if teams == nil {
-		return nil
-	}
-	// Sort the list of teams based on their creation date
-	slices.SortFunc(teams, func(a, b *model.Team) int {
-		return cmp.Compare(a.CreateAt, b.CreateAt)
-	})
-
-	var activeTeams []*model.Team
-	var cloudArchivedTeams []*model.Team
-	for _, team := range teams {
-		if team.DeleteAt == 0 {
-			activeTeams = append(activeTeams, team)
-		}
-		if team.DeleteAt > 0 && team.CloudLimitsArchived {
-			cloudArchivedTeams = append(cloudArchivedTeams, team)
-		}
-	}
-
-	if len(activeTeams) > maxActiveTeams {
-		// If there are more active teams than allowed, we must archive them
-		// Remove the first n elements (where n is the allowed number of teams) so they aren't archived
-
-		teamsToArchive := activeTeams[maxActiveTeams:]
-
-		for _, team := range teamsToArchive {
-			cloudLimitsArchived := true
-			// Archive the remainder
-			patch := model.TeamPatch{CloudLimitsArchived: &cloudLimitsArchived}
-			_, err := a.PatchTeam(team.Id, &patch)
-			if err != nil {
-				return err
-			}
-			err = a.SoftDeleteTeam(team.Id)
-			if err != nil {
-				return err
-			}
-		}
-	} else if len(activeTeams) < maxActiveTeams && len(cloudArchivedTeams) > 0 {
-		// If the number of activeTeams is less than the allowed limit, and there are some cloudArchivedTeams, we can restore these cloudArchivedTeams
-		activeTeamsBeforeLimit := maxActiveTeams - len(activeTeams)
-		teamsToRestore := cloudArchivedTeams
-		// If the number of active teams remaining before the limit is hit is fewer than the number of cloudArchivedTeams, trim the list (still according to CreateAt)
-		// Otherwise, we can restore all of the cloudArchivedTeams without hitting the limit, so don't filter the list
-		if activeTeamsBeforeLimit < len(cloudArchivedTeams) {
-			teamsToRestore = cloudArchivedTeams[:(activeTeamsBeforeLimit)]
-		}
-
-		cloudLimitsArchived := false
-		patch := &model.TeamPatch{CloudLimitsArchived: &cloudLimitsArchived}
-		for _, team := range teamsToRestore {
-			err := a.RestoreTeam(team.Id)
-			if err != nil {
-				return err
-			}
-
-			_, err = a.PatchTeam(team.Id, patch)
-			if err != nil {
-				return err
-			}
-		}
-	}
-
-	return nil
-}
 
 func (a *App) CreateTeam(rctx request.CTX, team *model.Team) (*model.Team, *model.AppError) {
 	rteam, err := a.ch.srv.teamService.CreateTeam(rctx, team)
@@ -186,8 +113,8 @@ func (a *App) UpdateTeam(team *model.Team) (*model.Team, *model.AppError) {
 		}
 	}
 
-	if appErr := a.sendTeamEvent(updatedTeam, model.WebsocketEventUpdateTeam); appErr != nil {
-		return nil, appErr
+	if err := a.sendTeamEvent(updatedTeam, model.WebsocketEventUpdateTeam); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	return updatedTeam, nil
@@ -203,16 +130,13 @@ func (a *App) UpdateTeamScheme(team *model.Team) (*model.Team, *model.AppError) 
 
 	oldTeam, nErr := a.Srv().Store().Team().Update(oldTeam)
 	if nErr != nil {
-		var invErr *store.ErrInvalidInput
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {
 			return nil, model.NewAppError("UpdateTeamScheme", "app.team.update.find.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-		case errors.As(nErr, &appErr):
-			return nil, appErr
-		default:
-			return nil, model.NewAppError("UpdateTeamScheme", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
+			return nil, appErr
+		}
+		return nil, model.NewAppError("UpdateTeamScheme", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	nErr = a.ClearTeamMembersCache(team.Id)
@@ -222,8 +146,8 @@ func (a *App) UpdateTeamScheme(team *model.Team) (*model.Team, *model.AppError) 
 
 	a.Srv().Store().Channel().ClearMembersForUserCache()
 
-	if appErr := a.sendTeamEvent(oldTeam, model.WebsocketEventUpdateTeamScheme); appErr != nil {
-		return nil, appErr
+	if err := a.sendTeamEvent(oldTeam, model.WebsocketEventUpdateTeamScheme); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	return oldTeam, nil
@@ -245,20 +169,17 @@ func (a *App) UpdateTeamPrivacy(teamID string, teamType string, allowOpenInvite 
 
 	oldTeam, nErr := a.Srv().Store().Team().Update(oldTeam)
 	if nErr != nil {
-		var invErr *store.ErrInvalidInput
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {
 			return model.NewAppError("UpdateTeamPrivacy", "app.team.update.find.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-		case errors.As(nErr, &appErr):
-			return appErr
-		default:
-			return model.NewAppError("UpdateTeamPrivacy", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
+			return appErr
+		}
+		return model.NewAppError("UpdateTeamPrivacy", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
-	if appErr := a.sendTeamEvent(oldTeam, model.WebsocketEventUpdateTeam); appErr != nil {
-		return appErr
+	if err := a.sendTeamEvent(oldTeam, model.WebsocketEventUpdateTeam); err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil
@@ -298,8 +219,8 @@ func (a *App) PatchTeam(teamID string, patch *model.TeamPatch) (*model.Team, *mo
 		}
 	}
 
-	if appErr := a.sendTeamEvent(team, model.WebsocketEventUpdateTeam); appErr != nil {
-		return nil, appErr
+	if err := a.sendTeamEvent(team, model.WebsocketEventUpdateTeam); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	return team, nil
@@ -315,26 +236,23 @@ func (a *App) RegenerateTeamInviteId(teamID string) (*model.Team, *model.AppErro
 
 	updatedTeam, nErr := a.Srv().Store().Team().Update(team)
 	if nErr != nil {
-		var invErr *store.ErrInvalidInput
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {
 			return nil, model.NewAppError("RegenerateTeamInviteId", "app.team.update.find.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-		case errors.As(nErr, &appErr):
-			return nil, appErr
-		default:
-			return nil, model.NewAppError("RegenerateTeamInviteId", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
+			return nil, appErr
+		}
+		return nil, model.NewAppError("RegenerateTeamInviteId", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
-	if appErr := a.sendTeamEvent(updatedTeam, model.WebsocketEventUpdateTeam); appErr != nil {
-		return nil, appErr
+	if err := a.sendTeamEvent(updatedTeam, model.WebsocketEventUpdateTeam); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	return updatedTeam, nil
 }
 
-func (a *App) sendTeamEvent(team *model.Team, event model.WebsocketEventType) *model.AppError {
+func (a *App) sendTeamEvent(team *model.Team, event model.WebsocketEventType) error {
 	sanitizedTeam := &model.Team{}
 	*sanitizedTeam = *team
 	sanitizedTeam.Sanitize()
@@ -385,13 +303,10 @@ func (a *App) UpdateTeamMemberRoles(rctx request.CTX, teamID string, userID stri
 func (a *App) updateTeamMemberRolesInternal(rctx request.CTX, teamID string, userID string, newRoles string, allowSchemeUserUnset bool) (*model.TeamMember, *model.AppError) {
 	member, nErr := a.Srv().Store().Team().GetMember(rctx, teamID, userID)
 	if nErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(nErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
 			return nil, model.NewAppError("UpdateTeamMemberRoles", "app.team.get_member.missing.app_error", nil, "", http.StatusNotFound).Wrap(nErr)
-		default:
-			return nil, model.NewAppError("UpdateTeamMemberRoles", "app.team.get_member.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		return nil, model.NewAppError("UpdateTeamMemberRoles", "app.team.get_member.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	if member == nil {
@@ -459,13 +374,10 @@ func (a *App) updateTeamMemberRolesInternal(rctx request.CTX, teamID string, use
 
 	member, nErr = a.Srv().Store().Team().UpdateMember(rctx, member)
 	if nErr != nil {
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &appErr):
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
 			return nil, appErr
-		default:
-			return nil, model.NewAppError("UpdateTeamMemberRoles", "app.team.save_member.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		return nil, model.NewAppError("UpdateTeamMemberRoles", "app.team.save_member.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	a.ClearSessionCacheForUser(userID)
@@ -506,13 +418,10 @@ func (a *App) UpdateTeamMemberSchemeRoles(rctx request.CTX, teamID string, userI
 
 	member, nErr := a.Srv().Store().Team().UpdateMember(rctx, member)
 	if nErr != nil {
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &appErr):
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
 			return nil, appErr
-		default:
-			return nil, model.NewAppError("UpdateTeamMemberSchemeRoles", "app.team.save_member.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		return nil, model.NewAppError("UpdateTeamMemberSchemeRoles", "app.team.save_member.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	a.ClearSessionCacheForUser(userID)
@@ -552,25 +461,19 @@ func (a *App) AddUserToTeam(rctx request.CTX, teamID string, userID string, user
 
 	teamChanResult := <-tchan
 	if teamChanResult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(teamChanResult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](teamChanResult.NErr); ok {
 			return nil, nil, model.NewAppError("AddUserToTeam", "app.team.get.find.app_error", nil, "", http.StatusNotFound).Wrap(teamChanResult.NErr)
-		default:
-			return nil, nil, model.NewAppError("AddUserToTeam", "app.team.get.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(teamChanResult.NErr)
 		}
+		return nil, nil, model.NewAppError("AddUserToTeam", "app.team.get.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(teamChanResult.NErr)
 	}
 	team := teamChanResult.Data
 
 	userChanResult := <-uchan
 	if userChanResult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(userChanResult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](userChanResult.NErr); ok {
 			return nil, nil, model.NewAppError("AddUserToTeam", MissingAccountError, nil, "", http.StatusNotFound).Wrap(userChanResult.NErr)
-		default:
-			return nil, nil, model.NewAppError("AddUserToTeam", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(userChanResult.NErr)
 		}
+		return nil, nil, model.NewAppError("AddUserToTeam", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(userChanResult.NErr)
 	}
 	user := userChanResult.Data
 
@@ -585,13 +488,10 @@ func (a *App) AddUserToTeam(rctx request.CTX, teamID string, userID string, user
 func (a *App) AddUserToTeamByTeamId(rctx request.CTX, teamID string, user *model.User) *model.AppError {
 	team, err := a.Srv().Store().Team().Get(teamID)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return model.NewAppError("AddUserToTeamByTeamId", "app.team.get.find.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return model.NewAppError("AddUserToTeamByTeamId", "app.team.get.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return model.NewAppError("AddUserToTeamByTeamId", "app.team.get.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if _, err := a.JoinUserToTeam(rctx, team, user, ""); err != nil {
@@ -615,7 +515,7 @@ func (a *App) AddUserToTeamWithToken(rctx request.CTX, userID string, token *mod
 
 	if token.IsExpired() {
 		if err := a.DeleteToken(token); err != nil {
-			rctx.Logger().Warn("Error deleting expired team invitation token during team join", mlog.String("token_id", token.Token), mlog.String("token_type", token.Type), mlog.Err(err))
+			rctx.Logger().Warn("Error deleting expired team invitation token during team join", mlog.String("token_type", token.Type), mlog.Err(err))
 		}
 		return nil, nil, model.NewAppError("AddUserToTeamByToken", "api.user.create_user.signup_link_expired.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -638,13 +538,10 @@ func (a *App) AddUserToTeamWithToken(rctx request.CTX, userID string, token *mod
 
 	teamChanResult := <-tchan
 	if teamChanResult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(teamChanResult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](teamChanResult.NErr); ok {
 			return nil, nil, model.NewAppError("AddUserToTeamByToken", "app.team.get.find.app_error", nil, "", http.StatusNotFound).Wrap(teamChanResult.NErr)
-		default:
-			return nil, nil, model.NewAppError("AddUserToTeamByToken", "app.team.get.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(teamChanResult.NErr)
 		}
+		return nil, nil, model.NewAppError("AddUserToTeamByToken", "app.team.get.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(teamChanResult.NErr)
 	}
 	team := teamChanResult.Data
 
@@ -654,13 +551,10 @@ func (a *App) AddUserToTeamWithToken(rctx request.CTX, userID string, token *mod
 
 	userChanResult := <-uchan
 	if userChanResult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(userChanResult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](userChanResult.NErr); ok {
 			return nil, nil, model.NewAppError("AddUserToTeamByToken", MissingAccountError, nil, "", http.StatusNotFound).Wrap(userChanResult.NErr)
-		default:
-			return nil, nil, model.NewAppError("AddUserToTeamByToken", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(userChanResult.NErr)
 		}
+		return nil, nil, model.NewAppError("AddUserToTeamByToken", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(userChanResult.NErr)
 	}
 	user := userChanResult.Data
 
@@ -718,13 +612,10 @@ func (a *App) AddUserToTeamByInviteId(rctx request.CTX, inviteId string, userID 
 
 	teamChanResult := <-tchan
 	if teamChanResult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(teamChanResult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](teamChanResult.NErr); ok {
 			return nil, nil, model.NewAppError("AddUserToTeamByInviteId", "app.team.get_by_invite_id.finding.app_error", nil, "", http.StatusNotFound).Wrap(teamChanResult.NErr)
-		default:
-			return nil, nil, model.NewAppError("AddUserToTeamByInviteId", "app.team.get_by_invite_id.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(teamChanResult.NErr)
 		}
+		return nil, nil, model.NewAppError("AddUserToTeamByInviteId", "app.team.get_by_invite_id.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(teamChanResult.NErr)
 	}
 	team := teamChanResult.Data
 
@@ -734,13 +625,10 @@ func (a *App) AddUserToTeamByInviteId(rctx request.CTX, inviteId string, userID 
 
 	userChanResult := <-uchan
 	if userChanResult.NErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(userChanResult.NErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](userChanResult.NErr); ok {
 			return nil, nil, model.NewAppError("AddUserToTeamByInviteId", MissingAccountError, nil, "", http.StatusNotFound).Wrap(userChanResult.NErr)
-		default:
-			return nil, nil, model.NewAppError("AddUserToTeamByInviteId", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(userChanResult.NErr)
 		}
+		return nil, nil, model.NewAppError("AddUserToTeamByInviteId", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(userChanResult.NErr)
 	}
 	user := userChanResult.Data
 
@@ -972,13 +860,10 @@ func (a *App) TeamAccessControlled(rctx request.CTX, teamID string) (bool, *mode
 func (a *App) GetTeamByName(name string) (*model.Team, *model.AppError) {
 	team, err := a.Srv().Store().Team().GetByName(name)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetTeamByName", "app.team.get_by_name.missing.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetTeamByName", "app.team.get_by_name.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
+		return nil, model.NewAppError("GetTeamByName", "app.team.get_by_name.app_error", nil, "", http.StatusNotFound).Wrap(err)
 	}
 
 	return team, nil
@@ -987,13 +872,10 @@ func (a *App) GetTeamByName(name string) (*model.Team, *model.AppError) {
 func (a *App) GetTeamByInviteId(inviteId string) (*model.Team, *model.AppError) {
 	team, err := a.Srv().Store().Team().GetByInviteId(inviteId)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetTeamByInviteId", "app.team.get_by_invite_id.finding.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetTeamByInviteId", "app.team.get_by_invite_id.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetTeamByInviteId", "app.team.get_by_invite_id.finding.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return team, nil
@@ -1094,13 +976,10 @@ func (a *App) GetTeamsForUser(userID string) ([]*model.Team, *model.AppError) {
 func (a *App) GetTeamMember(rctx request.CTX, teamID, userID string) (*model.TeamMember, *model.AppError) {
 	teamMember, err := a.Srv().Store().Team().GetMember(sqlstore.RequestContextWithMaster(rctx), teamID, userID)
 	if err != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(err, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetTeamMember", "app.team.get_member.missing.app_error", nil, "", http.StatusNotFound).Wrap(err)
-		default:
-			return nil, model.NewAppError("GetTeamMember", "app.team.get_member.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		return nil, model.NewAppError("GetTeamMember", "app.team.get_member.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return teamMember, nil
@@ -1212,10 +1091,15 @@ func (a *App) AddTeamMemberByInviteId(rctx request.CTX, inviteId, userID string)
 	return teamMember, nil
 }
 
-func (a *App) GetTeamUnread(teamID, userID string) (*model.TeamUnread, *model.AppError) {
+func (a *App) GetTeamUnread(rctx request.CTX, teamID, userID string) (*model.TeamUnread, *model.AppError) {
 	channelUnreads, err := a.Srv().Store().Team().GetChannelUnreadsForTeam(teamID, userID)
 	if err != nil {
 		return nil, model.NewAppError("GetTeamUnread", "app.team.get_unread.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	denied, deniedErr := a.channelReadAccessDeniedChannelSet(rctx, userID)
+	if deniedErr != nil {
+		return nil, model.AsAppError(deniedErr)
 	}
 
 	teamUnread := &model.TeamUnread{
@@ -1226,6 +1110,10 @@ func (a *App) GetTeamUnread(teamID, userID string) (*model.TeamUnread, *model.Ap
 		TeamId:           teamID,
 	}
 	for _, cu := range channelUnreads {
+		if _, ok := denied[cu.ChannelId]; ok {
+			continue
+		}
+
 		teamUnread.MentionCount += cu.MentionCount
 		teamUnread.MentionCountRoot += cu.MentionCountRoot
 
@@ -1308,13 +1196,10 @@ func (a *App) postProcessTeamMemberLeave(rctx request.CTX, teamMember *model.Tea
 
 	user, nErr := a.Srv().Store().User().Get(rctx, teamMember.UserId)
 	if nErr != nil {
-		var nfErr *store.ErrNotFound
-		switch {
-		case errors.As(nErr, &nfErr):
+		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
 			return model.NewAppError("postProcessTeamMemberLeave", MissingAccountError, nil, "", http.StatusNotFound).Wrap(nErr)
-		default:
-			return model.NewAppError("postProcessTeamMemberLeave", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		return model.NewAppError("postProcessTeamMemberLeave", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	if _, err := a.Srv().Store().User().UpdateUpdateAt(user.Id); err != nil {
@@ -1353,10 +1238,10 @@ func (a *App) leaveTeam(rctx request.CTX, team *model.Team, user *model.User, re
 	var nErr error
 	if channelList, nErr = a.Srv().Store().Channel().GetChannels(team.Id, user.Id, &model.ChannelSearchOpts{
 		IncludeDeleted: true,
+		IncludeHidden:  true,
 		LastDeleteAt:   0,
 	}); nErr != nil {
-		var nfErr *store.ErrNotFound
-		if errors.As(nErr, &nfErr) {
+		if _, ok := errors.AsType[*store.ErrNotFound](nErr); ok {
 			channelList = model.ChannelList{}
 		} else {
 			return model.NewAppError("LeaveTeam", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
@@ -1401,8 +1286,8 @@ func (a *App) leaveTeam(rctx request.CTX, team *model.Team, user *model.User, re
 	for _, channel := range channelList {
 		if !channel.IsGroupOrDirect() {
 			a.invalidateCacheForChannelMembers(channel.Id)
-			if appErr := a.removeChannelMembership(rctx, user.Id, channel.Id, "LeaveTeam"); appErr != nil {
-				return appErr
+			if err := a.removeChannelMembership(rctx, user.Id, channel.Id, "LeaveTeam"); err != nil {
+				return model.AsAppError(err)
 			}
 			if policyDriven {
 				a.logAccessControlTeamCascadedChannelRemoval(rctx, removalAudit, channel.Id)
@@ -1419,8 +1304,8 @@ func (a *App) leaveTeam(rctx request.CTX, team *model.Team, user *model.User, re
 	}
 	for _, channel := range spaceChannels {
 		a.invalidateCacheForChannelMembers(channel.Id)
-		if appErr := a.removeChannelMembership(rctx, user.Id, channel.Id, "LeaveTeam"); appErr != nil {
-			return appErr
+		if err := a.removeChannelMembership(rctx, user.Id, channel.Id, "LeaveTeam"); err != nil {
+			return model.AsAppError(err)
 		}
 		if policyDriven {
 			a.logAccessControlTeamCascadedChannelRemoval(rctx, removalAudit, channel.Id)
@@ -1597,7 +1482,9 @@ func (a *App) isPreSetUsernameAvailable(username string) bool {
 	return a.isUniqueToGroupNames(username) == nil
 }
 
-func (a *App) InviteNewUsersToTeamGracefully(rctx request.CTX, memberInvite *model.MemberInvite, teamID, senderId string, reminderInterval string) ([]*model.EmailInviteWithError, *model.AppError) {
+// InviteNewUsersToTeamGracefully emails team invites and reports per-address failures. A first send
+// schedules a reminder on each invite token; a reminder send (isReminder) does not.
+func (a *App) InviteNewUsersToTeamGracefully(rctx request.CTX, memberInvite *model.MemberInvite, teamID, senderId string, isReminder bool) ([]*model.EmailInviteWithError, *model.AppError) {
 	if !*a.Config().ServiceSettings.EnableEmailInvitations {
 		return nil, model.NewAppError("InviteNewUsersToTeam", "api.team.invite_members.disabled.app_error", nil, "", http.StatusNotImplemented)
 	}
@@ -1630,6 +1517,12 @@ func (a *App) InviteNewUsersToTeamGracefully(rctx request.CTX, memberInvite *mod
 		ErrorWhenNotSent:   true,
 		IsSystemAdmin:      user.IsSystemAdmin(),
 		IsFirstAdmin:       a.UserIsFirstAdmin(rctx, user),
+		ScheduleReminder:   !isReminder,
+	}
+
+	reminderInterval := ""
+	if isReminder {
+		reminderInterval = email.InviteReminderInterval
 	}
 
 	return a.sendInviteNewUsersToTeamGracefully(rctx, memberInvite, inviteData, a.ch.srv.teamService.GetAllowedDomains(user, team), reminderInterval)
@@ -1727,11 +1620,12 @@ func (a *App) sendInviteNewUsersToTeamGracefully(rctx request.CTX, memberInvite 
 			eErr = a.Srv().EmailService.SendInviteEmails(rctx, inviteData)
 		}
 		if eErr != nil {
+			var batchErr *email.InviteBatchExceedsLimitError
 			switch {
 			case errors.Is(eErr, email.SendMailError):
 				for i := range inviteListWithErrors {
 					if inviteListWithErrors[i].Error == nil {
-						if *a.Config().EmailSettings.SMTPServer == model.EmailSMTPDefaultServer && *a.Config().EmailSettings.SMTPPort == model.EmailSMTPDefaultPort {
+						if !a.Config().EmailSettings.IsSMTPConfigured() {
 							inviteListWithErrors[i].Error = model.NewAppError("InviteNewUsersToTeamGracefully", "api.team.invite_members.unable_to_send_email_with_defaults.app_error", nil, "", http.StatusInternalServerError)
 						} else {
 							inviteListWithErrors[i].Error = model.NewAppError("InviteNewUsersToTeamGracefully", "api.team.invite_members.unable_to_send_email.app_error", nil, "", http.StatusInternalServerError)
@@ -1742,6 +1636,8 @@ func (a *App) sendInviteNewUsersToTeamGracefully(rctx request.CTX, memberInvite 
 				return nil, model.NewAppError("InviteNewUsersToTeamGracefully", "app.email.no_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s", inviteData.SenderUserID, inviteData.Team.Id), http.StatusInternalServerError)
 			case errors.Is(eErr, email.SetupRateLimiterError):
 				return nil, model.NewAppError("InviteNewUsersToTeamGracefully", "app.email.setup_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", inviteData.SenderUserID, inviteData.Team.Id, eErr), http.StatusInternalServerError)
+			case errors.As(eErr, &batchErr):
+				return nil, model.AsAppError(batchErr.AppError("InviteNewUsersToTeamGracefully"))
 			default:
 				return nil, model.NewAppError("InviteNewUsersToTeamGracefully", "app.email.rate_limit_exceeded.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", inviteData.SenderUserID, inviteData.Team.Id, eErr), http.StatusRequestEntityTooLarge)
 			}
@@ -1868,11 +1764,12 @@ func (a *App) InviteGuestsToChannelsGracefully(rctx request.CTX, teamID string, 
 
 		eErr := a.Srv().EmailService.SendGuestInviteEmails(rctx, team, channels, user.GetDisplayName(nameFormat), user.Id, senderProfileImage, goodEmails, a.GetSiteURL(), guestsInvite.Message, true, user.IsSystemAdmin(), a.UserIsFirstAdmin(rctx, user), guestMagicLink)
 		if eErr != nil {
+			var batchErr *email.InviteBatchExceedsLimitError
 			switch {
 			case errors.Is(eErr, email.SendMailError):
 				for i := range inviteListWithErrors {
 					if inviteListWithErrors[i].Error == nil {
-						if *a.Config().EmailSettings.SMTPServer == model.EmailSMTPDefaultServer && *a.Config().EmailSettings.SMTPPort == model.EmailSMTPDefaultPort {
+						if !a.Config().EmailSettings.IsSMTPConfigured() {
 							inviteListWithErrors[i].Error = model.NewAppError("InviteGuestsToChannelsGracefully", "api.team.invite_members.unable_to_send_email_with_defaults.app_error", nil, "", http.StatusInternalServerError)
 						} else {
 							inviteListWithErrors[i].Error = model.NewAppError("InviteGuestsToChannelsGracefully", "api.team.invite_members.unable_to_send_email.app_error", nil, "", http.StatusInternalServerError)
@@ -1883,6 +1780,8 @@ func (a *App) InviteGuestsToChannelsGracefully(rctx request.CTX, teamID string, 
 				return nil, model.NewAppError("SendInviteEmails", "app.email.no_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s", user.Id, team.Id), http.StatusInternalServerError)
 			case errors.Is(eErr, email.SetupRateLimiterError):
 				return nil, model.NewAppError("SendInviteEmails", "app.email.setup_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", user.Id, team.Id, eErr), http.StatusInternalServerError)
+			case errors.As(eErr, &batchErr):
+				return nil, model.AsAppError(batchErr.AppError("SendInviteEmails"))
 			default:
 				return nil, model.NewAppError("SendInviteEmails", "app.email.rate_limit_exceeded.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", user.Id, team.Id, eErr), http.StatusRequestEntityTooLarge)
 			}
@@ -1936,11 +1835,14 @@ func (a *App) InviteNewUsersToTeam(rctx request.CTX, emailList []string, teamID,
 		IsFirstAdmin:  a.UserIsFirstAdmin(rctx, user),
 	})
 	if eErr != nil {
+		var batchErr *email.InviteBatchExceedsLimitError
 		switch {
 		case errors.Is(eErr, email.NoRateLimiterError):
 			return model.NewAppError("SendInviteEmails", "app.email.no_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s", user.Id, team.Id), http.StatusInternalServerError)
 		case errors.Is(eErr, email.SetupRateLimiterError):
 			return model.NewAppError("SendInviteEmails", "app.email.setup_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", user.Id, team.Id, eErr), http.StatusInternalServerError)
+		case errors.As(eErr, &batchErr):
+			return model.AsAppError(batchErr.AppError("SendInviteEmails"))
 		default:
 			return model.NewAppError("SendInviteEmails", "app.email.rate_limit_exceeded.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", user.Id, team.Id, eErr), http.StatusRequestEntityTooLarge)
 		}
@@ -1983,11 +1885,14 @@ func (a *App) InviteGuestsToChannels(rctx request.CTX, teamID string, guestsInvi
 
 	eErr := a.Srv().EmailService.SendGuestInviteEmails(rctx, team, channels, user.GetDisplayName(nameFormat), user.Id, senderProfileImage, guestsInvite.Emails, a.GetSiteURL(), guestsInvite.Message, false, user.IsSystemAdmin(), a.UserIsFirstAdmin(rctx, user), guestMagicLink)
 	if eErr != nil {
+		var batchErr *email.InviteBatchExceedsLimitError
 		switch {
 		case errors.Is(eErr, email.NoRateLimiterError):
 			return model.NewAppError("SendInviteEmails", "app.email.no_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s", user.Id, team.Id), http.StatusInternalServerError)
 		case errors.Is(eErr, email.SetupRateLimiterError):
 			return model.NewAppError("SendInviteEmails", "app.email.setup_rate_limiter.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", user.Id, team.Id, err), http.StatusInternalServerError)
+		case errors.As(eErr, &batchErr):
+			return model.AsAppError(batchErr.AppError("SendInviteEmails"))
 		default:
 			return model.NewAppError("SendInviteEmails", "app.email.rate_limit_exceeded.app_error", nil, fmt.Sprintf("user_id=%s, team_id=%s, error=%v", user.Id, team.Id, err), http.StatusRequestEntityTooLarge)
 		}
@@ -2003,16 +1908,25 @@ func (a *App) FindTeamByName(name string) bool {
 	return true
 }
 
-func (a *App) GetTeamsUnreadForUser(excludeTeamId string, userID string, includeCollapsedThreads bool) ([]*model.TeamUnread, *model.AppError) {
+func (a *App) GetTeamsUnreadForUser(rctx request.CTX, excludeTeamId string, userID string, includeCollapsedThreads bool) ([]*model.TeamUnread, *model.AppError) {
 	data, err := a.Srv().Store().Team().GetChannelUnreadsForAllTeams(excludeTeamId, userID)
 	if err != nil {
 		return nil, model.NewAppError("GetTeamsUnreadForUser", "app.team.get_unread.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	denied, deniedErr := a.channelReadAccessDeniedChannelSet(rctx, userID)
+	if deniedErr != nil {
+		return nil, model.AsAppError(deniedErr)
+	}
+
 	members := []*model.TeamUnread{}
 	membersMap := make(map[string]*model.TeamUnread)
 
+	// A denied channel still lists its team, with nothing counted for it.
 	unreads := func(cu *model.ChannelUnread, tu *model.TeamUnread) *model.TeamUnread {
+		if _, ok := denied[cu.ChannelId]; ok {
+			return tu
+		}
 		tu.MentionCount += cu.MentionCount
 		tu.MentionCountRoot += cu.MentionCountRoot
 
@@ -2047,7 +1961,7 @@ func (a *App) GetTeamsUnreadForUser(excludeTeamId string, userID string, include
 	includeCollapsedThreads = includeCollapsedThreads && *a.Config().ServiceSettings.CollapsedThreads != model.CollapsedThreadsDisabled
 
 	if includeCollapsedThreads {
-		teamUnreads, err := a.Srv().Store().Thread().GetTeamsUnreadForUser(userID, teamIDs, a.IsPostPriorityEnabled())
+		teamUnreads, err := a.Srv().Store().Thread().GetTeamsUnreadForUser(userID, teamIDs, a.IsPostPriorityEnabled(), slices.Collect(maps.Keys(denied)))
 		if err != nil {
 			return nil, model.NewAppError("GetTeamsUnreadForUser", "app.team.get_unread.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
@@ -2078,21 +1992,17 @@ func (a *App) PermanentDeleteTeamId(rctx request.CTX, teamID string) *model.AppE
 func (a *App) PermanentDeleteTeam(rctx request.CTX, team *model.Team) *model.AppError {
 	team.DeleteAt = model.GetMillis()
 	if _, err := a.Srv().Store().Team().Update(team); err != nil {
-		var invErr *store.ErrInvalidInput
-		var appErr *model.AppError
-		switch {
-		case errors.As(err, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return model.NewAppError("PermanentDeleteTeam", "app.team.update.find.app_error", nil, "", http.StatusBadRequest).Wrap(err)
-		case errors.As(err, &appErr):
-			return appErr
-		default:
-			return model.NewAppError("PermanentDeleteTeam", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
+		if appErr, ok := errors.AsType[*model.AppError](err); ok {
+			return appErr
+		}
+		return model.NewAppError("PermanentDeleteTeam", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	if channels, err := a.Srv().Store().Channel().GetTeamChannels(team.Id); err != nil {
-		var nfErr *store.ErrNotFound
-		if !errors.As(err, &nfErr) {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
 			return model.NewAppError("PermanentDeleteTeam", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	} else {
@@ -2129,8 +2039,8 @@ func (a *App) PermanentDeleteTeam(rctx request.CTX, team *model.Team) *model.App
 
 	a.cleanupTeamAccessControlPolicy(rctx, team, "delete")
 
-	if appErr := a.sendTeamEvent(team, model.WebsocketEventDeleteTeam); appErr != nil {
-		return appErr
+	if err := a.sendTeamEvent(team, model.WebsocketEventDeleteTeam); err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil
@@ -2149,22 +2059,19 @@ func (a *App) SoftDeleteTeam(teamID string) *model.AppError {
 	team.DeleteAt = model.GetMillis()
 	team, nErr := a.Srv().Store().Team().Update(team)
 	if nErr != nil {
-		var invErr *store.ErrInvalidInput
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {
 			return model.NewAppError("SoftDeleteTeam", "app.team.update.find.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-		case errors.As(nErr, &appErr):
-			return appErr
-		default:
-			return model.NewAppError("SoftDeleteTeam", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
+			return appErr
+		}
+		return model.NewAppError("SoftDeleteTeam", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
 	a.cleanupTeamAccessControlPolicy(request.EmptyContext(a.Log()), team, "archive")
 
-	if appErr := a.sendTeamEvent(team, model.WebsocketEventDeleteTeam); appErr != nil {
-		return appErr
+	if err := a.sendTeamEvent(team, model.WebsocketEventDeleteTeam); err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil
@@ -2238,20 +2145,17 @@ func (a *App) RestoreTeam(teamID string) *model.AppError {
 	team.DeleteAt = 0
 	team, nErr := a.Srv().Store().Team().Update(team)
 	if nErr != nil {
-		var invErr *store.ErrInvalidInput
-		var appErr *model.AppError
-		switch {
-		case errors.As(nErr, &invErr):
+		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {
 			return model.NewAppError("RestoreTeam", "app.team.update.find.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-		case errors.As(nErr, &appErr):
-			return appErr
-		default:
-			return model.NewAppError("RestoreTeam", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
+			return appErr
+		}
+		return model.NewAppError("RestoreTeam", "app.team.update.updating.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
-	if appErr := a.sendTeamEvent(team, model.WebsocketEventRestoreTeam); appErr != nil {
-		return appErr
+	if err := a.sendTeamEvent(team, model.WebsocketEventRestoreTeam); err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil
@@ -2305,7 +2209,7 @@ func (a *App) GetTeamIdFromQuery(rctx request.CTX, query url.Values) (string, *m
 
 		if token.IsExpired() {
 			if err := a.DeleteToken(token); err != nil {
-				rctx.Logger().Warn("Error deleting expired invitation token during team ID lookup", mlog.String("token_id", token.Token), mlog.String("token_type", token.Type), mlog.Err(err))
+				rctx.Logger().Warn("Error deleting expired invitation token during team ID lookup", mlog.String("token_type", token.Type), mlog.Err(err))
 			}
 			return "", model.NewAppError("GetTeamIdFromQuery", "api.oauth.signup_with_oauth.expired_link.app_error", nil, "", http.StatusBadRequest)
 		}
@@ -2443,8 +2347,8 @@ func (a *App) SetTeamIconFromFile(rctx request.CTX, team *model.Team, file io.Re
 	// manually set time to avoid possible cluster inconsistencies
 	team.LastTeamIconUpdate = curTime
 
-	if appErr := a.sendTeamEvent(team, model.WebsocketEventUpdateTeam); appErr != nil {
-		return appErr
+	if err := a.sendTeamEvent(team, model.WebsocketEventUpdateTeam); err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil
@@ -2462,8 +2366,8 @@ func (a *App) RemoveTeamIcon(teamID string) *model.AppError {
 
 	team.LastTeamIconUpdate = 0
 
-	if appErr := a.sendTeamEvent(team, model.WebsocketEventUpdateTeam); appErr != nil {
-		return appErr
+	if err := a.sendTeamEvent(team, model.WebsocketEventUpdateTeam); err != nil {
+		return model.AsAppError(err)
 	}
 
 	return nil

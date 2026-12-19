@@ -4,6 +4,7 @@
 package healthcheck
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -62,6 +63,61 @@ func TestJobsForOutsideCollectedSetReturnsUnavailable(t *testing.T) {
 	jobs, ok := snapshot.JobsFor(model.JobTypeExpiryNotify)
 	require.False(t, ok)
 	require.Nil(t, jobs)
+}
+
+func TestJobSummaryFor(t *testing.T) {
+	t.Parallel()
+
+	refresh := &model.SupportPacketJobTypeSummary{LastRunStatus: model.JobStatusError, RunsFailed: 3}
+	newSnapshot := func() *Snapshot {
+		return &Snapshot{
+			Jobs: &model.SupportPacketJobList{
+				JobSummary: map[string]*model.SupportPacketJobTypeSummary{model.JobTypeRefreshMaterializedViews: refresh},
+			},
+			Sections: map[model.WorkspaceSection]error{model.SectionJobs: nil, model.SectionJobSummary: nil},
+		}
+	}
+
+	t.Run("a type with runs", func(t *testing.T) {
+		summary, ok := newSnapshot().JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		require.True(t, ok)
+		assert.Equal(t, refresh, summary)
+	})
+
+	t.Run("a type that never ran", func(t *testing.T) {
+		summary, ok := newSnapshot().JobSummaryFor(model.JobTypeLdapSync)
+		require.True(t, ok)
+		assert.Nil(t, summary)
+	})
+
+	t.Run("a failed summary leaves the job lists readable", func(t *testing.T) {
+		s := newSnapshot()
+		s.Sections[model.SectionJobSummary] = assert.AnError
+
+		_, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.False(t, ok)
+		_, ok = s.JobsFor(model.JobTypeLdapSync)
+		assert.True(t, ok)
+	})
+
+	t.Run("a failed job list leaves the summary readable", func(t *testing.T) {
+		s := newSnapshot()
+		s.Sections[model.SectionJobs] = assert.AnError
+
+		_, ok := s.JobsFor(model.JobTypeLdapSync)
+		assert.False(t, ok)
+		summary, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.True(t, ok)
+		assert.Equal(t, refresh, summary)
+	})
+
+	t.Run("summary not collected", func(t *testing.T) {
+		s := newSnapshot()
+		delete(s.Sections, model.SectionJobSummary)
+
+		_, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.False(t, ok)
+	})
 }
 
 func TestAccessorsReturnFalseWhenSectionAbsent(t *testing.T) {
@@ -226,7 +282,7 @@ func TestLicenseExpiresAt(t *testing.T) {
 
 	t.Run("millisecond expiry", func(t *testing.T) {
 		want := time.Date(2026, time.October, 15, 10, 30, 0, 123_000_000, time.UTC)
-		expiresAt, ok := licensedSnapshot(model.SupportPacketLicense{ExpiresAt: want.UnixMilli()}).LicenseExpiresAt()
+		expiresAt, ok := licensedSnapshot(model.SupportPacketLicense{ExpiresAt: model.SupportPacketTime{Time: want}}).LicenseExpiresAt()
 		require.True(t, ok)
 		assert.Equal(t, want, expiresAt)
 	})
@@ -235,21 +291,19 @@ func TestLicenseExpiresAt(t *testing.T) {
 func TestLicenseFeature(t *testing.T) {
 	t.Parallel()
 
-	ldap := func(f *model.Features) *bool { return f.LDAP }
-
 	t.Run("no license", func(t *testing.T) {
-		_, ok := (&Snapshot{}).LicenseFeature(ldap)
+		_, ok := (&Snapshot{}).LicenseFeature(FeatureLDAP)
 		require.False(t, ok)
 	})
 
 	t.Run("unlicensed", func(t *testing.T) {
-		value, ok := licensedSnapshot(model.SupportPacketLicense{}).LicenseFeature(ldap)
+		value, ok := licensedSnapshot(model.SupportPacketLicense{}).LicenseFeature(FeatureLDAP)
 		require.True(t, ok)
 		require.False(t, value)
 	})
 
 	t.Run("features not in packet", func(t *testing.T) {
-		_, ok := licensedSnapshot(model.SupportPacketLicense{SkuShortName: model.LicenseShortSkuEnterprise}).LicenseFeature(ldap)
+		_, ok := licensedSnapshot(model.SupportPacketLicense{SkuShortName: model.LicenseShortSkuEnterprise}).LicenseFeature(FeatureLDAP)
 		require.False(t, ok)
 	})
 
@@ -261,23 +315,53 @@ func TestLicenseFeature(t *testing.T) {
 
 	t.Run("unset feature value", func(t *testing.T) {
 		s := licensedSnapshot(model.SupportPacketLicense{Features: &model.Features{}})
-		_, ok := s.LicenseFeature(ldap)
+		_, ok := s.LicenseFeature(FeatureLDAP)
 		require.False(t, ok)
 	})
 
 	t.Run("feature enabled", func(t *testing.T) {
 		s := licensedSnapshot(model.SupportPacketLicense{Features: &model.Features{LDAP: new(true)}})
-		value, ok := s.LicenseFeature(ldap)
+		value, ok := s.LicenseFeature(FeatureLDAP)
 		require.True(t, ok)
 		require.True(t, value)
 	})
 
 	t.Run("feature disabled", func(t *testing.T) {
 		s := licensedSnapshot(model.SupportPacketLicense{Features: &model.Features{LDAP: new(false)}})
-		value, ok := s.LicenseFeature(ldap)
+		value, ok := s.LicenseFeature(FeatureLDAP)
 		require.True(t, ok)
 		require.False(t, value)
 	})
+}
+
+func TestLicenseAllows(t *testing.T) {
+	t.Parallel()
+
+	enterprise := func(features *model.Features) *Snapshot {
+		return licensedSnapshot(model.SupportPacketLicense{SkuShortName: model.LicenseShortSkuEnterprise, Features: features})
+	}
+
+	testCases := []struct {
+		name     string
+		snapshot *Snapshot
+		allowed  bool
+		ok       bool
+	}{
+		{name: "license not collected", snapshot: &Snapshot{}},
+		{name: "unlicensed", snapshot: licensedSnapshot(model.SupportPacketLicense{}), ok: true},
+		{name: "packet predates features", snapshot: enterprise(nil), allowed: true, ok: true},
+		{name: "feature not recorded", snapshot: enterprise(&model.Features{}), allowed: true, ok: true},
+		{name: "feature off", snapshot: enterprise(&model.Features{LDAP: new(false)}), ok: true},
+		{name: "feature on", snapshot: enterprise(&model.Features{LDAP: new(true)}), allowed: true, ok: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			allowed, ok := tc.snapshot.LicenseAllows(FeatureLDAP)
+			require.Equal(t, tc.ok, ok)
+			assert.Equal(t, tc.allowed, allowed)
+		})
+	}
 }
 
 func TestPluginEnabled(t *testing.T) {
@@ -356,4 +440,85 @@ func TestStat(t *testing.T) {
 		require.True(t, ok)
 		require.Equal(t, int64(9), value)
 	})
+}
+
+func TestConfigRoot(t *testing.T) {
+	t.Parallel()
+
+	t.Run("section absent", func(t *testing.T) {
+		s := &Snapshot{Config: &model.SupportPacketConfig{Config: &model.Config{}}}
+		_, ok := s.ConfigRoot()
+		require.False(t, ok)
+	})
+
+	t.Run("redacted values are kept", func(t *testing.T) {
+		cfg := &model.Config{}
+		cfg.SqlSettings.DataSourceReplicas = []string{model.FakeSetting}
+		s := &Snapshot{
+			Config:   &model.SupportPacketConfig{Config: cfg},
+			Sections: map[model.WorkspaceSection]error{model.SectionConfig: nil},
+		}
+
+		got, ok := s.ConfigRoot()
+		require.True(t, ok)
+		assert.Equal(t, []string{model.FakeSetting}, got.SqlSettings.DataSourceReplicas)
+	})
+}
+
+func TestLeaderDiag(t *testing.T) {
+	t.Parallel()
+
+	t.Run("nil snapshot", func(t *testing.T) {
+		var s *Snapshot
+		_, ok := s.LeaderDiag(model.SectionLicense)
+		require.False(t, ok)
+	})
+
+	t.Run("section absent counts as clean", func(t *testing.T) {
+		s := licensedSnapshot(model.SupportPacketLicense{})
+		_, ok := s.LeaderDiag(model.SectionSMTPProbe)
+		require.True(t, ok)
+	})
+
+	t.Run("section errored", func(t *testing.T) {
+		s := licensedSnapshot(model.SupportPacketLicense{})
+		s.nodes[0].Diagnostics.Errors = model.SectionErrors{model.SectionSMTPProbe: assert.AnError}
+		_, ok := s.LeaderDiag(model.SectionSMTPProbe)
+		require.False(t, ok)
+	})
+}
+
+func TestLeaderUnavailable(t *testing.T) {
+	t.Parallel()
+
+	t.Run("carries the leader's section error", func(t *testing.T) {
+		s := licensedSnapshot(model.SupportPacketLicense{})
+		s.nodes[0].Diagnostics.Errors = model.SectionErrors{model.SectionDatabaseStats: errors.New("pg_stat_user_tables: permission denied")}
+		follower := &NodeSnapshot{Hostname: "app-2", Diagnostics: &model.NodeDiagnostics{
+			Diagnostics: &model.SupportPacketDiagnostics{},
+			Errors:      model.SectionErrors{model.SectionCluster: errors.New("not the leader's error")},
+		}}
+		s.nodes = append(s.nodes, follower)
+
+		assert.Equal(t, Unknown(ReasonDiagnosticsFailed).WithDetail("error", "pg_stat_user_tables: permission denied"), s.LeaderUnavailable(model.SectionDatabaseStats))
+		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), s.LeaderUnavailable(model.SectionCluster), "another node's error is not the leader's")
+	})
+
+	t.Run("no leader", func(t *testing.T) {
+		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), NewSnapshot(nil).LeaderUnavailable(model.SectionCluster))
+		var s *Snapshot
+		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), s.LeaderUnavailable(model.SectionCluster))
+	})
+}
+
+func TestSince(t *testing.T) {
+	t.Parallel()
+
+	_, ok := (&Snapshot{}).Since(time.Now())
+	require.False(t, ok)
+
+	collectedAt := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+	elapsed, ok := (&Snapshot{CollectedAt: collectedAt}).Since(collectedAt.Add(-time.Hour))
+	require.True(t, ok)
+	assert.Equal(t, time.Hour, elapsed)
 }

@@ -101,10 +101,10 @@ func (me SqlSessionStore) Get(rctx request.CTX, sessionIdOrToken string) (*model
 
 	err = me.DBXFromContext(rctx.Context()).Select(&sessions, sql, args...)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to find Sessions with sessionIdOrToken=%s", sessionIdOrToken)
+		return nil, errors.Wrap(err, "failed to find Sessions by id or token")
 	}
 	if len(sessions) == 0 {
-		return nil, store.NewErrNotFound("Session", fmt.Sprintf("sessionIdOrToken=%s", sessionIdOrToken))
+		return nil, store.NewErrNotFound("Session", "sessionIdOrToken")
 	}
 	session := sessions[0]
 
@@ -176,6 +176,19 @@ func (me SqlSessionStore) GetLRUSessions(rctx request.CTX, userId string, limit 
 	return sessions, nil
 }
 
+func (me SqlSessionStore) GetScopedSessions(rctx request.CTX) ([]*model.Session, error) {
+	builder := me.sessionSelectQuery.
+		Where(sq.Expr("Props->>'" + model.SessionPropScope + "' IS NOT NULL")).
+		Where(sq.Gt{"ExpiresAt": model.GetMillis()}).
+		OrderBy("CreateAt")
+
+	sessions := []*model.Session{}
+	if err := me.GetMaster().SelectBuilder(&sessions, builder); err != nil {
+		return nil, errors.Wrap(err, "failed to find scoped Sessions")
+	}
+	return sessions, nil
+}
+
 func (me SqlSessionStore) GetSessionsWithActiveDeviceIds(userId string) ([]*model.Session, error) {
 	now := model.GetMillis()
 
@@ -212,6 +225,31 @@ func (me SqlSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.Session,
 	sessions := []*model.Session{}
 	if err := me.GetReplica().SelectBuilder(&sessions, builder); err != nil {
 		return nil, errors.Wrap(err, "failed to find all sessions with active device IDs")
+	}
+	return sessions, nil
+}
+
+func (me SqlSessionStore) GetSessionsByLoginMethod(loginMethod string) ([]*model.Session, error) {
+	builder := me.sessionSelectQuery.Where(sq.Expr("Props->>? = ?", model.SessionPropLoginMethod, loginMethod))
+
+	sessions := []*model.Session{}
+	// Master, not replica: an admin revoking right after an outage must not miss sessions created moments ago.
+	if err := me.GetMaster().SelectBuilder(&sessions, builder); err != nil {
+		return nil, errors.Wrapf(err, "failed to find sessions with login method %s", loginMethod)
+	}
+	return sessions, nil
+}
+
+func (me SqlSessionStore) GetSessionsByPasskeyId(userID, passkeyID string) ([]*model.Session, error) {
+	// Filtering on UserId lets idx_sessions_user_id bound the scan to one user's sessions.
+	builder := me.sessionSelectQuery.
+		Where(sq.Eq{"UserId": userID}).
+		Where(sq.Expr("Props->>? = ?", model.SessionPropPasskeyId, passkeyID))
+
+	sessions := []*model.Session{}
+	// Master, not replica: a session created moments ago must not be missed when its passkey is deleted.
+	if err := me.GetMaster().SelectBuilder(&sessions, builder); err != nil {
+		return nil, errors.Wrapf(err, "failed to find sessions of user %s started by passkey %s", userID, passkeyID)
 	}
 	return sessions, nil
 }
@@ -290,7 +328,7 @@ func (me SqlSessionStore) UpdateExpiredNotify(sessionId string, notified bool) e
 func (me SqlSessionStore) Remove(sessionIdOrToken string) error {
 	_, err := me.GetMaster().Exec("DELETE FROM Sessions WHERE Id = ? Or Token = ?", sessionIdOrToken, sessionIdOrToken)
 	if err != nil {
-		return errors.Wrapf(err, "failed to delete Session with sessionIdOrToken=%s", sessionIdOrToken)
+		return errors.Wrap(err, "failed to delete Session by id or token")
 	}
 	return nil
 }

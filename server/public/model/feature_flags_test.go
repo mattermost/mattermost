@@ -37,9 +37,9 @@ func TestFeatureFlagsSetDefaults(t *testing.T) {
 		require.Equal(t, "true", f.ToMap()["MmBlocksEnabled"])
 	})
 
-	t.Run("HealthDashboard defaults to false", func(t *testing.T) {
-		require.False(t, f.HealthDashboard)
-		require.Equal(t, "false", f.ToMap()["HealthDashboard"])
+	t.Run("HealthDashboard defaults to true", func(t *testing.T) {
+		require.True(t, f.HealthDashboard)
+		require.Equal(t, "true", f.ToMap()["HealthDashboard"])
 	})
 }
 
@@ -90,8 +90,8 @@ func TestFeatureFlagsSetDefaults_PostAttributes(t *testing.T) {
 	var flags FeatureFlags
 	flags.SetDefaults()
 
-	require.False(t, flags.PostAttributes, "PostAttributes should default to false")
-	require.Equal(t, "false", flags.ToMap()["PostAttributes"])
+	require.True(t, flags.PostAttributes, "PostAttributes should default to true")
+	require.Equal(t, "true", flags.ToMap()["PostAttributes"])
 }
 
 func TestFeatureFlagsSetDefaults_PropertyFieldRank(t *testing.T) {
@@ -124,6 +124,14 @@ func TestFeatureFlagsSetDefaults_TeamMembershipAccessControl(t *testing.T) {
 
 	require.True(t, flags.TeamMembershipAccessControl, "TeamMembershipAccessControl should default to true")
 	require.Equal(t, "true", flags.ToMap()["TeamMembershipAccessControl"])
+}
+
+func TestFeatureFlagsSetDefaults_ChannelPermissionActions(t *testing.T) {
+	var flags FeatureFlags
+	flags.SetDefaults()
+
+	require.True(t, flags.ChannelPermissionActions, "ChannelPermissionActions should default to true")
+	require.Equal(t, "true", flags.ToMap()["ChannelPermissionActions"])
 }
 
 // TestFeatureFlagsPermissionPoliciesDependencies pins down the

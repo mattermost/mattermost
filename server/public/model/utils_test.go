@@ -33,6 +33,13 @@ func TestRandomString(t *testing.T) {
 	}
 }
 
+func TestNewTestEmail(t *testing.T) {
+	email := NewTestEmail()
+	assert.True(t, IsValidEmail(email), "%q should be a valid email", email)
+	assert.NotContains(t, email, "+", "Inbucket would put %q in a mailbox shared with other tests", email)
+	assert.NotEqual(t, email, NewTestEmail(), "NewTestEmail should return a unique address on each call")
+}
+
 func BenchmarkNewTestPassword(b *testing.B) {
 	for range b.N {
 		NewTestPassword()
@@ -905,6 +912,30 @@ func TestIsValidAlphaNumHyphenUnderscorePlus(t *testing.T) {
 	}
 }
 
+func TestDecodeId(t *testing.T) {
+	id := NewId()
+	b, ok := DecodeId(id)
+	require.True(t, ok)
+	require.Equal(t, id, encoding.EncodeToString(b[:]))
+
+	// The last character carries 3 bits of the ID and 2 unused bits that NewId leaves at zero. Setting an
+	// unused bit gives a different string that the decoder still turns into the same 16 bytes; DecodeId must
+	// reject it, or two channels could share one key.
+	const alphabet = "ybndrfg8ejkmcpqxot1uwisza345h769"
+	alt := id[:25] + string(alphabet[strings.IndexByte(alphabet, id[25])|1])
+	var same [16]byte
+	_, err := encoding.Decode(same[:], []byte(alt))
+	require.NoError(t, err)
+	require.Equal(t, b, same, "the decoder ignores the unused bits")
+	_, ok = DecodeId(alt)
+	require.False(t, ok)
+
+	for _, bad := range []string{"l0v2aaaaaaaaaaaaaaaaaaaaaa", "short"} {
+		_, ok := DecodeId(bad)
+		require.False(t, ok, bad)
+	}
+}
+
 func TestIsValidId(t *testing.T) {
 	cases := []struct {
 		Input  string
@@ -1204,6 +1235,42 @@ func TestSanitizeUnicode(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestSanitizeMessageText(t *testing.T) {
+	tests := []struct {
+		name string
+		arg  string
+		want string
+	}{
+		{name: "empty string", arg: "", want: ""},
+		{name: "at start", arg: "\uFFFCHello", want: "Hello"},
+		{name: "in middle", arg: "Hel\uFFFClo", want: "Hello"},
+		{name: "at end", arg: "Hello\uFFFC", want: "Hello"},
+		{name: "repeated", arg: "\uFFFC\uFFFCHe\uFFFC\uFFFCllo\uFFFC\uFFFC", want: "Hello"},
+		{name: "only object replacement characters", arg: "\uFFFC\uFFFC", want: ""},
+		{name: "replacement character U+FFFD is kept", arg: "a\uFFFDb", want: "a\uFFFDb"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, SanitizeMessageText(tt.arg))
+		})
+	}
+
+	t.Run("leaves other text byte-for-byte unchanged", func(t *testing.T) {
+		for name, s := range map[string]string{
+			"emoji with ZWJ sequence": "family \U0001F468\u200D\U0001F469\u200D\U0001F467 and flag \U0001F1E8\U0001F1E6",
+			"accented text":           "Ādam likes Iñtërnâtiônàližætiøn",
+			"non-Latin scripts":       "日本語 русский العربية עברית हिन्दी",
+			"combining marks":         "e\u0301 a\u0300 n\u0303",
+			"BIDI controls":           "\u202Aa\u202Bb\u202Cc\u202Dd\u202Ee\u2066f\u2069",
+			"separators and BOM":      "line\u2028para\u2029\uFEFFbom",
+			"newlines and tabs":       "one\ntwo\r\nthree\tfour",
+			"invalid UTF-8":           "a\xffb\xef\xbfc",
+		} {
+			assert.Equal(t, []byte(s), []byte(SanitizeMessageText(s)), name)
+		}
+	})
 }
 
 func TestIsValidChannelIdentifier(t *testing.T) {

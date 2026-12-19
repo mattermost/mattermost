@@ -11,6 +11,18 @@
   "Mattermost Cloud": {
     "target": "Mattermost Cloud"
   },
+  "Mattermost Entry": {
+    "target": "Mattermost Entry"
+  },
+  "Mattermost Professional": {
+    "target": "Mattermost Professional"
+  },
+  "Mattermost Enterprise": {
+    "target": "Mattermost Enterprise"
+  },
+  "Mattermost Enterprise Advanced": {
+    "target": "Mattermost Enterprise Advanced"
+  },
   "Channels": {
     "target": "Channels",
     "note": "As a product name keep English. The common noun 'channels' is 'Kanäle'."
@@ -85,10 +97,6 @@
   "post": {
     "target": "Nachricht",
     "note": "Same as message. A few newer server strings use 'Beitrag'."
-  },
-  "message": {
-    "target": "Nachricht",
-    "note": "Feminine: die Nachricht."
   },
   "thread": {
     "target": "Unterhaltung",
@@ -173,14 +181,6 @@
     "target": "Gast",
     "note": "Masculine: der Gast, Plural Gäste. Guest access = Gastzugang."
   },
-  "member": {
-    "target": "Mitglied",
-    "note": "Neuter: das Mitglied, Plural Mitglieder."
-  },
-  "user": {
-    "target": "Benutzer",
-    "note": "Not 'Nutzer', which appears sporadically."
-  },
   "system admin": {
     "target": "Systemadministrator",
     "note": "Also 'Systemadmin' in short labels; prefer the full compound."
@@ -201,14 +201,6 @@
   "sign out": {
     "target": "abmelden",
     "note": "Both 'sign out' and 'log out' = abmelden (button: 'Abmelden')."
-  },
-  "join": {
-    "target": "beitreten",
-    "note": "Takes dative: 'dem Kanal beitreten'."
-  },
-  "leave": {
-    "target": "verlassen",
-    "note": "'Kanal verlassen', 'Team verlassen'."
   },
   "archive": {
     "target": "archivieren",
@@ -233,10 +225,6 @@
   "favorite": {
     "target": "Favorit",
     "note": "Masculine: der Favorit, Plural Favoriten (sidebar category 'Favoriten'). Verb: 'zu Favoriten hinzufügen'; unfavorite: 'aus Favoriten entfernen'."
-  },
-  "search": {
-    "target": "Suche",
-    "note": "Verb: suchen; 'browse' = durchsuchen."
   },
   "integration": {
     "target": "Integration"
@@ -271,7 +259,7 @@
   },
   "permission": {
     "target": "Berechtigung",
-    "note": "Consistent existing rendering (not 'Erlaubnis'/'Recht')."
+    "note": "Consistent existing rendering (not 'Erlaubnis'/'Recht'). An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "Schema",
@@ -292,20 +280,9 @@
     "target": "Arbeitsbereich",
     "note": "Strong majority (56 vs 2 occurrences of untranslated 'Workspace')."
   },
-  "subscription": {
-    "target": "Abonnement",
-    "note": "Informal 'Abo' appears in a few strings."
-  },
   "deactivate": {
     "target": "deaktivieren",
     "note": "Deactivated account = deaktiviertes Konto."
-  },
-  "invite": {
-    "target": "einladen",
-    "note": "Verb; as a noun use 'Einladung'."
-  },
-  "invitation": {
-    "target": "Einladung"
   },
   "sidebar": {
     "target": "Seitenleiste"
@@ -313,10 +290,6 @@
   "unread": {
     "target": "ungelesen",
     "note": "'Unreads' view = 'Ungelesene Nachrichten' / 'Ungelesenes'."
-  },
-  "attachment": {
-    "target": "Anhang",
-    "note": "Masculine: der Anhang, Plural Anhänge."
   },
   "public channel": {
     "target": "Öffentlicher Kanal"
@@ -368,8 +341,8 @@
     "note": "Webapp majority keeps English 'Magic Link' (10 vs 4); server strings use 'magischer Link'. Keep Magic Link for consistency with the user-facing webapp."
   },
   "personal access token": {
-    "target": "Persönlicher Zugangs-Token",
-    "note": "Webapp majority uses 'Zugriffs-Token'. Token is masculine ('den Token')."
+    "target": "persönlicher Zugriffs-Token",
+    "note": "Masculine: der persönliche Zugriffs-Token, plural die persönlichen Zugriffs-Token; follow der where a string says das. The permission names' 'user access token' is the same credential: Zugriffs-Token. Not 'Zugangs-Token', which the catalog uses for OAuth access tokens."
   },
   "announcement banner": {
     "target": "Ankündigungs-Banner",
@@ -378,10 +351,6 @@
   "channel banner": {
     "target": "Kanal-Banner",
     "note": "Existing strings mix 'Kanal-Banner' and 'Kanalbanner'."
-  },
-  "keyword": {
-    "target": "Schlüsselwort",
-    "note": "Notification settings use 'Schlüsselwörter'; compliance UI uses 'Stichworte' (inconsistent). For mention keywords use Schlüsselwort."
   },
   "user group": {
     "target": "Benutzergruppe",
@@ -437,14 +406,6 @@
   "Off-Topic": {
     "target": "Sonstiges"
   },
-  "read-only": {
-    "target": "schreibgeschützt",
-    "note": "Channel context uses 'Dieser Kanal ist schreibgeschützt'; admin strings also use 'Nur Lesen'/'Nur-Lese-…'. Prefer schreibgeschützt for channels."
-  },
-  "server": {
-    "target": "Server",
-    "note": "Masculine: der Server; plural Server."
-  },
   "health dashboard": {
     "target": "Systemzustand",
     "note": "Name of the System Console page; matches its title and sidebar item. In running text quote it as a feature name: 'die Funktion „Systemzustand“'."
@@ -467,5 +428,107 @@
   },
   "PushNotificationServer": {
     "target": "PushNotificationServer"
+  },
+  "board": {
+    "target": "Board",
+    "note": "Neuter: das Board, Plural Boards. Compounds hyphenate as the catalog does: Board-Kanal, Board-Lesezeichen, Board-Attribut. Translated as the ordinary noun, not the product name Boards."
+  },
+  "post attribute": {
+    "target": "Nachrichtenattribut",
+    "note": "Neuter: das Nachrichtenattribut, Plural Nachrichtenattribute. Follows post = Nachricht and attribute = Attribut; no precedent in the catalogs. Do not use Beitragsattribut."
+  },
+  "holdings": {
+    "target": "eigene Werte",
+    "note": "Plural noun phrase, inflect the adjective: die eigenen Werte, ihre eigenen Werte. No precedent in the catalogs; avoid Bestände and Eigenwerte, which mean stock and eigenvalues."
+  },
+  "Manage Channel": {
+    "target": "Kanal verwalten",
+    "note": "Follows the catalog pattern for permission names (Kanalrollen verwalten, Kanalbanner verwalten). Quote it as a name in running text: die Aktion „Kanal verwalten“."
+  },
+  "Channel Read Access": {
+    "target": "Kanal-Lesezugriff",
+    "note": "Masculine: der Kanal-Lesezugriff. Built on the catalog rendering Lesezugriff; no precedent for the action name. Quote it as a name in running text: die Aktion „Kanal-Lesezugriff“."
+  },
+  "Channel Write Access": {
+    "target": "Kanal-Schreibzugriff",
+    "note": "Masculine: der Kanal-Schreibzugriff. Built on the catalog rendering Schreibzugriff; no precedent for the action name. Quote it as a name in running text: die Aktion „Kanal-Schreibzugriff“."
+  },
+  "Extended Support Release": {
+    "target": "Extended Support Release",
+    "note": "Neuter: das Extended Support Release, Plural Extended Support Releases; abbreviation ESR. No precedent in the catalogs; kept in English as the established name of the Mattermost release type, as the catalogs keep Release Notes."
+  },
+  "release line": {
+    "target": "Versionsreihe",
+    "note": "Feminine: die Versionsreihe, Plural Versionsreihen. No precedent in the catalogs."
+  },
+  "bounds": {
+    "target": "Wertbeschränkungen",
+    "note": "Feminine plural: die Wertbeschränkungen. No precedent; built like the catalog's Exportbeschränkungen and Gruppenbeschränkungen. Wert- keeps it apart from mutability (Änderbarkeit), which also restricts changes. A bounds rule: Regel zur Wertbeschränkung."
+  },
+  "mutability": {
+    "target": "Änderbarkeit",
+    "note": "Feminine: die Änderbarkeit. No precedent. The System Console shows this setting as „Änderung des Werts“; use that label when referring to the UI, and Änderbarkeit in API and server errors."
+  },
+  "parent rule": {
+    "target": "übergeordnete Regel",
+    "note": "Feminine: die übergeordnete Regel, Plural übergeordnete Regeln. Follows the catalog's übergeordnete Richtlinie (parent policy) and übergeordneter Wert, with Regel for rule."
+  },
+  "app node": {
+    "target": "App-Knoten",
+    "note": "Masculine: der App-Knoten, Plural App-Knoten. The catalog is inconsistent about node: older cluster strings keep Node/Nodes, newer ones (Alle Knoten, the health rules) use Knoten; follow Knoten. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "Nachrichtenoptionen",
+    "note": "Compound like Anrufoptionen (call options). Not Nachrichten-Aktionen, the actions menu on a posted message."
+  },
+  "Support Packet": {
+    "target": "Support-Paket",
+    "note": "Neuter: das Support-Paket. Hyphenated."
+  },
+  "revoke": {
+    "target": "zurückziehen",
+    "note": "Button 'Zurückziehen', 'Zugriffs-Token zurückziehen'; 'widerrufen' also appears for tokens. Not 'Abbrechen' (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "beschränkte Sitzung",
+    "note": "Feminine: die beschränkte Sitzung, Plural beschränkte Sitzungen. Session = Sitzung as in `activity_log.activeSessions` and `activity_log.sessionsDescription`; scoped = beschränkt as in the scoped-export errors `app.import.bulk_import.destination_channel_requires_channel_scope.error` (auf Kanäle beschränkten Export) and `app.import.bulk_import.destination_channel_requires_single_team_scope.error`. The scoped-session strings themselves (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`) have no translations yet."
+  },
+  "session scope": {
+    "target": "Geltungsbereich der Sitzung",
+    "note": "Masculine: der Geltungsbereich der Sitzung. Scope = Geltungsbereich as in `model.access_policy.is_valid.scope.app_error`, `app.team.access_policies.reconcile_scope.app_error` and `api.property_field.get.scope_required.app_error`; session = Sitzung as in `activity_log.activeSessions`. Not the permission-scheme Bereich of `app.import.validate_scheme_import_data.null_scope.error`, nor the OAuth loanword of `model.authorize.is_valid.scope.app_error`. `api.context.scoped_session_out_of_scope.app_error` has no translation yet."
+  },
+  "server classification level": {
+    "target": "Server-Klassifizierungsstufe",
+    "note": "Feminine: die Server-Klassifizierungsstufe. Classification level = Klassifizierungsstufe as in `admin.classification_markings.levels.title`, `channel_settings.classification.level_label` and `channel_modal.classification.level_label`; hyphenated after Server like `about.serverVersion` (Server-Version) and `admin.elasticsearch.connectionUrlTitle`. The translations of `admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title` and `admin.classification_markings.global_banner.section_description` predate the rename from 'Global classification level' (globale Klassifizierungsstufe); keep their Klassifizierungsstufe, not their 'global' wording."
+  },
+  "server level": {
+    "target": "Serverstufe",
+    "note": "Feminine: die Serverstufe. Short form of Server-Klassifizierungsstufe: level = Stufe as in `admin.classification_markings.global_banner.level.missing_error`, short Server compound written solid like `admin.logs.title` (Serverprotokoll). The 'server level' strings in System Console > Attributes (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title`) have no translations yet."
+  },
+  "exposure report": {
+    "target": "Offenlegungsbericht",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more. Masculine: der Offenlegungsbericht."
+  },
+  "Identity Provider": {
+    "target": "Identitätsanbieter",
+    "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 21 more. Departs from 'Identitätsprovider' in `ent.saml.do_login.empty_response.app_error` and `model.config.is_valid.saml_idp_descriptor_url.app_error`, the minority rendering. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 6 more. Masculine: der Identitätsanbieter."
   }
 }

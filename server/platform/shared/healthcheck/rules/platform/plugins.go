@@ -19,97 +19,76 @@ func init() {
 const pluginsConsolePath = "/admin_console/plugins/plugin_management"
 
 var pluginsOff = healthcheck.Rule{
-	Code:     "PLUGINS_OFF",
-	Area:     model.AreaPlatform,
-	Severity: healthcheck.SeverityInfo,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.plugins_off.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.plugins_off.remediation"),
-		ConsolePath:   pluginsConsolePath,
-	},
-	Surface:    healthcheck.SurfaceInternal,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    "PluginSettings.Enable",
-	Eval:       evalPluginsOff,
+	Code:          "PLUGINS_OFF",
+	Area:          model.AreaPlatform,
+	Severity:      healthcheck.SeverityInfo,
+	TitleID:       healthcheck.TranslationId("health.rule.plugins_off.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.plugins_off.remediation"),
+	ConsolePath:   pluginsConsolePath,
+	Surface:       healthcheck.SurfaceInternal,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "PluginSettings.Enable",
+	Eval:          healthcheck.Single(evalPluginsOff),
 }
 
 var pluginHealthOff = healthcheck.Rule{
-	Code:     "PLUGIN_HEALTH_OFF",
-	Area:     model.AreaPlatform,
-	Severity: healthcheck.SeverityWarning,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.plugin_health_off.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.plugin_health_off.remediation"),
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityStable,
-	Subject:    "PluginSettings.EnableHealthCheck",
-	Eval:       evalPluginHealthOff,
+	Code:          "PLUGIN_HEALTH_OFF",
+	Area:          model.AreaPlatform,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.plugin_health_off.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.plugin_health_off.remediation"),
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "PluginSettings.EnableHealthCheck",
+	Eval:          healthcheck.Gate(pluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginHealthOff),
 }
 
 var pluginNotRunning = healthcheck.Rule{
-	Code:     "PLUGIN_NOT_RUNNING",
-	Area:     model.AreaPlatform,
-	Severity: healthcheck.SeverityWarning,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.plugin_not_running.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.plugin_not_running.remediation"),
-		ConsolePath:   pluginsConsolePath,
-	},
+	Code:           "PLUGIN_NOT_RUNNING",
+	Area:           model.AreaPlatform,
+	Severity:       healthcheck.SeverityWarning,
+	TitleID:        healthcheck.TranslationId("health.rule.plugin_not_running.title"),
+	RemediationID:  healthcheck.TranslationId("health.rule.plugin_not_running.remediation"),
+	ConsolePath:    pluginsConsolePath,
 	Surface:        healthcheck.SurfaceProduct,
 	Volatility:     healthcheck.VolatilityProbe,
 	AppliesToCloud: true,
 	Subject:        "PluginSettings.PluginStates",
-	Eval:           evalPluginNotRunning,
+	Eval:           healthcheck.Gate(pluginsEnabled, healthcheck.ReasonConfigUnavailable, evalPluginNotRunning),
 }
 
 func pluginsEnabled(s *healthcheck.Snapshot) (bool, bool) {
 	return s.ConfigBool(func(cfg *model.Config) *bool { return cfg.PluginSettings.Enable })
 }
 
-func evalPluginsOff(s *healthcheck.Snapshot) []healthcheck.Result {
+func evalPluginsOff(s *healthcheck.Snapshot) healthcheck.Result {
 	enabled, ok := pluginsEnabled(s)
 	switch {
 	case !ok:
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	case !enabled:
-		return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.plugins_off.message"))}
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugins_off.message"))
 	default:
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 }
 
-func evalPluginHealthOff(s *healthcheck.Snapshot) []healthcheck.Result {
-	enabled, ok := pluginsEnabled(s)
-	if !ok {
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
-	}
-	if !enabled {
-		return []healthcheck.Result{healthcheck.Resolved()}
-	}
-
+func evalPluginHealthOff(s *healthcheck.Snapshot) healthcheck.Result {
 	healthCheck, ok := s.ConfigBool(func(cfg *model.Config) *bool { return cfg.PluginSettings.EnableHealthCheck })
 	switch {
 	case !ok:
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
 	case !healthCheck:
-		return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_health_off.message"))}
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_health_off.message"))
 	default:
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
 }
 
 // The plugin list marks a plugin enabled only while it runs, so enabled-but-listed-disabled means it stopped.
-func evalPluginNotRunning(s *healthcheck.Snapshot) []healthcheck.Result {
-	enabled, ok := pluginsEnabled(s)
-	if !ok {
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)}
-	}
-	if !enabled {
-		return []healthcheck.Result{healthcheck.Resolved()}
-	}
+func evalPluginNotRunning(s *healthcheck.Snapshot) healthcheck.Result {
 	if !s.Has(model.SectionPlugins) {
-		return []healthcheck.Result{healthcheck.Unknown(healthcheck.ReasonPluginsUnavailable)}
+		return healthcheck.Unknown(healthcheck.ReasonPluginsUnavailable)
 	}
 
 	states := s.Config.Config.PluginSettings.PluginStates
@@ -125,7 +104,7 @@ func evalPluginNotRunning(s *healthcheck.Snapshot) []healthcheck.Result {
 	}
 
 	if len(notRunning) == 0 {
-		return []healthcheck.Result{healthcheck.Resolved()}
+		return healthcheck.Resolved()
 	}
-	return []healthcheck.Result{healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message")).WithDetail("plugins", strings.Join(notRunning, ", "))}
+	return healthcheck.Firing(healthcheck.TranslationId("health.rule.plugin_not_running.message")).WithDetail("plugins", strings.Join(notRunning, ", "))
 }

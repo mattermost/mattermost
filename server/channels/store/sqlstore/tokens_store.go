@@ -53,7 +53,7 @@ func (s SqlTokenStore) Save(token *model.Token) error {
 
 func (s SqlTokenStore) Delete(token string) error {
 	if _, err := s.GetMaster().Exec("DELETE FROM Tokens WHERE Token = ?", token); err != nil {
-		return errors.Wrapf(err, "failed to delete Token with value %s", token)
+		return errors.Wrap(err, "failed to delete Token by value")
 	}
 	return nil
 }
@@ -70,9 +70,9 @@ func (s SqlTokenStore) GetByToken(tokenString string) (*model.Token, error) {
 
 	if err := s.GetReplica().Get(&token, query, args...); err != nil {
 		if err == sql.ErrNoRows {
-			return nil, store.NewErrNotFound("Token", fmt.Sprintf("Token=%s", tokenString))
+			return nil, store.NewErrNotFound("Token", "Token=<redacted>")
 		}
-		return nil, errors.Wrapf(err, "failed to get Token with value %s", tokenString)
+		return nil, errors.Wrap(err, "failed to get Token by value")
 	}
 
 	return &token, nil
@@ -85,7 +85,7 @@ func (s SqlTokenStore) ConsumeOnce(tokenType, tokenStr string) (*model.Token, er
 
 	if err := s.GetMaster().Get(&token, query, tokenType, tokenStr); err != nil {
 		if err == sql.ErrNoRows {
-			return nil, store.NewErrNotFound("Token", tokenStr)
+			return nil, store.NewErrNotFound("Token", "Token=<redacted>")
 		}
 		return nil, errors.Wrapf(err, "failed to consume token with type %s", tokenType)
 	}
@@ -94,8 +94,17 @@ func (s SqlTokenStore) ConsumeOnce(tokenType, tokenStr string) (*model.Token, er
 }
 
 func (s SqlTokenStore) Cleanup(expiryTime int64) {
-	if _, err := s.GetMaster().Exec("DELETE FROM Tokens WHERE CreateAt < ?", expiryTime); err != nil {
-		mlog.Error("Unable to cleanup token store.")
+	// Every login page view can save a passkey ceremony token, and each is useless after
+	// PasskeyCeremonyExpiryTime, so these types get that cutoff instead of expiryTime. The types
+	// match the ones Token.IsExpired gives the ceremony expiry.
+	if _, err := s.GetMaster().Exec(
+		"DELETE FROM Tokens WHERE Type <> ? AND (CreateAt < ? OR (Type IN (?, ?, ?) AND CreateAt < ?))",
+		model.TokenTypeCWSAccess,
+		expiryTime,
+		model.TokenTypePasskeyRegistration, model.TokenTypePasskeyLogin, model.TokenTypePasskeyVerification,
+		model.GetMillis()-model.PasskeyCeremonyExpiryTime,
+	); err != nil {
+		mlog.Error("Unable to cleanup token store.", mlog.Err(err))
 	}
 }
 

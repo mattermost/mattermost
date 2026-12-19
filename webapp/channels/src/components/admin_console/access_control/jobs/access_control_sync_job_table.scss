@@ -16,31 +16,16 @@
             
             p {
                 margin: 0;
-                color: rgba(63, 67, 80, 0.72);
+                color: rgba(var(--center-channel-color-rgb), 0.72);
             }
         }
         
-        .btn-primary {
-            display: flex;
-            align-items: center;
-            padding: 10px 16px;
-            gap: 8px;
-            
-            .icon {
-                font-size: 18px;
-            }
-        }
     }
 
     .team-sync-note {
         margin-bottom: 16px;
 
-        // A global h4 margin overrides the notice's flex gap; clamp it directly.
-        h4 {
-            margin-bottom: 1em !important;
-        }
-
-        .sectionNoticeBody p {
+        p {
             margin: 0;
         }
     }
@@ -63,7 +48,7 @@
         }
 
         .table > thead > tr > th {
-            border-bottom: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.16);
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
             font-size: 1em;
             font-weight: 600;
         }
@@ -80,7 +65,7 @@
 
     .DataGrid_footer {
         border-bottom: 0;
-        color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+        color: rgba(var(--center-channel-color-rgb), 0.56);
     }
     
     .actions-column {

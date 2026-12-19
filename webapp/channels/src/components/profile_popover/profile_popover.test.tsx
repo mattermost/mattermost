@@ -373,6 +373,15 @@ describe('components/ProfilePopover', () => {
         expect(screen.getByText('BOT')).toBeInTheDocument();
     });
 
+    test('should not show a status badge on the avatar for a bot', async () => {
+        const [props, initialState] = getBasePropsAndState();
+        setUpBot(initialState);
+
+        renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+        expect(await screen.findByText('BOT')).toBeInTheDocument();
+        expect(screen.queryByRole('img', {name: 'Offline'})).not.toBeInTheDocument();
+    });
+
     test('should show add-to-channel option if in a team', async () => {
         const [props, initialState] = getBasePropsAndState();
 
@@ -577,9 +586,7 @@ describe('components/ProfilePopover', () => {
         })['plugins-com.mattermost.calls'].channels = {dmChannelId: {enabled: true}};
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        await act(async () => {
-            expect(await screen.queryByLabelText('Start Call')).toBeInTheDocument();
-        });
+        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
     });
 
     test('should show start call button for admin when calls test mode is on', async () => {
@@ -605,9 +612,7 @@ describe('components/ProfilePopover', () => {
         };
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        await act(async () => {
-            expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
-        });
+        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
     });
 
     test('should display attributes if attribute exists for user', async () => {

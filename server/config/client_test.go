@@ -4,7 +4,6 @@
 package config
 
 import (
-	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -60,7 +59,10 @@ func TestGetClientConfig(t *testing.T) {
 				},
 				ThemeSettings: model.ThemeSettings{
 					// Ignored, since not licensed.
-					AllowCustomThemes: new(false),
+					AllowCustomThemes:         new(false),
+					DefaultFollowOSAppearance: new(false),
+					DefaultLightTheme:         new("quartz"),
+					DefaultDarkTheme:          new("indigo"),
 				},
 			},
 			"tag1",
@@ -73,6 +75,9 @@ func TestGetClientConfig(t *testing.T) {
 				"DiagnosticId":                  "tag1",
 				"EmailNotificationContentsType": "full",
 				"AllowCustomThemes":             "true",
+				"DefaultFollowOSAppearance":     "true",
+				"DefaultLightTheme":             "",
+				"DefaultDarkTheme":              "",
 			},
 			nil,
 		},
@@ -83,7 +88,10 @@ func TestGetClientConfig(t *testing.T) {
 					EmailNotificationContentsType: model.NewPointer(model.EmailNotificationContentsFull),
 				},
 				ThemeSettings: model.ThemeSettings{
-					AllowCustomThemes: new(false),
+					AllowCustomThemes:         new(false),
+					DefaultFollowOSAppearance: new(false),
+					DefaultLightTheme:         new("quartz"),
+					DefaultDarkTheme:          new("indigo"),
 				},
 			},
 			"tag2",
@@ -96,6 +104,9 @@ func TestGetClientConfig(t *testing.T) {
 				"DiagnosticId":                  "tag2",
 				"EmailNotificationContentsType": "full",
 				"AllowCustomThemes":             "false",
+				"DefaultFollowOSAppearance":     "false",
+				"DefaultLightTheme":             "quartz",
+				"DefaultDarkTheme":              "indigo",
 			},
 			nil,
 		},
@@ -735,52 +746,14 @@ func TestGetClientConfig(t *testing.T) {
 			[]string{"MobileEphemeralModeEnabled", "MobileEphemeralModeDisconnectionTimeoutSeconds", "MobileEphemeralModeOfflinePersistenceTimerHours", "MobileEphemeralModeAutoCacheCleanupDays"},
 		},
 		{
-			"audit logging - default config",
-			&model.Config{},
-			"",
-			nil,
-			map[string]string{
-				"EnableAccessControlAuditLogging": "false",
-				"AuditLoggingActive":              "false",
-			},
-			[]string{},
-		},
-		{
-			"audit logging - file audit enabled",
-			&model.Config{
-				ExperimentalAuditSettings: model.ExperimentalAuditSettings{
-					FileEnabled: new(true),
-					FileName:    new("audit.log"),
-				},
-			},
-			"",
-			nil,
-			map[string]string{
-				"EnableAccessControlAuditLogging": "false",
-				"AuditLoggingActive":              "true",
-			},
-			[]string{},
-		},
-		{
-			"audit logging - setting enabled independent of active state",
+			"audit logging - AuditLoggingActive is not derived from config",
 			&model.Config{
 				AccessControlSettings: model.AccessControlSettings{
 					EnableAccessControlAuditLogging: new(true),
 				},
-			},
-			"",
-			nil,
-			map[string]string{
-				"EnableAccessControlAuditLogging": "true",
-				"AuditLoggingActive":              "false",
-			},
-			[]string{},
-		},
-		{
-			"audit logging - advanced target with license",
-			&model.Config{
 				ExperimentalAuditSettings: model.ExperimentalAuditSettings{
-					AdvancedLoggingJSON: json.RawMessage(`{"my-audit":{"type":"file","levels":[{"id":100,"name":"audit-api"}],"options":{"filename":"audit.log"}}}`),
+					FileEnabled: new(true),
+					FileName:    new("audit.log"),
 				},
 			},
 			"",
@@ -791,23 +764,9 @@ func TestGetClientConfig(t *testing.T) {
 				SkuShortName: model.LicenseShortSkuEnterprise,
 			},
 			map[string]string{
-				"AuditLoggingActive": "true",
+				"EnableAccessControlAuditLogging": "true",
 			},
-			[]string{},
-		},
-		{
-			"audit logging - advanced target without license",
-			&model.Config{
-				ExperimentalAuditSettings: model.ExperimentalAuditSettings{
-					AdvancedLoggingJSON: json.RawMessage(`{"my-audit":{"type":"file","levels":[{"id":100,"name":"audit-api"}],"options":{"filename":"audit.log"}}}`),
-				},
-			},
-			"",
-			nil,
-			map[string]string{
-				"AuditLoggingActive": "false",
-			},
-			[]string{},
+			[]string{"AuditLoggingActive"},
 		},
 		{
 			"notification metrics enabled follows the metrics setting",
@@ -898,11 +857,12 @@ func TestGenerateClientConfigLockProfileFieldsForEmailUsers(t *testing.T) {
 func TestGetLimitedClientConfig(t *testing.T) {
 	t.Parallel()
 	testCases := []struct {
-		description    string
-		config         *model.Config
-		telemetryID    string
-		license        *model.License
-		expectedFields map[string]string
+		description      string
+		config           *model.Config
+		telemetryID      string
+		license          *model.License
+		expectedFields   map[string]string
+		unexpectedFields []string
 	}{
 		{
 			"unlicensed",
@@ -925,9 +885,19 @@ func TestGetLimitedClientConfig(t *testing.T) {
 			map[string]string{
 				"DiagnosticId":                     "",
 				"EnforceMultifactorAuthentication": "false",
-				"WebsocketURL":                     "ws://mattermost.example.com:8065",
-				"WebsocketPort":                    "80",
-				"WebsocketSecurePort":              "443",
+				"EnableGuestAccounts":              "false",
+			},
+			[]string{
+				"WebsocketURL",
+				"WebsocketPort",
+				"WebsocketSecurePort",
+				"BuildDate",
+				"BuildHashEnterprise",
+				"EnableFile",
+				"FileLevel",
+				"IsFipsEnabled",
+				"SupportEmail",
+				"HideGuestTags",
 			},
 		},
 		{
@@ -950,20 +920,25 @@ func TestGetLimitedClientConfig(t *testing.T) {
 				"PasswordRequireNumber":    "true",
 				"PasswordRequireSymbol":    "false",
 			},
+			nil,
 		},
 		{
 			"Feature Flags",
 			&model.Config{
 				FeatureFlags: &model.FeatureFlags{
-					TestFeature:    "myvalue",
-					PostAttributes: true,
+					TestFeature:       "myvalue",
+					PostAttributes:    true,
+					SessionAttributes: true,
 				},
 			},
 			"",
 			nil,
 			map[string]string{
-				"FeatureFlagTestFeature":    "myvalue",
-				"FeatureFlagPostAttributes": "true",
+				"FeatureFlagSessionAttributes": "true",
+			},
+			[]string{
+				"FeatureFlagTestFeature",
+				"FeatureFlagPostAttributes",
 			},
 		},
 		{
@@ -981,6 +956,7 @@ func TestGetLimitedClientConfig(t *testing.T) {
 			map[string]string{
 				"ExperimentalEnableWatermark": "true",
 			},
+			nil,
 		},
 	}
 
@@ -1000,6 +976,78 @@ func TestGetLimitedClientConfig(t *testing.T) {
 					assert.Equal(t, expectedValue, actualValue)
 				}
 			}
+			for _, unexpectedField := range testCase.unexpectedFields {
+				assert.NotContains(t, configMap, unexpectedField)
+			}
+		})
+	}
+}
+
+func TestPasskeyClientConfig(t *testing.T) {
+	const site = "https://chat.example.com"
+	ent := model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise)
+
+	for name, tc := range map[string]struct {
+		flag                bool
+		siteURL             string
+		license             *model.License
+		enroll, login       bool
+		wantEnroll, wantLog string
+	}{
+		"flag off, settings on":      {false, site, ent, true, true, "false", "false"},
+		"unlicensed":                 {true, site, nil, true, true, "false", "false"},
+		"professional":               {true, site, model.NewTestLicenseSKU(model.LicenseShortSkuProfessional), true, true, "false", "false"},
+		"legacy E20":                 {true, site, model.NewTestLicenseSKU(model.LicenseShortSkuE20), true, true, "false", "false"},
+		"available, both on":         {true, site, ent, true, true, "true", "true"},
+		"enrollment on, login off":   {true, site, ent, true, false, "true", "false"},
+		"enrollment off, login on":   {true, site, ent, false, true, "false", "true"},
+		"both off":                   {true, site, ent, false, false, "false", "false"},
+		"http non-localhost site":    {true, "http://chat.example.com", ent, true, true, "false", "false"},
+		"ip site":                    {true, "https://10.0.0.5", ent, true, true, "false", "false"},
+		"empty site":                 {true, "", ent, true, true, "false", "false"},
+		"http localhost development": {true, "http://localhost:8065", ent, true, true, "true", "true"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := &model.Config{}
+			c.SetDefaults()
+			c.FeatureFlags.Passkeys = tc.flag
+			c.ServiceSettings.SiteURL = model.NewPointer(tc.siteURL)
+			c.ServiceSettings.EnablePasskeyEnrollment = model.NewPointer(tc.enroll)
+			c.ServiceSettings.EnablePasskeyLogin = model.NewPointer(tc.login)
+
+			limited := GenerateLimitedClientConfig(c, "", tc.license)
+			assert.Equal(t, tc.wantLog, limited["PasskeyLoginEnabled"])
+			assert.NotContains(t, limited, "PasskeyEnrollmentEnabled")
+
+			full := GenerateClientConfig(c, "", tc.license)
+			assert.Equal(t, tc.wantLog, full["PasskeyLoginEnabled"])
+			assert.Equal(t, tc.wantEnroll, full["PasskeyEnrollmentEnabled"])
+		})
+	}
+}
+
+func TestPasskeyEnrollmentPromptClientConfig(t *testing.T) {
+	ent := model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise)
+
+	for name, tc := range map[string]struct {
+		enroll       bool
+		prompt, want string
+	}{
+		"enrollment on, after_login":  {true, model.PasskeyEnrollmentPromptAfterLogin, model.PasskeyEnrollmentPromptAfterLogin},
+		"enrollment on, never":        {true, model.PasskeyEnrollmentPromptNever, model.PasskeyEnrollmentPromptNever},
+		"enrollment off, after_login": {false, model.PasskeyEnrollmentPromptAfterLogin, model.PasskeyEnrollmentPromptNever},
+		"enrollment off, never":       {false, model.PasskeyEnrollmentPromptNever, model.PasskeyEnrollmentPromptNever},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := &model.Config{}
+			c.SetDefaults()
+			c.FeatureFlags.Passkeys = true
+			c.ServiceSettings.SiteURL = model.NewPointer("https://chat.example.com")
+			c.ServiceSettings.EnablePasskeyEnrollment = model.NewPointer(tc.enroll)
+			c.ServiceSettings.PasskeyEnrollmentPrompt = model.NewPointer(tc.prompt)
+
+			assert.NotContains(t, GenerateLimitedClientConfig(c, "", ent), "PasskeyEnrollmentPrompt")
+			assert.Equal(t, tc.want, GenerateClientConfig(c, "", ent)["PasskeyEnrollmentPrompt"])
 		})
 	}
 }

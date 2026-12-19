@@ -6,7 +6,8 @@ import React, {useCallback, useEffect, useRef} from 'react';
 import type {JSX, ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
 
-import {Button, type ButtonVariant} from '@mattermost/shared/components/button';
+import {Button} from '@mattermost/compass-ui/components/button';
+import type {ButtonVariant} from '@mattermost/shared/components/button';
 
 import SaveButton from 'components/save_button';
 
@@ -45,6 +46,7 @@ type Props = {
     extraContentBeforeSettingList?: ReactNode;
     isFullWidth?: boolean;
     cancelButtonText?: ReactNode;
+    disableCancel?: boolean;
     shiftEnter?: boolean;
     saveButtonText?: string;
     saveButtonVariant?: ButtonVariant;
@@ -71,6 +73,7 @@ const SettingItemMax = ({
     title: titleFromProps,
     inputs: inputsFromProps,
     cancelButtonText: cancelButtonTextFromProps,
+    disableCancel,
     extraContentBeforeSettingList,
 }: Props) => {
     const settingList = useRef<HTMLDivElement>(null);
@@ -91,13 +94,29 @@ const SettingItemMax = ({
             if (shiftEnter && isKeyPressed(e, Constants.KeyCodes.ENTER) && e.shiftKey) {
                 return;
             }
+            const closestButton = target.closest('button');
+            const isFooterNonSaveButton = Boolean(
+                closestButton &&
+                closestButton.id !== 'saveSetting' &&
+                closestButton.closest('.setting-list-item__buttons'),
+            );
+            const isNonPrimaryContentButton = Boolean(
+                closestButton &&
+                (/button--emphasis-(tertiary|quaternary|link)/).test(closestButton.className),
+            );
+
+            const isChip = Boolean(target.closest('[data-chip]'));
+
             if (disableEnterSubmit !== true &&
                 isKeyPressed(e, Constants.KeyCodes.ENTER) &&
                 submitFromProps &&
                 target.tagName !== 'SELECT' &&
                 target.parentElement &&
                 target.parentElement.className !== 'react-select__input' &&
-                !target.classList.contains('btn-tertiary') &&
+                !isFooterNonSaveButton &&
+                !isNonPrimaryContentButton &&
+                !isChip &&
+                target.id !== 'cancelSetting' &&
                 settingList.current &&
                 settingList.current.contains(target)) {
                 handleSubmit(e);
@@ -105,11 +124,27 @@ const SettingItemMax = ({
         };
 
         if (settingList.current) {
-            const focusableElements: NodeListOf<HTMLElement> = settingList.current.querySelectorAll('.btn:not(.save-button):not(.btn-tertiary), input.form-control, input[type="radio"][checked], input[type="checkbox"], select, textarea, [tabindex]:not([tabindex="-1"])');
-            if (focusableElements.length > 0) {
-                a11yFocus(focusableElements[0]);
+            // Prefer form controls over footer Save/Cancel (Compass Buttons no longer use .btn).
+            // Include [tabindex]:not([tabindex="-1"]) so react-select (and similar) receive
+            // Edit→expand focus; .setting-list itself uses tabindex="-1" and is excluded.
+            // Compass Combobox inputs have no tabindex, and its chips must never take initial focus.
+            const formControls = Array.from(settingList.current.querySelectorAll<HTMLElement>(
+                'input.form-control, input[role="combobox"], input[type="radio"][checked], input[type="checkbox"], select, textarea, [tabindex]:not([tabindex="-1"]):not([data-chip])',
+            )).filter((el) => !el.closest('.setting-list-item__buttons'));
+            if (formControls.length > 0) {
+                a11yFocus(formControls[0]);
             } else {
-                a11yFocus(settingList.current);
+                const buttons: NodeListOf<HTMLElement> = settingList.current.querySelectorAll(
+                    'button:not(#saveSetting):not(#cancelSetting)',
+                );
+                const focusableButton = Array.from(buttons).find(
+                    (button) => !(/button--emphasis-(tertiary|quaternary|link)/).test(button.className),
+                );
+                if (focusableButton) {
+                    a11yFocus(focusableButton);
+                } else {
+                    a11yFocus(settingList.current);
+                }
             }
         }
 
@@ -122,6 +157,19 @@ const SettingItemMax = ({
         /* eslint-disable-next-line react-hooks/exhaustive-deps --
          * This 'useEffect' should only run once during mount.
          **/
+    }, []);
+
+    // The hosting modal closes on any Escape and this section submits on Enter, so while the focused
+    // control's popup is open (e.g. a react-select menu) those keys must stay with that control.
+    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+        const target = e.target as HTMLElement;
+        const popupId = target.getAttribute('aria-controls');
+
+        // react-select still reports expanded when its Menu renders nothing, as in the keyword inputs.
+        const isPopupOpen = target.getAttribute('aria-expanded') === 'true' && (!popupId || Boolean(document.getElementById(popupId)));
+        if (isPopupOpen && (isKeyPressed(e, Constants.KeyCodes.ESCAPE) || isKeyPressed(e, Constants.KeyCodes.ENTER))) {
+            e.stopPropagation();
+        }
     }, []);
 
     const handleUpdateSection = useCallback(
@@ -232,9 +280,11 @@ const SettingItemMax = ({
     }
 
     return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only filters keys bubbling from the section's own controls
         <section
             className={`section-max form-horizontal ${containerStyle}`}
             ref={settingList}
+            onKeyDown={handleKeyDown}
         >
             {title}
             {extraContentBeforeSettingList}
@@ -257,15 +307,18 @@ const SettingItemMax = ({
                         >
                             {serverError}
                         </div>
-                        {submit}
-                        <Button
-                            id='cancelSetting'
-                            data-testid='cancelButton'
-                            emphasis='tertiary'
-                            onClick={handleUpdateSection}
-                        >
-                            {cancelButtonText}
-                        </Button>
+                        <div className='setting-list-item__buttons'>
+                            {submit}
+                            <Button
+                                id='cancelSetting'
+                                data-testid='cancelButton'
+                                disabled={disableCancel}
+                                emphasis='tertiary'
+                                onClick={handleUpdateSection}
+                            >
+                                {cancelButtonText}
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </div>

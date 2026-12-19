@@ -3,14 +3,15 @@
 
 export {test, expect, PlaywrightExtended} from './test_fixture';
 export type {ExtendedFixtures} from './test_fixture';
-export {testConfig, TESTCONTAINERS_SERVICE_NAMES} from './test_config';
-export type {TestContainersServiceName} from './test_config';
+export {testConfig, TESTCONTAINERS_SERVICE_NAMES, SERVER_DEPLOYMENTS} from './test_config';
+export type {TestContainersServiceName, ServerDeployment} from './test_config';
 export {
     assertUpgradeFromFreshStart,
     assertUpgradeToRequiresPriorFromRun,
     exportUpgradePathProjectSelection,
     getUpgradeFromServerImage,
     getUpgradeToServerImage,
+    installedRestrictUnauthenticatedWebappPlugins,
     isUpgradeFromProjectSelected,
     isUpgradePathProjectSelected,
     isUpgradeToPhaseProjectSelected,
@@ -39,6 +40,9 @@ export {
     createLdapUser,
     updateLdapUser,
     deleteLdapUser,
+    createLdapGroup,
+    deleteLdapGroup,
+    linkLdapGroupToChannel,
     ldapServerConfig,
     ensureOpenldap,
     createKeycloakUser,
@@ -57,6 +61,7 @@ export {
     listMattermostDataFiles,
     ensurePostgresSearch,
     ensureFeatureFlag,
+    requireSubpathServer,
     runMmctl,
     ensureMmctl,
     upgradeServerImage,
@@ -65,9 +70,17 @@ export {
     installAndEnablePlugin,
     getPluginStatus,
     isPluginActive,
+    buildWebappPluginBundle,
+    ensureTestWebappPlugins,
+    postAuthTestPluginId,
+    preAuthTestPluginId,
+    removeTestWebappPlugins,
+    testWebappPluginMarkerTestId,
+    testWebappPluginRoute,
 } from './server';
 export type {
     EnsureDemoPluginOptions,
+    WebappPluginBundleOptions,
     InbucketEmail,
     LdapUser,
     KeycloakUser,
@@ -79,6 +92,7 @@ export {startStack, stopStack, withStackLock} from './containers';
 
 export {
     ChannelsPage,
+    CustomEmojiPage,
     LandingLoginPage,
     LoginPage,
     RecapsPage,
@@ -115,6 +129,7 @@ export {
     MainHeader,
     PostReminderMenu,
     EmojiGifPicker,
+    ForwardMessageModal,
     GenericConfirmModal,
     ScheduleMessageMenu,
     ScheduleMessageModal,
@@ -133,7 +148,12 @@ export {
 } from './ui/components';
 export type {PriorityOption} from './ui/components';
 
-export {setWysiwygUserPreference, WYSIWYG_PREF_CATEGORY, WYSIWYG_PREF_NAME} from './wysiwyg_helpers';
+export {
+    setWysiwygUserPreference,
+    WYSIWYG_EDITOR_TOUR_TIP_CATEGORY,
+    WYSIWYG_PREF_CATEGORY,
+    WYSIWYG_PREF_NAME,
+} from './wysiwyg_helpers';
 
 export {TextInputSetting} from './ui/components/system_console/base_components';
 

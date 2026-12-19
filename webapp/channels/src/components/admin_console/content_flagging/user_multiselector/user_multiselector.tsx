@@ -24,6 +24,8 @@ import {makeGetUsersByIds} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
+import {getThemedSelectStyles} from 'components/admin_console/themed_select_styles';
+
 import {sortUsersAndGroups} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -47,6 +49,10 @@ const BASE_SELECT_COMPONENTS = {
     IndicatorSeparator: () => null,
 };
 
+type SelectOption = AutocompleteOptionType<UserProfile | Group | Team>;
+const multiSelectStyles = getThemedSelectStyles<SelectOption, true>();
+const singleSelectStyles = getThemedSelectStyles<SelectOption, false>();
+
 type MultiSelectProps = {
     multiSelectOnChange?: (selectedUserIds: string[]) => void;
     multiSelectInitialValue?: string[];
@@ -68,9 +74,20 @@ type Props = MultiSelectProps & SingleSelectProps & {
     enableGroups?: boolean;
     enableTeams?: boolean;
     disabled?: boolean;
+
+    // Names the search input for assistive technology, for callers where no
+    // visible label sits next to it.
+    ariaLabel?: string;
+
+    // Passed to react-select as they are, for a caller whose menu must not open
+    // below the control or scroll the page to fit. Left unset, react-select's
+    // own defaults apply.
+    menuPlacement?: 'auto' | 'top' | 'bottom';
+    menuPosition?: 'absolute' | 'fixed';
+    menuShouldScrollIntoView?: boolean;
 };
 
-export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false}: Props) {
+export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false, ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const initialDataLoaded = useRef<boolean>(false);
@@ -417,8 +434,12 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
             loadOptions: searchUsers,
             menuPortalTarget: document.body,
             isDisabled: disabled,
+            'aria-label': ariaLabel,
+            menuPlacement,
+            menuPosition,
+            menuShouldScrollIntoView,
         };
-    }, [className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
+    }, [ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView, className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
 
     const containerClassName = classNames('UserMultiSelector', {multiSelect: isMulti, singleSelect: !isMulti});
 
@@ -431,6 +452,7 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
                     onChange={multiSelectHandleOnChange}
                     value={selectInitialValue}
                     components={multiSelectComponents}
+                    styles={multiSelectStyles}
                     isDisabled={disabled}
                 />
             </div>
@@ -443,8 +465,9 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
                 {...baseProps}
                 isMulti={false}
                 onChange={singleSelectHandleOnChange}
-                value={selectInitialValue ? selectInitialValue[0] : null}
+                value={selectInitialValue[0] ?? null}
                 components={singleSelectComponents}
+                styles={singleSelectStyles}
                 isDisabled={disabled}
             />
         </div>

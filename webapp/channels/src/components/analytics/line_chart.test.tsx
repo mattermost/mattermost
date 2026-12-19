@@ -3,61 +3,47 @@
 
 import React from 'react';
 
+import LineChart from 'components/analytics/line_chart';
+
 import {renderWithContext} from 'tests/react_testing_utils';
 
-import LineChart from './line_chart';
+jest.mock('chart.js/auto');
 
 describe('components/analytics/line_chart.tsx', () => {
-    test('should match snapshot, on loading', () => {
-        const {container} = renderWithContext(
-            <LineChart
-                id='test'
-                title='Test'
-                height={400}
-                width={600}
-            />,
-        );
+    test('should pass new data to the chart when the data changes', () => {
+        const Chart = jest.requireMock('chart.js/auto');
 
-        expect(container).toMatchSnapshot();
-    });
-
-    test('should match snapshot, loaded without data', () => {
-        const data = {
-            datasets: [],
-            labels: [],
+        const oldData = {
+            labels: ['a', 'b'],
+            datasets: [{data: [1, 2]}],
+        };
+        const newData = {
+            labels: ['a', 'b', 'c'],
+            datasets: [{data: [1, 2, 3]}],
         };
 
-        const {container} = renderWithContext(
+        const {rerender} = renderWithContext(
             <LineChart
                 id='test'
                 title='Test'
-                height={400}
-                width={600}
-                data={data}
+                data={oldData}
             />,
         );
 
-        expect(container).toMatchSnapshot();
-    });
+        expect(Chart).toHaveBeenCalledTimes(1);
+        const chart = Chart.mock.instances[0];
+        expect(chart.update).not.toHaveBeenCalled();
 
-    test('should match snapshot, loaded with data', () => {
-        const data = {
-            datasets: [
-                {data: [1, 2, 3]},
-            ],
-            labels: ['test1', 'test2', 'test3'],
-        };
-
-        const {container} = renderWithContext(
+        rerender(
             <LineChart
                 id='test'
                 title='Test'
-                height={400}
-                width={600}
-                data={data}
+                data={newData}
             />,
         );
 
-        expect(container).toMatchSnapshot();
+        expect(Chart).toHaveBeenCalledTimes(1);
+        expect(chart.data).toEqual(newData);
+        expect(chart.update).toHaveBeenCalledTimes(1);
     });
 });

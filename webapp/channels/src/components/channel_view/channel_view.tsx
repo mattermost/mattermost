@@ -2,10 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
-import {Button} from '@mattermost/shared/components/button';
+import {Button} from '@mattermost/compass-ui/components/button';
 
 import AdvancedCreatePost from 'components/advanced_create_post';
 import ChannelBanner from 'components/channel_banner/channel_banner';
@@ -16,15 +16,36 @@ import {DropOverlayIdCenterChannel, FileUploadOverlay} from 'components/file_upl
 import PostView from 'components/post_view';
 
 import WebSocketClient from 'client/web_websocket_client';
+import type {KindMessages} from 'utils/channel_kind';
+import {channelKindMessages} from 'utils/channel_kind_messages';
 
 import {ChannelComposerBanner} from './channel_composer_banner';
+import ChannelViewPluginComponent from './channel_view_plugin_component';
 import InputLoading from './input_loading';
 
 import type {PropsFromRedux} from './index';
 
 export type Props = PropsFromRedux & RouteComponentProps<{
+    team?: string;
+    identifier?: string;
     postid?: string;
+    subpath?: string;
 }>;
+
+/* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
+const messages = {
+    archived: {
+        channel: defineMessage({
+            id: 'channelView.archivedChannel',
+            defaultMessage: 'You are viewing an <b>archived channel</b>. New messages cannot be posted.',
+        }),
+        board: defineMessage({
+            id: 'channelView.archivedChannel.board',
+            defaultMessage: 'You are viewing an <b>archived board</b>. New messages cannot be posted.',
+        }),
+    },
+} satisfies Record<string, KindMessages>;
+/* eslint-enable formatjs/enforce-placeholders */
 
 type State = {
     channelId: string;
@@ -95,19 +116,67 @@ export default class ChannelView extends React.PureComponent<Props, State> {
         this.setState({waitForLoader: v});
     };
 
+    componentDidMount() {
+        this.props.loadPostAttributeFields(this.props.channelId);
+        this.redirectUnhandledSubpath();
+    }
+
     componentDidUpdate(prevProps: Props) {
         // TODO: debounce
         if (prevProps.channelId !== this.props.channelId) {
             WebSocketClient.updateActiveChannel(this.props.channelId);
+            this.props.loadPostAttributeFields(this.props.channelId);
         }
 
         // If we're restricting direct messages and the value is not yet set, fetch it
         if (this.props.canRestrictDirectMessage && this.props.restrictDirectMessage === undefined) {
             this.props.fetchIsRestrictedDM(this.props.channelId);
         }
+
+        this.redirectUnhandledSubpath();
     }
 
+    // Until the route's channel is current, channelViewPluginComponent still reflects the previous channel.
+    isRouteChannelCurrent = () => {
+        const {match, channelId, channelName, teamUrl} = this.props;
+        const identifier = match.params.identifier?.toLowerCase();
+        return Boolean(channelId) &&
+            teamUrl === `/${match.params.team}` &&
+            (identifier === channelName.toLowerCase() || identifier === channelId.toLowerCase());
+    };
+
+    getHandledSubpath = () => {
+        const {match, channelViewPluginComponent} = this.props;
+        if (!channelViewPluginComponent?.handlesSubpaths) {
+            return undefined;
+        }
+        return (this.isRouteChannelCurrent() && match.params.subpath) || '';
+    };
+
+    redirectUnhandledSubpath = () => {
+        const {match, history, channelViewPluginComponent, pluginsLoaded} = this.props;
+        if (match.params.subpath && pluginsLoaded && !channelViewPluginComponent?.handlesSubpaths && this.isRouteChannelCurrent()) {
+            history.replace(`/${match.params.team}/channels/${match.params.identifier}`);
+        }
+    };
+
     render() {
+        const {channelViewPluginComponent} = this.props;
+        const {focusedPostId} = this.state;
+
+        let center: React.ReactNode;
+        if (channelViewPluginComponent) {
+            const subpath = this.getHandledSubpath();
+            center = (
+                <ChannelViewPluginComponent
+                    registration={channelViewPluginComponent}
+                    channelId={this.props.channelId}
+                    focusedPostId={subpath ? undefined : focusedPostId}
+                    subpath={subpath}
+                />
+            );
+        }
+
         let createPost;
         if (this.props.deactivatedChannel) {
             createPost = (
@@ -149,8 +218,7 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                         className='channel-archived__message'
                     >
                         <FormattedMessage
-                            id='channelView.archivedChannel'
-                            defaultMessage='You are viewing an <b>archived channel</b>. New messages cannot be posted.'
+                            {...messages.archived[this.props.channelKind]}
                             values={{
                                 b: (chunks) => <b>{chunks}</b>,
                             }}
@@ -160,10 +228,7 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                             className='channel-archived__close-btn'
                             onClick={this.onClickCloseChannel}
                         >
-                            <FormattedMessage
-                                id='center_panel.archived.closeChannel'
-                                defaultMessage='Close Channel'
-                            />
+                            <FormattedMessage {...channelKindMessages.closeChannel[this.props.channelKind]}/>
                         </Button>
                     </div>
                 </div>
@@ -210,7 +275,18 @@ export default class ChannelView extends React.PureComponent<Props, State> {
             );
         }
 
-        const DeferredPostView = this.state.deferredPostView;
+        if (!center) {
+            const DeferredPostView = this.state.deferredPostView;
+            center = (
+                <>
+                    <DeferredPostView
+                        channelId={this.props.channelId}
+                        focusedPostId={focusedPostId}
+                    />
+                    {createPost}
+                </>
+            );
+        }
 
         return (
             <div
@@ -218,18 +294,24 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                 id='app-content'
                 className='app__content'
             >
-                <FileUploadOverlay
-                    overlayType='center'
-                    id={DropOverlayIdCenterChannel}
-                />
-                <ChannelHeader/>
-                <ChannelBanner channelId={this.props.channelId}/>
-                {this.props.isChannelBookmarksEnabled && <ChannelBookmarks channelId={this.props.channelId}/>}
-                <DeferredPostView
+                {!channelViewPluginComponent && (
+                    <FileUploadOverlay
+                        overlayType='center'
+                        id={DropOverlayIdCenterChannel}
+                    />
+                )}
+                <ChannelHeader key='channelHeader'/>
+                <ChannelBanner
+                    key='channelBanner'
                     channelId={this.props.channelId}
-                    focusedPostId={this.state.focusedPostId}
                 />
-                {createPost}
+                {this.props.isChannelBookmarksEnabled && (
+                    <ChannelBookmarks
+                        key='channelBookmarks'
+                        channelId={this.props.channelId}
+                    />
+                )}
+                {center}
             </div>
         );
     }

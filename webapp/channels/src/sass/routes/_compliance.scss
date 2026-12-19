@@ -1,5 +1,3 @@
-@use "utils/variables";
-
 .compliance-panel__table,
 .audit-panel__table,
 .cluster-panel__table {
@@ -8,9 +6,12 @@
     min-height: 100px;
     max-height: 70vh;
     padding: 5px;
-    border: 1px solid variables.$border-gray;
+
+    // Subtle System Console scroll chrome; matches .job-table__data-retention .job-table__table.
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+    border-radius: var(--radius-m);
     margin-top: 10px;
-    background-color: variables.$white;
+    background-color: var(--center-channel-bg);
 }
 
 .compliance-panel,
@@ -34,6 +35,5 @@
     }
 }
 
-.compliance-panel {
-    margin-bottom: 3em;
-}
+// Spacing between the Compliance Reports and User Activity Logs panels is
+// owned by the parent .admin-console__content gap, not a margin here.

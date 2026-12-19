@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermost/types/properties';
+import {PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, PROPERTY_BOUNDS_REFERENCE_PARENT} from '@mattermost/types/properties';
 
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, DISPLAY_BANNER_BOTTOM, DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
@@ -44,6 +45,8 @@ export const CLASSIFICATIONS_FIELD_TYPE: PropertyField['type'] = 'rank';
 // Returned by the server when a create would duplicate a live name within an
 // object type. Distinguishes a create conflict from the delete-dependents
 // conflict, which shares its HTTP status.
+// The server refused to drop an option a channel value holds.
+export const PROPERTY_FIELD_OPTION_IN_USE_ERROR_ID = 'api.property_field.options.delete.in_use.app_error';
 export const PROPERTY_FIELD_NAME_CONFLICT_ERROR_ID = 'app.property_field.create.name_conflict.app_error';
 
 // Admin console path for the Classification Markings page (System Console > Site
@@ -59,6 +62,11 @@ export const CLASSIFICATIONS_SYSTEM_VALUE_TARGET_ID = 'system';
 // Channel field — drives the per-channel banner.
 export const CLASSIFICATIONS_CHANNEL_OBJECT_TYPE = 'channel';
 export const CLASSIFICATIONS_CHANNEL_FIELD_NAME = 'classification';
+
+// Post field — applied by hand from the Classification attribute page, never
+// created by this page.
+export const CLASSIFICATIONS_POST_OBJECT_TYPE = 'post';
+export const CLASSIFICATIONS_POST_FIELD_NAME = 'classification';
 
 export type GlobalBannerPlacement = 'top' | 'top_and_bottom';
 
@@ -91,12 +99,13 @@ export function placementToActions(config: GlobalBannerConfig): string[] {
 }
 
 /**
- * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and a resolved level ID.
+ * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and the stored level ID.
+ * The level is the server's classification whether or not the banner shows it.
  */
 export function actionsToGlobalBanner(actions: string[], levelId: string): GlobalBannerConfig {
     const hasTop = actions.includes(DISPLAY_BANNER_TOP);
     if (!hasTop) {
-        return {...DEFAULT_GLOBAL_BANNER};
+        return {...DEFAULT_GLOBAL_BANNER, level_id: levelId};
     }
     const hasBottom = actions.includes(DISPLAY_BANNER_BOTTOM);
     return {
@@ -197,9 +206,12 @@ async function findLiveFieldByName(objectType: string, name: string): Promise<Pr
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         const found = fields.find((f: PropertyField) => f.name === name && f.delete_at === 0);
         if (found || fields.length === 0) {
@@ -232,9 +244,12 @@ export async function listLiveFields(objectType: string): Promise<PropertyField[
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         if (fields.length === 0) {
             break;
@@ -336,12 +351,12 @@ export async function fetchSystemClassificationValue(linkedFieldId: string): Pro
 }
 
 /**
- * Upserts the system classification property value to the given option ID.
+ * Upserts the system classification property value to the given option ID, or clears it with null.
  * Uses the dedicated system values endpoint (sentinel target_id 'system').
  * Returns the saved property values so callers can eagerly update the store.
  */
-export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string): Promise<Array<PropertyValue<string>>> {
-    return Client4.patchSystemPropertyValues<string>(ACCESS_CONTROL_PROPERTY_GROUP, [
+export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string | null): Promise<Array<PropertyValue<string | null>>> {
+    return Client4.patchSystemPropertyValues<string | null>(ACCESS_CONTROL_PROPERTY_GROUP, [
         {field_id: linkedFieldId, value: optionId},
     ]);
 }
@@ -356,7 +371,9 @@ export async function fetchChannelClassificationField(templateFieldId: string): 
     return isLinkedTo(match, templateFieldId) ? {field: match} : {conflict: match};
 }
 
-export async function saveCreateChannelLinkedField(templateFieldId: string): Promise<PropertyField> {
+// withServerLimit caps the channel field at the server's level ("never above
+// the server"), which the system field created just before it holds.
+export async function saveCreateChannelLinkedField(templateFieldId: string, withServerLimit = false): Promise<PropertyField> {
     return Client4.createPropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, {
         name: CLASSIFICATIONS_CHANNEL_FIELD_NAME,
         type: CLASSIFICATIONS_FIELD_TYPE,
@@ -369,6 +386,7 @@ export async function saveCreateChannelLinkedField(templateFieldId: string): Pro
         permission_field: 'admin',
         permission_values: 'admin',
         permission_options: 'admin',
+        ...(withServerLimit ? {bounds: [{operator: PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, reference: PROPERTY_BOUNDS_REFERENCE_PARENT}]} : {}),
     });
 }
 
@@ -415,6 +433,18 @@ export type ClearanceFieldLookup = {
     conflict?: PropertyField;
 };
 
+// Every live post field linked to the template, whether or not post attributes
+// are enabled: disabling must delete them all before the template, or the
+// template delete fails on its dependents.
+export async function fetchPostLinkedFields(templateFieldId: string): Promise<PropertyField[]> {
+    const live = await listLiveFields(CLASSIFICATIONS_POST_OBJECT_TYPE);
+    return live.filter((field) => isLinkedTo(field, templateFieldId));
+}
+
+export async function saveDeletePostLinkedField(fieldId: string): Promise<void> {
+    await Client4.deletePropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_POST_OBJECT_TYPE, fieldId);
+}
+
 export async function fetchUserLinkedFields(templateFieldId: string): Promise<ClearanceFieldLookup> {
     const maxItems = 500;
     let fetched = 0;
@@ -426,9 +456,12 @@ export async function fetchUserLinkedFields(templateFieldId: string): Promise<Cl
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             CLASSIFICATIONS_USER_OBJECT_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         for (const f of fields) {
             if (f.delete_at !== 0) {

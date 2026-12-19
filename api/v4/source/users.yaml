@@ -83,6 +83,162 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v4/users/login/passkey/begin:
+    post:
+      tags:
+        - users
+      summary: Begin a passkey sign-in
+      description: >
+        Start a usernameless sign-in with a passkey. Returns a ceremony ID and the
+        WebAuthn `PublicKeyCredentialRequestOptions` to pass to
+        `navigator.credentials.get()`. The options carry no list of allowed
+        credentials, so the authenticator offers the passkeys it holds for this
+        site, and require user verification. Finish the sign-in with
+        `POST /api/v4/users/login/passkey/finish` within 5 minutes.
+
+
+        Available only when the `Passkeys` feature flag is on, the server has an
+        Enterprise or higher license, the Site URL is HTTPS (or
+        `http://localhost`) with a domain name as its host, and "Enable passkey
+        login" is on. Otherwise the endpoint responds with 501.
+
+
+        Rate limited per client address like `POST /api/v4/users/login` when rate
+        limiting is enabled (5 requests per second, bursts of 10). Each endpoint has
+        its own bucket per client address, so requests to other endpoints do not
+        count against it; a client over the limit gets 429 with a plain-text body.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        No permission required.
+      operationId: BeginPasskeyLogin
+      responses:
+        "200":
+          description: Sign-in started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ceremony_id:
+                    description: Identifies this sign-in; pass it to the finish request
+                    type: string
+                  options:
+                    description: >
+                      The WebAuthn options, wrapped as `{"publicKey": ...}`. Convert
+                      `options.publicKey` from JSON (for example with
+                      `PublicKeyCredential.parseRequestOptionsFromJSON()`) and pass it as the
+                      `publicKey` member of `navigator.credentials.get()`.
+                    type: object
+                    required:
+                      - publicKey
+                    properties:
+                      publicKey:
+                        description: The WebAuthn `PublicKeyCredentialRequestOptions` in JSON
+                          form, with binary fields base64url-encoded
+                        type: object
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  /api/v4/users/login/passkey/finish:
+    post:
+      tags:
+        - users
+      summary: Finish a passkey sign-in
+      description: >
+        Complete a sign-in started with `POST /api/v4/users/login/passkey/begin`.
+        On success the response carries the user, and the session token is in the
+        `Token` response header. When the request has the header
+        `X-Requested-With: XMLHttpRequest` the session cookies are set as well.
+        The session lasts as long as one from the user's usual sign-in method
+        would, and counts as having passed multi-factor authentication, so no MFA
+        code is asked for. A ceremony can be finished once; a failed attempt uses
+        it up and the client must begin again.
+
+
+        The same account checks as password sign-in apply: the user must not be
+        deactivated, locked out by failed password attempts, have an unverified
+        email when verification is required, or be a bot, a remote user or a guest
+        the server does not allow. A failed passkey sign-in does not count as a
+        failed password attempt, and a successful one does not reset the count.
+
+
+        The error `id` tells the client what to do. `app.passkey.unknown_credential.app_error`
+        means the passkey is not registered on this server (for example it was
+        deleted); the browser can be told to forget it. `app.passkey.counter_regressed.app_error`
+        means the authenticator's signature counter went backwards, which can
+        indicate a cloned authenticator; the sign-in is refused. A counter that
+        stays at 0 is accepted, as synced passkeys do not count.
+
+
+        Available only under the same conditions as the begin request (501
+        otherwise), and rate limited with the same settings, in its own separate bucket
+        per client address (429).
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        No permission required.
+      operationId: FinishPasskeyLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ceremony_id
+                - credential
+              properties:
+                ceremony_id:
+                  description: The `ceremony_id` returned by the begin request
+                  type: string
+                credential:
+                  description: The browser's assertion response (the result of
+                    `navigator.credentials.get()`) in WebAuthn JSON form
+                  type: object
+        required: true
+      responses:
+        "200":
+          description: Passkey sign-in successful
+          headers:
+            Token:
+              description: The session token
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: >
+            The request body is invalid, or `ceremony_id` or `credential` is
+            missing. Also returned when the ceremony is unknown, already used or
+            expired, or the credential cannot be parsed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          description: >
+            The passkey is not registered on this server, the assertion failed
+            verification, the signature counter went backwards, or the account
+            may not sign in (see above).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/users/login/cws:
     post:
       tags:
@@ -94,7 +250,7 @@
 
         ##### Permissions
 
-        A Cloud license is required
+        The server must have `CWS_CLOUD_LOGIN_ID` set, and `login_id` must match it.
       operationId: LoginByCwsToken
       requestBody:
         content:
@@ -2074,6 +2230,148 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v4/users/sessions/revoke/passkey:
+    post:
+      tags:
+        - users
+      summary: Revoke all passkey-started sessions
+      description: >
+        Signs out every session of every user that was started by a passkey
+        sign-in. Sessions started any other way, and the passkeys themselves, are
+        kept; users can sign in again with a passkey unless passkey sign-in is
+        turned off. Turning "Enable passkey login" off does not end them; call
+        this endpoint once the usual login method works again, or after a
+        suspected compromise.
+
+
+        If ending some sessions fails, the others are still ended and the request
+        answers 500 with how many failed; sessions already ended stay ended, so
+        calling the endpoint again ends the rest.
+
+
+        This ends sessions only. Personal access tokens, OAuth app authorizations
+        and sign-in changes (such as a new password or sign-in method) made from
+        those sessions remain; after a suspected compromise, review them
+        separately.
+
+
+        It works whether or not the `Passkeys` feature flag, an Enterprise or
+        higher license and "Enable passkey login" are currently on.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must have the `manage_system` permission.
+      operationId: RevokePasskeySessions
+      responses:
+        "200":
+          description: Passkey sessions revoked successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v4/users/passkeys/coverage:
+    get:
+      deprecated: true
+      tags:
+        - users
+      summary: Get passkey coverage
+      description: >
+        Count the users who could add a passkey (active users, not bots and not
+        users from shared-channel remote servers; guests included) and how many of
+        them have none. A user with at least one passkey counts as covered, on
+        whichever device it is.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has an Enterprise or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are, so coverage can be checked before
+        passkey login is needed.
+
+
+        Deprecated: this endpoint will be replaced by a passkey column and
+        filter in the System Console Users list and its CSV export in a future
+        release, and then removed. Don't build integrations on it.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must have the `manage_system` permission.
+      operationId: GetPasskeyCoverage
+      responses:
+        "200":
+          description: Passkey coverage retrieval successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyCoverage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  /api/v4/users/passkeys/coverage/export:
+    post:
+      deprecated: true
+      tags:
+        - users
+      summary: Export passkey coverage
+      description: >
+        Start a CSV export of every user the coverage count includes, with or
+        without a passkey. Each row has the user's username, full name, email,
+        authentication method, number of passkeys and when one of them was last
+        used to log in or to confirm it as an existing passkey (UTC, RFC 3339;
+        empty if never). The export runs as a
+        background job; when it finishes, the system bot sends the file to the
+        caller in a direct message. A caller who already has a coverage export
+        pending or running gets a 400. Starting an export is recorded in the
+        audit log.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has an Enterprise or higher license; otherwise the endpoint
+        responds with 501.
+
+
+        Deprecated: this endpoint will be replaced by a passkey column and
+        filter in the System Console Users list and its CSV export in a future
+        release, and then removed. Don't build integrations on it.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must have the `manage_system` permission.
+      operationId: StartPasskeyCoverageExport
+      responses:
+        "200":
+          description: Export started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/users/sessions/device:
     put:
       tags:
@@ -2524,6 +2822,541 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  "/api/v4/users/{user_id}/passkeys":
+    get:
+      tags:
+        - users
+      summary: Get a user's passkeys
+      description: >
+        Get the passkeys registered to a user, oldest first. Each passkey's name,
+        timestamps, credential ID and user handle are returned, never its public key.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has an Enterprise or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are, so users can still see passkeys they
+        already have.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user, or have the `manage_system` permission
+        to get another user's passkeys. Without it, a `user_id` other than the
+        caller's own or `me` responds with 403. Sessions of OAuth apps can't get
+        another user's passkeys, even with `manage_system`.
+      operationId: GetPasskeysForUser
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Passkeys retrieval successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Passkey"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/users/{user_id}/passkeys/{passkey_id}":
+    delete:
+      tags:
+        - users
+      summary: Delete a passkey
+      description: >
+        Delete one of the user's passkeys. Deleting a passkey ends every session
+        that was started with it, including the caller's own session if it was
+        started with that passkey; the request itself still succeeds. Other
+        sessions of the user are unaffected.
+        Once the passkey is deleted the user is sent a "passkey removed" email
+        naming it, even if ending one of its sessions then fails (the request
+        answers 500 in that case but the passkey is gone).
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has an Enterprise or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user, or have the `manage_system` permission
+        to delete another user's passkey. Without it, a `user_id` other than the
+        caller's own or `me` responds with 403. Sessions of OAuth apps are
+        refused with 403.
+      operationId: DeletePasskey
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+        - name: passkey_id
+          in: path
+          description: Passkey GUID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Passkey deletion successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: The passkey does not exist or does not belong to the user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+    patch:
+      tags:
+        - users
+      summary: Rename a passkey
+      description: >
+        Rename one of the user's passkeys. Surrounding spaces are trimmed; the
+        name that remains must be 1 to 64 characters. Two passkeys may share a
+        name. A session started with a passkey may rename, as it may delete.
+        No email is sent.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has an Enterprise or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403.
+      operationId: RenamePasskey
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+        - name: passkey_id
+          in: path
+          description: Passkey GUID
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  description: The new name, 1 to 64 characters after trimming surrounding spaces.
+                  type: string
+        required: true
+      responses:
+        "200":
+          description: Passkey rename successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Passkey"
+        "400":
+          description: The name is empty or longer than 64 characters, or the passkey ID is malformed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: The passkey does not exist or does not belong to the user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/users/{user_id}/passkeys/registration/begin":
+    post:
+      tags:
+        - users
+      summary: Begin registering a passkey
+      description: >
+        Start a passkey registration. Returns a ceremony ID and the WebAuthn
+        `PublicKeyCredentialCreationOptions` to pass to `navigator.credentials.create()`.
+        The authenticator must perform user verification. Finish the registration
+        with `POST /api/v4/users/{user_id}/passkeys/registration/finish`, using
+        the same session, within 5 minutes.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has an Enterprise or higher license. The "Enable passkey enrollment"
+        setting must also be on, and the Site URL must be HTTPS (or
+        `http://localhost`) with a domain name as its host. Otherwise the
+        endpoint responds with 501.
+
+
+        Rate limited per client address like `POST /api/v4/users/login` when rate
+        limiting is enabled (5 requests per second, bursts of 10, in this endpoint's
+        own bucket per client address); a client over the limit gets 429 with a
+        plain-text body.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403. The session must
+        have been started within the last 10 minutes by a sign-in that did not
+        use a passkey; otherwise the endpoint responds with 403 and the user must
+        sign out and sign back in. Bot and remote users cannot register passkeys
+        (403).
+      operationId: BeginPasskeyRegistration
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Registration started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ceremony_id:
+                    description: Identifies this registration; pass it to the finish request
+                    type: string
+                  options:
+                    description: >
+                      The WebAuthn options, wrapped as `{"publicKey": ...}`. Convert
+                      `options.publicKey` from JSON (for example with
+                      `PublicKeyCredential.parseCreationOptionsFromJSON()`) and pass it as the
+                      `publicKey` member of `navigator.credentials.create()`.
+                    type: object
+                    required:
+                      - publicKey
+                    properties:
+                      publicKey:
+                        description: The WebAuthn `PublicKeyCredentialCreationOptions` in JSON
+                          form, with binary fields base64url-encoded
+                        type: object
+        "400":
+          description: The user already has the maximum of 10 passkeys.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/users/{user_id}/passkeys/registration/finish":
+    post:
+      tags:
+        - users
+      summary: Finish registering a passkey
+      description: >
+        Complete a registration started with
+        `POST /api/v4/users/{user_id}/passkeys/registration/begin`. The request must
+        come from the same session that began it, within 5 minutes. On success the
+        user is sent a "passkey added" email.
+
+
+        The same availability conditions as the begin request apply (501 otherwise),
+        and it is rate limited with the same settings as the begin request, in its own
+        separate bucket per client address (429).
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403. The session must
+        still be within 10 minutes of a sign-in that did not use a passkey;
+        otherwise the endpoint responds with 403.
+      operationId: FinishPasskeyRegistration
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ceremony_id
+                - credential
+              properties:
+                ceremony_id:
+                  description: The `ceremony_id` returned by the begin request
+                  type: string
+                name:
+                  description: A name for the passkey, at most 64 characters. Defaults
+                    to "<browser> on <OS>" taken from the request's User-Agent.
+                  type: string
+                credential:
+                  description: The browser's registration response (the result of
+                    `navigator.credentials.create()`) in WebAuthn JSON form
+                  type: object
+        required: true
+      responses:
+        "201":
+          description: Passkey registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Passkey"
+        "400":
+          description: >
+            The request body is invalid, or `ceremony_id` or `credential` is
+            missing. Also returned when the ceremony is unknown, already used,
+            expired or begun by another session, the credential is invalid or
+            already registered, the name is over 64 characters, or the user
+            already has 10 passkeys.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/users/{user_id}/passkeys/verification/begin":
+    post:
+      tags:
+        - users
+      summary: Begin confirming this device holds one of the user's passkeys
+      description: >
+        Start a check that the device the logged-in user is on can use one of
+        their passkeys, so a client that offers to add a passkey can record the
+        device as already enrolled instead of adding a duplicate. Returns a
+        ceremony ID and the WebAuthn `PublicKeyCredentialRequestOptions` to pass
+        to `navigator.credentials.get()`. The options list the user's passkeys as
+        the only acceptable credentials and require user verification. Finish with
+        `POST /api/v4/users/{user_id}/passkeys/verification/finish`, using the same
+        session, within 5 minutes. A user with no passkeys gets 400 with
+        `app.passkey.none_registered.app_error`.
+
+
+        Available only when the `Passkeys` feature flag is on, the server has an
+        Enterprise or higher license, the Site URL is usable (as for
+        `POST /api/v4/users/{user_id}/passkeys/registration/begin`) and "Enable
+        passkey enrollment" is on. "Enable passkey login" does not matter, because
+        this creates no session. Otherwise the endpoint responds with 501.
+
+
+        Rate limited per client address like `POST /api/v4/users/login` when rate
+        limiting is enabled (5 requests per second, bursts of 10, in this endpoint's
+        own bucket per client address); a client over the limit gets 429 with a
+        plain-text body.
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403. Unlike registration,
+        no recent sign-in is needed.
+      operationId: BeginPasskeyVerification
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verification started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ceremony_id:
+                    description: Identifies this verification; pass it to the finish request
+                    type: string
+                  options:
+                    description: >
+                      The WebAuthn options, wrapped as `{"publicKey": ...}`. Convert
+                      `options.publicKey` from JSON (for example with
+                      `PublicKeyCredential.parseRequestOptionsFromJSON()`) and pass it as the
+                      `publicKey` member of `navigator.credentials.get()`.
+                    type: object
+                    required:
+                      - publicKey
+                    properties:
+                      publicKey:
+                        description: The WebAuthn `PublicKeyCredentialRequestOptions` in JSON
+                          form, with binary fields base64url-encoded
+                        type: object
+        "400":
+          description: The user has no passkeys (`app.passkey.none_registered.app_error`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/users/{user_id}/passkeys/verification/finish":
+    post:
+      tags:
+        - users
+      summary: Finish confirming this device holds one of the user's passkeys
+      description: >
+        Complete a check started with
+        `POST /api/v4/users/{user_id}/passkeys/verification/begin`. The request
+        must come from the same session that began it, within 5 minutes. On
+        success the passkey the device used is recorded as used (its signature
+        counter and last-used time are updated). No session is created, no cookies
+        are set and no response header carries a token, and failed-attempt counts
+        and multi-factor authentication are not touched.
+
+
+        A ceremony can be finished once; a failed attempt uses it up and the client
+        must begin again. The credential must be one of the user's passkeys as they
+        are now. `app.passkey.counter_regressed.app_error` means the
+        authenticator's signature counter went backwards, which can indicate a
+        cloned authenticator; the check is refused. A counter that stays at 0 is
+        accepted, as synced passkeys do not count.
+
+
+        The same availability conditions as the begin request apply (501
+        otherwise), and it is rate limited with the same settings as the begin
+        request, in its own separate bucket per client address (429).
+
+
+        __Minimum server version__: 12.3
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403.
+      operationId: FinishPasskeyVerification
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ceremony_id
+                - credential
+              properties:
+                ceremony_id:
+                  description: The `ceremony_id` returned by the begin request
+                  type: string
+                credential:
+                  description: The browser's assertion response (the result of
+                    `navigator.credentials.get()`) in WebAuthn JSON form
+                  type: object
+        required: true
+      responses:
+        "200":
+          description: Passkey verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          description: >
+            The request body is invalid, or `ceremony_id` or `credential` is
+            missing. Also returned when the ceremony is unknown, already used,
+            expired or begun by another session
+            (`app.passkey.ceremony_invalid.app_error`), or the credential cannot be
+            parsed (`app.passkey.invalid_credential.app_error`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          description: >
+            The request has no valid session, the assertion failed verification or
+            the credential is not one of the user's passkeys
+            (`app.passkey.invalid_credential.app_error`), or the signature counter
+            went backwards (`app.passkey.counter_regressed.app_error`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          description: Too many requests. The body is plain text, not an error object.
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/users/tokens:
     get:
       tags:

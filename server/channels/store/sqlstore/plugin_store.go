@@ -6,6 +6,7 @@ package sqlstore
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 
 	sq "github.com/mattermost/squirrel"
 	"github.com/pkg/errors"
@@ -87,23 +88,31 @@ func (ps SqlPluginStore) CompareAndSet(kv *model.PluginKeyValue, oldValue []byte
 			return false, errors.Wrap(err, "failed to delete PluginKeyValue")
 		}
 
-		// Insert if oldValue is nil
+		// Insert if oldValue is nil. Use ON CONFLICT DO NOTHING rather than relying on
+		// a unique constraint violation to detect a lost race. A violation is expected
+		// whenever another node holds the key (e.g. a cluster mutex), and would
+		// otherwise be logged as an error by the database on every contended attempt.
 		queryString, args, err = ps.getQueryBuilder().
 			Insert("PluginKeyValueStore").
 			Columns("PluginId", "PKey", "PValue", "ExpireAt").
-			Values(kv.PluginId, kv.Key, kv.Value, kv.ExpireAt).ToSql()
+			Values(kv.PluginId, kv.Key, kv.Value, kv.ExpireAt).
+			SuffixExpr(sq.Expr("ON CONFLICT (pluginid, pkey) DO NOTHING")).
+			ToSql()
 		if err != nil {
 			return false, errors.Wrap(err, "plugin_tosql")
 		}
 
-		if _, err := ps.GetMaster().Exec(queryString, args...); err != nil {
-			// If the error is from unique constraints violation, it's the result of a
-			// race condition, return false and no error. Otherwise we have a real error and
-			// need to return it.
-			if IsUniqueConstraintError(err, []string{"PRIMARY", "PluginId", "Key", "PKey", "pkey"}) {
-				return false, nil
-			}
+		insertResult, err := ps.GetMaster().Exec(queryString, args...)
+		if err != nil {
 			return false, errors.Wrap(err, "failed to insert PluginKeyValue")
+		}
+
+		if rowsAffected, err := insertResult.RowsAffected(); err != nil {
+			return false, errors.Wrap(err, "unable to get rows affected")
+		} else if rowsAffected == 0 {
+			// The key already exists, so we lost the race (or the key is held by
+			// someone else). Return false, but no error.
+			return false, nil
 		}
 	} else {
 		currentTime := model.GetMillis()
@@ -281,6 +290,10 @@ func (ps SqlPluginStore) DeleteAllExpired() error {
 }
 
 func (ps SqlPluginStore) List(pluginId string, offset int, limit int) ([]string, error) {
+	return ps.ListWithOptions(pluginId, model.PluginKVListOptions{}, offset, limit)
+}
+
+func (ps SqlPluginStore) ListWithOptions(pluginId string, options model.PluginKVListOptions, offset int, limit int) ([]string, error) {
 	if limit <= 0 {
 		limit = defaultPluginKeyFetchLimit
 	}
@@ -296,7 +309,17 @@ func (ps SqlPluginStore) List(pluginId string, offset int, limit int) ([]string,
 		Where(sq.Or{
 			sq.Eq{"ExpireAt": int(0)},
 			sq.Gt{"ExpireAt": model.GetMillis()},
-		}).
+		})
+
+	if options.Prefix != "" {
+		prefix := strings.ReplaceAll(options.Prefix, "*", "**")
+		for _, c := range escapeLikeSearchChar {
+			prefix = strings.ReplaceAll(prefix, c, "*"+c)
+		}
+		query = query.Where(sq.Expr("PKey LIKE ? ESCAPE '*'", prefix+"%"))
+	}
+
+	query = query.
 		OrderBy("PKey").
 		Limit(uint64(limit)).
 		Offset(uint64(offset))

@@ -27,7 +27,7 @@ func (api *API) userTyping(req *model.WebSocketRequest) (map[string]any, *model.
 		return nil, NewInvalidWebSocketParamError(req.Action, "channel_id")
 	}
 
-	if hasPermission, _ := api.App.SessionHasPermissionToChannel(request.EmptyContext(api.App.Log()), req.Session, channelId, model.PermissionCreatePost); !hasPermission {
+	if hasPermission, _ := api.App.SessionHasPermissionToChannelRBACOnly(request.EmptyContext(api.App.Log()), req.Session, channelId, model.PermissionCreatePost); !hasPermission {
 		return nil, NewInvalidWebSocketParamError(req.Action, "channel_id")
 	}
 
@@ -36,9 +36,12 @@ func (api *API) userTyping(req *model.WebSocketRequest) (map[string]any, *model.
 		parentId = ""
 	}
 
-	appErr := api.App.PublishUserTyping(req.Session.UserId, channelId, parentId)
+	err := api.App.PublishUserTyping(req.Session.UserId, channelId, parentId)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
 
-	return nil, appErr
+	return nil, nil
 }
 
 func (api *API) userUpdateActiveStatus(req *model.WebSocketRequest) (map[string]any, *model.AppError) {

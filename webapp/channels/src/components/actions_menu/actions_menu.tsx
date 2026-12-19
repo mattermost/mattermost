@@ -4,7 +4,6 @@
 import React, {type JSX} from 'react';
 import {createPortal} from 'react-dom';
 import type {IntlShape} from 'react-intl';
-import {injectIntl} from 'react-intl';
 
 import type {AppBinding} from '@mattermost/types/apps';
 import type {Post} from '@mattermost/types/posts';
@@ -19,6 +18,7 @@ import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 import Pluggable from 'plugins/pluggable';
 import {createCallContext} from 'utils/apps';
 import {Constants, Locations, ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import * as PostUtils from 'utils/post_utils';
 
 import type {ModalData} from 'types/actions';

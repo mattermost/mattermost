@@ -18,7 +18,7 @@ import (
 )
 
 func (api *API) InitUpload() {
-	api.BaseRoutes.Uploads.Handle("", api.APISessionRequired(createUpload, handlerParamFileAPI)).Methods(http.MethodPost)
+	api.BaseRoutes.Uploads.Handle("", api.APISessionRequired(createUpload)).Methods(http.MethodPost)
 	api.BaseRoutes.Upload.Handle("", api.APISessionRequired(getUpload)).Methods(http.MethodGet)
 	api.BaseRoutes.Upload.Handle("", api.APISessionRequired(uploadData, handlerParamFileAPI)).Methods(http.MethodPost)
 }
@@ -66,8 +66,8 @@ func createUpload(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), us.ChannelId, model.PermissionUploadFile); !ok {
-			c.SetPermissionError(model.PermissionUploadFile)
+		checkUploadFileAttachmentPermission(c, "createUpload", us.ChannelId)
+		if c.Err != nil {
 			return
 		}
 		us.Type = model.UploadTypeAttachment
@@ -155,8 +155,9 @@ func uploadData(c *Context, w http.ResponseWriter, r *http.Request) {
 		if us.UserId != c.AppContext.Session().UserId {
 			c.SetPermissionError(model.PermissionUploadFile)
 			return
-		} else if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), us.ChannelId, model.PermissionUploadFile); !ok {
-			c.SetPermissionError(model.PermissionUploadFile)
+		}
+		checkUploadFileAttachmentPermission(c, "uploadData", us.ChannelId)
+		if c.Err != nil {
 			return
 		}
 	}

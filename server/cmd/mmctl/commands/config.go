@@ -4,6 +4,7 @@
 package commands
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"text/template"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
@@ -21,9 +24,15 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
 
-const defaultEditor = "vi"
+const (
+	defaultEditor       = "vi"
+	featureFlagsSection = "FeatureFlags"
+
+	featureFlagsIgnoredWarning = "the FeatureFlags section was ignored: feature flags are read-only through the config API. Set MM_FEATUREFLAGS_<NAME> on the server and restart it to change a feature flag"
+)
 
 var ErrConfigInvalidPath = errors.New("selected path object is not valid")
 
@@ -129,6 +138,34 @@ var ConfigExportCmd = &cobra.Command{
 	RunE:    withClient(configExportCmdF),
 }
 
+var ConfigHistoryCmd = &cobra.Command{
+	Use:   "history",
+	Short: "List saved configurations",
+	Long: `Lists the configurations saved by the server, newest first, with the settings that changed in each one. The server keeps this history only when its configuration is stored in the database.
+
+Only settings you have permission to read are listed, and sensitive values are always hidden.`,
+	Example: `  config history
+  config history --detailed
+  config history --page 1 --per-page 20`,
+	Args: cobra.NoArgs,
+	RunE: withClient(configHistoryCmdF),
+}
+
+var ConfigRollbackCmd = &cobra.Command{
+	Use:   "rollback <config-id>",
+	Short: "Roll back to a saved configuration",
+	Long: `Replaces the server configuration with a saved configuration from "config history". The configuration it replaces stays in the history.
+
+It first lists the settings that rolling back would change and asks for confirmation, unless --confirm is given. With --dry-run, it only lists them.
+
+Settings set through environment variables keep the values set there. Without --local, settings that can't be changed through the API and settings you don't have permission to change also keep their current values.`,
+	Example: `  config rollback hpgt7dw7si8odbc9gg938iqjhr
+  config rollback hpgt7dw7si8odbc9gg938iqjhr --dry-run
+  config rollback hpgt7dw7si8odbc9gg938iqjhr --confirm`,
+	Args: cobra.ExactArgs(1),
+	RunE: withClient(configRollbackCmdF),
+}
+
 func init() {
 	ConfigResetCmd.Flags().Bool("confirm", false, "confirm you really want to reset all configuration settings to its default value")
 
@@ -139,6 +176,13 @@ func init() {
 
 	ConfigExportCmd.Flags().Bool("remove-masked", true, "remove masked values from the exported configuration")
 	ConfigExportCmd.Flags().Bool("remove-defaults", false, "remove default values from the exported configuration")
+
+	ConfigHistoryCmd.Flags().Int("page", 0, "Page number to fetch for the list of saved configurations")
+	ConfigHistoryCmd.Flags().Int("per-page", 10, "Number of saved configurations to be fetched")
+	ConfigHistoryCmd.Flags().Bool("detailed", false, "Show the old and new value of each changed setting")
+
+	ConfigRollbackCmd.Flags().Bool("confirm", false, "roll back without listing the settings that would change and asking for confirmation")
+	ConfigRollbackCmd.Flags().Bool("dry-run", false, "list the settings that would change without rolling back")
 
 	ConfigCmd.AddCommand(
 		ConfigGetCmd,
@@ -151,6 +195,8 @@ func init() {
 		ConfigMigrateCmd,
 		ConfigSubpathCmd,
 		ConfigExportCmd,
+		ConfigHistoryCmd,
+		ConfigRollbackCmd,
 	)
 	RootCmd.AddCommand(ConfigCmd)
 }
@@ -176,6 +222,8 @@ func getValue(path []string, obj any) (any, bool) {
 		return val.Interface(), true
 	case val.Kind() == reflect.Struct:
 		return getValue(path[1:], val.Interface())
+	case val.Kind() == reflect.Pointer && val.Elem().Kind() == reflect.Struct:
+		return getValue(path[1:], val.Elem().Interface())
 	case val.Kind() == reflect.Map:
 		remainingPath := strings.Join(path[1:], ".")
 		mapIter := val.MapRange()
@@ -341,6 +389,35 @@ func resetConfigValue(path []string, config *model.Config, newValue any) error {
 	}
 }
 
+// featureFlagsPathError returns the error for changing the setting at path if it is in the
+// FeatureFlags section, or nil if it isn't. Servers ignore feature flags in a config they're sent.
+func featureFlagsPathError(path []string) error {
+	if path[0] != featureFlagsSection {
+		return nil
+	}
+
+	defaultConfig := &model.Config{}
+	defaultConfig.SetDefaults()
+	if _, ok := getValue(path, *defaultConfig); !ok {
+		return ErrConfigInvalidPath
+	}
+
+	if len(path) == 1 {
+		return errors.New("feature flags are read-only through the config API; set MM_FEATUREFLAGS_<NAME> on the server and restart it. Use `mmctl config get FeatureFlags` to check the current values")
+	}
+	return fmt.Errorf("feature flags are read-only through the config API; set MM_FEATUREFLAGS_%s on the server and restart it. Use `mmctl config get %s` to check the current value", strings.ToUpper(path[1]), strings.Join(path, "."))
+}
+
+// copyFeatureFlags returns a copy of cfg's FeatureFlags section, to tell afterwards whether a
+// JSON document decoded into cfg changed it. FeatureFlags holds only plain values.
+func copyFeatureFlags(cfg *model.Config) *model.FeatureFlags {
+	if cfg.FeatureFlags == nil {
+		return nil
+	}
+	ff := *cfg.FeatureFlags
+	return &ff
+}
+
 func configGetCmdF(c client.Client, _ *cobra.Command, args []string) error {
 	printer.SetSingle(true)
 	printer.SetFormat(printer.FormatJSON)
@@ -356,8 +433,14 @@ func configGetCmdF(c client.Client, _ *cobra.Command, args []string) error {
 		return errors.New("invalid key")
 	}
 
-	if cloudRestricted(config, path) && reflect.ValueOf(val).IsNil() {
-		return fmt.Errorf("accessing this config path: %s is restricted in a cloud environment", args[0])
+	if cloudRestricted(config, path) {
+		hidden, err := hiddenOnCloud(c, val)
+		if err != nil {
+			return err
+		}
+		if hidden {
+			return fmt.Errorf("accessing this config path: %s is restricted in a cloud environment", args[0])
+		}
 	}
 
 	printer.Print(val)
@@ -365,12 +448,16 @@ func configGetCmdF(c client.Client, _ *cobra.Command, args []string) error {
 }
 
 func configSetCmdF(c client.Client, _ *cobra.Command, args []string) error {
+	path := parseConfigPath(args[0])
+	if ffErr := featureFlagsPathError(path); ffErr != nil {
+		return ffErr
+	}
+
 	config, _, err := c.GetConfig(context.TODO())
 	if err != nil {
 		return err
 	}
 
-	path := parseConfigPath(args[0])
 	if cErr := setConfigValue(path, config, args[1:]); cErr != nil {
 		if errors.Is(cErr, ErrConfigInvalidPath) && cloudRestricted(config, path) {
 			return fmt.Errorf("changing this config path: %s is restricted in a cloud environment", args[0])
@@ -405,6 +492,7 @@ func configPatchCmdF(c client.Client, _ *cobra.Command, args []string) error {
 	}
 
 	// apply path onto the existing config
+	originalFeatureFlags := copyFeatureFlags(config)
 	if jErr := json.Unmarshal(configBytes, config); jErr != nil {
 		return jErr
 	}
@@ -418,6 +506,9 @@ func configPatchCmdF(c client.Client, _ *cobra.Command, args []string) error {
 		return err
 	}
 
+	if !reflect.DeepEqual(originalFeatureFlags, config.FeatureFlags) {
+		printer.PrintWarning(featureFlagsIgnoredWarning)
+	}
 	printer.PrintT("Config patched successfully", newConfig)
 	return nil
 }
@@ -445,10 +536,7 @@ func configEditCmdF(c client.Client, _ *cobra.Command, _ []string) error {
 		return writeErr
 	}
 
-	editor := os.Getenv("EDITOR")
-	if editor == "" {
-		editor = defaultEditor
-	}
+	editor := cmp.Or(os.Getenv("EDITOR"), defaultEditor)
 
 	editorCmd := exec.Command(editor, file.Name())
 	editorCmd.Stdout = os.Stdout
@@ -464,6 +552,7 @@ func configEditCmdF(c client.Client, _ *cobra.Command, _ []string) error {
 		return err
 	}
 
+	originalFeatureFlags := copyFeatureFlags(config)
 	if jErr := json.Unmarshal(newConfigBytes, config); jErr != nil {
 		return jErr
 	}
@@ -473,12 +562,21 @@ func configEditCmdF(c client.Client, _ *cobra.Command, _ []string) error {
 		return err
 	}
 
+	if !reflect.DeepEqual(originalFeatureFlags, config.FeatureFlags) {
+		printer.PrintWarning(featureFlagsIgnoredWarning)
+	}
 	printer.PrintT("Config updated successfully", newConfig)
 	return nil
 }
 
 func configResetCmdF(c client.Client, cmd *cobra.Command, args []string) error {
 	confirmFlag, _ := cmd.Flags().GetBool("confirm")
+
+	for _, arg := range args {
+		if ffErr := featureFlagsPathError(parseConfigPath(arg)); ffErr != nil {
+			return ffErr
+		}
+	}
 
 	if !confirmFlag && len(args) > 0 {
 		if err := getConfirmation(fmt.Sprintf(
@@ -598,6 +696,30 @@ func cloudRestrictedR(t reflect.Type, path []string) bool {
 	return false
 }
 
+// hiddenOnCloud reports whether val, the value of a cloud-restricted setting, was left out of the
+// configuration by a Cloud server. A left-out value is nil, unless it can't be nil, such as a string,
+// when it is the zero value. An empty string may also be the setting's real value, so for one of those
+// it asks the server whether it is a Cloud server. Local mode leaves nothing out.
+func hiddenOnCloud(c client.Client, val any) (bool, error) {
+	rv := reflect.ValueOf(val)
+	switch rv.Kind() {
+	case reflect.Invalid:
+		return true, nil
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return rv.IsNil(), nil
+	}
+
+	if !rv.IsZero() || viper.GetBool("local") {
+		return false, nil
+	}
+
+	license, _, err := c.GetOldClientLicense(context.TODO(), "")
+	if err != nil {
+		return false, fmt.Errorf("failed to check whether the server is a Cloud server: %w", err)
+	}
+	return license["Cloud"] == "true", nil
+}
+
 func configExportCmdF(c client.Client, cmd *cobra.Command, _ []string) error {
 	removeDefaults, _ := cmd.Flags().GetBool("remove-defaults")
 	removeMasked, _ := cmd.Flags().GetBool("remove-masked")
@@ -615,4 +737,102 @@ func configExportCmdF(c client.Client, cmd *cobra.Command, _ []string) error {
 	printer.Print(config)
 
 	return nil
+}
+
+func configHistoryCmdF(c client.Client, cmd *cobra.Command, _ []string) error {
+	page, _ := cmd.Flags().GetInt("page")
+	perPage, _ := cmd.Flags().GetInt("per-page")
+	detailed, _ := cmd.Flags().GetBool("detailed")
+
+	entries, _, err := c.GetConfigHistory(context.TODO(), page, perPage)
+	if err != nil {
+		return fmt.Errorf("failed to get the configuration history: %w", err)
+	}
+
+	tpl := template.Must(template.New("").Funcs(template.FuncMap{
+		"savedAt": formatSavedAt,
+		"change": func(change *model.ConfigChange) string {
+			if !detailed {
+				return change.Path
+			}
+			return formatConfigChange(change)
+		},
+	}).Parse(`{{.Id}}  {{savedAt .CreateAt}}{{if .Active}}  (active){{end}}{{if .Unreadable}}  (can't be read){{end}}{{range .Changes}}
+  {{change .}}{{end}}`))
+
+	for _, entry := range entries {
+		printer.PrintPreparedT(tpl, entry)
+	}
+
+	return nil
+}
+
+type configRollbackResult struct {
+	ConfigId string                `json:"config_id"`
+	DryRun   bool                  `json:"dry_run"`
+	Changes  []*model.ConfigChange `json:"changes"`
+}
+
+var configRollbackTemplate = template.Must(template.New("").Funcs(template.FuncMap{
+	"change": formatConfigChange,
+}).Parse(`{{if .DryRun}}Rolling back to saved configuration {{.ConfigId}} would {{if .Changes}}change these settings:{{range .Changes}}
+  {{change .}}{{end}}{{else}}change no settings.{{end}}{{else}}Rolled back to saved configuration {{.ConfigId}}. {{if .Changes}}Changed settings:{{range .Changes}}
+  {{change .}}{{end}}{{else}}No settings changed.{{end}}{{end}}`))
+
+func configRollbackCmdF(c client.Client, cmd *cobra.Command, args []string) error {
+	configID := args[0]
+	if !model.IsValidId(configID) {
+		return fmt.Errorf("invalid configuration ID: %s", configID)
+	}
+	confirmFlag, _ := cmd.Flags().GetBool("confirm")
+	dryRun, _ := cmd.Flags().GetBool("dry-run")
+
+	if dryRun || !confirmFlag {
+		changes, _, err := c.RestoreHistoricalConfig(context.TODO(), configID, true)
+		if err != nil {
+			return fmt.Errorf("failed to get the settings that rolling back to saved configuration %s would change: %w", configID, err)
+		}
+		printer.PrintPreparedT(configRollbackTemplate, &configRollbackResult{ConfigId: configID, DryRun: true, Changes: changes})
+		if dryRun || len(changes) == 0 {
+			return nil
+		}
+
+		// The printer writes its lines only when the command ends, so print them before asking.
+		if err := printer.Flush(); err != nil {
+			return fmt.Errorf("failed to print the settings that would change: %w", err)
+		}
+		if err := getConfirmation(fmt.Sprintf("Are you sure you want to roll back to saved configuration %s?", configID), false); err != nil {
+			return err
+		}
+	}
+
+	changes, _, err := c.RestoreHistoricalConfig(context.TODO(), configID, false)
+	if err != nil {
+		return fmt.Errorf("failed to roll back to saved configuration %s: %w", configID, err)
+	}
+	printer.PrintPreparedT(configRollbackTemplate, &configRollbackResult{ConfigId: configID, Changes: changes})
+
+	return nil
+}
+
+func formatSavedAt(millis int64) string {
+	return time.UnixMilli(millis).Format("2006-01-02 15:04:05 MST")
+}
+
+func formatConfigChange(change *model.ConfigChange) string {
+	if change.OldValue == model.FakeSetting && change.NewValue == model.FakeSetting {
+		return change.Path + ": [redacted]"
+	}
+	return fmt.Sprintf("%s: %s -> %s", change.Path, formatConfigValue(change.OldValue), formatConfigValue(change.NewValue))
+}
+
+func formatConfigValue(value any) string {
+	if value == model.FakeSetting {
+		return "[redacted]"
+	}
+	b, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Sprintf("%v", value)
+	}
+	return string(b)
 }

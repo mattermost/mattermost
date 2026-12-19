@@ -13,7 +13,14 @@
         height: 100%;
         flex-direction: column;
         padding-bottom: 8px;
+        // The width of this list decides where its posts put their attribute
+        // chips; see post_attributes_chips.scss.
+        container: post-list / inline-size;
         scrollbar-color: var(--center-channel-color-32) #fff0;
+
+        // Reserve the scrollbar's width so a scrollbar appearing cannot narrow
+        // posts across the media gallery's container query breakpoint.
+        scrollbar-gutter: stable;
         scrollbar-width: thin;
 
         & > div[role="list"]:nth-child(1) {

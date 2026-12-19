@@ -36,11 +36,44 @@ func addRecapChannelIDsToAuditRec(auditRec *model.AuditRecord, recap *model.Reca
 	if len(recap.Channels) == 0 {
 		return
 	}
+	auditRec.AddEventParameter("channel_ids", recapChannelIDs(recap))
+}
+
+func recapChannelIDs(recap *model.Recap) []string {
 	channelIDs := make([]string, 0, len(recap.Channels))
 	for _, channel := range recap.Channels {
 		channelIDs = append(channelIDs, channel.ChannelId)
 	}
-	model.AddEventParameterToAuditRec(auditRec, "channel_ids", channelIDs)
+	return channelIDs
+}
+
+// keepRecapChannels retains only the recap channels whose ids are in channelIDs.
+func keepRecapChannels(recap *model.Recap, channelIDs []string) {
+	if len(channelIDs) == len(recap.Channels) {
+		return
+	}
+
+	keep := make(map[string]bool, len(channelIDs))
+	for _, channelID := range channelIDs {
+		keep[channelID] = true
+	}
+
+	kept := make([]*model.RecapChannel, 0, len(channelIDs))
+	for _, channel := range recap.Channels {
+		if keep[channel.ChannelId] {
+			kept = append(kept, channel)
+		}
+	}
+	recap.Channels = kept
+}
+
+func filterRecapChannelsByReadAccess(c *Context, recap *model.Recap) {
+	if len(recap.Channels) == 0 {
+		return
+	}
+
+	kept := c.App.FilterChannelIDsByReadAccess(c.AppContext, c.AppContext.Session().UserId, recapChannelIDs(recap))
+	keepRecapChannels(recap, kept)
 }
 
 func getRecapLimitStatus(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -89,12 +122,18 @@ func createRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	kept, ok := requireChannelReadAccessForIDs(c, req.ChannelIds)
+	if !ok {
+		return
+	}
+	req.ChannelIds = kept
+
 	auditRec := c.MakeAuditRecord(model.AuditEventCreateRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "channel_ids", req.ChannelIds)
-	model.AddEventParameterToAuditRec(auditRec, "title", req.Title)
-	model.AddEventParameterToAuditRec(auditRec, "agent_id", req.AgentID)
+	auditRec.AddEventParameter("channel_ids", req.ChannelIds)
+	auditRec.AddEventParameter("title", req.Title)
+	auditRec.AddEventParameter("agent_id", req.AgentID)
 
 	recap, err := c.App.CreateRecap(c.AppContext, req.Title, req.ChannelIds, req.AgentID)
 	if err != nil {
@@ -125,11 +164,11 @@ func getRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventGetRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "recap_id", c.Params.RecapId)
+	auditRec.AddEventParameter("recap_id", c.Params.RecapId)
 
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -137,6 +176,8 @@ func getRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = model.NewAppError("getRecap", "api.recap.permission_denied", nil, "", http.StatusForbidden)
 		return
 	}
+
+	filterRecapChannelsByReadAccess(c, recap)
 
 	// Log channel IDs accessed through viewing this recap summary
 	addRecapChannelIDsToAuditRec(auditRec, recap)
@@ -162,7 +203,7 @@ func getRecaps(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	recaps, err := c.App.GetRecapsForUser(c.AppContext, c.Params.Page, c.Params.PerPage)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -190,12 +231,12 @@ func markRecapAsRead(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventMarkRecapAsRead, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "recap_id", c.Params.RecapId)
+	auditRec.AddEventParameter("recap_id", c.Params.RecapId)
 
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -208,9 +249,11 @@ func markRecapAsRead(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	updatedRecap, err := c.App.MarkRecapAsRead(c.AppContext, recap)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
+
+	filterRecapChannelsByReadAccess(c, updatedRecap)
 
 	auditRec.Success()
 	auditRec.AddEventResultState(updatedRecap)
@@ -232,7 +275,7 @@ func markRecapsAsViewed(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	ids, err := c.App.MarkRecapsAsViewed(c.AppContext)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -259,12 +302,12 @@ func regenerateRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventRegenerateRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "recap_id", c.Params.RecapId)
+	auditRec.AddEventParameter("recap_id", c.Params.RecapId)
 
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -273,14 +316,20 @@ func regenerateRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	channelIDs, ok := requireChannelReadAccessForIDs(c, recapChannelIDs(recap))
+	if !ok {
+		return
+	}
+	keepRecapChannels(recap, channelIDs)
+
 	// Log channel IDs that will be re-summarized
 	addRecapChannelIDsToAuditRec(auditRec, recap)
 
 	auditRec.AddEventPriorState(recap)
 
-	updatedRecap, err := c.App.RegenerateRecap(c.AppContext, c.AppContext.Session().UserId, recap)
-	if err != nil {
-		c.Err = err
+	updatedRecap, appErr := c.App.RegenerateRecap(c.AppContext, c.AppContext.Session().UserId, recap)
+	if appErr != nil {
+		c.Err = appErr
 		return
 	}
 
@@ -311,7 +360,7 @@ func deleteRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -323,7 +372,7 @@ func deleteRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(recap)
 
 	if err := c.App.DeleteRecap(c.AppContext, c.Params.RecapId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 

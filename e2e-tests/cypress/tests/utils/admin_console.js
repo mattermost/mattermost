@@ -16,12 +16,6 @@ export const adminConsoleNavigation = [
     },
     {
         type: ['cloud_enterprise'],
-        header: 'Billing History',
-        sidebar: 'Billing History',
-        url: 'admin_console/billing/billing_history',
-    },
-    {
-        type: ['cloud_enterprise'],
         header: 'Company Information',
         sidebar: 'Company Information',
         url: 'admin_console/billing/company_info',
@@ -97,10 +91,10 @@ export const adminConsoleNavigation = [
         url: 'admin_console/environment/database',
     },
     {
-        type: ['e20'],
+        type: ['team', 'e20'],
         section: 'Environment',
-        header: 'Elasticsearch',
-        sidebar: 'Elasticsearch',
+        header: 'Search',
+        sidebar: 'Search',
         url: 'admin_console/environment/elasticsearch',
     },
     {

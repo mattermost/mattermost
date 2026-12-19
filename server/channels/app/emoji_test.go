@@ -5,6 +5,11 @@ package app
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"image/gif"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -13,8 +18,11 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
+	storemocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -182,4 +190,178 @@ func TestUploadEmojiImage_RespectsDecoderConcurrencyLimit(t *testing.T) {
 		require.Nil(t, appErr)
 	}
 	require.EqualValues(t, concurrentUploads, completed.Load())
+}
+
+func TestEmojiStoreErrorClassification(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableCustomEmoji = true
+		*cfg.FileSettings.DriverName = model.ImageDriverLocal
+	})
+
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	emojiMock := &storemocks.EmojiStore{}
+	mockStore.On("Emoji").Return(emojiMock)
+
+	notFound := fmt.Errorf("query: %w", store.NewErrNotFound("Emoji", model.NewId()))
+	plain := errors.New("db down")
+
+	emojiMock.On("Delete", mock.Anything, mock.Anything).Return(notFound).Once()
+	appErr := th.App.DeleteEmoji(th.Context, &model.Emoji{Id: model.NewId()})
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.emoji.delete.no_results", appErr.Id)
+	assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+
+	emojiMock.On("Delete", mock.Anything, mock.Anything).Return(plain).Once()
+	appErr = th.App.DeleteEmoji(th.Context, &model.Emoji{Id: model.NewId()})
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.emoji.delete.app_error", appErr.Id)
+	assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+
+	for _, tc := range []struct {
+		err    error
+		id     string
+		status int
+	}{
+		{notFound, "app.emoji.get.no_result", http.StatusNotFound},
+		{plain, "app.emoji.get.app_error", http.StatusInternalServerError},
+	} {
+		emojiMock.On("Get", mock.Anything, mock.Anything, mock.Anything).Return(nil, tc.err).Twice()
+
+		_, appErr = th.App.GetEmoji(th.Context, model.NewId())
+		require.NotNil(t, appErr)
+		assert.Equal(t, tc.id, appErr.Id)
+		assert.Equal(t, tc.status, appErr.StatusCode)
+
+		_, _, appErr = th.App.GetEmojiImage(th.Context, model.NewId())
+		require.NotNil(t, appErr)
+		assert.Equal(t, tc.id, appErr.Id)
+		assert.Equal(t, tc.status, appErr.StatusCode)
+	}
+
+	for _, tc := range []struct {
+		err    error
+		id     string
+		status int
+	}{
+		{notFound, "app.emoji.get_by_name.no_result", http.StatusNotFound},
+		{plain, "app.emoji.get_by_name.app_error", http.StatusInternalServerError},
+	} {
+		emojiMock.On("GetByName", mock.Anything, mock.Anything, mock.Anything).Return(nil, tc.err).Twice()
+
+		_, appErr = th.App.GetEmojiByName(th.Context, "custom")
+		require.NotNil(t, appErr)
+		assert.Equal(t, tc.id, appErr.Id)
+		assert.Equal(t, tc.status, appErr.StatusCode)
+
+		_, appErr = th.App.GetEmojiStaticURL(th.Context, "custom")
+		require.NotNil(t, appErr)
+		assert.Equal(t, tc.id, appErr.Id)
+		assert.Equal(t, tc.status, appErr.StatusCode)
+	}
+}
+
+func TestResizeEmojiGifKeepsTransparency(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	red := color.RGBA{R: 220, G: 30, B: 30, A: 255}
+	frame := image.NewPaletted(image.Rect(0, 0, 256, 256), color.Palette{color.Transparent, red, color.Black})
+	// Transparent background, red square in the center, opaque black square
+	// in the top-right corner.
+	for y := 64; y < 192; y++ {
+		for x := 64; x < 192; x++ {
+			frame.SetColorIndex(x, y, 1)
+		}
+	}
+	for y := range 32 {
+		for x := 224; x < 256; x++ {
+			frame.SetColorIndex(x, y, 2)
+		}
+	}
+	gifImg := &gif.GIF{Image: []*image.Paletted{frame}, Delay: []int{0}}
+
+	resizeEmojiGif(gifImg)
+
+	// Round-trip through the GIF encoder, as uploadEmojiImage does.
+	var buf bytes.Buffer
+	require.NoError(t, gif.EncodeAll(&buf, gifImg))
+	decoded, err := gif.DecodeAll(&buf)
+	require.NoError(t, err)
+	resized := decoded.Image[0]
+	require.Equal(t, image.Rect(0, 0, MaxEmojiWidth, MaxEmojiHeight), resized.Bounds())
+
+	_, _, _, a := resized.At(0, 0).RGBA()
+	assert.Zero(t, a, "transparent background should stay transparent")
+
+	_, _, _, a = resized.At(64, 64).RGBA()
+	assert.Equal(t, uint32(0xffff), a, "opaque content should stay opaque")
+
+	r, g, b, a := resized.At(120, 8).RGBA()
+	assert.Equal(t, uint32(0xffff), a, "opaque black should not become transparent")
+	assert.Less(t, max(r, g, b), uint32(0x3000), "opaque black should stay dark")
+}
+
+func TestResizeEmojiGifAppliesFrameDisposal(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	red := color.RGBA{R: 220, G: 30, B: 30, A: 255}
+	pal := color.Palette{color.Transparent, red}
+	// square returns a transparent 256x256 frame with an opaque red square.
+	square := func(x0, y0 int) *image.Paletted {
+		frame := image.NewPaletted(image.Rect(0, 0, 256, 256), pal)
+		for y := y0; y < y0+64; y++ {
+			for x := x0; x < x0+64; x++ {
+				frame.SetColorIndex(x, y, 1)
+			}
+		}
+		return frame
+	}
+	alphaAt := func(img image.Image, x, y int) uint32 {
+		_, _, _, a := img.At(x, y).RGBA()
+		return a
+	}
+
+	// Resized coordinates are halved (256 -> 128): a square drawn at (x0, y0)
+	// covers (x0/2, y0/2) to (x0/2+32, y0/2+32), so its center is (x0/2+16, y0/2+16).
+	t.Run("background disposal clears the frame", func(t *testing.T) {
+		gifImg := &gif.GIF{
+			Image:    []*image.Paletted{square(0, 0), square(128, 128)},
+			Delay:    []int{10, 10},
+			Disposal: []byte{gif.DisposalBackground, gif.DisposalBackground},
+		}
+
+		resizeEmojiGif(gifImg)
+
+		assert.Equal(t, uint32(0xffff), alphaAt(gifImg.Image[0], 16, 16))
+		assert.Zero(t, alphaAt(gifImg.Image[1], 16, 16), "first square should not remain in the second frame")
+		assert.Equal(t, uint32(0xffff), alphaAt(gifImg.Image[1], 80, 80))
+	})
+
+	t.Run("previous disposal restores the canvas", func(t *testing.T) {
+		gifImg := &gif.GIF{
+			Image:    []*image.Paletted{square(0, 0), square(128, 0), square(0, 128)},
+			Delay:    []int{10, 10, 10},
+			Disposal: []byte{gif.DisposalNone, gif.DisposalPrevious, gif.DisposalNone},
+		}
+
+		resizeEmojiGif(gifImg)
+
+		assert.Equal(t, uint32(0xffff), alphaAt(gifImg.Image[1], 16, 16), "first square should be kept")
+		assert.Equal(t, uint32(0xffff), alphaAt(gifImg.Image[1], 80, 16))
+		assert.Equal(t, uint32(0xffff), alphaAt(gifImg.Image[2], 16, 16), "first square should still be kept")
+		assert.Zero(t, alphaAt(gifImg.Image[2], 80, 16), "second square should be removed")
+		assert.Equal(t, uint32(0xffff), alphaAt(gifImg.Image[2], 16, 80))
+	})
+
+	t.Run("output frames are full composites", func(t *testing.T) {
+		gifImg := &gif.GIF{
+			Image: []*image.Paletted{square(0, 0), square(128, 128)},
+			Delay: []int{10, 10},
+		}
+
+		resizeEmojiGif(gifImg)
+
+		assert.Equal(t, []byte{gif.DisposalBackground, gif.DisposalBackground}, gifImg.Disposal)
+	})
 }

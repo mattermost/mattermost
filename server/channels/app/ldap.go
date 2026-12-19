@@ -155,22 +155,34 @@ func (a *App) SwitchEmailToLdap(rctx request.CTX, email, password, code, ldapLog
 		return "", err
 	}
 
-	if err := a.CheckPasswordAndAllCriteria(rctx, user.Id, password, code); err != nil {
-		return "", err
-	}
-
-	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return "", err
-	}
-
 	ldapInterface := a.Ldap()
 	if ldapInterface == nil {
 		return "", model.NewAppError("SwitchEmailToLdap", "api.user.email_to_ldap.not_available.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	if err := ldapInterface.SwitchToLdap(rctx, user.Id, ldapLoginId, ldapPassword); err != nil {
+	// The attempt slot claimed for the email password also covers the
+	// directory password. It is kept when the directory password is wrong,
+	// reset by SwitchToLdap on success, and refunded on any other failure.
+	if err := a.checkPasswordAndAllCriteria(rctx, user.Id, password, code, true); err != nil {
+		return "", model.AsAppError(err)
+	}
+
+	refundAttempt := true
+	defer func() {
+		if refundAttempt {
+			a.refundFailedPasswordAttempt(rctx, user.Id)
+		}
+	}()
+
+	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
 		return "", err
 	}
+
+	if err := ldapInterface.SwitchToLdap(rctx, user.Id, ldapLoginId, ldapPassword); err != nil {
+		refundAttempt = err.Id != "ent.ldap.do_login.invalid_password.app_error"
+		return "", err
+	}
+	refundAttempt = false
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendSignInChangeEmail(user.Email, "AD/LDAP", user.Locale, a.GetSiteURL()); err != nil {
@@ -247,7 +259,7 @@ func (a *App) MigrateIdLDAP(rctx request.CTX, toAttribute string) *model.AppErro
 	return model.NewAppError("IdMigrateLDAP", "ent.ldap.disabled.app_error", nil, "", http.StatusNotImplemented)
 }
 
-func (a *App) writeLdapFile(filename string, fileData *multipart.FileHeader) *model.AppError {
+func (a *App) writeLdapFile(filename string, fileData *multipart.FileHeader) error {
 	file, err := fileData.Open()
 	if err != nil {
 		return model.NewAppError("AddLdapCertificate", "api.admin.add_certificate.open.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -269,7 +281,7 @@ func (a *App) writeLdapFile(filename string, fileData *multipart.FileHeader) *mo
 
 func (a *App) AddLdapPublicCertificate(fileData *multipart.FileHeader) *model.AppError {
 	if err := a.writeLdapFile(model.LdapPublicCertificateName, fileData); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()
@@ -286,7 +298,7 @@ func (a *App) AddLdapPublicCertificate(fileData *multipart.FileHeader) *model.Ap
 
 func (a *App) AddLdapPrivateCertificate(fileData *multipart.FileHeader) *model.AppError {
 	if err := a.writeLdapFile(model.LdapPrivateKeyName, fileData); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()
@@ -301,7 +313,7 @@ func (a *App) AddLdapPrivateCertificate(fileData *multipart.FileHeader) *model.A
 	return nil
 }
 
-func (a *App) removeLdapFile(filename string) *model.AppError {
+func (a *App) removeLdapFile(filename string) error {
 	if err := a.Srv().platform.RemoveConfigFile(filename); err != nil {
 		return model.NewAppError("RemoveLdapFile", "api.admin.remove_certificate.delete.app_error", map[string]any{"Filename": filename}, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -310,7 +322,7 @@ func (a *App) removeLdapFile(filename string) *model.AppError {
 
 func (a *App) RemoveLdapPublicCertificate() *model.AppError {
 	if err := a.removeLdapFile(*a.Config().LdapSettings.PublicCertificateFile); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()
@@ -327,7 +339,7 @@ func (a *App) RemoveLdapPublicCertificate() *model.AppError {
 
 func (a *App) RemoveLdapPrivateCertificate() *model.AppError {
 	if err := a.removeLdapFile(*a.Config().LdapSettings.PrivateKeyFile); err != nil {
-		return err
+		return model.AsAppError(err)
 	}
 
 	cfg := a.Config().Clone()

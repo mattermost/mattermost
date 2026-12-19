@@ -7,7 +7,7 @@ import {Modal} from 'react-bootstrap';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
-import {Button} from '@mattermost/shared/components/button';
+import {Button} from '@mattermost/compass-ui/components/button';
 
 import {getLicenseConfig} from 'mattermost-redux/actions/general';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/common';
@@ -35,7 +35,7 @@ import StartTrialFormModalResult from './failure_modal';
 
 import './start_trial_form_modal.scss';
 
-const TrialBenefitsModal = makeAsyncComponent('TrialBenefitsModal', React.lazy(() => import('components/trial_benefits_modal/trial_benefits_modal')));
+const TrialBenefitsModal = makeAsyncComponent('TrialBenefitsModal', () => import('components/trial_benefits_modal/trial_benefits_modal'));
 
 enum TrialLoadStatus {
     NotStarted = 'NOT_STARTED',

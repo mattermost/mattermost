@@ -320,14 +320,14 @@ func (s *MmctlE2ETestSuite) TestDeleteChannelsCmd() {
 	s.th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableAPIChannelDeletion = true })
 	defer s.th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableAPIChannelDeletion = *previousConfig })
 
-	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+	user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 	s.Require().Nil(appErr)
 
 	team, appErr := s.th.App.CreateTeam(s.th.Context, &model.Team{
 		DisplayName: "Best Team",
 		Name:        "best-team",
 		Type:        model.TeamOpen,
-		Email:       s.th.GenerateTestEmail(),
+		Email:       model.NewTestEmail(),
 	})
 	s.Require().Nil(appErr)
 
@@ -354,6 +354,23 @@ func (s *MmctlE2ETestSuite) TestDeleteChannelsCmd() {
 
 		s.Require().NotNil(err)
 		s.CheckErrorID(err, "app.channel.get.existing.app_error")
+	})
+
+	s.RunForSystemAdminAndLocal("Delete channel prints display name and ID", func(c client.Client) {
+		printer.SetFormat(printer.FormatPlain)
+		defer printer.SetFormat(printer.FormatJSON)
+
+		channel, appErr := s.th.App.CreateChannel(s.th.Context, &model.Channel{Type: model.ChannelTypeOpen, Name: model.NewId(), DisplayName: "Project Alpha", CreatorId: user.Id}, true)
+		s.Require().Nil(appErr)
+
+		cmd := newTestCmd(s.T(), DeleteChannelsCmd)
+		s.Require().NoError(cmd.Flags().Set("confirm", "true"))
+
+		err := deleteChannelsCmdF(c, cmd, []string{team.Id + ":" + channel.Id})
+
+		s.Require().NoError(err)
+		s.Require().Equal([]any{"Deleted channel 'Project Alpha' (ID: " + channel.Id + ")"}, printer.GetLines())
+		s.Require().Empty(printer.GetErrorLines())
 	})
 
 	s.Run("Delete channel with disabled config as system admin", func() {
@@ -695,7 +712,7 @@ func (s *MmctlE2ETestSuite) TestMoveChannelCmd() {
 		s.Require().Nil(appErr)
 
 		// A channel member that belongs to the source team but not the destination team.
-		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
+		user, appErr := s.th.App.CreateUser(s.th.Context, &model.User{Email: model.NewTestEmail(), Username: model.NewUsername(), Password: model.NewId()})
 		s.Require().Nil(appErr)
 		_, _, appErr = s.th.App.AddUserToTeam(s.th.Context, s.th.BasicTeam.Id, user.Id, "")
 		s.Require().Nil(appErr)

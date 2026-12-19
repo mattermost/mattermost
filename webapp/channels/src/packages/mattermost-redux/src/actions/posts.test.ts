@@ -7,6 +7,7 @@ import nock from 'nock';
 
 import {CollapsedThreads} from '@mattermost/types/config';
 import type {Post, PostList} from '@mattermost/types/posts';
+import type {PreferenceType} from '@mattermost/types/preferences';
 import type {GlobalState} from '@mattermost/types/store';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
@@ -14,11 +15,13 @@ import {PostTypes, UserTypes} from 'mattermost-redux/action_types';
 import {getChannelStats} from 'mattermost-redux/actions/channels';
 import {createCustomEmoji} from 'mattermost-redux/actions/emojis';
 import * as Actions from 'mattermost-redux/actions/posts';
+import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import {loadMe} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
 import {isPostFlagged} from 'mattermost-redux/selectors/entities/posts';
 import type {GetStateFunc} from 'mattermost-redux/types/actions';
 
+import {waitFor} from 'tests/react_testing_utils';
 import mockStore from 'tests/test_store';
 
 import TestHelper from '../../test/test_helper';
@@ -569,6 +572,128 @@ describe('Actions.Posts', () => {
         expect(state.entities.posts.postsInThread).toEqual({
             post0: ['post4'],
             post2: ['post3'],
+        });
+    });
+
+    describe('loading the authors of fetched posts', () => {
+        const rootPost = TestHelper.getPostMock({id: 'root', channel_id: 'channel1', user_id: 'root_author', message: 'root'});
+        const reply = TestHelper.getPostMock({id: 'reply', channel_id: 'channel1', root_id: 'root', user_id: 'reply_author', message: 'cc @mentioned_user'});
+        const postList = {order: ['reply', 'root'], posts: {root: rootPost, reply}, next_post_id: '', prev_post_id: ''};
+
+        const actualStatusProfilePolling = jest.requireActual<typeof import('mattermost-redux/actions/status_profile_polling')>('mattermost-redux/actions/status_profile_polling');
+
+        function setUpStore(enableUserStatuses: string, currentChannelId = '') {
+            jest.mocked(batchFetchStatusesProfilesGroupsFromPosts).mockImplementationOnce(actualStatusProfilePolling.batchFetchStatusesProfilesGroupsFromPosts);
+
+            // A long poll interval means that profiles only load in time if they're fetched right away
+            store = configureStore({
+                entities: {
+                    general: {
+                        config: {
+                            CollapsedThreads: CollapsedThreads.ALWAYS_ON,
+                            EnableUserStatuses: enableUserStatuses,
+                            UsersStatusAndProfileFetchingPollIntervalMilliseconds: '60000',
+                        },
+                    },
+                    channels: {currentChannelId},
+                    users: {
+                        currentUserId: 'current_user_id',
+                        profiles: {current_user_id: TestHelper.getUserMock({id: 'current_user_id', username: 'current_user'})},
+                    },
+                },
+            });
+
+            nock(Client4.getBaseRoute()).
+                post('/users/ids').
+                reply(200, [
+                    TestHelper.getUserMock({id: 'root_author', username: 'root_author'}),
+                    TestHelper.getUserMock({id: 'reply_author', username: 'reply_author'}),
+                ]);
+            nock(Client4.getBaseRoute()).
+                post('/users/status/ids').
+                optionally().
+                reply(200, []);
+            nock(Client4.getBaseRoute()).
+                post('/users/usernames', ['mentioned_user']).
+                reply(200, [TestHelper.getUserMock({id: 'mentioned_user_id', username: 'mentioned_user'})]);
+        }
+
+        async function expectAuthorsAndMentionsLoaded() {
+            await waitFor(() => {
+                const {profiles} = store.getState().entities.users;
+                expect(profiles.root_author).toBeDefined();
+                expect(profiles.reply_author).toBeDefined();
+                expect(profiles.mentioned_user_id).toBeDefined();
+            });
+        }
+
+        afterEach(() => {
+            store.dispatch(actualStatusProfilePolling.cleanUpStatusAndProfileFetchingPoll());
+            nock.cleanAll();
+        });
+
+        it.each(['true', 'false'])('getPostThread loads them right away with EnableUserStatuses=%s', async (enableUserStatuses) => {
+            setUpStore(enableUserStatuses);
+            nock(Client4.getBaseRoute()).
+                get('/posts/root/thread').
+                query(true).
+                reply(200, postList);
+
+            await store.dispatch(Actions.getPostThread('root'));
+
+            await expectAuthorsAndMentionsLoaded();
+        });
+
+        it('getPosts loads them right away', async () => {
+            setUpStore('true');
+            nock(Client4.getChannelsRoute()).
+                get('/channel1/posts').
+                query(true).
+                reply(200, postList);
+
+            await store.dispatch(Actions.getPosts('channel1'));
+
+            await expectAuthorsAndMentionsLoaded();
+        });
+
+        describe.each([
+            ['getPostsUnread', () => Actions.getPostsUnread('channel1', true, false, true)],
+            ['getPostsSince', () => Actions.getPostsSince('channel1', 1000, true, false, true)],
+        ])('%s when prefetching', (name, prefetchPosts) => {
+            function mockPostsRequest() {
+                nock(Client4.getUsersRoute()).
+                    get('/current_user_id/channels/channel1/posts/unread').
+                    query(true).
+                    optionally().
+                    reply(200, postList);
+                nock(Client4.getChannelsRoute()).
+                    get('/channel1/posts').
+                    query(true).
+                    optionally().
+                    reply(200, postList);
+            }
+
+            it('loads them right away for the current channel', async () => {
+                setUpStore('true', 'channel1');
+                mockPostsRequest();
+
+                await store.dispatch(prefetchPosts());
+
+                await expectAuthorsAndMentionsLoaded();
+            });
+
+            it('leaves them to the profile poll for other channels', async () => {
+                setUpStore('true', 'other_channel');
+                mockPostsRequest();
+
+                const {data} = await store.dispatch(prefetchPosts());
+                expect(data).toEqual(postList);
+
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                const {profiles} = store.getState().entities.users;
+                expect(profiles.root_author).toBeUndefined();
+                expect(profiles.reply_author).toBeUndefined();
+            });
         });
     });
 
@@ -1779,5 +1904,158 @@ describe('getPostThreads', () => {
             [post1.id]: post1,
             [comment.id]: comment,
         });
+    });
+});
+
+// Every posts fetch whose handler hydrates values has to carry the group, and none
+// of them may carry it with the feature flag off. A missed call site does not throw
+// and does not blank the chips — the reducer merges, so the surface keeps whatever
+// values some other fetch already put in the store — which is exactly why nothing
+// but a test says a surface stopped hydrating.
+describe('post attribute hydration', () => {
+    const channelId = 'channel_id_00000000000000';
+    const postId = 'post_id_000000000000000000';
+    const userId = 'user_id_000000000000000000';
+
+    const GROUP_ARGUMENT: Record<string, number> = {
+        getPost: 3,
+        getPosts: 6,
+        getPostsUnread: 7,
+        getPostsSince: 5,
+        getPostsBefore: 7,
+        getPostsAfter: 7,
+        getPostThread: 4,
+    };
+
+    const emptyList = (): PostList => ({
+        order: [],
+        posts: {},
+        next_post_id: '',
+        prev_post_id: '',
+        first_inaccessible_post_time: 0,
+    });
+
+    const emptyThread = () => ({...emptyList(), has_next: false});
+
+    const spies = {
+        getPost: jest.spyOn(Client4, 'getPost'),
+        getPosts: jest.spyOn(Client4, 'getPosts'),
+        getPostsUnread: jest.spyOn(Client4, 'getPostsUnread'),
+        getPostsSince: jest.spyOn(Client4, 'getPostsSince'),
+        getPostsBefore: jest.spyOn(Client4, 'getPostsBefore'),
+        getPostsAfter: jest.spyOn(Client4, 'getPostsAfter'),
+        getPostThread: jest.spyOn(Client4, 'getPostThread'),
+        getPaginatedPostThread: jest.spyOn(Client4, 'getPaginatedPostThread'),
+    };
+
+    /**
+     * The group every spied call carried, in call order, whichever method took it.
+     *
+     * Collected across all of them rather than per-method so a test asserts on what
+     * reached the wire without naming which client method a thunk happened to use.
+     */
+    function sentGroups(): Array<string | undefined> {
+        return Object.entries(spies).flatMap(([name, spy]) => spy.mock.calls.map((call: any[]) => {
+            return name === 'getPaginatedPostThread' ? call[1]?.propertyGroup : call[GROUP_ARGUMENT[name]];
+        }));
+    }
+
+    function storeWithFlag(enabled: boolean, preferences: Record<string, PreferenceType> = {}, license: Record<string, string> = {IsLicensed: 'true', SkuShortName: 'advanced'}) {
+        return configureStore({
+            entities: {
+                general: {
+                    config: {FeatureFlagPostAttributes: enabled ? 'true' : 'false'},
+                    license,
+                },
+                users: {currentUserId: userId, profiles: {}, statuses: {}},
+                channels: {currentChannelId: channelId},
+                preferences: {myPreferences: preferences},
+            },
+        });
+    }
+
+    beforeEach(() => {
+        Object.values(spies).forEach((spy) => spy.mockReset());
+
+        spies.getPost.mockResolvedValue(TestHelper.getPostMock({id: postId, channel_id: channelId}));
+        spies.getPosts.mockResolvedValue(emptyList());
+        spies.getPostsUnread.mockResolvedValue(emptyList());
+        spies.getPostsSince.mockResolvedValue(emptyList());
+        spies.getPostsBefore.mockResolvedValue(emptyList());
+        spies.getPostsAfter.mockResolvedValue(emptyList());
+        spies.getPostThread.mockResolvedValue(emptyThread());
+        spies.getPaginatedPostThread.mockResolvedValue(emptyThread());
+    });
+
+    afterAll(() => {
+        Object.values(spies).forEach((spy) => spy.mockRestore());
+    });
+
+    // One entry per surface a chip can appear on, and the permalink triple counts as
+    // three: `getPostsAround` is the only thunk that fetches through three client
+    // methods at once, and all three feed the same screen.
+    const surfaces: Array<[string, () => any, number]> = [
+        ['getPost', () => Actions.getPost(postId), 1],
+        ['getPostThread', () => Actions.getPostThread(postId), 1],
+        ['getNewestPostThread', () => Actions.getNewestPostThread(postId), 1],
+        ['getPosts', () => Actions.getPosts(channelId), 1],
+        ['getPostsUnread', () => Actions.getPostsUnread(channelId), 1],
+        ['getPostsSince', () => Actions.getPostsSince(channelId, 12345), 1],
+        ['getPostsBefore', () => Actions.getPostsBefore(channelId, postId), 1],
+        ['getPostsAfter', () => Actions.getPostsAfter(channelId, postId), 1],
+        ['getPostsAround', () => Actions.getPostsAround(channelId, postId), 3],
+    ];
+
+    it.each(surfaces)('%s asks for post attribute values when the flag is on', async (_name, action, calls) => {
+        const store = storeWithFlag(true);
+
+        await store.dispatch(action());
+
+        expect(sentGroups()).toEqual(new Array(calls).fill('access_control'));
+    });
+
+    it.each(surfaces)('%s asks for nothing when the flag is off', async (_name, action, calls) => {
+        const store = storeWithFlag(false);
+
+        await store.dispatch(action());
+
+        expect(sentGroups()).toEqual(new Array(calls).fill(undefined));
+    });
+
+    // The server answers access_control post requests with 501 below Enterprise,
+    // so the client must not send the group there even with the flag on.
+    it.each(surfaces)('%s asks for nothing when the flag is on but there is no licence', async (_name, action, calls) => {
+        const store = storeWithFlag(true, {}, {IsLicensed: 'false'});
+
+        await store.dispatch(action());
+
+        expect(sentGroups()).toEqual(new Array(calls).fill(undefined));
+    });
+
+    it.each(surfaces)('%s asks for nothing when the flag is on but the licence is Enterprise', async (_name, action, calls) => {
+        const store = storeWithFlag(true, {}, {IsLicensed: 'true', SkuShortName: 'enterprise'});
+
+        await store.dispatch(action());
+
+        expect(sentGroups()).toEqual(new Array(calls).fill(undefined));
+    });
+
+    // The second request `getPostsUnread` makes when the user reads unreads from the
+    // newest post down. Separate because it only happens when the unread chunk has
+    // more posts after it, so the table above never reaches it.
+    it('getPostsUnread asks on its recent-posts fallback too', async () => {
+        const store = storeWithFlag(true, {
+            [`${Preferences.CATEGORY_ADVANCED_SETTINGS}--${Preferences.UNREAD_SCROLL_POSITION}`]: {
+                user_id: userId,
+                category: Preferences.CATEGORY_ADVANCED_SETTINGS,
+                name: Preferences.UNREAD_SCROLL_POSITION,
+                value: Preferences.UNREAD_SCROLL_POSITION_START_FROM_NEWEST,
+            },
+        });
+        spies.getPostsUnread.mockResolvedValue({...emptyList(), next_post_id: 'next_post_id_0000000000000'});
+
+        await store.dispatch(Actions.getPostsUnread(channelId));
+
+        expect(sentGroups()).toEqual(['access_control', 'access_control']);
     });
 });

@@ -270,6 +270,9 @@ var config = {
         }),
         new MonacoWebpackPlugin({
             languages: [],
+            // monaco-editor 0.57's exports map sends monaco-editor/esm/* to esm/vs/*,
+            // so the plugin cannot resolve esm/metadata.js unless given the package directory.
+            monacoEditorPath: path.resolve(__dirname, '../node_modules/monaco-editor'),
 
             // don't include features we disable. these generally correspond to the options
             // passed to editor initialization in note-content-editor.tsx
@@ -443,6 +446,11 @@ if (DEV) {
     // lose frames or grow in size when re-encoded by sharp.
     config.optimization = {
         ...config.optimization,
+
+        // webpack 5.111+ also minifies emitted .html, which strips the quotes from root.html's
+        // http-equiv="Content-Security-Policy" tag. The server matches that tag to rewrite root.html
+        // for subpath deployments. HtmlWebpackPlugin already minifies root.html.
+        minimizeOptions: {html: false},
         minimizer: [
             '...',
             new ImageMinimizerPlugin({
