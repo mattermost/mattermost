@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {ChannelsCenterView, expect, test} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify that at a window width between 901 and 1200px the open RHS does not cover the
@@ -39,5 +39,55 @@ test(
 
         // * Verify the post opens for editing in the center channel
         await expect(channelsPage.centerView.postEdit.input).toHaveValue('Post to edit');
+    },
+);
+
+/**
+ * @objective Verify that at a window width between 901 and 1200px a channel popout, which has no left
+ * sidebar, keeps the wider RHS and its resize handle.
+ */
+test(
+    'MM-61205 Channel popout keeps a wider, resizable RHS at a medium window width',
+    {tag: '@channels'},
+    async ({pw}) => {
+        const {user, userClient, team} = await pw.initSetup();
+        const townSquare = await userClient.getChannelByName(team.id, 'town-square');
+        const root = await userClient.createPost({channel_id: townSquare.id, message: 'Popout post'});
+        await userClient.createPost({channel_id: townSquare.id, root_id: root.id, message: 'Reply'});
+
+        const {channelsPage, page} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        // # Pop the channel out into its own 1100px wide window
+        const [popout] = await Promise.all([
+            page.waitForEvent('popup'),
+            channelsPage.centerView.header.container.getByRole('button', {name: 'Open in new window'}).click(),
+        ]);
+        await popout.setViewportSize({width: 1100, height: 800});
+        const popoutCenterView = new ChannelsCenterView(popout.locator('#channel_view'), popout);
+        const popoutRhs = popout.locator('#sidebar-right');
+
+        // # Open the thread in the popout's RHS
+        const post = await popoutCenterView.getPostById(root.id);
+        await post.reply();
+        await expect(popoutRhs).toBeVisible();
+
+        // * Verify the RHS keeps its 400px default width and starts where the center channel ends
+        const rhsBox = await popoutRhs.boundingBox();
+        const centerBox = await popoutCenterView.container.boundingBox();
+        expect(rhsBox?.width).toBe(400);
+        expect(rhsBox!.x).toBeGreaterThanOrEqual(centerBox!.x + centerBox!.width);
+
+        // # Drag the resize handle to widen the RHS
+        const handleBox = await popoutRhs.locator(':scope > .right').boundingBox();
+        const handleY = handleBox!.y + handleBox!.height / 2;
+        await popout.mouse.move(handleBox!.x + handleBox!.width / 2, handleY);
+        await popout.mouse.down();
+        await popout.mouse.move(handleBox!.x - 100, handleY, {steps: 10});
+        await popout.mouse.up();
+
+        // * Verify the RHS widens up to the 464px limit
+        await expect.poll(async () => (await popoutRhs.boundingBox())?.width).toBe(464);
     },
 );

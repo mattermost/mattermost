@@ -5,10 +5,16 @@ import {fireEvent} from '@testing-library/react';
 import React, {useRef} from 'react';
 
 import {renderWithContext} from 'tests/react_testing_utils';
+import {isChannelPopoutWindow} from 'utils/popouts/popout_windows';
 
 import {CssVarKeyForResizable, SidebarSize} from '../constants';
 
 import ResizableRhs from './index';
+
+jest.mock('utils/popouts/popout_windows', () => ({
+    ...jest.requireActual('utils/popouts/popout_windows'),
+    isChannelPopoutWindow: jest.fn(() => false),
+}));
 
 describe('components/resizable_sidebar/ResizableRhs', () => {
     const cssVar = `--${CssVarKeyForResizable.RHS}`;
@@ -50,5 +56,19 @@ describe('components/resizable_sidebar/ResizableRhs', () => {
         updateStoreState({views: {rhs: rhsStateDiff}});
 
         expect(holder.style.getPropertyValue(cssVar)).toBe('');
+    });
+
+    test.each([
+        ['hide the resize handle at the medium size', false, 1],
+        ['show the resize handle at the medium size in a channel popout', true, 2],
+    ])('should %s', (_, isChannelPopout, childCount) => {
+        jest.mocked(isChannelPopoutWindow).mockReturnValue(isChannelPopout);
+
+        const {container} = renderWithContext(
+            <TestWrapper/>,
+            {views: {rhs: {size: SidebarSize.MEDIUM, isSidebarExpanded: false}}},
+        );
+
+        expect(container.querySelector('#rhs')!.childElementCount).toBe(childCount);
     });
 });

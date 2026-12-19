@@ -19,6 +19,12 @@ body.app__body.popout #root .main-wrapper.channel-popout {
         right: 0;
     }
 
+    .sidebar--right:not(.expanded):not(.resize-disabled) {
+        @media screen and (min-width: 901px) and (max-width: 1200px) {
+            max-width: 464px;
+        }
+    }
+
     .post-right__container .PopoutButton {
         display: inline-flex;
     }

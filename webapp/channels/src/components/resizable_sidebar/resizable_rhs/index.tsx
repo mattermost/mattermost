@@ -7,6 +7,8 @@ import {useSelector} from 'react-redux';
 
 import {getIsRhsExpanded, getRhsSize} from 'selectors/rhs';
 
+import {isChannelPopoutWindow} from 'utils/popouts/popout_windows';
+
 import {CssVarKeyForResizable, RHS_MIN_MAX_WIDTH, ResizeDirection, SidebarSize} from '../constants';
 import ResizableDivider from '../resizable_divider';
 
@@ -28,7 +30,10 @@ function ResizableRhs({
 }: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
 
-    const rhsSize = useSelector(getRhsSize);
+    const windowRhsSize = useSelector(getRhsSize);
+
+    // A channel popout has no LHS, so its RHS keeps the large size's width and resizing
+    const rhsSize = windowRhsSize === SidebarSize.MEDIUM && isChannelPopoutWindow() ? SidebarSize.LARGE : windowRhsSize;
     const isRhsExpanded = useSelector(getIsRhsExpanded);
 
     const [previousRhsExpanded, setPreviousRhsExpanded] = useState(false);
