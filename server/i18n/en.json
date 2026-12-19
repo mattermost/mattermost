@@ -15883,14 +15883,29 @@
     "description": "Health dashboard finding detail when the server does not run on Linux; {{.os}} is the operating system name reported by Go, such as windows or darwin. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
+    "id": "health.rule.env_unsupported_os.message.below_minimum",
+    "translation": "The server runs on `{{.distro}}`, which is older than the oldest supported version, {{.minimum}}. Upgrade the OS before upgrading Mattermost.",
+    "description": "Health dashboard finding detail when the server runs on a version of a supported Linux distribution that is older than the oldest version Mattermost supports; {{.distro}} is the distribution's name from /etc/os-release, such as Ubuntu 20.04.6 LTS, and {{.minimum}} is the oldest supported version of it, such as 22.04. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.env_unsupported_os.message.distro",
+    "translation": "The server runs on `{{.distro}}`, which is not a supported production distribution.",
+    "description": "Health dashboard finding detail when the server runs on a Linux distribution Mattermost does not support in production, such as Fedora or Arch Linux; {{.distro}} is the distribution's name from /etc/os-release. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.env_unsupported_os.message.dropped",
+    "translation": "`{{.distro}}` is not supported from Mattermost {{.version}}. Upgrade the OS before upgrading Mattermost.",
+    "description": "Health dashboard finding detail when the server's Linux distribution version is not supported by a Mattermost version the server runs or would upgrade to; {{.distro}} is the distribution's name from /etc/os-release, such as Rocky Linux 8.10 (Green Obsidian), and {{.version}} is the first Mattermost release line that drops it, such as 12.0. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
     "id": "health.rule.env_unsupported_os.remediation",
-    "translation": "Move the server to a supported Linux distribution.",
-    "description": "Health dashboard fix-it step for a server running on an operating system other than Linux."
+    "translation": "Move the server to a supported Linux distribution and version.",
+    "description": "Health dashboard fix-it step for a server running on an operating system, Linux distribution or distribution version that Mattermost does not support."
   },
   {
     "id": "health.rule.env_unsupported_os.title",
-    "translation": "Server is not running on Linux",
-    "description": "Health dashboard finding title when the Mattermost server runs on an operating system other than Linux."
+    "translation": "Server operating system is unsupported or will lose support",
+    "description": "Health dashboard finding title when the Mattermost server runs on an operating system, Linux distribution or distribution version that Mattermost does not support, or will not support after the next upgrade."
   },
   {
     "id": "health.rule.es_cjk_plugins_missing.message",
