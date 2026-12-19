@@ -146,6 +146,8 @@ describe('serializeToMarkdown', () => {
         ['a typed labelled link', '[Docs](https://docs.mattermost.com)'],
         ['a typed task marker', '- [x] *beta*'],
         ['inline markdown syntax', 'a * b _c_ `code` ~~gone~~ \\n'],
+        ['angle brackets and ampersands', 'Return a List<Invoice> & skip drafts'],
+        ['an HTML tag', '/code <div class="total">Price & tax</div>'],
     ])('leaves %s in typed text unescaped', (_, text) => {
         editor.commands.setContent(paragraph({type: 'text', text}));
 
@@ -173,6 +175,14 @@ describe('markdown parsing', () => {
 
     it('keeps the inline content of blocks after an ordered list', () => {
         expect(roundTrip('1. first\n\n## Heading\n\nhello *world*\n\n- item ++under++')).toBe('1. first\n\n## Heading\n\nhello *world*\n\n- item ++under++');
+    });
+
+    it.each([
+        'Use <tenant> in the URL',
+        'Price & tax',
+        'Write &amp; to show an ampersand entity',
+    ])('keeps %s unchanged when editing', (markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
     });
 
     it('keeps task list markers as text', () => {

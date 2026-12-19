@@ -33,20 +33,33 @@ const keepTaskMarkerAsText = (token: MarkedToken) => {
     }
 };
 
+// The parser decodes HTML entities in text, and the serializer writes text unchanged, so a
+// typed `&amp;` would come back as `&`. Encoding `&` first makes the decode a no-op and
+// keeps the message as written.
+const keepEntitiesAsText = (token: MarkedToken) => {
+    if (token.type === 'text' && token.text) {
+        token.text = token.text.replace(/&/g, '&amp;');
+    }
+};
+
 // Extension tokenizers (ordered lists, underline) run on the manager's lexer, so the
 // document must be lexed by that same lexer or later blocks lose their inline content.
 MarkdownManager.prototype.parse = function parse(markdown: string): JSONContent {
     const manager = this as unknown as MarkdownManagerInternals;
     manager.lexer = new manager.instance.Lexer(manager.instance.defaults);
     const tokens = manager.lexer.lex(markdown);
-    manager.instance.walkTokens(tokens, keepTaskMarkerAsText);
+    manager.instance.walkTokens(tokens, (token) => {
+        keepTaskMarkerAsText(token);
+        keepEntitiesAsText(token);
+    });
     return {type: 'doc', content: manager.parseTokens(tokens)};
 };
 
 // Text typed into a paragraph is markdown source: `[label](url)`, an unclosed ``` that
-// keeps Enter from sending, `- [ ]` task markers. The serializer's backslash escaping
-// would post those characters literally, so text is written out unchanged.
-(MarkdownManager.prototype as unknown as {escapeMarkdownSyntax: (text: string) => string}).escapeMarkdownSyntax = (text) => text;
+// keeps Enter from sending, `- [ ]` task markers, `<` and `&`. The serializer's backslash
+// escaping and HTML entity encoding would post those characters literally, so text is
+// written out unchanged, as in markdown editing.
+(MarkdownManager.prototype as unknown as {encodeTextForMarkdown: (text: string) => string}).encodeTextForMarkdown = (text) => text;
 
 export const isRedundantLinkText = (text: string, href: string): boolean => {
     if (!text || !href) {
