@@ -19,9 +19,14 @@ body.app__body.popout #root .main-wrapper.channel-popout {
         right: 0;
     }
 
-    .sidebar--right:not(.expanded):not(.resize-disabled) {
-        @media screen and (min-width: 901px) and (max-width: 1200px) {
-            max-width: 464px;
+    // Overrides the main window's fixed 304px RHS at this size
+    @media screen and (min-width: 901px) and (max-width: 1200px) {
+        .sidebar--right {
+            width: var(--overrideRhsWidth, 400px);
+
+            &:not(.expanded):not(.resize-disabled) {
+                max-width: 464px;
+            }
         }
     }
 

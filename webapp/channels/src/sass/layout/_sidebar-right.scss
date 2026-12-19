@@ -20,6 +20,11 @@
     padding: 0;
     transform: translateX(100%);
 
+    // Matches the fixed width so that the width doesn't change when resize-disabled is removed after collapsing
+    @media screen and (min-width: 901px) and (max-width: 1200px) {
+        width: 304px;
+    }
+
     &:not(.expanded):not(.resize-disabled) {
         min-width: 400px;
 

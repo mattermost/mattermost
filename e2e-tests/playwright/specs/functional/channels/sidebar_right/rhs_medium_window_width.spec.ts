@@ -51,6 +51,43 @@ for (const windowWidth of [901, 1000, 1100, 1200]) {
 }
 
 /**
+ * @objective Verify that at a window width between 901 and 1200px the RHS returns straight to its fixed
+ * width after it is expanded and collapsed, instead of returning wider and then jumping to 304px.
+ */
+test(
+    'MM-61205 RHS returns to its fixed width after collapsing at a medium window width',
+    {tag: '@channels'},
+    async ({pw}) => {
+        const {user, userClient, team} = await pw.initSetup();
+        const townSquare = await userClient.getChannelByName(team.id, 'town-square');
+        const root = await userClient.createPost({channel_id: townSquare.id, message: 'Thread root'});
+        await userClient.createPost({channel_id: townSquare.id, root_id: root.id, message: 'Reply'});
+
+        const {channelsPage, page} = await pw.testBrowser.login(user);
+        await page.setViewportSize({width: 1100, height: 800});
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        // # Open the thread in the RHS, then expand and collapse the RHS
+        const post = await channelsPage.centerView.getPostById(root.id);
+        await post.reply();
+        await channelsPage.sidebarRight.toBeVisible();
+        await channelsPage.sidebarRight.expand();
+        await expect(channelsPage.sidebarRight.collapseButton).toBeVisible();
+        await channelsPage.sidebarRight.collapse();
+
+        // * Verify the RHS is 304px wide while resizing stays disabled for a second after collapsing
+        const rhs = channelsPage.sidebarRight.container;
+        await expect(rhs).toHaveClass(/resize-disabled/);
+        expect((await rhs.boundingBox())?.width).toBe(304);
+
+        // * Verify the RHS is still 304px wide once resizing is enabled again
+        await expect(rhs).not.toHaveClass(/resize-disabled/);
+        expect((await rhs.boundingBox())?.width).toBe(304);
+    },
+);
+
+/**
  * @objective Verify that at a window width between 901 and 1200px a channel popout, which has no left
  * sidebar, keeps the wider RHS and its resize handle.
  */
