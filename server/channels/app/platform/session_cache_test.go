@@ -5,6 +5,7 @@ package platform
 
 import (
 	"fmt"
+	"maps"
 	"sync"
 	"testing"
 	"time"
@@ -34,14 +35,9 @@ func newTestSession(userID string) *model.Session {
 
 func cachedTokens(t testing.TB, sc *sessionCache) map[string]struct{} {
 	t.Helper()
-	out := map[string]struct{}{}
-	require.NoError(t, sc.scan(func(keys []string) error {
-		for _, k := range keys {
-			out[k] = struct{}{}
-		}
-		return nil
-	}))
-	return out
+	live, err := sc.liveTokens()
+	require.NoError(t, err)
+	return live
 }
 
 func TestSessionCacheClearUser(t *testing.T) {
@@ -104,15 +100,12 @@ func TestSessionCachePrune(t *testing.T) {
 	}
 
 	// Every token the cache still holds must still be indexed.
+	indexed := map[string]struct{}{}
+	for _, tokens := range sc.byUser {
+		maps.Copy(indexed, tokens)
+	}
 	for token := range cachedTokens(t, sc) {
-		found := false
-		for _, tokens := range sc.byUser {
-			if _, ok := tokens[token]; ok {
-				found = true
-				break
-			}
-		}
-		assert.True(t, found, "live token %s dropped from index", token)
+		assert.Contains(t, indexed, token, "live token dropped from index")
 	}
 
 	_, err := sc.clearUser(last.UserId)
@@ -212,36 +205,42 @@ func BenchmarkSessionCacheClearUser(b *testing.B) {
 			return sc
 		}
 
+		variants := []struct {
+			name  string
+			clear func(sc *sessionCache, userID string) error
+		}{
+			{"index", func(sc *sessionCache, userID string) error {
+				_, err := sc.clearUser(userID)
+				return err
+			}},
+			{"scan", func(sc *sessionCache, userID string) error {
+				if err := scanClearUser(sc.cache, userID); err != nil {
+					return err
+				}
+				// Drop the index entry too, so the index doesn't grow.
+				sc.mut.Lock()
+				sc.indexed -= len(sc.byUser[userID])
+				delete(sc.byUser, userID)
+				sc.mut.Unlock()
+				return nil
+			}},
+		}
+
 		// Each iteration caches three sessions for a new user and then clears
 		// that user, so the cache size stays constant. Both variants pay the
 		// same cost for the adds.
-		b.Run(fmt.Sprintf("index/sessions=%d", cached), func(b *testing.B) {
-			sc := setup(b)
-			b.ReportAllocs()
-			for b.Loop() {
-				userID := model.NewId()
-				for range 3 {
-					require.NoError(b, sc.add(newBenchSession(userID), time.Hour))
+		for _, v := range variants {
+			b.Run(fmt.Sprintf("%s/sessions=%d", v.name, cached), func(b *testing.B) {
+				sc := setup(b)
+				b.ReportAllocs()
+				for b.Loop() {
+					userID := model.NewId()
+					for range 3 {
+						require.NoError(b, sc.add(newBenchSession(userID), time.Hour))
+					}
+					require.NoError(b, v.clear(sc, userID))
 				}
-				_, err := sc.clearUser(userID)
-				require.NoError(b, err)
-			}
-		})
-
-		b.Run(fmt.Sprintf("scan/sessions=%d", cached), func(b *testing.B) {
-			sc := setup(b)
-			b.ReportAllocs()
-			for b.Loop() {
-				userID := model.NewId()
-				for range 3 {
-					require.NoError(b, sc.add(newBenchSession(userID), time.Hour))
-				}
-				require.NoError(b, scanClearUser(sc.cache, userID))
-				sc.mut.Lock()
-				delete(sc.byUser, userID)
-				sc.indexed -= 3
-				sc.mut.Unlock()
-			}
-		})
+			})
+		}
 	}
 }

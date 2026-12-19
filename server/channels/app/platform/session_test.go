@@ -39,35 +39,19 @@ func TestCache(t *testing.T) {
 	err = th.Service.AddSessionToCache(session2)
 	require.NoError(t, err)
 
-	var keys []string
-	err = th.Service.sessionCache.scan(func(in []string) error {
-		keys = append(keys, in...)
-		return nil
-	})
-	require.NoError(t, err)
+	keys := cachedTokens(t, th.Service.sessionCache)
 	require.NotEmpty(t, keys)
 
 	th.Service.ClearUserSessionCache(session.UserId)
 
-	var rkeys []string
-	err = th.Service.sessionCache.scan(func(in []string) error {
-		rkeys = append(rkeys, in...)
-		return nil
-	})
-	require.NoError(t, err)
+	rkeys := cachedTokens(t, th.Service.sessionCache)
 	require.Lenf(t, rkeys, len(keys)-1, "should have one less: %d - %d != 1", len(keys), len(rkeys))
-	require.NotEmpty(t, rkeys)
-	clear(rkeys)
-	rkeys = []string{}
+	require.NotContains(t, rkeys, session.Token)
+	require.Contains(t, rkeys, session2.Token)
 
 	err = th.Service.ClearAllUsersSessionCache()
 	require.NoError(t, err)
-	err = th.Service.sessionCache.scan(func(in []string) error {
-		rkeys = append(rkeys, in...)
-		return nil
-	})
-	require.NoError(t, err)
-	require.Len(t, rkeys, 0)
+	require.Empty(t, cachedTokens(t, th.Service.sessionCache))
 }
 
 func TestSetSessionExpireInHours(t *testing.T) {

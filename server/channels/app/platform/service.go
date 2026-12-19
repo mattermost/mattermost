@@ -385,10 +385,11 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	// end up calling InvalidateAllCaches, so the status and session caches
 	// need to be initialized before that.
 
-	// Note: we hardcode the session and status cache to LRU because they lead
-	// to a lot of SCAN calls in case of Redis. We could potentially have a
-	// reverse mapping to avoid the scan, but this needs more complicated code.
-	// Leaving this for now.
+	// Note: we hardcode the session and status cache to LRU. The status cache
+	// is scanned by GetAllStatuses, which would mean a lot of SCAN calls in
+	// Redis. The session cache is wrapped in sessionCache, whose user -> token
+	// index is node-local: with a shared Redis cache it would miss sessions
+	// other nodes added.
 	ps.statusCache, err = cache.NewProvider().NewCache(&cache.CacheOptions{
 		Name:           "Status",
 		Size:           model.StatusCacheSize,

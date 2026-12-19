@@ -4,6 +4,8 @@
 package platform
 
 import (
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -97,10 +99,7 @@ func (sc *sessionCache) clearUser(userID string) (int, error) {
 		return 0, nil
 	}
 
-	keys := make([]string, 0, len(tokens))
-	for token := range tokens {
-		keys = append(keys, token)
-	}
+	keys := slices.Collect(maps.Keys(tokens))
 	if err := sc.cache.RemoveMulti(keys); err != nil {
 		return 0, err
 	}
@@ -123,13 +122,8 @@ func (sc *sessionCache) purge() error {
 // cache. Scan returns keys without decoding values, so this is one pass over
 // the key space, and it runs at most once per maxIndexed - cache size adds.
 func (sc *sessionCache) pruneLocked() {
-	live := make(map[string]struct{}, sc.indexed)
-	if err := sc.cache.Scan(func(keys []string) error {
-		for _, k := range keys {
-			live[k] = struct{}{}
-		}
-		return nil
-	}); err != nil {
+	live, err := sc.liveTokens()
+	if err != nil {
 		// Keep the index as it is: an oversized index is only a memory cost,
 		// while a pruned one that misses a live token would leave a stale
 		// session cached.
@@ -149,7 +143,14 @@ func (sc *sessionCache) pruneLocked() {
 	}
 }
 
-// scan passes the cache's keys to f. Used by tests.
-func (sc *sessionCache) scan(f func([]string) error) error {
-	return sc.cache.Scan(f)
+// liveTokens returns the set of tokens currently cached.
+func (sc *sessionCache) liveTokens() (map[string]struct{}, error) {
+	live := make(map[string]struct{})
+	err := sc.cache.Scan(func(keys []string) error {
+		for _, k := range keys {
+			live[k] = struct{}{}
+		}
+		return nil
+	})
+	return live, err
 }
