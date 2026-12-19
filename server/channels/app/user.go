@@ -1321,7 +1321,7 @@ func (a *App) UpdateActive(rctx request.CTX, user *model.User, active bool) (*mo
 
 	if !active {
 		if err := a.RevokeAllSessions(rctx, ruser.Id); err != nil {
-			return nil, err
+			return nil, model.AsAppError(err)
 		}
 		if err := a.userDeactivated(rctx, ruser.Id); err != nil {
 			return nil, err
@@ -1370,7 +1370,7 @@ func (a *App) DeactivateGuests(rctx request.CTX) *model.AppError {
 
 	for _, userID := range userIDs {
 		if err := a.RevokeAllSessions(rctx, userID); err != nil {
-			return err
+			return model.AsAppError(err)
 		}
 	}
 
@@ -1397,7 +1397,7 @@ func (a *App) DeactivateMagicLinkGuests(rctx request.CTX) *model.AppError {
 
 	for _, userID := range userIDs {
 		if err := a.RevokeAllSessions(rctx, userID); err != nil {
-			return err
+			return model.AsAppError(err)
 		}
 	}
 
@@ -1553,7 +1553,7 @@ func (a *App) UpdateUserAuth(rctx request.CTX, userID string, userAuth *model.Us
 	a.InvalidateCacheForUser(userID)
 
 	if err := a.RevokeAllSessions(rctx, userID); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	return userAuth, nil

@@ -175,7 +175,7 @@ func (a *App) SwitchEmailToLdap(rctx request.CTX, email, password, code, ldapLog
 	}()
 
 	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return "", err
+		return "", model.AsAppError(err)
 	}
 
 	if err := ldapInterface.SwitchToLdap(rctx, user.Id, ldapLoginId, ldapPassword); err != nil {
@@ -230,7 +230,7 @@ func (a *App) SwitchLdapToEmail(rctx request.CTX, ldapPassword, code, email, new
 	}
 
 	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return "", err
+		return "", model.AsAppError(err)
 	}
 
 	T := i18n.GetUserTranslations(user.Locale)
