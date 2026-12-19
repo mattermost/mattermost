@@ -3,10 +3,14 @@
 
 import React from 'react';
 
+import * as modalActions from 'actions/views/modals';
+
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 import {boardChannelsState} from 'utils/channel_kind_test_utils';
-import {RHSStates} from 'utils/constants';
+import {ModalIdentifiers, RHSStates} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
+
+import type {ChannelMembersModalOverrideProps} from 'types/store/plugins';
 
 import ChannelHeader from './channel_header';
 
@@ -161,6 +165,57 @@ describe('components/ChannelHeader', () => {
         // ChannelInfoButton renders a button with channel-info class
         const channelInfoButton = container.querySelector('.channel-header__info');
         expect(channelInfoButton).not.toBeNull();
+    });
+
+    test('member count button opens override modal when override is registered', () => {
+        jest.spyOn(modalActions, 'openModal');
+
+        const OverrideModal = ({onExited}: ChannelMembersModalOverrideProps) => (
+            <button onClick={onExited}>{'Share'}</button>
+        );
+
+        const channel = TestHelper.getChannelMock({id: 'board-channel-id'});
+        const props = {
+            ...populatedProps,
+            channel,
+            channelMembersOverride: {
+                id: 'override-1',
+                pluginId: 'com.mattermost.boards',
+                matcher: (_: unknown, ch: typeof channel) => ch.id === channel.id,
+                component: OverrideModal,
+            },
+        };
+
+        const {container} = renderWithContext(<ChannelHeader {...props}/>);
+
+        const memberButton = container.querySelector('#member_rhs') as HTMLElement;
+        expect(memberButton).not.toBeNull();
+        memberButton.click();
+
+        expect(props.actions.showChannelMembers).not.toHaveBeenCalled();
+        expect(props.actions.closeRightHandSide).not.toHaveBeenCalled();
+        expect(modalActions.openModal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
+                dialogType: OverrideModal,
+                dialogProps: {channel},
+            }),
+        );
+    });
+
+    test('member count button toggles RHS when no override is registered', () => {
+        const props = {
+            ...populatedProps,
+            rhsState: RHSStates.CHANNEL_INFO,
+        };
+
+        const {container} = renderWithContext(<ChannelHeader {...props}/>);
+
+        const memberButton = container.querySelector('#member_rhs') as HTMLElement;
+        expect(memberButton).not.toBeNull();
+        memberButton.click();
+
+        expect(props.actions.showChannelMembers).toHaveBeenCalledTimes(1);
     });
 
     test('should call a board a board', () => {

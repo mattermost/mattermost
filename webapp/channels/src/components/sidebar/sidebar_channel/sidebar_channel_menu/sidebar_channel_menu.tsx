@@ -21,6 +21,8 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import {isChannelInManagedCategory} from 'mattermost-redux/selectors/entities/channel_categories';
 
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
+
 import MenuItemOpenInNewWindow from 'components/channel_header_menu/menu_items/open_in_new_window';
 import ChannelInviteModal from 'components/channel_invite_modal';
 import ChannelMoveToSubmenu from 'components/channel_move_to_sub_menu';
@@ -60,6 +62,7 @@ const SidebarChannelMenu = ({
 }: Props) => {
     const isLeaving = useRef(false);
     const isInManagedCategory = useSelector((state: GlobalState) => isChannelInManagedCategory(state, channel.id));
+    const channelMembersOverride = useSelector((state: GlobalState) => getChannelMembersModalOverride(state, channel));
     const channelKind = useChannelKind(channel);
 
     const {formatMessage} = useIntl();
@@ -230,8 +233,16 @@ const SidebarChannelMenu = ({
     }
 
     let addMembersMenuItem: JSX.Element | null = null;
-    if ((channel.type === Constants.PRIVATE_CHANNEL && managePrivateChannelMembers) || (channel.type === Constants.OPEN_CHANNEL && managePublicChannelMembers)) {
+    if ((channel.type === Constants.PRIVATE_CHANNEL && managePrivateChannelMembers) || (channel.type === Constants.OPEN_CHANNEL && managePublicChannelMembers) || channelMembersOverride) {
         function handleAddMembers() {
+            if (channelMembersOverride) {
+                openModal({
+                    modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
+                    dialogType: channelMembersOverride.component,
+                    dialogProps: {channel},
+                });
+                return;
+            }
             openModal({
                 modalId: ModalIdentifiers.CHANNEL_INVITE,
                 dialogType: ChannelInviteModal,

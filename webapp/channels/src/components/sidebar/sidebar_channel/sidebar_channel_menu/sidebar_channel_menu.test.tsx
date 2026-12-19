@@ -262,4 +262,52 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
         expect(screen.getByRole('menuitem', {name: 'Unmute Board'})).toBeInTheDocument();
         expect(screen.queryByRole('menuitem', {name: 'Unmute Channel'})).not.toBeInTheDocument();
     });
+
+    test('shows Add Members when a channel members override matches, even without manage permissions', async () => {
+        const BoardShareModal = () => <div>{'Share'}</div>;
+        const customChannel = TestHelper.getChannelMock({id: 'board-channel-id'});
+
+        const propsWithCustomChannel = {
+            ...baseProps,
+            channel: customChannel,
+            managePublicChannelMembers: false,
+            managePrivateChannelMembers: false,
+            openModal: jest.fn(),
+        };
+
+        renderWithContext(
+            <SidebarChannelMenu {...propsWithCustomChannel}/>,
+            {
+                plugins: {
+                    components: {
+                        ChannelMembersModalOverride: [{
+                            id: 'override-1',
+                            pluginId: 'com.mattermost.boards',
+                            matcher: (_: unknown, ch: typeof customChannel) => ch.id === customChannel.id,
+                            component: BoardShareModal,
+                        }],
+                    },
+                },
+            } as any,
+        );
+
+        await openMenu();
+
+        // The override visibility gate shows the item even without manage-members permissions.
+        expect(screen.getByRole('menuitem', {name: 'Add Members'})).toBeInTheDocument();
+    });
+
+    test('hides Add Members when no override and no manage permissions', async () => {
+        const props = {
+            ...baseProps,
+            managePublicChannelMembers: false,
+            managePrivateChannelMembers: false,
+        };
+
+        renderWithContext(<SidebarChannelMenu {...props}/>);
+
+        await openMenu();
+
+        expect(screen.queryByRole('menuitem', {name: 'Add Members'})).not.toBeInTheDocument();
+    });
 });
