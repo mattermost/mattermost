@@ -56,6 +56,30 @@ CREATE SCHEMA IF NOT EXISTS mm_cv1;
 REVOKE ALL ON SCHEMA mm_v1 FROM PUBLIC;
 REVOKE ALL ON SCHEMA mm_cv1 FROM PUBLIC;
 
+-- Narrow read-only views for Boards (cards.go): expose ONLY metadata/delta columns,
+-- never message bodies, props, file_ids, or property values.
+DO $$
+BEGIN
+    IF to_regclass('public.posts') IS NOT NULL THEN
+        CREATE OR REPLACE VIEW mm_v1.posts AS
+        SELECT id, channelid, rootid, type, createat, updateat, deleteat
+        FROM public.posts;
+        REVOKE ALL ON TABLE mm_v1.posts FROM PUBLIC;
+    END IF;
+    IF to_regclass('public.propertyvalues') IS NOT NULL THEN
+        CREATE OR REPLACE VIEW mm_v1.property_values AS
+        SELECT targetid, targettype, updateat, deleteat
+        FROM public.propertyvalues;
+        REVOKE ALL ON TABLE mm_v1.property_values FROM PUBLIC;
+
+        -- Alias matching unquoted PostgreSQL identifier folding of "PropertyValues" in boards-v2/server/sqlstore/cards.go.
+        CREATE OR REPLACE VIEW mm_v1.propertyvalues AS
+        SELECT targetid, targettype, updateat, deleteat
+        FROM public.propertyvalues;
+        REVOKE ALL ON TABLE mm_v1.propertyvalues FROM PUBLIC;
+    END IF;
+END $$;
+
 CREATE OR REPLACE FUNCTION mm_provision.plugin_ensure(
     p_slug                 text,
     p_conn_limit           int     DEFAULT 8,
@@ -304,4 +328,82 @@ GRANT EXECUTE ON FUNCTION mm_provision.plugin_ensure(text, int, boolean, text, i
 GRANT EXECUTE ON FUNCTION mm_provision.plugin_set_login(text, text, text, int) TO mm_provision_callers;
 GRANT EXECUTE ON FUNCTION mm_provision.plugin_drop(text, boolean) TO mm_provision_callers;
 GRANT EXECUTE ON FUNCTION mm_provision.plugin_reconcile_roles(text) TO mm_provision_callers;
+
+CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_views(
+    p_slug        text,
+    p_view_schema text,
+    p_views       text[]
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+SET createrole_self_grant = ''
+AS $$
+DECLARE
+    v_ns    text;
+    v_owner text;
+    v_view  text;
+BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user;
+    END IF;
+    IF p_slug IS NULL OR p_slug !~ '^[a-z][a-z0-9_]{0,19}$' THEN
+        RAISE EXCEPTION 'invalid plugin slug: %', coalesce(p_slug, '<null>');
+    END IF;
+    SELECT namespace INTO v_ns FROM mm_provision.settings WHERE id = 1;
+    IF p_view_schema NOT IN (v_ns || '_v1', v_ns || '_cv1') THEN
+        RAISE EXCEPTION 'disallowed view_schema for narrow grant: %', p_view_schema;
+    END IF;
+
+    v_owner := v_ns || '_p_' || p_slug || '_owner';
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_owner) THEN
+        RAISE EXCEPTION 'owner role % does not exist; run plugin_ensure first', v_owner;
+    END IF;
+
+    EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', p_view_schema, v_owner);
+    FOREACH v_view IN ARRAY p_views LOOP
+        IF v_view !~ '^[a-z][a-z0-9_]{0,62}$' THEN
+            RAISE EXCEPTION 'invalid view name: %', v_view;
+        END IF;
+        EXECUTE format('GRANT SELECT ON TABLE %I.%I TO %I', p_view_schema, v_view, v_owner);
+    END LOOP;
+
+    INSERT INTO mm_provision.audit_log (caller_role, action, plugin_slug, detail)
+    VALUES (session_user, 'plugin_grant_views', p_slug, format('schema=%s views=%s', p_view_schema, array_to_string(p_views, ',')));
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION mm_provision.plugin_grant_views(text, text, text[]) TO mm_provision_callers;
 `
+
+// BoardsMMV1ViewsSQL creates the narrow read-only mm_v1 views required by Boards'
+// server/sqlstore/cards.go (GetCardPostIDs, GetCardRefsBefore, GetCardChanges) with
+// zero public grants and only allowlisted metadata/delta columns.
+const BoardsMMV1ViewsSQL = `
+CREATE SCHEMA IF NOT EXISTS mm_v1;
+REVOKE ALL ON SCHEMA mm_v1 FROM PUBLIC;
+
+CREATE OR REPLACE VIEW mm_v1.posts AS
+SELECT id, channelid, rootid, type, createat, updateat, deleteat
+FROM public.posts;
+REVOKE ALL ON TABLE mm_v1.posts FROM PUBLIC;
+
+CREATE OR REPLACE VIEW mm_v1.property_values AS
+SELECT targetid, targettype, updateat, deleteat
+FROM public.propertyvalues;
+REVOKE ALL ON TABLE mm_v1.property_values FROM PUBLIC;
+
+CREATE OR REPLACE VIEW mm_v1.propertyvalues AS
+SELECT targetid, targettype, updateat, deleteat
+FROM public.propertyvalues;
+REVOKE ALL ON TABLE mm_v1.propertyvalues FROM PUBLIC;
+`
+
+// BoardsMMV1ViewNames lists the narrow views granted to Boards via mm_provision.plugin_grant_views.
+var BoardsMMV1ViewNames = []string{"posts", "property_values", "propertyvalues"}
+
+// BoardsPostsViewColumns lists the exact allowlisted columns exposed by mm_v1.posts.
+var BoardsPostsViewColumns = []string{"id", "channelid", "rootid", "type", "createat", "updateat", "deleteat"}
+
+// BoardsPropertyValuesViewColumns lists the exact allowlisted columns exposed by mm_v1.property_values.
+var BoardsPropertyValuesViewColumns = []string{"targetid", "targettype", "updateat", "deleteat"}
