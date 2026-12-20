@@ -457,10 +457,10 @@ func TestValidatePropertyTextValue(t *testing.T) {
 		{name: "empty string", field: plain, value: quoted("")},
 		{name: "json null", field: plain, value: json.RawMessage(`null`)},
 		{name: "at the cap", field: plain, value: quoted(atCap)},
-		{name: "one byte over the cap", field: plain, value: quoted(atCap + "a"), wantErr: true},
+		{name: "one character over the cap", field: plain, value: quoted(atCap + "a"), wantErr: true},
 		{name: "at the cap with surrounding whitespace", field: plain, value: quoted("  " + atCap + "\n")},
-		// 22 three-byte runes: 22 characters, 66 bytes.
-		{name: "multibyte under 64 characters but over 64 bytes", field: plain, value: quoted(strings.Repeat("€", 22)), wantErr: true},
+		{name: "multibyte at the cap", field: plain, value: quoted(strings.Repeat("€", PropertyFieldValueTypeTextMaxLength))},
+		{name: "multibyte over the cap", field: plain, value: quoted(strings.Repeat("€", PropertyFieldValueTypeTextMaxLength+1)), wantErr: true},
 		{name: "a number", field: plain, value: json.RawMessage(`42`), wantErr: true},
 		{name: "an array", field: plain, value: json.RawMessage(`["a"]`), wantErr: true},
 		{name: "valid email for an email field", field: email, value: quoted("test@example.com")},

@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // Attribute keys used across property groups. These are the canonical keys
@@ -478,14 +479,14 @@ func ValidatePropertyValueForValueType(valueType string, value json.RawMessage) 
 }
 
 // ValidatePropertyTextValue checks a text field's value: it must be a JSON
-// string, at most PropertyFieldValueTypeTextMaxLength bytes once trimmed, and
-// fit the field's value_type when it has one.
+// string, at most PropertyFieldValueTypeTextMaxLength characters once trimmed,
+// and fit the field's value_type when it has one.
 func ValidatePropertyTextValue(field *PropertyField, value json.RawMessage) error {
 	var str string
 	if err := json.Unmarshal(value, &str); err != nil {
 		return fmt.Errorf("expected string value: %w", err)
 	}
-	if len(strings.TrimSpace(str)) > PropertyFieldValueTypeTextMaxLength {
+	if utf8.RuneCountInString(strings.TrimSpace(str)) > PropertyFieldValueTypeTextMaxLength {
 		return fmt.Errorf("text value exceeds maximum length of %d characters", PropertyFieldValueTypeTextMaxLength)
 	}
 	return ValidatePropertyValueForValueType(GetPropertyFieldValueType(field), value)
