@@ -25,6 +25,12 @@ type PluginTarget interface {
 	ServeHTTP(w http.ResponseWriter, r *http.Request)
 }
 
+// ConfigurableTarget is an optional interface a PluginTarget may implement to receive
+// OnConfigurationChange before OnActivate (matching Mode 1 Core activation ordering).
+type ConfigurableTarget interface {
+	OnConfigurationChange() error
+}
+
 var scrubbedEnvPrefixes = []string{
 	"MM_SQLSETTINGS_",
 	"MM_PLUGIN_DB_DSN",
@@ -65,11 +71,12 @@ func SanitizeChildEnv(env []string, legacySharedOptIn bool) []string {
 }
 
 type Config struct {
-	TLSAddr       string // Default ":8443"
-	ProbeAddr     string // Default ":9090"
-	SchemaVersion uint32 // Default transport.BridgeSchemaVersion
-	Reloader      *mtls.CertReloader
-	Target        PluginTarget
+	TLSAddr        string // Default ":8443"
+	ProbeAddr      string // Default ":9090"
+	SchemaVersion  uint32 // Default transport.BridgeSchemaVersion
+	Reloader       *mtls.CertReloader
+	Target         PluginTarget
+	MetricsHandler http.Handler // Optional custom Prometheus registry handler appended/served on :9090/metrics.
 }
 
 // Runner is the razor-thin Mode 2 plugin-runner host:
@@ -173,7 +180,11 @@ func (r *Runner) Start() error {
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write([]byte("ready\n"))
 		})
-		probeMux.HandleFunc("/metrics", func(w http.ResponseWriter, _ *http.Request) {
+		probeMux.HandleFunc("/metrics", func(w http.ResponseWriter, req *http.Request) {
+			if r.cfg.MetricsHandler != nil {
+				r.cfg.MetricsHandler.ServeHTTP(w, req)
+				return
+			}
 			w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 			readyVal := 0
 			if r.ready.Load() && !r.draining.Load() {
@@ -198,8 +209,14 @@ func (r *Runner) Start() error {
 	return startErr
 }
 
-// Activate invokes plugin OnActivate and marks /readyz as 200 OK only on success.
+// Activate invokes OnConfigurationChange (if implemented) before OnActivate and marks
+// /readyz as 200 OK only on success.
 func (r *Runner) Activate(ctx context.Context) error {
+	if ct, ok := r.cfg.Target.(ConfigurableTarget); ok {
+		if err := ct.OnConfigurationChange(); err != nil {
+			return err
+		}
+	}
 	if err := r.cfg.Target.OnActivate(ctx); err != nil {
 		return err
 	}

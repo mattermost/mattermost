@@ -42,12 +42,33 @@ service PluginHooksService {
   rpc ReceiveReplicaEvent(ReplicaEvent) returns (ReplicaEventAck);
 
   // Split lifecycle
+  rpc OnConfigurationChange(ConfigurationChangeRequest) returns (LifecycleResponse);
   rpc OnInstall(LifecycleRequest) returns (LifecycleResponse);
   rpc OnClusterDisable(LifecycleRequest) returns (LifecycleResponse);
+
+  // Channel & Property lifecycle hooks + diagnostics
+  rpc ChannelWillBeArchived(ChannelHookRequest) returns (ChannelHookResponse);
+  rpc ChannelWillBeRestored(ChannelHookRequest) returns (ChannelHookResponse);
+  rpc PropertyValuesHaveBeenUpdated(PropertyValuesUpdatedRequest) returns (EmptyResponse);
+  rpc GenerateSupportData(EmptyRequest) returns (SupportDataResponse);
 }
 
 message ActorToken {
   string token = 1;
+}
+
+message PostSnapshot {
+  string id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string message = 4;
+  string type = 5;
+  string root_id = 6;
+  repeated string file_ids = 7;
+  map<string, string> props = 8;
+  bytes props_json = 9;
+  int64 create_at = 10;
+  int64 update_at = 11;
 }
 
 message MessageHookRequest {
@@ -58,11 +79,20 @@ message MessageHookRequest {
   string message = 5;
   map<string, string> props = 6;
   ActorToken actor_token = 7;
+  string type = 8;
+  string root_id = 9;
+  repeated string file_ids = 10;
+  PostSnapshot old_post = 11;
+  string session_id = 12;
+  bytes props_json = 13;
 }
 
 message MessageHookResponse {
   string modified_message = 1;
   string reject_reason = 2;
+  map<string, string> modified_props = 3;
+  repeated string modified_file_ids = 4;
+  bytes modified_props_json = 5;
 }
 
 message ValidationResponse {
@@ -76,11 +106,16 @@ message ExecuteCommandRequest {
   string user_id = 3;
   string command = 4;
   ActorToken actor_token = 5;
+  string root_id = 6;
+  string parent_id = 7;
+  string site_url = 8;
 }
 
 message ExecuteCommandResponse {
   string response_type = 1;
   string text = 2;
+  string username = 3;
+  string icon_url = 4;
 }
 
 message EntityLookupRequest {
@@ -131,6 +166,35 @@ message LifecycleRequest {
 
 message LifecycleResponse {
   string error_message = 1;
+}
+
+message ConfigurationChangeRequest {
+  string plugin_id = 1;
+  bytes config_json = 2;
+}
+
+message ChannelHookRequest {
+  string channel_id = 1;
+  string team_id = 2;
+  string user_id = 3;
+  ActorToken actor_token = 4;
+}
+
+message ChannelHookResponse {
+  string reject_reason = 1;
+}
+
+message PropertyValuesUpdatedRequest {
+  string target_type = 1;
+  string target_id = 2;
+  string group_id = 3;
+  repeated string field_ids = 4;
+  bytes values_json = 5;
+}
+
+message SupportDataResponse {
+  string filename = 1;
+  bytes content = 2;
 }
 
 // ============================================================================

@@ -7,62 +7,352 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"time"
-
-	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 )
 
-const MaxUDSSocketPathBytes = 107 // Linux sockaddr_un.sun_path is 108 bytes incl. NUL (GC5 #3).
+const (
+	MaxUDSSocketPathBytes = 107 // Linux sockaddr_un.sun_path is 108 bytes incl. NUL (GC5 #3).
+	ServeHTTPHookMethod   = "ServeHTTP"
+)
 
 var ErrSocketPathTooLong = errors.New("sdk: UDS socket path must be < 108 bytes")
+
+// ServerTLSProvider supplies a live-reloading mTLS server configuration (satisfied by *mtls.CertReloader).
+type ServerTLSProvider interface {
+	ServerTLSConfig() *tls.Config
+}
 
 // HookHandler processes an inbound v2 hook invocation and honors ctx cancellation on deadline.
 type HookHandler func(ctx context.Context, method string, payload []byte) ([]byte, error)
 
-// Server is the dual-mode Plugin v2 Go SDK server: the exact same binary serves over
-// Linux UDS (Mode 3) and Kubernetes :8443 mTLS (Mode 4) (GC5 #1).
-type Server struct {
-	handler HookHandler
-	srv     *http.Server
-	ln      net.Listener
+// HTTPProxyRequest is the Mode 3 UDS ServeHTTP proxy envelope sent over /v2/hook/ServeHTTP.
+type HTTPProxyRequest struct {
+	Method     string              `json:"method"`
+	Path       string              `json:"path"`
+	RawQuery   string              `json:"raw_query,omitempty"`
+	Headers    map[string][]string `json:"headers,omitempty"`
+	Body       []byte              `json:"body,omitempty"`
+	UserID     string              `json:"user_id,omitempty"`
+	SessionID  string              `json:"session_id,omitempty"`
+	RequestID  string              `json:"request_id,omitempty"`
+	RemoteAddr string              `json:"remote_addr,omitempty"`
 }
 
-func NewServer(handler HookHandler) *Server {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/v2/hook/", func(w http.ResponseWriter, r *http.Request) {
-		method := r.URL.Path[len("/v2/hook/"):]
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
+// HTTPProxyResponse is the Mode 3 UDS ServeHTTP proxy envelope returned from /v2/hook/ServeHTTP.
+type HTTPProxyResponse struct {
+	StatusCode int                 `json:"status_code"`
+	Headers    map[string][]string `json:"headers,omitempty"`
+	Body       []byte              `json:"body,omitempty"`
+}
+
+// ServerOption configures optional capabilities on sdk.Server.
+type ServerOption func(*Server)
+
+// WithHTTPHandler mounts the plugin's ServeHTTP handler on "/" (for Mode 4 mTLS & direct UDS)
+// and automatically serves Mode 3 UDS HTTP proxy envelopes on /v2/hook/ServeHTTP.
+func WithHTTPHandler(h http.Handler) ServerOption {
+	return func(s *Server) {
+		s.httpHandler = h
+	}
+}
+
+// WithMetricsHandler attaches a custom Prometheus/metrics http.Handler to :9090/metrics.
+func WithMetricsHandler(h http.Handler) ServerOption {
+	return func(s *Server) {
+		s.metricsHandler = h
+	}
+}
+
+// WithOnConfigurationChange registers the plugin's configuration-load hook, which Activate
+// invokes BEFORE OnActivate (matching Mode 1 Core activation ordering).
+func WithOnConfigurationChange(fn func(ctx context.Context) error) ServerOption {
+	return func(s *Server) {
+		s.onConfigChange = fn
+	}
+}
+
+// WithOnActivate registers the plugin's activation hook; /readyz remains 503 until Activate succeeds.
+func WithOnActivate(fn func(ctx context.Context) error) ServerOption {
+	return func(s *Server) {
+		s.onActivate = fn
+	}
+}
+
+// Server is the dual-mode Plugin v2 Go SDK server: the exact same binary serves over
+// Linux UDS (Mode 3) and Kubernetes :8443 mTLS (Mode 4) (GC5 #1), with optional :9090
+// probes/metrics, ServeHTTP routing + Mode 3 proxy envelope, OnConfigurationChange-before-OnActivate,
+// and graceful Drain() semantics.
+type Server struct {
+	handler        HookHandler
+	httpHandler    http.Handler
+	metricsHandler http.Handler
+	onConfigChange func(ctx context.Context) error
+	onActivate     func(ctx context.Context) error
+
+	ready      atomic.Bool
+	draining   atomic.Bool
+	inFlight   atomic.Int64
+	totalCalls atomic.Int64
+
+	srv         *http.Server
+	ln          net.Listener
+	probeSrv    *http.Server
+	probeLn     net.Listener
+	drainOnce   sync.Once
+}
+
+func NewServer(handler HookHandler, opts ...ServerOption) *Server {
+	s := &Server{
+		handler: handler,
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
 		}
-		out, err := handler(r.Context(), method, body)
-		if err != nil {
-			status := http.StatusInternalServerError
-			if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-				status = http.StatusGatewayTimeout
-			}
-			http.Error(w, err.Error(), status)
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v2/hook/", s.handleHook)
+	if s.httpHandler != nil {
+		mux.HandleFunc("/", s.handleDirectHTTP)
+	}
+
+	s.srv = &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	return s
+}
+
+func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
+	if s.draining.Load() {
+		http.Error(w, "server draining", http.StatusServiceUnavailable)
+		return
+	}
+	s.inFlight.Add(1)
+	s.totalCalls.Add(1)
+	defer s.inFlight.Add(-1)
+
+	method := r.URL.Path[len("/v2/hook/"):]
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if method == ServeHTTPHookMethod && s.httpHandler != nil {
+		s.handleServeHTTPEnvelope(w, r, body)
+		return
+	}
+
+	if s.handler == nil {
+		http.Error(w, "hook handler not configured", http.StatusNotImplemented)
+		return
+	}
+	out, err := s.handler(r.Context(), method, body)
+	if err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+			status = http.StatusGatewayTimeout
+		}
+		http.Error(w, err.Error(), status)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(out)
+}
+
+func (s *Server) handleDirectHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.draining.Load() {
+		http.Error(w, "server draining", http.StatusServiceUnavailable)
+		return
+	}
+	s.inFlight.Add(1)
+	s.totalCalls.Add(1)
+	defer s.inFlight.Add(-1)
+	s.httpHandler.ServeHTTP(w, r)
+}
+
+func (s *Server) handleServeHTTPEnvelope(w http.ResponseWriter, r *http.Request, payload []byte) {
+	var envReq HTTPProxyRequest
+	if err := json.Unmarshal(payload, &envReq); err != nil {
+		http.Error(w, fmt.Sprintf("decode ServeHTTP envelope: %v", err), http.StatusBadRequest)
+		return
+	}
+	method := envReq.Method
+	if method == "" {
+		method = http.MethodGet
+	}
+	target := envReq.Path
+	if target == "" {
+		target = "/"
+	}
+	if envReq.RawQuery != "" {
+		target += "?" + envReq.RawQuery
+	}
+
+	httpReq, err := http.NewRequestWithContext(r.Context(), method, target, bytes.NewReader(envReq.Body))
+	if err != nil {
+		http.Error(w, fmt.Sprintf("build proxied request: %v", err), http.StatusBadRequest)
+		return
+	}
+	for k, vals := range envReq.Headers {
+		for _, v := range vals {
+			httpReq.Header.Add(k, v)
+		}
+	}
+	if envReq.UserID != "" {
+		httpReq.Header.Set("Mattermost-User-Id", envReq.UserID)
+	}
+	if envReq.SessionID != "" {
+		httpReq.Header.Set("X-Session-Id", envReq.SessionID)
+	}
+	if envReq.RequestID != "" {
+		httpReq.Header.Set("X-Request-Id", envReq.RequestID)
+	}
+	if envReq.RemoteAddr != "" {
+		httpReq.RemoteAddr = envReq.RemoteAddr
+	}
+
+	rec := httptest.NewRecorder()
+	s.httpHandler.ServeHTTP(rec, httpReq)
+
+	res := rec.Result()
+	defer res.Body.Close()
+	respBody, _ := io.ReadAll(res.Body)
+
+	envResp := HTTPProxyResponse{
+		StatusCode: res.StatusCode,
+		Headers:    res.Header,
+		Body:       respBody,
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(&envResp)
+}
+
+// StartProbeServer binds the plaintext :9090 probe/metrics listener serving
+// /livez, /healthz, /readyz, and /metrics (delegating to MetricsHandler if configured).
+func (s *Server) StartProbeServer(addr string) (string, error) {
+	if addr == "" {
+		addr = ":9090"
+	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return "", err
+	}
+	probeMux := http.NewServeMux()
+	okHandler := func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok\n"))
+	}
+	probeMux.HandleFunc("/livez", okHandler)
+	probeMux.HandleFunc("/healthz", okHandler)
+	probeMux.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
+		if !s.ready.Load() || s.draining.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte("not ready\n"))
 			return
 		}
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(out)
+		_, _ = w.Write([]byte("ready\n"))
 	})
-	return &Server{
-		handler: handler,
-		srv: &http.Server{
-			Handler:           mux,
-			ReadHeaderTimeout: 10 * time.Second,
-		},
+	probeMux.HandleFunc("/metrics", func(w http.ResponseWriter, req *http.Request) {
+		if s.metricsHandler != nil {
+			s.metricsHandler.ServeHTTP(w, req)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+		readyVal := 0
+		if s.ready.Load() && !s.draining.Load() {
+			readyVal = 1
+		}
+		fmt.Fprintf(w, "mm_plugin_sdk_ready %d\nmm_plugin_sdk_inflight %d\nmm_plugin_sdk_calls_total %d\n",
+			readyVal, s.inFlight.Load(), s.totalCalls.Load())
+	})
+
+	s.probeLn = ln
+	s.probeSrv = &http.Server{
+		Handler:           probeMux,
+		ReadHeaderTimeout: 5 * time.Second,
 	}
+	go func() { _ = s.probeSrv.Serve(ln) }()
+	return ln.Addr().String(), nil
+}
+
+// ProbeAddr returns the bound address of the probe server, or "" if not started.
+func (s *Server) ProbeAddr() string {
+	if s.probeLn == nil {
+		return ""
+	}
+	return s.probeLn.Addr().String()
+}
+
+// Activate invokes OnConfigurationChange (if configured) BEFORE OnActivate (if configured),
+// flipping /readyz to 200 OK only when both succeed and the server is not draining.
+func (s *Server) Activate(ctx context.Context) error {
+	if s.onConfigChange != nil {
+		if err := s.onConfigChange(ctx); err != nil {
+			return err
+		}
+	}
+	if s.onActivate != nil {
+		if err := s.onActivate(ctx); err != nil {
+			return err
+		}
+	}
+	if !s.draining.Load() {
+		s.ready.Store(true)
+	}
+	return nil
+}
+
+// Drain implements graceful SIGTERM shutdown: flips /readyz -> 503, rejects new calls with 503,
+// waits for in-flight hook/HTTP calls to finish (bounded by ctx), and shuts down listeners
+// WITHOUT invoking OnDeactivate.
+func (s *Server) Drain(ctx context.Context) error {
+	var err error
+	s.drainOnce.Do(func() {
+		s.draining.Store(true)
+		s.ready.Store(false)
+		if s.srv != nil {
+			s.srv.SetKeepAlivesEnabled(false)
+			if s.ln != nil {
+				_ = s.ln.Close()
+			}
+			for s.inFlight.Load() > 0 {
+				select {
+				case <-ctx.Done():
+					err = s.srv.Close()
+					goto closeProbe
+				case <-time.After(2 * time.Millisecond):
+				}
+			}
+			shutCtx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+			_ = s.srv.Shutdown(shutCtx)
+			cancel()
+			err = s.srv.Close()
+		}
+	closeProbe:
+		if s.probeSrv != nil {
+			_ = s.probeSrv.Close()
+		}
+	})
+	return err
 }
 
 // SocketPathForPlugin constructs a short deterministic UDS path guaranteed < 108 bytes,
@@ -96,22 +386,28 @@ func (s *Server) ServeUDS(socketPath string) error {
 }
 
 // ServeMTLS starts the same server over Mode 4 Kubernetes :8443 mTLS.
-func (s *Server) ServeMTLS(addr string, reloader *mtls.CertReloader) (string, error) {
+func (s *Server) ServeMTLS(addr string, tlsProvider ServerTLSProvider) (string, error) {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return "", err
 	}
 	s.ln = ln
-	s.srv.TLSConfig = reloader.ServerTLSConfig()
+	s.srv.TLSConfig = tlsProvider.ServerTLSConfig()
 	go func() { _ = s.srv.ServeTLS(ln, "", "") }()
 	return ln.Addr().String(), nil
 }
 
 func (s *Server) Close() error {
+	var err error
 	if s.srv != nil {
-		return s.srv.Close()
+		err = s.srv.Close()
 	}
-	return nil
+	if s.probeSrv != nil {
+		if pErr := s.probeSrv.Close(); pErr != nil && err == nil {
+			err = pErr
+		}
+	}
+	return err
 }
 
 // UDSClient invokes a Mode 3 plugin over its Unix Domain Socket, propagating request deadlines.
@@ -150,4 +446,34 @@ func (c *UDSClient) Call(ctx context.Context, method string, payload []byte) ([]
 		return nil, fmt.Errorf("uds status %d: %s", resp.StatusCode, string(body))
 	}
 	return body, nil
+}
+
+// ProxyHTTP sends an HTTPProxyRequest envelope over Mode 3 UDS /v2/hook/ServeHTTP and returns the decoded response.
+func (c *UDSClient) ProxyHTTP(ctx context.Context, req *HTTPProxyRequest) (*HTTPProxyResponse, error) {
+	raw, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	out, err := c.Call(ctx, ServeHTTPHookMethod, raw)
+	if err != nil {
+		return nil, err
+	}
+	var resp HTTPProxyResponse
+	if err := json.Unmarshal(out, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// DoHTTP sends a direct HTTP request over Mode 3 UDS to the plugin's mounted http.Handler.
+func (c *UDSClient) DoHTTP(req *http.Request) (*http.Response, error) {
+	clone := req.Clone(req.Context())
+	clone.URL = &url.URL{
+		Scheme:   "http",
+		Host:     "uds",
+		Path:     req.URL.Path,
+		RawQuery: req.URL.RawQuery,
+	}
+	clone.RequestURI = ""
+	return c.httpClient.Do(clone)
 }
