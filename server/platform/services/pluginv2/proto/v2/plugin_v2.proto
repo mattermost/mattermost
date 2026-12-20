@@ -234,6 +234,12 @@ service CoreGatewayService {
   rpc GetPostsSince(GetPostsSinceRequest) returns (PostsListResponse) {
     option (required_scope) = "posts:read";
   }
+  rpc GetPostThread(GetPostThreadRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc GetPostsForChannel(GetPostsForChannelRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
   rpc SendEphemeralPost(SendEphemeralPostRequest) returns (PostResponse) {
     option (required_scope) = "posts:write";
   }
@@ -305,8 +311,11 @@ service CoreGatewayService {
     option (required_scope) = "cluster:broadcast";
   }
 
-  // Files (scoped metadata/upload/attach + privileged streaming read for legal-hold)
+  // Files (scoped metadata/read/upload/attach + privileged streaming read for legal-hold)
   rpc GetFileInfo(GetFileInfoRequest) returns (FileInfoResponse) {
+    option (required_scope) = "files:read";
+  }
+  rpc GetFile(GetFileRequest) returns (GetFileResponse) {
     option (required_scope) = "files:read";
   }
   rpc UploadFile(UploadFileRequest) returns (FileInfoResponse) {
@@ -964,4 +973,23 @@ message UpsertPropertyValuesRequest {
 message DeletePropertyValueRequest {
   string group_id = 1;
   string value_id = 2;
+}
+
+message GetPostThreadRequest {
+  string post_id = 1;
+}
+
+message GetPostsForChannelRequest {
+  string channel_id = 1;
+  int32 page = 2;
+  int32 per_page = 3;
+}
+
+message GetFileRequest {
+  string file_id = 1;
+  string user_id = 2;
+}
+
+message GetFileResponse {
+  bytes data = 1;
 }

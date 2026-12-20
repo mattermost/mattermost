@@ -434,6 +434,37 @@ func (c *GatewayClient) GetFileInfo(ctx context.Context, actorToken, fileID stri
 	return &resp, err
 }
 
+func (c *GatewayClient) GetFile(ctx context.Context, actorToken, fileID, userID string) ([]byte, error) {
+	var resp struct {
+		Data []byte `json:"data"`
+	}
+	err := c.CallRPC(ctx, "GetFile", actorToken, map[string]string{
+		"file_id": fileID,
+		"user_id": userID,
+	}, &resp)
+	return resp.Data, err
+}
+
+func (c *GatewayClient) GetPostThread(ctx context.Context, actorToken, postID string) ([]*Post, error) {
+	var resp struct {
+		Posts []*Post `json:"posts"`
+	}
+	err := c.CallRPC(ctx, "GetPostThread", actorToken, map[string]string{"post_id": postID}, &resp)
+	return resp.Posts, err
+}
+
+func (c *GatewayClient) GetPostsForChannel(ctx context.Context, actorToken, channelID string, page, perPage int) ([]*Post, error) {
+	var resp struct {
+		Posts []*Post `json:"posts"`
+	}
+	err := c.CallRPC(ctx, "GetPostsForChannel", actorToken, map[string]any{
+		"channel_id": channelID,
+		"page":       page,
+		"per_page":   perPage,
+	}, &resp)
+	return resp.Posts, err
+}
+
 func (c *GatewayClient) UploadFile(ctx context.Context, actorToken, channelID, filename string, data []byte) (*FileInfo, error) {
 	var resp FileInfo
 	err := c.CallRPC(ctx, "UploadFile", actorToken, map[string]any{

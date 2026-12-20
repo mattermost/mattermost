@@ -155,6 +155,25 @@ type V2GetPostsSinceRequest struct {
 	SinceMS   int64  `json:"since_ms"`
 }
 
+type V2GetPostThreadRequest struct {
+	PostID string `json:"post_id"`
+}
+
+type V2GetPostsForChannelRequest struct {
+	ChannelID string `json:"channel_id"`
+	Page      int    `json:"page"`
+	PerPage   int    `json:"per_page"`
+}
+
+type V2GetFileRequest struct {
+	FileID string `json:"file_id"`
+	UserID string `json:"user_id,omitempty"`
+}
+
+type V2GetFileResponse struct {
+	Data []byte `json:"data"`
+}
+
 type V2PostsListResponse struct {
 	Posts []*V2Post `json:"posts"`
 }
@@ -428,6 +447,22 @@ type V2LeaseBackend interface {
 	LeaseRelease(ctx context.Context, pluginID string, req *V2LeaseRequest) error
 }
 
+// V2PostAndFileExtBackend is an optional interface implemented by backends supporting
+// thread reads, channel post pagination, and actor-scoped file reads.
+type V2PostAndFileExtBackend interface {
+	GetPostThread(ctx context.Context, pluginID string, req *V2GetPostThreadRequest) (*V2PostsListResponse, error)
+	GetPostsForChannel(ctx context.Context, pluginID string, req *V2GetPostsForChannelRequest) (*V2PostsListResponse, error)
+	GetFile(ctx context.Context, pluginID string, req *V2GetFileRequest) (*V2GetFileResponse, error)
+}
+
+type actorTokenContextKey struct{}
+
+// ActorTokenFromContext extracts the verified X-MM-Actor-Token passed to a V2RPCHandler.
+func ActorTokenFromContext(ctx context.Context) string {
+	v, _ := ctx.Value(actorTokenContextKey{}).(string)
+	return v
+}
+
 // V2CoreBackend is implemented by Mattermost Core (or test fakes) to serve CoreGatewayService v2 RPCs.
 type V2CoreBackend interface {
 	GetOwnPluginConfig(ctx context.Context, pluginID string, req *V2GetOwnPluginConfigRequest) (*V2GetOwnPluginConfigResponse, error)
@@ -460,7 +495,10 @@ type V2CoreBackend interface {
 
 // NewV2Dispatcher adapts a typed V2CoreBackend into a gateway V2RPCHandler.
 func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
-	return func(ctx context.Context, pluginID, rpcName, _ string, payload []byte) ([]byte, error) {
+	return func(ctx context.Context, pluginID, rpcName, actorToken string, payload []byte) ([]byte, error) {
+		if actorToken != "" {
+			ctx = context.WithValue(ctx, actorTokenContextKey{}, actorToken)
+		}
 		switch rpcName {
 		case "GetOwnPluginConfig":
 			var req V2GetOwnPluginConfigRequest
@@ -724,6 +762,39 @@ func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
 				return nil, err
 			}
 			return nil, lb.LeaseRelease(ctx, pluginID, &req)
+		case "GetPostThread":
+			ext, ok := b.(V2PostAndFileExtBackend)
+			if !ok {
+				return nil, fmt.Errorf("%w: GetPostThread", ErrUnknownV2RPC)
+			}
+			var req V2GetPostThreadRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := ext.GetPostThread(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetPostsForChannel":
+			ext, ok := b.(V2PostAndFileExtBackend)
+			if !ok {
+				return nil, fmt.Errorf("%w: GetPostsForChannel", ErrUnknownV2RPC)
+			}
+			var req V2GetPostsForChannelRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := ext.GetPostsForChannel(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetFile":
+			ext, ok := b.(V2PostAndFileExtBackend)
+			if !ok {
+				return nil, fmt.Errorf("%w: GetFile", ErrUnknownV2RPC)
+			}
+			var req V2GetFileRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := ext.GetFile(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
 		default:
 			if out, handled, err := dispatchV2PropertyRPC(ctx, b, pluginID, rpcName, payload); handled {
 				return out, err

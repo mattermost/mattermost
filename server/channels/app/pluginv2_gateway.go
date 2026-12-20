@@ -27,10 +27,11 @@ type PluginV2GatewayBackend struct {
 }
 
 var (
-	_ gateway.V2CoreBackend     = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2PropertyBackend = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2KVBackend       = (*PluginV2GatewayBackend)(nil)
-	_ gateway.V2LeaseBackend    = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2CoreBackend           = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2PropertyBackend       = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2KVBackend             = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2LeaseBackend          = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2PostAndFileExtBackend = (*PluginV2GatewayBackend)(nil)
 )
 
 // NewPluginV2GatewayBackend constructs a Core production backend for the Plugin v2 Gateway.
@@ -163,6 +164,43 @@ func (b *PluginV2GatewayBackend) GetPostsSince(_ context.Context, pluginID strin
 		return nil, appErr
 	}
 	return modelPostListToV2(pl), nil
+}
+
+func (b *PluginV2GatewayBackend) GetPostThread(_ context.Context, pluginID string, req *gateway.V2GetPostThreadRequest) (*gateway.V2PostsListResponse, error) {
+	pl, appErr := b.apiFor(pluginID).GetPostThread(req.PostID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelPostListToV2(pl), nil
+}
+
+func (b *PluginV2GatewayBackend) GetPostsForChannel(_ context.Context, pluginID string, req *gateway.V2GetPostsForChannelRequest) (*gateway.V2PostsListResponse, error) {
+	pl, appErr := b.apiFor(pluginID).GetPostsForChannel(req.ChannelID, req.Page, req.PerPage)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelPostListToV2(pl), nil
+}
+
+// GetFile enforces actor-scoped channel read permission before returning file content
+// (fail-closed: never bypasses membership like privileged FilesReadContent).
+func (b *PluginV2GatewayBackend) GetFile(_ context.Context, pluginID string, req *gateway.V2GetFileRequest) (*gateway.V2GetFileResponse, error) {
+	if req.UserID == "" {
+		return nil, fmt.Errorf("%w: GetFile requires user_id for actor-scoped authorization", contract.ErrScopeDenied)
+	}
+	api := b.apiFor(pluginID)
+	fi, appErr := api.GetFileInfo(req.FileID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	if fi.ChannelId == "" || !api.HasPermissionToChannel(req.UserID, fi.ChannelId, model.PermissionReadChannel) {
+		return nil, fmt.Errorf("%w: user %q lacks read access to file %q", contract.ErrScopeDenied, req.UserID, req.FileID)
+	}
+	data, appErr := api.GetFile(req.FileID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return &gateway.V2GetFileResponse{Data: data}, nil
 }
 
 func (b *PluginV2GatewayBackend) SendEphemeralPost(_ context.Context, pluginID string, req *gateway.V2SendEphemeralPostRequest) (*gateway.V2Post, error) {
