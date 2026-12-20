@@ -9494,6 +9494,22 @@ func TestGetChannelMembersWithTeamData(t *testing.T) {
 	for _, ch := range channels {
 		assert.Equal(t, th.BasicTeam.DisplayName, ch.TeamDisplayName)
 	}
+
+	t.Run("page=-1 streams for the me alias", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), "me", -1, 2)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 6)
+	})
+
+	t.Run("a page below -1 returns the first page, not the stream", func(t *testing.T) {
+		members, resp, err := th.Client.GetChannelMembersWithTeamData(context.Background(), th.BasicUser.Id, -2, 5)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.NotEqual(t, "application/x-ndjson", resp.Header.Get("Content-Type"))
+		assert.Len(t, members, 5)
+	})
 }
 
 func TestMigrateAuthToLDAP(t *testing.T) {

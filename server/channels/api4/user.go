@@ -3800,8 +3800,15 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// page=-1 selects the NDJSON stream below. ParamsFromRequest resets every
+	// negative page to 0, so the raw query value decides the mode.
+	stream := false
+	if page, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && page == -1 {
+		stream = true
+	}
+
 	// For backward compatibility purposes
-	if c.Params.Page != -1 {
+	if !stream {
 		currentUserId := c.AppContext.Session().UserId
 
 		// Filled rather than filtered after a single read: this page is client-visible,

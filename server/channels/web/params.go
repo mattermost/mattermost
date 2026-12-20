@@ -6,7 +6,6 @@ package web
 import (
 	"math"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -137,8 +136,6 @@ type Params struct {
 	RequestId string
 }
 
-var getChannelMembersForUserRegex = regexp.MustCompile("/api/v4/users/(me|[A-Za-z0-9]{26})/channel_members")
-
 func ParamsFromRequest(r *http.Request) *Params {
 	params := &Params{}
 
@@ -214,12 +211,9 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.RequestId = props["request_id"]
 	params.Scope = query.Get("scope")
 
-	if val, err := strconv.Atoi(query.Get("page")); err != nil {
-		params.Page = PageDefault
-	} else if val == -1 && getChannelMembersForUserRegex.MatchString(r.URL.Path) {
-		// getChannelMembersForUser switches to streaming mode on page=-1.
-		params.Page = val
-	} else if val < 0 {
+	// Handlers that give page=-1 a meaning of their own, such as
+	// getChannelMembersForUser, read the raw query value themselves.
+	if val, err := strconv.Atoi(query.Get("page")); err != nil || val < 0 {
 		params.Page = PageDefault
 	} else {
 		params.Page = min(val, PageMaximum)
