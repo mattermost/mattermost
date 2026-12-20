@@ -18,16 +18,6 @@
     display: inline-flex;
 }
 
-// Just after the right-hand sidebar closes, the split button's chevron ignores clicks but keeps focus, so it is
-// aria-disabled rather than disabled. SplitIconButton styles only a disabled chevron, so dim it as Compass dims a
-// disabled IconButton.
-// TODO(compass-design#454): once compass-ui includes #456, delete this rule: Compass styles an aria-disabled split
-// trigger itself.
-.CallMenu__optionsTrigger[aria-disabled='true'] {
-    cursor: not-allowed;
-    opacity: 0.5;
-}
-
 // A plugin that registers a dropdownButton draws its whole row, so it brings its own icon size, spacing and alignment.
 // Line its icon and label up with the menu's other rows: an 18px icon at 64% opacity, 10px before a start-aligned
 // label. Its box (padding, border, background, display) stays the plugin's own.

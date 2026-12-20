@@ -359,18 +359,16 @@ describe('CallMenu', () => {
 
             updateStoreState({views: {rhs: {isSidebarOpen: false}}});
 
-            // Both halves ignore clicks through aria-disabled, keeping focus, rather than being disabled.
-            for (const name of ['Start call', 'Call options']) {
-                expect(phone(name)).toHaveAttribute('aria-disabled', 'true');
-                expect(phone(name)).toBeEnabled();
-            }
+            // The phone ignores clicks through aria-disabled, keeping focus, rather than being disabled. The chevron
+            // only opens the menu, so it isn't guarded.
+            expect(phone('Start call')).toHaveAttribute('aria-disabled', 'true');
+            expect(phone('Start call')).toBeEnabled();
+            expect(phone('Call options')).not.toHaveAttribute('aria-disabled');
 
             act(() => {
                 jest.advanceTimersByTime(Constants.CHANNEL_HEADER_BUTTON_DISABLE_TIMEOUT);
             });
-            for (const name of ['Start call', 'Call options']) {
-                expect(phone(name)).not.toHaveAttribute('aria-disabled');
-            }
+            expect(phone('Start call')).not.toHaveAttribute('aria-disabled');
         } finally {
             jest.useRealTimers();
         }

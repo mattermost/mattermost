@@ -716,45 +716,6 @@ describe('mobile button-triggered menu', () => {
         expect(document.getElementById('backdropForMenuComponent')).toBeNull();
     });
 
-    test('keeps the open MenuModal in step with items that change while it is open', async () => {
-        const mobileState = {
-            views: {
-                browser: {
-                    windowSize: WindowSizes.MOBILE_VIEW,
-                },
-                modals: {
-                    modalState: {},
-                    showLaunchingWorkspace: false,
-                },
-            },
-        };
-
-        const renderMenu = (inCall: boolean) => (
-            <>
-                <ModalController/>
-                <Menu
-                    menuButton={{id: 'mobile-call-btn', children: 'Call'}}
-                    menu={{id: 'mobile-call-menu', 'aria-label': 'Call menu'}}
-                >
-                    <MenuItem
-                        id='call-item'
-                        labels={<span>{inCall ? 'In call' : 'Start call'}</span>}
-                    />
-                </Menu>
-            </>
-        );
-
-        const {rerender} = renderWithContext(renderMenu(true), mobileState);
-
-        await userEvent.click(screen.getByRole('button', {name: 'Call'}));
-        expect(await screen.findByText('In call')).toBeInTheDocument();
-
-        rerender(renderMenu(false));
-
-        expect(await screen.findByText('Start call')).toBeInTheDocument();
-        expect(screen.queryByText('In call')).not.toBeInTheDocument();
-    });
-
     test('a compass menu opens as a popover on mobile rather than a modal', async () => {
         const onItemClick = jest.fn();
         const mobileState = {

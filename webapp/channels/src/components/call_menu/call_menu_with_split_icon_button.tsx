@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import classNames from 'classnames';
 import React, {useState} from 'react';
 import {useIntl} from 'react-intl';
 
@@ -57,8 +56,8 @@ export const CallMenuWithSplitIconButton = (props: CallMenuButtonProps) => {
         icon = <Icon glyph={props.callOngoing ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>;
     }
 
-    // Both halves stay natively enabled, so they keep keyboard focus as they become unavailable. Through asChild, the
-    // phone is aria-disabled with Compass's disabled style instead. It draws the spinner itself, since a loading
+    // The phone stays natively enabled, so it keeps keyboard focus as it becomes unavailable. Through asChild, it is
+    // aria-disabled with Compass's disabled style instead. It draws the spinner itself, since a loading
     // IconButton would disable the chevron. The phone stays the same element whatever its state, and the SplitIconButton
     // stays around it when the chevron goes, so it keeps focus through both.
     // TODO(compass-design#454): once compass-ui includes #456, pass loading={props.connecting} to IconButton and drop
@@ -92,7 +91,6 @@ export const CallMenuWithSplitIconButton = (props: CallMenuButtonProps) => {
                             id: `${props.buttonId}-options`,
                             as: CallOptionsTrigger,
                             'aria-label': callOptionsLabel,
-                            'aria-disabled': props.disabled,
                         }}
                         menuButtonTooltip={{text: callOptionsLabel}}
 
@@ -121,16 +119,14 @@ export const CallMenuWithSplitIconButton = (props: CallMenuButtonProps) => {
 };
 
 // The split button's chevron, as the menu's trigger. SplitButtonTrigger sets aria-expanded from open, so pass the
-// menu's open state through. It draws its own chevron. When the menu makes it aria-disabled, just after the right-hand
-// sidebar closes, the menu leaves out its click handler, so it ignores clicks, Enter and the arrow keys but keeps focus;
-// call_menu.scss styles it as disabled.
+// menu's open state through. It draws its own chevron. It isn't guarded after the right-hand sidebar closes, as the
+// phone is: a stray click on it only opens the menu.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: SplitButtonTrigger takes none of them
-function CallOptionsTrigger({children, count, className, ...props}: MenuButtonComponentProps) {
+function CallOptionsTrigger({children, count, ...props}: MenuButtonComponentProps) {
     const open = props['aria-expanded'] === true || props['aria-expanded'] === 'true';
     return (
         <SplitButtonTrigger
             {...props}
-            className={classNames('CallMenu__optionsTrigger', className)}
             open={open}
         />
     );

@@ -29,14 +29,11 @@ import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import {openModal, closeModal} from 'actions/views/modals';
 import {getIsMobileView} from 'selectors/views/browser';
-import {isModalOpen} from 'selectors/views/modals';
 
 import CompassDesignProvider from 'components/compass_design_provider';
 
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
-
-import type {GlobalState} from 'types/store';
 
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
 import {InsideMenuListContext, MenuContext, useMenuContextValue} from './menu_context';
@@ -68,13 +65,6 @@ type MenuButtonProps = {
     'aria-hidden'?: boolean;
     tabIndex?: number;
     disabled?: boolean;
-
-    /**
-     * Makes the trigger ignore clicks, Enter and hovers but keep keyboard focus, unlike `disabled`, which drops focus to
-     * the page when it is set while the trigger has it. Its tooltip still opens, so it can say why. A custom `as`
-     * trigger gets it as aria-disabled, and should look disabled with it.
-     */
-    'aria-disabled'?: boolean;
     class?: string;
     as?: 'button' | 'div' | ComponentType<MenuButtonComponentProps>;
     children?: ReactNode;
@@ -288,11 +278,6 @@ export function Menu(props: Props) {
     const [menuButton, setMenuButton] = useState<HTMLElement | null>(null);
     const mobileModalOpenedRef = useRef(false);
 
-    // Whether a button-triggered menu's MenuModal is open. It is kept apart from mobileModalOpenedRef
-    // so that unmounting the trigger leaves that modal as it was.
-    const buttonModalOpenRef = useRef(false);
-    const menuModalOpen = useSelector((state: GlobalState) => isModalOpen(state, props.menu.id));
-
     // Mirror the controlled prop into internal state on transition.
     // undefined → no sync; release of control keeps the current state.
     // Pattern: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
@@ -381,7 +366,6 @@ export function Menu(props: Props) {
 
     function handleMenuModalClose(modalId: MenuProps['id']) {
         mobileModalOpenedRef.current = false;
-        buttonModalOpenRef.current = false;
         dispatch(closeModal(modalId));
         setIsMenuOpen(false);
     }
@@ -472,7 +456,6 @@ export function Menu(props: Props) {
         setHoverSession(false);
 
         if (isMobileView) {
-            buttonModalOpenRef.current = true;
             openMenuModal();
         } else if (props.menu.allowTriggerInteraction) {
             setIsMenuOpen((open) => !open);
@@ -502,7 +485,6 @@ export function Menu(props: Props) {
         const MenuButtonComponent = props.menuButton.as ?? 'button';
         const isDivTrigger = MenuButtonComponent === 'div';
         const isDisabled = props.menuButton.disabled ?? false;
-        const ignoresActivation = isDisabled || Boolean(props.menuButton['aria-disabled']);
         let divTabIndex: number | undefined;
         if (isDivTrigger) {
             divTabIndex = isDisabled ? -1 : 0;
@@ -523,7 +505,7 @@ export function Menu(props: Props) {
                 // Native <button> uses disabled. Div triggers are not form
                 // controls, so they expose aria-disabled for AT instead.
                 disabled={isDivTrigger ? undefined : isDisabled}
-                aria-disabled={isDivTrigger ? ignoresActivation : props.menuButton['aria-disabled'] || undefined}
+                aria-disabled={isDivTrigger ? isDisabled : undefined}
                 role={isDivTrigger ? 'button' : undefined}
                 tabIndex={props.menuButton.tabIndex ?? divTabIndex}
                 aria-hidden={props.menuButton['aria-hidden']}
@@ -532,10 +514,10 @@ export function Menu(props: Props) {
                 aria-invalid={props.menuButton?.['aria-invalid']}
                 className={props.menuButton?.class ?? ''}
                 onMouseDown={props.menuButton?.onMouseDown}
-                onMouseEnter={ignoresActivation ? undefined : handleHoverEnter}
-                onMouseLeave={ignoresActivation ? undefined : handleHoverLeave}
-                onClick={ignoresActivation ? undefined : handleMenuButtonClick}
-                onKeyDown={isDivTrigger && !ignoresActivation ? handleMenuButtonKeyDown : undefined}
+                onMouseEnter={isDisabled ? undefined : handleHoverEnter}
+                onMouseLeave={isDisabled ? undefined : handleHoverLeave}
+                onClick={isDisabled ? undefined : handleMenuButtonClick}
+                onKeyDown={isDivTrigger && !isDisabled ? handleMenuButtonKeyDown : undefined}
                 {...customTriggerProps}
             >
                 {props.menuButton.children}
@@ -564,27 +546,11 @@ export function Menu(props: Props) {
         }
     }, [isMenuOpen]);
 
-    // Keep an open MenuModal's dialogProps synced when stateful children/footer re-render, such as
-    // the call menu's rows when a call ends while it is open. For button-less externally controlled
-    // menus (e.g. PostPriorityPicker popover), also mirror open state to MenuModal on mobile. A
-    // button-triggered menu's modal opens and closes on its own, without isMenuOpen.
+    // For button-less externally controlled menus (e.g. PostPriorityPicker popover),
+    // mirror open state to MenuModal on mobile and keep dialogProps synced when stateful
+    // children/footer re-render.
     useEffect(() => {
         if (props.menuButton) {
-            if (!buttonModalOpenRef.current) {
-                return;
-            }
-
-            // Something else closed the modal, so don't open it again.
-            if (!menuModalOpen) {
-                buttonModalOpenRef.current = false;
-                return;
-            }
-            if (isMobileView) {
-                openMenuModal();
-            } else {
-                buttonModalOpenRef.current = false;
-                dispatch(closeModal(props.menu.id));
-            }
             return;
         }
         if (!isMobileView) {
@@ -603,7 +569,7 @@ export function Menu(props: Props) {
             mobileModalOpenedRef.current = false;
             dispatch(closeModal(props.menu.id));
         }
-    }, [isMobileView, isMenuOpen, props.children, props.menuHeader, props.menuFooter, menuModalOpen]);
+    }, [isMobileView, isMenuOpen, props.children, props.menuHeader, props.menuFooter]);
 
     // Close the mobile modal if this menu unmounts while it is open.
     useEffect(() => () => {
