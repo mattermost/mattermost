@@ -61,6 +61,7 @@ import ClientSideUserIdsSetting from './client_side_userids_setting';
 import ClusterSettings, {searchableStrings as clusterSearchableStrings} from './cluster_settings';
 import CustomEnableDisableGuestAccountsMagicLinkSetting, {searchableStrings as magicLinkSearchableStrings} from './custom_enable_disable_guest_accounts_magic_link_setting';
 import CustomEnableDisableGuestAccountsSetting from './custom_enable_disable_guest_accounts_setting';
+import CustomEnablePasskeyLoginSetting from './custom_enable_passkey_login_setting';
 import CustomTermsOfServiceSettings from './custom_terms_of_service_settings';
 import {messages as customTermsOfServiceMessages, searchableStrings as customTermsOfServiceSearchableStrings} from './custom_terms_of_service_settings/custom_terms_of_service_settings';
 import CustomURLSchemesSetting from './custom_url_schemes_setting';
@@ -99,6 +100,7 @@ import ClassificationAttribute from './global_attributes/classification_attribut
 import GroupDetails from './group_settings/group_details';
 import GroupSettings from './group_settings/group_settings';
 import HealthDashboard from './health_dashboard';
+import InlineSectionFeatureDiscovery from './inline_section_feature_discovery';
 import IPFiltering from './ip_filtering';
 import LDAPWizard, {searchableStrings as ldapWizardSearchableStrings} from './ldap_wizard';
 import LicenseSettings from './license_settings';
@@ -108,6 +110,7 @@ import AutoTranslation, {searchableStrings as autoTranslationSearchableStrings} 
 import Localization, {searchableStrings as localizationSearchableStrings} from './localization/localization';
 import MessageExportSettings, {searchableStrings as messageExportSearchableStrings} from './message_export_settings';
 import OpenIdConvert from './openid_convert';
+import PasskeyCoverage from './passkey_coverage';
 import PasswordSettings, {searchableStrings as passwordSearchableStrings} from './password_settings';
 import PermissionPolicyList from './permission_policies';
 import PermissionPolicyDetails from './permission_policies/policy_details';
@@ -2360,62 +2363,94 @@ const AdminDefinition: AdminDefinitionType = {
                 schema: {
                     id: 'MetricsSettings',
                     name: defineMessage({id: 'admin.advance.metrics', defaultMessage: 'Performance Monitoring'}),
-                    settings: [
+                    sections: [
                         {
-                            type: 'bool',
-                            key: 'MetricsSettings.Enable',
-                            label: defineMessage({id: 'admin.metrics.enableTitle', defaultMessage: 'Enable Performance Monitoring:'}),
-                            help_text: defineMessage({id: 'admin.metrics.enableDescription', defaultMessage: 'When true, Mattermost will enable performance monitoring collection and profiling. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
-                            help_text_markdown: false,
-                            help_text_values: {
-                                link: (msg: string) => (
-                                    <ExternalLink
-                                        location='admin_console'
-                                        href={DocLinks.SETUP_PERFORMANCE_MONITORING}
-                                    >
-                                        {msg}
-                                    </ExternalLink>
-                                ),
+                            key: 'MetricsSettings.PerformanceMonitoring',
+                            title: defineMessage({id: 'admin.metrics.sections.performanceMonitoring.title', defaultMessage: 'Performance Monitoring'}),
+                            settings: [
+                                {
+                                    type: 'bool',
+                                    key: 'MetricsSettings.Enable',
+                                    label: defineMessage({id: 'admin.metrics.enableTitle', defaultMessage: 'Enable Performance Monitoring:'}),
+                                    help_text: defineMessage({id: 'admin.metrics.enablePerformanceMonitoringDescription', defaultMessage: 'When true, Mattermost will enable performance monitoring collection and profiling. Profiling and plugin metrics are available on all plans. The Prometheus <code>/metrics</code> endpoint requires an Enterprise license. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
+                                    help_text_markdown: false,
+                                    help_text_values: {
+                                        code: (msg: string) => <code>{msg}</code>,
+                                        link: (msg: string) => (
+                                            <ExternalLink
+                                                location='admin_console'
+                                                href={DocLinks.SETUP_PERFORMANCE_MONITORING}
+                                            >
+                                                {msg}
+                                            </ExternalLink>
+                                        ),
+                                    },
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                },
+                                {
+                                    type: 'text',
+                                    key: 'MetricsSettings.ListenAddress',
+                                    label: defineMessage({id: 'admin.metrics.listenAddressTitle', defaultMessage: 'Listen Address:'}),
+                                    placeholder: defineMessage({id: 'admin.metrics.listenAddressEx', defaultMessage: 'E.g.: ":8067"'}),
+                                    help_text: defineMessage({id: 'admin.metrics.listenAddressDesc', defaultMessage: 'The address the server will listen on to expose performance metrics.'}),
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                        it.stateIsFalse('MetricsSettings.Enable'),
+                                    ),
+                                },
+                            ],
+                        },
+                        {
+                            key: 'MetricsSettings.ClientPerformanceMonitoring',
+                            title: defineMessage({id: 'admin.metrics.sections.clientPerformanceMonitoring.title', defaultMessage: 'Client Performance Monitoring'}),
+                            description: defineMessage({id: 'admin.metrics.sections.clientPerformanceMonitoring.description', defaultMessage: 'Collect performance metrics from web and desktop app users.'}),
+                            license_sku: LicenseSkus.Enterprise,
+                            isHidden: it.not(it.licensedForFeature('Metrics')),
+                            settings: [
+                                {
+                                    type: 'bool',
+                                    key: 'MetricsSettings.EnableClientMetrics',
+                                    label: defineMessage({id: 'admin.metrics.enableClientMetricsTitle', defaultMessage: 'Enable Client Performance Monitoring:'}),
+                                    help_text: defineMessage({id: 'admin.metrics.enableClientMetricsDescription', defaultMessage: 'When true, Mattermost will enable performance monitoring collection for web and desktop app users. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
+                                    help_text_markdown: false,
+                                    help_text_values: {
+                                        link: (msg: string) => (
+                                            <ExternalLink
+                                                location='admin_console'
+                                                href={DocLinks.SETUP_PERFORMANCE_MONITORING}
+                                            >
+                                                {msg}
+                                            </ExternalLink>
+                                        ),
+                                    },
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                        it.configIsFalse('MetricsSettings', 'Enable'),
+                                    ),
+                                },
+                                {
+                                    type: 'custom',
+                                    key: 'MetricsSettings.ClientSideUserIds',
+                                    component: ClientSideUserIdsSetting,
+                                    isDisabled: it.any(
+                                        it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                                        it.configIsFalse('MetricsSettings', 'EnableClientMetrics'),
+                                    ),
+                                },
+                            ],
+                        },
+                        {
+                            key: 'MetricsSettings.ClientPerformanceMonitoringDiscovery',
+                            component: InlineSectionFeatureDiscovery,
+                            componentProps: {
+                                featureName: 'client_performance_monitoring',
+                                title: defineMessage({id: 'admin.metrics.clientPerformanceMonitoring_feature_discovery.title', defaultMessage: 'Monitor web and desktop app performance with Mattermost Enterprise'}),
+                                description: defineMessage({id: 'admin.metrics.clientPerformanceMonitoring_feature_discovery.description', defaultMessage: 'With Mattermost Enterprise, you can collect performance metrics from web and desktop app users, such as page load and channel switch times, and track them alongside your server metrics in Prometheus and Grafana.'}),
+                                learnMoreURL: DocLinks.SETUP_PERFORMANCE_MONITORING,
+                                requiredSku: LicenseSkus.Enterprise,
                             },
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'MetricsSettings.EnableClientMetrics',
-                            label: defineMessage({id: 'admin.metrics.enableClientMetricsTitle', defaultMessage: 'Enable Client Performance Monitoring:'}),
-                            help_text: defineMessage({id: 'admin.metrics.enableClientMetricsDescription', defaultMessage: 'When true, Mattermost will enable performance monitoring collection for web and desktop app users. Please see <link>documentation</link> to learn more about configuring performance monitoring for Mattermost.'}),
-                            help_text_markdown: false,
-                            help_text_values: {
-                                link: (msg: string) => (
-                                    <ExternalLink
-                                        location='admin_console'
-                                        href={DocLinks.SETUP_PERFORMANCE_MONITORING}
-                                    >
-                                        {msg}
-                                    </ExternalLink>
-                                ),
-                            },
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
-                                it.configIsFalse('MetricsSettings', 'Enable'),
-                            ),
-                        },
-                        {
-                            type: 'custom',
-                            key: 'MetricsSettings.ClientSideUserIds',
-                            component: ClientSideUserIdsSetting,
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
-                                it.configIsFalse('MetricsSettings', 'EnableClientMetrics'),
-                            ),
-                        },
-                        {
-                            type: 'text',
-                            key: 'MetricsSettings.ListenAddress',
-                            label: defineMessage({id: 'admin.metrics.listenAddressTitle', defaultMessage: 'Listen Address:'}),
-                            placeholder: defineMessage({id: 'admin.metrics.listenAddressEx', defaultMessage: 'E.g.: ":8067"'}),
-                            help_text: defineMessage({id: 'admin.metrics.listenAddressDesc', defaultMessage: 'The address the server will listen on to expose performance metrics.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.PERFORMANCE_MONITORING)),
+                            isHidden: it.licensedForFeature('Metrics'),
+                            settings: [],
                         },
                     ],
                 },
@@ -4788,15 +4823,44 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'bool',
                             key: 'ServiceSettings.EnablePasskeyEnrollment',
                             label: defineMessage({id: 'admin.passkeys.enrollmentTitle', defaultMessage: 'Enable passkey enrollment:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.enrollmentDesc', defaultMessage: 'When true, users can add passkeys to their account and are invited to add one after signing in. A passkey lets them sign in when their usual sign-in method, for example the identity provider, is unavailable.'}),
+                            help_text: defineMessage({id: 'admin.passkeys.enrollmentDesc', defaultMessage: 'When true, users can add passkeys to their account. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
                         },
                         {
-                            type: 'bool',
+                            type: 'dropdown',
+                            key: 'ServiceSettings.PasskeyEnrollmentPrompt',
+                            label: defineMessage({id: 'admin.passkeys.enrollmentPromptTitle', defaultMessage: 'Ask users to add a passkey:'}),
+                            help_text: defineMessage({id: 'admin.passkeys.enrollmentPromptDesc', defaultMessage: 'Choose when users are shown a page inviting them to add a passkey. Users can also add one in Profile > Security.'}),
+                            help_text_markdown: false,
+                            options: [
+                                {
+                                    value: 'after_login',
+                                    display_name: defineMessage({id: 'admin.passkeys.enrollmentPromptAfterLogin', defaultMessage: "After every login that doesn't use a passkey"}),
+                                },
+                                {
+                                    value: 'never',
+                                    display_name: defineMessage({id: 'admin.passkeys.enrollmentPromptNever', defaultMessage: 'Never'}),
+                                },
+                            ],
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
+                                it.stateIsFalse('ServiceSettings.EnablePasskeyEnrollment'),
+                            ),
+                        },
+                        {
+                            type: 'custom',
+                            component: CustomEnablePasskeyLoginSetting,
                             key: 'ServiceSettings.EnablePasskeyLogin',
                             label: defineMessage({id: 'admin.passkeys.loginTitle', defaultMessage: 'Enable passkey login:'}),
-                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers "Sign in with passkey" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey sign-ins; users already signed in with a passkey stay signed in until their session ends. To sign them out, use mmctl user revoke-passkey-sessions.'}),
+                            help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off stops new passkey logins; users already logged in with a passkey stay logged in until their session ends. To log them out, tick the option when saving, or use mmctl user revoke-passkey-sessions.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.PASSKEYS)),
+                        },
+                        {
+                            type: 'custom',
+                            key: 'PasskeyCoverage',
+                            component: PasskeyCoverage,
+                            label: defineMessage({id: 'admin.passkeys.coverageTitle', defaultMessage: 'Passkey coverage:'}),
+                            help_text: defineMessage({id: 'admin.passkeys.coverageDesc', defaultMessage: 'Counts active users, guests included, but not bots. A user with a passkey on any device counts as covered. The export lists every such user, with or without a passkey: username, name, email, login method, number of passkeys and when one was last used.'}),
                         },
                     ],
                 },
@@ -6418,7 +6482,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'bool',
                             key: 'ServiceSettings.EnableUserAccessTokens',
                             label: defineMessage({id: 'admin.service.userAccessTokensTitle', defaultMessage: 'Enable Personal Access Tokens:'}),
-                            help_text: defineMessage({id: 'admin.service.userAccessTokensDescription', defaultMessage: 'When true, users can create <link>personal access tokens</link> for integrations in <strong>Profile > Security</strong>. They can be used to authenticate against the API and give full access to the account.\n\n To manage who can create personal access tokens or to search users by token ID, go to <strong>System Console > User Management > Users</strong>.'}),
+                            help_text: defineMessage({id: 'admin.service.userAccessTokensDescription', defaultMessage: 'When true, users can create <link>personal access tokens</link> for integrations in <strong>Profile > Security</strong>. They can be used to authenticate against the API and give full access to the account.\n\nTo manage who can create personal access tokens or to search users by token ID, go to <strong>System Console > User Management > Users</strong>.'}),
                             help_text_values: {
                                 link: (msg: string) => (
                                     <ExternalLink

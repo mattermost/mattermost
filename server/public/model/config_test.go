@@ -487,6 +487,24 @@ func TestServiceSettingsIsValid(t *testing.T) {
 			},
 			ExpectError: true,
 		},
+		"PasskeyEnrollmentPrompt is after_login": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptAfterLogin),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is never": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new(PasskeyEnrollmentPromptNever),
+			},
+			ExpectError: false,
+		},
+		"PasskeyEnrollmentPrompt is invalid": {
+			ServiceSettings: ServiceSettings{
+				PasskeyEnrollmentPrompt: new("sometimes"),
+			},
+			ExpectError: true,
+		},
 		"FeatureFlagSyncIntervalSeconds is zero": {
 			ServiceSettings: ServiceSettings{
 				FeatureFlagSyncIntervalSeconds: new(0),
@@ -2616,6 +2634,67 @@ func TestListenAddressIsValidated(t *testing.T) {
 			require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 		}
 	}
+}
+
+func TestProbeListenAddressIsValidated(t *testing.T) {
+	for _, addr := range []string{"", ":8088", "0.0.0.0:8088", "[::]:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		require.Nil(t, ss.isValid(), fmt.Sprintf("expected %q to be valid", addr))
+		require.NotNil(t, ss.ProbeListenAddress)
+	}
+
+	for _, addr := range []string{"   ", ":8088 ", " :8088", "8088", "127.0.0.1", "http://127.0.0.1:8088"} {
+		ss := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(addr),
+		}
+		ss.SetDefaults(true)
+		appErr := ss.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to be invalid", addr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+	}
+
+	ss := &ServiceSettings{ListenAddress: new(":8065")}
+	ss.SetDefaults(true)
+	require.Equal(t, "", *ss.ProbeListenAddress)
+	require.Nil(t, ss.isValid())
+
+	// Ephemeral :0 addresses do not collide.
+	ssZero := &ServiceSettings{
+		ListenAddress:      new("127.0.0.1:0"),
+		ProbeListenAddress: new("127.0.0.1:0"),
+	}
+	ssZero.SetDefaults(true)
+	require.Nil(t, ssZero.isValid())
+
+	// Colliding with ListenAddress is rejected, including zero-padded ports.
+	for _, probeAddr := range []string{":8065", ":08065"} {
+		ssCollide := &ServiceSettings{
+			ListenAddress:      new(":8065"),
+			ProbeListenAddress: new(probeAddr),
+		}
+		ssCollide.SetDefaults(true)
+		appErr := ssCollide.isValid()
+		require.NotNil(t, appErr, fmt.Sprintf("expected %q to collide with :8065", probeAddr))
+		require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
+	}
+
+	// Colliding with MetricsSettings.ListenAddress is rejected only when metrics are enabled.
+	cfg := &Config{}
+	cfg.SetDefaults()
+	*cfg.ServiceSettings.ProbeListenAddress = ":8067"
+	*cfg.MetricsSettings.ListenAddress = ":8067"
+	*cfg.MetricsSettings.Enable = false
+	require.Nil(t, cfg.IsValid())
+
+	*cfg.MetricsSettings.Enable = true
+	appErr := cfg.IsValid()
+	require.NotNil(t, appErr)
+	require.Equal(t, "model.config.is_valid.listen_address.app_error", appErr.Message)
 }
 
 func TestImageProxySettingsSetDefaults(t *testing.T) {
@@ -5682,6 +5761,8 @@ func TestPasskeySettingsDefaults(t *testing.T) {
 
 	require.NotNil(t, c.ServiceSettings.EnablePasskeyEnrollment)
 	require.False(t, *c.ServiceSettings.EnablePasskeyEnrollment)
+	require.NotNil(t, c.ServiceSettings.PasskeyEnrollmentPrompt)
+	require.Equal(t, PasskeyEnrollmentPromptAfterLogin, *c.ServiceSettings.PasskeyEnrollmentPrompt)
 	require.NotNil(t, c.ServiceSettings.EnablePasskeyLogin)
 	require.False(t, *c.ServiceSettings.EnablePasskeyLogin)
 }

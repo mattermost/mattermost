@@ -103,6 +103,21 @@ Web server uses `address:port` (e.g., `":8065"`), while [Metrics](/administratio
 
 </Note>
 
+### Health probe listen address
+
+<table>
+<colgroup>
+<col style={{width: '48%'}} />
+<col style={{width: '51%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Optional dedicated address and port (for example, <code>:8088</code>) for Kubernetes health probe endpoints (<code>GET /livez</code>, <code>GET /readyz</code>, and <code>GET /startupz</code>). When empty (default), the probe endpoints are served on the main HTTP listener. When set, Mattermost starts a separate HTTP listener on this address and disables those three routes on the main HTTP listener. Available on all editions without a license. Changing this setting requires a server restart to take effect.</p><p>An empty host (<code>:8088</code>) or <code>0.0.0.0:8088</code> binds every interface. Do not use <code>127.0.0.1</code>, do not publish this port on a Kubernetes Service or Ingress, and allow kubelet traffic to the port if a NetworkPolicy restricts ingress. See <a href={useBaseUrl('/administration-guide/manage/configure-health-check-probes')}>Configure server health check probes</a>.</p></td>
+<td><ul><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ProbeListenAddress</code></li><li>Default: <code>""</code> (disabled)</li><li>Environment variable: <code>MM_SERVICESETTINGS_PROBELISTENADDRESS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Forward port 80 to 443
 
 <table>
@@ -238,6 +253,51 @@ See the [setting up TLS for Mattermost](/deployment-guide/server/setup-tls) for 
 <tr>
 <td><p>Set an explicit idle timeout in the HTTP server. This is the maximum time allowed before an idle connection is disconnected.</p><p>Numerical input in seconds. Must be greater than 0. Default is <strong>300</strong> seconds.</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; Web Server</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>IdleTimeout</code> &gt; <code>300</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_IDLETIMEOUT</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Shutdown delay
+
+<table>
+<colgroup>
+<col style={{width: '42%'}} />
+<col style={{width: '57%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Number of seconds the server waits after it starts shutting down, before it begins closing WebSocket connections. While the delay runs, the server keeps serving HTTP requests and rejects new WebSocket connections. Set it to a value long enough for your load balancer or Kubernetes endpoints to stop routing new traffic to the server (deployments behind an ALB or instance-mode load balancer may need a higher delay). Set it to <strong>0</strong> to skip the delay.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>5</strong> seconds for both new and upgraded installations. With default shutdown settings (5s delay, 10s WebSocket drain, and up to 10s HTTP shutdown timeout), graceful shutdown can take up to 25 seconds before post-HTTP teardown. For bare Kubernetes manifests, set <code>terminationGracePeriodSeconds</code> to at least <code>delay + drain + timeout + 30s</code> (minimum 60 seconds). Likewise, set systemd <code>TimeoutStopSec</code> above the combined drain time. A shorter grace period or timeout kills the process mid-drain.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownDelaySeconds</code> &gt; <code>5</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### WebSocket drain
+
+<table>
+<colgroup>
+<col style={{width: '42%'}} />
+<col style={{width: '57%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Number of seconds over which the server closes active WebSocket connections during shutdown. Connections are closed in batches with WebSocket close code 1001 (Going Away), so clients reconnect gradually instead of all at once. Set it to <strong>0</strong> to skip the batched close. The server then closes the remaining connections when it shuts down its WebSocket hubs, after the HTTP server has stopped, without the 1001 close frame.</p><p>Numerical input in seconds. Must be 0 or greater. Default is <strong>10</strong> seconds for both new and upgraded installations.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>WebSocketDrainSeconds</code> &gt; <code>10</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Shutdown timeout
+
+<table>
+<colgroup>
+<col style={{width: '42%'}} />
+<col style={{width: '57%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Maximum number of seconds the HTTP server waits for in-flight requests to finish during shutdown before it stops them.</p><p>Numerical input in seconds. Must be greater than 0. Default is <strong>10</strong> seconds for both new and upgraded installations.</p></td>
+<td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>ShutdownTimeoutSeconds</code> &gt; <code>10</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS</code></li></ul></td>
 </tr>
 </tbody>
 </table>

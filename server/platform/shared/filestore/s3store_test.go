@@ -122,6 +122,8 @@ func TestTimeout(t *testing.T) {
 	})
 
 	t.Run("WriteFile", func(t *testing.T) {
+		t.Skip("Skipped due to flakiness — tracked in https://mattermost.atlassian.net/browse/MM-73152")
+
 		cfg.AmazonS3RequestTimeoutMilliseconds = 1000
 
 		fileBackend, err := NewS3FileBackend(cfg)

@@ -47,6 +47,9 @@ const NATO_COSMIC_TOP_SECRET = {background: 'rgb(247, 234, 72)', color: 'rgb(0, 
 
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
+// The dot before an option's name in the composer's value menu.
+const SWATCH = '.PostAttributeOptionSwatch';
+
 async function levelId(adminClient: Client4, levelName: string) {
     const {template} = await getClassificationFields(adminClient);
     const options = (template?.attrs?.options ?? []) as Array<{id: string; name: string}>;
@@ -175,6 +178,92 @@ test.describe('Post attributes - option chip colours', {tag: ['@post_attributes'
         await expect(sentChip).toHaveText(NATO_TOP_LEVEL);
         await expect(sentChip).toHaveCSS('background-color', NATO_COSMIC_TOP_SECRET.background);
         await expect(sentChip).toHaveCSS('color', NATO_COSMIC_TOP_SECRET.color);
+    });
+
+    /**
+     * @objective Verify the composer's value menu draws a swatch before each Classification level in
+     * that level's colour, the same colour the level's chip gets once it is picked.
+     */
+    test('shows a swatch in each Classification level colour in the composer value menu', async ({pw}) => {
+        const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
+        const {user, team} = await pw.initSetup();
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+
+        // # Turn Classification Markings on with the NATO preset and apply Posts
+        await enableClassificationMarkings(systemConsolePage.page, adminClient);
+        await gotoClassificationAttributePage(systemConsolePage.page);
+        await applyPostsResource(systemConsolePage.page, adminClient);
+        const {post: postField} = await getClassificationFields(adminClient);
+
+        // # As a regular user, stage the field in the composer, which opens its value menu
+        const {page, channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        const composer = channelsPage.centerView.postCreate;
+        await stageField(page, composer.container, postField!);
+
+        // * Verify every level in the menu has a swatch, in the colour its chip is drawn in, and
+        // the level's name is still the item's own text
+        const items = page.getByRole('menuitemradio');
+        await expect(items.first()).toBeVisible();
+
+        const levels = await items.count();
+        expect(levels).toBeGreaterThan(1);
+        await expect(items.locator(SWATCH)).toHaveCount(levels);
+
+        const unclassified = items.filter({hasText: NATO_FIRST_LEVEL});
+        await expect(unclassified.locator(SWATCH)).toHaveCSS('background-color', NATO_UNCLASSIFIED.background);
+
+        const topSecret = items.filter({hasText: NATO_TOP_LEVEL});
+        await expect(topSecret.locator(SWATCH)).toHaveCSS('background-color', NATO_COSMIC_TOP_SECRET.background);
+        await expect(topSecret.locator(SWATCH)).toHaveAttribute('aria-hidden', 'true');
+
+        // # Pick the top level
+        await chooseOption(page, NATO_TOP_LEVEL);
+
+        // * Verify the chip is the colour the swatch was
+        await expect(composerChip(composer.container, postField!)).toHaveCSS(
+            'background-color',
+            NATO_COSMIC_TOP_SECRET.background,
+        );
+    });
+
+    /**
+     * @objective Verify the value menu draws no swatch for an option with no colour or a three-digit
+     * hex, which chips draw neutral, and one for an option with a six-digit hex.
+     */
+    test('shows no swatch for an option with no colour or a three-digit hex', async ({pw}) => {
+        const {adminClient, user, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
+
+        try {
+            await purgeFields(adminClient);
+
+            // # Provision a select with an uncoloured option, a three-digit hex and a six-digit hex
+            const level = await createField(adminClient, fieldName('level', suffix), {
+                options: ['PLAIN', {name: 'SHORT', color: '#f00'}, {name: 'HEX', color: '#C8102E'}],
+            });
+            created.push(level);
+
+            const {page, channelsPage} = await pw.testBrowser.login(user);
+            await channelsPage.goto(team.name, 'town-square');
+            await channelsPage.toBeVisible();
+
+            // # Stage the field in the composer, which opens its value menu
+            const composer = channelsPage.centerView.postCreate;
+            await stageField(page, composer.container, level);
+
+            // * Verify only the six-digit hex option has a swatch, in its colour
+            const item = (name: string) => page.getByRole('menuitemradio', {name, exact: true});
+            await expect(item('HEX')).toBeVisible();
+            await expect(item('HEX').locator(SWATCH)).toHaveCSS('background-color', 'rgb(200, 16, 46)');
+            await expect(item('PLAIN').locator(SWATCH)).toHaveCount(0);
+            await expect(item('SHORT').locator(SWATCH)).toHaveCount(0);
+        } finally {
+            await deleteFields(adminClient, created);
+        }
     });
 
     /**

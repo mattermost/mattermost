@@ -139,7 +139,7 @@ func commandWebhook(c *Context, w http.ResponseWriter, r *http.Request) {
 	contentType := r.Header.Get("Content-Type")
 	var body io.Reader = r.Body
 	// Must match the test model.CommandResponseFromHTTPBody uses to pick JSON, so plain-text responses are never checked.
-	if strings.TrimSpace(strings.Split(contentType, ";")[0]) == "application/json" {
+	if mediaType, _, _ := strings.Cut(contentType, ";"); strings.TrimSpace(mediaType) == "application/json" {
 		data, err := utils.ReadJSONBody(r.Body)
 		if err != nil {
 			c.Err = model.NewAppError("commandWebhook", "web.command_webhook.parse.app_error", errCtx, "", http.StatusBadRequest).Wrap(err)

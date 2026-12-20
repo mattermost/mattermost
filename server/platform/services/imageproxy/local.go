@@ -361,13 +361,13 @@ func newProxyRequest(r *http.Request, baseURL *url.URL) (*proxyRequest, error) {
 	req.URL, err = parseURL(path)
 	if err != nil || !req.URL.IsAbs() {
 		// first segment should be options
-		parts := strings.SplitN(path, "/", 2)
-		if len(parts) != 2 {
+		_, remoteURL, found := strings.Cut(path, "/")
+		if !found {
 			return nil, URLError{"too few path segments", r.URL}
 		}
 
 		var err error
-		req.URL, err = parseURL(parts[1])
+		req.URL, err = parseURL(remoteURL)
 		if err != nil {
 			return nil, URLError{fmt.Sprintf("unable to parse remote URL: %v", err), r.URL}
 		}

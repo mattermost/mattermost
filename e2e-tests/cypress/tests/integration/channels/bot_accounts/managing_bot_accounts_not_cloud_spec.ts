@@ -75,7 +75,7 @@ describe('Managing bot accounts', () => {
                 // * Verify entire message
                 cy.get('@postMessageText').
                     should('be.visible').
-                    and('contain.text', `${sysadmin.username} was deactivated. They managed the following bot accounts`).
+                    and('contain.text', `${sysadmin.username} was deactivated. They managed the following bot account which`).
                     and('contain.text', bot.username);
             });
         });

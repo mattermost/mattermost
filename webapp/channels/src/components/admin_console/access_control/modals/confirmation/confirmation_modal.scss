@@ -2,18 +2,6 @@
     .modal-body {
         .enforce-toggle {
             margin-top: 20px;
-            
-            .enforce-checkbox-label {
-                display: flex;
-                align-items: center;
-                color: var(--center-channel-color);
-                cursor: pointer;
-                
-                input[type="checkbox"] {
-                    margin-right: 8px;
-                    cursor: pointer;
-                }
-            }
         }
 
         .confirmation {
