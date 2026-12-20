@@ -41,14 +41,14 @@ export function getCallMenuListProps(menuId: string, ariaLabel: string): MenuLis
  */
 export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.ReactElement[] {
     const {phones, pluginItems, onCopyCallLink, onOpenCallSettings} = rows;
-    const hasMattermostItems = Boolean(onCopyCallLink);
+    const hasMattermostItems = Boolean(onCopyCallLink || onOpenCallSettings);
     const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
     const mattermostDescribedBy = hasMattermostItems ? mattermostHeadingId : undefined;
     const phoneHeadingId = `${menuId}-phoneCallHeading`;
     const phoneDescribedBy = phones.length > 0 ? phoneHeadingId : undefined;
 
     // With only other plugins' rows, a heading over them would be the menu's only heading and add nothing.
-    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || Boolean(onOpenCallSettings));
+    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0);
     const othersHeadingId = `${menuId}-othersHeading`;
 
     const items: React.ReactElement[] = [];
@@ -85,6 +85,25 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                     />
                 }
                 onClick={onCopyCallLink}
+            />,
+        );
+    }
+
+    if (onOpenCallSettings) {
+        items.push(
+            <Menu.Item
+                key='callSettings'
+                id={`${menuId}-callSettings`}
+                aria-describedby={mattermostDescribedBy}
+                leadingElement={<CogOutlineIcon size={18}/>}
+                labels={
+                    <FormattedMessage
+                        id='call_menu.call_settings'
+                        defaultMessage='Call settings'
+                        description='Menu item that opens the Calls tab of the user settings.'
+                    />
+                }
+                onClick={onOpenCallSettings}
             />,
         );
     }
@@ -131,28 +150,6 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
                 />,
             );
         }
-    }
-
-    if (onOpenCallSettings) {
-        if (hasMattermostItems || phones.length > 0) {
-            items.push(<Menu.Separator key='settingsSeparator'/>);
-        }
-        items.push(
-            <Menu.Item
-                key='callSettings'
-                id={`${menuId}-callSettings`}
-                aria-describedby={mattermostDescribedBy}
-                leadingElement={<CogOutlineIcon size={18}/>}
-                labels={
-                    <FormattedMessage
-                        id='call_menu.call_settings'
-                        defaultMessage='Call settings'
-                        description='Menu item that opens the Calls tab of the user settings.'
-                    />
-                }
-                onClick={onOpenCallSettings}
-            />,
-        );
     }
 
     if (showPluginHeading) {

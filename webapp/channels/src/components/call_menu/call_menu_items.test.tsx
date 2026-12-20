@@ -36,25 +36,26 @@ const pluginRow = (name: string, onClick = jest.fn()) => (
 );
 
 describe('getCallMenuItems', () => {
-    test('without phone numbers, offers Copy call link under the Mattermost call heading, then call settings', async () => {
+    test('without phone numbers, offers Copy call link and call settings under the Mattermost call heading', async () => {
         await openRows(makeRows({onCopyCallLink: jest.fn(), onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Copy call link', 'Call settings']);
-        expect(screen.getAllByRole('separator')).toHaveLength(1);
+        expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         expect(screen.getByRole('menuitem', {name: 'Copy call link'})).toHaveAccessibleDescription('Mattermost call');
+        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveAccessibleDescription('Mattermost call');
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Copy call link'})).toHaveFocus());
     });
 
     test('with phone numbers, puts them between separators and titles each section', async () => {
         await openRows(makeRows({onCopyCallLink: jest.fn(), phones: [dsnPhone], onOpenCallSettings: jest.fn()}));
 
-        expect(menuItemNames()).toEqual(['Copy call link', 'Call DSN312-555-0174', 'Call settings']);
-        expect(screen.getAllByRole('separator')).toHaveLength(2);
+        expect(menuItemNames()).toEqual(['Copy call link', 'Call settings', 'Call DSN312-555-0174']);
+        expect(screen.getAllByRole('separator')).toHaveLength(1);
         expect(screen.getByText('Mattermost call')).toBeInTheDocument();
         expect(screen.getByRole('menuitem', {name: /Call DSN/})).toHaveAccessibleDescription('Phone call');
     });
 
-    test('leaves out call settings and its separator when the plugin has none', async () => {
+    test('leaves out call settings when the plugin has none', async () => {
         await openRows(makeRows({onCopyCallLink: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Copy call link']);
@@ -62,11 +63,11 @@ describe('getCallMenuItems', () => {
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     });
 
-    test('without Copy call link, drops the Mattermost call heading', async () => {
+    test('without Copy call link, keeps call settings under the Mattermost call heading', async () => {
         await openRows(makeRows({onOpenCallSettings: jest.fn()}));
 
         expect(menuItemNames()).toEqual(['Call settings']);
-        expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveAccessibleDescription('Mattermost call');
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus());
     });
@@ -74,7 +75,7 @@ describe('getCallMenuItems', () => {
     test('offers no row to start, join or show the call, which the call button does', () => {
         const names = getCallMenuItems('callMenu', makeRows({onCopyCallLink: jest.fn(), onOpenCallSettings: jest.fn()})).map((item) => item.key);
 
-        expect(names).toEqual(['mattermostCallHeading', 'copyCallLink', 'settingsSeparator', 'callSettings']);
+        expect(names).toEqual(['mattermostCallHeading', 'copyCallLink', 'callSettings']);
     });
 
     test.each([
@@ -102,7 +103,7 @@ describe('getCallMenuItems', () => {
         await openRows(makeRows({onCopyCallLink: jest.fn(), onOpenCallSettings: jest.fn(), pluginItems: [pluginRow('Zoom meeting')]}));
 
         expect(menuItemNames()).toEqual(['Copy call link', 'Call settings', 'Zoom meeting']);
-        expect(screen.getAllByRole('separator')).toHaveLength(2);
+        expect(screen.getAllByRole('separator')).toHaveLength(1);
         expect(screen.getByRole('menuitem', {name: 'Zoom meeting'})).toHaveAccessibleDescription('Others');
     });
 

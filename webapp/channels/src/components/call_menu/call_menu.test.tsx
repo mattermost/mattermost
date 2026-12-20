@@ -101,7 +101,7 @@ describe('CallMenu', () => {
 
         await openMenu();
 
-        expect(menuItemNames()).toEqual(['Call DSN312-555-0174', 'Call settings']);
+        expect(menuItemNames()).toEqual(['Call settings', 'Call DSN312-555-0174']);
     });
 
     test.each([
@@ -141,7 +141,7 @@ describe('CallMenu', () => {
         const {onStartCall, closeContainer} = renderCallMenu(makeState({callButtons: [other, calls]}));
 
         await openMenu();
-        expect(menuItemNames()).toEqual(['Copy call link', 'Call DSN312-555-0174', 'Call settings', 'Audio meeting']);
+        expect(menuItemNames()).toEqual(['Copy call link', 'Call settings', 'Call DSN312-555-0174', 'Audio meeting']);
 
         await userEvent.click(screen.getByRole('menuitem', {name: 'Audio meeting'}));
         await waitFor(() => expect(onStartCall).toHaveBeenCalledWith(other));
