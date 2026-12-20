@@ -57,7 +57,7 @@ const (
 type ManifestPermissions struct {
 	PluginID       string         `json:"plugin_id"`
 	Scopes         []string       `json:"scopes"`
-	DatabaseTier   string         `json:"database_tier"` // none | own_tables | core_views | all_tables | shared_role
+	DatabaseTier   string         `json:"database_tier"` // none | durable_kv | own_tables | core_views | all_tables | shared_role
 	IsolationLevel IsolationLevel `json:"isolation_level"`
 	StaticHooks    []string       `json:"static_hooks,omitempty"`
 	FailClosed     bool           `json:"fail_closed,omitempty"`
@@ -306,7 +306,7 @@ func isStrictNarrowing(prev, next ManifestPermissions) bool {
 	if next.FailClosed && !prev.FailClosed {
 		return false
 	}
-	if next.DatabaseTier != prev.DatabaseTier && next.DatabaseTier != "none" {
+	if next.DatabaseTier != prev.DatabaseTier && next.DatabaseTier != "none" && !(prev.DatabaseTier == "own_tables" && next.DatabaseTier == DatabaseTierDurableKV) {
 		return false
 	}
 	if next.IsolationLevel != prev.IsolationLevel && next.IsolationLevel != IsolationNone {

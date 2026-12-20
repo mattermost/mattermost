@@ -280,6 +280,23 @@ service CoreGatewayService {
     option (required_scope) = "cache:own";
   }
 
+  // Gateway-first durable KV store (PG-backed plugin KV tier: atomic CAS, optional TTL, paginated prefix list)
+  rpc KVGet(KVGetRequest) returns (KVGetResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVSet(KVSetRequest) returns (EmptyResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVCompareAndSet(KVCompareAndSetRequest) returns (KVCompareAndSetResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVDelete(KVDeleteRequest) returns (EmptyResponse) {
+    option (required_scope) = "kv:own";
+  }
+  rpc KVList(KVListRequest) returns (KVListResponse) {
+    option (required_scope) = "kv:own";
+  }
+
   // Gateway-first LeaseService for HA leader election
   rpc LeaseAcquire(LeaseAcquireRequest) returns (LeaseResponse) {
     option (required_scope) = "leases:own";
@@ -703,4 +720,46 @@ message ReactionResponse {
 
 message ReactionsListResponse {
   repeated ReactionResponse reactions = 1;
+}
+
+message KVGetRequest {
+  string key = 1;
+}
+
+message KVGetResponse {
+  bool found = 1;
+  bytes value = 2;
+}
+
+message KVSetRequest {
+  string key = 1;
+  bytes value = 2;
+  int64 ttl_seconds = 3; // 0 = durable (no expiry)
+}
+
+message KVCompareAndSetRequest {
+  string key = 1;
+  bool has_old_value = 2;
+  bytes old_value = 3;
+  bool delete_on_match = 4;
+  bytes new_value = 5;
+  int64 ttl_seconds = 6; // 0 = durable (no expiry)
+}
+
+message KVCompareAndSetResponse {
+  bool swapped = 1;
+}
+
+message KVDeleteRequest {
+  string key = 1;
+}
+
+message KVListRequest {
+  string prefix = 1;
+  int32 page = 2;
+  int32 per_page = 3;
+}
+
+message KVListResponse {
+  repeated string keys = 1;
 }

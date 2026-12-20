@@ -468,3 +468,53 @@ func (c *GatewayClient) UnregisterCommand(ctx context.Context, teamID, trigger s
 		"trigger": trigger,
 	}, nil)
 }
+
+type KVCompareAndSetRequest struct {
+	Key           string `json:"key"`
+	HasOldValue   bool   `json:"has_old_value,omitempty"`
+	OldValue      []byte `json:"old_value,omitempty"`
+	DeleteOnMatch bool   `json:"delete_on_match,omitempty"`
+	NewValue      []byte `json:"new_value,omitempty"`
+	TTLSeconds    int64  `json:"ttl_seconds,omitempty"`
+}
+
+func (c *GatewayClient) KVGet(ctx context.Context, key string) ([]byte, bool, error) {
+	var resp struct {
+		Found bool   `json:"found"`
+		Value []byte `json:"value"`
+	}
+	err := c.CallRPC(ctx, "KVGet", "", map[string]string{"key": key}, &resp)
+	return resp.Value, resp.Found, err
+}
+
+func (c *GatewayClient) KVSet(ctx context.Context, key string, val []byte, ttlSeconds int64) error {
+	return c.CallRPC(ctx, "KVSet", "", map[string]any{
+		"key":         key,
+		"value":       val,
+		"ttl_seconds": ttlSeconds,
+	}, nil)
+}
+
+func (c *GatewayClient) KVCompareAndSet(ctx context.Context, req *KVCompareAndSetRequest) (bool, error) {
+	var resp struct {
+		Swapped bool `json:"swapped"`
+	}
+	err := c.CallRPC(ctx, "KVCompareAndSet", "", req, &resp)
+	return resp.Swapped, err
+}
+
+func (c *GatewayClient) KVDelete(ctx context.Context, key string) error {
+	return c.CallRPC(ctx, "KVDelete", "", map[string]string{"key": key}, nil)
+}
+
+func (c *GatewayClient) KVList(ctx context.Context, prefix string, page, perPage int) ([]string, error) {
+	var resp struct {
+		Keys []string `json:"keys"`
+	}
+	err := c.CallRPC(ctx, "KVList", "", map[string]any{
+		"prefix":   prefix,
+		"page":     page,
+		"per_page": perPage,
+	}, &resp)
+	return resp.Keys, err
+}

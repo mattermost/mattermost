@@ -62,6 +62,11 @@ var RPCScopeTable = map[string]string{
 	"CacheSet":                    "cache:own",
 	"CacheDelete":                 "cache:own",
 	"CacheIncrWithTTL":            "cache:own",
+	"KVGet":                       "kv:own",
+	"KVSet":                       "kv:own",
+	"KVCompareAndSet":             "kv:own",
+	"KVDelete":                    "kv:own",
+	"KVList":                      "kv:own",
 	"LeaseAcquire":                "leases:own",
 	"LeaseRenew":                  "leases:own",
 	"LeaseRelease":                "leases:own",
@@ -113,6 +118,7 @@ type ScopedGateway struct {
 	authority *ActorTokenAuthority
 	consent   *ConsentEvaluator
 	cache     CacheService
+	kv        DurableKVService
 	leases    *LeaseService
 
 	mu             sync.RWMutex
@@ -242,4 +248,77 @@ func (g *ScopedGateway) CallCacheIncrWithTTL(ctx context.Context, pluginID, pgSl
 		return 0, err
 	}
 	return g.cache.IncrWithTTL(ctx, pgSlug, key, delta, ttl)
+}
+
+// SetDurableKV attaches a DurableKVService (e.g. PGDurableKVService or MemoryDurableKVService)
+// to serve kv:own RPCs for plugins selecting DatabaseTier == "durable_kv".
+func (g *ScopedGateway) SetDurableKV(kv DurableKVService) {
+	g.mu.Lock()
+	g.kv = kv
+	g.mu.Unlock()
+}
+
+func (g *ScopedGateway) durableKV() (DurableKVService, error) {
+	g.mu.RLock()
+	kv := g.kv
+	g.mu.RUnlock()
+	if kv == nil {
+		return nil, ErrKVNotConfigured
+	}
+	return kv, nil
+}
+
+func (g *ScopedGateway) CallKVGet(ctx context.Context, pluginID, pgSlug, key string) ([]byte, bool, error) {
+	if _, _, err := g.AuthorizeRPC(pluginID, "KVGet", ""); err != nil {
+		return nil, false, err
+	}
+	kv, err := g.durableKV()
+	if err != nil {
+		return nil, false, err
+	}
+	return kv.Get(ctx, pgSlug, key)
+}
+
+func (g *ScopedGateway) CallKVSet(ctx context.Context, pluginID, pgSlug, key string, val []byte, ttl time.Duration) error {
+	if _, _, err := g.AuthorizeRPC(pluginID, "KVSet", ""); err != nil {
+		return err
+	}
+	kv, err := g.durableKV()
+	if err != nil {
+		return err
+	}
+	return kv.Set(ctx, pgSlug, key, val, ttl)
+}
+
+func (g *ScopedGateway) CallKVCompareAndSet(ctx context.Context, pluginID, pgSlug, key string, hasOld bool, oldVal []byte, deleteOnMatch bool, newVal []byte, ttl time.Duration) (bool, error) {
+	if _, _, err := g.AuthorizeRPC(pluginID, "KVCompareAndSet", ""); err != nil {
+		return false, err
+	}
+	kv, err := g.durableKV()
+	if err != nil {
+		return false, err
+	}
+	return kv.CompareAndSet(ctx, pgSlug, key, hasOld, oldVal, deleteOnMatch, newVal, ttl)
+}
+
+func (g *ScopedGateway) CallKVDelete(ctx context.Context, pluginID, pgSlug, key string) error {
+	if _, _, err := g.AuthorizeRPC(pluginID, "KVDelete", ""); err != nil {
+		return err
+	}
+	kv, err := g.durableKV()
+	if err != nil {
+		return err
+	}
+	return kv.Delete(ctx, pgSlug, key)
+}
+
+func (g *ScopedGateway) CallKVList(ctx context.Context, pluginID, pgSlug, prefix string, page, perPage int) ([]string, error) {
+	if _, _, err := g.AuthorizeRPC(pluginID, "KVList", ""); err != nil {
+		return nil, err
+	}
+	kv, err := g.durableKV()
+	if err != nil {
+		return nil, err
+	}
+	return kv.List(ctx, pgSlug, prefix, page, perPage)
 }

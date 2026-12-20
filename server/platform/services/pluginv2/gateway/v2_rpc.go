@@ -359,6 +359,57 @@ type V2GetOwnPluginConfigResponse struct {
 	Config map[string]any `json:"config"`
 }
 
+type V2KVGetRequest struct {
+	Key string `json:"key"`
+}
+
+type V2KVGetResponse struct {
+	Found bool   `json:"found"`
+	Value []byte `json:"value,omitempty"`
+}
+
+type V2KVSetRequest struct {
+	Key        string `json:"key"`
+	Value      []byte `json:"value"`
+	TTLSeconds int64  `json:"ttl_seconds,omitempty"`
+}
+
+type V2KVCompareAndSetRequest struct {
+	Key           string `json:"key"`
+	HasOldValue   bool   `json:"has_old_value,omitempty"`
+	OldValue      []byte `json:"old_value,omitempty"`
+	DeleteOnMatch bool   `json:"delete_on_match,omitempty"`
+	NewValue      []byte `json:"new_value,omitempty"`
+	TTLSeconds    int64  `json:"ttl_seconds,omitempty"`
+}
+
+type V2KVCompareAndSetResponse struct {
+	Swapped bool `json:"swapped"`
+}
+
+type V2KVDeleteRequest struct {
+	Key string `json:"key"`
+}
+
+type V2KVListRequest struct {
+	Prefix  string `json:"prefix,omitempty"`
+	Page    int    `json:"page,omitempty"`
+	PerPage int    `json:"per_page,omitempty"`
+}
+
+type V2KVListResponse struct {
+	Keys []string `json:"keys"`
+}
+
+// V2KVBackend is an optional interface implemented by backends supporting durable plugin KV RPCs.
+type V2KVBackend interface {
+	KVGet(ctx context.Context, pluginID string, req *V2KVGetRequest) (*V2KVGetResponse, error)
+	KVSet(ctx context.Context, pluginID string, req *V2KVSetRequest) error
+	KVCompareAndSet(ctx context.Context, pluginID string, req *V2KVCompareAndSetRequest) (*V2KVCompareAndSetResponse, error)
+	KVDelete(ctx context.Context, pluginID string, req *V2KVDeleteRequest) error
+	KVList(ctx context.Context, pluginID string, req *V2KVListRequest) (*V2KVListResponse, error)
+}
+
 // V2CoreBackend is implemented by Mattermost Core (or test fakes) to serve CoreGatewayService v2 RPCs.
 type V2CoreBackend interface {
 	GetOwnPluginConfig(ctx context.Context, pluginID string, req *V2GetOwnPluginConfigRequest) (*V2GetOwnPluginConfigResponse, error)
@@ -568,6 +619,61 @@ func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
 				return nil, err
 			}
 			return nil, b.UnregisterCommand(ctx, pluginID, &req)
+		case "KVGet":
+			kvb, ok := b.(V2KVBackend)
+			if !ok {
+				return nil, contract.ErrKVNotConfigured
+			}
+			var req V2KVGetRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := kvb.KVGet(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "KVSet":
+			kvb, ok := b.(V2KVBackend)
+			if !ok {
+				return nil, contract.ErrKVNotConfigured
+			}
+			var req V2KVSetRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, kvb.KVSet(ctx, pluginID, &req)
+		case "KVCompareAndSet":
+			kvb, ok := b.(V2KVBackend)
+			if !ok {
+				return nil, contract.ErrKVNotConfigured
+			}
+			var req V2KVCompareAndSetRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := kvb.KVCompareAndSet(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "KVDelete":
+			kvb, ok := b.(V2KVBackend)
+			if !ok {
+				return nil, contract.ErrKVNotConfigured
+			}
+			var req V2KVDeleteRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, kvb.KVDelete(ctx, pluginID, &req)
+		case "KVList":
+			kvb, ok := b.(V2KVBackend)
+			if !ok {
+				return nil, contract.ErrKVNotConfigured
+			}
+			var req V2KVListRequest
+			if len(payload) > 0 {
+				if err := json.Unmarshal(payload, &req); err != nil {
+					return nil, err
+				}
+			}
+			resp, err := kvb.KVList(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
 		default:
 			return nil, fmt.Errorf("%w: %s", ErrUnknownV2RPC, rpcName)
 		}
