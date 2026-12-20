@@ -213,8 +213,11 @@ func TestLabelValuesOrder(t *testing.T) {
 			require.Equal(t, 1.0, observations(t, tc.series()))
 
 			// These methods run on hot paths; once the series exists,
-			// recording to it must not allocate.
-			require.Zero(t, testing.AllocsPerRun(100, tc.record))
+			// recording to it must not allocate. Background goroutines
+			// started by the server setup may allocate; AllocsPerRun averages
+			// (with integer division) over the runs, so a large run count
+			// absorbs that noise.
+			require.Zero(t, testing.AllocsPerRun(5000, tc.record))
 		})
 	}
 }
