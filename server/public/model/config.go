@@ -292,6 +292,10 @@ const (
 	PluginSettingsDefaultHookTimeoutSeconds         = 30
 	PluginSettingsDefaultOnDeactivateTimeoutSeconds = 30
 
+	TracingSettingsDefaultEnable        = false
+	TracingSettingsDefaultSamplingRatio = 0.01
+	TracingSettingsDefaultServiceName   = "mattermost"
+
 	ComplianceExportDirectoryFormat                = "compliance-export-2006-01-02-15h04m"
 	ComplianceExportPath                           = "export"
 	ComplianceExportPathCLI                        = "cli"
@@ -3859,6 +3863,28 @@ func (s *CloudSettings) SetDefaults() {
 	}
 }
 
+type TracingSettings struct {
+	Enable        *bool    `access:"environment,write_restrictable,cloud_restrictable"`
+	OTLPEndpoint  *string  `access:"environment,write_restrictable,cloud_restrictable"`
+	SamplingRatio *float64 `access:"environment,write_restrictable,cloud_restrictable"`
+	ServiceName   *string  `access:"environment,write_restrictable,cloud_restrictable"`
+}
+
+func (s *TracingSettings) SetDefaults() {
+	if s.Enable == nil {
+		s.Enable = new(TracingSettingsDefaultEnable)
+	}
+	if s.OTLPEndpoint == nil {
+		s.OTLPEndpoint = new("")
+	}
+	if s.SamplingRatio == nil {
+		s.SamplingRatio = new(TracingSettingsDefaultSamplingRatio)
+	}
+	if s.ServiceName == nil || *s.ServiceName == "" {
+		s.ServiceName = new(TracingSettingsDefaultServiceName)
+	}
+}
+
 type PluginState struct {
 	Enable bool
 }
@@ -4509,6 +4535,7 @@ type Config struct {
 	CacheSettings               CacheSettings
 	ClusterSettings             ClusterSettings
 	MetricsSettings             MetricsSettings
+	TracingSettings             TracingSettings
 	ExperimentalSettings        ExperimentalSettings
 	AnalyticsSettings           AnalyticsSettings
 	ElasticsearchSettings       ElasticsearchSettings
@@ -4615,6 +4642,7 @@ func (o *Config) SetDefaults() {
 	o.PasswordSettings.SetDefaults()
 	o.TeamSettings.SetDefaults()
 	o.MetricsSettings.SetDefaults()
+	o.TracingSettings.SetDefaults()
 	o.ExperimentalSettings.SetDefaults()
 	o.SupportSettings.SetDefaults()
 	o.AnnouncementSettings.SetDefaults()

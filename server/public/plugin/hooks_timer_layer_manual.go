@@ -17,10 +17,13 @@ import (
 // and records timing metrics.
 func (hooks *hooksTimerLayer) MessageWillBePostedWithRPCErr(c *Context, post *model.Post) (*model.Post, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageWillBePostedWithRPCErr")
 	watchdog := hooks.startWatchdog("MessageWillBePostedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageWillBePostedWithRPCErr(c, post)
 	watchdog.Stop(startTime)
-	hooks.recordTime(startTime, "MessageWillBePostedWithRPCErr", _returnsRPCErr == nil)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageWillBePostedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
@@ -28,10 +31,13 @@ func (hooks *hooksTimerLayer) MessageWillBePostedWithRPCErr(c *Context, post *mo
 // and records timing metrics.
 func (hooks *hooksTimerLayer) MessageWillBeUpdatedWithRPCErr(c *Context, newPost, oldPost *model.Post) (*model.Post, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "MessageWillBeUpdatedWithRPCErr")
 	watchdog := hooks.startWatchdog("MessageWillBeUpdatedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageWillBeUpdatedWithRPCErr(c, newPost, oldPost)
 	watchdog.Stop(startTime)
-	hooks.recordTime(startTime, "MessageWillBeUpdatedWithRPCErr", _returnsRPCErr == nil)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "MessageWillBeUpdatedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }
 
@@ -39,9 +45,12 @@ func (hooks *hooksTimerLayer) MessageWillBeUpdatedWithRPCErr(c *Context, newPost
 // and records timing metrics.
 func (hooks *hooksTimerLayer) ChannelMemberWillBeAddedWithRPCErr(c *Context, channelMember *model.ChannelMember) (*model.ChannelMember, string, error) {
 	startTime := timePkg.Now()
+	span := startHookSpan(c, hooks.pluginID, "ChannelMemberWillBeAddedWithRPCErr")
 	watchdog := hooks.startWatchdog("ChannelMemberWillBeAddedWithRPCErr")
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelMemberWillBeAddedWithRPCErr(c, channelMember)
 	watchdog.Stop(startTime)
-	hooks.recordTime(startTime, "ChannelMemberWillBeAddedWithRPCErr", _returnsRPCErr == nil)
+	_success := _returnsRPCErr == nil
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "ChannelMemberWillBeAddedWithRPCErr", _success)
 	return _returnsA, _returnsB, _returnsRPCErr
 }

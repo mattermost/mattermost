@@ -549,10 +549,13 @@ func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, su
 
 func (hooks *hooksTimerLayer) {{.Name}}{{funcStyle .Params}} {{funcStyle .Return}} {
 	startTime := timePkg.Now()
+	span := startHookSpan({{contextParam .Params}}, hooks.pluginID, "{{.Name}}")
 	watchdog := hooks.startWatchdog("{{.Name}}")
 	{{ if .Return }} {{destruct "_returns" .Return}} := {{ end }} hooks.hooksImpl.{{.Name}}({{valuesOnly .Params}})
 	watchdog.Stop(startTime)
-	hooks.recordTime(startTime, "{{.Name}}", {{ shouldRecordSuccess "_returns" .Return }})
+	_success := {{ shouldRecordSuccess "_returns" .Return }}
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "{{.Name}}", _success)
 	{{ if .Return }} return {{destruct "_returns" .Return}} {{end -}}
 }
 
@@ -562,10 +565,13 @@ func (hooks *hooksTimerLayer) {{.Name}}{{funcStyle .Params}} {{funcStyle .Return
 
 func (hooks *hooksTimerLayer) {{.Name}}WithRPCErr{{funcStyle .Params}} {{funcStyleAppendErr .Return}} {
 	startTime := timePkg.Now()
+	span := startHookSpan({{contextParam .Params}}, hooks.pluginID, "{{.Name}}WithRPCErr")
 	watchdog := hooks.startWatchdog("{{.Name}}WithRPCErr")
 	{{destructAppendErr "_returns" .Return}} := hooks.hooksWithRPCErrImpl.{{.Name}}WithRPCErr({{valuesOnly .Params}})
 	watchdog.Stop(startTime)
-	hooks.recordTime(startTime, "{{.Name}}WithRPCErr", {{ shouldRecordSuccessWithRPCErr "_returns" .Return }})
+	_success := {{ shouldRecordSuccessWithRPCErr "_returns" .Return }}
+	endHookSpan(span, _success)
+	hooks.recordTime(startTime, "{{.Name}}WithRPCErr", _success)
 	return {{destructAppendErr "_returns" .Return}}
 }
 
@@ -657,6 +663,17 @@ func generatePluginTimerLayer(info *PluginInterfaceInfo) {
 		},
 		"shouldRecordSuccessWithRPCErr": func(structPrefix string, fields *ast.FieldList) string {
 			return FieldListToRecordSuccessWithRPCErr(structPrefix, fields)
+		},
+		"contextParam": func(fields *ast.FieldList) string {
+			if fields != nil && len(fields.List) > 0 {
+				first := fields.List[0]
+				if star, ok := first.Type.(*ast.StarExpr); ok {
+					if ident, ok := star.X.(*ast.Ident); ok && ident.Name == "Context" && len(first.Names) > 0 {
+						return first.Names[0].Name
+					}
+				}
+			}
+			return "nil"
 		},
 	}
 

@@ -5,7 +5,6 @@ package web
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -23,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/tracing"
 )
 
 // tokenDigest returns a stable, non-reversible identifier for a token, usable for correlation.
@@ -177,6 +177,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	requestID := model.NewId()
+	spanCtx, httpSpan := tracing.StartHTTPSpan(r, h.HandlerName, requestID)
 	var rateLimitExceeded bool
 	defer func() {
 		responseLogFields := []mlog.Field{
@@ -193,7 +194,9 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			responseLogFields = append(responseLogFields, scopedSessionLogFields(c.AppContext.Session())...)
 		}
 
-		statusCode := strconv.Itoa(w.(*responseWriterWrapper).StatusCode())
+		statusInt := w.(*responseWriterWrapper).StatusCode()
+		tracing.FinishHTTPSpan(httpSpan, statusInt)
+		statusCode := strconv.Itoa(statusInt)
 
 		// Websockets are returning status code 0 to requests after closing the socket
 		if statusCode != "0" {
@@ -208,7 +211,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
 	c.AppContext = request.NewContext(
-		context.Background(),
+		spanCtx,
 		requestID,
 		utils.GetIPAddress(r, c.App.Config().ServiceSettings.TrustedProxyIPHeader),
 		r.Header.Get("X-Forwarded-For"),
