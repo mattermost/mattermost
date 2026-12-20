@@ -5,10 +5,14 @@ package app
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 )
+
+const maxPreviewModalDataSize = 1024 * 1024
 
 // Create/ Update a subscription history event
 // This function is run daily to record the number of activated users in the system for Cloud workspaces
@@ -29,7 +33,7 @@ func (a *App) SendSubscriptionHistoryEvent(userID string) (*model.SubscriptionHi
 }
 
 // GetPreviewModalData fetches modal content data from the configured S3 bucket
-func (a *App) GetPreviewModalData() ([]model.PreviewModalContentData, *model.AppError) {
+func (a *App) GetPreviewModalData(rctx request.CTX) ([]model.PreviewModalContentData, *model.AppError) {
 	bucketURL := a.Config().CloudSettings.PreviewModalBucketURL
 	if bucketURL == nil || *bucketURL == "" {
 		return nil, model.NewAppError("GetPreviewModalData", "app.cloud.preview_modal_bucket_url_not_configured", nil, "", http.StatusNotFound)
@@ -39,7 +43,12 @@ func (a *App) GetPreviewModalData() ([]model.PreviewModalContentData, *model.App
 	fileURL := *bucketURL + "/modal_content.json"
 
 	// Make HTTP request to S3
-	resp, err := http.Get(fileURL)
+	req, err := http.NewRequestWithContext(rctx.Context(), http.MethodGet, fileURL, nil)
+	if err != nil {
+		return nil, model.NewAppError("GetPreviewModalData", "app.cloud.preview_modal_data_fetch_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	resp, err := a.HTTPService().MakeClient(false).Do(req)
 	if err != nil {
 		return nil, model.NewAppError("GetPreviewModalData", "app.cloud.preview_modal_data_fetch_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -51,7 +60,7 @@ func (a *App) GetPreviewModalData() ([]model.PreviewModalContentData, *model.App
 
 	// Parse the JSON response
 	var modalData []model.PreviewModalContentData
-	if err := json.NewDecoder(resp.Body).Decode(&modalData); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxPreviewModalDataSize)).Decode(&modalData); err != nil {
 		return nil, model.NewAppError("GetPreviewModalData", "app.cloud.preview_modal_data_parse_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 

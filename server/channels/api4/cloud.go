@@ -443,7 +443,7 @@ func handleCheckCWSConnection(c *Context, w http.ResponseWriter, r *http.Request
 }
 
 func getPreviewModalData(c *Context, w http.ResponseWriter, r *http.Request) {
-	modalData, err := c.App.GetPreviewModalData()
+	modalData, err := c.App.GetPreviewModalData(c.AppContext)
 	if err != nil {
 		c.Err = err
 		return
