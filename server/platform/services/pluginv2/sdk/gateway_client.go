@@ -518,3 +518,36 @@ func (c *GatewayClient) KVList(ctx context.Context, prefix string, page, perPage
 	}, &resp)
 	return resp.Keys, err
 }
+
+func (c *GatewayClient) LeaseAcquire(ctx context.Context, key, holderID string, ttlSeconds int64) (bool, string, error) {
+	var resp struct {
+		Acquired      bool   `json:"acquired"`
+		CurrentHolder string `json:"current_holder"`
+	}
+	err := c.CallRPC(ctx, "LeaseAcquire", "", map[string]any{
+		"key":         key,
+		"holder_id":   holderID,
+		"ttl_seconds": ttlSeconds,
+	}, &resp)
+	return resp.Acquired, resp.CurrentHolder, err
+}
+
+func (c *GatewayClient) LeaseRenew(ctx context.Context, key, holderID string, ttlSeconds int64) (bool, string, error) {
+	var resp struct {
+		Acquired      bool   `json:"acquired"`
+		CurrentHolder string `json:"current_holder"`
+	}
+	err := c.CallRPC(ctx, "LeaseRenew", "", map[string]any{
+		"key":         key,
+		"holder_id":   holderID,
+		"ttl_seconds": ttlSeconds,
+	}, &resp)
+	return resp.Acquired, resp.CurrentHolder, err
+}
+
+func (c *GatewayClient) LeaseRelease(ctx context.Context, key, holderID string) error {
+	return c.CallRPC(ctx, "LeaseRelease", "", map[string]string{
+		"key":       key,
+		"holder_id": holderID,
+	}, nil)
+}

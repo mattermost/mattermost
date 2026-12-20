@@ -410,6 +410,24 @@ type V2KVBackend interface {
 	KVList(ctx context.Context, pluginID string, req *V2KVListRequest) (*V2KVListResponse, error)
 }
 
+type V2LeaseRequest struct {
+	Key        string `json:"key"`
+	HolderID   string `json:"holder_id"`
+	TTLSeconds int64  `json:"ttl_seconds,omitempty"`
+}
+
+type V2LeaseResponse struct {
+	Acquired      bool   `json:"acquired"`
+	CurrentHolder string `json:"current_holder,omitempty"`
+}
+
+// V2LeaseBackend is an optional interface implemented by backends supporting LeaseService RPCs.
+type V2LeaseBackend interface {
+	LeaseAcquire(ctx context.Context, pluginID string, req *V2LeaseRequest) (*V2LeaseResponse, error)
+	LeaseRenew(ctx context.Context, pluginID string, req *V2LeaseRequest) (*V2LeaseResponse, error)
+	LeaseRelease(ctx context.Context, pluginID string, req *V2LeaseRequest) error
+}
+
 // V2CoreBackend is implemented by Mattermost Core (or test fakes) to serve CoreGatewayService v2 RPCs.
 type V2CoreBackend interface {
 	GetOwnPluginConfig(ctx context.Context, pluginID string, req *V2GetOwnPluginConfigRequest) (*V2GetOwnPluginConfigResponse, error)
@@ -674,6 +692,38 @@ func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
 			}
 			resp, err := kvb.KVList(ctx, pluginID, &req)
 			return marshalV2Resp(resp, err)
+		case "LeaseAcquire":
+			lb, ok := b.(V2LeaseBackend)
+			if !ok {
+				return nil, fmt.Errorf("%w: LeaseAcquire", ErrUnknownV2RPC)
+			}
+			var req V2LeaseRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := lb.LeaseAcquire(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "LeaseRenew":
+			lb, ok := b.(V2LeaseBackend)
+			if !ok {
+				return nil, fmt.Errorf("%w: LeaseRenew", ErrUnknownV2RPC)
+			}
+			var req V2LeaseRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := lb.LeaseRenew(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "LeaseRelease":
+			lb, ok := b.(V2LeaseBackend)
+			if !ok {
+				return nil, fmt.Errorf("%w: LeaseRelease", ErrUnknownV2RPC)
+			}
+			var req V2LeaseRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, lb.LeaseRelease(ctx, pluginID, &req)
 		default:
 			if out, handled, err := dispatchV2PropertyRPC(ctx, b, pluginID, rpcName, payload); handled {
 				return out, err
