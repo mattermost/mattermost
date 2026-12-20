@@ -154,7 +154,7 @@ const useKeyHandler = (
         const ctrlShiftCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.shiftKey;
 
         // fix for FF not capturing the paste without formatting event when using ctrl|cmd + shift + v
-        if (e.key === KeyCodes.V[0] && ctrlOrMetaKeyPressed) {
+        if (Keyboard.isKeyPressed(e, KeyCodes.V) && ctrlOrMetaKeyPressed) {
             if (e.shiftKey) {
                 isNonFormattedPaste.current = true;
                 timeoutId.current = window.setTimeout(() => {
