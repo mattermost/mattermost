@@ -14,7 +14,7 @@ import {makeCallButton} from './call_menu_test_helpers';
 
 // Hosts the plugins' rows in a plain menu, as the call menu does, and opens it.
 async function openPluginRows(buttons: CallButtonAction[], onSelect = jest.fn()) {
-    const {unmount} = renderWithContext(
+    const view = renderWithContext(
         <Menu.Container
             menuButton={{id: 'callMenuButton', 'aria-label': 'Open call menu', children: 'Open'}}
             menu={{id: 'callMenu'}}
@@ -23,135 +23,128 @@ async function openPluginRows(buttons: CallButtonAction[], onSelect = jest.fn())
         </Menu.Container>,
     );
     await userEvent.click(screen.getByRole('button', {name: 'Open call menu'}));
-    return {onSelect, unmount};
+    return {onSelect, ...view};
 }
 
 const plugin = (id: string, extra: Partial<CallButtonAction>) => makeCallButton(false, {id, pluginId: `provider.${id}`, ...extra});
 
+// Google Meet's registration: an icon-only header button and a dropdown row with a label and a sublabel.
+const MeetButton = () => (
+    <button
+        className='channel-header__icon'
+        aria-label='Start Google Meet'
+    >
+        <span className='icon'>
+            <svg
+                data-testid='meetIcon'
+                style={{width: '22px', height: '22px'}}
+            >
+                <path d='M17 10.5'/>
+            </svg>
+        </span>
+    </button>
+);
+const MeetDropdownButton = () => (
+    <button className='style--none call-button-dropdown'>
+        <span className='icon'>
+            <svg
+                width='18'
+                height='18'
+            >
+                <path d='M17 10.5'/>
+            </svg>
+        </span>
+        <div>
+            <span className='call-button-label'>{'Start Google Meet'}</span>
+            <span className='call-button-dropdown-sublabel'>{'In this channel'}</span>
+        </div>
+    </button>
+);
+
 describe('getOtherPluginItems', () => {
-    test('prefers the registered label and icon, then the phone icon, then the custom row without an extra icon', async () => {
-        const branded = plugin('branded', {dropdownText: <strong>{'Video meeting'}</strong>, icon: <svg data-testid='brandIcon'/>});
-        const plain = plugin('plain', {dropdownText: 'Audio meeting'});
-        const custom = plugin('custom', {
-            icon: <svg data-testid='unusedIcon'/>,
-            dropdownButton: (
-                <button className='style--none call-button-dropdown'>
-                    <svg data-testid='customIcon'/>
-                    <span>{'Custom meeting'}</span>
-                </button>
-            ),
-        });
-        await openPluginRows([branded, plain, custom]);
+    test('draws a plugin\'s row from its markup: the button\'s icon, and the dropdown button\'s label and secondary label', async () => {
+        const {container} = await openPluginRows([plugin('meet', {button: <MeetButton/>, dropdownButton: <MeetDropdownButton/>})]);
 
-        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Video meeting', 'Audio meeting', 'Custom meeting']);
-        expect(screen.getByRole('menuitem', {name: 'Video meeting'})).toContainElement(screen.getByTestId('brandIcon'));
-        expect(screen.getByRole('menuitem', {name: 'Audio meeting'}).querySelector('svg')).not.toBeNull();
-        const customRow = screen.getByRole('menuitem', {name: 'Custom meeting'});
-        expect(customRow).toContainElement(screen.getByTestId('customIcon'));
-        expect(customRow.querySelectorAll('svg')).toHaveLength(1);
-        expect(screen.queryByTestId('unusedIcon')).not.toBeInTheDocument();
+        const row = screen.getByRole('menuitem', {name: /Start Google Meet/});
+        expect(row).toHaveTextContent('Start Google MeetIn this channel');
+
+        // A copy of the icon, sized by the menu: the plugin's own markup is never on the page.
+        const icon = row.querySelector('.CallMenu__pluginIcon > svg')!;
+        expect(icon).toHaveAttribute('aria-hidden', 'true');
+        expect(icon).not.toHaveAttribute('data-testid');
+        expect(icon.getAttribute('style') ?? '').not.toContain('22px');
+        expect(screen.queryByTestId('meetIcon')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Start Google Meet'})).not.toBeInTheDocument();
+        expect(container.ownerDocument.querySelector('.call-button-dropdown')).toBeNull();
     });
 
-    test('uses the button of a plugin that registered only a button as its row', async () => {
-        const old = plugin('old', {button: <span>{'Old meeting'}</span>, dropdownButton: undefined});
-        const {onSelect} = await openPluginRows([old]);
+    test('shows a phone icon when the plugin drew none', async () => {
+        await openPluginRows([plugin('audio', {button: undefined, dropdownButton: <span>{'Audio meeting'}</span>})]);
 
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Old meeting'}));
-
-        await waitFor(() => expect(onSelect).toHaveBeenCalledWith(old));
+        const row = screen.getByRole('menuitem', {name: 'Audio meeting'});
+        expect(row.querySelector('svg')).not.toBeNull();
+        expect(row.querySelector('.CallMenu__pluginIcon')).toBeNull();
     });
 
-    test('leaves out a plugin with nothing to show', () => {
+    test('keeps the order the plugins registered in', async () => {
+        await openPluginRows([
+            plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>}),
+            plugin('meet', {button: <MeetButton/>, dropdownButton: <MeetDropdownButton/>}),
+        ]);
+
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting', 'Start Google MeetIn this channel']);
+    });
+
+    test('runs the plugin\'s start action when its row is chosen', async () => {
+        const zoom = plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>});
+        const {onSelect} = await openPluginRows([zoom]);
+
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));
+
+        await waitFor(() => expect(onSelect).toHaveBeenCalledWith(zoom));
+        expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    test.each(['{Enter}', ' '])('runs the plugin\'s start action when its row is chosen with %j', async (key) => {
+        const zoom = plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>});
+        const {onSelect} = await openPluginRows([zoom]);
+
+        screen.getByRole('menuitem', {name: 'Zoom meeting'}).focus();
+        await userEvent.keyboard(key);
+
+        await waitFor(() => expect(onSelect).toHaveBeenCalledWith(zoom));
+        expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    test('disables the row when the plugin marks its markup disabled', async () => {
+        const zoom = plugin('zoom', {dropdownButton: <button disabled={true}>{'Zoom meeting'}</button>});
+        const {onSelect} = await openPluginRows([zoom]);
+
+        const row = screen.getByRole('menuitem', {name: 'Zoom meeting'});
+        expect(row).toHaveAttribute('aria-disabled', 'true');
+        row.focus();
+        await userEvent.keyboard('{Enter}');
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    test('leaves out a plugin with no start action', () => {
+        const old = plugin('old', {dropdownButton: <span>{'Old meeting'}</span>, startCallAction: undefined});
+
+        expect(getOtherPluginItems('callMenu', [old], jest.fn())).toEqual([]);
+    });
+
+    test('leaves out a plugin that drew nothing', () => {
         const empty = plugin('empty', {button: undefined, dropdownButton: undefined});
 
         expect(getOtherPluginItems('callMenu', [empty], jest.fn())).toEqual([]);
     });
 
-    test('selects the plugin whose row is clicked, including through its own custom control', async () => {
-        const first = plugin('first', {dropdownText: 'First service'});
-        const custom = plugin('custom', {dropdownButton: <button>{'Custom meeting'}</button>});
-        const {onSelect} = await openPluginRows([first, custom]);
+    test('shows no row for a plugin whose markup has no label', async () => {
+        await openPluginRows([
+            plugin('silent', {button: <button><svg/></button>, dropdownButton: undefined}),
+            plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>}),
+        ]);
 
-        await userEvent.click(screen.getByRole('menuitem', {name: 'First service'}));
-        await waitFor(() => expect(onSelect).toHaveBeenCalledWith(first));
-
-        await userEvent.click(screen.getByRole('button', {name: 'Open call menu'}));
-        await userEvent.click(screen.getByRole('button', {name: 'Custom meeting'}));
-        await waitFor(() => expect(onSelect).toHaveBeenLastCalledWith(custom));
-        expect(onSelect).toHaveBeenCalledTimes(2);
-    });
-
-    test.each([
-        ['a text row', {dropdownText: 'Zoom meeting'}, 'Zoom meeting'],
-        ['a button-only row with a start action', {button: <span>{'Old meeting'}</span>, dropdownButton: undefined}, 'Old meeting'],
-    ])('selects the plugin from %s with Enter or Space', async (_label, overrides, rowName) => {
-        for (const key of ['{Enter}', ' ']) {
-            // eslint-disable-next-line no-await-in-loop
-            const {onSelect, unmount} = await openPluginRows([plugin('zoom', overrides)]);
-
-            screen.getByRole('menuitem', {name: rowName}).focus();
-            // eslint-disable-next-line no-await-in-loop
-            await userEvent.keyboard(key);
-
-            // eslint-disable-next-line no-await-in-loop
-            await waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
-            unmount();
-        }
-    });
-
-    test.each(['{Enter}', ' '])('runs a button-only plugin\'s own handler, and selects its row once, when the row is activated with %j', async (key) => {
-        const onClick = jest.fn();
-        const old = plugin('old', {
-            button: <button onClick={onClick}>{'Old meeting'}</button>,
-            dropdownButton: undefined,
-            startCallAction: undefined,
-        });
-        const {onSelect} = await openPluginRows([old]);
-
-        screen.getByRole('menuitem', {name: 'Old meeting'}).focus();
-        await userEvent.keyboard(key);
-
-        expect(onClick).toHaveBeenCalledTimes(1);
-        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-
-        // The menu runs every selection it deferred in one go once it has closed, so the first call shows them all.
-        await waitFor(() => expect(onSelect).toHaveBeenCalled());
-        expect(onSelect).toHaveBeenCalledTimes(1);
-        expect(onSelect).toHaveBeenCalledWith(old);
-    });
-
-    test('runs a button-only plugin\'s own handler, and selects its row once, when the row is clicked beside the control', async () => {
-        const onClick = jest.fn();
-        const old = plugin('old', {
-            button: <button onClick={onClick}>{'Old meeting'}</button>,
-            dropdownButton: undefined,
-            startCallAction: undefined,
-        });
-        const {onSelect} = await openPluginRows([old]);
-
-        // The row's padding, outside the plugin's control.
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Old meeting'}));
-
-        expect(onClick).toHaveBeenCalledTimes(1);
-        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-        await waitFor(() => expect(onSelect).toHaveBeenCalled());
-        expect(onSelect).toHaveBeenCalledTimes(1);
-        expect(onSelect).toHaveBeenCalledWith(old);
-    });
-
-    test('runs a button-only plugin\'s own handler once when its control itself is clicked', async () => {
-        const onClick = jest.fn();
-        const old = plugin('old', {
-            button: <button onClick={onClick}>{'Old meeting'}</button>,
-            dropdownButton: undefined,
-            startCallAction: undefined,
-        });
-        const {onSelect} = await openPluginRows([old]);
-
-        await userEvent.click(screen.getByRole('button', {name: 'Old meeting'}));
-
-        expect(onClick).toHaveBeenCalledTimes(1);
-        await waitFor(() => expect(onSelect).toHaveBeenCalled());
-        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting']);
     });
 });

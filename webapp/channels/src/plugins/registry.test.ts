@@ -459,7 +459,7 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.getCallLink).toBe(getCallLink);
     });
 
-    it('maps positional arguments in order, as the Calls plugin passes them', () => {
+    it('maps positional arguments in order, as the Calls plugin passes them, ignoring the old icon and dropdownText', () => {
         const registry = new PluginRegistry('com.mattermost.calls');
         const startCallAction = jest.fn();
         const startPhoneCallAction = jest.fn();
@@ -475,8 +475,8 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         registry.registerCallButtonAction(null, null, startCallAction, icon, dropdownText, startPhoneCallAction, callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall, isCallsAvailable);
 
         const [entry] = getCallButtons();
-        expect(entry.icon).toBe(icon);
-        expect(entry.dropdownText).toBe(dropdownText);
+        expect(entry).not.toHaveProperty('icon');
+        expect(entry).not.toHaveProperty('dropdownText');
         expect(entry.startCallAction).toBe(startCallAction);
         expect(entry.startPhoneCallAction).toBe(startPhoneCallAction);
         expect(entry.callSettingsAction).toBe(callSettingsAction);
@@ -500,14 +500,17 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.startPhoneCallAction).toBe(phoneAction);
     });
 
-    it('gives the mobile channel header the start call function as its action', () => {
+    it('ignores icon and dropdownText from a plugin that passes an object, and keeps the call button out of the mobile channel header', () => {
         const registry = new PluginRegistry('com.mattermost.calls');
         const startCallAction = jest.fn();
 
-        registry.registerCallButtonAction({button: null, dropdownButton: null, startCallAction, icon: null, dropdownText: null});
+        registry.registerCallButtonAction({button: null, dropdownButton: null, startCallAction, icon: '☎', dropdownText: 'Start a meeting'});
 
-        const [entry] = getMobileHeaderButtons();
-        expect(entry.action).toBe(startCallAction);
+        const [entry] = getCallButtons();
+        expect(entry.startCallAction).toBe(startCallAction);
+        expect(entry).not.toHaveProperty('icon');
+        expect(entry).not.toHaveProperty('dropdownText');
+        expect(getMobileHeaderButtons()).toEqual([]);
     });
 
     it('leaves the new fields undefined for a plugin that registers positionally, as older plugins do', () => {

@@ -382,17 +382,21 @@ export default class PluginRegistry {
     /**
      * Add a calling service to the channel header and profile popover. All registrations share the Start call menu.
      * Accepts the following:
-     * - button - A React element. Mattermost no longer shows it as its own header button: it is used as the plugin's
-     *   menu row only when neither dropdownText nor dropdownButton is given.
-     * - dropdownButton - A custom menu row, used when dropdownText is not provided.
+     * - button - A React element: the plugin's call button, as older channel headers showed it.
+     * - dropdownButton - A React element: the plugin's row, as older call menus showed it.
      * - startCallAction - A function that starts a call, passed the channel and channel member as arguments.
      *   Formerly `action`, which is still accepted.
-     * - icon - Optional icon for the plugin's labelled row; the desktop menu defaults to a phone icon.
-     * - dropdownText - Optional label for a standard menu row. Takes precedence over dropdownButton.
+     * - The fourth and fifth positions, once `icon` and `dropdownText`, are kept so later positions don't shift, and
+     *   are ignored, as are those keys in an object.
+     *
+     * Mattermost doesn't show a plugin's button or dropdownButton. It draws the plugin's row itself, under "Others":
+     * the first icon (svg, img, or Compass icon) in button, else in dropdownButton, or a phone icon; and the first two
+     * visible texts in dropdownButton, else in button, as its label and secondary label, or else the aria-label or
+     * title. The row is disabled when the element is (disabled, aria-disabled, or a `disabled` class). A plugin with
+     * no startCallAction, or with no label in either element, gets no row.
      *
      * The fields below are read only from Mattermost Calls (com.mattermost.calls), which fills the menu's
-     * "Mattermost call" group. Any other plugin gets one row, under "Others", that runs startCallAction, and
-     * these fields are ignored for it:
+     * "Mattermost call" group, and are ignored for any other plugin:
      * - startPhoneCallAction - Optional. A function that places an outbound phone call. It is passed one object with
      *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).
      *   When given, Calls' EnableSIPOutbound setting is on, and the other person in a DM or profile popover has a
@@ -430,6 +434,9 @@ export default class PluginRegistry {
         'button',
         'dropdownButton',
         'startCallAction',
+
+        // Once the plugin's own icon and label. Ignored, but they keep their positions, so the arguments after them
+        // don't shift, and their names, so an object that still has them isn't read as positional arguments.
         'icon',
         'dropdownText',
         'startPhoneCallAction',
@@ -448,8 +455,6 @@ export default class PluginRegistry {
         button,
         dropdownButton,
         startCallAction,
-        icon,
-        dropdownText,
         startPhoneCallAction,
         callSettingsAction,
         isInCall,
@@ -463,8 +468,8 @@ export default class PluginRegistry {
         button: ReactResolvable;
         dropdownButton: ReactResolvable;
         startCallAction?: CallButtonAction['startCallAction'];
-        icon: ReactResolvable;
-        dropdownText: ReactResolvable;
+        icon?: unknown;
+        dropdownText?: unknown;
         startPhoneCallAction?: CallButtonAction['startPhoneCallAction'];
         callSettingsAction?: CallButtonAction['callSettingsAction'];
         isInCall?: CallButtonAction['isInCall'];
@@ -482,8 +487,6 @@ export default class PluginRegistry {
             pluginId: this.id,
             button: resolveReactElement(button),
             dropdownButton: resolveReactElement(dropdownButton),
-            icon: resolveReactElement(icon),
-            dropdownText: resolveReactElement(dropdownText),
             startCallAction: startCallAction ?? action,
             startPhoneCallAction: startPhoneCallAction ?? phoneAction,
             callSettingsAction,
@@ -495,9 +498,6 @@ export default class PluginRegistry {
         };
 
         this.dispatchPluginComponentWithData('CallButton', data);
-
-        // The mobile channel header lists these with the channel header buttons, which use `action`.
-        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', {...data, action: data.startCallAction});
 
         return id;
     });

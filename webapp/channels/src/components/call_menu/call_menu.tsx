@@ -37,8 +37,7 @@ type Props = {
 
     /**
      * Gets the DM to copy a call link for, creating it if it doesn't exist yet. Defaults to `channel`. Copy call link
-     * uses it. Passing it also means calls go to that DM rather than the channel being viewed, so other plugins that
-     * registered only a button, which starts its call in the channel being viewed, are left out.
+     * uses it.
      */
     getDMChannel?: () => Promise<Channel | null | undefined>;
 
@@ -88,11 +87,6 @@ export const CallMenu = (props: Props) => {
     const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, channel));
     const mattermostCallsPlugin = callsCanRun ? registeredMattermostCalls : undefined;
 
-    // A plugin that registered only a button starts its call from that button in the channel being viewed, so it can't
-    // call the DM's other person from their profile popover.
-    const callsGoToDM = Boolean(getDMChannel);
-    const otherPlugins = useMemo(() => (callsGoToDM ? otherCallingPlugins.filter((plugin) => plugin.startCallAction) : otherCallingPlugins), [callsGoToDM, otherCallingPlugins]);
-
     // Why a call can't be started here: an archived channel or a deactivated user. It's read with the call button and
     // leaves out Start call and phone calls. Join call is still offered with a deactivated user, but not in an archived
     // channel, where the server refuses it. An archived channel comes before a deactivated user, since archiving rules
@@ -139,7 +133,7 @@ export const CallMenu = (props: Props) => {
         onStartCall(button);
     }, [closeContainer, onStartCall]);
 
-    const pluginItems = useMemo(() => getOtherPluginItems(menuId, otherPlugins, handleStartCall), [menuId, otherPlugins, handleStartCall]);
+    const pluginItems = useMemo(() => getOtherPluginItems(menuId, otherCallingPlugins, handleStartCall), [menuId, otherCallingPlugins, handleStartCall]);
 
     const handleMattermostCall = useCallback(() => {
         if (mattermostCallsPlugin) {

@@ -18,69 +18,29 @@
     display: inline-flex;
 }
 
-// A plugin that registers a dropdownButton draws its whole row, so it brings its own icon size, spacing and alignment.
-// Line its icon and label up with the menu's other rows: an 18px icon at 64% opacity, 10px before a start-aligned
-// label. Its box (padding, border, background, display) stays the plugin's own.
-.CallMenu__customPluginItem > .label-elements > * {
-    // Applies only when the plugin lays its control out as flex or grid.
-    gap: var(--spacing-s);
+// A copy of a calling plugin's own icon, drawn at whatever size the plugin chose. Size it as the menu's other leading
+// icons: 18px, in the row's icon color.
+.CallMenu__pluginIcon {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
 
-    // A button centers its text by default, which would indent a second label line.
-    text-align: start;
-
-    // The leading icon is the control's first element, or the only icon in it, as in the old Calls dropdown markup.
-    > svg:first-child,
-    > :first-child > svg:only-child {
+    > svg,
+    > img {
         width: 18px;
         height: 18px;
-        flex: none;
-
-        // Centers the icon on the first 20px label line.
-        margin: 1px 0;
-        color: rgba(var(--center-channel-color-rgb), 0.64);
         fill: currentColor;
+        object-fit: contain;
     }
 
-    > i:first-child,
-    > :first-child > i:only-child {
-        width: 18px;
-        flex: none;
-        margin: 1px 0;
-        color: rgba(var(--center-channel-color-rgb), 0.64);
+    > i {
         font-size: 18px;
         line-height: 18px;
 
         &::before {
             margin: 0;
         }
-    }
-}
-
-.CallMenu__customPluginItem:hover > .label-elements > * {
-    > svg:first-child,
-    > :first-child > svg:only-child,
-    > i:first-child,
-    > :first-child > i:only-child {
-        color: rgba(var(--center-channel-color-rgb), 0.8);
-    }
-}
-
-// The old Calls dropdown markup, which plugins copied and which the webapp used to lay out: an icon, then a div holding
-// .call-button-label and .call-button-dropdown-sublabel. Put the icon beside the labels, on the first 20px line, and
-// stack the two labels like the menu's primary and secondary labels.
-.CallMenu__customPluginItem .call-button-dropdown {
-    display: flex;
-    align-items: flex-start;
-    line-height: var(--line-height-100);
-
-    > div {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .call-button-dropdown-sublabel {
-        color: rgba(var(--center-channel-color-rgb), 0.75);
-        font-size: var(--font-size-75);
-        line-height: var(--line-height-75);
     }
 }

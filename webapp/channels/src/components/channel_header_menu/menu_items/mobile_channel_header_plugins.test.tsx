@@ -119,48 +119,6 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
         expect(action).toHaveBeenCalledTimes(1);
     });
 
-    const renderDropdownWith = (buttons: object[]) => renderWithContext(
-        <WithTestMenuContext>
-            <MobileChannelHeaderPlugins
-                channel={channel}
-                isDropdown={true}
-            />
-        </WithTestMenuContext>,
-        {plugins: {components: {MobileChannelHeaderButton: buttons}}},
-    );
-
-    test('shows a calling plugin without dropdown text through its own dropdown control, and runs its action once', async () => {
-        const meetAction = jest.fn();
-        renderDropdownWith([{id: 'meet', pluginId: 'meet', action: meetAction, dropdownButton: <span>{'Start Google Meet'}</span>, button: <button>{'Meet'}</button>}]);
-
-        const row = screen.getByRole('menuitem', {name: 'Start Google Meet'});
-        await userEvent.click(row);
-        expect(meetAction).toHaveBeenCalledTimes(1);
-    });
-
-    test('passes a click on the row to the control of a plugin that registered only a button', async () => {
-        const onClick = jest.fn();
-        renderDropdownWith([{id: 'p2p', pluginId: 'p2p', button: <button onClick={onClick}>{'Peer-to-peer video call'}</button>}]);
-
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Peer-to-peer video call'}));
-        expect(onClick).toHaveBeenCalledTimes(1);
-    });
-
-    test('lists Mattermost Calls first, whatever order the plugins registered in', () => {
-        renderDropdownWith([
-            {id: 'meet', pluginId: 'meet', action: jest.fn(), dropdownText: 'Start Google Meet'},
-            {id: 'calls', pluginId: 'com.mattermost.calls', action: jest.fn(), dropdownText: 'Start call'},
-        ]);
-
-        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Start call', 'Start Google Meet']);
-    });
-
-    test('leaves out a plugin with no text and no control', () => {
-        renderDropdownWith([{id: 'empty', pluginId: 'empty', action: jest.fn()}]);
-
-        expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
-    });
-
     test('renders the component correctly, with two extended component', () => {
         const testState = {
             ...pluginState,
@@ -407,5 +365,77 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
         );
         const button = screen.queryByRole('button');
         expect(button).toBeNull();
+    });
+
+    describe('calling plugins', () => {
+        const callsChannel = TestHelper.getChannelMock({id: 'calls_channel', type: 'O'});
+        const callsStart = jest.fn();
+        const meetStart = jest.fn();
+        const calls = {
+            id: 'calls',
+            pluginId: 'com.mattermost.calls',
+            button: <button><i className='icon icon-phone'/>{'Start call'}</button>,
+            dropdownButton: (
+                <button>
+                    <i className='icon icon-phone'/>
+                    <div><span>{'Start call'}</span><span>{'In this channel'}</span></div>
+                </button>
+            ),
+            startCallAction: callsStart,
+        };
+        const meet = {
+            id: 'meet',
+            pluginId: 'com.mattermost.google-meet',
+            button: <button aria-label='Start Google Meet'><svg/></button>,
+            dropdownButton: <button><svg/><div><span>{'Start Google Meet'}</span><span>{'In this channel'}</span></div></button>,
+            startCallAction: meetStart,
+        };
+        const callingState = (callButtons: object[], headerButtons: object[] = []) => ({
+            plugins: {
+                plugins: {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},
+                components: {CallButton: callButtons, MobileChannelHeaderButton: headerButtons},
+            },
+        });
+        const renderMenu = (state: object, isDropdown = true) => renderWithContext(
+            <WithTestMenuContext>
+                <MobileChannelHeaderPlugins
+                    channel={callsChannel}
+                    isDropdown={isDropdown}
+                />
+            </WithTestMenuContext>,
+            state,
+        );
+
+        test('lists Mattermost Calls first, then the other calling plugins, each drawn from its own markup', () => {
+            renderMenu(callingState([meet, calls], pluginState.plugins.components.MobileChannelHeaderButton));
+
+            expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+                'Start callIn this channel',
+                'Start Google MeetIn this channel',
+                'some dropdown text',
+            ]);
+            expect(screen.queryByRole('button', {name: 'Start Google Meet'})).not.toBeInTheDocument();
+        });
+
+        test('starts the plugin\'s call in the channel when its row is chosen', async () => {
+            renderMenu(callingState([calls, meet]));
+
+            await userEvent.click(screen.getByRole('menuitem', {name: /Start Google Meet/}));
+
+            await waitFor(() => expect(meetStart).toHaveBeenCalledWith(callsChannel, undefined));
+            expect(callsStart).not.toHaveBeenCalled();
+        });
+
+        test('leaves out a calling plugin with no start action', () => {
+            renderMenu(callingState([calls, {...meet, startCallAction: undefined}]));
+
+            expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Start callIn this channel']);
+        });
+
+        test('adds nothing to the channel header itself', () => {
+            const {container} = renderMenu(callingState([calls, meet]), false);
+
+            expect(container).toBeEmptyDOMElement();
+        });
     });
 });
