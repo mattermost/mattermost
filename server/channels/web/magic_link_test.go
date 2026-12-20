@@ -73,7 +73,7 @@ func TestMagicLinkDisabledRedirectsWithError(t *testing.T) {
 
 	require.Equal(t, http.StatusFound, rec.Code)
 	loc := rec.Header().Get("Location")
-	assert.Equal(t, testSiteURL+"/login?extra=login_error&message=Magic link is disabled", loc)
+	assert.Equal(t, testSiteURL+"/login?extra=login_error&message=Magic+link+is+disabled", loc)
 	assert.Empty(t, rec.Result().Cookies())
 	assert.Nil(t, c.Err)
 	// token must not have been consumed
@@ -216,6 +216,18 @@ func TestMagicLinkSuccessWithRedirectTo(t *testing.T) {
 
 	require.Equal(t, http.StatusFound, rec.Code)
 	assert.Equal(t, testSiteURL+"/team/channels/town-square", rec.Header().Get("Location"))
+}
+
+func TestMagicLinkRedirectToKeepsQueryString(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	setMagicLinkEnabled(th, true)
+	guest := newMagicLinkGuest(t, th)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, guest.Email)
+
+	_, rec := callMagicLinkLogin(t, th, "t="+token.Token+"&redirect_to="+url.QueryEscape("/team/channels/town-square?foo=1&bar=2"), nil)
+
+	require.Equal(t, http.StatusFound, rec.Code)
+	assert.Equal(t, testSiteURL+"/team/channels/town-square?foo=1&bar=2", rec.Header().Get("Location"))
 }
 
 func TestMagicLinkRedirectToExternalIsRejected(t *testing.T) {

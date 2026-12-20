@@ -4,8 +4,8 @@
 package web
 
 import (
-	"html"
 	"net/http"
+	"net/url"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
@@ -21,7 +21,7 @@ func loginWithMagicLinkToken(c *Context, w http.ResponseWriter, r *http.Request)
 	defer c.LogAuditRec(auditRec)
 
 	if !*c.App.Config().GuestAccountsSettings.EnableGuestMagicLink {
-		http.Redirect(w, r, c.GetSiteURLHeader()+"/login?extra=login_error&message="+html.EscapeString("Magic link is disabled"), http.StatusFound)
+		http.Redirect(w, r, c.GetSiteURLHeader()+"/login?extra=login_error&message="+url.QueryEscape("Magic link is disabled"), http.StatusFound)
 		return
 	}
 
@@ -44,11 +44,11 @@ func loginWithMagicLinkToken(c *Context, w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	redirectURL := html.EscapeString(r.URL.Query().Get("redirect_to"))
+	redirectURL := r.URL.Query().Get("redirect_to")
 
 	user, err := c.App.AuthenticateUserForGuestMagicLink(c.AppContext, tokenString)
 	if err != nil {
-		http.Redirect(w, r, c.GetSiteURLHeader()+"/login?extra=login_error&message="+html.EscapeString(err.Message), http.StatusFound)
+		http.Redirect(w, r, c.GetSiteURLHeader()+"/login?extra=login_error&message="+url.QueryEscape(err.Message), http.StatusFound)
 		return
 	}
 
