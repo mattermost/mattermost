@@ -18,10 +18,14 @@ import (
 )
 
 // TestGC1_ProtoScopeAnnotationsAndAbsenceOfGetUnsanitizedConfig verifies GC1 #1 and #7:
-//   - Every RPC in v2alpha1/plugin_v2.proto is present in RPCScopeTable and fails closed when scope is missing (100% negative test coverage).
-//   - GetUnsanitizedConfig is completely absent from the proto.
+//   - Every RPC in v2/plugin_v2.proto is present in RPCScopeTable and fails closed when scope is missing (100% negative test coverage).
+//   - GetUnsanitizedConfig is completely absent from both v2alpha1 and v2 protos.
 func TestGC1_ProtoScopeAnnotationsAndAbsenceOfGetUnsanitizedConfig(t *testing.T) {
-	protoPath := filepath.Join("..", "proto", "v2alpha1", "plugin_v2.proto")
+	v2alpha1Raw, err := os.ReadFile(filepath.Join("..", "proto", "v2alpha1", "plugin_v2.proto"))
+	require.NoError(t, err)
+	require.NotContains(t, string(v2alpha1Raw), "rpc GetUnsanitizedConfig")
+
+	protoPath := filepath.Join("..", "proto", "v2", "plugin_v2.proto")
 	raw, err := os.ReadFile(protoPath)
 	require.NoError(t, err)
 	text := string(raw)
@@ -48,8 +52,8 @@ func TestGC1_ProtoScopeAnnotationsAndAbsenceOfGetUnsanitizedConfig(t *testing.T)
 
 	// 100% RPC × missing-scope negative test matrix.
 	for rpcName, scope := range RPCScopeTable {
-		require.Contains(t, text, "rpc "+rpcName+"(", "RPC %s must exist in v2alpha1 proto", rpcName)
-		require.Contains(t, text, `"`+scope+`"`, "scope %s must be annotated in v2alpha1 proto", scope)
+		require.Contains(t, text, "rpc "+rpcName+"(", "RPC %s must exist in v2 proto", rpcName)
+		require.Contains(t, text, `"`+scope+`"`, "scope %s must be annotated in v2 proto", scope)
 
 		_, _, authErr := gw.AuthorizeRPC(manifest.PluginID, rpcName, "")
 		require.ErrorIs(t, authErr, ErrScopeDenied, "RPC %s must be denied when scope %s is absent", rpcName, scope)

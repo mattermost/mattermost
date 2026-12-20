@@ -20,18 +20,39 @@ var (
 	ErrRateLimited      = errors.New("contract/gateway: per-plugin QPS quota exceeded")
 )
 
-// RPCScopeTable is the authoritative 1:1 map of every CoreGatewayService v2alpha1 RPC
+// RPCScopeTable is the authoritative 1:1 map of every CoreGatewayService v2 RPC
 // to its required_scope annotation (used for 100% negative test generation in GC1 #1).
 var RPCScopeTable = map[string]string{
 	"RegisterReplica":             "lifecycle:register",
 	"GetOwnPluginConfig":          "config:own",
+	"GetConfig":                   "config:site",
 	"GetPost":                     "posts:read",
 	"CreatePost":                  "posts:write",
+	"UpdatePost":                  "posts:write",
+	"DeletePost":                  "posts:write",
+	"GetPostsSince":               "posts:read",
+	"SendEphemeralPost":           "posts:write",
 	"PostsQueryByProp":            "posts:read",
+	"GetChannel":                  "channels:read",
+	"GetChannelMember":            "channels:read",
+	"GetDirectChannel":            "channels:write",
+	"GetChannelsForTeamForUser":   "channels:read",
 	"ChannelsGetAdmins":           "channels:read",
 	"ChannelsGetSchemeRoles":      "channels:read",
+	"GetUser":                     "users:read",
+	"GetTeam":                     "teams:read",
+	"GetTeamsForUser":             "teams:read",
+	"HasPermissionToChannel":      "permissions:read",
+	"HasPermissionToTeam":         "permissions:read",
+	"EnsureBotUser":               "bots:write",
+	"SetProfileImage":             "bots:write",
+	"PublishWebSocketEvent":       "websocket:write",
+	"GetReactions":                "reactions:read",
+	"AddReaction":                 "reactions:write",
 	"ClusterListNodes":            "cluster:read",
 	"BroadcastReplicaEvent":       "cluster:broadcast",
+	"GetFileInfo":                 "files:read",
+	"UploadFile":                  "files:write",
 	"FilesAttachToPost":           "files:write",
 	"FilesReadContent":            "files:read_all_bypass_membership",
 	"RegisterCommand":             "commands:write",

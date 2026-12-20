@@ -1,0 +1,582 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package gateway
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+)
+
+type v2RPCErrorBody struct {
+	Error string `json:"error"`
+}
+
+func (s *Server) handleV2RPC(w http.ResponseWriter, r *http.Request, pluginID, rpcName string) {
+	dispatchV2RPC(w, r, pluginID, rpcName, s.scopedGateway, s.v2Handler)
+}
+
+func dispatchV2RPC(w http.ResponseWriter, r *http.Request, pluginID, rpcName string, scoped *contract.ScopedGateway, handler V2RPCHandler) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if rpcName == "" || strings.Contains(rpcName, "/") {
+		http.Error(w, "invalid rpc name", http.StatusBadRequest)
+		return
+	}
+	if handler == nil {
+		http.Error(w, "v2 rpc handler not configured", http.StatusNotImplemented)
+		return
+	}
+
+	actorToken := r.Header.Get(ActorTokenHeader)
+	if scoped != nil {
+		if _, _, err := scoped.AuthorizeRPC(pluginID, rpcName, actorToken); err != nil {
+			status := http.StatusForbidden
+			if errors.Is(err, contract.ErrRateLimited) {
+				status = http.StatusTooManyRequests
+			}
+			writeV2Error(w, status, err.Error())
+			return
+		}
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		writeV2Error(w, http.StatusBadRequest, fmt.Sprintf("read body: %v", err))
+		return
+	}
+
+	out, err := handler(r.Context(), pluginID, rpcName, actorToken, body)
+	if err != nil {
+		status := http.StatusInternalServerError
+		switch {
+		case errors.Is(err, contract.ErrScopeDenied), errors.Is(err, contract.ErrCrossPluginDeny), errors.Is(err, contract.ErrConfigSecretDeny):
+			status = http.StatusForbidden
+		case errors.Is(err, contract.ErrRateLimited):
+			status = http.StatusTooManyRequests
+		case errors.Is(err, ErrUnknownV2RPC):
+			status = http.StatusNotFound
+		}
+		writeV2Error(w, status, err.Error())
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if len(out) == 0 {
+		_, _ = w.Write([]byte("{}"))
+		return
+	}
+	_, _ = w.Write(out)
+}
+
+func writeV2Error(w http.ResponseWriter, status int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v2RPCErrorBody{Error: msg})
+}
+
+// NewMode3V2GatewayHandler returns an HTTP handler suitable for serving CoreGatewayService
+// v2 RPCs over a Mode 3 0600 Linux Unix Domain Socket bound to a single pluginID.
+func NewMode3V2GatewayHandler(pluginID string, scoped *contract.ScopedGateway, v2Handler V2RPCHandler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, V2RPCPathPrefix) {
+			http.NotFound(w, r)
+			return
+		}
+		rpcName := strings.TrimPrefix(r.URL.Path, V2RPCPathPrefix)
+		dispatchV2RPC(w, r, pluginID, rpcName, scoped, v2Handler)
+	})
+}
+
+// ErrUnknownV2RPC is returned when an unknown CoreGatewayService v2 RPC name is invoked.
+var ErrUnknownV2RPC = errors.New("gateway/v2: unknown rpc")
+
+// Wire DTOs for CoreGatewayService v2 RPCs (JSON-encoded, matching proto/v2/plugin_v2.proto).
+
+type V2Post struct {
+	ID        string            `json:"id,omitempty"`
+	ChannelID string            `json:"channel_id,omitempty"`
+	UserID    string            `json:"user_id,omitempty"`
+	Message   string            `json:"message,omitempty"`
+	Type      string            `json:"type,omitempty"`
+	RootID    string            `json:"root_id,omitempty"`
+	FileIDs   []string          `json:"file_ids,omitempty"`
+	Props     map[string]string `json:"props,omitempty"`
+	PropsJSON json.RawMessage   `json:"props_json,omitempty"`
+	CreateAt  int64             `json:"create_at,omitempty"`
+	UpdateAt  int64             `json:"update_at,omitempty"`
+	DeleteAt  int64             `json:"delete_at,omitempty"`
+}
+
+type V2GetPostRequest struct {
+	PostID string `json:"post_id"`
+}
+
+type V2CreatePostRequest struct {
+	ChannelID string            `json:"channel_id"`
+	UserID    string            `json:"user_id,omitempty"`
+	Message   string            `json:"message"`
+	Type      string            `json:"type,omitempty"`
+	RootID    string            `json:"root_id,omitempty"`
+	FileIDs   []string          `json:"file_ids,omitempty"`
+	Props     map[string]string `json:"props,omitempty"`
+	PropsJSON json.RawMessage   `json:"props_json,omitempty"`
+	CreateAt  int64             `json:"create_at,omitempty"`
+}
+
+type V2UpdatePostRequest struct {
+	ID        string            `json:"id"`
+	ChannelID string            `json:"channel_id,omitempty"`
+	UserID    string            `json:"user_id,omitempty"`
+	Message   string            `json:"message"`
+	Type      string            `json:"type,omitempty"`
+	RootID    string            `json:"root_id,omitempty"`
+	FileIDs   []string          `json:"file_ids,omitempty"`
+	Props     map[string]string `json:"props,omitempty"`
+	PropsJSON json.RawMessage   `json:"props_json,omitempty"`
+}
+
+type V2DeletePostRequest struct {
+	PostID string `json:"post_id"`
+}
+
+type V2GetPostsSinceRequest struct {
+	ChannelID string `json:"channel_id"`
+	SinceMS   int64  `json:"since_ms"`
+}
+
+type V2PostsListResponse struct {
+	Posts []*V2Post `json:"posts"`
+}
+
+type V2SendEphemeralPostRequest struct {
+	UserID    string            `json:"user_id"`
+	ChannelID string            `json:"channel_id"`
+	Message   string            `json:"message"`
+	Type      string            `json:"type,omitempty"`
+	RootID    string            `json:"root_id,omitempty"`
+	Props     map[string]string `json:"props,omitempty"`
+	PropsJSON json.RawMessage   `json:"props_json,omitempty"`
+}
+
+type V2PublishWebSocketEventRequest struct {
+	Event       string          `json:"event"`
+	PayloadJSON json.RawMessage `json:"payload_json,omitempty"`
+	UserID      string          `json:"user_id,omitempty"`
+	ChannelID   string          `json:"channel_id,omitempty"`
+	TeamID      string          `json:"team_id,omitempty"`
+	OmitUsers   map[string]bool `json:"omit_users,omitempty"`
+}
+
+type V2GetUserRequest struct {
+	UserID string `json:"user_id"`
+}
+
+type V2User struct {
+	ID        string `json:"id"`
+	Username  string `json:"username"`
+	Email     string `json:"email,omitempty"`
+	FirstName string `json:"first_name,omitempty"`
+	LastName  string `json:"last_name,omitempty"`
+	Nickname  string `json:"nickname,omitempty"`
+	Roles     string `json:"roles,omitempty"`
+	IsBot     bool   `json:"is_bot,omitempty"`
+	DeleteAt  int64  `json:"delete_at,omitempty"`
+}
+
+type V2GetChannelRequest struct {
+	ChannelID string `json:"channel_id"`
+}
+
+type V2Channel struct {
+	ID          string `json:"id"`
+	TeamID      string `json:"team_id,omitempty"`
+	Type        string `json:"type"`
+	Name        string `json:"name"`
+	DisplayName string `json:"display_name"`
+	Header      string `json:"header,omitempty"`
+	Purpose     string `json:"purpose,omitempty"`
+	DeleteAt    int64  `json:"delete_at,omitempty"`
+}
+
+type V2GetChannelMemberRequest struct {
+	ChannelID string `json:"channel_id"`
+	UserID    string `json:"user_id"`
+}
+
+type V2ChannelMember struct {
+	ChannelID   string `json:"channel_id"`
+	UserID      string `json:"user_id"`
+	Roles       string `json:"roles,omitempty"`
+	SchemeUser  bool   `json:"scheme_user,omitempty"`
+	SchemeAdmin bool   `json:"scheme_admin,omitempty"`
+	SchemeGuest bool   `json:"scheme_guest,omitempty"`
+}
+
+type V2GetDirectChannelRequest struct {
+	UserID1 string `json:"user_id_1"`
+	UserID2 string `json:"user_id_2"`
+}
+
+type V2GetChannelsForTeamForUserRequest struct {
+	TeamID         string `json:"team_id"`
+	UserID         string `json:"user_id"`
+	IncludeDeleted bool   `json:"include_deleted,omitempty"`
+}
+
+type V2ChannelsListResponse struct {
+	Channels []*V2Channel `json:"channels"`
+}
+
+type V2GetTeamRequest struct {
+	TeamID string `json:"team_id"`
+}
+
+type V2Team struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	DisplayName string `json:"display_name"`
+	Type        string `json:"type,omitempty"`
+	DeleteAt    int64  `json:"delete_at,omitempty"`
+}
+
+type V2GetTeamsForUserRequest struct {
+	UserID string `json:"user_id"`
+}
+
+type V2TeamsListResponse struct {
+	Teams []*V2Team `json:"teams"`
+}
+
+type V2HasPermissionToChannelRequest struct {
+	UserID     string `json:"user_id"`
+	ChannelID  string `json:"channel_id"`
+	Permission string `json:"permission"`
+}
+
+type V2HasPermissionToTeamRequest struct {
+	UserID     string `json:"user_id"`
+	TeamID     string `json:"team_id"`
+	Permission string `json:"permission"`
+}
+
+type V2PermissionResponse struct {
+	Allowed bool `json:"allowed"`
+}
+
+type V2SiteConfigResponse struct {
+	SiteURL               string `json:"site_url"`
+	MaxFileSize           int64  `json:"max_file_size,omitempty"`
+	EnableFileAttachments bool   `json:"enable_file_attachments,omitempty"`
+}
+
+type V2EnsureBotUserRequest struct {
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name,omitempty"`
+	Description string `json:"description,omitempty"`
+}
+
+type V2EnsureBotUserResponse struct {
+	BotUserID string `json:"bot_user_id"`
+}
+
+type V2SetProfileImageRequest struct {
+	UserID    string `json:"user_id"`
+	ImageData []byte `json:"image_data"`
+}
+
+type V2GetFileInfoRequest struct {
+	FileID string `json:"file_id"`
+}
+
+type V2UploadFileRequest struct {
+	ChannelID string `json:"channel_id"`
+	Filename  string `json:"filename"`
+	Data      []byte `json:"data"`
+}
+
+type V2FileInfo struct {
+	ID        string `json:"id"`
+	UserID    string `json:"user_id,omitempty"`
+	PostID    string `json:"post_id,omitempty"`
+	ChannelID string `json:"channel_id,omitempty"`
+	Name      string `json:"name"`
+	Extension string `json:"extension,omitempty"`
+	Size      int64  `json:"size"`
+	MimeType  string `json:"mime_type,omitempty"`
+	CreateAt  int64  `json:"create_at,omitempty"`
+}
+
+type V2GetReactionsRequest struct {
+	PostID string `json:"post_id"`
+}
+
+type V2Reaction struct {
+	UserID    string `json:"user_id"`
+	PostID    string `json:"post_id"`
+	EmojiName string `json:"emoji_name"`
+	CreateAt  int64  `json:"create_at,omitempty"`
+}
+
+type V2ReactionsListResponse struct {
+	Reactions []*V2Reaction `json:"reactions"`
+}
+
+type V2CommandRegistration struct {
+	TeamID               string          `json:"team_id,omitempty"`
+	Trigger              string          `json:"trigger"`
+	DisplayName          string          `json:"display_name,omitempty"`
+	Description          string          `json:"description,omitempty"`
+	AutoComplete         bool            `json:"auto_complete,omitempty"`
+	AutoCompleteDesc     string          `json:"auto_complete_desc,omitempty"`
+	AutoCompleteHint     string          `json:"auto_complete_hint,omitempty"`
+	AutocompleteDataJSON json.RawMessage `json:"autocomplete_data_json,omitempty"`
+	AutocompleteIconData string          `json:"autocomplete_icon_data,omitempty"`
+	IconURL              string          `json:"icon_url,omitempty"`
+	Username             string          `json:"username,omitempty"`
+}
+
+type V2CommandUnregistration struct {
+	TeamID  string `json:"team_id,omitempty"`
+	Trigger string `json:"trigger"`
+}
+
+type V2GetOwnPluginConfigRequest struct {
+	PluginID string `json:"plugin_id,omitempty"`
+}
+
+type V2GetOwnPluginConfigResponse struct {
+	Config map[string]any `json:"config"`
+}
+
+// V2CoreBackend is implemented by Mattermost Core (or test fakes) to serve CoreGatewayService v2 RPCs.
+type V2CoreBackend interface {
+	GetOwnPluginConfig(ctx context.Context, pluginID string, req *V2GetOwnPluginConfigRequest) (*V2GetOwnPluginConfigResponse, error)
+	GetConfig(ctx context.Context, pluginID string) (*V2SiteConfigResponse, error)
+	GetPost(ctx context.Context, pluginID string, req *V2GetPostRequest) (*V2Post, error)
+	CreatePost(ctx context.Context, pluginID string, req *V2CreatePostRequest) (*V2Post, error)
+	UpdatePost(ctx context.Context, pluginID string, req *V2UpdatePostRequest) (*V2Post, error)
+	DeletePost(ctx context.Context, pluginID string, req *V2DeletePostRequest) error
+	GetPostsSince(ctx context.Context, pluginID string, req *V2GetPostsSinceRequest) (*V2PostsListResponse, error)
+	SendEphemeralPost(ctx context.Context, pluginID string, req *V2SendEphemeralPostRequest) (*V2Post, error)
+	PublishWebSocketEvent(ctx context.Context, pluginID string, req *V2PublishWebSocketEventRequest) error
+	GetUser(ctx context.Context, pluginID string, req *V2GetUserRequest) (*V2User, error)
+	GetChannel(ctx context.Context, pluginID string, req *V2GetChannelRequest) (*V2Channel, error)
+	GetChannelMember(ctx context.Context, pluginID string, req *V2GetChannelMemberRequest) (*V2ChannelMember, error)
+	GetDirectChannel(ctx context.Context, pluginID string, req *V2GetDirectChannelRequest) (*V2Channel, error)
+	GetChannelsForTeamForUser(ctx context.Context, pluginID string, req *V2GetChannelsForTeamForUserRequest) (*V2ChannelsListResponse, error)
+	GetTeam(ctx context.Context, pluginID string, req *V2GetTeamRequest) (*V2Team, error)
+	GetTeamsForUser(ctx context.Context, pluginID string, req *V2GetTeamsForUserRequest) (*V2TeamsListResponse, error)
+	HasPermissionToChannel(ctx context.Context, pluginID string, req *V2HasPermissionToChannelRequest) (*V2PermissionResponse, error)
+	HasPermissionToTeam(ctx context.Context, pluginID string, req *V2HasPermissionToTeamRequest) (*V2PermissionResponse, error)
+	EnsureBotUser(ctx context.Context, pluginID string, req *V2EnsureBotUserRequest) (*V2EnsureBotUserResponse, error)
+	SetProfileImage(ctx context.Context, pluginID string, req *V2SetProfileImageRequest) error
+	GetFileInfo(ctx context.Context, pluginID string, req *V2GetFileInfoRequest) (*V2FileInfo, error)
+	UploadFile(ctx context.Context, pluginID string, req *V2UploadFileRequest) (*V2FileInfo, error)
+	GetReactions(ctx context.Context, pluginID string, req *V2GetReactionsRequest) (*V2ReactionsListResponse, error)
+	AddReaction(ctx context.Context, pluginID string, req *V2Reaction) (*V2Reaction, error)
+	RegisterCommand(ctx context.Context, pluginID string, req *V2CommandRegistration) error
+	UnregisterCommand(ctx context.Context, pluginID string, req *V2CommandUnregistration) error
+}
+
+// NewV2Dispatcher adapts a typed V2CoreBackend into a gateway V2RPCHandler.
+func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
+	return func(ctx context.Context, pluginID, rpcName, _ string, payload []byte) ([]byte, error) {
+		switch rpcName {
+		case "GetOwnPluginConfig":
+			var req V2GetOwnPluginConfigRequest
+			if len(payload) > 0 {
+				if err := json.Unmarshal(payload, &req); err != nil {
+					return nil, err
+				}
+			}
+			resp, err := b.GetOwnPluginConfig(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetConfig":
+			resp, err := b.GetConfig(ctx, pluginID)
+			return marshalV2Resp(resp, err)
+		case "GetPost":
+			var req V2GetPostRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetPost(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "CreatePost":
+			var req V2CreatePostRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.CreatePost(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "UpdatePost":
+			var req V2UpdatePostRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.UpdatePost(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "DeletePost":
+			var req V2DeletePostRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, b.DeletePost(ctx, pluginID, &req)
+		case "GetPostsSince":
+			var req V2GetPostsSinceRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetPostsSince(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "SendEphemeralPost":
+			var req V2SendEphemeralPostRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.SendEphemeralPost(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "PublishWebSocketEvent":
+			var req V2PublishWebSocketEventRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, b.PublishWebSocketEvent(ctx, pluginID, &req)
+		case "GetUser":
+			var req V2GetUserRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetUser(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetChannel":
+			var req V2GetChannelRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetChannel(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetChannelMember":
+			var req V2GetChannelMemberRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetChannelMember(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetDirectChannel":
+			var req V2GetDirectChannelRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetDirectChannel(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetChannelsForTeamForUser":
+			var req V2GetChannelsForTeamForUserRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetChannelsForTeamForUser(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetTeam":
+			var req V2GetTeamRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetTeam(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetTeamsForUser":
+			var req V2GetTeamsForUserRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetTeamsForUser(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "HasPermissionToChannel":
+			var req V2HasPermissionToChannelRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.HasPermissionToChannel(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "HasPermissionToTeam":
+			var req V2HasPermissionToTeamRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.HasPermissionToTeam(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "EnsureBotUser":
+			var req V2EnsureBotUserRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.EnsureBotUser(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "SetProfileImage":
+			var req V2SetProfileImageRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, b.SetProfileImage(ctx, pluginID, &req)
+		case "GetFileInfo":
+			var req V2GetFileInfoRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetFileInfo(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "UploadFile":
+			var req V2UploadFileRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.UploadFile(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "GetReactions":
+			var req V2GetReactionsRequest
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.GetReactions(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "AddReaction":
+			var req V2Reaction
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			resp, err := b.AddReaction(ctx, pluginID, &req)
+			return marshalV2Resp(resp, err)
+		case "RegisterCommand":
+			var req V2CommandRegistration
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, b.RegisterCommand(ctx, pluginID, &req)
+		case "UnregisterCommand":
+			var req V2CommandUnregistration
+			if err := json.Unmarshal(payload, &req); err != nil {
+				return nil, err
+			}
+			return nil, b.UnregisterCommand(ctx, pluginID, &req)
+		default:
+			return nil, fmt.Errorf("%w: %s", ErrUnknownV2RPC, rpcName)
+		}
+	}
+}
+
+func marshalV2Resp(v any, err error) ([]byte, error) {
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(v)
+}

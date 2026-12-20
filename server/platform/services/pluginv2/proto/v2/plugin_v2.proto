@@ -149,6 +149,11 @@ service CoreGatewayService {
     option (required_scope) = "config:own";
   }
 
+  // Sanitized non-secret site configuration (e.g. SiteURL; GetUnsanitizedConfig stays absent)
+  rpc GetConfig(EmptyRequest) returns (SiteConfigResponse) {
+    option (required_scope) = "config:site";
+  }
+
   // Posts & Channels (abac/actor-token scoped)
   rpc GetPost(GetPostRequest) returns (PostResponse) {
     option (required_scope) = "posts:read";
@@ -156,14 +161,76 @@ service CoreGatewayService {
   rpc CreatePost(CreatePostRequest) returns (PostResponse) {
     option (required_scope) = "posts:write";
   }
+  rpc UpdatePost(UpdatePostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:write";
+  }
+  rpc DeletePost(DeletePostRequest) returns (EmptyResponse) {
+    option (required_scope) = "posts:write";
+  }
+  rpc GetPostsSince(GetPostsSinceRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc SendEphemeralPost(SendEphemeralPostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:write";
+  }
   rpc PostsQueryByProp(PostsQueryByPropRequest) returns (PostsListResponse) {
     option (required_scope) = "posts:read";
+  }
+  rpc GetChannel(GetChannelRequest) returns (ChannelResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc GetChannelMember(GetChannelMemberRequest) returns (ChannelMemberResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc GetDirectChannel(GetDirectChannelRequest) returns (ChannelResponse) {
+    option (required_scope) = "channels:write";
+  }
+  rpc GetChannelsForTeamForUser(GetChannelsForTeamForUserRequest) returns (ChannelsListResponse) {
+    option (required_scope) = "channels:read";
   }
   rpc ChannelsGetAdmins(ChannelsGetAdminsRequest) returns (UserIDsResponse) {
     option (required_scope) = "channels:read";
   }
   rpc ChannelsGetSchemeRoles(ChannelsGetSchemeRolesRequest) returns (SchemeRolesResponse) {
     option (required_scope) = "channels:read";
+  }
+
+  // Users, Teams & Permissions
+  rpc GetUser(GetUserRequest) returns (UserResponse) {
+    option (required_scope) = "users:read";
+  }
+  rpc GetTeam(GetTeamRequest) returns (TeamResponse) {
+    option (required_scope) = "teams:read";
+  }
+  rpc GetTeamsForUser(GetTeamsForUserRequest) returns (TeamsListResponse) {
+    option (required_scope) = "teams:read";
+  }
+  rpc HasPermissionToChannel(HasPermissionToChannelRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+  rpc HasPermissionToTeam(HasPermissionToTeamRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+
+  // Bots & Profile Images
+  rpc EnsureBotUser(EnsureBotUserRequest) returns (EnsureBotUserResponse) {
+    option (required_scope) = "bots:write";
+  }
+  rpc SetProfileImage(SetProfileImageRequest) returns (EmptyResponse) {
+    option (required_scope) = "bots:write";
+  }
+
+  // WebSocket client fan-out
+  rpc PublishWebSocketEvent(PublishWebSocketEventRequest) returns (EmptyResponse) {
+    option (required_scope) = "websocket:write";
+  }
+
+  // Reactions
+  rpc GetReactions(GetReactionsRequest) returns (ReactionsListResponse) {
+    option (required_scope) = "reactions:read";
+  }
+  rpc AddReaction(AddReactionRequest) returns (ReactionResponse) {
+    option (required_scope) = "reactions:write";
   }
 
   // Cluster & Replica broadcast
@@ -174,7 +241,13 @@ service CoreGatewayService {
     option (required_scope) = "cluster:broadcast";
   }
 
-  // Files (scoped attach + privileged streaming read for legal-hold)
+  // Files (scoped metadata/upload/attach + privileged streaming read for legal-hold)
+  rpc GetFileInfo(GetFileInfoRequest) returns (FileInfoResponse) {
+    option (required_scope) = "files:read";
+  }
+  rpc UploadFile(UploadFileRequest) returns (FileInfoResponse) {
+    option (required_scope) = "files:write";
+  }
   rpc FilesAttachToPost(FilesAttachToPostRequest) returns (EmptyResponse) {
     option (required_scope) = "files:write";
   }
@@ -257,6 +330,13 @@ message CreatePostRequest {
   string channel_id = 1;
   string message = 2;
   ActorToken actor_token = 3;
+  string type = 4;
+  map<string, string> props = 5;
+  string root_id = 6;
+  repeated string file_ids = 7;
+  string user_id = 8;
+  int64 create_at = 9;
+  bytes props_json = 10;
 }
 
 message PostResponse {
@@ -265,6 +345,13 @@ message PostResponse {
   string user_id = 3;
   string message = 4;
   map<string, string> props = 5;
+  string type = 6;
+  string root_id = 7;
+  repeated string file_ids = 8;
+  int64 create_at = 9;
+  int64 update_at = 10;
+  int64 delete_at = 11;
+  bytes props_json = 12;
 }
 
 message PostsQueryByPropRequest {
@@ -319,6 +406,14 @@ message CommandRegistration {
   string team_id = 1;
   string trigger = 2;
   string display_name = 3;
+  string description = 4;
+  bool auto_complete = 5;
+  string auto_complete_desc = 6;
+  string auto_complete_hint = 7;
+  bytes autocomplete_data_json = 8;
+  string autocomplete_icon_data = 9;
+  string icon_url = 10;
+  string username = 11;
 }
 
 message CommandUnregistration {
@@ -391,4 +486,221 @@ message LeaseResponse {
 message RecordPostDeliveryRequest {
   string post_id = 1;
   repeated string plugin_ids = 2;
+}
+
+message SiteConfigResponse {
+  string site_url = 1;
+  int64 max_file_size = 2;
+  bool enable_file_attachments = 3;
+}
+
+message UpdatePostRequest {
+  string id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string message = 4;
+  string type = 5;
+  map<string, string> props = 6;
+  string root_id = 7;
+  repeated string file_ids = 8;
+  bytes props_json = 9;
+  ActorToken actor_token = 10;
+}
+
+message DeletePostRequest {
+  string post_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message GetPostsSinceRequest {
+  string channel_id = 1;
+  int64 since_ms = 2;
+  ActorToken actor_token = 3;
+}
+
+message SendEphemeralPostRequest {
+  string user_id = 1;
+  string channel_id = 2;
+  string message = 3;
+  string type = 4;
+  map<string, string> props = 5;
+  string root_id = 6;
+  bytes props_json = 7;
+  ActorToken actor_token = 8;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message UserResponse {
+  string id = 1;
+  string username = 2;
+  string email = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string nickname = 6;
+  string roles = 7;
+  bool is_bot = 8;
+  int64 delete_at = 9;
+}
+
+message GetChannelRequest {
+  string channel_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message ChannelResponse {
+  string id = 1;
+  string team_id = 2;
+  string type = 3;
+  string name = 4;
+  string display_name = 5;
+  string header = 6;
+  string purpose = 7;
+  int64 delete_at = 8;
+}
+
+message GetChannelMemberRequest {
+  string channel_id = 1;
+  string user_id = 2;
+  ActorToken actor_token = 3;
+}
+
+message ChannelMemberResponse {
+  string channel_id = 1;
+  string user_id = 2;
+  string roles = 3;
+  bool scheme_user = 4;
+  bool scheme_admin = 5;
+  bool scheme_guest = 6;
+}
+
+message GetDirectChannelRequest {
+  string user_id_1 = 1;
+  string user_id_2 = 2;
+  ActorToken actor_token = 3;
+}
+
+message GetChannelsForTeamForUserRequest {
+  string team_id = 1;
+  string user_id = 2;
+  bool include_deleted = 3;
+  ActorToken actor_token = 4;
+}
+
+message ChannelsListResponse {
+  repeated ChannelResponse channels = 1;
+}
+
+message GetTeamRequest {
+  string team_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message TeamResponse {
+  string id = 1;
+  string name = 2;
+  string display_name = 3;
+  string type = 4;
+  int64 delete_at = 5;
+}
+
+message GetTeamsForUserRequest {
+  string user_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message TeamsListResponse {
+  repeated TeamResponse teams = 1;
+}
+
+message HasPermissionToChannelRequest {
+  string user_id = 1;
+  string channel_id = 2;
+  string permission = 3;
+  ActorToken actor_token = 4;
+}
+
+message HasPermissionToTeamRequest {
+  string user_id = 1;
+  string team_id = 2;
+  string permission = 3;
+  ActorToken actor_token = 4;
+}
+
+message PermissionResponse {
+  bool allowed = 1;
+}
+
+message EnsureBotUserRequest {
+  string username = 1;
+  string display_name = 2;
+  string description = 3;
+}
+
+message EnsureBotUserResponse {
+  string bot_user_id = 1;
+}
+
+message SetProfileImageRequest {
+  string user_id = 1;
+  bytes image_data = 2;
+}
+
+message PublishWebSocketEventRequest {
+  string event = 1;
+  bytes payload_json = 2;
+  string user_id = 3;
+  string channel_id = 4;
+  string team_id = 5;
+  map<string, bool> omit_users = 6;
+}
+
+message GetFileInfoRequest {
+  string file_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message UploadFileRequest {
+  string channel_id = 1;
+  string filename = 2;
+  bytes data = 3;
+  ActorToken actor_token = 4;
+}
+
+message FileInfoResponse {
+  string id = 1;
+  string user_id = 2;
+  string post_id = 3;
+  string channel_id = 4;
+  string name = 5;
+  string extension = 6;
+  int64 size = 7;
+  string mime_type = 8;
+  int64 create_at = 9;
+}
+
+message GetReactionsRequest {
+  string post_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message AddReactionRequest {
+  string user_id = 1;
+  string post_id = 2;
+  string emoji_name = 3;
+  ActorToken actor_token = 4;
+}
+
+message ReactionResponse {
+  string user_id = 1;
+  string post_id = 2;
+  string emoji_name = 3;
+  int64 create_at = 4;
+}
+
+message ReactionsListResponse {
+  repeated ReactionResponse reactions = 1;
 }

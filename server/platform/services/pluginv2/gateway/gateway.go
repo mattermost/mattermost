@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
 )
@@ -22,6 +23,8 @@ import (
 const (
 	LegacyAPIPath        = "/_mm/gateway.v1/legacy-api"
 	PluginHTTPRelayPath  = "/_mm/gateway.v1/plugin-http/"
+	V2RPCPathPrefix      = "/_mm/gateway.v2/rpc/"
+	ActorTokenHeader     = "X-MM-Actor-Token"
 	DefaultMaxConcurrent = 64
 )
 
@@ -43,14 +46,19 @@ type LegacyAPIHandler func(ctx context.Context, pluginID, method string, payload
 // PluginHTTPRelayHandler relays an inter-plugin HTTP request from callerPluginID to targetPluginID.
 type PluginHTTPRelayHandler func(ctx context.Context, callerPluginID, targetPluginID string, r *http.Request) (*http.Response, error)
 
-// Server implements the minimal Phase B :8444 mTLS Connect/HTTP2 Gateway.
+// V2RPCHandler dispatches a verified Plugin v2 CoreGatewayService JSON RPC call inside Core.
+type V2RPCHandler func(ctx context.Context, pluginID, rpcName, actorToken string, payload []byte) ([]byte, error)
+
+// Server implements the :8444 mTLS Connect/HTTP2 Gateway.
 // Every request is authenticated via mTLS client certificate DNS SAN -> exact
-// PluginRegistry.LookupBySAN(san), gated by the Critical ConsentStore, and bounded
+// PluginRegistry.LookupBySAN(san), gated by the ConsentStore / ScopedGateway, and bounded
 // by per-plugin concurrency guardrails.
 type Server struct {
 	reg             registry.PluginRegistry
 	consent         ConsentStore
+	scopedGateway   *contract.ScopedGateway
 	legacyHandler   LegacyAPIHandler
+	v2Handler       V2RPCHandler
 	relayHandler    PluginHTTPRelayHandler
 	maxConcurrent   int
 	operatorStore   OperatorBundleStore
@@ -65,7 +73,9 @@ type Server struct {
 type ServerConfig struct {
 	Registry            registry.PluginRegistry
 	Consent             ConsentStore
+	ScopedGateway       *contract.ScopedGateway
 	LegacyHandler       LegacyAPIHandler
+	V2Handler           V2RPCHandler
 	RelayHandler        PluginHTTPRelayHandler
 	MaxConcurrent       int
 	OperatorStore       OperatorBundleStore
@@ -98,7 +108,9 @@ func NewServer(cfg ServerConfig) *Server {
 	return &Server{
 		reg:             cfg.Registry,
 		consent:         cfg.Consent,
+		scopedGateway:   cfg.ScopedGateway,
 		legacyHandler:   cfg.LegacyHandler,
+		v2Handler:       cfg.V2Handler,
 		relayHandler:    cfg.RelayHandler,
 		maxConcurrent:   maxC,
 		operatorStore:   cfg.OperatorStore,
@@ -168,6 +180,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.URL.Path == LegacyAPIPath:
 		s.handleLegacyAPI(w, r, entry.PluginID)
+	case strings.HasPrefix(r.URL.Path, V2RPCPathPrefix):
+		rpcName := strings.TrimPrefix(r.URL.Path, V2RPCPathPrefix)
+		s.handleV2RPC(w, r, entry.PluginID, rpcName)
 	case strings.HasPrefix(r.URL.Path, PluginHTTPRelayPath):
 		targetID := strings.TrimPrefix(r.URL.Path, PluginHTTPRelayPath)
 		targetID, _, _ = strings.Cut(targetID, "/")
