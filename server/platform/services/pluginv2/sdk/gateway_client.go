@@ -190,15 +190,17 @@ type PublishWebSocketEventRequest struct {
 }
 
 type User struct {
-	ID        string `json:"id"`
-	Username  string `json:"username"`
-	Email     string `json:"email,omitempty"`
-	FirstName string `json:"first_name,omitempty"`
-	LastName  string `json:"last_name,omitempty"`
-	Nickname  string `json:"nickname,omitempty"`
-	Roles     string `json:"roles,omitempty"`
-	IsBot     bool   `json:"is_bot,omitempty"`
-	DeleteAt  int64  `json:"delete_at,omitempty"`
+	ID        string            `json:"id"`
+	Username  string            `json:"username"`
+	Email     string            `json:"email,omitempty"`
+	FirstName string            `json:"first_name,omitempty"`
+	LastName  string            `json:"last_name,omitempty"`
+	Nickname  string            `json:"nickname,omitempty"`
+	Roles     string            `json:"roles,omitempty"`
+	IsBot     bool              `json:"is_bot,omitempty"`
+	DeleteAt  int64             `json:"delete_at,omitempty"`
+	Props     map[string]string `json:"props,omitempty"`
+	Locale    string            `json:"locale,omitempty"`
 }
 
 type Channel struct {
@@ -233,6 +235,14 @@ type SiteConfig struct {
 	SiteURL               string `json:"site_url"`
 	MaxFileSize           int64  `json:"max_file_size,omitempty"`
 	EnableFileAttachments bool   `json:"enable_file_attachments,omitempty"`
+	ChimeraOAuthProxyURL  string `json:"chimera_oauth_proxy_url,omitempty"`
+}
+
+type License struct {
+	ID           string          `json:"id,omitempty"`
+	SkuShortName string          `json:"sku_short_name,omitempty"`
+	FeaturesJSON json.RawMessage `json:"features_json,omitempty"`
+	Licensed     bool            `json:"licensed"`
 }
 
 type EnsureBotUserRequest struct {
@@ -497,6 +507,83 @@ func (c *GatewayClient) UnregisterCommand(ctx context.Context, teamID, trigger s
 	return c.CallRPC(ctx, "UnregisterCommand", "", map[string]string{
 		"team_id": teamID,
 		"trigger": trigger,
+	}, nil)
+}
+
+func (c *GatewayClient) SavePluginConfig(ctx context.Context, config map[string]any) error {
+	return c.CallRPC(ctx, "SavePluginConfig", "", map[string]any{"config": config}, nil)
+}
+
+func (c *GatewayClient) GetLicense(ctx context.Context) (*License, error) {
+	var resp License
+	err := c.CallRPC(ctx, "GetLicense", "", map[string]any{}, &resp)
+	return &resp, err
+}
+
+func (c *GatewayClient) GetServerVersion(ctx context.Context) (string, error) {
+	var resp struct {
+		Version string `json:"version"`
+	}
+	err := c.CallRPC(ctx, "GetServerVersion", "", map[string]any{}, &resp)
+	return resp.Version, err
+}
+
+func (c *GatewayClient) GetUserByUsername(ctx context.Context, actorToken, username string) (*User, error) {
+	var resp User
+	err := c.CallRPC(ctx, "GetUserByUsername", actorToken, map[string]string{"username": username}, &resp)
+	return &resp, err
+}
+
+func (c *GatewayClient) UpdateUser(ctx context.Context, actorToken string, user *User) (*User, error) {
+	var resp User
+	err := c.CallRPC(ctx, "UpdateUser", actorToken, map[string]any{"user": user}, &resp)
+	return &resp, err
+}
+
+func (c *GatewayClient) OpenInteractiveDialog(ctx context.Context, actorToken string, dialogJSON json.RawMessage) error {
+	return c.CallRPC(ctx, "OpenInteractiveDialog", actorToken, map[string]any{"dialog_json": dialogJSON}, nil)
+}
+
+func (c *GatewayClient) LogAuditRec(ctx context.Context, recordJSON json.RawMessage) error {
+	return c.CallRPC(ctx, "LogAuditRec", "", map[string]any{"record_json": recordJSON}, nil)
+}
+
+func (c *GatewayClient) RegisterChannelGuard(ctx context.Context, channelIDs []string) error {
+	return c.CallRPC(ctx, "RegisterChannelGuard", "", map[string]any{"channel_ids": channelIDs}, nil)
+}
+
+func (c *GatewayClient) UnregisterChannelGuard(ctx context.Context, channelIDs []string) error {
+	return c.CallRPC(ctx, "UnregisterChannelGuard", "", map[string]any{"channel_ids": channelIDs}, nil)
+}
+
+func (c *GatewayClient) HasPermissionToFileAction(ctx context.Context, actorToken, sessionID, fileID, action string) (bool, error) {
+	var resp struct {
+		Allowed bool `json:"allowed"`
+	}
+	err := c.CallRPC(ctx, "HasPermissionToFileAction", actorToken, map[string]string{
+		"session_id": sessionID,
+		"file_id":    fileID,
+		"action":     action,
+	}, &resp)
+	return resp.Allowed, err
+}
+
+func (c *GatewayClient) HasPermissionToChannelAction(ctx context.Context, actorToken, sessionID, channelID, action string) (bool, error) {
+	var resp struct {
+		Allowed bool `json:"allowed"`
+	}
+	err := c.CallRPC(ctx, "HasPermissionToChannelAction", actorToken, map[string]string{
+		"session_id": sessionID,
+		"channel_id": channelID,
+		"action":     action,
+	}, &resp)
+	return resp.Allowed, err
+}
+
+func (c *GatewayClient) BroadcastReplicaEvent(ctx context.Context, topic string, payload []byte) error {
+	return c.CallRPC(ctx, "BroadcastReplicaEvent", "", map[string]any{
+		"topic":   topic,
+		"payload": payload,
 	}, nil)
 }
 

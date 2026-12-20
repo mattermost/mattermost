@@ -202,15 +202,17 @@ type V2GetUserRequest struct {
 }
 
 type V2User struct {
-	ID        string `json:"id"`
-	Username  string `json:"username"`
-	Email     string `json:"email,omitempty"`
-	FirstName string `json:"first_name,omitempty"`
-	LastName  string `json:"last_name,omitempty"`
-	Nickname  string `json:"nickname,omitempty"`
-	Roles     string `json:"roles,omitempty"`
-	IsBot     bool   `json:"is_bot,omitempty"`
-	DeleteAt  int64  `json:"delete_at,omitempty"`
+	ID        string            `json:"id"`
+	Username  string            `json:"username"`
+	Email     string            `json:"email,omitempty"`
+	FirstName string            `json:"first_name,omitempty"`
+	LastName  string            `json:"last_name,omitempty"`
+	Nickname  string            `json:"nickname,omitempty"`
+	Roles     string            `json:"roles,omitempty"`
+	IsBot     bool              `json:"is_bot,omitempty"`
+	DeleteAt  int64             `json:"delete_at,omitempty"`
+	Props     map[string]string `json:"props,omitempty"`
+	Locale    string            `json:"locale,omitempty"`
 }
 
 type V2GetChannelRequest struct {
@@ -297,6 +299,7 @@ type V2SiteConfigResponse struct {
 	SiteURL               string `json:"site_url"`
 	MaxFileSize           int64  `json:"max_file_size,omitempty"`
 	EnableFileAttachments bool   `json:"enable_file_attachments,omitempty"`
+	ChimeraOAuthProxyURL  string `json:"chimera_oauth_proxy_url,omitempty"`
 }
 
 type V2EnsureBotUserRequest struct {
@@ -797,6 +800,9 @@ func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
 			return marshalV2Resp(resp, err)
 		default:
 			if out, handled, err := dispatchV2PropertyRPC(ctx, b, pluginID, rpcName, payload); handled {
+				return out, err
+			}
+			if out, handled, err := dispatchV2PluginAPIExtRPC(ctx, b, pluginID, rpcName, payload); handled {
 				return out, err
 			}
 			return nil, fmt.Errorf("%w: %s", ErrUnknownV2RPC, rpcName)

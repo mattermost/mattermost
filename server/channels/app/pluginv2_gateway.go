@@ -8,22 +8,26 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/filters"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
 )
 
 // PluginV2GatewayBackend adapts Mattermost Core (*App) to the Plugin v2 Gateway
 // backend interfaces (V2CoreBackend, V2PropertyBackend, V2KVBackend, V2LeaseBackend).
 type PluginV2GatewayBackend struct {
-	app    *App
-	scoped *contract.ScopedGateway
-	kv     contract.DurableKVService
-	leases *contract.LeaseService
+	app         *App
+	scoped      *contract.ScopedGateway
+	kv          contract.DurableKVService
+	leases      *contract.LeaseService
+	filterStore *filters.FilterStore
+	broadcaster func(ctx context.Context, pluginID, topic string, payload []byte) error
 }
 
 var (
@@ -32,16 +36,28 @@ var (
 	_ gateway.V2KVBackend             = (*PluginV2GatewayBackend)(nil)
 	_ gateway.V2LeaseBackend          = (*PluginV2GatewayBackend)(nil)
 	_ gateway.V2PostAndFileExtBackend = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2PluginAPIExtBackend   = (*PluginV2GatewayBackend)(nil)
 )
 
 // NewPluginV2GatewayBackend constructs a Core production backend for the Plugin v2 Gateway.
 func NewPluginV2GatewayBackend(a *App, scoped *contract.ScopedGateway, kv contract.DurableKVService, leases *contract.LeaseService) *PluginV2GatewayBackend {
 	return &PluginV2GatewayBackend{
-		app:    a,
-		scoped: scoped,
-		kv:     kv,
-		leases: leases,
+		app:         a,
+		scoped:      scoped,
+		kv:          kv,
+		leases:      leases,
+		filterStore: filters.NewFilterStore(100),
 	}
+}
+
+// SetFilterStore overrides the FilterStore used for RegisterChannelGuard / UnregisterChannelGuard.
+func (b *PluginV2GatewayBackend) SetFilterStore(fs *filters.FilterStore) {
+	b.filterStore = fs
+}
+
+// SetReplicaBroadcaster wires a cluster fan-out callback for BroadcastReplicaEvent.
+func (b *PluginV2GatewayBackend) SetReplicaBroadcaster(fn func(ctx context.Context, pluginID, topic string, payload []byte) error) {
+	b.broadcaster = fn
 }
 
 // PluginV2GatewayHandler returns a V2RPCHandler wired to this App's production Core and Property backends.
@@ -84,7 +100,9 @@ func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID 
 
 func (b *PluginV2GatewayBackend) GetConfig(_ context.Context, _ string) (*gateway.V2SiteConfigResponse, error) {
 	cfg := b.app.Config()
-	resp := &gateway.V2SiteConfigResponse{}
+	resp := &gateway.V2SiteConfigResponse{
+		ChimeraOAuthProxyURL: os.Getenv("MM_PLUGINSETTINGS_CHIMERAOAUTHPROXYURL"),
+	}
 	if cfg != nil {
 		if cfg.ServiceSettings.SiteURL != nil {
 			resp.SiteURL = *cfg.ServiceSettings.SiteURL
@@ -631,6 +649,138 @@ func (b *PluginV2GatewayBackend) LeaseRelease(_ context.Context, pluginID string
 	return nil
 }
 
+// --- V2PluginAPIExtBackend ---
+
+func (b *PluginV2GatewayBackend) SavePluginConfig(_ context.Context, pluginID string, req *gateway.V2SavePluginConfigRequest) error {
+	if appErr := b.apiFor(pluginID).SavePluginConfig(req.Config); appErr != nil {
+		return appErr
+	}
+	return nil
+}
+
+func (b *PluginV2GatewayBackend) GetLicense(_ context.Context, pluginID string) (*gateway.V2LicenseResponse, error) {
+	lic := b.apiFor(pluginID).GetLicense()
+	if lic == nil {
+		return &gateway.V2LicenseResponse{Licensed: false}, nil
+	}
+	var featuresJSON json.RawMessage
+	if lic.Features != nil {
+		if raw, err := json.Marshal(lic.Features); err == nil {
+			featuresJSON = raw
+		}
+	}
+	return &gateway.V2LicenseResponse{
+		ID:           lic.Id,
+		SkuShortName: lic.SkuShortName,
+		FeaturesJSON: featuresJSON,
+		Licensed:     true,
+	}, nil
+}
+
+// GetServerVersion returns a non-empty semantic version string so callers like
+// pluginapi.BotService.EnsureBot never panic on an empty server version.
+func (b *PluginV2GatewayBackend) GetServerVersion(_ context.Context, pluginID string) (*gateway.V2ServerVersionResponse, error) {
+	ver := strings.TrimSpace(b.apiFor(pluginID).GetServerVersion())
+	if ver == "" {
+		ver = strings.TrimSpace(model.CurrentVersion)
+	}
+	if ver == "" {
+		ver = "10.0.0"
+	}
+	return &gateway.V2ServerVersionResponse{Version: ver}, nil
+}
+
+func (b *PluginV2GatewayBackend) GetUserByUsername(_ context.Context, pluginID string, req *gateway.V2GetUserByUsernameRequest) (*gateway.V2User, error) {
+	u, appErr := b.apiFor(pluginID).GetUserByUsername(req.Username)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelUserToV2(u), nil
+}
+
+func (b *PluginV2GatewayBackend) UpdateUser(_ context.Context, pluginID string, req *gateway.V2UpdateUserRequest) (*gateway.V2User, error) {
+	if req == nil || req.User == nil {
+		return nil, errors.New("pluginv2: user is required")
+	}
+	u := &model.User{
+		Id:        req.User.ID,
+		Username:  req.User.Username,
+		Email:     req.User.Email,
+		FirstName: req.User.FirstName,
+		LastName:  req.User.LastName,
+		Nickname:  req.User.Nickname,
+		Roles:     req.User.Roles,
+		IsBot:     req.User.IsBot,
+		Locale:    req.User.Locale,
+	}
+	if len(req.User.Props) > 0 {
+		u.Props = model.StringMap(req.User.Props)
+	}
+	updated, appErr := b.apiFor(pluginID).UpdateUser(u)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelUserToV2(updated), nil
+}
+
+func (b *PluginV2GatewayBackend) OpenInteractiveDialog(_ context.Context, pluginID string, req *gateway.V2OpenInteractiveDialogRequest) error {
+	var dialog model.OpenDialogRequest
+	if err := json.Unmarshal(req.DialogJSON, &dialog); err != nil {
+		return fmt.Errorf("invalid dialog_json: %w", err)
+	}
+	if appErr := b.apiFor(pluginID).OpenInteractiveDialog(dialog); appErr != nil {
+		return appErr
+	}
+	return nil
+}
+
+func (b *PluginV2GatewayBackend) LogAuditRec(_ context.Context, pluginID string, req *gateway.V2LogAuditRecRequest) error {
+	var rec model.AuditRecord
+	if err := json.Unmarshal(req.RecordJSON, &rec); err != nil {
+		return fmt.Errorf("invalid record_json: %w", err)
+	}
+	b.apiFor(pluginID).LogAuditRec(&rec)
+	return nil
+}
+
+func (b *PluginV2GatewayBackend) RegisterChannelGuard(_ context.Context, pluginID string, req *gateway.V2ChannelGuardRequest) error {
+	if b.filterStore == nil {
+		return errors.New("pluginv2: filter store not configured")
+	}
+	_, err := b.filterStore.RegisterChannelGuard(pluginID, req.ChannelIDs)
+	return err
+}
+
+func (b *PluginV2GatewayBackend) UnregisterChannelGuard(_ context.Context, pluginID string, req *gateway.V2ChannelGuardRequest) error {
+	if b.filterStore == nil {
+		return errors.New("pluginv2: filter store not configured")
+	}
+	_, err := b.filterStore.UnregisterChannelGuard(pluginID, req.ChannelIDs)
+	return err
+}
+
+func (b *PluginV2GatewayBackend) HasPermissionToFileAction(_ context.Context, pluginID string, req *gateway.V2HasPermissionToFileActionRequest) (*gateway.V2PermissionResponse, error) {
+	allowed := b.apiFor(pluginID).HasPermissionToFileAction(req.SessionID, req.FileID, req.Action)
+	return &gateway.V2PermissionResponse{Allowed: allowed}, nil
+}
+
+func (b *PluginV2GatewayBackend) HasPermissionToChannelAction(_ context.Context, pluginID string, req *gateway.V2HasPermissionToChannelActionRequest) (*gateway.V2PermissionResponse, error) {
+	allowed := b.apiFor(pluginID).HasPermissionToChannelAction(req.SessionID, req.ChannelID, req.Action)
+	return &gateway.V2PermissionResponse{Allowed: allowed}, nil
+}
+
+func (b *PluginV2GatewayBackend) BroadcastReplicaEvent(ctx context.Context, pluginID string, req *gateway.V2ReplicaEvent) error {
+	if b.broadcaster != nil {
+		return b.broadcaster(ctx, pluginID, req.Topic, req.Payload)
+	}
+	b.apiFor(pluginID).PublishWebSocketEvent("plugin_v2_replica_event", map[string]any{
+		"plugin_id": pluginID,
+		"topic":     req.Topic,
+		"payload":   req.Payload,
+	}, &model.WebsocketBroadcast{})
+	return nil
+}
+
 // --- Conversion helpers ---
 
 func decodeV2PostProps(strProps map[string]string, rawJSON json.RawMessage) (model.StringInterface, error) {
@@ -696,6 +846,13 @@ func modelUserToV2(u *model.User) *gateway.V2User {
 	if u == nil {
 		return nil
 	}
+	var props map[string]string
+	if len(u.Props) > 0 {
+		props = make(map[string]string, len(u.Props))
+		for k, v := range u.Props {
+			props[k] = v
+		}
+	}
 	return &gateway.V2User{
 		ID:        u.Id,
 		Username:  u.Username,
@@ -706,6 +863,8 @@ func modelUserToV2(u *model.User) *gateway.V2User {
 		Roles:     u.Roles,
 		IsBot:     u.IsBot,
 		DeleteAt:  u.DeleteAt,
+		Props:     props,
+		Locale:    u.Locale,
 	}
 }
 

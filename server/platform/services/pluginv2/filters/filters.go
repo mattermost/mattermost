@@ -124,6 +124,33 @@ func (s *FilterStore) RegisterChannelGuard(pluginID string, channelIDs []string)
 	return s.UpdateHookFilter(context.Background(), pluginID, "MessageWillBePosted", 0, channelIDs, FailClosed, nil)
 }
 
+// UnregisterChannelGuard removes channelIDs from a plugin's dynamic fail-closed channel guard.
+// If channelIDs is empty, all guarded channels for the plugin are cleared.
+func (s *FilterStore) UnregisterChannelGuard(pluginID string, channelIDs []string) (int64, error) {
+	s.mu.RLock()
+	key := filterKey{pluginID: pluginID, hookName: "MessageWillBePosted"}
+	cur, ok := s.entries[key]
+	if !ok {
+		s.mu.RUnlock()
+		return 0, nil
+	}
+	rev := cur.Revision
+	remove := make(map[string]struct{}, len(channelIDs))
+	for _, id := range channelIDs {
+		remove[id] = struct{}{}
+	}
+	var remaining []string
+	if len(remove) > 0 {
+		for id := range cur.DynamicIDs {
+			if _, drop := remove[id]; !drop {
+				remaining = append(remaining, id)
+			}
+		}
+	}
+	s.mu.RUnlock()
+	return s.UpdateHookFilter(context.Background(), pluginID, "MessageWillBePosted", rev, remaining, FailClosed, nil)
+}
+
 // UpdateHookFilter atomically updates a plugin's dynamic filter set using revision CAS,
 // enforces row caps, blocks non-privileged static widening (S12), and awaits the
 // cross-node revision barrier when peers are configured.

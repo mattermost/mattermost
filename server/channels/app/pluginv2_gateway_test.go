@@ -118,6 +118,14 @@ func TestPluginV2GatewayServerLive(t *testing.T) {
 		assert.Equal(t, "https://mm.example.test", resp.SiteURL)
 	})
 
+	t.Run("GetServerVersion live returns non-empty semver", func(t *testing.T) {
+		code, body := callRPC("GetServerVersion", map[string]any{})
+		require.Equal(t, http.StatusOK, code, string(body))
+		var resp gateway.V2ServerVersionResponse
+		require.NoError(t, json.Unmarshal(body, &resp))
+		assert.Regexp(t, `^\d+\.\d+\.\d+`, resp.Version)
+	})
+
 	t.Run("GetOwnPluginConfig live", func(t *testing.T) {
 		code, body := callRPC("GetOwnPluginConfig", gateway.V2GetOwnPluginConfigRequest{})
 		require.Equal(t, http.StatusOK, code, string(body))

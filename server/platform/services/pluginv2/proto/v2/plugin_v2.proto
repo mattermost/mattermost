@@ -217,6 +217,15 @@ service CoreGatewayService {
   rpc GetConfig(EmptyRequest) returns (SiteConfigResponse) {
     option (required_scope) = "config:site";
   }
+  rpc SavePluginConfig(SavePluginConfigRequest) returns (EmptyResponse) {
+    option (required_scope) = "config:own";
+  }
+  rpc GetLicense(EmptyRequest) returns (LicenseResponse) {
+    option (required_scope) = "config:site";
+  }
+  rpc GetServerVersion(EmptyRequest) returns (ServerVersionResponse) {
+    option (required_scope) = "config:site";
+  }
 
   // Posts & Channels (abac/actor-token scoped)
   rpc GetPost(GetPostRequest) returns (PostResponse) {
@@ -268,6 +277,30 @@ service CoreGatewayService {
   // Users, Teams & Permissions
   rpc GetUser(GetUserRequest) returns (UserResponse) {
     option (required_scope) = "users:read";
+  }
+  rpc GetUserByUsername(GetUserByUsernameRequest) returns (UserResponse) {
+    option (required_scope) = "users:read";
+  }
+  rpc UpdateUser(UpdateUserRequest) returns (UserResponse) {
+    option (required_scope) = "users:write";
+  }
+  rpc OpenInteractiveDialog(OpenInteractiveDialogRequest) returns (EmptyResponse) {
+    option (required_scope) = "dialogs:write";
+  }
+  rpc LogAuditRec(LogAuditRecRequest) returns (EmptyResponse) {
+    option (required_scope) = "audit:write";
+  }
+  rpc RegisterChannelGuard(ChannelGuardRequest) returns (EmptyResponse) {
+    option (required_scope) = "hooks:filter";
+  }
+  rpc UnregisterChannelGuard(ChannelGuardRequest) returns (EmptyResponse) {
+    option (required_scope) = "hooks:filter";
+  }
+  rpc HasPermissionToFileAction(HasPermissionToFileActionRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
+  }
+  rpc HasPermissionToChannelAction(HasPermissionToChannelActionRequest) returns (PermissionResponse) {
+    option (required_scope) = "permissions:read";
   }
   rpc GetTeam(GetTeamRequest) returns (TeamResponse) {
     option (required_scope) = "teams:read";
@@ -617,6 +650,7 @@ message SiteConfigResponse {
   string site_url = 1;
   int64 max_file_size = 2;
   bool enable_file_attachments = 3;
+  string chimera_oauth_proxy_url = 4;
 }
 
 message UpdatePostRequest {
@@ -669,6 +703,8 @@ message UserResponse {
   string roles = 7;
   bool is_bot = 8;
   int64 delete_at = 9;
+  map<string, string> props = 10;
+  string locale = 11;
 }
 
 message GetChannelRequest {
@@ -992,4 +1028,51 @@ message GetFileRequest {
 
 message GetFileResponse {
   bytes data = 1;
+}
+
+message SavePluginConfigRequest {
+  bytes config_json = 1;
+}
+
+message LicenseResponse {
+  string id = 1;
+  string sku_short_name = 2;
+  bytes features_json = 3;
+  bool licensed = 4;
+}
+
+message ServerVersionResponse {
+  string version = 1;
+}
+
+message GetUserByUsernameRequest {
+  string username = 1;
+}
+
+message UpdateUserRequest {
+  UserResponse user = 1;
+}
+
+message OpenInteractiveDialogRequest {
+  bytes dialog_json = 1;
+}
+
+message LogAuditRecRequest {
+  bytes record_json = 1;
+}
+
+message ChannelGuardRequest {
+  repeated string channel_ids = 1;
+}
+
+message HasPermissionToFileActionRequest {
+  string session_id = 1;
+  string file_id = 2;
+  string action = 3;
+}
+
+message HasPermissionToChannelActionRequest {
+  string session_id = 1;
+  string channel_id = 2;
+  string action = 3;
 }
