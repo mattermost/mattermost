@@ -30,6 +30,7 @@ func New(api common.LogAPI) Logger {
 
 func (l *defaultLogger) With(logContext LogContext) Logger {
 	newLogger := *l
+	newLogger.logContext = maps.Clone(l.logContext)
 	if len(newLogger.logContext) == 0 {
 		newLogger.logContext = map[string]any{}
 	}
@@ -39,6 +40,7 @@ func (l *defaultLogger) With(logContext LogContext) Logger {
 
 func (l *defaultLogger) WithError(err error) Logger {
 	newLogger := *l
+	newLogger.logContext = maps.Clone(l.logContext)
 	if len(newLogger.logContext) == 0 {
 		newLogger.logContext = map[string]any{}
 	}

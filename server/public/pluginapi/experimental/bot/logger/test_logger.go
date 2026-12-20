@@ -19,6 +19,7 @@ func NewTestLogger() Logger {
 
 func (l *testLogger) With(logContext LogContext) Logger {
 	newl := *l
+	newl.logContext = maps.Clone(l.logContext)
 	if len(newl.logContext) == 0 {
 		newl.logContext = map[string]any{}
 	}
@@ -28,6 +29,7 @@ func (l *testLogger) With(logContext LogContext) Logger {
 
 func (l *testLogger) WithError(err error) Logger {
 	newl := *l
+	newl.logContext = maps.Clone(l.logContext)
 	if len(newl.logContext) == 0 {
 		newl.logContext = map[string]any{}
 	}
