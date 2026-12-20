@@ -36,8 +36,7 @@ const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => 
     }, [dmChannel, dispatch, currentUserId, userId]);
 
     const startDMCall = useCallback(async (button: CallButtonAction) => {
-        // CallMenu leaves out plugins that registered only a button, since getDMChannel is passed: their button would
-        // start a call in the channel being viewed, not this DM.
+        // CallMenu leaves out plugins with no start action, so every row it runs has one.
         if (!button.startCallAction) {
             return;
         }

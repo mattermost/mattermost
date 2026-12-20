@@ -440,11 +440,9 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         const getCallLink = jest.fn();
 
         registry.registerCallButtonAction({
-            button: null,
-            dropdownButton: null,
-            startCallAction,
             icon: null,
-            dropdownText: null,
+            labels: null,
+            startCallAction,
             startPhoneCallAction,
             callSettingsAction,
             isInCall,
@@ -459,8 +457,10 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.getCallLink).toBe(getCallLink);
     });
 
-    it('maps positional arguments in order, as the Calls plugin passes them, ignoring the old icon and dropdownText', () => {
+    it('maps positional arguments in order, as the Calls plugin passes them, ignoring the mobile icon and label', () => {
         const registry = new PluginRegistry('com.mattermost.calls');
+        const icon = '🎥';
+        const labels = 'Start a meeting';
         const startCallAction = jest.fn();
         const startPhoneCallAction = jest.fn();
         const callSettingsAction = jest.fn();
@@ -470,13 +470,13 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         const channelHasCall = jest.fn();
         const isCallsAvailable = jest.fn();
 
-        const icon = '☎';
-        const dropdownText = 'Start a meeting';
-        registry.registerCallButtonAction(null, null, startCallAction, icon, dropdownText, startPhoneCallAction, callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall, isCallsAvailable);
+        registry.registerCallButtonAction(icon, labels, startCallAction, '☎', 'Start call', startPhoneCallAction, callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall, isCallsAvailable);
 
         const [entry] = getCallButtons();
-        expect(entry).not.toHaveProperty('icon');
-        expect(entry).not.toHaveProperty('dropdownText');
+        expect(entry.icon).toBe(icon);
+        expect(entry.labels).toBe(labels);
+        expect(entry).not.toHaveProperty('mobileIcon');
+        expect(entry).not.toHaveProperty('mobileLabel');
         expect(entry.startCallAction).toBe(startCallAction);
         expect(entry.startPhoneCallAction).toBe(startPhoneCallAction);
         expect(entry.callSettingsAction).toBe(callSettingsAction);
@@ -492,24 +492,18 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         const action = jest.fn();
         const phoneAction = jest.fn();
 
-        registry.registerCallButtonAction({button: null, dropdownButton: null, action, icon: null, dropdownText: null, phoneAction});
+        registry.registerCallButtonAction({icon: null, labels: null, action, phoneAction});
 
         const [entry] = getCallButtons();
-        expect(entry.button).toBeNull();
         expect(entry.startCallAction).toBe(action);
         expect(entry.startPhoneCallAction).toBe(phoneAction);
     });
 
-    it('ignores icon and dropdownText from a plugin that passes an object, and keeps the call button out of the mobile channel header', () => {
+    it('keeps the call button out of the mobile channel header', () => {
         const registry = new PluginRegistry('com.mattermost.calls');
-        const startCallAction = jest.fn();
 
-        registry.registerCallButtonAction({button: null, dropdownButton: null, startCallAction, icon: '☎', dropdownText: 'Start a meeting'});
+        registry.registerCallButtonAction({icon: null, labels: null, startCallAction: jest.fn()});
 
-        const [entry] = getCallButtons();
-        expect(entry.startCallAction).toBe(startCallAction);
-        expect(entry).not.toHaveProperty('icon');
-        expect(entry).not.toHaveProperty('dropdownText');
         expect(getMobileHeaderButtons()).toEqual([]);
     });
 

@@ -43,8 +43,8 @@ export const dsnField = phoneField('dsn', 'DSN');
 export const makeCallButton = (withPhoneAction = true, extra: Partial<CallButtonAction> = {}) => ({
     id: 'call_button',
     pluginId: 'com.mattermost.calls',
-    button: <button>{'Plugin call button'}</button>,
-    dropdownButton: <span>{'Plugin dropdown button'}</span>,
+    icon: <button>{'Plugin call button'}</button>,
+    labels: <span>{'Plugin dropdown button'}</span>,
     startCallAction: jest.fn(),
     startPhoneCallAction: withPhoneAction ? jest.fn() : undefined,
     ...extra,

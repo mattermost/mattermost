@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// What a calling plugin's row shows, read from the elements it registered: its button and its dropdownButton.
+// What a calling plugin's row shows, read from the two elements it registered: icon and labels.
 export type PluginRow = {
 
     // The plugin's icon element, still in its markup: the row shows a copy. Null when it drew none.
@@ -32,21 +32,21 @@ const DISABLED = ':disabled, [aria-disabled="true"], .disabled';
 const MAX_LABELS = 2;
 
 /**
- * readPluginRow reads a calling plugin's row from its two registered elements, rendered into `button` and `dropdown`:
- * the first icon in the button, else in the dropdown button, and the labels from the dropdown button, else from the
- * button. Returns undefined when neither has a label, since the row would have nothing to say.
+ * readPluginRow reads a calling plugin's row from its two registered elements, rendered into `icon` and `labels`: the
+ * first icon in icon, else in labels, and the labels from labels, else from icon. Returns undefined when neither has a
+ * label, since the row would have nothing to say.
  */
-export function readPluginRow(button: HTMLElement, dropdown: HTMLElement): PluginRow | undefined {
-    const fromButton = readMarkup(button);
-    const fromDropdown = readMarkup(dropdown);
-    const labelSource = fromDropdown.labels.length ? fromDropdown : fromButton;
+export function readPluginRow(icon: HTMLElement, labels: HTMLElement): PluginRow | undefined {
+    const fromIcon = readMarkup(icon);
+    const fromLabels = readMarkup(labels);
+    const labelSource = fromLabels.labels.length ? fromLabels : fromIcon;
     const [label, secondaryLabel] = labelSource.labels;
     if (!label) {
         return undefined;
     }
 
     return {
-        icon: fromButton.icon ?? fromDropdown.icon,
+        icon: fromIcon.icon ?? fromLabels.icon,
         label,
         secondaryLabel,
         disabled: labelSource.disabled,

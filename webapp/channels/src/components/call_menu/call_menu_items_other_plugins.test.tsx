@@ -63,7 +63,7 @@ const MeetDropdownButton = () => (
 
 describe('getOtherPluginItems', () => {
     test('draws a plugin\'s row from its markup: the button\'s icon, and the dropdown button\'s label and secondary label', async () => {
-        const {container} = await openPluginRows([plugin('meet', {button: <MeetButton/>, dropdownButton: <MeetDropdownButton/>})]);
+        const {container} = await openPluginRows([plugin('meet', {icon: <MeetButton/>, labels: <MeetDropdownButton/>})]);
 
         const row = screen.getByRole('menuitem', {name: /Start Google Meet/});
         expect(row).toHaveTextContent('Start Google MeetIn this channel');
@@ -79,7 +79,7 @@ describe('getOtherPluginItems', () => {
     });
 
     test('shows a phone icon when the plugin drew none', async () => {
-        await openPluginRows([plugin('audio', {button: undefined, dropdownButton: <span>{'Audio meeting'}</span>})]);
+        await openPluginRows([plugin('audio', {icon: undefined, labels: <span>{'Audio meeting'}</span>})]);
 
         const row = screen.getByRole('menuitem', {name: 'Audio meeting'});
         expect(row.querySelector('svg')).not.toBeNull();
@@ -88,15 +88,15 @@ describe('getOtherPluginItems', () => {
 
     test('keeps the order the plugins registered in', async () => {
         await openPluginRows([
-            plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>}),
-            plugin('meet', {button: <MeetButton/>, dropdownButton: <MeetDropdownButton/>}),
+            plugin('zoom', {labels: <span>{'Zoom meeting'}</span>}),
+            plugin('meet', {icon: <MeetButton/>, labels: <MeetDropdownButton/>}),
         ]);
 
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting', 'Start Google MeetIn this channel']);
     });
 
     test('runs the plugin\'s start action when its row is chosen', async () => {
-        const zoom = plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = plugin('zoom', {labels: <span>{'Zoom meeting'}</span>});
         const {onSelect} = await openPluginRows([zoom]);
 
         await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));
@@ -106,7 +106,7 @@ describe('getOtherPluginItems', () => {
     });
 
     test.each(['{Enter}', ' '])('runs the plugin\'s start action when its row is chosen with %j', async (key) => {
-        const zoom = plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = plugin('zoom', {labels: <span>{'Zoom meeting'}</span>});
         const {onSelect} = await openPluginRows([zoom]);
 
         screen.getByRole('menuitem', {name: 'Zoom meeting'}).focus();
@@ -117,7 +117,7 @@ describe('getOtherPluginItems', () => {
     });
 
     test('disables the row when the plugin marks its markup disabled', async () => {
-        const zoom = plugin('zoom', {dropdownButton: <button disabled={true}>{'Zoom meeting'}</button>});
+        const zoom = plugin('zoom', {labels: <button disabled={true}>{'Zoom meeting'}</button>});
         const {onSelect} = await openPluginRows([zoom]);
 
         const row = screen.getByRole('menuitem', {name: 'Zoom meeting'});
@@ -128,21 +128,21 @@ describe('getOtherPluginItems', () => {
     });
 
     test('leaves out a plugin with no start action', () => {
-        const old = plugin('old', {dropdownButton: <span>{'Old meeting'}</span>, startCallAction: undefined});
+        const old = plugin('old', {labels: <span>{'Old meeting'}</span>, startCallAction: undefined});
 
         expect(getOtherPluginItems('callMenu', [old], jest.fn())).toEqual([]);
     });
 
     test('leaves out a plugin that drew nothing', () => {
-        const empty = plugin('empty', {button: undefined, dropdownButton: undefined});
+        const empty = plugin('empty', {icon: undefined, labels: undefined});
 
         expect(getOtherPluginItems('callMenu', [empty], jest.fn())).toEqual([]);
     });
 
     test('shows no row for a plugin whose markup has no label', async () => {
         await openPluginRows([
-            plugin('silent', {button: <button><svg/></button>, dropdownButton: undefined}),
-            plugin('zoom', {dropdownButton: <span>{'Zoom meeting'}</span>}),
+            plugin('silent', {icon: <button><svg/></button>, labels: undefined}),
+            plugin('zoom', {labels: <span>{'Zoom meeting'}</span>}),
         ]);
 
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting']);

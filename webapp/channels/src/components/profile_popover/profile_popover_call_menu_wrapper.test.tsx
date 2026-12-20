@@ -114,7 +114,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
     });
 
     test('offers a third-party provider without the Calls plugin, as the channel header does', async () => {
-        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderPopoverButton(makeState({callButtons: [zoom], callsInstalled: false}));
 
         expect(screen.getByRole('button', {name: 'Start call'})).toHaveAccessibleDescription('Mattermost calls are not available here.');
@@ -123,7 +123,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
     });
 
     test('offers other calling plugins in the DM, saying why the phone can\'t call, when the Calls plugin is on but registered no call button', async () => {
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderPopoverButton(makeState({callButtons: [zoom]}));
 
         const button = screen.getByRole('button', {name: 'Start call'});
@@ -139,8 +139,8 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         const buttonOnly = makeCallButton(false, {
             id: 'old',
             pluginId: 'provider.old',
-            button: <button>{'Old meeting'}</button>,
-            dropdownButton: undefined,
+            icon: <button>{'Old meeting'}</button>,
+            labels: undefined,
             startCallAction: undefined,
         });
         renderPopoverButton(makeState({callButtons: [buttonOnly]}));
@@ -185,7 +185,7 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
 
     test('starts other calling plugins in the DM too', async () => {
         const calls = makeStartMenuCallButton();
-        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownButton: <span>{'Audio meeting'}</span>});
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', labels: <span>{'Audio meeting'}</span>});
         renderPopoverButton(makeState({callButtons: [calls, other]}));
 
         await openPopoverMenu();
@@ -200,8 +200,8 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         const old = makeCallButton(false, {
             id: 'old',
             pluginId: 'provider.old',
-            button: <button>{'Old meeting'}</button>,
-            dropdownButton: undefined,
+            icon: <button>{'Old meeting'}</button>,
+            labels: undefined,
             startCallAction: undefined,
         });
         renderPopoverButton(makeState({callButtons: [calls, old]}));

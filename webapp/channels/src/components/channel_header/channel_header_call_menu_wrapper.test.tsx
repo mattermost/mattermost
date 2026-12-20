@@ -121,7 +121,7 @@ describe('ChannelHeaderCallMenuWrapper', () => {
 
     test('hides the button when calls are disabled in the channel, but keeps other providers behind a phone that says why', async () => {
         const callButton = makeStartMenuCallButton();
-        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownButton: <span>{'Meet elsewhere'}</span>});
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', labels: <span>{'Meet elsewhere'}</span>});
         const disabledHere = {channels: {[openChannel.id]: {enabled: false}}};
         const {container, unmount} = renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], ...disabledHere}));
 
@@ -138,7 +138,7 @@ describe('ChannelHeaderCallMenuWrapper', () => {
     });
 
     test('hides Mattermost Calls when the plugin is not installed, but keeps other providers', async () => {
-        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderHeaderButton([zoom], openChannel, makeState({callButtons: [zoom], callsInstalled: false}));
 
         expect(screen.getByRole('button', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');

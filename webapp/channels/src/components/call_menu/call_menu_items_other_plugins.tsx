@@ -15,7 +15,7 @@ import type {PluginRow} from './read_plugin_row';
 
 // hasPluginCallRow is whether a calling plugin can have a row: it can start a call and drew something to read the row
 // from. A plugin whose markup turns out to have no label still shows none.
-export const hasPluginCallRow = (plugin: CallButtonAction) => Boolean(plugin.startCallAction && (plugin.button || plugin.dropdownButton));
+export const hasPluginCallRow = (plugin: CallButtonAction) => Boolean(plugin.startCallAction && (plugin.icon || plugin.labels));
 
 // getOtherPluginItems builds the rows under "Others": one for each calling plugin other than Mattermost Calls.
 export function getOtherPluginItems(menuId: string, otherPluginItems: CallButtonAction[], onSelect: (button: CallButtonAction) => void) {
@@ -38,22 +38,22 @@ type Props = Omit<React.ComponentProps<typeof Menu.Item>, 'labels' | 'leadingEle
 
 /**
  * PluginCallMenuItem is a calling plugin's row, drawn by Mattermost from the plugin's own markup. It renders the plugin's
- * button and dropdownButton into elements that are never put on the page, so they aren't seen, focused or read
+ * icon and labels elements into elements that are never put on the page, so they aren't seen, focused or read
  * aloud, then reads the row from them before the menu paints. The menu passes it the props of its rows, such as
  * autoFocus and aria-describedby, which go on to the row.
  */
 export function PluginCallMenuItem({plugin, onSelect, ...menuItemProps}: Props) {
-    const [hosts] = useState(() => ({button: document.createElement('div'), dropdown: document.createElement('div')}));
+    const [hosts] = useState(() => ({icon: document.createElement('div'), labels: document.createElement('div')}));
     const [row, setRow] = useState<PluginRow>();
 
     useLayoutEffect(() => {
-        setRow(readPluginRow(hosts.button, hosts.dropdown));
-    }, [hosts, plugin.button, plugin.dropdownButton]);
+        setRow(readPluginRow(hosts.icon, hosts.labels));
+    }, [hosts, plugin.icon, plugin.labels]);
 
     return (
         <>
-            {createPortal(plugin.button, hosts.button)}
-            {createPortal(plugin.dropdownButton, hosts.dropdown)}
+            {createPortal(plugin.icon, hosts.icon)}
+            {createPortal(plugin.labels, hosts.labels)}
             {row && (
                 <Menu.Item
                     {...menuItemProps}

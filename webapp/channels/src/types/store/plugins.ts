@@ -278,8 +278,11 @@ export type PhoneCallRequest = {
 export type CallConnectingPhase = 'starting' | 'joining';
 
 export type CallButtonAction = PluginComponent & {
-    button: React.ReactNode;
-    dropdownButton: React.ReactNode;
+
+    // The elements a plugin's row is drawn from: its icon from icon, else labels, and its labels from labels, else
+    // icon.
+    icon: React.ReactNode;
+    labels: React.ReactNode;
     startCallAction?: (channel?: Channel | null, member?: ChannelMembership) => void;
     startPhoneCallAction?: (call: PhoneCallRequest) => void;
     callSettingsAction?: () => void;

@@ -11,12 +11,15 @@ import type {Channel} from '@mattermost/types/channels';
 import {AppCallResponseTypes, AppBindingLocations} from 'mattermost-redux/constants/apps';
 import {makeAppBindingsSelector} from 'mattermost-redux/selectors/entities/apps';
 import {getMyCurrentChannelMembership} from 'mattermost-redux/selectors/entities/channels';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
+import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
 import {handleBindingClick, openAppsModal, postEphemeralCallResponseForChannel} from 'actions/apps';
 import {getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction} from 'selectors/calls';
 import {getChannelMobileHeaderPluginButtons} from 'selectors/plugins';
 
 import {hasPluginCallRow, PluginCallMenuItem} from 'components/call_menu/call_menu_items_other_plugins';
+import MattermostCallMenuItem from 'components/call_menu/mattermost_call_menu_item';
 import * as Menu from 'components/menu';
 
 import {createCallContext} from 'utils/apps';
@@ -32,8 +35,8 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
     const mobileComponents = useSelector(getChannelMobileHeaderPluginButtons);
     const channelMember = useSelector(getMyCurrentChannelMembership);
     const getChannelHeaderBindings = useSelector(makeAppBindingsSelector(AppBindingLocations.CHANNEL_HEADER_ICON));
-    const mattermostCalls = useSelector(getMattermostCallsRegisteredCallButtonAction);
     const otherCallingPlugins = useSelector(getOtherPluginsCallButtonAction);
+    const currentUserId = useSelector(getCurrentUserId);
     const intl = useIntl();
     const dispatch = useDispatch();
 
@@ -162,18 +165,34 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
         handleAppResponse(res.data!);
     };
 
-    // Calling plugins, Mattermost Calls first, as in the desktop call menu. Each row is drawn from the plugin's own
-    // markup, as there, and starts its call in this channel. They are listed only in the menu, never in the header.
-    const callingPlugins = useMemo(() => (mattermostCalls ? [mattermostCalls, ...otherCallingPlugins] : otherCallingPlugins).filter(hasPluginCallRow), [mattermostCalls, otherCallingPlugins]);
+    const callItems = [];
+
+    const mattermostCalls = useSelector(getMattermostCallsRegisteredCallButtonAction);
+    const dmUserId = isDirectChannel(props.channel) ? getUserIdFromChannelName(currentUserId, props.channel.name) : undefined;
     const startCall = (plugin: CallButtonAction) => plugin.startCallAction?.(props.channel, channelMember);
-    const callItems = props.isDropdown ? callingPlugins.map((plugin) => (
-        <PluginCallMenuItem
-            key={'mobileChannelHeaderCallItem' + plugin.id}
-            id={'mobileChannelHeaderCallItem' + plugin.id}
-            plugin={plugin}
-            onSelect={startCall}
-        />
-    )) : [];
+    if (props.isDropdown && mattermostCalls) {
+        callItems.push(
+            <MattermostCallMenuItem
+                key='mobileChannelHeaderMattermostCallItem'
+                id='mobileChannelHeaderMattermostCallItem'
+                channel={props.channel}
+                dmUserId={dmUserId}
+                onStartCall={startCall}
+            />,
+        );
+    }
+
+    const otherCallingPluginsWithRows = useMemo(() => otherCallingPlugins.filter(hasPluginCallRow), [otherCallingPlugins]);
+    if (props.isDropdown) {
+        callItems.push(...otherCallingPluginsWithRows.map((plugin) => (
+            <PluginCallMenuItem
+                key={'mobileChannelHeaderCallItem' + plugin.id}
+                id={'mobileChannelHeaderCallItem' + plugin.id}
+                plugin={plugin}
+                onSelect={startCall}
+            />
+        )));
+    }
 
     const components = mobileComponents || [];
     const bindings = getChannelHeaderBindings || [];

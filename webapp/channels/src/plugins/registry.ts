@@ -382,18 +382,19 @@ export default class PluginRegistry {
     /**
      * Add a calling service to the channel header and profile popover. All registrations share the Start call menu.
      * Accepts the following:
-     * - button - A React element: the plugin's call button, as older channel headers showed it.
-     * - dropdownButton - A React element: the plugin's row, as older call menus showed it.
+     * - icon - A React element that Mattermost takes the plugin's icon from. Formerly `button`.
+     * - labels - A React element that Mattermost takes the plugin's label and secondary label from. Formerly
+     *   `dropdownButton`.
      * - startCallAction - A function that starts a call, passed the channel and channel member as arguments.
      *   Formerly `action`, which is still accepted.
-     * - The fourth and fifth positions, once `icon` and `dropdownText`, are kept so later positions don't shift, and
-     *   are ignored, as are those keys in an object.
+     * - mobileIcon, mobileLabel - Ignored. The fourth and fifth positions, once an icon and label shown only on mobile,
+     *   are kept so later positions don't shift.
      *
-     * Mattermost doesn't show a plugin's button or dropdownButton. It draws the plugin's row itself, under "Others":
-     * the first icon (svg, img, or Compass icon) in button, else in dropdownButton, or a phone icon; and the first two
-     * visible texts in dropdownButton, else in button, as its label and secondary label, or else the aria-label or
-     * title. The row is disabled when the element is (disabled, aria-disabled, or a `disabled` class). A plugin with
-     * no startCallAction, or with no label in either element, gets no row.
+     * Mattermost shows neither element. For any plugin but Mattermost Calls, it draws the plugin's row itself, under
+     * "Others": the first icon (svg, img, or Compass icon) in icon, else in labels, or a phone icon; and the first two
+     * visible texts in labels, else in icon, as its label and secondary label, or else the aria-label or title. The
+     * row is disabled when the element is (disabled, aria-disabled, or a `disabled` class). A plugin with no
+     * startCallAction, or with no label in either element, gets no row.
      *
      * The fields below are read only from Mattermost Calls (com.mattermost.calls), which fills the menu's
      * "Mattermost call" group, and are ignored for any other plugin:
@@ -426,19 +427,19 @@ export default class PluginRegistry {
      * no connecting state, and without the last two Mattermost depends on the shape of the plugin's state.
      * Returns a unique identifier
      * Minimum required version: 6.5. callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall,
-     * isCallsAvailable, and the startCallAction and startPhoneCallAction names need 12.3. To support servers before
+     * isCallsAvailable, and the icon, labels, startCallAction and startPhoneCallAction names need 12.3. To support servers before
      * 12.3, pass the arguments positionally: those servers read an object with keys they don't know as positional
      * arguments.
      */
     registerCallButtonAction = reArg([
-        'button',
-        'dropdownButton',
+        'icon',
+        'labels',
         'startCallAction',
 
-        // Once the plugin's own icon and label. Ignored, but they keep their positions, so the arguments after them
-        // don't shift, and their names, so an object that still has them isn't read as positional arguments.
-        'icon',
-        'dropdownText',
+        // Once an icon and label shown only on mobile. Ignored, but they keep their positions, so the arguments after
+        // them don't shift.
+        'mobileIcon',
+        'mobileLabel',
         'startPhoneCallAction',
         'callSettingsAction',
         'isInCall',
@@ -452,8 +453,8 @@ export default class PluginRegistry {
         'action',
         'phoneAction',
     ], ({
-        button,
-        dropdownButton,
+        icon,
+        labels,
         startCallAction,
         startPhoneCallAction,
         callSettingsAction,
@@ -465,11 +466,11 @@ export default class PluginRegistry {
         action,
         phoneAction,
     }: {
-        button: ReactResolvable;
-        dropdownButton: ReactResolvable;
+        icon?: ReactResolvable;
+        labels?: ReactResolvable;
         startCallAction?: CallButtonAction['startCallAction'];
-        icon?: unknown;
-        dropdownText?: unknown;
+        mobileIcon?: unknown;
+        mobileLabel?: unknown;
         startPhoneCallAction?: CallButtonAction['startPhoneCallAction'];
         callSettingsAction?: CallButtonAction['callSettingsAction'];
         isInCall?: CallButtonAction['isInCall'];
@@ -485,8 +486,8 @@ export default class PluginRegistry {
         const data = {
             id,
             pluginId: this.id,
-            button: resolveReactElement(button),
-            dropdownButton: resolveReactElement(dropdownButton),
+            icon: resolveReactElement(icon),
+            labels: resolveReactElement(labels),
             startCallAction: startCallAction ?? action,
             startPhoneCallAction: startPhoneCallAction ?? phoneAction,
             callSettingsAction,

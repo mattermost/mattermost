@@ -68,7 +68,7 @@ describe('CallMenu', () => {
 
     test('treats Calls v2 as Mattermost Calls, not as another plugin', async () => {
         const callsV2 = makeStartMenuCallButton(false, {pluginId: callsV2PluginId, getCallLink: () => callLink});
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         const onStartCall = jest.fn();
         renderWithContext(
             <CallMenu
@@ -132,7 +132,7 @@ describe('CallMenu', () => {
 
     test('lists Mattermost Calls\' rows first, then starts another plugin through onStartCall', async () => {
         const calls = makeStartMenuCallButton(true, {getCallLink: () => 'link'});
-        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownButton: <span>{'Audio meeting'}</span>});
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', labels: <span>{'Audio meeting'}</span>});
         const {onStartCall, closeContainer} = renderCallMenu(makeState({callButtons: [other, calls]}));
 
         await openMenu();
@@ -145,7 +145,7 @@ describe('CallMenu', () => {
 
     test('keeps other plugins reachable during a Mattermost call', async () => {
         const calls = makeStartMenuCallButton();
-        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownButton: <span>{'Other service'}</span>});
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', labels: <span>{'Other service'}</span>});
         const {onStartCall} = renderCallMenu(makeState({callButtons: [calls, other], ...inCall}));
 
         expect(phone('In call')).toHaveAttribute('aria-pressed', 'true');
@@ -389,7 +389,7 @@ describe('CallMenu', () => {
     ])('where Mattermost Calls can\'t run because %s', (_label, stateOptions, props) => {
         test('makes the phone ignore clicks and say why, keeping the other plugins behind the chevron', async () => {
             const calls = makeStartMenuCallButton();
-            const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
+            const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
             const {onStartCall} = renderCallMenu(makeState({callButtons: [calls, zoom], ...stateOptions}), props);
 
             const button = phone('Start call');
@@ -410,7 +410,7 @@ describe('CallMenu', () => {
     });
 
     test('without Mattermost Calls, says why on keyboard focus, and starts another plugin from the chevron', async () => {
-        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         const {onStartCall} = renderCallMenu(makeState({callButtons: [zoom]}));
 
         await userEvent.tab();
@@ -445,7 +445,7 @@ describe('CallMenu', () => {
     test('asks the plugin whether calls are available rather than reading its state', async () => {
         const isCallsAvailable = jest.fn(() => false);
         const calls = makeStartMenuCallButton(false, {isCallsAvailable});
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
         renderCallMenu(makeState({callButtons: [calls, zoom]}));
 
         expect(phone('Start call')).toHaveAttribute('aria-disabled', 'true');
@@ -478,8 +478,8 @@ describe('CallMenu', () => {
 
     test('leaves out plugins with no start action, in the channel and in a DM', async () => {
         const calls = makeStartMenuCallButton(false);
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownButton: <span>{'Zoom meeting'}</span>});
-        const buttonOnly = makeCallButton(false, {id: 'old', pluginId: 'provider.old', button: <button>{'Old meeting'}</button>, dropdownButton: undefined, startCallAction: undefined});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
+        const buttonOnly = makeCallButton(false, {id: 'old', pluginId: 'provider.old', icon: <button>{'Old meeting'}</button>, labels: undefined, startCallAction: undefined});
         const state = makeState({callButtons: [calls, zoom, buttonOnly]});
 
         const {unmount} = renderCallMenu(state, {getDMChannel: jest.fn()});
