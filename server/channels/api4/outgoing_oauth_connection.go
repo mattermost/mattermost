@@ -377,6 +377,11 @@ func validateOutgoingOAuthConnectionCredentials(c *Context, w http.ResponseWrite
 		return
 	}
 
+	if inputConnection == nil {
+		c.SetInvalidParam("outgoing_oauth_connection")
+		return
+	}
+
 	model.AddEventParameterAuditableToAuditRec(auditRec, "outgoing_oauth_connection", inputConnection)
 
 	// Try to retrieve a token with the provided credentials
