@@ -411,12 +411,17 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 	}
 	// Hardcoding this to LRU: each channel is tagged with its members' user
 	// IDs so InvalidateProfilesInChannelCacheByUser doesn't scan, and only
-	// the in-memory LRU implements cache.TaggedCache.
+	// the in-memory LRU implements cache.TaggedCache. Tagging a channel costs
+	// one index update per member under its bucket's lock, so the cache is
+	// striped: caching or removing a large channel only blocks the channels
+	// in the same bucket.
 	profilesInChannelCache, err := cache.NewProvider().NewCache(&cache.CacheOptions{
 		Size:                   ProfilesInChannelCacheSize,
 		Name:                   "ProfilesInChannel",
 		DefaultExpiry:          ProfilesInChannelCacheSec * time.Second,
 		InvalidateClusterEvent: model.ClusterEventInvalidateCacheForProfileInChannel,
+		Striped:                true,
+		StripedBuckets:         max(runtime.NumCPU()-1, 1),
 	})
 	if err != nil {
 		return
