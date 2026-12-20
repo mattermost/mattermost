@@ -42,16 +42,21 @@ export function getCallMenuListProps(menuId: string, ariaLabel: string): MenuLis
 export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.ReactElement[] {
     const {phones, pluginItems, onCopyCallLink, onOpenCallSettings} = rows;
     const hasMattermostItems = Boolean(onCopyCallLink || onOpenCallSettings);
+    const hasPhones = phones.length > 0;
+    const hasPluginItems = pluginItems.length > 0;
+
+    // Group headings only tell groups apart. When one group stands alone in the menu, its heading would add nothing.
+    const showHeadings = [hasMattermostItems, hasPhones, hasPluginItems].filter(Boolean).length > 1;
+
     const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
-
-    // With no phone or other plugin rows, the Mattermost rows stand alone and a heading over them would add nothing.
-    const showMattermostHeading = hasMattermostItems && (phones.length > 0 || pluginItems.length > 0);
+    const showMattermostHeading = showHeadings && hasMattermostItems;
     const mattermostDescribedBy = showMattermostHeading ? mattermostHeadingId : undefined;
-    const phoneHeadingId = `${menuId}-phoneCallHeading`;
-    const phoneDescribedBy = phones.length > 0 ? phoneHeadingId : undefined;
 
-    // With only other plugins' rows, a heading over them would be the menu's only heading and add nothing.
-    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0);
+    const phoneHeadingId = `${menuId}-phoneCallHeading`;
+    const showPhoneHeading = showHeadings && hasPhones;
+    const phoneDescribedBy = showPhoneHeading ? phoneHeadingId : undefined;
+
+    const showPluginHeading = showHeadings && hasPluginItems;
     const othersHeadingId = `${menuId}-othersHeading`;
 
     const items: React.ReactElement[] = [];
@@ -111,24 +116,26 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
         );
     }
 
-    if (phones.length > 0) {
+    if (hasPhones) {
         if (hasMattermostItems) {
             items.push(<Menu.Separator key='phoneSeparator'/>);
         }
-        items.push(
-            <Menu.Title
-                key='phoneCallHeading'
-                role='presentation'
-            >
-                <span id={phoneHeadingId}>
-                    <FormattedMessage
-                        id='call_menu.phone_call'
-                        defaultMessage='Phone call'
-                        description='Heading of the call menu group listing the phone numbers the other person can be called on.'
-                    />
-                </span>
-            </Menu.Title>,
-        );
+        if (showPhoneHeading) {
+            items.push(
+                <Menu.Title
+                    key='phoneCallHeading'
+                    role='presentation'
+                >
+                    <span id={phoneHeadingId}>
+                        <FormattedMessage
+                            id='call_menu.phone_call'
+                            defaultMessage='Phone call'
+                            description='Heading of the call menu group listing the phone numbers the other person can be called on.'
+                        />
+                    </span>
+                </Menu.Title>,
+            );
+        }
         for (const phone of phones) {
             items.push(
                 <Menu.Item

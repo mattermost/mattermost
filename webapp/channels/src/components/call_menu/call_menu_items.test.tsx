@@ -99,6 +99,16 @@ describe('getCallMenuItems', () => {
         await waitFor(() => expect(rows.onPhoneCall).toHaveBeenCalledWith(dsnPhone));
     });
 
+    test('with only phone numbers, lists them without a heading or separator', async () => {
+        await openRows(makeRows({phones: [dsnPhone]}));
+
+        expect(menuItemNames()).toEqual(['Call DSN312-555-0174']);
+        expect(screen.queryByText('Phone call')).not.toBeInTheDocument();
+        expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: /Call DSN/})).not.toHaveAttribute('aria-describedby');
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: /Call DSN/})).toHaveFocus());
+    });
+
     test('puts other plugins under an Others heading after the Mattermost rows', async () => {
         await openRows(makeRows({onCopyCallLink: jest.fn(), onOpenCallSettings: jest.fn(), pluginItems: [pluginRow('Zoom meeting')]}));
 
