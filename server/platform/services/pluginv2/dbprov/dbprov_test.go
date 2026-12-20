@@ -145,7 +145,14 @@ func TestGC4_GatekeeperOwnershipRotationBoundariesAndCutover(t *testing.T) {
 	require.NoError(t, err)
 
 	// (14) Move-at-cutover rehearsal: 0 lost writes via compat view, then unfinalize restores v1.
-	_, err = adminDB.ExecContext(ctx, `DROP VIEW IF EXISTS public.v1_boards_cutover; DROP TABLE IF EXISTS public.v1_boards_cutover, mm_p_weave_c4.v1_boards_cutover CASCADE;`)
+	_, err = adminDB.ExecContext(ctx, `
+		DO $$ BEGIN
+			IF EXISTS (SELECT 1 FROM pg_views WHERE schemaname = 'public' AND viewname = 'v1_boards_cutover') THEN
+				DROP VIEW public.v1_boards_cutover;
+			END IF;
+		END $$;
+		DROP TABLE IF EXISTS public.v1_boards_cutover, mm_p_weave_c4.v1_boards_cutover CASCADE;
+	`)
 	require.NoError(t, err)
 	_, err = adminDB.ExecContext(ctx, `CREATE TABLE public.v1_boards_cutover (id int PRIMARY KEY, title text); INSERT INTO public.v1_boards_cutover VALUES (1, 'before-cutover');`)
 	require.NoError(t, err)

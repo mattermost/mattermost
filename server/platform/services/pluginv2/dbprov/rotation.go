@@ -135,7 +135,17 @@ func AdoptLoginRole(ctx context.Context, loginDSN, ownerRole string) error {
 		return err
 	}
 	defer db.Close()
-	_, err = db.ExecContext(ctx, fmt.Sprintf(`ALTER ROLE CURRENT_USER SET role = %s`, ownerRole))
+	// Ensure current_user == login role (in case this login was already adopted on a prior run),
+	// then set default role = ownerRole idempotently.
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, `RESET ROLE`); err != nil {
+		return err
+	}
+	_, err = conn.ExecContext(ctx, fmt.Sprintf(`ALTER ROLE CURRENT_USER SET role = %s`, ownerRole))
 	return err
 }
 

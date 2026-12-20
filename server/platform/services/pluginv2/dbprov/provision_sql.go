@@ -200,7 +200,9 @@ BEGIN
             v_k text := split_part(v_cfg, '=', 1);
             v_v text := substr(v_cfg, strpos(v_cfg, '=') + 1);
         BEGIN
-            IF v_k = 'search_path' THEN
+            IF v_k = 'role' THEN
+                CONTINUE;
+            ELSIF v_k = 'search_path' THEN
                 EXECUTE format('ALTER ROLE %I SET search_path = %s', v_login, v_v);
             ELSE
                 EXECUTE format('ALTER ROLE %I SET %I = %L', v_login, v_k, v_v);
