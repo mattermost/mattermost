@@ -121,6 +121,9 @@ const (
 	DefaultMessageEditorMarkdown = "markdown"
 	DefaultMessageEditorRichText = "rich_text"
 
+	PasskeyEnrollmentPromptAfterLogin = "after_login"
+	PasskeyEnrollmentPromptNever      = "never"
+
 	EmailBatchingBufferSize = 256
 	EmailBatchingInterval   = 30
 
@@ -138,6 +141,9 @@ const (
 	ServiceSettingsDefaultReadTimeout            = 300
 	ServiceSettingsDefaultWriteTimeout           = 300
 	ServiceSettingsDefaultIdleTimeout            = 60
+	ServiceSettingsDefaultShutdownDelaySeconds   = 5
+	ServiceSettingsDefaultWebSocketDrainSeconds  = 10
+	ServiceSettingsDefaultShutdownTimeoutSeconds = 10
 	ServiceSettingsDefaultMaxLoginAttempts       = 10
 	ServiceSettingsDefaultAllowCorsFrom          = ""
 	ServiceSettingsDefaultListenAndAddress       = ":8065"
@@ -405,6 +411,7 @@ type ServiceSettings struct {
 	WebsocketURL        *string `access:"write_restrictable,cloud_restrictable"`
 	LicenseFileLocation *string `access:"write_restrictable,cloud_restrictable"`                        // telemetry: none
 	ListenAddress       *string `access:"environment_web_server,write_restrictable,cloud_restrictable"` // telemetry: none
+	ProbeListenAddress  *string `access:"environment_web_server,write_restrictable,cloud_restrictable"` // telemetry: none
 	ConnectionSecurity  *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	TLSCertFile         *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	TLSKeyFile          *string `access:"environment_web_server,write_restrictable,cloud_restrictable"`
@@ -420,6 +427,9 @@ type ServiceSettings struct {
 	ReadTimeout                            *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	WriteTimeout                           *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	IdleTimeout                            *int     `access:"write_restrictable,cloud_restrictable"`
+	ShutdownDelaySeconds                   *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
+	WebSocketDrainSeconds                  *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
+	ShutdownTimeoutSeconds                 *int     `access:"environment_web_server,write_restrictable,cloud_restrictable"`
 	MaximumLoginAttempts                   *int     `access:"authentication_password,write_restrictable,cloud_restrictable"`
 	GoroutineHealthThreshold               *int     `access:"write_restrictable,cloud_restrictable"` // telemetry: none
 	EnableOAuthServiceProvider             *bool    `access:"integrations_integration_management"`
@@ -446,6 +456,7 @@ type ServiceSettings struct {
 	EnableMultifactorAuthentication        *bool    `access:"authentication_mfa"`
 	EnforceMultifactorAuthentication       *bool    `access:"authentication_mfa"`
 	EnablePasskeyEnrollment                *bool    `access:"authentication_passkeys"`
+	PasskeyEnrollmentPrompt                *string  `access:"authentication_passkeys"`
 	EnablePasskeyLogin                     *bool    `access:"authentication_passkeys"`
 	EnableUserAccessTokens                 *bool    `access:"integrations_integration_management"`
 	MaximumPersonalAccessTokenLifetimeDays *int     `access:"integrations_integration_management"`
@@ -589,6 +600,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 		s.ListenAddress = new(ServiceSettingsDefaultListenAndAddress)
 	}
 
+	if s.ProbeListenAddress == nil {
+		s.ProbeListenAddress = new("")
+	}
+
 	if s.EnableLinkPreviews == nil {
 		s.EnableLinkPreviews = new(true)
 	}
@@ -639,6 +654,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.EnablePasskeyEnrollment == nil {
 		s.EnablePasskeyEnrollment = new(false)
+	}
+
+	if s.PasskeyEnrollmentPrompt == nil {
+		s.PasskeyEnrollmentPrompt = new(PasskeyEnrollmentPromptAfterLogin)
 	}
 
 	if s.EnablePasskeyLogin == nil {
@@ -735,6 +754,18 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 
 	if s.IdleTimeout == nil {
 		s.IdleTimeout = new(ServiceSettingsDefaultIdleTimeout)
+	}
+
+	if s.ShutdownDelaySeconds == nil {
+		s.ShutdownDelaySeconds = new(ServiceSettingsDefaultShutdownDelaySeconds)
+	}
+
+	if s.WebSocketDrainSeconds == nil {
+		s.WebSocketDrainSeconds = new(ServiceSettingsDefaultWebSocketDrainSeconds)
+	}
+
+	if s.ShutdownTimeoutSeconds == nil {
+		s.ShutdownTimeoutSeconds = new(ServiceSettingsDefaultShutdownTimeoutSeconds)
 	}
 
 	if s.MaximumLoginAttempts == nil {
@@ -4604,6 +4635,10 @@ func (o *Config) IsValid() *AppError {
 		return NewAppError("Config.IsValid", "model.config.is_valid.cluster_email_batching.app_error", nil, "", http.StatusBadRequest)
 	}
 
+	if *o.MetricsSettings.Enable && listenAddressesCollide(*o.ServiceSettings.ProbeListenAddress, *o.MetricsSettings.ListenAddress) {
+		return NewAppError("Config.IsValid", "model.config.is_valid.listen_address.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	if appErr := o.MetricsSettings.isValid(); appErr != nil {
 		return appErr
 	}
@@ -5226,6 +5261,49 @@ func (s *SamlSettings) isValid() *AppError {
 	return nil
 }
 
+// isValidListenAddress reports whether addr is a host:port the server can bind.
+// An empty host (":8088") or an IP or domain host is valid. allowEmpty treats an
+// empty address as valid, which is how the optional probe listener stays off.
+// Leading or trailing whitespace is rejected so validation matches net.Listen.
+func isValidListenAddress(addr string, allowEmpty bool) bool {
+	if addr == "" {
+		return allowEmpty
+	}
+	if strings.TrimSpace(addr) != addr {
+		return false
+	}
+
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+
+	isValidHost := host == "" || net.ParseIP(host) != nil || isDomainName(host)
+	return isValidHost && isValidPortString(port, true)
+}
+
+// listenAddressesCollide reports whether two host:port addresses would bind the
+// same concrete port on overlapping interfaces. Port 0 (ephemeral) never collides.
+func listenAddressesCollide(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	hostA, portA, errA := net.SplitHostPort(a)
+	hostB, portB, errB := net.SplitHostPort(b)
+	if errA != nil || errB != nil {
+		return false
+	}
+	numA, errNumA := strconv.Atoi(portA)
+	numB, errNumB := strconv.Atoi(portB)
+	if errNumA != nil || errNumB != nil || numA == 0 || numA != numB {
+		return false
+	}
+	isWildcard := func(h string) bool {
+		return h == "" || h == "0.0.0.0" || h == "::"
+	}
+	return isWildcard(hostA) || isWildcard(hostB) || strings.EqualFold(hostA, hostB)
+}
+
 func (s *ServiceSettings) isValid() *AppError {
 	if *s.MaxEmailInvitationsPerUserPerHour <= 0 || *s.MaxEmailInvitationsPerUserPerHour > ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit {
 		return NewAppError("Config.IsValid", "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error", map[string]any{"Max": ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit}, "", http.StatusBadRequest)
@@ -5294,6 +5372,18 @@ func (s *ServiceSettings) isValid() *AppError {
 	}
 
 	if appErr := validatePositiveNumber(*s.IdleTimeout, "ServiceSettings.IdleTimeout"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validateNonNegativeNumber(*s.ShutdownDelaySeconds, "ServiceSettings.ShutdownDelaySeconds"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validateNonNegativeNumber(*s.WebSocketDrainSeconds, "ServiceSettings.WebSocketDrainSeconds"); appErr != nil {
+		return appErr
+	}
+
+	if appErr := validatePositiveNumber(*s.ShutdownTimeoutSeconds, "ServiceSettings.ShutdownTimeoutSeconds"); appErr != nil {
 		return appErr
 	}
 
@@ -5387,14 +5477,7 @@ func (s *ServiceSettings) isValid() *AppError {
 		}
 	}
 
-	host, port, _ := net.SplitHostPort(*s.ListenAddress)
-	var isValidHost bool
-	if host == "" {
-		isValidHost = true
-	} else {
-		isValidHost = (net.ParseIP(host) != nil) || isDomainName(host)
-	}
-	if !isValidHost || !isValidPortString(port, true) {
+	if !isValidListenAddress(*s.ListenAddress, false) || !isValidListenAddress(*s.ProbeListenAddress, true) || listenAddressesCollide(*s.ListenAddress, *s.ProbeListenAddress) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.listen_address.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -5421,6 +5504,10 @@ func (s *ServiceSettings) isValid() *AppError {
 
 	if *s.DefaultMessageEditor != DefaultMessageEditorMarkdown && *s.DefaultMessageEditor != DefaultMessageEditorRichText {
 		return NewAppError("Config.IsValid", "model.config.is_valid.default_message_editor.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *s.PasskeyEnrollmentPrompt != PasskeyEnrollmentPromptAfterLogin && *s.PasskeyEnrollmentPrompt != PasskeyEnrollmentPromptNever {
+		return NewAppError("Config.IsValid", "model.config.is_valid.passkey_enrollment_prompt.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	if *s.PersistentNotificationIntervalMinutes < 2 {

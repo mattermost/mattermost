@@ -95,12 +95,11 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
 
         // Premade theme chooser should still be rendered
         expect(screen.getByText('Save')).toBeInTheDocument();
-        expect(screen.queryByLabelText('Premade themes')).not.toBeInTheDocument();
+        expect(screen.queryByRole('radio', {name: 'Premade themes'})).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Custom theme')).not.toBeInTheDocument();
 
-        // The premade themes should be visible (theme thumbnails are rendered)
-        const premadeThemes = document.querySelectorAll('.premade-themes');
-        expect(premadeThemes.length).toBeGreaterThan(0);
+        const premadeThemes = screen.getByRole('radiogroup', {name: 'Premade themes'});
+        expect(within(premadeThemes).getByRole('radio', {name: 'Denim', checked: true})).toBeVisible();
     });
 
     it('should switch between premade and custom theme radios', async () => {
@@ -155,7 +154,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         expect(screen.getByLabelText('Premade themes')).toBeChecked();
-        expect(screen.getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        expect(screen.getByRole('radio', {name: 'Indigo', checked: true})).toBeVisible();
     });
 
     it('should deleteTeamSpecificThemes if applyToAllTeams is enabled', async () => {
@@ -209,13 +208,13 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.lightTheme, true);
         expect(screen.queryByRole('checkbox', {name: /all my teams/})).not.toBeInTheDocument();
 
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Quartz'}));
         expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true);
         jest.mocked(applyTheme).mockClear();
-        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
+        await userEvent.click(darkPicker().getByRole('radio', {name: 'Indigo'}));
         expect(applyTheme).not.toHaveBeenCalled();
-        expect(lightPicker().getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
-        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        expect(lightPicker().getByRole('radio', {name: 'Quartz', checked: true})).toBeVisible();
+        expect(darkPicker().getByRole('radio', {name: 'Indigo', checked: true})).toBeVisible();
         expect(requiredProps.actions.saveSystemThemePreferences).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -265,12 +264,12 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         );
         for (const picker of [lightPicker(), darkPicker()]) {
             expect(picker.queryByRole('radio', {name: 'Custom theme'})).not.toBeInTheDocument();
-            expect(picker.queryByRole('button', {name: 'Quartz'})).not.toBeInTheDocument();
+            expect(picker.queryByRole('radio', {name: 'Quartz'})).not.toBeInTheDocument();
         }
-        expect(lightPicker().getByRole('button', {name: 'Denim'})).toBeVisible();
-        expect(lightPicker().queryByRole('button', {name: 'Onyx'})).not.toBeInTheDocument();
-        expect(darkPicker().getByRole('button', {name: 'Onyx'})).toBeVisible();
-        expect(darkPicker().queryByRole('button', {name: 'Denim'})).not.toBeInTheDocument();
+        expect(lightPicker().getByRole('radio', {name: 'Denim'})).toBeVisible();
+        expect(lightPicker().queryByRole('radio', {name: 'Onyx'})).not.toBeInTheDocument();
+        expect(darkPicker().getByRole('radio', {name: 'Onyx'})).toBeVisible();
+        expect(darkPicker().queryByRole('radio', {name: 'Denim'})).not.toBeInTheDocument();
     });
 
     it('offers each scheme only its own presets', () => {
@@ -309,8 +308,8 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await userEvent.click(syncCheckbox());
         expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.denim, true);
         for (const picker of [lightPicker(), darkPicker()]) {
-            expect(picker.getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
-            expect(picker.queryByRole('button', {name: 'Onyx'})).not.toBeInTheDocument();
+            expect(picker.getByRole('radio', {name: 'Denim', checked: true})).toBeVisible();
+            expect(picker.queryByRole('radio', {name: 'Onyx'})).not.toBeInTheDocument();
         }
     });
 
@@ -326,16 +325,16 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             {entities: {preferences: {myPreferences: {'theme--': manual}}}},
         );
         await userEvent.click(syncCheckbox());
-        expect(lightPicker().getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
-        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
-        expect(lightPicker().queryByRole('button', {name: 'Indigo'})).not.toBeInTheDocument();
+        expect(lightPicker().getByRole('radio', {name: 'Denim', checked: true})).toBeVisible();
+        expect(darkPicker().getByRole('radio', {name: 'Indigo', checked: true})).toBeVisible();
+        expect(lightPicker().queryByRole('radio', {name: 'Indigo'})).not.toBeInTheDocument();
     });
 
     it('revalidates an active draft when the allowed built-ins change and keeps a valid edit in the other slot', async () => {
         const props = {...requiredProps, selected: true, syncEnabled: true, theme: requiredProps.lightTheme};
         const {rerender, updateStoreState} = renderWithContext(<UserSettingsTheme {...props}/>);
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
-        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Quartz'}));
+        await userEvent.click(darkPicker().getByRole('radio', {name: 'Indigo'}));
         expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true);
 
         updateStoreState({entities: {general: {config: {AllowedThemes: 'denim,indigo,onyx'}}}});
@@ -347,15 +346,15 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         expect(lightPicker().getByRole('alert')).toHaveTextContent(/no longer allows your selected light theme/);
-        expect(lightPicker().queryByRole('button', {name: 'Quartz'})).not.toBeInTheDocument();
+        expect(lightPicker().queryByRole('radio', {name: 'Quartz'})).not.toBeInTheDocument();
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.denim, true));
-        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        expect(darkPicker().getByRole('radio', {name: 'Indigo', checked: true})).toBeVisible();
         const save = screen.getByRole('button', {name: 'Save'});
         expect(save).toBeDisabled();
         await userEvent.click(save);
         expect(props.actions.saveSystemThemePreferences).not.toHaveBeenCalled();
 
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Denim'}));
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Denim'}));
         expect(lightPicker().queryByRole('alert')).not.toBeInTheDocument();
         await userEvent.click(save);
         expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.denim, dark: Preferences.THEMES.indigo});
@@ -380,7 +379,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(props.darkTheme, true));
         const save = screen.getByRole('button', {name: 'Save'});
         expect(save).toBeDisabled();
-        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
+        await userEvent.click(darkPicker().getByRole('radio', {name: 'Indigo'}));
         await userEvent.click(save);
         expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, dark: Preferences.THEMES.indigo});
     });
@@ -414,7 +413,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
 
         await userEvent.click(syncCheckbox());
         expect(applyTheme).toHaveBeenLastCalledWith(props[slot], true);
-        expect(screen.getByRole('button', {name: props[slot].type!, pressed: true})).toBeVisible();
+        expect(screen.getByRole('radio', {name: props[slot].type!, checked: true})).toBeVisible();
 
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: false, manual: props[slot], teamId: ''});
@@ -428,7 +427,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await userEvent.click(syncCheckbox());
         await userEvent.click(syncCheckbox());
         expect(applyTheme).toHaveBeenLastCalledWith(props.manualTheme, false);
-        expect(screen.getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
+        expect(screen.getByRole('radio', {name: 'Denim', checked: true})).toBeVisible();
         expect(props.setRequireConfirm).toHaveBeenLastCalledWith(false);
     });
 
@@ -461,7 +460,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
 
         const updated = {...props, manualTheme: Preferences.THEMES.quartz};
         rerender(<UserSettingsTheme {...updated}/>);
-        expect(screen.getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
+        expect(screen.getByRole('radio', {name: 'Quartz', checked: true})).toBeVisible();
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(updated.manualTheme, true));
 
         jest.mocked(applyTheme).mockClear();
@@ -470,7 +469,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await new Promise(requestAnimationFrame);
         expect(applyTheme).not.toHaveBeenCalled();
 
-        await userEvent.click(screen.getByRole('button', {name: 'Indigo'}));
+        await userEvent.click(screen.getByRole('radio', {name: 'Indigo'}));
         expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true);
         jest.mocked(applyTheme).mockClear();
         rerender(
@@ -480,7 +479,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         await new Promise(requestAnimationFrame);
-        expect(screen.getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        expect(screen.getByRole('radio', {name: 'Indigo', checked: true})).toBeVisible();
         expect(applyTheme).not.toHaveBeenCalled();
     });
 
@@ -493,7 +492,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         await userEvent.click(syncCheckbox());
-        await userEvent.click(screen.getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(screen.getByRole('radio', {name: 'Quartz'}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: false, manual: Preferences.THEMES.quartz, teamId: ''});
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
@@ -533,7 +532,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         await userEvent.click(syncCheckbox());
-        await userEvent.click(screen.getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(screen.getByRole('radio', {name: 'Quartz'}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(screen.getByText('Could not save your theme settings. Try again.')).toBeVisible();
         expect(save).toHaveBeenCalledWith({enabled: false, manual: Preferences.THEMES.quartz, teamId: 'teamId'});
@@ -558,14 +557,14 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         }
 
         const {rerender, unmount} = renderWithContext(<Settings dark={false}/>);
-        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
+        await userEvent.click(darkPicker().getByRole('radio', {name: 'Indigo'}));
         rerender(<Settings dark={true}/>);
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true));
 
         await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.darkTheme, true);
         await userEvent.click(screen.getByRole('button', {name: /Edit/}));
-        expect(darkPicker().getByRole('button', {name: 'Onyx', pressed: true})).toBeVisible();
+        expect(darkPicker().getByRole('radio', {name: 'Onyx', checked: true})).toBeVisible();
         await userEvent.click(syncCheckbox());
         unmount();
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.darkTheme, true);
@@ -637,7 +636,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
     it('saves only edited slots and reapplies the draft when the persisted palette changes', async () => {
         const props = {...requiredProps, selected: true, syncEnabled: true, theme: requiredProps.lightTheme};
         const {rerender, unmount} = renderWithContext(<UserSettingsTheme {...props}/>);
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Quartz'}));
         jest.mocked(applyTheme).mockClear();
         rerender(
             <UserSettingsTheme
@@ -648,7 +647,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true));
-        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        expect(darkPicker().getByRole('radio', {name: 'Indigo', checked: true})).toBeVisible();
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.quartz});
         unmount();
@@ -659,13 +658,13 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         const props = {...requiredProps, selected: true, systemDarkMode: true};
         const {rerender} = renderWithContext(<UserSettingsTheme {...props}/>);
         await userEvent.click(syncCheckbox());
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Quartz'}));
         await userEvent.click(syncCheckbox());
         expect(props.setRequireConfirm).toHaveBeenLastCalledWith(false);
 
         const synced = {...props, syncEnabled: true, theme: props.darkTheme};
         rerender(<UserSettingsTheme {...synced}/>);
-        expect(lightPicker().getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
+        expect(lightPicker().getByRole('radio', {name: 'Quartz', checked: true})).toBeVisible();
         expect(props.setRequireConfirm).toHaveBeenLastCalledWith(true);
         rerender(
             <UserSettingsTheme
@@ -697,7 +696,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.onyx, true));
         expect(syncCheckbox()).toHaveAccessibleDescription(/currently set to light/);
 
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Quartz'}));
         expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true);
         expect(jest.mocked(applyTheme).mock.calls.every(([, system]) => system)).toBe(true);
         unmount();
@@ -714,7 +713,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         await userEvent.click(syncCheckbox());
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Quartz'}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(screen.getByText('Could not save your theme settings. Try again.')).toBeVisible();
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.theme, false);

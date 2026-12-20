@@ -4,9 +4,13 @@
 import React, {useEffect, useState} from 'react';
 import type {ChangeEvent} from 'react';
 
+import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
+
 import Setting from 'components/widgets/settings/setting';
 
 import SetByEnv from './set_by_env';
+
+import './unlimited_number_setting.scss';
 
 type Props = {
     id: string;
@@ -81,27 +85,20 @@ const UnlimitedNumberSetting: React.FC<Props> = ({
                     data-testid={`${id}number`}
                     type='number'
                     className='form-control'
-                    style={{display: 'inline-block', width: 'auto', marginRight: '16px'}}
                     value={inputValue}
                     onChange={handleNumberChange}
                     disabled={isDisabled || isUnlimited}
                     placeholder={isUnlimited ? unlimitedLabel : placeholder}
                     min={1}
                 />
-                <label
-                    className='unlimited-checkbox-label'
-                    style={{display: 'inline-flex', alignItems: 'center', cursor: isDisabled ? 'not-allowed' : 'pointer'}}
+                <Checkbox
+                    data-testid={`${id}checkbox`}
+                    checked={isUnlimited}
+                    onChange={handleCheckboxChange}
+                    disabled={isDisabled}
                 >
-                    <input
-                        data-testid={`${id}checkbox`}
-                        type='checkbox'
-                        checked={isUnlimited}
-                        onChange={handleCheckboxChange}
-                        disabled={isDisabled}
-                        style={{marginRight: '8px'}}
-                    />
                     {unlimitedLabel}
-                </label>
+                </Checkbox>
             </div>
         </Setting>
     );

@@ -999,6 +999,81 @@ func PropertyFieldSuppliesOptions(attrs StringInterface) bool {
 	return propertyFieldOptionCount(attrs) > 0
 }
 
+// PropertyFieldInlineOptions extracts the options from an attrs map as
+// []map[string]any. The canonical shape is []any of map[string]any (from JSON
+// deserialization, EnsureOptionIDs, or the attribute validation hook's option
+// sanitizing). A plugin can still pass a typed slice, and the access hook and
+// the app layer compare options before the validation hook canonicalizes it, so
+// any other shape is canonicalized here through JSON. One that does not
+// round-trip yields nil.
+func PropertyFieldInlineOptions(attrs StringInterface) []map[string]any {
+	if attrs == nil {
+		return nil
+	}
+	raw, ok := attrs[PropertyFieldAttributeOptions]
+	if !ok || raw == nil {
+		return nil
+	}
+	slice, ok := raw.([]any)
+	if !ok {
+		b, err := json.Marshal(raw)
+		if err != nil || json.Unmarshal(b, &slice) != nil {
+			return nil
+		}
+	}
+	result := make([]map[string]any, 0, len(slice))
+	for _, item := range slice {
+		if m, ok := item.(map[string]any); ok {
+			result = append(result, m)
+		}
+	}
+	return result
+}
+
+// PropertyFieldOptionsChanged compares the options in two attrs maps and returns
+// true if they differ. Options are matched by ID, so order does not matter, and
+// compared with reflect.DeepEqual so nested values count.
+//
+// A withheld list (no options key, options_omitted set) compares as empty. A
+// caller that must tell a withheld list from an empty one checks
+// PropertyFieldOptionsOmitted first.
+func PropertyFieldOptionsChanged(oldAttrs, newAttrs StringInterface) bool {
+	oldOpts := PropertyFieldInlineOptions(oldAttrs)
+	newOpts := PropertyFieldInlineOptions(newAttrs)
+
+	if len(oldOpts) != len(newOpts) {
+		return true
+	}
+	if len(oldOpts) == 0 {
+		return false
+	}
+
+	newByID := make(map[string]map[string]any, len(newOpts))
+	for _, opt := range newOpts {
+		if id, _ := opt["id"].(string); id != "" {
+			newByID[id] = opt
+		}
+	}
+
+	for _, oldOpt := range oldOpts {
+		id, _ := oldOpt["id"].(string)
+		newOpt, exists := newByID[id]
+		if !exists || !reflect.DeepEqual(oldOpt, newOpt) {
+			return true
+		}
+	}
+	return false
+}
+
+// PropertyFieldOptionsEqualInOrder reports whether two attrs maps carry the same
+// option list in the same order. Unlike PropertyFieldOptionsChanged it counts a
+// reorder as a difference, which a masked caller is refused. An absent list and
+// an empty one are equal.
+func PropertyFieldOptionsEqualInOrder(a, b StringInterface) bool {
+	aOpts, bOpts := PropertyFieldInlineOptions(a), PropertyFieldInlineOptions(b)
+	return len(aOpts) == len(bOpts) && (len(aOpts) == 0 || reflect.DeepEqual(aOpts, bOpts))
+}
+
 // PropertyFieldChangeIsOptionsOnly reports whether updated differs from existing
 // in nothing but its option list. An option change is gated on option.write and
 // every other change on field.write, so the enforcement hook needs the same

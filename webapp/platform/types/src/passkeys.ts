@@ -7,8 +7,18 @@ export type Passkey = {
     name: string;
     create_at: number;
 
-    // 0 means the passkey has never been used to sign in.
+    // 0 means the passkey has never been used, either to log in or to confirm it as an existing passkey.
     last_used_at: number;
+
+    // base64url, as the browser's credential manager knows them.
+    credential_id: string;
+    user_handle: string;
+};
+
+// Users who could add a passkey (active, not bots, not remote users) and how many of them have none.
+export type PasskeyCoverage = {
+    users: number;
+    users_without_passkey: number;
 };
 
 // The WebAuthn JSON forms are declared here rather than taken from lib.dom, which has them only

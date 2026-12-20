@@ -86,7 +86,7 @@ func (rl *RateLimiter) RateLimitWriter(ctx context.Context, key string, w http.R
 	setRateLimitHeaders(w, context)
 
 	if limited {
-		mlog.Debug("Denied due to throttling settings code=429", mlog.String("key", key))
+		mlog.Warn("Denied due to throttling settings code=429", mlog.String("key_hash", utils.HashSha256(key)))
 		http.Error(w, "limit exceeded", http.StatusTooManyRequests)
 	}
 

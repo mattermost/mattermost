@@ -3525,8 +3525,8 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "This license only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under Site Reports -> View Statistics.",
-    "description": "Error shown to admins when a license's seat count is below the server's user count; {{.Users}} is the licensed seat count, {{.Count}} the current unique user count, and 'Site Reports -> View Statistics' is an admin console menu path."
+    "translation": "This license only supports {{.Users}} users, when your system has {{.Count}} unique users. Unique users are counted distinctly by email address. You can see total user count under System Console > Reporting > System Statistics.",
+    "description": "Error shown to admins when a license's seat count is below the server's user count; {{.Users}} is the licensed seat count, {{.Count}} the current unique user count, and 'System Console > Reporting > System Statistics' is the path to the System Statistics page in the System Console sidebar."
   },
   {
     "id": "api.license.add_license.wrong_environment_production.app_error",
@@ -3820,7 +3820,7 @@
   },
   {
     "id": "api.passkey.login_disabled.app_error",
-    "translation": "Signing in with a passkey is turned off on this server.",
+    "translation": "Logging in with a passkey is turned off on this server.",
     "description": "API error when a user tries to sign in with a passkey while the admin has turned passkey login off."
   },
   {
@@ -5739,7 +5739,7 @@
   },
   {
     "id": "api.templates.passkey_added_body.info",
-    "translation": "A passkey named \"{{ .PasskeyName }}\" was added to your account on {{ .SiteURL }}. If you did not add it, sign in, remove it under Profile > Security, and contact your system administrator.",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was added to your account on {{ .SiteURL }}. If you did not add it, log in, remove it under Profile > Security, and contact your system administrator.",
     "description": "Body text of the security email alerting the user that a passkey was added to their account; {{ .PasskeyName }} is the name the passkey was given, {{ .SiteURL }} the server URL. 'Profile > Security' is a menu path; match the translated UI labels."
   },
   {
@@ -5751,6 +5751,26 @@
     "id": "api.templates.passkey_added_subject",
     "translation": "[{{ .SiteName }}] Passkey added to your account",
     "description": "Subject line of the email about a new passkey on the account; {{ .SiteName }} is the site name."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was removed from your account on {{ .SiteURL }}. If you did not remove it, log in, check your passkeys under Profile > Security, and contact your system administrator.",
+    "description": "Body text of the security email alerting the user that a passkey was removed from their account; {{ .PasskeyName }} is the name the passkey had, {{ .SiteURL }} the server URL. 'Profile > Security' is a menu path; match the translated UI labels."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "A system administrator removed the passkey named \"{{ .PasskeyName }}\" from your account on {{ .SiteURL }}. You can no longer log in with it. Contact your system administrator if you have questions.",
+    "description": "Body text of the security email sent when a system administrator, not the user, removed a passkey from the user's account; {{ .PasskeyName }} is the name the passkey had, {{ .SiteURL }} the server URL."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Passkey removed from your account",
+    "description": "Heading of the security email alerting the user that a passkey (a sign-in credential stored on their device or password manager) was removed from their account."
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Passkey removed from your account",
+    "description": "Subject line of the email about a passkey removed from the account; {{ .SiteName }} is the site name."
   },
   {
     "id": "api.templates.password_change_body.info",
@@ -5849,7 +5869,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "A personal access token was added to your account on {{ .SiteURL }}. They can be used to access {{.SiteName}} with your account.",
+    "translation": "A personal access token was added to your account on {{ .SiteURL }}. It can be used to access {{.SiteName}} with your account.",
     "description": "Body text of the email alerting the user that a personal access token (API credential) was added to their account; {{ .SiteURL }} and {{.SiteName}} identify the server."
   },
   {
@@ -6863,6 +6883,11 @@
     "description": "API error when the data inside an email verification token cannot be parsed."
   },
   {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Server is shutting down and not accepting new WebSocket connections.",
+    "description": "WebSocket connection error when the server is draining for graceful shutdown and rejects new upgrade requests with 503."
+  },
+  {
     "id": "api.web_socket.connect.upgrade.app_error",
     "translation": "URL Blocked because of CORS. Url: {{.BlockedOrigin}}",
     "description": "WebSocket connection error when the request's origin is rejected by CORS policy; {{.BlockedOrigin}} is the blocked origin URL; developer/admin-facing."
@@ -7169,8 +7194,11 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which have now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}{{end}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which are still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}",
-    "description": "Go-templated direct message sent to system admins when a user who owned bot accounts is deactivated; branches on whether bots were auto-disabled ({{if .disableBotsSetting}}) and whether all bots are listed ({{.printAllBots}}); {{.UserName}} is the deactivated owner, {{.BotNames}} the bot list, {{.NumBots}} a count; uses Markdown (bold paths, links); template syntax must be preserved exactly."
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} was deactivated. They managed the following bot account which has now been disabled.\n\n{{.BotNames}}You can take ownership of the bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} was deactivated. They managed the following bot account which is still enabled.\n\n{{.BotNames}}\nWe strongly recommend you to take ownership of the bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which have now been disabled.\n\n{{.BotNames}}{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which have now been disabled, including the following:\n\n{{.BotNames}}{{end}}You can take ownership of each bot by enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} was deactivated. They managed the following bot accounts which are still enabled.\n\n{{.BotNames}}\n{{else}}{{.UserName}} was deactivated. They managed {{.NumBots}} bot accounts which are still enabled, including the following:\n\n{{.BotNames}}{{end}}We strongly recommend you to take ownership of each bot by re-enabling it at **Integrations > Bot Accounts** and creating new tokens for the bot.\n\nFor more information, see our [documentation](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nIf you want bot accounts to disable automatically after owner deactivation, set “Disable bot accounts when owner is deactivated” in **System Console > Integrations > Bot Accounts** to true.{{end}}"
+    },
+    "description": "Go-templated direct message sent to system admins when a user who owned bot accounts is deactivated; branches on whether bots were auto-disabled ({{if .disableBotsSetting}}) and whether all bots are listed ({{.printAllBots}}); {{.UserName}} is the deactivated owner, {{.BotNames}} the bot list, {{.NumBots}} the displayed number of bot accounts the owner had; the plural form is selected by Count, which has the same value; the English one form is used only for a single bot, which is always listed, so it omits the {{.printAllBots}} branch, but any form that can cover more than 10 bots must keep both branches; uses Markdown (bold paths, links); template syntax must be preserved exactly."
   },
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
@@ -10803,6 +10831,11 @@
     "description": "API error when building the WebAuthn registration options (or generating the user handle) fails."
   },
   {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Unable to start passkey verification.",
+    "description": "API error when building the WebAuthn options or saving the short-lived ceremony for proving the user already has a passkey (the \"I already have a passkey\" choice when enrolling) fails."
+  },
+  {
     "id": "app.passkey.ceremony_invalid.app_error",
     "translation": "This passkey request has expired or is no longer valid. Start again.",
     "description": "API error when finishing passkey registration or sign-in with a ceremony that is unknown, already used, expired, or (for registration) begun by a different session or user."
@@ -10814,8 +10847,13 @@
   },
   {
     "id": "app.passkey.counter_regressed.app_error",
-    "translation": "This passkey could not be used to sign in. Sign in another way and check your passkeys under Profile > Security.",
+    "translation": "This passkey could not be used to log in. Log in another way and check your passkeys under Profile > Security.",
     "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Unable to load which users have a passkey.",
+    "description": "API error when counting or listing users and their passkeys for the System Console passkey coverage panel or its CSV export fails."
   },
   {
     "id": "app.passkey.delete.app_error",
@@ -10831,6 +10869,11 @@
     "id": "app.passkey.finish_registration.app_error",
     "translation": "Unable to finish passkey registration.",
     "description": "API error when consuming the stored registration ceremony fails for a reason other than it not existing."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Unable to finish passkey verification.",
+    "description": "API error when consuming the stored verification ceremony fails for a reason other than it not existing."
   },
   {
     "id": "app.passkey.get.app_error",
@@ -10853,14 +10896,29 @@
     "description": "API error when the name given to a new passkey exceeds 64 characters."
   },
   {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "You don't have a passkey for this account yet.",
+    "description": "API error when the user chooses \"I already have a passkey\" while enrolling but has no passkey on their account to verify."
+  },
+  {
     "id": "app.passkey.not_found.app_error",
     "translation": "Passkey not found.",
     "description": "API error when deleting a passkey that does not exist or belongs to another user; the same error is returned for both so callers learn nothing about other users' passkeys."
   },
   {
     "id": "app.passkey.recent_login_required.app_error",
-    "translation": "To add a passkey, sign out and sign back in first, then try again.",
+    "translation": "To add a passkey, log out and log back in first, then try again.",
     "description": "API error when starting or finishing passkey registration from a session that was not started by an interactive non-passkey sign-in within the last 10 minutes."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Unable to rename the passkey.",
+    "description": "API error when the new name of one of the user's passkeys could not be saved."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "The passkey was deleted, but some sessions it started could not be logged out. Check your active sessions under Profile > Security.",
+    "description": "API error when a passkey was deleted but finding or ending the sessions it started failed, so some of them may still be active. Profile > Security is a menu path, match the translated UI labels."
   },
   {
     "id": "app.passkey.save.app_error",
@@ -11529,18 +11587,21 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; Examples lists up to five target IDs."
+    "translation": {
+      "one": "{{.Count}} stored value already breaks this rule, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} stored values already break this rule, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when a parent bounds rule is added to a property field while stored values of that field already break it; plural on {{.Count}}, the number of stored values that break the rule; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
     "translation": "change_policy disagrees with the mutability or bounds in the same request. Send only mutability and bounds.",
-    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to."
+    "description": "API error (400) when a channel field is saved with a change_policy and a changed mutability or bounds rule that the policy does not translate to. 'change_policy', 'mutability' and 'bounds' are the literal names of the property field's API fields (change_policy is the deprecated attribute that mutability and bounds replace); keep all three in English, exactly as written."
   },
   {
     "id": "app.property_field.change_policy_unsupported.app_error",
     "translation": "This field's rules can't be expressed with change_policy. Set mutability and bounds instead.",
-    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe."
+    "description": "API error (400) when change_policy is written on a channel field whose mutability or bounds the old format can't describe. 'change_policy', 'mutability' and 'bounds' are the literal names of the property field's API fields (change_policy is the deprecated attribute that mutability and bounds replace); keep all three in English, exactly as written."
   },
   {
     "id": "app.property_field.count_for_group.app_error",
@@ -11704,8 +11765,11 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field.",
-    "description": "API error (409) when a property field is changed to write_once or set_on_create while stored values of that field name an option that has been deleted; Examples lists up to five target IDs."
+    "translation": {
+      "one": "{{.Count}} value names a deleted option, on {{.Examples}}. Fix or clear it before locking the field.",
+      "other": "{{.Count}} values name a deleted option, for example on {{.Examples}}. Fix or clear them before locking the field."
+    },
+    "description": "API error (409) when a property field is changed to write_once or set_on_create while stored values of that field name an option that has been deleted; plural on {{.Count}}, the number of such values; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.not_found.app_error",
@@ -11734,8 +11798,11 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when the rank of an option of a rank field is changed and the new order would put stored values of fields linked to it outside their parent bounds rules; Examples lists up to five target IDs."
+    "translation": {
+      "one": "Changing these ranks would put {{.Count}} stored value out of bounds, on {{.Examples}}. Change that value first.",
+      "other": "Changing these ranks would put {{.Count}} stored values out of bounds, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when the rank of an option of a rank field is changed and the new order would put stored values of fields linked to it outside their parent bounds rules; plural on {{.Count}}, the number of stored values that would be out of bounds; Examples lists up to five target IDs."
   },
   {
     "id": "app.property_field.options.create.app_error",
@@ -12072,6 +12139,11 @@
     "description": "API error when unlinking a property field from its template while that masked template names it as the field holding each person's own values ('holdings'); masking shows a reader only the values that overlap their own."
   },
   {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Cannot unlink this field because its template masks option values. Remove the template's masking first.",
+    "description": "API error (409) when unlinking a property field from a template that has masking: the unlinked field would take a copy of the template's options with no masking of its own, so every reader would see them. Masking shows a reader only the option values that overlap their own."
+  },
+  {
     "id": "app.property_field.update.unlink_parent_rule_dependents.app_error",
     "translation": "Cannot unlink this field while a parent rule on another field depends on it. Remove the parent rule first.",
     "description": "API error (409) when unlinking the only field of its object type linked to a template while another field's parent bounds rule compares against it."
@@ -12123,8 +12195,11 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; Examples lists up to five IDs of those channels, users or posts."
+    "translation": {
+      "one": "{{.Count}} value inside would be out of bounds after this change, on {{.Examples}}. Change that value first.",
+      "other": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first."
+    },
+    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; plural on {{.Count}}, the number of those values; Examples lists up to five IDs of those channels, users or posts."
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -12465,6 +12540,16 @@
     "id": "app.report.send_report_to_user.missing_user_id",
     "translation": "No user id to send the report to",
     "description": "Internal error from the user-export job when the job data lacks the ID of the user who requested the report; mainly seen in job logs."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Your passkey coverage export is ready. The CSV file is attached below.",
+    "description": "Direct message sent by the system bot to a system admin when their passkey coverage export completes. The export lists every user who could add a passkey to log in with, with how many passkeys they have and when one was last used; the CSV file is attached below the message."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "You've started a passkey coverage export of every user who could add a passkey to log in with. When the export is complete, a CSV file will be delivered to you in this direct message.",
+    "description": "Direct message sent by the system bot confirming a system admin's passkey coverage export has begun. The export lists every user who could add a passkey to log in with, and the CSV file arrives later in the same direct message."
   },
   {
     "id": "app.report.start_users_batch_export.job_exists",
@@ -12909,8 +12994,11 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Unable to revoke {{.Count}} scoped sessions.",
-    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Count is how many failed."
+    "translation": {
+      "one": "Unable to revoke {{.Count}} scoped session.",
+      "other": "Unable to revoke {{.Count}} scoped sessions."
+    },
+    "description": "Error returned when some scoped sessions could not be revoked, for example when their plugin is disabled. Plural on {{.Count}}, how many failed."
   },
   {
     "id": "app.session.save.app_error",
@@ -14513,6 +14601,11 @@
     "description": "Admin-facing error when the search backend's reported version string cannot be parsed; {{.Backend}} is 'Elasticsearch' or 'OpenSearch'."
   },
   {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Failed to add the mention search fields to the existing {{.Backend}} post indexes. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the {{.Backend}} cluster, restart Mattermost, and rebuild them with Index Now in the System Console.",
+    "description": "Admin-facing error when search fails to start; {{.Backend}} is 'Elasticsearch' or 'OpenSearch'; 'mapping' is the index field schema used for @mention search."
+  },
+  {
     "id": "ent.elasticsearch.test_config.indexing_disabled.error",
     "translation": "{{.Backend}} is disabled.",
     "description": "Error from the System Console connection test when the search feature is disabled in settings; {{.Backend}} is 'Elasticsearch' or 'OpenSearch'."
@@ -14525,7 +14618,7 @@
   {
     "id": "ent.elasticsearch.test_config.reenter_password",
     "translation": "The Search Server URL or Username has changed. Please re-enter the password to test connection.",
-    "description": "Admin console error on the Elasticsearch settings page: after changing the server URL or username, the admin must re-type the password before using the 'Test Connection' button. 'Search Server URL' and 'Username' are setting labels."
+    "description": "Admin console error from the Test Connection button on the System Console Search page: after changing the search server address or username, the admin must re-type the password before testing the connection. 'Search Server URL' and 'Username' refer to the Server Connection Address and Server Username settings on that page."
   },
   {
     "id": "ent.elasticsearch.update_posts_channel_type.error",
@@ -15647,12 +15740,12 @@
   {
     "id": "health.rule.db_no_search_replica.message",
     "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale.",
-    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the number of posts."
+    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
     "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale. Your license includes Elasticsearch, which takes search off the database entirely.",
-    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the number of posts. 'Elasticsearch' is a product name and should not be translated."
+    "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the estimated number of posts, written as digits. 'Elasticsearch' is a product name and should not be translated."
   },
   {
     "id": "health.rule.db_no_search_replica.remediation",
@@ -16212,7 +16305,7 @@
   {
     "id": "health.rule.ldap_probe_failed.message",
     "translation": "The LDAP test (connect, bind and a user search) failed, so LDAP sign-in and sync may be failing.",
-    "description": "Health dashboard finding detail when the AD/LDAP connection test run by the server failed. 'LdapServer', 'LdapPort', 'ConnectionSecurity' and the button label 'Test Connection' are config or product names and should not be translated."
+    "description": "Health dashboard finding detail when the AD/LDAP connection test failed on every server node that ran it; the test connects, binds and searches for a user. A separate message covers a failure on only some nodes."
   },
   {
     "id": "health.rule.ldap_probe_failed.message.partial",
@@ -16842,7 +16935,7 @@
   {
     "id": "health.rule.saml_probe_failed.message",
     "translation": "The SAML check of the IdP certificate and IdP URL failed, so SAML sign-in is likely broken.",
-    "description": "Health dashboard finding detail when the SAML configuration check run by the server failed: the IdP certificate is missing, invalid or expired, or the IdP URL is missing or invalid. 'IdpCertificateFile' and 'IdpURL' are config names and should not be translated."
+    "description": "Health dashboard finding detail when the SAML configuration check failed on every server node that ran it: the IdP certificate is missing, invalid or expired, or the IdP URL is missing or invalid. 'IdP' means identity provider. A separate message covers a failure on only some nodes."
   },
   {
     "id": "health.rule.saml_probe_failed.message.partial",
@@ -16892,7 +16985,7 @@
   {
     "id": "health.rule.scale_es_recommended.message",
     "translation": "The workspace has about {{.posts}} posts and search runs against the database. Elasticsearch is recommended above 2,500,000 posts and required above 5,000,000.",
-    "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the post count."
+    "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.scale_es_recommended.remediation",
@@ -16907,7 +17000,7 @@
   {
     "id": "health.rule.scale_es_required.message",
     "translation": "The workspace has about {{.posts}} posts and search runs against the database. At this scale, expect slow searches, timeouts, and database CPU spikes.",
-    "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the post count."
+    "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the estimated number of posts, written as digits."
   },
   {
     "id": "health.rule.scale_es_required.remediation",
@@ -17416,8 +17509,8 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest, System Admin or Bot accounts role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Bot accounts' is the System Console name for the system_bot policy role."
+    "translation": "Channel access actions on a permission policy can only apply to the Members, Guest users, System administrators or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Members', 'Guest users', 'System administrators' and 'Bot accounts' are the labels the System Console permission policy editor shows in its role menu for the system_user, system_guest, system_admin and system_bot roles; translate them as those labels are translated."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -18943,6 +19036,11 @@
     "description": "Config validation error shown to system admins for the timeout applied to outgoing integration (webhook/slash command) HTTP requests; must be a positive number."
   },
   {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt setting must be either after_login or never.",
+    "description": "Config validation error shown to system admins; 'PasskeyEnrollmentPrompt' is the config setting name and 'after_login'/'never' are literal option values."
+  },
+  {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Minimum password length must be a whole number greater than or equal to {{.MinLength}} and less than or equal to {{.MaxLength}}.",
     "description": "Config validation error shown to system admins for the minimum password length setting; {{.MinLength}} and {{.MaxLength}} are the allowed bounds for that setting's value."
@@ -20364,7 +20462,7 @@
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
-    "translation": "Session scope channel IDs must be valid, at most {{.Max}}.",
+    "translation": "Session scope channel IDs must be valid, and there can be at most {{.Max}} of them.",
     "description": "Validation error when a plugin asks for a scoped session with an invalid channel ID or too many channels. {{.Max}} is the maximum number of channels."
   },
   {
@@ -20384,7 +20482,7 @@
   },
   {
     "id": "model.session_scope.is_valid.team_ids.app_error",
-    "translation": "Session scope team IDs must be valid, at most {{.Max}}.",
+    "translation": "Session scope team IDs must be valid, and there can be at most {{.Max}} of them.",
     "description": "Validation error when a plugin asks for a scoped session with an invalid team ID or too many teams in public_channel_team_ids. {{.Max}} is the maximum number of teams."
   },
   {
