@@ -31,6 +31,13 @@ type ConfigurableTarget interface {
 	OnConfigurationChange() error
 }
 
+// StoppableTarget is an optional interface a PluginTarget may implement to stop
+// local supervised child processes cleanly during Drain/SIGTERM without invoking
+// cluster-wide OnDeactivate.
+type StoppableTarget interface {
+	Stop() error
+}
+
 var scrubbedEnvPrefixes = []string{
 	"MM_SQLSETTINGS_",
 	"MM_PLUGIN_DB_DSN",
@@ -260,6 +267,11 @@ func (r *Runner) Drain(ctx context.Context) error {
 	closeProbe:
 		if r.probeServer != nil {
 			_ = r.probeServer.Close()
+		}
+		if st, ok := r.cfg.Target.(StoppableTarget); ok {
+			if stopErr := st.Stop(); stopErr != nil && err == nil {
+				err = stopErr
+			}
 		}
 	})
 	return err

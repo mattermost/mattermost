@@ -298,3 +298,23 @@ func (c *Client) CallLegacyAPI(ctx context.Context, method string, payload []byt
 	}
 	return gwResp.Payload, nil
 }
+
+// RelayPluginHTTP forwards an inter-plugin PluginHTTP request over mTLS to Core's
+// :8444 PluginHTTPRelay endpoint, preserving method, path, query, headers, and body.
+func (c *Client) RelayPluginHTTP(ctx context.Context, req *http.Request) (*http.Response, error) {
+	relPath := strings.TrimPrefix(req.URL.Path, "/")
+	targetURL := c.endpoint + PluginHTTPRelayPath + relPath
+	if req.URL.RawQuery != "" {
+		targetURL += "?" + req.URL.RawQuery
+	}
+	outReq, err := http.NewRequestWithContext(ctx, req.Method, targetURL, req.Body)
+	if err != nil {
+		return nil, err
+	}
+	for k, vals := range req.Header {
+		for _, v := range vals {
+			outReq.Header.Add(k, v)
+		}
+	}
+	return c.httpClient.Do(outReq)
+}

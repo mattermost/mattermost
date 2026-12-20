@@ -1,0 +1,389 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package plugin
+
+import (
+	"bytes"
+	"context"
+	"encoding/gob"
+	"errors"
+	"fmt"
+	"io"
+	"net/rpc"
+	"strings"
+	"sync"
+	"time"
+
+	goplugin "github.com/hashicorp/go-plugin"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+)
+
+const defaultBundleStartTimeout = 15 * time.Second
+
+// LegacyCallFunc transports a single gob-encoded v1 RPC method call across a
+// remote boundary (such as plugin-runner <-> Core mTLS Bridge/Gateway).
+type LegacyCallFunc func(ctx context.Context, method string, payload []byte) ([]byte, error)
+
+// BundleSupervisorConfig configures an isolated local HashiCorp go-plugin
+// supervisor for a single unmodified v1 plugin bundle (used by Mode 2 plugin-runner).
+type BundleSupervisorConfig struct {
+	BundleInfo   *model.BundleInfo
+	API          API
+	Driver       AppDriver
+	Logger       *mlog.Logger
+	Env          []string
+	StartTimeout time.Duration
+}
+
+// BundleSupervisor wraps Mattermost's HashiCorp go-plugin supervisor for a single
+// unmodified v1 plugin process running over a pod-local Unix domain socket.
+type BundleSupervisor struct {
+	sup         *supervisor
+	implemented []string
+}
+
+func withCmdEnv(env []string) func(*supervisor, *goplugin.ClientConfig) error {
+	return func(_ *supervisor, clientConfig *goplugin.ClientConfig) error {
+		if clientConfig.Cmd != nil && env != nil {
+			clientConfig.Cmd.Env = env
+			clientConfig.SkipHostEnv = true
+		}
+		return nil
+	}
+}
+
+func withStartTimeout(timeout time.Duration) func(*supervisor, *goplugin.ClientConfig) error {
+	return func(_ *supervisor, clientConfig *goplugin.ClientConfig) error {
+		if timeout > 0 {
+			clientConfig.StartTimeout = timeout
+		}
+		return nil
+	}
+}
+
+// StartBundleSupervisor spawns an unmodified v1 plugin executable from cfg.BundleInfo
+// using Mattermost's standard HashiCorp go-plugin handshake over a local Unix socket.
+// Callers must invoke Hooks().OnActivate() to run the child's SetAPI ->
+// OnConfigurationChange -> OnActivate sequence, and call Shutdown() to terminate the
+// local child cleanly without firing cluster-wide OnDeactivate.
+func StartBundleSupervisor(cfg BundleSupervisorConfig) (*BundleSupervisor, error) {
+	if cfg.BundleInfo == nil || cfg.BundleInfo.Manifest == nil {
+		return nil, errors.New("bundle info with valid manifest is required")
+	}
+	if cfg.API == nil {
+		return nil, errors.New("plugin API implementation is required")
+	}
+	logger := cfg.Logger
+	if logger == nil {
+		var err error
+		logger, err = mlog.NewLogger()
+		if err != nil {
+			return nil, fmt.Errorf("create default plugin logger: %w", err)
+		}
+	}
+	timeout := cfg.StartTimeout
+	if timeout <= 0 {
+		timeout = defaultBundleStartTimeout
+	}
+
+	opts := []func(*supervisor, *goplugin.ClientConfig) error{
+		WithExecutableFromManifest(cfg.BundleInfo),
+		withCmdEnv(cfg.Env),
+		withStartTimeout(timeout),
+	}
+
+	sup, err := newSupervisor(cfg.BundleInfo, cfg.API, cfg.Driver, logger, nil, opts...)
+	if err != nil {
+		return nil, err
+	}
+
+	impl := make([]string, 0)
+	for name, id := range hookNameToId {
+		if sup.Implements(id) {
+			impl = append(impl, name)
+		}
+	}
+
+	return &BundleSupervisor{
+		sup:         sup,
+		implemented: impl,
+	}, nil
+}
+
+func (b *BundleSupervisor) Hooks() Hooks {
+	return b.sup.Hooks()
+}
+
+func (b *BundleSupervisor) HooksWithRPCErr() HooksWithRPCErr {
+	return b.sup.HooksWithRPCErr()
+}
+
+func (b *BundleSupervisor) Implements(hookID int) bool {
+	return b.sup.Implements(hookID)
+}
+
+func (b *BundleSupervisor) ImplementedHooks() []string {
+	out := make([]string, len(b.implemented))
+	copy(out, b.implemented)
+	return out
+}
+
+func (b *BundleSupervisor) Ping() error {
+	return b.sup.Ping()
+}
+
+func (b *BundleSupervisor) PerformHealthCheck() error {
+	return b.sup.PerformHealthCheck()
+}
+
+// Shutdown terminates the local v1 child process cleanly without invoking OnDeactivate.
+func (b *BundleSupervisor) Shutdown() {
+	b.sup.Shutdown()
+}
+
+type bridgeRPCResult struct {
+	seq     uint64
+	method  string
+	payload []byte
+	err     error
+}
+
+type bridgeClientCodec struct {
+	call        LegacyCallFunc
+	ctx         context.Context
+	cancel      context.CancelFunc
+	results     chan bridgeRPCResult
+	closed      chan struct{}
+	closeOnce   sync.Once
+	mu          sync.Mutex
+	isClosed    bool
+	wg          sync.WaitGroup
+	pendingBody []byte
+}
+
+func newBridgeClientCodec(call LegacyCallFunc) *bridgeClientCodec {
+	ctx, cancel := context.WithCancel(context.Background())
+	return &bridgeClientCodec{
+		call:    call,
+		ctx:     ctx,
+		cancel:  cancel,
+		results: make(chan bridgeRPCResult, 64),
+		closed:  make(chan struct{}),
+	}
+}
+
+func (c *bridgeClientCodec) WriteRequest(req *rpc.Request, body any) error {
+	var payload []byte
+	if body != nil {
+		var buf bytes.Buffer
+		if err := gob.NewEncoder(&buf).Encode(body); err != nil {
+			return fmt.Errorf("encode rpc request %s: %w", req.ServiceMethod, err)
+		}
+		payload = buf.Bytes()
+	}
+
+	c.mu.Lock()
+	if c.isClosed {
+		c.mu.Unlock()
+		return rpc.ErrShutdown
+	}
+	c.wg.Add(1)
+	c.mu.Unlock()
+
+	seq := req.Seq
+	serviceMethod := req.ServiceMethod
+	wireMethod := strings.TrimPrefix(serviceMethod, "Plugin.")
+
+	go func() {
+		defer c.wg.Done()
+		respPayload, err := c.call(c.ctx, wireMethod, payload)
+		res := bridgeRPCResult{
+			seq:     seq,
+			method:  serviceMethod,
+			payload: respPayload,
+			err:     err,
+		}
+		select {
+		case c.results <- res:
+		case <-c.closed:
+		}
+	}()
+
+	return nil
+}
+
+func (c *bridgeClientCodec) ReadResponseHeader(resp *rpc.Response) error {
+	select {
+	case <-c.closed:
+		return io.EOF
+	case res := <-c.results:
+		resp.ServiceMethod = res.method
+		resp.Seq = res.seq
+		if res.err != nil {
+			resp.Error = res.err.Error()
+			c.pendingBody = nil
+		} else {
+			resp.Error = ""
+			c.pendingBody = res.payload
+		}
+		return nil
+	}
+}
+
+func (c *bridgeClientCodec) ReadResponseBody(body any) error {
+	data := c.pendingBody
+	c.pendingBody = nil
+	if body == nil || len(data) == 0 {
+		return nil
+	}
+	return gob.NewDecoder(bytes.NewReader(data)).Decode(body)
+}
+
+func (c *bridgeClientCodec) Close() error {
+	c.closeOnce.Do(func() {
+		c.mu.Lock()
+		c.isClosed = true
+		c.mu.Unlock()
+		c.cancel()
+		close(c.closed)
+		c.wg.Wait()
+	})
+	return nil
+}
+
+type bridgeServerCodec struct {
+	serviceMethod string
+	reqPayload    []byte
+	respPayload   []byte
+	respErr       error
+}
+
+func (c *bridgeServerCodec) ReadRequestHeader(req *rpc.Request) error {
+	req.ServiceMethod = c.serviceMethod
+	req.Seq = 1
+	return nil
+}
+
+func (c *bridgeServerCodec) ReadRequestBody(body any) error {
+	if body == nil || len(c.reqPayload) == 0 {
+		return nil
+	}
+	return gob.NewDecoder(bytes.NewReader(c.reqPayload)).Decode(body)
+}
+
+func (c *bridgeServerCodec) WriteResponse(resp *rpc.Response, body any) error {
+	if resp.Error != "" {
+		c.respErr = errors.New(resp.Error)
+		return nil
+	}
+	if body == nil {
+		c.respPayload = nil
+		return nil
+	}
+	var buf bytes.Buffer
+	if err := gob.NewEncoder(&buf).Encode(body); err != nil {
+		return err
+	}
+	c.respPayload = buf.Bytes()
+	return nil
+}
+
+func (c *bridgeServerCodec) Close() error {
+	return nil
+}
+
+func normalizeRPCServiceMethod(method string) string {
+	if strings.HasPrefix(method, "Plugin.") {
+		return method
+	}
+	return "Plugin." + method
+}
+
+// NewRPCClientAPI returns a full plugin.API implementation that transparently encodes
+// every v1 plugin.API method call via gob and forwards it through call.
+func NewRPCClientAPI(call LegacyCallFunc) (API, io.Closer) {
+	codec := newBridgeClientCodec(call)
+	rpcClient := rpc.NewClientWithCodec(codec)
+	return &apiRPCClient{client: rpcClient}, rpcClient
+}
+
+// NewLegacyAPIDispatcher adapts a Core plugin.API implementation into a LegacyCallFunc
+// suitable for gateway.ServerConfig.LegacyHandler.
+func NewLegacyAPIDispatcher(apiImpl API) LegacyCallFunc {
+	srv := rpc.NewServer()
+	_ = srv.RegisterName("Plugin", &apiRPCServer{impl: apiImpl})
+	return func(_ context.Context, method string, payload []byte) ([]byte, error) {
+		sc := &bridgeServerCodec{
+			serviceMethod: normalizeRPCServiceMethod(method),
+			reqPayload:    payload,
+		}
+		if err := srv.ServeRequest(sc); err != nil {
+			return nil, err
+		}
+		if sc.respErr != nil {
+			return nil, sc.respErr
+		}
+		return sc.respPayload, nil
+	}
+}
+
+// NewRPCClientHooks returns a Hooks / HooksWithRPCErr client that encodes v1 hook
+// invocations via gob and forwards them through call (e.g., transport.BridgeClient.Call).
+// If implemented is nil, all hooks are marked enabled so every hook call dispatches.
+func NewRPCClientHooks(call LegacyCallFunc, logger *mlog.Logger, implemented []string) (Hooks, HooksWithRPCErr, io.Closer) {
+	if logger == nil {
+		logger, _ = mlog.NewLogger()
+	}
+	codec := newBridgeClientCodec(call)
+	rpcClient := rpc.NewClientWithCodec(codec)
+	h := &hooksRPCClient{
+		client: rpcClient,
+		log:    logger,
+	}
+	if implemented == nil {
+		for i := range h.implemented {
+			h.implemented[i] = true
+		}
+	} else {
+		for _, name := range implemented {
+			if id, ok := hookNameToId[name]; ok {
+				h.implemented[id] = true
+			}
+		}
+	}
+	return h, h, rpcClient
+}
+
+// NewHooksDispatcher adapts a local Hooks implementation (such as a BundleSupervisor's
+// Hooks()) into a LegacyCallFunc for plugin-runner's Bridge RPC handler.
+func NewHooksDispatcher(hooksImpl Hooks, implemented []string) LegacyCallFunc {
+	srv := rpc.NewServer()
+	_ = srv.RegisterName("Plugin", &hooksRPCServer{impl: hooksImpl})
+	implCopy := make([]string, len(implemented))
+	copy(implCopy, implemented)
+
+	return func(_ context.Context, method string, payload []byte) ([]byte, error) {
+		trimmed := strings.TrimPrefix(method, "Plugin.")
+		if trimmed == "Implemented" {
+			var buf bytes.Buffer
+			if err := gob.NewEncoder(&buf).Encode(&implCopy); err != nil {
+				return nil, err
+			}
+			return buf.Bytes(), nil
+		}
+		sc := &bridgeServerCodec{
+			serviceMethod: normalizeRPCServiceMethod(trimmed),
+			reqPayload:    payload,
+		}
+		if err := srv.ServeRequest(sc); err != nil {
+			return nil, err
+		}
+		if sc.respErr != nil {
+			return nil, sc.respErr
+		}
+		return sc.respPayload, nil
+	}
+}
