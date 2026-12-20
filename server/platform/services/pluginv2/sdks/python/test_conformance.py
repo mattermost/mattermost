@@ -1,6 +1,7 @@
 # Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 # See LICENSE.txt for license information.
 
+import concurrent.futures
 import http.client
 import os
 import socket
@@ -108,6 +109,58 @@ class TestPythonSDKConformance(unittest.TestCase):
 
             srv.drain(on_release_leases=_release)
             self.assertTrue(released)
+
+    def test_concurrent_requests_keepalive_and_handler_exception(self) -> None:
+        def _handler(method: str, payload: bytes) -> bytes:
+            if method == "fail":
+                raise RuntimeError("synthetic handler failure")
+            if method == "slow":
+                time.sleep(0.03)
+            return f"ok:{method}:{payload.decode('utf-8')}".encode("utf-8")
+
+        with tempfile.TemporaryDirectory(prefix="mm-py-conc-") as tmpdir:
+            sock_path = socket_path_for_plugin(tmpdir, "py-conc")
+            srv = PluginV2Server(_handler)
+            srv.serve_uds(sock_path)
+            try:
+                # 1. 32 concurrent requests each sleeping 30ms must execute concurrently (<< 0.96s serial).
+                def _call(idx: int) -> tuple[int, bytes]:
+                    conn = _UnixHTTPConnection(sock_path)
+                    try:
+                        conn.request("POST", "/v2/hook/slow", body=f"req-{idx}".encode("utf-8"))
+                        resp = conn.getresponse()
+                        return resp.status, resp.read()
+                    finally:
+                        conn.close()
+
+                t0 = time.perf_counter()
+                with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
+                    results = list(pool.map(_call, range(32)))
+                elapsed = time.perf_counter() - t0
+                self.assertLess(elapsed, 0.5, f"expected concurrent execution, took {elapsed:.3f}s")
+                for idx, (status, body) in enumerate(results):
+                    self.assertEqual(status, 200)
+                    self.assertEqual(body, f"ok:slow:req-{idx}".encode("utf-8"))
+
+                # 2. Handler exception returns HTTP 500 without dropping the HTTP/1.1 keep-alive connection.
+                conn = _UnixHTTPConnection(sock_path)
+                try:
+                    conn.request("POST", "/v2/hook/fail", body=b"bad")
+                    r1 = conn.getresponse()
+                    b1 = r1.read()
+                    self.assertEqual(r1.status, 500)
+                    self.assertIn(b"synthetic handler failure", b1)
+
+                    # Reuse the exact same keep-alive socket for a subsequent healthy call.
+                    conn.request("POST", "/v2/hook/echo", body=b"still-alive")
+                    r2 = conn.getresponse()
+                    b2 = r2.read()
+                    self.assertEqual(r2.status, 200)
+                    self.assertEqual(b2, b"ok:echo:still-alive")
+                finally:
+                    conn.close()
+            finally:
+                srv.drain()
 
 
 if __name__ == "__main__":

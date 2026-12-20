@@ -65,13 +65,15 @@ def socket_path_for_plugin(base_dir: str, dns_slug: str) -> str:
 
 class EventDeduper:
     def __init__(self) -> None:
+        self._lock = threading.Lock()
         self._seen: set[str] = set()
 
     def is_duplicate(self, event_id: str) -> bool:
-        if event_id in self._seen:
-            return True
-        self._seen.add(event_id)
-        return False
+        with self._lock:
+            if event_id in self._seen:
+                return True
+            self._seen.add(event_id)
+            return False
 
 
 class StableDsnStore:
@@ -90,8 +92,10 @@ class StableDsnStore:
         return self._dsn
 
 
-class _UnixHTTPServer(socketserver.UnixStreamServer):
+class _UnixHTTPServer(socketserver.ThreadingUnixStreamServer):
     allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128
 
 
 class PluginV2Server:
@@ -112,16 +116,34 @@ class PluginV2Server:
         parent = self
 
         class _ReqHandler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
             def do_POST(self) -> None:  # noqa: N802
                 if parent._draining:
+                    body = b"draining"
                     self.send_response(503)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Connection", "close")
                     self.end_headers()
-                    self.wfile.write(b"draining")
+                    self.wfile.write(body)
+                    self.close_connection = True
                     return
+
                 length = int(self.headers.get("Content-Length", "0"))
-                payload = self.rfile.read(length)
+                payload = self.rfile.read(length) if length > 0 else b""
                 method = self.path.removeprefix("/v2/hook/")
-                out = parent._handler(method, payload)
+                try:
+                    out = parent._handler(method, payload)
+                except Exception as exc:  # noqa: BLE001
+                    err_body = f"handler error: {exc}".encode("utf-8")
+                    self.send_response(500)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Length", str(len(err_body)))
+                    self.end_headers()
+                    self.wfile.write(err_body)
+                    return
+
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(out)))
                 self.end_headers()
