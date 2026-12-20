@@ -1,0 +1,274 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package gateway
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+)
+
+type BundleSource string
+
+const (
+	SourceBundle BundleSource = "bundle"
+	SourceOCI    BundleSource = "oci"
+)
+
+var (
+	ErrBundleNotFound = errors.New("gateway: plugin bundle not found")
+	ErrBundleMismatch = errors.New("gateway: plugin bundle sha256 mismatch")
+	ErrInvalidInput   = errors.New("gateway: invalid plugin or bundle identifier")
+)
+
+// DesiredPlugin describes a Console/Marketplace-installed plugin in Core's desired state
+// consumed by the Mattermost Operator over mTLS (:8444).
+type DesiredPlugin struct {
+	PluginID          string       `json:"plugin_id"`
+	Version           string       `json:"version"`
+	Enabled           bool         `json:"enabled"`
+	Source            BundleSource `json:"source"`
+	BundleSHA256      string       `json:"bundle_sha256,omitempty"`
+	BundleURL         string       `json:"bundle_url,omitempty"`
+	Image             string       `json:"image,omitempty"`
+	PermissionsSHA256 string       `json:"permissions_sha256"`
+	ConsentApproved   bool         `json:"consent_approved"`
+	Revision          int64        `json:"revision"`
+}
+
+// DesiredPluginsResponse is the JSON envelope returned by GET /v2/operator/desired-plugins.
+type DesiredPluginsResponse struct {
+	Revision int64           `json:"revision"`
+	Plugins  []DesiredPlugin `json:"plugins"`
+}
+
+// OperatorBundleStore backs the Core :8444 Operator desired-state and bundle-streaming endpoints.
+type OperatorBundleStore interface {
+	ListDesiredPlugins(ctx context.Context) (DesiredPluginsResponse, error)
+	WaitForRevision(ctx context.Context, sinceRevision int64) (DesiredPluginsResponse, bool, error)
+	UpsertPlugin(ctx context.Context, plugin DesiredPlugin, bundleBytes []byte) (DesiredPlugin, error)
+	DeletePlugin(ctx context.Context, pluginID string) error
+	OpenBundle(ctx context.Context, pluginID, sha256Hex string) (io.ReadCloser, int64, error)
+}
+
+// LocalOperatorBundleStore implements OperatorBundleStore with in-memory desired-state metadata
+// and either filesystem-backed (when bundleDir != "") or in-memory bundle storage.
+type LocalOperatorBundleStore struct {
+	bundleDir string
+
+	mu       sync.RWMutex
+	revision int64
+	plugins  map[string]DesiredPlugin
+	bundles  map[string][]byte // key: pluginID + "/" + sha256 (used when bundleDir == "")
+	notifyCh chan struct{}
+}
+
+// NewLocalOperatorBundleStore creates a store backed by bundleDir on disk when non-empty,
+// or pure in-memory storage when bundleDir is empty.
+func NewLocalOperatorBundleStore(bundleDir string) (*LocalOperatorBundleStore, error) {
+	if bundleDir != "" {
+		if err := os.MkdirAll(bundleDir, 0700); err != nil {
+			return nil, fmt.Errorf("create bundle dir %q: %w", bundleDir, err)
+		}
+	}
+	return &LocalOperatorBundleStore{
+		bundleDir: bundleDir,
+		plugins:   make(map[string]DesiredPlugin),
+		bundles:   make(map[string][]byte),
+		notifyCh:  make(chan struct{}),
+	}, nil
+}
+
+func validatePluginID(pluginID string) error {
+	if pluginID == "" || len(pluginID) > 190 || strings.Contains(pluginID, "..") {
+		return fmt.Errorf("%w: invalid plugin_id %q", ErrInvalidInput, pluginID)
+	}
+	for _, r := range pluginID {
+		isValid := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '-' || r == '_'
+		if !isValid {
+			return fmt.Errorf("%w: invalid character in plugin_id %q", ErrInvalidInput, pluginID)
+		}
+	}
+	return nil
+}
+
+func validateSHA256Hex(sha string) error {
+	if len(sha) != 64 {
+		return fmt.Errorf("%w: sha256 must be 64 lowercase hex chars", ErrInvalidInput)
+	}
+	for _, r := range sha {
+		if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f')) {
+			return fmt.Errorf("%w: sha256 must be lowercase hex", ErrInvalidInput)
+		}
+	}
+	return nil
+}
+
+func (s *LocalOperatorBundleStore) bundlePath(pluginID, sha256Hex string) string {
+	return filepath.Join(s.bundleDir, pluginID, sha256Hex+".tar.gz")
+}
+
+func (s *LocalOperatorBundleStore) snapshotLocked() DesiredPluginsResponse {
+	out := make([]DesiredPlugin, 0, len(s.plugins))
+	for _, p := range s.plugins {
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].PluginID < out[j].PluginID
+	})
+	return DesiredPluginsResponse{
+		Revision: s.revision,
+		Plugins:  out,
+	}
+}
+
+func (s *LocalOperatorBundleStore) broadcastLocked() {
+	close(s.notifyCh)
+	s.notifyCh = make(chan struct{})
+}
+
+func (s *LocalOperatorBundleStore) ListDesiredPlugins(_ context.Context) (DesiredPluginsResponse, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.snapshotLocked(), nil
+}
+
+func (s *LocalOperatorBundleStore) WaitForRevision(ctx context.Context, sinceRevision int64) (DesiredPluginsResponse, bool, error) {
+	for {
+		s.mu.RLock()
+		if s.revision > sinceRevision {
+			snap := s.snapshotLocked()
+			s.mu.RUnlock()
+			return snap, true, nil
+		}
+		ch := s.notifyCh
+		snap := s.snapshotLocked()
+		s.mu.RUnlock()
+
+		select {
+		case <-ch:
+			continue
+		case <-ctx.Done():
+			return snap, false, nil
+		}
+	}
+}
+
+func (s *LocalOperatorBundleStore) UpsertPlugin(_ context.Context, plugin DesiredPlugin, bundleBytes []byte) (DesiredPlugin, error) {
+	if err := validatePluginID(plugin.PluginID); err != nil {
+		return DesiredPlugin{}, err
+	}
+	if plugin.Source == "" {
+		if len(bundleBytes) > 0 || plugin.BundleSHA256 != "" {
+			plugin.Source = SourceBundle
+		} else {
+			plugin.Source = SourceOCI
+		}
+	}
+	if plugin.Source != SourceBundle && plugin.Source != SourceOCI {
+		return DesiredPlugin{}, fmt.Errorf("%w: unsupported source %q", ErrInvalidInput, plugin.Source)
+	}
+
+	if len(bundleBytes) > 0 {
+		sum := sha256.Sum256(bundleBytes)
+		computed := hex.EncodeToString(sum[:])
+		if plugin.BundleSHA256 != "" && plugin.BundleSHA256 != computed {
+			return DesiredPlugin{}, fmt.Errorf("%w: declared %s != computed %s", ErrBundleMismatch, plugin.BundleSHA256, computed)
+		}
+		plugin.BundleSHA256 = computed
+		if plugin.BundleURL == "" {
+			plugin.BundleURL = fmt.Sprintf("%s%s/%s", OperatorBundlesPathPrefix, plugin.PluginID, computed)
+		}
+	} else if plugin.BundleSHA256 != "" {
+		if err := validateSHA256Hex(plugin.BundleSHA256); err != nil {
+			return DesiredPlugin{}, err
+		}
+	}
+
+	if len(bundleBytes) > 0 && s.bundleDir != "" {
+		dir := filepath.Join(s.bundleDir, plugin.PluginID)
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			return DesiredPlugin{}, fmt.Errorf("create plugin bundle dir: %w", err)
+		}
+		dst := s.bundlePath(plugin.PluginID, plugin.BundleSHA256)
+		tmp := dst + ".tmp"
+		if err := os.WriteFile(tmp, bundleBytes, 0600); err != nil {
+			return DesiredPlugin{}, fmt.Errorf("write temp bundle: %w", err)
+		}
+		if err := os.Rename(tmp, dst); err != nil {
+			_ = os.Remove(tmp)
+			return DesiredPlugin{}, fmt.Errorf("rename bundle: %w", err)
+		}
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(bundleBytes) > 0 && s.bundleDir == "" {
+		cp := make([]byte, len(bundleBytes))
+		copy(cp, bundleBytes)
+		s.bundles[plugin.PluginID+"/"+plugin.BundleSHA256] = cp
+	}
+	s.revision++
+	plugin.Revision = s.revision
+	s.plugins[plugin.PluginID] = plugin
+	s.broadcastLocked()
+	return plugin, nil
+}
+
+func (s *LocalOperatorBundleStore) DeletePlugin(_ context.Context, pluginID string) error {
+	if err := validatePluginID(pluginID); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.plugins[pluginID]; !ok {
+		return nil
+	}
+	delete(s.plugins, pluginID)
+	s.revision++
+	s.broadcastLocked()
+	return nil
+}
+
+func (s *LocalOperatorBundleStore) OpenBundle(_ context.Context, pluginID, sha256Hex string) (io.ReadCloser, int64, error) {
+	if err := validatePluginID(pluginID); err != nil {
+		return nil, 0, err
+	}
+	if err := validateSHA256Hex(sha256Hex); err != nil {
+		return nil, 0, err
+	}
+
+	if s.bundleDir != "" {
+		f, err := os.Open(s.bundlePath(pluginID, sha256Hex))
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil, 0, ErrBundleNotFound
+			}
+			return nil, 0, err
+		}
+		info, err := f.Stat()
+		if err != nil {
+			_ = f.Close()
+			return nil, 0, err
+		}
+		return f, info.Size(), nil
+	}
+
+	s.mu.RLock()
+	data, ok := s.bundles[pluginID+"/"+sha256Hex]
+	s.mu.RUnlock()
+	if !ok {
+		return nil, 0, ErrBundleNotFound
+	}
+	return io.NopCloser(bytes.NewReader(data)), int64(len(data)), nil
+}

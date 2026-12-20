@@ -48,22 +48,30 @@ type PluginHTTPRelayHandler func(ctx context.Context, callerPluginID, targetPlug
 // PluginRegistry.LookupBySAN(san), gated by the Critical ConsentStore, and bounded
 // by per-plugin concurrency guardrails.
 type Server struct {
-	reg           registry.PluginRegistry
-	consent       ConsentStore
-	legacyHandler LegacyAPIHandler
-	relayHandler  PluginHTTPRelayHandler
-	maxConcurrent int
+	reg             registry.PluginRegistry
+	consent         ConsentStore
+	legacyHandler   LegacyAPIHandler
+	relayHandler    PluginHTTPRelayHandler
+	maxConcurrent   int
+	operatorStore   OperatorBundleStore
+	operatorSANs    map[string]struct{}
+	loaderSANs      map[string]struct{}
+	longPollTimeout time.Duration
 
 	semMu sync.Mutex
 	sems  map[string]chan struct{}
 }
 
 type ServerConfig struct {
-	Registry      registry.PluginRegistry
-	Consent       ConsentStore
-	LegacyHandler LegacyAPIHandler
-	RelayHandler  PluginHTTPRelayHandler
-	MaxConcurrent int
+	Registry            registry.PluginRegistry
+	Consent             ConsentStore
+	LegacyHandler       LegacyAPIHandler
+	RelayHandler        PluginHTTPRelayHandler
+	MaxConcurrent       int
+	OperatorStore       OperatorBundleStore
+	OperatorAllowedSANs []string
+	LoaderAllowedSANs   []string
+	LongPollTimeout     time.Duration
 }
 
 func NewServer(cfg ServerConfig) *Server {
@@ -71,13 +79,33 @@ func NewServer(cfg ServerConfig) *Server {
 	if maxC <= 0 {
 		maxC = DefaultMaxConcurrent
 	}
+	lpTimeout := cfg.LongPollTimeout
+	if lpTimeout <= 0 {
+		lpTimeout = DefaultLongPollTimeout
+	}
+	opSANs := make(map[string]struct{}, len(cfg.OperatorAllowedSANs))
+	for _, san := range cfg.OperatorAllowedSANs {
+		if san != "" {
+			opSANs[san] = struct{}{}
+		}
+	}
+	ldSANs := make(map[string]struct{}, len(cfg.LoaderAllowedSANs))
+	for _, san := range cfg.LoaderAllowedSANs {
+		if san != "" {
+			ldSANs[san] = struct{}{}
+		}
+	}
 	return &Server{
-		reg:           cfg.Registry,
-		consent:       cfg.Consent,
-		legacyHandler: cfg.LegacyHandler,
-		relayHandler:  cfg.RelayHandler,
-		maxConcurrent: maxC,
-		sems:          make(map[string]chan struct{}),
+		reg:             cfg.Registry,
+		consent:         cfg.Consent,
+		legacyHandler:   cfg.LegacyHandler,
+		relayHandler:    cfg.RelayHandler,
+		maxConcurrent:   maxC,
+		operatorStore:   cfg.OperatorStore,
+		operatorSANs:    opSANs,
+		loaderSANs:      ldSANs,
+		longPollTimeout: lpTimeout,
+		sems:            make(map[string]chan struct{}),
 	}
 }
 
@@ -102,6 +130,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	san, err := mtls.ExtractClientSAN(r.TLS)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+
+	switch {
+	case r.URL.Path == OperatorDesiredPluginsPath:
+		s.handleOperatorDesiredPlugins(w, r, san)
+		return
+	case strings.HasPrefix(r.URL.Path, OperatorBundlesPathPrefix):
+		s.handleOperatorBundleDownload(w, r, san)
+		return
+	}
+
+	if s.reg == nil {
+		http.Error(w, "plugin registry not configured", http.StatusForbidden)
 		return
 	}
 	entry, ok := s.reg.LookupBySAN(san)
