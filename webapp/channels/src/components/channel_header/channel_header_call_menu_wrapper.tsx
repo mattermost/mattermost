@@ -27,7 +27,8 @@ export default function ChannelHeaderCallMenuWrapper() {
         }
     }, [currentChannel, store]);
 
-    // A missing channel means an unsaved DM opened from the profile popover.
+    // The header calls into the channel it shows, so it has nothing to offer before one is loaded. CallMenu takes a
+    // missing channel for a DM that doesn't exist yet, which only the profile popover passes it.
     if (!currentChannel) {
         return null;
     }
