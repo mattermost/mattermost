@@ -218,78 +218,6 @@ func TestPluginCommand(t *testing.T) {
 		require.NotNil(t, err)
 	})
 
-	t.Run("plugins can override built-in commands", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.PluginSettings.Plugins["testloadpluginconfig"] = map[string]any{
-				"TeamId": args.TeamId,
-			}
-		})
-
-		tearDown, pluginIDs, activationErrors := SetAppEnvironmentWithPlugins(t, []string{`
-			package main
-
-			import (
-				"github.com/mattermost/mattermost/server/public/plugin"
-				"github.com/mattermost/mattermost/server/public/model"
-			)
-
-			type configuration struct {
-				TeamId string
-			}
-
-			type MyPlugin struct {
-				plugin.MattermostPlugin
-
-				configuration configuration
-			}
-
-			func (p *MyPlugin) OnConfigurationChange() error {
-				if err := p.API.LoadPluginConfiguration(&p.configuration); err != nil {
-					return err
-				}
-
-				return nil
-			}
-
-			func (p *MyPlugin) OnActivate() error {
-				err := p.API.RegisterCommand(&model.Command{
-					TeamId: p.configuration.TeamId,
-					Trigger: "code",
-					DisplayName: "Plugin Command",
-					AutoComplete: true,
-					AutoCompleteDesc: "autocomplete",
-				})
-				if err != nil {
-					p.API.LogError("error", "err", err)
-				}
-
-				return err
-			}
-
-			func (p *MyPlugin) ExecuteCommand(c *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
-				return &model.CommandResponse{
-					ResponseType: model.CommandResponseTypeEphemeral,
-					Text: "text",
-				}, nil
-			}
-
-			func main() {
-				plugin.ClientMain(&MyPlugin{})
-			}
-		`}, th.App, th.NewPluginAPI)
-		defer tearDown()
-		require.Len(t, activationErrors, 1)
-		require.Nil(t, nil, activationErrors[0])
-
-		args.Command = "/code"
-		resp, err := th.App.ExecuteCommand(th.Context, args)
-		require.Nil(t, err)
-		require.Equal(t, model.CommandResponseTypeEphemeral, resp.ResponseType)
-		require.Equal(t, "text", resp.Text)
-
-		appErr := th.App.ch.RemovePlugin(pluginIDs[0])
-		require.Nil(t, appErr)
-	})
 	t.Run("plugin has crashed before execution of command", func(t *testing.T) {
 		tearDown, pluginIDs, activationErrors := SetAppEnvironmentWithPlugins(t, []string{`
 			package main
@@ -306,7 +234,7 @@ func TestPluginCommand(t *testing.T) {
 
 			func (p *MyPlugin) OnActivate() error {
 				err := p.API.RegisterCommand(&model.Command{
-					Trigger: "code",
+					Trigger: "plugincrashbefore",
 				})
 				if err != nil {
 					p.API.LogError("error", "err", err)
@@ -327,7 +255,7 @@ func TestPluginCommand(t *testing.T) {
 		defer tearDown()
 		require.Len(t, activationErrors, 1)
 		require.Nil(t, nil, activationErrors[0])
-		args.Command = "/code"
+		args.Command = "/plugincrashbefore"
 		resp, err := th.App.ExecuteCommand(th.Context, args)
 		require.Nil(t, resp)
 		require.NotNil(t, err)
@@ -352,7 +280,7 @@ func TestPluginCommand(t *testing.T) {
 
 			func (p *MyPlugin) OnActivate() error {
 				err := p.API.RegisterCommand(&model.Command{
-					Trigger: "code",
+					Trigger: "plugincrashduring",
 				})
 				if err != nil {
 					p.API.LogError("error", "err", err)
@@ -373,7 +301,7 @@ func TestPluginCommand(t *testing.T) {
 		defer tearDown()
 		require.Len(t, activationErrors, 1)
 		require.Nil(t, nil, activationErrors[0])
-		args.Command = "/code"
+		args.Command = "/plugincrashduring"
 		resp, err := th.App.ExecuteCommand(th.Context, args)
 		require.Nil(t, resp)
 		require.NotNil(t, err)
@@ -441,5 +369,89 @@ func TestPluginCommand(t *testing.T) {
 		_, err := th.App.ExecuteCommand(th.Context, args)
 		require.NotNil(t, err)
 		require.Equal(t, 500, err.StatusCode)
+	})
+}
+
+func TestPluginCommandCollisionAndOwnership(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	const (
+		pluginA = "com.example.plugin-a"
+		pluginB = "com.example.plugin-b"
+	)
+	teamA := th.BasicTeam.Id
+	teamB := model.NewId()
+
+	t.Run("rejects cross-plugin collision and enforces owner on unregister", func(t *testing.T) {
+		trigger := "phaseacmd"
+		require.NoError(t, th.App.RegisterPluginCommand(pluginA, &model.Command{
+			TeamId:      teamA,
+			Trigger:     trigger,
+			DisplayName: "Plugin A Command",
+		}))
+		t.Cleanup(func() { th.App.UnregisterPluginCommand(pluginA, teamA, trigger) })
+
+		// Same plugin can update its own command in place.
+		require.NoError(t, th.App.RegisterPluginCommand(pluginA, &model.Command{
+			TeamId:      teamA,
+			Trigger:     trigger,
+			DisplayName: "Plugin A Updated",
+		}))
+
+		// Different plugin cannot register same trigger on same team.
+		err := th.App.RegisterPluginCommand(pluginB, &model.Command{
+			TeamId:  teamA,
+			Trigger: trigger,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "already registered by plugin")
+
+		// Different plugin cannot register same trigger globally while team-scoped exists.
+		err = th.App.RegisterPluginCommand(pluginB, &model.Command{
+			TeamId:  "",
+			Trigger: trigger,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "already registered by plugin")
+
+		// Different plugin can register same trigger on a different non-global team.
+		require.NoError(t, th.App.RegisterPluginCommand(pluginB, &model.Command{
+			TeamId:  teamB,
+			Trigger: trigger,
+		}))
+		t.Cleanup(func() { th.App.UnregisterPluginCommand(pluginB, teamB, trigger) })
+
+		// Plugin B cannot unregister Plugin A's command.
+		th.App.UnregisterPluginCommand(pluginB, teamA, trigger)
+		foundA := false
+		for _, c := range th.App.CommandsForTeam(teamA) {
+			if c.Trigger == trigger && c.DisplayName == "Plugin A Updated" {
+				foundA = true
+			}
+		}
+		require.True(t, foundA, "plugin B must not unregister plugin A's command")
+
+		// Plugin A can unregister its own command.
+		th.App.UnregisterPluginCommand(pluginA, teamA, trigger)
+		for _, c := range th.App.CommandsForTeam(teamA) {
+			require.NotEqual(t, trigger, c.Trigger)
+		}
+	})
+
+	t.Run("global plugin command blocks team-scoped registration by another plugin", func(t *testing.T) {
+		trigger := "phaseaglobal"
+		require.NoError(t, th.App.RegisterPluginCommand(pluginA, &model.Command{
+			TeamId:  "",
+			Trigger: trigger,
+		}))
+		t.Cleanup(func() { th.App.UnregisterPluginCommand(pluginA, "", trigger) })
+
+		err := th.App.RegisterPluginCommand(pluginB, &model.Command{
+			TeamId:  teamA,
+			Trigger: trigger,
+		})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "already registered by plugin")
 	})
 }

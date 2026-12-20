@@ -1043,14 +1043,11 @@ func TestRemoteProviderAutocompleteQuotedValues(t *testing.T) {
 			assertDoubleQuotesOnly(t, []*model.Command{{Id: model.NewId(), Trigger: CommandTriggerRemote, AutoComplete: true, AutocompleteData: lookalike}})
 		})
 
-		t.Run("plugin", func(t *testing.T) {
+		t.Run("plugin cannot register built-in trigger", func(t *testing.T) {
 			const pluginID = "com.example.quotes"
-			require.NoError(t, th.App.RegisterPluginCommand(pluginID, &model.Command{Trigger: CommandTriggerRemote, AutoComplete: true, AutocompleteData: lookalike}))
-			t.Cleanup(func() { th.App.UnregisterPluginCommand(pluginID, "", CommandTriggerRemote) })
-
-			commands, appErr := th.App.ListAutocompleteCommands(th.BasicTeam.Id, T)
-			require.Nil(t, appErr)
-			assertDoubleQuotesOnly(t, commands)
+			err := th.App.RegisterPluginCommand(pluginID, &model.Command{Trigger: CommandTriggerRemote, AutoComplete: true, AutocompleteData: lookalike})
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "collides with a built-in command")
 		})
 	})
 

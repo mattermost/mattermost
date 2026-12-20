@@ -44,8 +44,15 @@ func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) err
 		}
 	}
 
+	trigger := strings.ToLower(command.Trigger)
+	for _, builtInProvider := range commandProviders {
+		if strings.ToLower(builtInProvider.GetTrigger()) == trigger {
+			return fmt.Errorf("command trigger %q collides with a built-in command", trigger)
+		}
+	}
+
 	command = &model.Command{
-		Trigger:              strings.ToLower(command.Trigger),
+		Trigger:              trigger,
 		TeamId:               command.TeamId,
 		AutoComplete:         command.AutoComplete,
 		AutoCompleteDesc:     command.AutoCompleteDesc,
@@ -59,11 +66,15 @@ func (a *App) RegisterPluginCommand(pluginID string, command *model.Command) err
 	defer a.ch.pluginCommandsLock.Unlock()
 
 	for _, pc := range a.ch.pluginCommands {
-		if pc.Command.Trigger == command.Trigger && pc.Command.TeamId == command.TeamId {
-			if pc.PluginId == pluginID {
-				pc.Command = command
-				return nil
-			}
+		if pc.Command.Trigger != command.Trigger {
+			continue
+		}
+		if pc.PluginId == pluginID && pc.Command.TeamId == command.TeamId {
+			pc.Command = command
+			return nil
+		}
+		if pc.PluginId != pluginID && (pc.Command.TeamId == "" || command.TeamId == "" || pc.Command.TeamId == command.TeamId) {
+			return fmt.Errorf("command trigger %q is already registered by plugin %q", command.Trigger, pc.PluginId)
 		}
 	}
 
@@ -82,7 +93,7 @@ func (a *App) UnregisterPluginCommand(pluginID, teamID, trigger string) {
 
 	var remaining []*PluginCommand
 	for _, pc := range a.ch.pluginCommands {
-		if pc.Command.TeamId != teamID || pc.Command.Trigger != trigger {
+		if pc.PluginId != pluginID || pc.Command.TeamId != teamID || pc.Command.Trigger != trigger {
 			remaining = append(remaining, pc)
 		}
 	}
