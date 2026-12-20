@@ -375,6 +375,57 @@ func (s *sessionStoreOverride) Session() store.SessionStore {
 	return s.sessions
 }
 
+// useSessionStoreHook routes th's session store through hook for the rest of the test.
+func useSessionStoreHook(t *testing.T, th *TestHelper, hook *sessionUpdateHookStore) {
+	originalStore := th.Service.Store
+	hook.SessionStore = originalStore.Session()
+	th.Service.Store = &sessionStoreOverride{Store: originalStore, sessions: hook}
+	t.Cleanup(func() { th.Service.Store = originalStore })
+}
+
+// testRevokedSessionNotCached checks that update leaves a revoked session out of the cache and
+// unusable, both when the session is revoked before update runs and when it is revoked right after
+// update's store write. setAfterWrite installs a callback on the hook that runs after that write.
+func testRevokedSessionNotCached(t *testing.T, th *TestHelper, update func(session *model.Session), setAfterWrite func(hook *sessionUpdateHookStore, fn func(sessionID string))) {
+	for _, revokeDuringWrite := range []bool{false, true} {
+		name := "revoked before update"
+		if revokeDuringWrite {
+			name = "revoked during store write"
+		}
+		t.Run("does not cache revoked session/"+name, func(t *testing.T) {
+			session, err := th.Service.CreateSession(th.Context, &model.Session{
+				UserId:    model.NewId(),
+				ExpiresAt: model.GetMillis() + dayInMillis,
+			})
+			require.NoError(t, err)
+
+			revoke := func() { require.NoError(t, th.Service.RevokeSession(th.Context, session)) }
+			if revokeDuringWrite {
+				var once sync.Once
+				hook := &sessionUpdateHookStore{}
+				setAfterWrite(hook, func(sessionID string) {
+					if sessionID == session.Id {
+						once.Do(revoke)
+					}
+				})
+				useSessionStoreHook(t, th, hook)
+			} else {
+				revoke()
+			}
+
+			update(session)
+
+			var cached model.Session
+			cacheErr := th.Service.sessionCache.Get(session.Token, &cached)
+			require.ErrorIs(t, cacheErr, cache.ErrKeyNotFound, "revoked session must not be present in session cache")
+
+			got, getErr := th.Service.GetSession(th.Context, session.Token)
+			require.Error(t, getErr)
+			require.Nil(t, got)
+		})
+	}
+}
+
 func TestExtendSessionExpiry(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -409,60 +460,12 @@ func TestExtendSessionExpiry(t *testing.T) {
 		require.Equal(t, thirdExpiry, session.ExpiresAt)
 	})
 
-	revokedCases := []struct {
-		name           string
-		revokeOnUpdate bool
-	}{
-		{
-			name:           "revoked before extend",
-			revokeOnUpdate: false,
-		},
-		{
-			name:           "revoked during expiry update",
-			revokeOnUpdate: true,
-		},
-	}
-
-	for _, tc := range revokedCases {
-		t.Run("does not cache revoked session/"+tc.name, func(t *testing.T) {
-			session, err := th.Service.CreateSession(th.Context, &model.Session{
-				UserId:    model.NewId(),
-				ExpiresAt: model.GetMillis() + dayInMillis,
-			})
-			require.NoError(t, err)
-
-			if tc.revokeOnUpdate {
-				originalStore := th.Service.Store
-				var once sync.Once
-				th.Service.Store = &sessionStoreOverride{
-					Store: originalStore,
-					sessions: &sessionUpdateHookStore{
-						SessionStore: originalStore.Session(),
-						onAfterUpdateExpiresAt: func(sessionID string) {
-							if sessionID == session.Id {
-								once.Do(func() {
-									require.NoError(t, th.Service.RevokeSession(th.Context, session))
-								})
-							}
-						},
-					},
-				}
-				t.Cleanup(func() { th.Service.Store = originalStore })
-			} else {
-				require.NoError(t, th.Service.RevokeSession(th.Context, session))
-			}
-
+	testRevokedSessionNotCached(t, th,
+		func(session *model.Session) {
 			_ = th.Service.ExtendSessionExpiry(session, model.GetMillis()+2*dayInMillis)
-
-			var cached model.Session
-			cacheErr := th.Service.sessionCache.Get(session.Token, &cached)
-			require.ErrorIs(t, cacheErr, cache.ErrKeyNotFound, "revoked session must not be present in session cache")
-
-			got, getErr := th.Service.GetSession(th.Context, session.Token)
-			require.Error(t, getErr)
-			require.Nil(t, got)
-		})
-	}
+		},
+		func(hook *sessionUpdateHookStore, fn func(string)) { hook.onAfterUpdateExpiresAt = fn },
+	)
 }
 
 func TestUpdateLastActivityAtIfNeeded(t *testing.T) {
@@ -530,15 +533,7 @@ func TestUpdateLastActivityAtIfNeeded(t *testing.T) {
 		require.NoError(t, err)
 		session.LastActivityAt = staleActivityAt()
 
-		originalStore := th.Service.Store
-		th.Service.Store = &sessionStoreOverride{
-			Store: originalStore,
-			sessions: &sessionUpdateHookStore{
-				SessionStore:            originalStore.Session(),
-				updateLastActivityAtErr: errors.New("update failed"),
-			},
-		}
-		t.Cleanup(func() { th.Service.Store = originalStore })
+		useSessionStoreHook(t, th, &sessionUpdateHookStore{updateLastActivityAtErr: errors.New("update failed")})
 
 		th.Service.UpdateLastActivityAtIfNeeded(*session)
 
@@ -547,59 +542,11 @@ func TestUpdateLastActivityAtIfNeeded(t *testing.T) {
 		require.Equal(t, session.Id, cached.Id)
 	})
 
-	revokedCases := []struct {
-		name           string
-		revokeOnUpdate bool
-	}{
-		{
-			name:           "revoked before activity update",
-			revokeOnUpdate: false,
-		},
-		{
-			name:           "revoked during activity update",
-			revokeOnUpdate: true,
-		},
-	}
-
-	for _, tc := range revokedCases {
-		t.Run("does not cache revoked session/"+tc.name, func(t *testing.T) {
-			session, err := th.Service.CreateSession(th.Context, &model.Session{
-				UserId:    model.NewId(),
-				ExpiresAt: model.GetMillis() + dayInMillis,
-			})
-			require.NoError(t, err)
+	testRevokedSessionNotCached(t, th,
+		func(session *model.Session) {
 			session.LastActivityAt = staleActivityAt()
-
-			if tc.revokeOnUpdate {
-				originalStore := th.Service.Store
-				var once sync.Once
-				th.Service.Store = &sessionStoreOverride{
-					Store: originalStore,
-					sessions: &sessionUpdateHookStore{
-						SessionStore: originalStore.Session(),
-						onAfterUpdateLastActivityAt: func(sessionID string) {
-							if sessionID == session.Id {
-								once.Do(func() {
-									require.NoError(t, th.Service.RevokeSession(th.Context, session))
-								})
-							}
-						},
-					},
-				}
-				t.Cleanup(func() { th.Service.Store = originalStore })
-			} else {
-				require.NoError(t, th.Service.RevokeSession(th.Context, session))
-			}
-
 			th.Service.UpdateLastActivityAtIfNeeded(*session)
-
-			var cached model.Session
-			cacheErr := th.Service.sessionCache.Get(session.Token, &cached)
-			require.ErrorIs(t, cacheErr, cache.ErrKeyNotFound, "revoked session must not be present in session cache")
-
-			got, getErr := th.Service.GetSession(th.Context, session.Token)
-			require.Error(t, getErr)
-			require.Nil(t, got)
-		})
-	}
+		},
+		func(hook *sessionUpdateHookStore, fn func(string)) { hook.onAfterUpdateLastActivityAt = fn },
+	)
 }

@@ -1190,9 +1190,7 @@ func (m *sessionCacheMetricsHook) resetCounters() {
 
 func (m *sessionCacheMetricsHook) IncrementMemCacheHitCounterSession() {
 	m.hits.Add(1)
-	if m.MetricsInterface != nil {
-		m.MetricsInterface.IncrementMemCacheHitCounterSession()
-	}
+	m.MetricsInterface.IncrementMemCacheHitCounterSession()
 	m.mu.Lock()
 	fn := m.onHit
 	m.mu.Unlock()
@@ -1203,9 +1201,7 @@ func (m *sessionCacheMetricsHook) IncrementMemCacheHitCounterSession() {
 
 func (m *sessionCacheMetricsHook) IncrementMemCacheMissCounterSession() {
 	m.misses.Add(1)
-	if m.MetricsInterface != nil {
-		m.MetricsInterface.IncrementMemCacheMissCounterSession()
-	}
+	m.MetricsInterface.IncrementMemCacheMissCounterSession()
 }
 
 func TestGetSessionCacheBehavior(t *testing.T) {
@@ -1226,90 +1222,79 @@ func TestGetSessionCacheBehavior(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	restoreMetrics()
 
-	t.Run("returns active session on cache hit and cache miss", func(t *testing.T) {
+	newSession := func(t *testing.T) *model.Session {
 		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
 		require.Nil(t, appErr)
+		return session
+	}
+
+	// lookup calls GetSession and checks the cache hits and misses it recorded.
+	lookup := func(t *testing.T, token string, wantHits, wantMisses int64) (*model.Session, *model.AppError) {
+		t.Helper()
+		hook.resetCounters()
+		got, appErr := th.App.GetSession(token)
+		require.Equal(t, wantHits, hook.hits.Load(), "cache hits")
+		require.Equal(t, wantMisses, hook.misses.Load(), "cache misses")
+		return got, appErr
+	}
+
+	t.Run("returns active session on cache hit and cache miss", func(t *testing.T) {
+		session := newSession(t)
 
 		// Cache hit path.
-		hook.resetCounters()
-		got, appErr := th.App.GetSession(session.Token)
+		got, appErr := lookup(t, session.Token, 1, 0)
 		require.Nil(t, appErr)
 		require.Equal(t, session.Id, got.Id)
-		require.Equal(t, int64(1), hook.hits.Load())
-		require.Equal(t, int64(0), hook.misses.Load())
 
 		// Cache miss path loads from the store and populates the cache.
 		th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
-		hook.resetCounters()
-		got, appErr = th.App.GetSession(session.Token)
+		got, appErr = lookup(t, session.Token, 0, 1)
 		require.Nil(t, appErr)
 		require.Equal(t, session.Id, got.Id)
-		require.Equal(t, int64(0), hook.hits.Load())
-		require.Equal(t, int64(1), hook.misses.Load())
 
 		// Subsequent lookup is served from the populated cache.
-		hook.resetCounters()
-		got, appErr = th.App.GetSession(session.Token)
+		got, appErr = lookup(t, session.Token, 1, 0)
 		require.Nil(t, appErr)
 		require.Equal(t, session.Id, got.Id)
-		require.Equal(t, int64(1), hook.hits.Load())
-		require.Equal(t, int64(0), hook.misses.Load())
 	})
 
 	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableUserAccessTokens = true })
 
+	var pat *model.UserAccessToken
+
+	// Each case changes the session while the first lookup is reading it from the cache. The
+	// next lookup must then miss the cache, because a cache hit is never written back.
 	cases := []struct {
-		name             string
-		createSession    func(t *testing.T) (*model.Session, func(t *testing.T))
-		expectNextToFail bool
+		name string
+		// create makes the session; nil means a plain session for the basic user.
+		create func(t *testing.T) *model.Session
+		// duringCacheHit revokes the session, or, if nil, clears the cache without revoking it.
+		duringCacheHit func(t *testing.T, session *model.Session)
 	}{
 		{
 			name: "cache cleared during lookup",
-			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
-				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
-				require.Nil(t, appErr)
-				return session, func(_ *testing.T) {
-					th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
-				}
-			},
-			expectNextToFail: false,
 		},
 		{
 			name: "session revoked during lookup",
-			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
-				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
-				require.Nil(t, appErr)
-				return session, func(t *testing.T) {
-					require.Nil(t, th.App.RevokeSession(th.Context, session))
-				}
+			duringCacheHit: func(t *testing.T, session *model.Session) {
+				require.Nil(t, th.App.RevokeSession(th.Context, session))
 			},
-			expectNextToFail: true,
 		},
 		{
 			name: "all user sessions revoked during lookup",
-			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
-				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
-				require.Nil(t, appErr)
-				return session, func(t *testing.T) {
-					require.Nil(t, th.App.RevokeAllSessions(th.Context, session.UserId))
-				}
+			duringCacheHit: func(t *testing.T, session *model.Session) {
+				require.Nil(t, th.App.RevokeAllSessions(th.Context, session.UserId))
 			},
-			expectNextToFail: true,
 		},
 		{
 			name: "all users sessions revoked during lookup",
-			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
-				session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
-				require.Nil(t, appErr)
-				return session, func(t *testing.T) {
-					require.Nil(t, th.App.RevokeSessionsFromAllUsers(th.Context))
-				}
+			duringCacheHit: func(t *testing.T, _ *model.Session) {
+				require.Nil(t, th.App.RevokeSessionsFromAllUsers(th.Context))
 			},
-			expectNextToFail: true,
 		},
 		{
 			name: "oauth session revoked during lookup",
-			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
+			create: func(t *testing.T) *model.Session {
 				session, appErr := th.App.CreateSession(th.Context, &model.Session{
 					UserId:    th.BasicUser.Id,
 					IsOAuth:   true,
@@ -1324,47 +1309,55 @@ func TestGetSessionCacheBehavior(t *testing.T) {
 					ExpiresAt:   session.ExpiresAt,
 				})
 				require.NoError(t, err)
-				return session, func(t *testing.T) {
-					require.Nil(t, th.App.RevokeSession(th.Context, session))
-				}
+				return session
 			},
-			expectNextToFail: true,
+			duringCacheHit: func(t *testing.T, session *model.Session) {
+				require.Nil(t, th.App.RevokeSession(th.Context, session))
+			},
 		},
 		{
 			name: "personal access token revoked during lookup",
-			createSession: func(t *testing.T) (*model.Session, func(t *testing.T)) {
-				pat := createPersonalAccessToken(t, th, th.BasicUser.Id)
+			create: func(t *testing.T) *model.Session {
+				pat = createPersonalAccessToken(t, th, th.BasicUser.Id)
 				session, appErr := th.App.GetSession(pat.Token)
 				require.Nil(t, appErr)
-				return session, func(t *testing.T) {
-					require.Nil(t, th.App.RevokeUserAccessToken(th.Context, pat))
-				}
+				return session
 			},
-			expectNextToFail: true,
+			duringCacheHit: func(t *testing.T, _ *model.Session) {
+				require.Nil(t, th.App.RevokeUserAccessToken(th.Context, pat))
+			},
 		},
 	}
 
 	for _, tc := range cases {
 		t.Run("cache hit does not write back to cache/"+tc.name, func(t *testing.T) {
-			session, duringCacheHit := tc.createSession(t)
+			create, duringCacheHit := tc.create, tc.duringCacheHit
+			if create == nil {
+				create = newSession
+			}
+			revokes := duringCacheHit != nil
+			if !revokes {
+				duringCacheHit = func(_ *testing.T, session *model.Session) {
+					th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
+				}
+			}
+			session := create(t)
 
 			var triggered atomic.Bool
 			hook.resetCounters()
 			hook.setOnHit(func() {
 				if triggered.CompareAndSwap(false, true) {
-					duringCacheHit(t)
+					duringCacheHit(t, session)
 				}
 			})
 			t.Cleanup(func() { hook.setOnHit(nil) })
 
 			_, _ = th.App.GetSession(session.Token)
 			require.GreaterOrEqual(t, hook.hits.Load(), int64(1), "expected initial GetSession to read from cache")
-
 			hook.setOnHit(nil)
-			hook.resetCounters()
 
-			next, nextErr := th.App.GetSession(session.Token)
-			if tc.expectNextToFail {
+			next, nextErr := lookup(t, session.Token, 0, 1)
+			if revokes {
 				require.Nil(t, next)
 				require.NotNil(t, nextErr)
 				require.Equal(t, http.StatusUnauthorized, nextErr.StatusCode)
@@ -1373,9 +1366,6 @@ func TestGetSessionCacheBehavior(t *testing.T) {
 				require.NotNil(t, next)
 				require.Equal(t, session.Id, next.Id)
 			}
-
-			require.Equal(t, int64(0), hook.hits.Load(), "cache hit should not write entry back to cache")
-			require.Equal(t, int64(1), hook.misses.Load(), "expected cache miss on subsequent lookup")
 		})
 	}
 
@@ -1387,8 +1377,7 @@ func TestGetSessionCacheBehavior(t *testing.T) {
 			{
 				name: "session id instead of token",
 				setup: func(t *testing.T) string {
-					session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
-					require.Nil(t, appErr)
+					session := newSession(t)
 					th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
 					return session.Id
 				},
@@ -1402,8 +1391,7 @@ func TestGetSessionCacheBehavior(t *testing.T) {
 			{
 				name: "expired session on cache miss",
 				setup: func(t *testing.T) string {
-					session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id})
-					require.Nil(t, appErr)
+					session := newSession(t)
 					require.NoError(t, th.App.Srv().Store().Session().UpdateExpiresAt(session.Id, 1))
 					th.App.ClearSessionCacheForUserSkipClusterSend(session.UserId)
 					return session.Token
@@ -1415,22 +1403,13 @@ func TestGetSessionCacheBehavior(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				lookupKey := tc.setup(t)
 
-				hook.resetCounters()
-				got, appErr := th.App.GetSession(lookupKey)
-				require.Nil(t, got)
-				require.NotNil(t, appErr)
-				require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
-				require.Equal(t, int64(0), hook.hits.Load())
-				require.Equal(t, int64(1), hook.misses.Load())
-
-				// A repeat lookup must still miss the cache.
-				hook.resetCounters()
-				got, appErr = th.App.GetSession(lookupKey)
-				require.Nil(t, got)
-				require.NotNil(t, appErr)
-				require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
-				require.Equal(t, int64(0), hook.hits.Load())
-				require.Equal(t, int64(1), hook.misses.Load())
+				// The repeat lookup must still miss the cache.
+				for range 2 {
+					got, appErr := lookup(t, lookupKey, 0, 1)
+					require.Nil(t, got)
+					require.NotNil(t, appErr)
+					require.Equal(t, http.StatusUnauthorized, appErr.StatusCode)
+				}
 			})
 		}
 	})

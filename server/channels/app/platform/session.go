@@ -141,30 +141,44 @@ func (ps *PlatformService) invalidateSessionAttributes(sessionID string) {
 	}
 }
 
-func (ps *PlatformService) GetSessionFromCache(token string) *model.Session {
+func (ps *PlatformService) getSessionFromCache(token string) *model.Session {
 	var session model.Session
-	if err := ps.sessionCache.Get(token, &session); err == nil {
+	if err := ps.sessionCache.Get(token, &session); err != nil {
 		if m := ps.metricsIFace; m != nil {
-			m.IncrementMemCacheHitCounterSession()
-		}
-		if session.Id != "" {
-			return &session
+			m.IncrementMemCacheMissCounterSession()
 		}
 		return nil
 	}
 
 	if m := ps.metricsIFace; m != nil {
-		m.IncrementMemCacheMissCounterSession()
+		m.IncrementMemCacheHitCounterSession()
 	}
-	return nil
+	if session.Id == "" {
+		return nil
+	}
+	return &session
 }
 
+// GetSession returns the session for token, from the local cache if present. On a cache miss
+// it loads the session from the store and caches it, unless it is expired or was matched by
+// ID rather than by token. A cache hit is never written back, so it doesn't extend the entry's TTL.
 func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
-	if session := ps.GetSessionFromCache(token); session != nil {
+	if session := ps.getSessionFromCache(token); session != nil {
 		return session, nil
 	}
 
-	return ps.GetSessionContext(rctx, token)
+	session, err := ps.GetSessionContext(rctx, token)
+	if err != nil {
+		return nil, err
+	}
+
+	if session.Token == token && !session.IsExpired() {
+		if err := ps.AddSessionToCache(session); err != nil {
+			rctx.Logger().Error("Failed to add session to cache", mlog.Err(err))
+		}
+	}
+
+	return session, nil
 }
 
 func (ps *PlatformService) GetSessionByID(rctx request.CTX, sessionID string) (*model.Session, error) {
