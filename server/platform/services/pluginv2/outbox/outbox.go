@@ -16,10 +16,11 @@ import (
 )
 
 const (
-	DefaultMaxBacklog   = 100_000
-	DefaultMaxAge       = 24 * time.Hour
-	DefaultMaxFastRetry = 3
-	NotifyChannel       = "plugin_events_wakeup"
+	DefaultMaxBacklog     = 100_000
+	DefaultMaxAge         = 24 * time.Hour
+	DefaultMaxFastRetry   = 3
+	DefaultClaimBatchSize = 64
+	NotifyChannel         = "plugin_events_wakeup"
 )
 
 type WakeupMode string
@@ -87,12 +88,13 @@ type DLQEntry struct {
 }
 
 type Config struct {
-	WakeupMode   WakeupMode
-	MaxBacklog   int
-	MaxAge       time.Duration
-	MaxRetries   int
-	RetryBackoff time.Duration
-	LeaseTTL     time.Duration
+	WakeupMode     WakeupMode
+	MaxBacklog     int
+	MaxAge         time.Duration
+	MaxRetries     int
+	RetryBackoff   time.Duration
+	LeaseTTL       time.Duration
+	ClaimBatchSize int
 }
 
 type Outbox struct {
@@ -103,9 +105,11 @@ type Outbox struct {
 	backlogMu sync.RWMutex
 	backlog   map[string]*atomic.Int64
 
-	stmtMu    sync.Mutex
-	claimStmt *sql.Stmt
-	ackStmt   *sql.Stmt
+	stmtMu         sync.Mutex
+	claimStmt      *sql.Stmt
+	claimBatchStmt *sql.Stmt
+	ackStmt        *sql.Stmt
+	ackBatchStmt   *sql.Stmt
 }
 
 func New(db *sql.DB, cfg Config) *Outbox {
@@ -126,6 +130,9 @@ func New(db *sql.DB, cfg Config) *Outbox {
 	}
 	if cfg.LeaseTTL <= 0 {
 		cfg.LeaseTTL = 5 * time.Second
+	}
+	if cfg.ClaimBatchSize <= 0 {
+		cfg.ClaimBatchSize = DefaultClaimBatchSize
 	}
 	return &Outbox{
 		db:      db,
@@ -221,7 +228,7 @@ CREATE TABLE IF NOT EXISTS plugin_event_deliveries (
     lease_holder     text        NOT NULL DEFAULT '',
     lease_expires_at timestamptz,
     created_at       timestamptz NOT NULL DEFAULT now()
-);
+) WITH (fillfactor = 70);
 
 CREATE INDEX IF NOT EXISTS idx_ped_pending
     ON plugin_event_deliveries (plugin_id, id) WHERE status IN ('pending', 'leased');
@@ -357,7 +364,49 @@ WHERE d.id = candidate.id
 RETURNING d.id, d.event_id, e.event_type, d.plugin_id, d.ordering_key, e.payload_json, d.attempts, e.created_at
 `
 
+const claimBatchSQL = `
+WITH candidate AS (
+    SELECT d.id
+    FROM plugin_event_deliveries d
+    WHERE d.plugin_id = $1
+      AND d.status IN ('pending', 'leased')
+      AND (
+          (d.status = 'pending' AND d.next_attempt_at <= now())
+          OR (d.status = 'leased' AND d.lease_expires_at <= now())
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM plugin_event_deliveries prev
+          WHERE prev.plugin_id = $1
+            AND prev.ordering_key = d.ordering_key
+            AND prev.status IN ('pending', 'leased')
+            AND prev.id < d.id
+      )
+    ORDER BY d.id ASC
+    LIMIT $4
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE plugin_event_deliveries d
+SET status = 'leased',
+    lease_holder = $2,
+    lease_expires_at = now() + ($3 * interval '1 millisecond')
+FROM candidate, plugin_events e
+WHERE d.id = candidate.id
+  AND e.id = d.event_id
+  AND e.created_at = d.event_created_at
+RETURNING d.id, d.event_id, e.event_type, d.plugin_id, d.ordering_key, e.payload_json, d.attempts, e.created_at
+`
+
 const ackSQL = `UPDATE plugin_event_deliveries SET status = 'acked', lease_holder = '', lease_expires_at = NULL WHERE id = $1 AND status <> 'acked' RETURNING plugin_id`
+
+const ackBatchSQL = `
+WITH acked AS (
+    UPDATE plugin_event_deliveries
+    SET status = 'acked', lease_holder = '', lease_expires_at = NULL
+    WHERE id = ANY($1::bigint[]) AND status <> 'acked'
+    RETURNING plugin_id
+)
+SELECT plugin_id, count(*) FROM acked GROUP BY plugin_id
+`
 
 func (o *Outbox) getClaimStmt() (*sql.Stmt, error) {
 	o.stmtMu.Lock()
@@ -370,6 +419,20 @@ func (o *Outbox) getClaimStmt() (*sql.Stmt, error) {
 		return nil, err
 	}
 	o.claimStmt = stmt
+	return stmt, nil
+}
+
+func (o *Outbox) getClaimBatchStmt() (*sql.Stmt, error) {
+	o.stmtMu.Lock()
+	defer o.stmtMu.Unlock()
+	if o.claimBatchStmt != nil {
+		return o.claimBatchStmt, nil
+	}
+	stmt, err := o.db.PrepareContext(context.Background(), claimBatchSQL)
+	if err != nil {
+		return nil, err
+	}
+	o.claimBatchStmt = stmt
 	return stmt, nil
 }
 
@@ -387,22 +450,32 @@ func (o *Outbox) getAckStmt() (*sql.Stmt, error) {
 	return stmt, nil
 }
 
+func (o *Outbox) getAckBatchStmt() (*sql.Stmt, error) {
+	o.stmtMu.Lock()
+	defer o.stmtMu.Unlock()
+	if o.ackBatchStmt != nil {
+		return o.ackBatchStmt, nil
+	}
+	stmt, err := o.db.PrepareContext(context.Background(), ackBatchSQL)
+	if err != nil {
+		return nil, err
+	}
+	o.ackBatchStmt = stmt
+	return stmt, nil
+}
+
 // Close releases any lazily prepared statements held by the Outbox.
 func (o *Outbox) Close() error {
 	o.stmtMu.Lock()
 	defer o.stmtMu.Unlock()
 	var firstErr error
-	if o.claimStmt != nil {
-		if err := o.claimStmt.Close(); err != nil && firstErr == nil {
-			firstErr = err
+	for _, sp := range []**sql.Stmt{&o.claimStmt, &o.claimBatchStmt, &o.ackStmt, &o.ackBatchStmt} {
+		if *sp != nil {
+			if err := (*sp).Close(); err != nil && firstErr == nil {
+				firstErr = err
+			}
+			*sp = nil
 		}
-		o.claimStmt = nil
-	}
-	if o.ackStmt != nil {
-		if err := o.ackStmt.Close(); err != nil && firstErr == nil {
-			firstErr = err
-		}
-		o.ackStmt = nil
 	}
 	return firstErr
 }
@@ -427,6 +500,37 @@ func (o *Outbox) ClaimNext(ctx context.Context, pluginID, holderID string) (*Del
 	return &d, nil
 }
 
+// ClaimBatch leases up to batchSize head-of-line deliveries for pluginID in a single
+// FOR UPDATE SKIP LOCKED statement while preserving strict per-(plugin_id, ordering_key)
+// FIFO ordering (at most one head-of-line row per ordering_key passes NOT EXISTS).
+func (o *Outbox) ClaimBatch(ctx context.Context, pluginID, holderID string, batchSize int) ([]Delivery, error) {
+	if batchSize <= 0 {
+		batchSize = o.cfg.ClaimBatchSize
+	}
+	stmt, err := o.getClaimBatchStmt()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := stmt.QueryContext(ctx, pluginID, holderID, o.cfg.LeaseTTL.Milliseconds(), batchSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]Delivery, 0, batchSize)
+	for rows.Next() {
+		var d Delivery
+		if err := rows.Scan(&d.ID, &d.EventID, &d.EventType, &d.PluginID, &d.OrderingKey, &d.PayloadJSON, &d.Attempts, &d.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // Ack marks a leased delivery as acknowledged and decrements the cached backlog gauge.
 func (o *Outbox) Ack(ctx context.Context, deliveryID int64) error {
 	stmt, err := o.getAckStmt()
@@ -445,6 +549,35 @@ func (o *Outbox) Ack(ctx context.Context, deliveryID int64) error {
 		g.Store(0)
 	}
 	return nil
+}
+
+// AckBatch acknowledges multiple leased deliveries in a single statement and updates
+// the cached per-plugin backlog gauges.
+func (o *Outbox) AckBatch(ctx context.Context, deliveryIDs []int64) error {
+	if len(deliveryIDs) == 0 {
+		return nil
+	}
+	stmt, err := o.getAckBatchStmt()
+	if err != nil {
+		return err
+	}
+	rows, err := stmt.QueryContext(ctx, pq.Array(deliveryIDs))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var pluginID string
+		var cnt int64
+		if err := rows.Scan(&pluginID, &cnt); err != nil {
+			return err
+		}
+		if g := o.backlogGauge(pluginID); g.Add(-cnt) < 0 {
+			g.Store(0)
+		}
+	}
+	return rows.Err()
 }
 
 // Fail records a delivery attempt failure. After MaxRetries fast retries, the event payload
