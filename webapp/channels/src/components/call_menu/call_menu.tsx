@@ -230,7 +230,6 @@ export const CallMenu = (props: Props) => {
                     id={props.buttonId}
                     type='button'
                     aria-busy={connecting || undefined}
-                    aria-pressed={callStatus === 'connected' || undefined}
                     aria-describedby={unavailableReason ? reasonId : undefined}
                     onClick={onCall}
                 />

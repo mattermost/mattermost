@@ -89,7 +89,7 @@ describe('ProfilePopoverCallMenuWrapper', () => {
 
         // As in the channel header, the phone shows the call pressed and ignores clicks.
         const button = screen.getByRole('button', {name: 'In call'});
-        expect(button).toHaveAttribute('aria-pressed', 'true');
+        expect(button).not.toHaveAttribute('aria-pressed');
         expect(button).toHaveAttribute('aria-disabled', 'true');
     });
 });

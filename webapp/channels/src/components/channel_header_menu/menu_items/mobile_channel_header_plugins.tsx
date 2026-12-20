@@ -15,7 +15,7 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
 import {handleBindingClick, openAppsModal, postEphemeralCallResponseForChannel} from 'actions/apps';
-import {getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction} from 'selectors/calls';
+import {canMattermostCallsRunIn, getOtherPluginsCallButtonAction} from 'selectors/calls';
 import {getChannelMobileHeaderPluginButtons} from 'selectors/plugins';
 
 import CallMenuItemStartJoinMobile from 'components/call_menu/call_menu_item_start_join_mobile';
@@ -24,6 +24,7 @@ import * as Menu from 'components/menu';
 
 import {createCallContext} from 'utils/apps';
 
+import type {GlobalState} from 'types/store';
 import type {CallButtonAction, MobileChannelHeaderButtonAction} from 'types/store/plugins';
 
 type Props = {
@@ -167,10 +168,12 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
 
     const callItems = [];
 
-    const mattermostCalls = useSelector(getMattermostCallsRegisteredCallButtonAction);
+    // Checked here rather than left to the row, which renders nothing where Calls can't run: a pushed row that renders
+    // nothing would still take the call branch below and leave its separator with nothing under it.
+    const mattermostCallsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, props.channel));
     const dmUserId = isDirectChannel(props.channel) ? getUserIdFromChannelName(currentUserId, props.channel.name) : undefined;
     const startCall = (plugin: CallButtonAction) => plugin.startCallAction?.(props.channel, channelMember);
-    if (props.isDropdown && mattermostCalls) {
+    if (props.isDropdown && mattermostCallsCanRun) {
         callItems.push(
             <CallMenuItemStartJoinMobile
                 key='mobileChannelHeaderMattermostCallItem'

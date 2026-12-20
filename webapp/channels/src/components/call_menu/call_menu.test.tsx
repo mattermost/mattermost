@@ -153,7 +153,7 @@ describe('CallMenu', () => {
         const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', labels: <span>{'Other service'}</span>});
         const {onStartCall} = renderCallMenu(makeState({callButtons: [calls, other], ...inCall}));
 
-        expect(phone('In call')).toHaveAttribute('aria-pressed', 'true');
+        expect(phone('In call')).not.toHaveAttribute('aria-pressed');
         await openMenu();
         expect(menuItemNames()).toEqual(['Call settings', 'Other service']);
         await userEvent.click(screen.getByRole('menuitem', {name: 'Other service'}));
@@ -256,7 +256,7 @@ describe('CallMenu', () => {
     test('shows no chevron during a call with nothing else to offer, rather than a menu with nothing to do', () => {
         renderCallMenu(makeState({callButtons: [makeCallButton()], ...inCall}));
 
-        expect(phone('In call')).toHaveAttribute('aria-pressed', 'true');
+        expect(phone('In call')).not.toHaveAttribute('aria-pressed');
         expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
     });
 

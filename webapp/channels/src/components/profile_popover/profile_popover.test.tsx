@@ -560,7 +560,7 @@ describe('components/ProfilePopover', () => {
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         const button = await screen.findByLabelText('In call');
-        expect(button).toHaveAttribute('aria-pressed', 'true');
+        expect(button).not.toHaveAttribute('aria-pressed');
     });
 
     test('should not show start call button when calls in channel have been explicitly disabled', async () => {

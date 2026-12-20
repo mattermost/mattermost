@@ -443,6 +443,13 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
             expect(rowNames()).toEqual(['Start Google MeetIn this channel']);
         });
 
+        test('adds no separator for Mattermost Calls where it can\'t run and is the only calling plugin', () => {
+            renderMenu(withHeaderButtons(makeState({callButtons: [calls], callsInstalled: false}), pluginState.plugins.components.MobileChannelHeaderButton));
+
+            expect(rowNames()).toEqual(['some dropdown text']);
+            expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        });
+
         test('leaves out a calling plugin with no start action', () => {
             renderMenu(withHeaderButtons(makeState({callButtons: [calls, {...meet, startCallAction: undefined}]})));
 
