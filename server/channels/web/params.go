@@ -211,8 +211,6 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.RequestId = props["request_id"]
 	params.Scope = query.Get("scope")
 
-	// Handlers that give page=-1 a meaning of their own, such as
-	// getChannelMembersForUser, read the raw query value themselves.
 	if val, err := strconv.Atoi(query.Get("page")); err != nil || val < 0 {
 		params.Page = PageDefault
 	} else {
