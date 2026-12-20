@@ -127,8 +127,8 @@ func NewUDSClient(socketPath string) *UDSClient {
 					var d net.Dialer
 					return d.DialContext(ctx, "unix", socketPath)
 				},
-				MaxIdleConns:        32,
-				MaxIdleConnsPerHost: 32,
+				MaxIdleConns:        256,
+				MaxIdleConnsPerHost: 256,
 				IdleConnTimeout:     90 * time.Second,
 			},
 		},
