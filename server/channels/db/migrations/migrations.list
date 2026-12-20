@@ -493,3 +493,5 @@ channels/db/migrations/postgres/000248_create_passkeys.down.sql
 channels/db/migrations/postgres/000248_create_passkeys.up.sql
 channels/db/migrations/postgres/000249_create_passkeys_userid_index.down.sql
 channels/db/migrations/postgres/000249_create_passkeys_userid_index.up.sql
+channels/db/migrations/postgres/000250_posts_message_txt_ignore_angle_brackets.down.sql
+channels/db/migrations/postgres/000250_posts_message_txt_ignore_angle_brackets.up.sql

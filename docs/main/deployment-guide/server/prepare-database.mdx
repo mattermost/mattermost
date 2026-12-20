@@ -152,7 +152,7 @@ For example, if the default language of your server is Spanish:
 
 ``` sql
 -- Create the new index with a new name before dropping the old one
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_posts_message_txt_spanish ON posts USING gin(to_tsvector('spanish', message));
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_posts_message_txt_spanish ON posts USING gin(to_tsvector('spanish', translate(message, '<>', '  ')));
 
 -- Check that the new index does work. If it does, drop the old one and rename the new one:
 DROP INDEX CONCURRENTLY IF EXISTS idx_posts_message_txt;

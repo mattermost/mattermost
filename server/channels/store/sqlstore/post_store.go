@@ -2374,8 +2374,10 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	excludedTerms := params.ExcludedTerms
 
 	searchType := "Message"
+	searchColumn := "translate(Message, '<>', '  ')"
 	if params.IsHashtag {
 		searchType = "Hashtags"
+		searchColumn = "Hashtags"
 		for term := range strings.SplitSeq(terms, " ") {
 			termMap[strings.ToUpper(term)] = true
 		}
@@ -2445,7 +2447,7 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		}
 
 		textSearchCfg := s.pgDefaultTextSearchConfig
-		searchClause := fmt.Sprintf("to_tsvector('%[1]s', %[2]s) @@  to_tsquery('%[1]s', ?)", textSearchCfg, searchType)
+		searchClause := fmt.Sprintf("to_tsvector('%[1]s', %[2]s) @@  to_tsquery('%[1]s', ?)", textSearchCfg, searchColumn)
 		baseQuery = baseQuery.Where(searchClause, tsQueryClause)
 	}
 

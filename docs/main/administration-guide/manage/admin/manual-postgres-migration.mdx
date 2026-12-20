@@ -512,7 +512,7 @@ Feel free to contribute to and/or report your findings through your migration to
 To avoid performance regression on `Posts` and `FileInfo` table access, following queries should be executed once the migration finishes:
 
 ``` sql
-CREATE INDEX IF NOT EXISTS idx_posts_message_txt ON public.posts USING gin(to_tsvector('english', message));
+CREATE INDEX IF NOT EXISTS idx_posts_message_txt ON public.posts USING gin(to_tsvector('english', translate(message, '<>', '  ')));
 CREATE INDEX IF NOT EXISTS idx_fileinfo_content_txt ON public.fileinfo USING gin(to_tsvector('english', content));
 ```
 
