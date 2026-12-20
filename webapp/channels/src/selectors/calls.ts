@@ -93,8 +93,7 @@ export function isCallAtParticipantLimit(state: GlobalState, channelId: string):
     return max > 0 && uniqBy(Object.values(getSessionsInCalls(state)[channelId] ?? {}), 'user_id').length >= max;
 }
 
-// areGroupCallsAllowed is false when the license only allows calls in direct messages. Calls versions before v1.0.0
-// don't send GroupCallsAllowed, and had no such limit, so a missing value allows group calls.
+// areGroupCallsAllowed is false when the license only allows calls in direct messages.
 export function areGroupCallsAllowed(state: GlobalState): boolean {
     return pluginState(state)?.callsConfig?.GroupCallsAllowed !== false;
 }
@@ -179,10 +178,10 @@ export function getCallStatus(state: GlobalState, callButton: CallButtonAction |
     if (!hasCall) {
         return 'idle';
     }
-
-    // Calls doesn't treat a call as full on Cloud Starter.
-    const cloudStarter = isCurrentLicenseCloud(state) && getIsStarterLicense(getLicense(state));
-    return isCallAtParticipantLimit(state, channelId) && !cloudStarter ? 'full' : 'joinable';
+    if (isCallAtParticipantLimit(state, channelId) && !(isCurrentLicenseCloud(state) && getIsStarterLicense(getLicense(state)))) {
+        return 'full';
+    }
+    return 'joinable';
 }
 
 // hasCallSession is whether anyone with a session in the channel's call, as the plugin's state lists them, matches.
