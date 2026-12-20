@@ -1,0 +1,153 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package transport
+
+import (
+	"context"
+	"encoding/gob"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/registry"
+)
+
+func TestEndpointSliceNonEmptyGuardAndDNSResolveNow(t *testing.T) {
+	// EndpointSlice non-empty guard.
+	es := NewEndpointResolver(ResolverConfig{Mode: ModeEndpointSlice, Port: "8443"})
+	defer es.Close()
+	require.True(t, es.UpdateEndpoints([]string{"10.0.0.1", "10.0.0.2"}))
+	require.Equal(t, []string{"10.0.0.1:8443", "10.0.0.2:8443"}, es.Endpoints())
+
+	// Transient empty slice must be ignored.
+	require.False(t, es.UpdateEndpoints(nil))
+	require.Equal(t, int64(1), es.EmptyGuardDrops())
+	require.Equal(t, []string{"10.0.0.1:8443", "10.0.0.2:8443"}, es.Endpoints())
+
+	// DNS fallback mode with immediate debounced ResolveNow().
+	var curIP atomic.Value
+	curIP.Store([]string{"10.0.1.1"})
+	dns := NewEndpointResolver(ResolverConfig{
+		Mode:            ModeDNS,
+		Host:            "mm-plugin-demo.mattermost.svc",
+		Port:            "8443",
+		RefreshInterval: 30 * time.Second,
+		Debounce:        5 * time.Millisecond,
+		Lookup: func(_ context.Context, _ string) ([]string, error) {
+			return curIP.Load().([]string), nil
+		},
+	})
+	defer dns.Close()
+	require.Equal(t, []string{"10.0.1.1:8443"}, dns.Endpoints())
+
+	curIP.Store([]string{"10.0.1.2"})
+	dns.ResolveNow()
+	require.Eventually(t, func() bool {
+		eps := dns.Endpoints()
+		return len(eps) == 1 && eps[0] == "10.0.1.2:8443"
+	}, time.Second, 5*time.Millisecond)
+}
+
+func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
+	ca, err := mtls.GenerateInternalCA("test-ca", 24*time.Hour)
+	require.NoError(t, err)
+
+	pluginSAN := registry.SANForPlugin("com.mattermost.demo", "mattermost")
+	coreSAN := "mm-core.mattermost.svc"
+
+	srvCert, srvKey, err := ca.IssueLeafCert(pluginSAN, 24*time.Hour, net.ParseIP("127.0.0.1"))
+	require.NoError(t, err)
+	cliCert, cliKey, err := ca.IssueLeafCert(coreSAN, 24*time.Hour)
+	require.NoError(t, err)
+
+	srvDir, cliDir := t.TempDir(), t.TempDir()
+	require.NoError(t, mtls.WriteCertDir(srvDir, srvCert, srvKey, ca.CertPEM))
+	require.NoError(t, mtls.WriteCertDir(cliDir, cliCert, cliKey, ca.CertPEM))
+
+	srvReloader, err := mtls.NewCertReloader(srvDir)
+	require.NoError(t, err)
+	defer func() { _ = srvReloader.Close() }()
+	cliReloader, err := mtls.NewCertReloader(cliDir)
+	require.NoError(t, err)
+	defer func() { _ = cliReloader.Close() }()
+
+	mux := http.NewServeMux()
+	mux.Handle(BridgeRPCPath, NewBridgeHTTPHandler(BridgeSchemaVersion, func(_ context.Context, methodID string, payload []byte) ([]byte, error) {
+		return append([]byte("ok:"+methodID+":"), payload...), nil
+	}))
+	mux.HandleFunc("/echo-headers", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "auth="+r.Header.Get("Authorization")+"|cookie="+r.Header.Get("Cookie")+"|uid="+r.Header.Get("Mattermost-User-Id"))
+	})
+
+	srv := httptest.NewUnstartedServer(mux)
+	srv.EnableHTTP2 = true
+	srv.TLS = srvReloader.ServerTLSConfig()
+	srv.StartTLS()
+	defer srv.Close()
+
+	resolver := NewEndpointResolver(ResolverConfig{Mode: ModeEndpointSlice})
+	defer resolver.Close()
+	resolver.UpdateEndpoints([]string{srv.Listener.Addr().String()})
+
+	client := NewBridgeClient("com.mattermost.demo", pluginSAN, cliReloader, resolver)
+
+	// 1. Valid Bridge v1 call succeeds.
+	out, err := client.Call(context.Background(), "MessageWillBePosted", []byte("hello"))
+	require.NoError(t, err)
+	require.Equal(t, []byte("ok:MessageWillBePosted:hello"), out)
+
+	// 2. Excluded hooks rejected.
+	_, err = client.Call(context.Background(), "FileWillBeUploaded", nil)
+	require.ErrorIs(t, err, ErrMethodExcluded)
+	_, err = client.Call(context.Background(), "OnSharedChannelsSyncMsg", nil)
+	require.ErrorIs(t, err, ErrMethodExcluded)
+
+	// 3. Schema version skew rejected cleanly without corrupting gob.
+	skewClient := NewBridgeClient("com.mattermost.demo", pluginSAN, cliReloader, resolver)
+	skewClient.SetSchemaVersion(BridgeSchemaVersion + 99)
+	_, err = skewClient.Call(context.Background(), "MessageWillBePosted", []byte("hello"))
+	require.ErrorIs(t, err, ErrSchemaMismatch)
+
+	// Valid client keeps working right after skew rejection.
+	out, err = client.Call(context.Background(), "MessageWillBePosted", []byte("still-good"))
+	require.NoError(t, err)
+	require.Equal(t, []byte("ok:MessageWillBePosted:still-good"), out)
+
+	// 4. ReverseProxy header sanitization: strip session cookie/token, preserve non-session Bearer.
+	proxy := NewPluginReverseProxy(
+		pluginSAN,
+		cliReloader,
+		resolver,
+		func(auth string) bool { return auth == "Bearer mm-session-secret" },
+		func(_ *http.Request) string { return "user-123" },
+	)
+
+	// Case A: non-session Bearer preserved, MMAUTHTOKEN cookie stripped.
+	reqA := httptest.NewRequest(http.MethodGet, "http://core/echo-headers", nil)
+	reqA.Header.Set("Authorization", "Bearer external-oauth-token")
+	reqA.Header.Set("Cookie", "MMAUTHTOKEN=secret; MMUSERID=u1; custom=keepme")
+	reqA.Header.Set("Mattermost-User-Id", "spoofed-admin")
+	recA := httptest.NewRecorder()
+	proxy.ServeHTTP(recA, reqA)
+	require.Equal(t, http.StatusOK, recA.Code)
+	require.Equal(t, "auth=Bearer external-oauth-token|cookie=custom=keepme|uid=user-123", recA.Body.String())
+
+	// Case B: Mattermost session Bearer stripped.
+	reqB := httptest.NewRequest(http.MethodGet, "http://core/echo-headers", nil)
+	reqB.Header.Set("Authorization", "Bearer mm-session-secret")
+	recB := httptest.NewRecorder()
+	proxy.ServeHTTP(recB, reqB)
+	require.Equal(t, http.StatusOK, recB.Code)
+	require.Equal(t, "auth=|cookie=|uid=user-123", recB.Body.String())
+
+	// Keep gob import referenced if needed.
+	_ = gob.NewDecoder
+}
