@@ -41,7 +41,8 @@ var currentUser *user.User
 func init() {
 	newUser, err := user.Current()
 	if err != nil {
-		panic(err)
+		homeDir, _ := os.UserHomeDir()
+		newUser = &user.User{HomeDir: homeDir}
 	}
 
 	SetUser(newUser)
