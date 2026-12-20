@@ -6,7 +6,6 @@ package platform
 import (
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
@@ -184,21 +183,8 @@ func osReleaseNode(hostname, version string, release *model.SupportPacketOSRelea
 func TestEnvUnsupportedOS(t *testing.T) {
 	t.Parallel()
 
-	now := time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC)
-	lifecycles := []model.ReleaseLifecycle{
-		{MajorMinor: "12.3", EOLDate: time.Date(2027, time.April, 15, 0, 0, 0, 0, time.UTC)},
-		{MajorMinor: "12.0", EOLDate: time.Date(2027, time.January, 15, 0, 0, 0, 0, time.UTC)},
-		{MajorMinor: "11.11", EOLDate: time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC)},
-		{MajorMinor: "11.7", EOLDate: time.Date(2027, time.May, 15, 0, 0, 0, 0, time.UTC), ESR: true},
-		{MajorMinor: "10.11", EOLDate: time.Date(2026, time.August, 15, 0, 0, 0, 0, time.UTC), ESR: true},
-	}
-	before12 := lifecycles[2:]
-
 	notLinux := func(os string) want {
 		return firing("health.rule.env_unsupported_os.message", map[string]string{"os": os})
-	}
-	notListed := func(distro string) want {
-		return firing("health.rule.env_unsupported_os.message.distro", map[string]string{"distro": distro})
 	}
 	belowMinimum := func(distro, minimum string) want {
 		return firing("health.rule.env_unsupported_os.message.below_minimum", map[string]string{"distro": distro, "minimum": minimum})
@@ -217,12 +203,23 @@ func TestEnvUnsupportedOS(t *testing.T) {
 	hostnameFailed := osReleaseNode("app-1", "12.3.0", rhel9)
 	hostnameFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting hostname")
 
+	ubuntu := func(versionID string) *model.SupportPacketOSRelease {
+		return &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: versionID, PrettyName: "Ubuntu " + versionID + " LTS"}
+	}
+	// A table with a minimum for every release and two later drops, to cover what the shipped
+	// table does not use yet.
+	ubuntuDrops := map[string][]distroMinimum{"ubuntu": {
+		{since: versions.Line{Major: 14, Minor: 0}, minimum: "26.04"},
+		{since: versions.Line{Major: 13, Minor: 0}, minimum: "24.04"},
+		{minimum: "22.04"},
+	}}
+
 	testCases := []struct {
-		name       string
-		node       *healthcheck.NodeSnapshot
-		current    string
-		lifecycles []model.ReleaseLifecycle
-		want       want
+		name    string
+		node    *healthcheck.NodeSnapshot
+		current string
+		distros map[string][]distroMinimum
+		want    want
 	}{
 		{name: "windows", node: withOS("windows"), want: notLinux("windows")},
 		{name: "darwin", node: withOS("darwin"), want: notLinux("darwin")},
@@ -230,33 +227,34 @@ func TestEnvUnsupportedOS(t *testing.T) {
 		{name: "rhel 9", node: osReleaseNode("app-1", "12.3.0", rhel9), want: resolved},
 		{name: "almalinux 9 matches rhel by platform", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "almalinux", VersionID: "9.5", PlatformID: "platform:el9", PrettyName: "AlmaLinux 9.5 (Teal Serval)"}), want: resolved},
 		{name: "rhel 10", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "rhel", VersionID: "10.0", PlatformID: "platform:el10"}), want: resolved},
-		{name: "ubuntu 22.04", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: "22.04", PrettyName: "Ubuntu 22.04.5 LTS"}), want: resolved},
-		{name: "ubuntu 24.04", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: "24.04", PrettyName: "Ubuntu 24.04.1 LTS"}), want: resolved},
-		{name: "debian 12", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", VersionID: "12", PrettyName: "Debian GNU/Linux 12 (bookworm)"}), want: resolved},
 
-		{name: "fedora", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "fedora", VersionID: "40", PlatformID: "platform:f40", PrettyName: "Fedora Linux 40 (Server Edition)"}), want: notListed("Fedora Linux 40 (Server Edition)")},
-		{name: "arch without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "arch", PrettyName: "Arch Linux"}), want: notListed("Arch Linux")},
-		{name: "unlisted without a pretty name", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "opensuse-leap", VersionID: "15.6"}), want: notListed("opensuse-leap 15.6")},
+		// Only distributions with a documented minimum are judged.
+		{name: "ubuntu 20.04", node: osReleaseNode("app-1", "12.3.0", ubuntu("20.04")), want: resolved},
+		{name: "debian 11", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", VersionID: "11", PrettyName: "Debian GNU/Linux 11 (bullseye)"}), want: resolved},
+		{name: "fedora", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "fedora", VersionID: "40", PlatformID: "platform:f40", PrettyName: "Fedora Linux 40 (Server Edition)"}), want: resolved},
+		{name: "arch without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "arch", PrettyName: "Arch Linux"}), want: resolved},
 
-		{name: "ubuntu 20.04", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "ubuntu", VersionID: "20.04", PrettyName: "Ubuntu 20.04.6 LTS"}), want: belowMinimum("Ubuntu 20.04.6 LTS", "22.04")},
-		{name: "debian 11", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", VersionID: "11", PrettyName: "Debian GNU/Linux 11 (bullseye)"}), want: belowMinimum("Debian GNU/Linux 11 (bullseye)", "12")},
+		{name: "rhel 8 running a release that dropped it", node: osReleaseNode("app-1", "12.1.0", rocky8), want: belowMinimum("Rocky Linux 8.10 (Green Obsidian)", "9")},
+		{name: "rhel 8 on the last release to support it", node: osReleaseNode("app-1", "11.11.2", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "rhel 8 on an ESR", node: osReleaseNode("app-1", "10.11.9", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "centos 7 shares rhel minimums by id", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "centos", VersionID: "7", PrettyName: "CentOS Linux 7 (Core)"}), want: dropped("CentOS Linux 7 (Core)", "12.0")},
+		{name: "oracle linux 8 shares rhel minimums by platform", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "ol", VersionID: "8.10", PlatformID: "platform:el8", PrettyName: "Oracle Linux Server 8.10"}), want: dropped("Oracle Linux Server 8.10", "12.0")},
+		{name: "node version missing falls back to the snapshot version", node: osReleaseNode("app-1", "", rocky8), current: "11.11.2", want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "unknown version is held to the newest minimum", node: osReleaseNode("app-1", "", rocky8), want: belowMinimum("Rocky Linux 8.10 (Green Obsidian)", "9")},
+		{name: "a release newer than every entry", node: osReleaseNode("app-1", "13.5.0", rocky8), want: belowMinimum("Rocky Linux 8.10 (Green Obsidian)", "9")},
 
-		{name: "rhel 8 running a release that dropped it", node: osReleaseNode("app-1", "12.1.0", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
-		{name: "rhel 8 on an ESR without a newer ESR is pointed at the latest release", node: osReleaseNode("app-1", "11.7.6", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
-		{name: "rhel 8 on a regular release is pointed at the latest release", node: osReleaseNode("app-1", "11.11.2", rocky8), want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
-		{name: "rhel 8 on an ESR whose next ESR still supports it", node: osReleaseNode("app-1", "10.11.9", rocky8), want: resolved},
-		{name: "rhel 8 before the drop is released", node: osReleaseNode("app-1", "11.11.2", rocky8), lifecycles: before12, want: resolved},
-		{name: "centos 7 shares rhel floors by id", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "centos", VersionID: "7", PrettyName: "CentOS Linux 7 (Core)"}), want: dropped("CentOS Linux 7 (Core)", "12.0")},
-		{name: "oracle linux 8 shares rhel floors by platform", node: osReleaseNode("app-1", "11.7.6", &model.SupportPacketOSRelease{ID: "ol", VersionID: "8.10", PlatformID: "platform:el8", PrettyName: "Oracle Linux Server 8.10"}), want: dropped("Oracle Linux Server 8.10", "12.0")},
-		{name: "node version missing falls back to the snapshot version", node: osReleaseNode("app-1", "", rocky8), current: "12.1.0", lifecycles: before12, want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
-		{name: "a line newer than the lifecycle table", node: osReleaseNode("app-1", "12.5.0", rocky8), lifecycles: []model.ReleaseLifecycle{}, want: dropped("Rocky Linux 8.10 (Green Obsidian)", "12.0")},
+		{name: "below the minimum of every release", node: osReleaseNode("app-1", "12.3.0", ubuntu("20.04")), distros: ubuntuDrops, want: belowMinimum("Ubuntu 20.04 LTS", "22.04")},
+		{name: "the first later release that drops it", node: osReleaseNode("app-1", "12.3.0", ubuntu("22.04")), distros: ubuntuDrops, want: dropped("Ubuntu 22.04 LTS", "13.0")},
+		{name: "dropped by a later release only", node: osReleaseNode("app-1", "13.1.0", ubuntu("24.04")), distros: ubuntuDrops, want: dropped("Ubuntu 24.04 LTS", "14.0")},
+		{name: "below the running release's minimum", node: osReleaseNode("app-1", "13.1.0", ubuntu("22.04")), distros: ubuntuDrops, want: belowMinimum("Ubuntu 22.04 LTS", "24.04")},
+		{name: "supported by every release", node: osReleaseNode("app-1", "12.3.0", ubuntu("26.04")), distros: ubuntuDrops, want: resolved},
 
 		{name: "os-release not collected", node: osReleaseNode("app-1", "12.3.0", nil), want: diagUnknown},
 		{name: "os-release failed", node: osReleaseFailed, want: diagError("error while reading os-release")},
 		{name: "a failed hostname lookup does not hide os-release", node: hostnameFailed, want: resolved},
 		{name: "default linux id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "linux"}), want: diagUnknown},
 		{name: "empty id", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{}), want: diagUnknown},
-		{name: "listed distribution without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "debian", PrettyName: "Debian GNU/Linux trixie/sid"}), want: diagUnknown},
+		{name: "listed distribution without a version", node: osReleaseNode("app-1", "12.3.0", &model.SupportPacketOSRelease{ID: "rhel", PrettyName: "Red Hat Enterprise Linux"}), want: diagUnknown},
 		{name: "server_host absent", node: withoutSection(withOS("windows"), model.SectionServerHost), want: diagUnknown},
 		{name: "empty OS", node: withOS(""), want: diagUnknown},
 		{name: "nil diagnostics", node: &healthcheck.NodeSnapshot{Hostname: "app-1"}, want: diagUnknown},
@@ -266,13 +264,13 @@ func TestEnvUnsupportedOS(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			table := lifecycles
-			if tc.lifecycles != nil {
-				table = tc.lifecycles
+			distros := distroMinimums
+			if tc.distros != nil {
+				distros = tc.distros
 			}
 			snapshot := healthcheck.NewSnapshot([]*healthcheck.NodeSnapshot{tc.node})
 			snapshot.Version.Current = tc.current
-			eval := healthcheck.SingleNode(evalEnvUnsupportedOS(supportedDistros, table, func() time.Time { return now }))
+			eval := healthcheck.SingleNode(evalEnvUnsupportedOS(distros))
 			assertResult(t, tc.want, eval(snapshot, tc.node))
 		})
 	}
@@ -280,10 +278,8 @@ func TestEnvUnsupportedOS(t *testing.T) {
 	t.Run("every node is evaluated", func(t *testing.T) {
 		t.Parallel()
 
-		rule := envUnsupportedOS
-		rule.EvalNode = healthcheck.SingleNode(evalEnvUnsupportedOS(supportedDistros, lifecycles, func() time.Time { return now }))
 		registry := healthcheck.NewRegistry()
-		registry.Register(rule)
+		registry.Register(envUnsupportedOS)
 		engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: registry})
 
 		leader := osReleaseNode("app-1", "11.7.6", rhel9)
@@ -301,17 +297,21 @@ func TestEnvUnsupportedOS(t *testing.T) {
 		assert.Equal(t, healthcheck.StateUnknown, results["app-3"].State)
 	})
 
-	t.Run("every floor parses", func(t *testing.T) {
+	t.Run("entries run newest release first and every minimum parses", func(t *testing.T) {
 		t.Parallel()
 
-		for id, floors := range supportedDistros {
-			for _, floor := range floors {
-				_, ok := parseDistroVersion(floor.minimum)
-				assert.True(t, ok, "%s minimum %q", id, floor.minimum)
-				if floor.from != "" {
-					_, ok = versions.ParseLine(floor.from)
-					assert.True(t, ok, "%s from %q", id, floor.from)
+		for id, minimums := range distroMinimums {
+			require.NotEmpty(t, minimums, id)
+			for i, entry := range minimums {
+				version, ok := parseDistroVersion(entry.minimum)
+				require.True(t, ok, "%s minimum %q", id, entry.minimum)
+				if i == 0 {
+					continue
 				}
+				prev := minimums[i-1]
+				prevVersion, _ := parseDistroVersion(prev.minimum)
+				assert.Positive(t, prev.since.Compare(entry.since), "%s entry %d", id, i)
+				assert.Positive(t, prevVersion.Compare(version), "%s entry %d", id, i)
 			}
 		}
 	})

@@ -1,8 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// Package versions parses version strings reported by external services and places Mattermost
-// release lines in the release lifecycle table.
+// Package versions parses version strings reported by external services.
 package versions
 
 import (
@@ -10,9 +9,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
-
-	"github.com/mattermost/mattermost/server/public/model"
 )
 
 // Major reads the leading integer of a version string such as "8.15.0" or "15.4 (Debian 15.4-1)".
@@ -59,16 +55,4 @@ func (l Line) Compare(other Line) int {
 
 func (l Line) String() string {
 	return fmt.Sprintf("%d.%d", l.Major, l.Minor)
-}
-
-// NextESR is the newest ESR newer than v that is still supported at the given time.
-func NextESR(table []model.ReleaseLifecycle, v Line, at time.Time) (string, bool) {
-	for _, entry := range table {
-		l, ok := ParseLine(entry.MajorMinor)
-		if ok && entry.ESR && l.Compare(v) > 0 && at.Before(entry.EOLDate) {
-			return entry.MajorMinor, true
-		}
-	}
-
-	return "", false
 }

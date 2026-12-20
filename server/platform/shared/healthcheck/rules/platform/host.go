@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
@@ -32,29 +31,31 @@ var envUnsupportedOS = healthcheck.Rule{
 	Surface:       healthcheck.SurfaceProduct,
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       "Server.OS",
-	EvalNode:      healthcheck.SingleNode(evalEnvUnsupportedOS(supportedDistros, model.ReleaseLifecycles(), time.Now)),
+	EvalNode:      healthcheck.SingleNode(evalEnvUnsupportedOS(distroMinimums)),
 }
 
 const softwareRequirementsURL = "https://docs.mattermost.com/deployment-guide/software-hardware-requirements.html"
 
-// distroFloor is the oldest distribution version a Mattermost line supports. from is the first
-// line that requires it, or empty when every supported line does.
-type distroFloor struct {
+// distroMinimum is the oldest version of a distribution that Mattermost supports from release
+// since on. A zero since covers every release.
+type distroMinimum struct {
+	since   versions.Line
 	minimum string
-	from    string
 }
 
-// supportedDistros holds the floors of each production distribution, oldest from first, keyed
-// by os-release ID. Keep it in sync with softwareRequirementsURL, and add a floor in the
-// release that announces it: a server whose glibc is too old cannot start, so the rule can only
-// warn while the running version still supports the OS.
-var supportedDistros = map[string][]distroFloor{
-	"rhel":   {{minimum: "9", from: "12.0"}},
-	"ubuntu": {{minimum: "22.04"}},
-	"debian": {{minimum: "12"}},
+// distroMinimums lists, newest release first, the oldest version of each production
+// distribution a Mattermost release supports, keyed by os-release ID. Like postgresMinimums, it
+// mirrors softwareRequirementsURL at each release tag; releases older than the last entry have
+// no minimum. List only minimums the page documents: it names no Ubuntu or Debian version, so
+// those are not judged. Add an entry in the release that announces a drop, and to the release
+// branches still supported, so servers warn before the upgrade: a server whose glibc is too old
+// for its binary cannot start, so the rule can only warn while the running version supports the OS.
+var distroMinimums = map[string][]distroMinimum{
+	// RHEL 7 and 8 are unsupported from 12.0; 11.11 is the last release to support them.
+	"rhel": {{since: versions.Line{Major: 12, Minor: 0}, minimum: "9"}},
 }
 
-// rhelRebuilds share RHEL's floors; PLATFORM_ID "platform:elN" also marks one.
+// rhelRebuilds share RHEL's minimums; PLATFORM_ID "platform:elN" also marks one.
 var rhelRebuilds = []string{"rhel", "rocky", "almalinux", "ol", "centos"}
 
 var bindPrivilegedPort = healthcheck.Rule{
@@ -112,9 +113,10 @@ func leaderOS(s *healthcheck.Snapshot) (string, bool) {
 	return diag.Server.OS, true
 }
 
-// evalEnvUnsupportedOS judges support at now, like VERSION_EOL, so an old packet reports whether
-// its OS would survive the upgrade an admin would make today.
-func evalEnvUnsupportedOS(distros map[string][]distroFloor, table []model.ReleaseLifecycle, now func() time.Time) func(*healthcheck.Snapshot, *healthcheck.NodeSnapshot) healthcheck.Result {
+// evalEnvUnsupportedOS judges a node by the Mattermost version it runs, so a packet gives the same
+// result whenever it is read. Only listed distributions are judged: an unlisted one has no known
+// minimum, and a finding about it would be noise no admin can act on.
+func evalEnvUnsupportedOS(distros map[string][]distroMinimum) func(*healthcheck.Snapshot, *healthcheck.NodeSnapshot) healthcheck.Result {
 	return func(s *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 		diag, ok := n.Diag()
 		if present, _ := n.SectionErr(model.SectionServerHost); !ok || !present || diag.Server.OS == "" {
@@ -135,10 +137,9 @@ func evalEnvUnsupportedOS(distros map[string][]distroFloor, table []model.Releas
 			return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 		}
 
-		distro := cmp.Or(release.PrettyName, strings.TrimSpace(release.ID+" "+release.VersionID))
-		floors, listed := distros[id]
-		if !listed {
-			return healthcheck.Firing(healthcheck.TranslationId("health.rule.env_unsupported_os.message.distro")).WithDetail("distro", distro)
+		minimums := distros[id]
+		if len(minimums) == 0 {
+			return healthcheck.Resolved()
 		}
 
 		version, ok := parseDistroVersion(versionID)
@@ -146,28 +147,52 @@ func evalEnvUnsupportedOS(distros map[string][]distroFloor, table []model.Releas
 			return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 		}
 
+		distro := cmp.Or(release.PrettyName, strings.TrimSpace(release.ID+" "+release.VersionID))
 		current, _ := n.NodeVersion()
-		upgrade, hasUpgrade := upgradeLine(table, cmp.Or(current, s.Version.Current), now())
-		for _, floor := range floors {
-			if minimum, _ := parseDistroVersion(floor.minimum); version.Compare(minimum) >= 0 {
-				continue
-			}
-			if floor.from == "" {
-				return healthcheck.Firing(healthcheck.TranslationId("health.rule.env_unsupported_os.message.below_minimum")).
-					WithDetail("distro", distro).
-					WithDetail("minimum", floor.minimum)
-			}
-			if from, _ := versions.ParseLine(floor.from); hasUpgrade && upgrade.Compare(from) >= 0 {
+		running, known := versions.ParseLine(cmp.Or(current, s.Version.Current))
+
+		// The minimum of the running release; an unknown release is held to the newest, like
+		// minimumPostgres.
+		required := minimums[0]
+		if known {
+			required, ok = minimumAt(minimums, running)
+		}
+		if ok && below(version, required.minimum) {
+			return healthcheck.Firing(healthcheck.TranslationId("health.rule.env_unsupported_os.message.below_minimum")).
+				WithDetail("distro", distro).
+				WithDetail("minimum", required.minimum)
+		}
+
+		// The first newer release that drops the version, oldest first.
+		for _, entry := range slices.Backward(minimums) {
+			if known && entry.since.Compare(running) > 0 && below(version, entry.minimum) {
 				return healthcheck.Firing(healthcheck.TranslationId("health.rule.env_unsupported_os.message.dropped")).
 					WithDetail("distro", distro).
-					WithDetail("version", floor.from)
+					WithDetail("version", entry.since.String())
 			}
 		}
 		return healthcheck.Resolved()
 	}
 }
 
-// distroOf returns the supportedDistros key and VERSION_ID of release.
+// minimumAt returns the entry that applies to release running, or ok=false when running predates
+// every entry.
+func minimumAt(minimums []distroMinimum, running versions.Line) (distroMinimum, bool) {
+	for _, entry := range minimums {
+		if running.Compare(entry.since) >= 0 {
+			return entry, true
+		}
+	}
+	return distroMinimum{}, false
+}
+
+// below reports whether version is older than minimum, a VERSION_ID such as "9" or "22.04".
+func below(version versions.Line, minimum string) bool {
+	m, _ := parseDistroVersion(minimum)
+	return version.Compare(m) < 0
+}
+
+// distroOf returns the distroMinimums key and VERSION_ID of release.
 func distroOf(release *model.SupportPacketOSRelease) (id, versionID string) {
 	if major, ok := strings.CutPrefix(release.PlatformID, "platform:el"); ok {
 		return "rhel", cmp.Or(release.VersionID, major)
@@ -185,31 +210,6 @@ func parseDistroVersion(versionID string) (versions.Line, bool) {
 	}
 	major, err := strconv.ParseInt(versionID, 10, 64)
 	return versions.Line{Major: major}, err == nil
-}
-
-// upgradeLine is the newest line a node runs or would upgrade to, the way VERSION_EOL points
-// admins: the next supported ESR from an ESR that has one, otherwise the latest release.
-func upgradeLine(table []model.ReleaseLifecycle, current string, at time.Time) (versions.Line, bool) {
-	var target versions.Line
-	hasTarget := false
-	if len(table) > 0 {
-		target, hasTarget = versions.ParseLine(table[0].MajorMinor)
-	}
-
-	running, ok := versions.ParseLine(current)
-	if !ok {
-		return target, hasTarget
-	}
-	onESR := slices.ContainsFunc(table, func(entry model.ReleaseLifecycle) bool {
-		return entry.ESR && entry.MajorMinor == running.String()
-	})
-	if next, found := versions.NextESR(table, running, at); onESR && found {
-		target, hasTarget = versions.ParseLine(next)
-	}
-	if !hasTarget || running.Compare(target) > 0 {
-		return running, true
-	}
-	return target, true
 }
 
 // listenPort resolves ServiceSettings.ListenAddress to a port the way the server does when it starts listening.

@@ -168,7 +168,7 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "CLUSTER_NOT_LICENSED", State: healthcheck.StateUnknown, Subject: "ClusterSettings.Enable"},
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
 				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
-				// app-2 runs on RHEL 8, which 12.0 dropped, and app-3 predates the os_release field.
+				// app-2 runs 11.0 on RHEL 8, which 12.0 drops, and app-3 predates the os_release field.
 				{Code: "ENV_UNSUPPORTED_OS", State: healthcheck.StateFiring, Subject: "Server.OS", Scope: "app-2.example.com"},
 				{Code: "ENV_UNSUPPORTED_OS", State: healthcheck.StateUnknown, Subject: "Server.OS", Scope: "app-3.example.com"},
 				// The 11.0 packet predates EnableCJKAnalyzers.

@@ -9,7 +9,6 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
-	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/rules/internal/versions"
 )
 
 func init() {
@@ -58,7 +57,7 @@ func evalVersionEOL(table []model.ReleaseLifecycle, now func() time.Time) func(*
 
 		result := healthcheck.FiringSubject(subject, healthcheck.TranslationId("health.rule.version_eol.message")).
 			WithDetail("version", s.Version.Current)
-		next, hasTarget := versions.NextESR(table, a.version, at)
+		next, hasTarget := target(table, a.version, at)
 		if a.belowFloor {
 			result.MessageID = healthcheck.TranslationId("health.rule.version_eol.message.below_floor")
 			if hasTarget {
