@@ -5,6 +5,7 @@ package sdk
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -19,20 +20,24 @@ import (
 
 // StableDB is the Plugin v2 Go SDK stable-handle *sql.DB connector:
 //   - Watches a 0600 DSN file via fsnotify and hot-reloads credentials without restarting the plugin (S14, GC5 #6).
+//   - Deduplicates fsnotify events by DSN SHA-256 and drains/closes the previous *sql.DB pool on rotation.
 //   - Exposes Primary(), Replica() (falls back to Primary), Session(), AssertOwnerBeforeDDL() (S3, S13), and schema-salted Lock().
 type StableDB struct {
 	dsnFile        string
 	driverName     string
 	isolationLevel string // "isolated" | "shared" | "none"
 
-	primary   atomic.Pointer[sql.DB]
-	replica   atomic.Pointer[sql.DB]
-	watcher   *fsnotify.Watcher
-	stopCh    chan struct{}
-	doneCh    chan struct{}
-	closeOnce sync.Once
-	mu        sync.Mutex
-	oldDBs    []*sql.DB
+	primary     atomic.Pointer[sql.DB]
+	replica     atomic.Pointer[sql.DB]
+	reloadCount atomic.Int64
+	watcher     *fsnotify.Watcher
+	stopCh      chan struct{}
+	doneCh      chan struct{}
+	closeOnce   sync.Once
+
+	reloadMu    sync.Mutex
+	hasDSN      bool
+	lastDSNHash [32]byte
 }
 
 func OpenStableDB(driverName, dsnFile, isolationLevel string) (*StableDB, error) {
@@ -48,10 +53,12 @@ func OpenStableDB(driverName, dsnFile, isolationLevel string) (*StableDB, error)
 	}
 	w, err := fsnotify.NewWatcher()
 	if err != nil {
+		_ = s.Close()
 		return nil, err
 	}
 	if err := w.Add(filepath.Dir(dsnFile)); err != nil {
 		_ = w.Close()
+		_ = s.Close()
 		return nil, err
 	}
 	s.watcher = w
@@ -59,8 +66,17 @@ func OpenStableDB(driverName, dsnFile, isolationLevel string) (*StableDB, error)
 	return s, nil
 }
 
-// Reload reads the 0600 DSN file and atomically swaps the active primary *sql.DB handle.
+// ReloadCount returns the number of actual pool swaps performed since OpenStableDB.
+func (s *StableDB) ReloadCount() int64 {
+	return s.reloadCount.Load()
+}
+
+// Reload reads the 0600 DSN file and atomically swaps the active primary *sql.DB handle
+// only when the DSN content hash has changed, closing/draining the previous pool.
 func (s *StableDB) Reload() error {
+	s.reloadMu.Lock()
+	defer s.reloadMu.Unlock()
+
 	raw, err := os.ReadFile(s.dsnFile)
 	if err != nil {
 		return err
@@ -69,6 +85,12 @@ func (s *StableDB) Reload() error {
 	if dsn == "" {
 		return errors.New("sdk/db: empty DSN file")
 	}
+
+	hash := sha256.Sum256([]byte(dsn))
+	if s.hasDSN && hash == s.lastDSNHash {
+		return nil
+	}
+
 	nextDB, err := sql.Open(s.driverName, dsn)
 	if err != nil {
 		return err
@@ -77,11 +99,15 @@ func (s *StableDB) Reload() error {
 		_ = nextDB.Close()
 		return err
 	}
+
 	prev := s.primary.Swap(nextDB)
+	s.lastDSNHash = hash
+	s.hasDSN = true
+	s.reloadCount.Add(1)
+
 	if prev != nil {
-		s.mu.Lock()
-		s.oldDBs = append(s.oldDBs, prev)
-		s.mu.Unlock()
+		// Drain active queries and close idle connections immediately so tight role conn_limits never hit 53300.
+		_ = prev.Close()
 	}
 	return nil
 }
@@ -158,16 +184,13 @@ func (s *StableDB) Close() error {
 		close(s.stopCh)
 		if s.watcher != nil {
 			_ = s.watcher.Close()
+			<-s.doneCh
 		}
-		<-s.doneCh
-		if p := s.primary.Load(); p != nil {
+		s.reloadMu.Lock()
+		defer s.reloadMu.Unlock()
+		if p := s.primary.Swap(nil); p != nil {
 			err = p.Close()
 		}
-		s.mu.Lock()
-		for _, old := range s.oldDBs {
-			_ = old.Close()
-		}
-		s.mu.Unlock()
 	})
 	return err
 }
