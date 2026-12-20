@@ -430,6 +430,9 @@ export default class PluginRegistry {
         // position, and they must stay listed or such an object would be read as positional arguments.
         'action',
         'phoneAction',
+        'button',
+        'dropdownButton',
+        'dropdownText',
     ], ({
         icon,
         labels,
@@ -439,6 +442,8 @@ export default class PluginRegistry {
         callSettingsAction,
         action,
         phoneAction,
+        button,
+        dropdownButton,
     }: {
         icon?: ReactResolvable;
         labels?: ReactResolvable;
@@ -450,14 +455,22 @@ export default class PluginRegistry {
         callSettingsAction?: CallButtonAction['callSettingsAction'];
         action?: CallButtonAction['startCallAction'];
         phoneAction?: CallButtonAction['startPhoneCallAction'];
+        button?: ReactResolvable;
+        dropdownButton?: ReactResolvable;
+        dropdownText?: unknown;
     }) => {
         const id = generateId();
+
+        // An object in the old form names its header button and menu row as button and dropdownButton, and its icon
+        // was only for mobile. Read them as a positional call in the old order is read: button as the icon,
+        // dropdownButton as the label. dropdownText has no place in the menu and is ignored.
+        const legacyObject = button !== undefined || dropdownButton !== undefined;
 
         const data = {
             id,
             pluginId: this.id,
-            icon: resolveReactElement(icon),
-            labels: resolveReactElement(labels),
+            icon: resolveReactElement(legacyObject ? button : icon),
+            labels: resolveReactElement(labels ?? dropdownButton),
             startCallAction: startCallAction ?? action,
             startPhoneCallAction: startPhoneCallAction ?? phoneAction,
             getCallLink,

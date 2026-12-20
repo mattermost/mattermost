@@ -438,6 +438,23 @@ describe('CallMenu', () => {
         expect(phone('Start call')).toHaveFocus();
     });
 
+    test('leaves focus on the control the user moved to while every call option was gone', () => {
+        const calls = makeStartMenuCallButton(false);
+        const {updateStoreState} = renderCallMenu(makeState({callButtons: [calls]}));
+        act(() => phone('Start call').focus());
+
+        updateStoreState(makeState({callButtons: []}));
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+
+        const other = document.createElement('button');
+        document.body.appendChild(other);
+        act(() => other.focus());
+
+        updateStoreState(makeState({callButtons: [calls]}));
+        expect(other).toHaveFocus();
+        other.remove();
+    });
+
     test('leaves focus where it is when the chevron comes or goes while the phone is not focused', () => {
         const {updateStoreState} = renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false)]}));
         expect(document.body).toHaveFocus();

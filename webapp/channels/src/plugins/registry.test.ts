@@ -488,6 +488,28 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.startPhoneCallAction).toBe(phoneAction);
     });
 
+    it('reads an object in the old form as the old positional order: button as the icon, dropdownButton as the label', () => {
+        const registry = new PluginRegistry('com.example.meetings');
+        const action = jest.fn();
+        const phoneAction = jest.fn();
+
+        registry.registerCallButtonAction({
+            button: '🎥',
+            dropdownButton: 'Start a meeting',
+            action,
+            icon: '☎',
+            dropdownText: 'Start call',
+            phoneAction,
+        });
+
+        const [entry] = getCallButtons();
+        expect(entry.icon).toBe('🎥');
+        expect(entry.labels).toBe('Start a meeting');
+        expect(entry.startCallAction).toBe(action);
+        expect(entry.startPhoneCallAction).toBe(phoneAction);
+        expect(entry).not.toHaveProperty('dropdownText');
+    });
+
     it('keeps the call button out of the mobile channel header', () => {
         const registry = new PluginRegistry('com.mattermost.calls');
 

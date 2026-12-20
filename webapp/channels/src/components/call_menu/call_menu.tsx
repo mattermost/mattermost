@@ -299,7 +299,8 @@ export const CallMenu = (props: Props) => {
 /**
  * useKeepFocusAcrossRemount returns a ref for the phone that keeps keyboard focus on it when it moves in or out of the
  * split button as the chevron comes or goes. React then replaces the button: it detaches the old one while it is still
- * on the page and focused, then attaches the new one, which takes focus back.
+ * on the page and focused, then attaches the new one, which takes focus back. It does so only while focus is still on
+ * the page's body, where the removal dropped it: if the user has moved on while the phone was gone, focus stays put.
  */
 function useKeepFocusAcrossRemount() {
     const current = useRef<HTMLButtonElement | null>(null);
@@ -307,7 +308,8 @@ function useKeepFocusAcrossRemount() {
 
     return useCallback((node: HTMLButtonElement | null) => {
         if (node) {
-            if (hadFocus.current && node !== document.activeElement) {
+            const focusDropped = !document.activeElement || document.activeElement === document.body;
+            if (hadFocus.current && focusDropped) {
                 node.focus();
             }
             hadFocus.current = false;
