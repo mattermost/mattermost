@@ -151,3 +151,81 @@ func TestBridgeV1SchemaSkewExcludedHooksAndHeaderRule(t *testing.T) {
 	// Keep gob import referenced if needed.
 	_ = gob.NewDecoder
 }
+
+func TestPluginReverseProxy_AuditContextForwarding(t *testing.T) {
+	ca, err := mtls.GenerateInternalCA("audit-ca", 24*time.Hour)
+	require.NoError(t, err)
+	pluginSAN := registry.SANForPlugin("com.mattermost.audit", "mattermost")
+	coreSAN := "mm-core.mattermost.svc"
+
+	srvCert, srvKey, err := ca.IssueLeafCert(pluginSAN, 24*time.Hour, net.ParseIP("127.0.0.1"))
+	require.NoError(t, err)
+	cliCert, cliKey, err := ca.IssueLeafCert(coreSAN, 24*time.Hour)
+	require.NoError(t, err)
+
+	srvDir, cliDir := t.TempDir(), t.TempDir()
+	require.NoError(t, mtls.WriteCertDir(srvDir, srvCert, srvKey, ca.CertPEM))
+	require.NoError(t, mtls.WriteCertDir(cliDir, cliCert, cliKey, ca.CertPEM))
+
+	srvReloader, err := mtls.NewCertReloader(srvDir)
+	require.NoError(t, err)
+	defer func() { _ = srvReloader.Close() }()
+	cliReloader, err := mtls.NewCertReloader(cliDir)
+	require.NoError(t, err)
+	defer func() { _ = cliReloader.Close() }()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/audit-echo", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "uid="+r.Header.Get(HeaderMattermostUserID)+
+			"|sid="+r.Header.Get(HeaderMattermostSessionID)+
+			"|rid="+r.Header.Get(HeaderRequestID)+
+			"|rip="+r.Header.Get(HeaderRealIP)+
+			"|xff="+r.Header.Get(HeaderForwardedFor))
+	})
+
+	srv := httptest.NewUnstartedServer(mux)
+	srv.EnableHTTP2 = true
+	srv.TLS = srvReloader.ServerTLSConfig()
+	srv.StartTLS()
+	defer srv.Close()
+
+	resolver := NewEndpointResolver(ResolverConfig{Mode: ModeEndpointSlice})
+	defer resolver.Close()
+	resolver.UpdateEndpoints([]string{srv.Listener.Addr().String()})
+
+	proxy := NewPluginReverseProxyWithAuditContext(
+		pluginSAN,
+		cliReloader,
+		resolver,
+		nil,
+		func(_ *http.Request) AuditContext {
+			return AuditContext{
+				UserID:    "u-real",
+				SessionID: "sess-trusted-42",
+				RequestID: "req-trusted-99",
+				ClientIP:  "203.0.113.7",
+			}
+		},
+	)
+
+	req := httptest.NewRequest(http.MethodGet, "http://core/audit-echo", nil)
+	req.RemoteAddr = "198.51.100.2:54321"
+	req.Header.Set(HeaderMattermostUserID, "u-spoofed")
+	req.Header.Set(HeaderMattermostSessionID, "sess-spoofed")
+	req.Header.Set(HeaderRequestID, "req-spoofed")
+	rec := httptest.NewRecorder()
+	proxy.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "uid=u-real|sid=sess-trusted-42|rid=req-trusted-99|rip=203.0.113.7|xff=203.0.113.7, 198.51.100.2", rec.Body.String())
+
+	// Default NewPluginReverseProxy also forwards SessionId, RequestId, and RemoteAddr IP.
+	defaultProxy := NewPluginReverseProxy(pluginSAN, cliReloader, resolver, nil, func(_ *http.Request) string { return "u-def" })
+	req2 := httptest.NewRequest(http.MethodGet, "http://core/audit-echo", nil)
+	req2.RemoteAddr = "198.51.100.9:12345"
+	req2.Header.Set(HeaderMattermostSessionID, "sess-def")
+	req2.Header.Set(HeaderRequestID, "req-def")
+	rec2 := httptest.NewRecorder()
+	defaultProxy.ServeHTTP(rec2, req2)
+	require.Equal(t, http.StatusOK, rec2.Code)
+	require.Equal(t, "uid=u-def|sid=sess-def|rid=req-def|rip=198.51.100.9|xff=198.51.100.9, 198.51.100.9", rec2.Body.String())
+}

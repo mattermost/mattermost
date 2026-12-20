@@ -4,6 +4,7 @@
 package transport
 
 import (
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -12,6 +13,26 @@ import (
 
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
 )
+
+const (
+	HeaderMattermostUserID    = "Mattermost-User-Id"
+	HeaderMattermostSessionID = "Mattermost-Session-Id"
+	HeaderRequestID           = "X-Request-Id"
+	HeaderForwardedFor        = "X-Forwarded-For"
+	HeaderRealIP              = "X-Real-IP"
+)
+
+// AuditContext carries trusted Core request audit metadata forwarded to a plugin
+// over the mTLS reverse proxy.
+type AuditContext struct {
+	UserID    string
+	SessionID string
+	RequestID string
+	ClientIP  string
+}
+
+// AuditContextExtractor derives trusted AuditContext from an incoming Core HTTP request.
+type AuditContextExtractor func(r *http.Request) AuditContext
 
 // SessionTokenChecker reports whether an incoming Authorization header value
 // represents a Mattermost session token (matching app/plugin_requests.go:263).
@@ -54,21 +75,92 @@ func SanitizePluginRequestHeaders(h http.Header, userID string, isSessionToken S
 	}
 
 	// Prevent client spoofing of Mattermost-User-Id.
-	h.Del("Mattermost-User-Id")
+	h.Del(HeaderMattermostUserID)
 	if userID != "" {
-		h.Set("Mattermost-User-Id", userID)
+		h.Set(HeaderMattermostUserID, userID)
 	}
+}
+
+// ApplyAuditContextHeaders injects Core-trusted audit headers (SessionId, RequestId,
+// and client IP) onto the proxied request, stripping any client-spoofed values first.
+func ApplyAuditContextHeaders(h http.Header, ac AuditContext) {
+	h.Del(HeaderMattermostSessionID)
+	if ac.SessionID != "" {
+		h.Set(HeaderMattermostSessionID, ac.SessionID)
+	}
+
+	h.Del(HeaderRequestID)
+	if ac.RequestID != "" {
+		h.Set(HeaderRequestID, ac.RequestID)
+	}
+
+	if ac.ClientIP != "" {
+		h.Set(HeaderRealIP, ac.ClientIP)
+		if existing := strings.TrimSpace(h.Get(HeaderForwardedFor)); existing != "" {
+			if !strings.Contains(existing, ac.ClientIP) {
+				h.Set(HeaderForwardedFor, existing+", "+ac.ClientIP)
+			}
+		} else {
+			h.Set(HeaderForwardedFor, ac.ClientIP)
+		}
+	}
+}
+
+func clientIPFromRequest(r *http.Request) string {
+	if xff := strings.TrimSpace(r.Header.Get(HeaderForwardedFor)); xff != "" {
+		first, _, _ := strings.Cut(xff, ",")
+		if ip := strings.TrimSpace(first); ip != "" {
+			return ip
+		}
+	}
+	if xri := strings.TrimSpace(r.Header.Get(HeaderRealIP)); xri != "" {
+		return xri
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil && host != "" {
+		return host
+	}
+	return strings.TrimSpace(r.RemoteAddr)
 }
 
 // NewPluginReverseProxy builds a single-port :8443 mTLS ReverseProxy targeting a
 // Mode 2 plugin's EndpointResolver. It supports HTTP/2 (HTTP + SSE via FlushInterval=-1)
-// and HTTP/1.1 WebSocket upgrades, while enforcing the header sanitization rule.
+// and HTTP/1.1 WebSocket upgrades, enforces header sanitization, and forwards
+// audit context headers (SessionId, RequestId, and client IP).
 func NewPluginReverseProxy(
 	serverSAN string,
 	reloader *mtls.CertReloader,
 	resolver *EndpointResolver,
 	isSessionToken SessionTokenChecker,
 	extractUserID func(r *http.Request) string,
+) http.Handler {
+	return NewPluginReverseProxyWithAuditContext(
+		serverSAN,
+		reloader,
+		resolver,
+		isSessionToken,
+		func(r *http.Request) AuditContext {
+			ac := AuditContext{
+				SessionID: strings.TrimSpace(r.Header.Get(HeaderMattermostSessionID)),
+				RequestID: strings.TrimSpace(r.Header.Get(HeaderRequestID)),
+				ClientIP:  clientIPFromRequest(r),
+			}
+			if extractUserID != nil {
+				ac.UserID = extractUserID(r)
+			}
+			return ac
+		},
+	)
+}
+
+// NewPluginReverseProxyWithAuditContext builds a single-port :8443 mTLS ReverseProxy
+// that uses extractAudit to supply Core-trusted UserID, SessionID, RequestID, and ClientIP.
+func NewPluginReverseProxyWithAuditContext(
+	serverSAN string,
+	reloader *mtls.CertReloader,
+	resolver *EndpointResolver,
+	isSessionToken SessionTokenChecker,
+	extractAudit AuditContextExtractor,
 ) http.Handler {
 	h2Transport := &http.Transport{
 		TLSClientConfig:     reloader.ClientTLSConfig(serverSAN),
@@ -83,7 +175,7 @@ func NewPluginReverseProxy(
 		ForceAttemptHTTP2: false,
 	}
 
-	makeProxy := func(target string, tr http.RoundTripper, userID string) *httputil.ReverseProxy {
+	makeProxy := func(target string, tr http.RoundTripper, ac AuditContext) *httputil.ReverseProxy {
 		targetURL := &url.URL{Scheme: "https", Host: target}
 		p := httputil.NewSingleHostReverseProxy(targetURL)
 		p.Transport = tr
@@ -91,7 +183,8 @@ func NewPluginReverseProxy(
 		origDirector := p.Director
 		p.Director = func(req *http.Request) {
 			origDirector(req)
-			SanitizePluginRequestHeaders(req.Header, userID, isSessionToken)
+			SanitizePluginRequestHeaders(req.Header, ac.UserID, isSessionToken)
+			ApplyAuditContextHeaders(req.Header, ac)
 		}
 		return p
 	}
@@ -102,15 +195,18 @@ func NewPluginReverseProxy(
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
-		userID := ""
-		if extractUserID != nil {
-			userID = extractUserID(r)
+		var ac AuditContext
+		if extractAudit != nil {
+			ac = extractAudit(r)
+		}
+		if ac.ClientIP == "" {
+			ac.ClientIP = clientIPFromRequest(r)
 		}
 		tr := h2Transport
 		if strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
 			tr = wsTransport
 		}
-		proxy := makeProxy(eps[0], tr, userID)
+		proxy := makeProxy(eps[0], tr, ac)
 		proxy.ServeHTTP(w, r)
 	})
 }
