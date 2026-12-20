@@ -196,6 +196,26 @@ func TestIsKeywordMultibyte(t *testing.T) {
 	}
 }
 
+func TestGetExplicitMentionsSystemMessage(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	userID := model.NewId()
+	keywords := mapsToMentionKeywords(map[string][]string{
+		"@user": {userID},
+		"user":  {userID},
+	}, nil)
+
+	t.Run("should ignore plain-word keywords", func(t *testing.T) {
+		post := &model.Post{Type: model.PostTypeJoinChannel, Message: "user joined the channel"}
+		assert.Empty(t, getExplicitMentions(post, keywords, true).Mentions)
+	})
+
+	t.Run("should keep at-mentions", func(t *testing.T) {
+		post := &model.Post{Type: model.PostTypeJoinChannel, Message: "@user joined the channel"}
+		assert.Equal(t, map[string]MentionType{userID: KeywordMention}, getExplicitMentions(post, keywords, true).Mentions)
+	})
+}
+
 func TestCheckForMentionUsers(t *testing.T) {
 	mainHelper.Parallel(t)
 	id1 := model.NewId()

@@ -86,6 +86,20 @@ func (k MentionKeywords) AddUser(profile *model.User, channelNotifyProps map[str
 	return k
 }
 
+// atMentionsOnly returns the keywords written as at-mentions, dropping the
+// plain-word keys such as first names and custom words. System messages are
+// generated text that can embed usernames and free-form channel settings, so
+// only an explicit at-mention should notify from them.
+func (k MentionKeywords) atMentionsOnly() MentionKeywords {
+	result := make(MentionKeywords, len(k))
+	for keyword, ids := range k {
+		if strings.HasPrefix(keyword, "@") {
+			result[keyword] = ids
+		}
+	}
+	return result
+}
+
 func (k MentionKeywords) AddUserKeyword(userID string, keyword string) MentionKeywords {
 	k[keyword] = append(k[keyword], mentionableUserID(userID))
 
