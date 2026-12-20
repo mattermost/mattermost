@@ -1,0 +1,224 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package contract
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+var (
+	ErrScopeDenied      = errors.New("contract/gateway: plugin lacks required scope for RPC")
+	ErrCrossPluginDeny  = errors.New("contract/gateway: cross-plugin resource access denied")
+	ErrConfigSecretDeny = errors.New("contract/gateway: core secret config key denied")
+	ErrRateLimited      = errors.New("contract/gateway: per-plugin QPS quota exceeded")
+)
+
+// RPCScopeTable is the authoritative 1:1 map of every CoreGatewayService v2alpha1 RPC
+// to its required_scope annotation (used for 100% negative test generation in GC1 #1).
+var RPCScopeTable = map[string]string{
+	"RegisterReplica":             "lifecycle:register",
+	"GetOwnPluginConfig":          "config:own",
+	"GetPost":                     "posts:read",
+	"CreatePost":                  "posts:write",
+	"PostsQueryByProp":            "posts:read",
+	"ChannelsGetAdmins":           "channels:read",
+	"ChannelsGetSchemeRoles":      "channels:read",
+	"ClusterListNodes":            "cluster:read",
+	"BroadcastReplicaEvent":       "cluster:broadcast",
+	"FilesAttachToPost":           "files:write",
+	"FilesReadContent":            "files:read_all_bypass_membership",
+	"RegisterCommand":             "commands:write",
+	"UnregisterCommand":           "commands:write",
+	"UpdateHookFilter":            "hooks:filter",
+	"CacheGet":                    "cache:own",
+	"CacheSet":                    "cache:own",
+	"CacheDelete":                 "cache:own",
+	"CacheIncrWithTTL":            "cache:own",
+	"LeaseAcquire":                "leases:own",
+	"LeaseRenew":                  "leases:own",
+	"LeaseRelease":                "leases:own",
+	"RecordPostDeliveryToPlugins": "audit:delivery",
+}
+
+// SanitizedConfigDenyList lists Core secret config paths derived from Config.Sanitize()
+// that are unconditionally blocked from every v2 plugin (GetUnsanitizedConfig is absent).
+var SanitizedConfigDenyList = []string{
+	"SqlSettings.DataSource",
+	"SqlSettings.DataSourceReplicas",
+	"SqlSettings.AtRestEncryptKey",
+	"EmailSettings.SMTPPassword",
+	"FileSettings.AmazonS3SecretAccessKey",
+	"CacheSettings.RedisPassword",
+	"ServiceSettings.PostEditTimeLimit", // example non-secret would not be here; keep secrets only
+}
+
+func IsSecretConfigKey(key string) bool {
+	lower := strings.ToLower(key)
+	for _, secret := range []string{
+		"datasource", "password", "secret", "encryptkey", "privatekey", "token", "apikey",
+	} {
+		if strings.Contains(lower, secret) {
+			return true
+		}
+	}
+	return false
+}
+
+// PluginGrant holds a registered v2 plugin's approved scopes and QPS quota.
+type PluginGrant struct {
+	PluginID        string
+	Scopes          map[string]struct{}
+	QPSLimit        int
+	OwnConfig       map[string]any
+	Manifest        ManifestPermissions
+}
+
+type qpsBucket struct {
+	windowStart time.Time
+	count       int
+}
+
+// ScopedGateway enforces every v2alpha1 RPC × scope, actor token verification,
+// consent approval, Config.Sanitize() secret deny-list, payload field projection,
+// and per-plugin QPS quotas (tracking mm_plugin_gateway_throttled_total).
+type ScopedGateway struct {
+	authority *ActorTokenAuthority
+	consent   *ConsentEvaluator
+	cache     CacheService
+	leases    *LeaseService
+
+	mu             sync.RWMutex
+	grants         map[string]*PluginGrant
+	qps            map[string]*qpsBucket
+	throttledTotal atomic.Int64
+}
+
+func NewScopedGateway(authority *ActorTokenAuthority, consent *ConsentEvaluator, cache CacheService, leases *LeaseService) *ScopedGateway {
+	return &ScopedGateway{
+		authority: authority,
+		consent:   consent,
+		cache:     cache,
+		leases:    leases,
+		grants:    make(map[string]*PluginGrant),
+		qps:       make(map[string]*qpsBucket),
+	}
+}
+
+func (g *ScopedGateway) RegisterGrant(grant PluginGrant) {
+	if grant.QPSLimit <= 0 {
+		grant.QPSLimit = 1000
+	}
+	g.mu.Lock()
+	g.grants[grant.PluginID] = &grant
+	g.mu.Unlock()
+}
+
+// ThrottledTotal exposes mm_plugin_gateway_throttled_total.
+func (g *ScopedGateway) ThrottledTotal() int64 {
+	return g.throttledTotal.Load()
+}
+
+// AuthorizeRPC checks consent, per-plugin QPS quota, and exact RPC × scope permission.
+func (g *ScopedGateway) AuthorizeRPC(pluginID, rpcName, actorToken string) (*PluginGrant, *ActorClaims, error) {
+	requiredScope, known := RPCScopeTable[rpcName]
+	if !known {
+		return nil, nil, fmt.Errorf("%w: unknown rpc %s", ErrScopeDenied, rpcName)
+	}
+
+	g.mu.Lock()
+	grant, ok := g.grants[pluginID]
+	if !ok {
+		g.mu.Unlock()
+		return nil, nil, fmt.Errorf("%w: plugin %s not granted", ErrScopeDenied, pluginID)
+	}
+	// Per-plugin QPS limiter.
+	now := time.Now()
+	b, exists := g.qps[pluginID]
+	if !exists || now.Sub(b.windowStart) >= time.Second {
+		b = &qpsBucket{windowStart: now, count: 0}
+		g.qps[pluginID] = b
+	}
+	if b.count >= grant.QPSLimit {
+		g.mu.Unlock()
+		g.throttledTotal.Add(1)
+		return nil, nil, ErrRateLimited
+	}
+	b.count++
+	g.mu.Unlock()
+
+	if g.consent != nil {
+		dec := g.consent.Evaluate(SurfaceReplicaReg, grant.Manifest)
+		if !dec.Allowed {
+			return nil, nil, fmt.Errorf("%w: consent rejected (%s)", ErrScopeDenied, dec.Reason)
+		}
+	}
+
+	if _, hasScope := grant.Scopes[requiredScope]; !hasScope {
+		return nil, nil, fmt.Errorf("%w: rpc=%s requires=%s", ErrScopeDenied, rpcName, requiredScope)
+	}
+
+	var claims *ActorClaims
+	if actorToken != "" && g.authority != nil {
+		var err error
+		claims, err = g.authority.Verify(actorToken, pluginID)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return grant, claims, nil
+}
+
+// GetOwnPluginConfig returns ONLY the caller plugin's own non-secret configuration.
+func (g *ScopedGateway) GetOwnPluginConfig(callerPluginID, targetPluginID string) (map[string]any, error) {
+	grant, _, err := g.AuthorizeRPC(callerPluginID, "GetOwnPluginConfig", "")
+	if err != nil {
+		return nil, err
+	}
+	if targetPluginID != "" && targetPluginID != callerPluginID {
+		return nil, ErrCrossPluginDeny
+	}
+	out := make(map[string]any, len(grant.OwnConfig))
+	for k, v := range grant.OwnConfig {
+		if IsSecretConfigKey(k) {
+			return nil, fmt.Errorf("%w: %s", ErrConfigSecretDeny, k)
+		}
+		out[k] = v
+	}
+	return out, nil
+}
+
+// ProjectPostPayload enforces GC1 #3: no payload carries a field the plugin's scopes cannot read.
+func (g *ScopedGateway) ProjectPostPayload(pluginID string, fullPost map[string]any) (map[string]any, error) {
+	grant, _, err := g.AuthorizeRPC(pluginID, "GetPost", "")
+	if err != nil {
+		return nil, err
+	}
+	projected := map[string]any{
+		"id":         fullPost["id"],
+		"channel_id": fullPost["channel_id"],
+		"user_id":    fullPost["user_id"],
+		"message":    fullPost["message"],
+	}
+	if _, canReadFiles := grant.Scopes["files:read"]; canReadFiles {
+		if f, ok := fullPost["file_ids"]; ok {
+			projected["file_ids"] = f
+		}
+	}
+	// Never include secret/internal fields.
+	return projected, nil
+}
+
+// CallCacheIncrWithTTL invokes CacheService.IncrWithTTL after scope & quota checks.
+func (g *ScopedGateway) CallCacheIncrWithTTL(ctx context.Context, pluginID, pgSlug, key string, delta int64, ttl time.Duration) (int64, error) {
+	if _, _, err := g.AuthorizeRPC(pluginID, "CacheIncrWithTTL", ""); err != nil {
+		return 0, err
+	}
+	return g.cache.IncrWithTTL(ctx, pgSlug, key, delta, ttl)
+}
