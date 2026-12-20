@@ -13,7 +13,7 @@ import {TestHelper} from 'utils/test_helper';
 import type {CallButtonAction} from 'types/store/plugins';
 
 import type {CallMenuRows} from './call_menu_items';
-import type {DialablePhone} from './use_phone_call_options';
+import type {DialablePhone} from './use_phone_call';
 
 export const currentUserId = 'current_user';
 export const userId = 'user1';

@@ -29,8 +29,8 @@ import {getCallMenuItems, getCallMenuListProps} from './call_menu_items';
 import type {CallMenuRows} from './call_menu_items';
 import {getOtherPluginItems} from './call_menu_items_other_plugins';
 import useCall from './use_call';
-import usePhoneCallOptions from './use_phone_call_options';
-import type {DialablePhone} from './use_phone_call_options';
+import usePhoneCall from './use_phone_call';
+import type {DialablePhone} from './use_phone_call';
 
 import './call_menu.scss';
 
@@ -104,7 +104,7 @@ export const CallMenu = (props: Props) => {
     const getCallLink = mattermostCallsPlugin?.getCallLink;
     const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
 
-    const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartNewCall);
+    const phones = usePhoneCall(dmUserId, Boolean(dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartNewCall);
 
     // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
     // so its time starts over even when the result is the same as last time.

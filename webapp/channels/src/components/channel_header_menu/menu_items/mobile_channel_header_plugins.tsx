@@ -18,7 +18,7 @@ import {handleBindingClick, openAppsModal, postEphemeralCallResponseForChannel} 
 import {getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction} from 'selectors/calls';
 import {getChannelMobileHeaderPluginButtons} from 'selectors/plugins';
 
-import CallMenuItemStartJoinCall from 'components/call_menu/call_menu_item_start_join_call';
+import CallMenuItemStartJoinMobile from 'components/call_menu/call_menu_item_start_join_mobile';
 import {hasPluginCallRow, PluginCallMenuItem} from 'components/call_menu/call_menu_items_other_plugins';
 import * as Menu from 'components/menu';
 
@@ -172,7 +172,7 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
     const startCall = (plugin: CallButtonAction) => plugin.startCallAction?.(props.channel, channelMember);
     if (props.isDropdown && mattermostCalls) {
         callItems.push(
-            <CallMenuItemStartJoinCall
+            <CallMenuItemStartJoinMobile
                 key='mobileChannelHeaderMattermostCallItem'
                 id='mobileChannelHeaderMattermostCallItem'
                 channel={props.channel}

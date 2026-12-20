@@ -4,7 +4,7 @@
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import {dsnField, phoneField} from './call_menu_test_helpers';
-import {getDialablePhones} from './use_phone_call_options';
+import {getDialablePhones} from './use_phone_call';
 
 describe('getDialablePhones', () => {
     test('returns the phone attributes that have a value', () => {

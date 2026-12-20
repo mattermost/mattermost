@@ -10,8 +10,8 @@ import * as Menu from 'components/menu';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
-import {readPluginRow} from './read_plugin_row';
-import type {PluginRow} from './read_plugin_row';
+import {getCallsMenuItemOtherPlugins} from './call_menu_item_other_plugins';
+import type {PluginRow} from './call_menu_item_other_plugins';
 
 // hasPluginCallRow is whether a calling plugin can have a row: it can start a call and drew something to read the row
 // from. A plugin whose markup turns out to have no label still shows none.
@@ -47,7 +47,7 @@ export function PluginCallMenuItem({plugin, onSelect, ...menuItemProps}: Props) 
     const [row, setRow] = useState<PluginRow>();
 
     useLayoutEffect(() => {
-        setRow(readPluginRow(hosts.icon, hosts.labels));
+        setRow(getCallsMenuItemOtherPlugins(hosts.icon, hosts.labels));
     }, [hosts, plugin.icon, plugin.labels]);
 
     return (

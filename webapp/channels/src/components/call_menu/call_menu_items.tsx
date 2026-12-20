@@ -10,7 +10,7 @@ import LinkVariantIcon from '@mattermost/compass-icons/components/link-variant';
 
 import * as Menu from 'components/menu';
 
-import type {DialablePhone} from './use_phone_call_options';
+import type {DialablePhone} from './use_phone_call';
 
 // What the call menu offers beside the call button, and what each row does. A row whose action is missing is left
 // out. Starting or joining the call is the button's own action, so it has no row.

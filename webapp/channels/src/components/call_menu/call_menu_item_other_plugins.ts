@@ -32,11 +32,11 @@ const DISABLED = ':disabled, [aria-disabled="true"], .disabled';
 const MAX_LABELS = 2;
 
 /**
- * readPluginRow reads a calling plugin's row from its two registered elements, rendered into `icon` and `labels`: the
- * first icon in icon, else in labels, and the labels from labels, else from icon. Returns undefined when neither has a
- * label, since the row would have nothing to say.
+ * getCallsMenuItemOtherPlugins reads a calling plugin's row from its two registered elements, rendered into `icon` and
+ * `labels`: the first icon in icon, else in labels, and the labels from labels, else from icon. Returns undefined when
+ * neither has a label, since the row would have nothing to say.
  */
-export function readPluginRow(icon: HTMLElement, labels: HTMLElement): PluginRow | undefined {
+export function getCallsMenuItemOtherPlugins(icon: HTMLElement, labels: HTMLElement): PluginRow | undefined {
     const fromIcon = readMarkup(icon);
     const fromLabels = readMarkup(labels);
     const labelSource = fromLabels.labels.length ? fromLabels : fromIcon;
