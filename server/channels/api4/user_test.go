@@ -5172,8 +5172,8 @@ func TestRevokeSessionBotPermissions(t *testing.T) {
 		require.NoError(t, err)
 
 		// Confirm the session row is gone.
-		_, appErr = th.App.GetSessionById(th.Context, botSession.Id)
-		require.NotNil(t, appErr, "session should no longer exist after revocation")
+		_, err = th.App.GetSessionById(th.Context, botSession.Id)
+		require.Error(t, err, "session should no longer exist after revocation")
 	})
 }
 
@@ -5507,11 +5507,11 @@ func TestAttachDeviceId(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		_, appErr = th.App.GetSessionById(th.Context, priorSession.Id)
-		require.NotNil(t, appErr, "prior session matching both tokens must be revoked")
+		_, err = th.App.GetSessionById(th.Context, priorSession.Id)
+		require.Error(t, err, "prior session matching both tokens must be revoked")
 
-		fresh, appErr := th.App.GetSessionById(th.Context, currentSession.Id)
-		require.Nil(t, appErr, "current session must survive its own attach")
+		fresh, err := th.App.GetSessionById(th.Context, currentSession.Id)
+		require.NoError(t, err, "current session must survive its own attach")
 		assert.Equal(t, deviceId, fresh.DeviceId)
 		assert.Equal(t, voIPId, fresh.VoIPDeviceId)
 	})
@@ -5542,11 +5542,11 @@ func TestAttachDeviceId(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		_, appErr = th.App.GetSessionById(th.Context, priorVoIPOnly.Id)
-		require.NotNil(t, appErr, "prior VoIP-only session must be revoked")
+		_, err = th.App.GetSessionById(th.Context, priorVoIPOnly.Id)
+		require.Error(t, err, "prior VoIP-only session must be revoked")
 
-		_, appErr = th.App.GetSessionById(th.Context, priorStandardOnly.Id)
-		require.Nil(t, appErr, "prior standard-only session must not be touched")
+		_, err = th.App.GetSessionById(th.Context, priorStandardOnly.Id)
+		require.NoError(t, err, "prior standard-only session must not be touched")
 	})
 }
 

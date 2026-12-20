@@ -172,7 +172,7 @@ func TestGetSessionErrorText(t *testing.T) {
 
 	t.Run("inactive access token", func(t *testing.T) {
 		token := createPersonalAccessToken(t, th, th.BasicUser.Id)
-		require.Nil(t, th.App.DisableUserAccessToken(th.Context, token))
+		require.NoError(t, th.App.DisableUserAccessToken(th.Context, token))
 
 		session, appErr := th.App.GetSession(token.Token)
 		require.Nil(t, session)
@@ -607,8 +607,8 @@ func TestSetExtraSessionProps(t *testing.T) {
 	}
 	t.Run("do not update the session if there are no props", func(t *testing.T) {
 		defer resetSession(session)
-		appErr := th.App.SetExtraSessionProps(session, map[string]string{})
-		require.Nil(t, appErr)
+		err := th.App.SetExtraSessionProps(session, map[string]string{})
+		require.NoError(t, err)
 		updatedSession, _ := th.App.GetSession(session.Token)
 		storeSession, _ := th.Server.Store().Session().Get(th.Context, session.Id)
 		assert.Equal(t, session, updatedSession)
@@ -616,8 +616,8 @@ func TestSetExtraSessionProps(t *testing.T) {
 	})
 	t.Run("update the session with the selected prop", func(t *testing.T) {
 		defer resetSession(session)
-		appErr := th.App.SetExtraSessionProps(session, map[string]string{"testProp": "true"})
-		require.Nil(t, appErr)
+		err := th.App.SetExtraSessionProps(session, map[string]string{"testProp": "true"})
+		require.NoError(t, err)
 		updatedSession, _ := th.App.GetSession(session.Token)
 		storeSession, _ := th.Server.Store().Session().Get(th.Context, session.Id)
 		assert.Equal(t, "true", updatedSession.Props["testProp"])
@@ -630,8 +630,8 @@ func TestSetExtraSessionProps(t *testing.T) {
 		require.NoError(t, err)
 		th.App.ClearSessionCacheForUser(session.UserId)
 
-		appErr := th.App.SetExtraSessionProps(session, map[string]string{"testProp": "true"})
-		require.Nil(t, appErr)
+		err = th.App.SetExtraSessionProps(session, map[string]string{"testProp": "true"})
+		require.NoError(t, err)
 		updatedSession, _ := th.App.GetSession(session.Token)
 		storeSession, _ := th.Server.Store().Session().Get(th.Context, session.Id)
 		assert.Equal(t, session, updatedSession)
@@ -919,8 +919,8 @@ func TestRevokeAllSessionsSendsWipeSignal(t *testing.T) {
 	})
 	require.Nil(t, appErr)
 
-	appErr = th.App.RevokeAllSessions(th.Context, th.BasicUser.Id)
-	require.Nil(t, appErr)
+	err := th.App.RevokeAllSessions(th.Context, th.BasicUser.Id)
+	require.NoError(t, err)
 
 	require.Eventually(t, func() bool { return handler.numReqs() == 2 }, 5*time.Second, 100*time.Millisecond)
 }
@@ -952,8 +952,8 @@ func TestRevokeSessionsFromAllUsersSendsWipeSignal(t *testing.T) {
 	})
 	require.Nil(t, appErr)
 
-	appErr = th.App.RevokeSessionsFromAllUsers(th.Context)
-	require.Nil(t, appErr)
+	err := th.App.RevokeSessionsFromAllUsers(th.Context)
+	require.NoError(t, err)
 
 	require.Eventually(t, func() bool { return handler.numReqs() == 3 }, 5*time.Second, 100*time.Millisecond)
 }
@@ -978,8 +978,8 @@ func TestRevokeSessionsFromAllUsersNoWipeWhenMobileEphemeralModeDisabled(t *test
 	})
 	require.Nil(t, appErr)
 
-	appErr = th.App.RevokeSessionsFromAllUsers(th.Context)
-	require.Nil(t, appErr)
+	err := th.App.RevokeSessionsFromAllUsers(th.Context)
+	require.NoError(t, err)
 
 	require.Never(t, func() bool { return handler.numReqs() > 0 }, time.Second, 100*time.Millisecond)
 }
@@ -996,8 +996,8 @@ func TestRevokeSessionSendsWipeSignal(t *testing.T) {
 	})
 	require.Nil(t, appErr)
 
-	appErr = th.App.RevokeSession(th.Context, session)
-	require.Nil(t, appErr)
+	err := th.App.RevokeSession(th.Context, session)
+	require.NoError(t, err)
 
 	require.Eventually(t, func() bool { return handler.numReqs() == 1 }, 5*time.Second, 100*time.Millisecond)
 }
