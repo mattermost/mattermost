@@ -1,0 +1,394 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+syntax = "proto3";
+
+package mattermost.plugin.v2;
+
+option go_package = "github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/proto/v2;v2";
+
+import "google/protobuf/descriptor.proto";
+
+// Custom method option declaring the exact Gateway scope required to invoke an RPC.
+extend google.protobuf.MethodOptions {
+  string required_scope = 51001;
+}
+
+// ============================================================================
+// Core -> Plugin Hooks (Transformers, Parallel Validators, Commands, EntityLookup, Streaming)
+// ============================================================================
+
+service PluginHooksService {
+  // Sequential transformers (Class 1 / Class 2)
+  rpc MessageWillBePosted(MessageHookRequest) returns (MessageHookResponse);
+  rpc MessageWillBeUpdated(MessageHookRequest) returns (MessageHookResponse);
+
+  // Parallel validators
+  rpc ValidateMessage(MessageHookRequest) returns (ValidationResponse);
+
+  // Single-target slash command execution
+  rpc ExecuteCommand(ExecuteCommandRequest) returns (ExecuteCommandResponse);
+
+  // Sequential lexical fall-through entity card lookup (3s default open fall-through)
+  rpc EntityLookup(EntityLookupRequest) returns (EntityLookupResponse);
+
+  // Bidi-streaming file upload inspection
+  rpc FileWillBeUploaded(stream FileUploadChunk) returns (stream FileUploadChunk);
+
+  // Durable outbox event delivery (includes post_created, post_updated, post_deleted, channel_created, etc.)
+  rpc DeliverEvent(DeliverEventRequest) returns (DeliverEventResponse);
+
+  // Best-effort live replica broadcast (e.g., Yjs CRDT updates)
+  rpc ReceiveReplicaEvent(ReplicaEvent) returns (ReplicaEventAck);
+
+  // Split lifecycle
+  rpc OnInstall(LifecycleRequest) returns (LifecycleResponse);
+  rpc OnClusterDisable(LifecycleRequest) returns (LifecycleResponse);
+}
+
+message ActorToken {
+  string token = 1;
+}
+
+message MessageHookRequest {
+  string post_id = 1;
+  string channel_id = 2;
+  string team_id = 3;
+  string user_id = 4;
+  string message = 5;
+  map<string, string> props = 6;
+  ActorToken actor_token = 7;
+}
+
+message MessageHookResponse {
+  string modified_message = 1;
+  string reject_reason = 2;
+}
+
+message ValidationResponse {
+  bool allow = 1;
+  string reject_reason = 2;
+}
+
+message ExecuteCommandRequest {
+  string team_id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string command = 4;
+  ActorToken actor_token = 5;
+}
+
+message ExecuteCommandResponse {
+  string response_type = 1;
+  string text = 2;
+}
+
+message EntityLookupRequest {
+  string entity_ref = 1;
+  string user_id = 2;
+  ActorToken actor_token = 3;
+}
+
+message EntityLookupResponse {
+  bool found = 1;
+  string title = 2;
+  string subtitle = 3;
+  string url = 4;
+}
+
+message FileUploadChunk {
+  string file_id = 1;
+  string channel_id = 2;
+  bytes data = 3;
+  bool eof = 4;
+  string reject_reason = 5;
+}
+
+message DeliverEventRequest {
+  string event_id = 1;
+  string event_type = 2; // includes "post_deleted" (hook class 4)
+  string ordering_key = 3;
+  bytes payload_json = 4;
+  int64 created_at_ms = 5;
+}
+
+message DeliverEventResponse {
+  bool ack = 1;
+  string error_message = 2;
+}
+
+message ReplicaEvent {
+  string topic = 1;
+  bytes payload = 2;
+}
+
+message ReplicaEventAck {}
+
+message LifecycleRequest {
+  string plugin_id = 1;
+  string version = 2;
+}
+
+message LifecycleResponse {
+  string error_message = 1;
+}
+
+// ============================================================================
+// Plugin -> Core Scoped Gateway (:8444 mTLS or Mode 3 UDS)
+// Note: GetUnsanitizedConfig is intentionally ABSENT from this contract.
+// ============================================================================
+
+service CoreGatewayService {
+  // Replica registration & upgrade-matrix consent check (S10, S13)
+  rpc RegisterReplica(RegisterReplicaRequest) returns (RegisterReplicaResponse) {
+    option (required_scope) = "lifecycle:register";
+  }
+
+  // Own plugin config only (never another plugin's config, never Core secrets)
+  rpc GetOwnPluginConfig(GetOwnPluginConfigRequest) returns (GetOwnPluginConfigResponse) {
+    option (required_scope) = "config:own";
+  }
+
+  // Posts & Channels (abac/actor-token scoped)
+  rpc GetPost(GetPostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc CreatePost(CreatePostRequest) returns (PostResponse) {
+    option (required_scope) = "posts:write";
+  }
+  rpc PostsQueryByProp(PostsQueryByPropRequest) returns (PostsListResponse) {
+    option (required_scope) = "posts:read";
+  }
+  rpc ChannelsGetAdmins(ChannelsGetAdminsRequest) returns (UserIDsResponse) {
+    option (required_scope) = "channels:read";
+  }
+  rpc ChannelsGetSchemeRoles(ChannelsGetSchemeRolesRequest) returns (SchemeRolesResponse) {
+    option (required_scope) = "channels:read";
+  }
+
+  // Cluster & Replica broadcast
+  rpc ClusterListNodes(EmptyRequest) returns (ClusterNodesResponse) {
+    option (required_scope) = "cluster:read";
+  }
+  rpc BroadcastReplicaEvent(ReplicaEvent) returns (ReplicaEventAck) {
+    option (required_scope) = "cluster:broadcast";
+  }
+
+  // Files (scoped attach + privileged streaming read for legal-hold)
+  rpc FilesAttachToPost(FilesAttachToPostRequest) returns (EmptyResponse) {
+    option (required_scope) = "files:write";
+  }
+  rpc FilesReadContent(FilesReadContentRequest) returns (stream FileContentChunk) {
+    option (required_scope) = "files:read_all_bypass_membership";
+  }
+
+  // Dynamic commands & hook filters
+  rpc RegisterCommand(CommandRegistration) returns (EmptyResponse) {
+    option (required_scope) = "commands:write";
+  }
+  rpc UnregisterCommand(CommandUnregistration) returns (EmptyResponse) {
+    option (required_scope) = "commands:write";
+  }
+  rpc UpdateHookFilter(UpdateHookFilterRequest) returns (UpdateHookFilterResponse) {
+    option (required_scope) = "hooks:filter";
+  }
+
+  // Gateway-first ephemeral CacheService (per-plugin quotas: 10k keys, 32 MiB, QPS cap)
+  rpc CacheGet(CacheGetRequest) returns (CacheGetResponse) {
+    option (required_scope) = "cache:own";
+  }
+  rpc CacheSet(CacheSetRequest) returns (EmptyResponse) {
+    option (required_scope) = "cache:own";
+  }
+  rpc CacheDelete(CacheDeleteRequest) returns (EmptyResponse) {
+    option (required_scope) = "cache:own";
+  }
+  rpc CacheIncrWithTTL(CacheIncrWithTTLRequest) returns (CacheIncrWithTTLResponse) {
+    option (required_scope) = "cache:own";
+  }
+
+  // Gateway-first LeaseService for HA leader election
+  rpc LeaseAcquire(LeaseAcquireRequest) returns (LeaseResponse) {
+    option (required_scope) = "leases:own";
+  }
+  rpc LeaseRenew(LeaseRenewRequest) returns (LeaseResponse) {
+    option (required_scope) = "leases:own";
+  }
+  rpc LeaseRelease(LeaseReleaseRequest) returns (EmptyResponse) {
+    option (required_scope) = "leases:own";
+  }
+
+  // Delivery audit hook
+  rpc RecordPostDeliveryToPlugins(RecordPostDeliveryRequest) returns (EmptyResponse) {
+    option (required_scope) = "audit:delivery";
+  }
+}
+
+message EmptyRequest {}
+message EmptyResponse {}
+
+message RegisterReplicaRequest {
+  string plugin_id = 1;
+  string version = 2;
+  string permissions_sha256 = 3;
+  string isolation_level = 4; // "isolated" | "shared" | "none"
+}
+
+message RegisterReplicaResponse {
+  bool accepted = 1;
+  string isolation_level = 2;
+  string reject_reason = 3;
+}
+
+message GetOwnPluginConfigRequest {
+  string plugin_id = 1;
+}
+
+message GetOwnPluginConfigResponse {
+  bytes config_json = 1;
+}
+
+message GetPostRequest {
+  string post_id = 1;
+  ActorToken actor_token = 2;
+}
+
+message CreatePostRequest {
+  string channel_id = 1;
+  string message = 2;
+  ActorToken actor_token = 3;
+}
+
+message PostResponse {
+  string id = 1;
+  string channel_id = 2;
+  string user_id = 3;
+  string message = 4;
+  map<string, string> props = 5;
+}
+
+message PostsQueryByPropRequest {
+  string channel_id = 1;
+  string key = 2;
+  string value = 3;
+}
+
+message PostsListResponse {
+  repeated PostResponse posts = 1;
+}
+
+message ChannelsGetAdminsRequest {
+  string channel_id = 1;
+  int32 limit = 2;
+}
+
+message UserIDsResponse {
+  repeated string user_ids = 1;
+}
+
+message ChannelsGetSchemeRolesRequest {
+  string channel_id = 1;
+  string team_id = 2;
+}
+
+message SchemeRolesResponse {
+  string channel_user_role = 1;
+  string channel_admin_role = 2;
+  string channel_guest_role = 3;
+}
+
+message ClusterNodesResponse {
+  repeated string node_ids = 1;
+}
+
+message FilesAttachToPostRequest {
+  string file_id = 1;
+  string channel_id = 2;
+  string post_id = 3;
+}
+
+message FilesReadContentRequest {
+  string file_id = 1;
+}
+
+message FileContentChunk {
+  bytes data = 1;
+}
+
+message CommandRegistration {
+  string team_id = 1;
+  string trigger = 2;
+  string display_name = 3;
+}
+
+message CommandUnregistration {
+  string team_id = 1;
+  string trigger = 2;
+}
+
+message UpdateHookFilterRequest {
+  string hook_name = 1;
+  int64 expected_revision = 2;
+  repeated string channel_ids = 3;
+  string fail_policy = 4; // "fail_open" | "fail_closed"
+}
+
+message UpdateHookFilterResponse {
+  int64 new_revision = 1;
+}
+
+message CacheGetRequest {
+  string key = 1;
+}
+
+message CacheGetResponse {
+  bool found = 1;
+  bytes value = 2;
+}
+
+message CacheSetRequest {
+  string key = 1;
+  bytes value = 2;
+  int64 ttl_seconds = 3; // max 86400 (24h)
+}
+
+message CacheDeleteRequest {
+  string key = 1;
+}
+
+message CacheIncrWithTTLRequest {
+  string key = 1;
+  int64 delta = 2;
+  int64 ttl_seconds = 3;
+}
+
+message CacheIncrWithTTLResponse {
+  int64 value = 1;
+}
+
+message LeaseAcquireRequest {
+  string key = 1;
+  string holder_id = 2;
+  int64 ttl_seconds = 3;
+}
+
+message LeaseRenewRequest {
+  string key = 1;
+  string holder_id = 2;
+  int64 ttl_seconds = 3;
+}
+
+message LeaseReleaseRequest {
+  string key = 1;
+  string holder_id = 2;
+}
+
+message LeaseResponse {
+  bool acquired = 1;
+  string current_holder = 2;
+}
+
+message RecordPostDeliveryRequest {
+  string post_id = 1;
+  repeated string plugin_ids = 2;
+}
