@@ -179,12 +179,10 @@ export function getCallStatus(state: GlobalState, callButton: CallButtonAction |
     if (!hasCall) {
         return 'idle';
     }
-    return isCallAtParticipantLimit(state, channelId) && !isCloudStarter(state) ? 'full' : 'joinable';
-}
 
-// isCloudStarter is whether the workspace is on Cloud Starter, as Calls tells.
-function isCloudStarter(state: GlobalState): boolean {
-    return isCurrentLicenseCloud(state) && getIsStarterLicense(getLicense(state));
+    // Calls doesn't treat a call as full on Cloud Starter.
+    const cloudStarter = isCurrentLicenseCloud(state) && getIsStarterLicense(getLicense(state));
+    return isCallAtParticipantLimit(state, channelId) && !cloudStarter ? 'full' : 'joinable';
 }
 
 // hasCallSession is whether anyone with a session in the channel's call, as the plugin's state lists them, matches.

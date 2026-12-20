@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -86,6 +86,7 @@ export const CallMenu = (props: Props) => {
     const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer} = props;
     const {formatMessage} = useIntl();
     const [splitGroup, setSplitGroup] = useState<HTMLDivElement | null>(null);
+    const setPhone = useKeepFocusAcrossRemount();
 
     // Mattermost Calls, v1 or v2, fills the "Mattermost call" group. Every other calling plugin gets its own row under
     // "Others", even when it is the only one installed.
@@ -212,57 +213,69 @@ export const CallMenu = (props: Props) => {
 
     // The phone stays natively enabled, so it keeps keyboard focus as it becomes unavailable. Through asChild, it is
     // aria-disabled with Compass's disabled style instead. It draws the spinner itself, since a loading
-    // IconButton would disable the chevron. The phone stays the same element whatever its state, and the SplitIconButton
-    // stays around it when the chevron goes, so it keeps focus through both.
+    // IconButton would disable the chevron.
     // TODO(compass-design#454): once compass-ui includes #456, pass loading={connecting} to IconButton and drop
     // asChild, the inner <button> and the hand-placed Spinner: loading then keeps focus and leaves the chevron usable.
+    const phone = (
+        <WithTooltip title={unavailableReason || label}>
+            <IconButton
+                asChild={true}
+                size={SIZE}
+                aria-label={label}
+                icon={icon}
+                disabled={!onCall}
+            >
+                <button
+                    ref={setPhone}
+                    id={props.buttonId}
+                    type='button'
+                    aria-busy={connecting || undefined}
+                    aria-pressed={callStatus === 'connected' || undefined}
+                    aria-describedby={unavailableReason ? reasonId : undefined}
+                    onClick={onCall}
+                />
+            </IconButton>
+        </WithTooltip>
+    );
+
+    // With nothing else to offer, the phone stands alone as a plain icon button. Otherwise it is the split button's
+    // first half, and its chevron opens the menu.
+    let callButton;
+    if (items.length === 0) {
+        callButton = phone;
+    } else {
+        callButton = (
+            <SplitIconButton
+                ref={setSplitGroup}
+                size={SIZE}
+            >
+                {phone}
+                <Menu.Container
+                    menuButton={{
+                        id: `${props.buttonId}-options`,
+                        as: CallOptionsTrigger,
+                        'aria-label': callOptionsLabel,
+                    }}
+                    menuButtonTooltip={{text: callOptionsLabel}}
+
+                    // Opens under the whole split button, not under the chevron alone.
+                    anchorEl={splitGroup}
+                    menu={getCallMenuListProps(menuId, callOptionsLabel)}
+                    anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
+                    transformOrigin={{vertical: 'top', horizontal: 'right'}}
+                >
+                    {items}
+                </Menu.Container>
+            </SplitIconButton>
+        );
+    }
+
     return (
         <span
             ref={setToastAnchor}
             className='CallMenu'
         >
-            <SplitIconButton
-                ref={setSplitGroup}
-                size={SIZE}
-            >
-                <WithTooltip title={unavailableReason || label}>
-                    <IconButton
-                        asChild={true}
-                        aria-label={label}
-                        icon={icon}
-                        disabled={!onCall}
-                    >
-                        <button
-                            id={props.buttonId}
-                            type='button'
-                            aria-busy={connecting || undefined}
-                            aria-pressed={callStatus === 'connected' || undefined}
-                            aria-describedby={unavailableReason ? reasonId : undefined}
-                            onClick={onCall}
-                        />
-                    </IconButton>
-                </WithTooltip>
-                {items.length > 0 && (
-                    <Menu.Container
-                        menuButton={{
-                            id: `${props.buttonId}-options`,
-                            as: CallOptionsTrigger,
-                            'aria-label': callOptionsLabel,
-                        }}
-                        menuButtonTooltip={{text: callOptionsLabel}}
-
-                        // Opens under the whole split button, not under the chevron alone.
-                        anchorEl={splitGroup}
-                        menu={getCallMenuListProps(menuId, callOptionsLabel)}
-                        anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
-                        transformOrigin={{vertical: 'top', horizontal: 'right'}}
-                    >
-                        {items}
-                    </Menu.Container>
-                )}
-            </SplitIconButton>
-
-            {/* Outside SplitIconButton, which lays out every span inside it, hidden or not. */}
+            {callButton}
             {unavailableReason && (
                 <span
                     id={reasonId}
@@ -282,6 +295,28 @@ export const CallMenu = (props: Props) => {
         </span>
     );
 };
+
+/**
+ * useKeepFocusAcrossRemount returns a ref for the phone that keeps keyboard focus on it when it moves in or out of the
+ * split button as the chevron comes or goes. React then replaces the button: it detaches the old one while it is still
+ * on the page and focused, then attaches the new one, which takes focus back.
+ */
+function useKeepFocusAcrossRemount() {
+    const current = useRef<HTMLButtonElement | null>(null);
+    const hadFocus = useRef(false);
+
+    return useCallback((node: HTMLButtonElement | null) => {
+        if (node) {
+            if (hadFocus.current && node !== document.activeElement) {
+                node.focus();
+            }
+            hadFocus.current = false;
+        } else {
+            hadFocus.current = Boolean(current.current) && current.current === document.activeElement;
+        }
+        current.current = node;
+    }, []);
+}
 
 // The split button's chevron, as the menu's trigger. SplitButtonTrigger sets aria-expanded from open, so pass the
 // menu's open state through. It draws its own chevron.

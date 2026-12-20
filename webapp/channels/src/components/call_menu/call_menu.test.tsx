@@ -424,16 +424,26 @@ describe('CallMenu', () => {
         const withSettings = makeStartMenuCallButton(false);
         const withoutSettings = makeCallButton(false);
         const {updateStoreState} = renderCallMenu(makeState({callButtons: [withSettings]}));
-        const button = phone('Start call');
-        act(() => button.focus());
+        act(() => phone('Start call').focus());
 
+        // With no chevron, the phone is a plain icon button, outside the split button's group.
         updateStoreState(makeState({callButtons: [withoutSettings]}));
         expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
-        expect(button).toHaveFocus();
+        expect(screen.queryByRole('group')).not.toBeInTheDocument();
+        expect(phone('Start call')).toHaveFocus();
 
         updateStoreState(makeState({callButtons: [withSettings]}));
         expect(phone('Call options')).toBeInTheDocument();
-        expect(button).toHaveFocus();
+        expect(screen.getByRole('group')).toContainElement(phone('Start call'));
+        expect(phone('Start call')).toHaveFocus();
+    });
+
+    test('leaves focus where it is when the chevron comes or goes while the phone is not focused', () => {
+        const {updateStoreState} = renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false)]}));
+        expect(document.body).toHaveFocus();
+
+        updateStoreState(makeState({callButtons: [makeCallButton(false)]}));
+        expect(phone('Start call')).not.toHaveFocus();
     });
 
     test('keeps focus on the phone when the reason a call can\'t be started comes or goes', () => {
