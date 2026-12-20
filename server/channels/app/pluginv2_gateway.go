@@ -1,0 +1,790 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
+	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/gateway"
+)
+
+// PluginV2GatewayBackend adapts Mattermost Core (*App) to the Plugin v2 Gateway
+// backend interfaces (V2CoreBackend, V2PropertyBackend, V2KVBackend, V2LeaseBackend).
+type PluginV2GatewayBackend struct {
+	app    *App
+	scoped *contract.ScopedGateway
+	kv     contract.DurableKVService
+	leases *contract.LeaseService
+}
+
+var (
+	_ gateway.V2CoreBackend     = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2PropertyBackend = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2KVBackend       = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2LeaseBackend    = (*PluginV2GatewayBackend)(nil)
+)
+
+// NewPluginV2GatewayBackend constructs a Core production backend for the Plugin v2 Gateway.
+func NewPluginV2GatewayBackend(a *App, scoped *contract.ScopedGateway, kv contract.DurableKVService, leases *contract.LeaseService) *PluginV2GatewayBackend {
+	return &PluginV2GatewayBackend{
+		app:    a,
+		scoped: scoped,
+		kv:     kv,
+		leases: leases,
+	}
+}
+
+// PluginV2GatewayHandler returns a V2RPCHandler wired to this App's production Core and Property backends.
+func (a *App) PluginV2GatewayHandler(scoped *contract.ScopedGateway, kv contract.DurableKVService, leases *contract.LeaseService) gateway.V2RPCHandler {
+	return gateway.NewV2Dispatcher(NewPluginV2GatewayBackend(a, scoped, kv, leases))
+}
+
+// NewPluginV2GatewayServer constructs a gateway.Server with ServerConfig.V2Handler wired to
+// this App's production V2CoreBackend and V2PropertyBackend (unless cfg.V2Handler is already set).
+func (a *App) NewPluginV2GatewayServer(cfg gateway.ServerConfig, kv contract.DurableKVService, leases *contract.LeaseService) *gateway.Server {
+	if cfg.V2Handler == nil {
+		cfg.V2Handler = a.PluginV2GatewayHandler(cfg.ScopedGateway, kv, leases)
+	}
+	return gateway.NewServer(cfg)
+}
+
+func (b *PluginV2GatewayBackend) apiFor(pluginID string) *PluginAPI {
+	return NewPluginAPI(b.app, request.EmptyContext(b.app.Log()), &model.Manifest{Id: pluginID})
+}
+
+func (b *PluginV2GatewayBackend) GetOwnPluginConfig(_ context.Context, pluginID string, req *gateway.V2GetOwnPluginConfigRequest) (*gateway.V2GetOwnPluginConfigResponse, error) {
+	if req != nil && req.PluginID != "" && req.PluginID != pluginID {
+		return nil, fmt.Errorf("%w: plugin %q requested config for %q", contract.ErrCrossPluginDeny, pluginID, req.PluginID)
+	}
+	cfg := b.app.Config()
+	raw := map[string]any{}
+	if cfg != nil && cfg.PluginSettings.Plugins != nil {
+		if m, ok := cfg.PluginSettings.Plugins[strings.ToLower(pluginID)]; ok {
+			for k, v := range m {
+				raw[k] = v
+			}
+		} else if m, ok := cfg.PluginSettings.Plugins[pluginID]; ok {
+			for k, v := range m {
+				raw[k] = v
+			}
+		}
+	}
+	return &gateway.V2GetOwnPluginConfigResponse{Config: raw}, nil
+}
+
+func (b *PluginV2GatewayBackend) GetConfig(_ context.Context, _ string) (*gateway.V2SiteConfigResponse, error) {
+	cfg := b.app.Config()
+	resp := &gateway.V2SiteConfigResponse{}
+	if cfg != nil {
+		if cfg.ServiceSettings.SiteURL != nil {
+			resp.SiteURL = *cfg.ServiceSettings.SiteURL
+		}
+		if cfg.FileSettings.MaxFileSize != nil {
+			resp.MaxFileSize = *cfg.FileSettings.MaxFileSize
+		}
+		if cfg.FileSettings.EnableFileAttachments != nil {
+			resp.EnableFileAttachments = *cfg.FileSettings.EnableFileAttachments
+		}
+	}
+	return resp, nil
+}
+
+func (b *PluginV2GatewayBackend) GetPost(_ context.Context, pluginID string, req *gateway.V2GetPostRequest) (*gateway.V2Post, error) {
+	p, appErr := b.apiFor(pluginID).GetPost(req.PostID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelPostToV2(p), nil
+}
+
+func (b *PluginV2GatewayBackend) CreatePost(_ context.Context, pluginID string, req *gateway.V2CreatePostRequest) (*gateway.V2Post, error) {
+	post := &model.Post{
+		ChannelId: req.ChannelID,
+		UserId:    req.UserID,
+		Message:   req.Message,
+		Type:      req.Type,
+		RootId:    req.RootID,
+		FileIds:   model.StringArray(req.FileIDs),
+		CreateAt:  req.CreateAt,
+	}
+	if props, err := decodeV2PostProps(req.Props, req.PropsJSON); err != nil {
+		return nil, err
+	} else if len(props) > 0 {
+		post.SetProps(props)
+	}
+	created, appErr := b.apiFor(pluginID).CreatePost(post)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelPostToV2(created), nil
+}
+
+func (b *PluginV2GatewayBackend) UpdatePost(_ context.Context, pluginID string, req *gateway.V2UpdatePostRequest) (*gateway.V2Post, error) {
+	post := &model.Post{
+		Id:        req.ID,
+		ChannelId: req.ChannelID,
+		UserId:    req.UserID,
+		Message:   req.Message,
+		Type:      req.Type,
+		RootId:    req.RootID,
+		FileIds:   model.StringArray(req.FileIDs),
+	}
+	if props, err := decodeV2PostProps(req.Props, req.PropsJSON); err != nil {
+		return nil, err
+	} else if len(props) > 0 {
+		post.SetProps(props)
+	}
+	updated, appErr := b.apiFor(pluginID).UpdatePost(post)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelPostToV2(updated), nil
+}
+
+func (b *PluginV2GatewayBackend) DeletePost(_ context.Context, pluginID string, req *gateway.V2DeletePostRequest) error {
+	if appErr := b.apiFor(pluginID).DeletePost(req.PostID); appErr != nil {
+		return appErr
+	}
+	return nil
+}
+
+func (b *PluginV2GatewayBackend) GetPostsSince(_ context.Context, pluginID string, req *gateway.V2GetPostsSinceRequest) (*gateway.V2PostsListResponse, error) {
+	pl, appErr := b.apiFor(pluginID).GetPostsSince(req.ChannelID, req.SinceMS)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelPostListToV2(pl), nil
+}
+
+func (b *PluginV2GatewayBackend) SendEphemeralPost(_ context.Context, pluginID string, req *gateway.V2SendEphemeralPostRequest) (*gateway.V2Post, error) {
+	post := &model.Post{
+		ChannelId: req.ChannelID,
+		Message:   req.Message,
+		Type:      req.Type,
+		RootId:    req.RootID,
+	}
+	if props, err := decodeV2PostProps(req.Props, req.PropsJSON); err != nil {
+		return nil, err
+	} else if len(props) > 0 {
+		post.SetProps(props)
+	}
+	sent := b.apiFor(pluginID).SendEphemeralPost(req.UserID, post)
+	return modelPostToV2(sent), nil
+}
+
+func (b *PluginV2GatewayBackend) PublishWebSocketEvent(_ context.Context, pluginID string, req *gateway.V2PublishWebSocketEventRequest) error {
+	payload := map[string]any{}
+	if len(req.PayloadJSON) > 0 {
+		if err := json.Unmarshal(req.PayloadJSON, &payload); err != nil {
+			return fmt.Errorf("invalid payload_json: %w", err)
+		}
+	}
+	broadcast := &model.WebsocketBroadcast{
+		UserId:    req.UserID,
+		ChannelId: req.ChannelID,
+		TeamId:    req.TeamID,
+		OmitUsers: req.OmitUsers,
+	}
+	b.apiFor(pluginID).PublishWebSocketEvent(req.Event, payload, broadcast)
+	return nil
+}
+
+func (b *PluginV2GatewayBackend) GetUser(_ context.Context, pluginID string, req *gateway.V2GetUserRequest) (*gateway.V2User, error) {
+	u, appErr := b.apiFor(pluginID).GetUser(req.UserID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelUserToV2(u), nil
+}
+
+func (b *PluginV2GatewayBackend) GetChannel(_ context.Context, pluginID string, req *gateway.V2GetChannelRequest) (*gateway.V2Channel, error) {
+	ch, appErr := b.apiFor(pluginID).GetChannel(req.ChannelID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelChannelToV2(ch), nil
+}
+
+func (b *PluginV2GatewayBackend) GetChannelMember(_ context.Context, pluginID string, req *gateway.V2GetChannelMemberRequest) (*gateway.V2ChannelMember, error) {
+	cm, appErr := b.apiFor(pluginID).GetChannelMember(req.ChannelID, req.UserID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return &gateway.V2ChannelMember{
+		ChannelID:   cm.ChannelId,
+		UserID:      cm.UserId,
+		Roles:       cm.Roles,
+		SchemeUser:  cm.SchemeUser,
+		SchemeAdmin: cm.SchemeAdmin,
+		SchemeGuest: cm.SchemeGuest,
+	}, nil
+}
+
+func (b *PluginV2GatewayBackend) GetDirectChannel(_ context.Context, pluginID string, req *gateway.V2GetDirectChannelRequest) (*gateway.V2Channel, error) {
+	ch, appErr := b.apiFor(pluginID).GetDirectChannel(req.UserID1, req.UserID2)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelChannelToV2(ch), nil
+}
+
+func (b *PluginV2GatewayBackend) GetChannelsForTeamForUser(_ context.Context, pluginID string, req *gateway.V2GetChannelsForTeamForUserRequest) (*gateway.V2ChannelsListResponse, error) {
+	chs, appErr := b.apiFor(pluginID).GetChannelsForTeamForUser(req.TeamID, req.UserID, req.IncludeDeleted)
+	if appErr != nil {
+		return nil, appErr
+	}
+	out := make([]*gateway.V2Channel, 0, len(chs))
+	for _, ch := range chs {
+		out = append(out, modelChannelToV2(ch))
+	}
+	return &gateway.V2ChannelsListResponse{Channels: out}, nil
+}
+
+func (b *PluginV2GatewayBackend) GetTeam(_ context.Context, pluginID string, req *gateway.V2GetTeamRequest) (*gateway.V2Team, error) {
+	t, appErr := b.apiFor(pluginID).GetTeam(req.TeamID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelTeamToV2(t), nil
+}
+
+func (b *PluginV2GatewayBackend) GetTeamsForUser(_ context.Context, pluginID string, req *gateway.V2GetTeamsForUserRequest) (*gateway.V2TeamsListResponse, error) {
+	teams, appErr := b.apiFor(pluginID).GetTeamsForUser(req.UserID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	out := make([]*gateway.V2Team, 0, len(teams))
+	for _, t := range teams {
+		out = append(out, modelTeamToV2(t))
+	}
+	return &gateway.V2TeamsListResponse{Teams: out}, nil
+}
+
+func (b *PluginV2GatewayBackend) HasPermissionToChannel(_ context.Context, pluginID string, req *gateway.V2HasPermissionToChannelRequest) (*gateway.V2PermissionResponse, error) {
+	allowed := b.apiFor(pluginID).HasPermissionToChannel(req.UserID, req.ChannelID, &model.Permission{Id: req.Permission})
+	return &gateway.V2PermissionResponse{Allowed: allowed}, nil
+}
+
+func (b *PluginV2GatewayBackend) HasPermissionToTeam(_ context.Context, pluginID string, req *gateway.V2HasPermissionToTeamRequest) (*gateway.V2PermissionResponse, error) {
+	allowed := b.apiFor(pluginID).HasPermissionToTeam(req.UserID, req.TeamID, &model.Permission{Id: req.Permission})
+	return &gateway.V2PermissionResponse{Allowed: allowed}, nil
+}
+
+func (b *PluginV2GatewayBackend) EnsureBotUser(_ context.Context, pluginID string, req *gateway.V2EnsureBotUserRequest) (*gateway.V2EnsureBotUserResponse, error) {
+	id, err := b.apiFor(pluginID).EnsureBotUser(&model.Bot{
+		Username:    req.Username,
+		DisplayName: req.DisplayName,
+		Description: req.Description,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2EnsureBotUserResponse{BotUserID: id}, nil
+}
+
+func (b *PluginV2GatewayBackend) SetProfileImage(_ context.Context, pluginID string, req *gateway.V2SetProfileImageRequest) error {
+	if appErr := b.apiFor(pluginID).SetProfileImage(req.UserID, req.ImageData); appErr != nil {
+		return appErr
+	}
+	return nil
+}
+
+func (b *PluginV2GatewayBackend) GetFileInfo(_ context.Context, pluginID string, req *gateway.V2GetFileInfoRequest) (*gateway.V2FileInfo, error) {
+	fi, appErr := b.apiFor(pluginID).GetFileInfo(req.FileID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelFileInfoToV2(fi), nil
+}
+
+func (b *PluginV2GatewayBackend) UploadFile(_ context.Context, pluginID string, req *gateway.V2UploadFileRequest) (*gateway.V2FileInfo, error) {
+	fi, appErr := b.apiFor(pluginID).UploadFile(req.Data, req.ChannelID, req.Filename)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return modelFileInfoToV2(fi), nil
+}
+
+func (b *PluginV2GatewayBackend) GetReactions(_ context.Context, pluginID string, req *gateway.V2GetReactionsRequest) (*gateway.V2ReactionsListResponse, error) {
+	rxns, appErr := b.apiFor(pluginID).GetReactions(req.PostID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	out := make([]*gateway.V2Reaction, 0, len(rxns))
+	for _, r := range rxns {
+		out = append(out, &gateway.V2Reaction{
+			UserID:    r.UserId,
+			PostID:    r.PostId,
+			EmojiName: r.EmojiName,
+			CreateAt:  r.CreateAt,
+		})
+	}
+	return &gateway.V2ReactionsListResponse{Reactions: out}, nil
+}
+
+func (b *PluginV2GatewayBackend) AddReaction(_ context.Context, pluginID string, req *gateway.V2Reaction) (*gateway.V2Reaction, error) {
+	r, appErr := b.apiFor(pluginID).AddReaction(&model.Reaction{
+		UserId:    req.UserID,
+		PostId:    req.PostID,
+		EmojiName: req.EmojiName,
+	})
+	if appErr != nil {
+		return nil, appErr
+	}
+	return &gateway.V2Reaction{
+		UserID:    r.UserId,
+		PostID:    r.PostId,
+		EmojiName: r.EmojiName,
+		CreateAt:  r.CreateAt,
+	}, nil
+}
+
+func (b *PluginV2GatewayBackend) RegisterCommand(_ context.Context, pluginID string, req *gateway.V2CommandRegistration) error {
+	cmd := &model.Command{
+		TeamId:               req.TeamID,
+		Trigger:              req.Trigger,
+		DisplayName:          req.DisplayName,
+		Description:          req.Description,
+		AutoComplete:         req.AutoComplete,
+		AutoCompleteDesc:     req.AutoCompleteDesc,
+		AutoCompleteHint:     req.AutoCompleteHint,
+		AutocompleteIconData: req.AutocompleteIconData,
+		IconURL:              req.IconURL,
+		Username:             req.Username,
+	}
+	if len(req.AutocompleteDataJSON) > 0 {
+		var ac model.AutocompleteData
+		if err := json.Unmarshal(req.AutocompleteDataJSON, &ac); err != nil {
+			return fmt.Errorf("invalid autocomplete_data_json: %w", err)
+		}
+		cmd.AutocompleteData = &ac
+	}
+	return b.apiFor(pluginID).RegisterCommand(cmd)
+}
+
+func (b *PluginV2GatewayBackend) UnregisterCommand(_ context.Context, pluginID string, req *gateway.V2CommandUnregistration) error {
+	return b.apiFor(pluginID).UnregisterCommand(req.TeamID, req.Trigger)
+}
+
+// --- V2PropertyBackend ---
+
+func (b *PluginV2GatewayBackend) GetPropertyGroup(_ context.Context, pluginID string, req *gateway.V2GetPropertyGroupRequest) (*gateway.V2PropertyGroup, error) {
+	pg, err := b.apiFor(pluginID).GetPropertyGroup(req.Name)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2PropertyGroup{ID: pg.ID, Name: pg.Name}, nil
+}
+
+func (b *PluginV2GatewayBackend) GetPropertyField(_ context.Context, pluginID string, req *gateway.V2GetPropertyFieldRequest) (*gateway.V2PropertyField, error) {
+	pf, err := b.apiFor(pluginID).GetPropertyField(req.GroupID, req.FieldID)
+	if err != nil {
+		return nil, err
+	}
+	return modelPropertyFieldToV2(pf), nil
+}
+
+func (b *PluginV2GatewayBackend) CreatePropertyField(_ context.Context, pluginID string, field *gateway.V2PropertyField) (*gateway.V2PropertyField, error) {
+	mf, err := v2PropertyFieldToModel(field)
+	if err != nil {
+		return nil, err
+	}
+	created, err := b.apiFor(pluginID).CreatePropertyField(mf)
+	if err != nil {
+		return nil, err
+	}
+	return modelPropertyFieldToV2(created), nil
+}
+
+func (b *PluginV2GatewayBackend) UpdatePropertyField(_ context.Context, pluginID string, field *gateway.V2PropertyField) (*gateway.V2PropertyField, error) {
+	mf, err := v2PropertyFieldToModel(field)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := b.apiFor(pluginID).UpdatePropertyField(field.GroupID, mf)
+	if err != nil {
+		return nil, err
+	}
+	return modelPropertyFieldToV2(updated), nil
+}
+
+func (b *PluginV2GatewayBackend) DeletePropertyField(_ context.Context, pluginID string, req *gateway.V2DeletePropertyFieldRequest) error {
+	return b.apiFor(pluginID).DeletePropertyField(req.GroupID, req.FieldID)
+}
+
+func (b *PluginV2GatewayBackend) SearchPropertyFields(_ context.Context, pluginID string, req *gateway.V2SearchPropertyFieldsRequest) (*gateway.V2PropertyFieldsListResponse, error) {
+	opts := model.PropertyFieldSearchOpts{
+		GroupID:        req.GroupID,
+		TargetType:     req.TargetType,
+		TargetIDs:      req.TargetIDs,
+		ObjectType:     req.ObjectType,
+		IncludeDeleted: req.IncludeDeleted,
+		PerPage:        req.PerPage,
+	}
+	if req.CursorID != "" {
+		opts.Cursor.PropertyFieldID = req.CursorID
+	}
+	fields, err := b.apiFor(pluginID).SearchPropertyFields(req.GroupID, opts)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*gateway.V2PropertyField, 0, len(fields))
+	for _, f := range fields {
+		out = append(out, modelPropertyFieldToV2(f))
+	}
+	return &gateway.V2PropertyFieldsListResponse{Fields: out}, nil
+}
+
+func (b *PluginV2GatewayBackend) GetPropertyFieldOptions(_ context.Context, pluginID string, req *gateway.V2GetPropertyFieldOptionsRequest) (*gateway.V2PropertyFieldOptionsResponse, error) {
+	page, err := b.apiFor(pluginID).GetPropertyFieldOptions("", req.FieldID, 0, "", 0)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(page)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2PropertyFieldOptionsResponse{OptionsJSON: raw}, nil
+}
+
+func (b *PluginV2GatewayBackend) SearchPropertyValues(_ context.Context, pluginID string, req *gateway.V2SearchPropertyValuesRequest) (*gateway.V2PropertyValuesListResponse, error) {
+	opts := model.PropertyValueSearchOpts{
+		GroupID:        req.GroupID,
+		TargetType:     req.TargetType,
+		TargetIDs:      req.TargetIDs,
+		FieldID:        req.FieldID,
+		IncludeDeleted: req.IncludeDeleted,
+		SinceUpdateAt:  req.SinceUpdateAt,
+		PerPage:        req.PerPage,
+	}
+	if req.CursorID != "" {
+		opts.Cursor.PropertyValueID = req.CursorID
+	}
+	vals, err := b.apiFor(pluginID).SearchPropertyValues(req.GroupID, opts)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*gateway.V2PropertyValue, 0, len(vals))
+	for _, v := range vals {
+		out = append(out, modelPropertyValueToV2(v))
+	}
+	return &gateway.V2PropertyValuesListResponse{Values: out}, nil
+}
+
+func (b *PluginV2GatewayBackend) UpsertPropertyValue(_ context.Context, pluginID string, val *gateway.V2PropertyValue) (*gateway.V2PropertyValue, error) {
+	mv := v2PropertyValueToModel(val)
+	upserted, err := b.apiFor(pluginID).UpsertPropertyValue(mv)
+	if err != nil {
+		return nil, err
+	}
+	return modelPropertyValueToV2(upserted), nil
+}
+
+func (b *PluginV2GatewayBackend) UpsertPropertyValues(_ context.Context, pluginID string, req *gateway.V2UpsertPropertyValuesRequest) (*gateway.V2PropertyValuesListResponse, error) {
+	mvs := make([]*model.PropertyValue, 0, len(req.Values))
+	for _, v := range req.Values {
+		mvs = append(mvs, v2PropertyValueToModel(v))
+	}
+	upserted, err := b.apiFor(pluginID).UpsertPropertyValues(mvs)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*gateway.V2PropertyValue, 0, len(upserted))
+	for _, v := range upserted {
+		out = append(out, modelPropertyValueToV2(v))
+	}
+	return &gateway.V2PropertyValuesListResponse{Values: out}, nil
+}
+
+func (b *PluginV2GatewayBackend) DeletePropertyValue(_ context.Context, pluginID string, req *gateway.V2DeletePropertyValueRequest) error {
+	return b.apiFor(pluginID).DeletePropertyValue(req.GroupID, req.ValueID)
+}
+
+// --- V2KVBackend ---
+
+func (b *PluginV2GatewayBackend) KVGet(ctx context.Context, pluginID string, req *gateway.V2KVGetRequest) (*gateway.V2KVGetResponse, error) {
+	if b.kv == nil {
+		return nil, errors.New("pluginv2: durable kv service not configured")
+	}
+	val, found, err := b.kv.Get(ctx, pluginID, req.Key)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2KVGetResponse{Found: found, Value: val}, nil
+}
+
+func (b *PluginV2GatewayBackend) KVSet(ctx context.Context, pluginID string, req *gateway.V2KVSetRequest) error {
+	if b.kv == nil {
+		return errors.New("pluginv2: durable kv service not configured")
+	}
+	return b.kv.Set(ctx, pluginID, req.Key, req.Value, time.Duration(req.TTLSeconds)*time.Second)
+}
+
+func (b *PluginV2GatewayBackend) KVCompareAndSet(ctx context.Context, pluginID string, req *gateway.V2KVCompareAndSetRequest) (*gateway.V2KVCompareAndSetResponse, error) {
+	if b.kv == nil {
+		return nil, errors.New("pluginv2: durable kv service not configured")
+	}
+	swapped, err := b.kv.CompareAndSet(
+		ctx,
+		pluginID,
+		req.Key,
+		req.HasOldValue,
+		req.OldValue,
+		req.DeleteOnMatch,
+		req.NewValue,
+		time.Duration(req.TTLSeconds)*time.Second,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2KVCompareAndSetResponse{Swapped: swapped}, nil
+}
+
+func (b *PluginV2GatewayBackend) KVDelete(ctx context.Context, pluginID string, req *gateway.V2KVDeleteRequest) error {
+	if b.kv == nil {
+		return errors.New("pluginv2: durable kv service not configured")
+	}
+	return b.kv.Delete(ctx, pluginID, req.Key)
+}
+
+func (b *PluginV2GatewayBackend) KVList(ctx context.Context, pluginID string, req *gateway.V2KVListRequest) (*gateway.V2KVListResponse, error) {
+	if b.kv == nil {
+		return nil, errors.New("pluginv2: durable kv service not configured")
+	}
+	keys, err := b.kv.List(ctx, pluginID, req.Prefix, req.Page, req.PerPage)
+	if err != nil {
+		return nil, err
+	}
+	return &gateway.V2KVListResponse{Keys: keys}, nil
+}
+
+// --- V2LeaseBackend ---
+
+func (b *PluginV2GatewayBackend) LeaseAcquire(_ context.Context, pluginID string, req *gateway.V2LeaseRequest) (*gateway.V2LeaseResponse, error) {
+	if b.leases == nil {
+		return nil, errors.New("pluginv2: lease service not configured")
+	}
+	acquired, holder := b.leases.Acquire(pluginID, req.Key, req.HolderID, time.Duration(req.TTLSeconds)*time.Second)
+	return &gateway.V2LeaseResponse{Acquired: acquired, CurrentHolder: holder}, nil
+}
+
+func (b *PluginV2GatewayBackend) LeaseRenew(_ context.Context, pluginID string, req *gateway.V2LeaseRequest) (*gateway.V2LeaseResponse, error) {
+	if b.leases == nil {
+		return nil, errors.New("pluginv2: lease service not configured")
+	}
+	ok, holder := b.leases.Renew(pluginID, req.Key, req.HolderID, time.Duration(req.TTLSeconds)*time.Second)
+	return &gateway.V2LeaseResponse{Acquired: ok, CurrentHolder: holder}, nil
+}
+
+func (b *PluginV2GatewayBackend) LeaseRelease(_ context.Context, pluginID string, req *gateway.V2LeaseRequest) error {
+	if b.leases == nil {
+		return errors.New("pluginv2: lease service not configured")
+	}
+	b.leases.Release(pluginID, req.Key, req.HolderID)
+	return nil
+}
+
+// --- Conversion helpers ---
+
+func decodeV2PostProps(strProps map[string]string, rawJSON json.RawMessage) (model.StringInterface, error) {
+	out := model.StringInterface{}
+	if len(rawJSON) > 0 {
+		if err := json.Unmarshal(rawJSON, &out); err != nil {
+			return nil, fmt.Errorf("invalid props_json: %w", err)
+		}
+	}
+	for k, v := range strProps {
+		out[k] = v
+	}
+	return out, nil
+}
+
+func modelPostToV2(p *model.Post) *gateway.V2Post {
+	if p == nil {
+		return nil
+	}
+	out := &gateway.V2Post{
+		ID:        p.Id,
+		ChannelID: p.ChannelId,
+		UserID:    p.UserId,
+		Message:   p.Message,
+		Type:      p.Type,
+		RootID:    p.RootId,
+		FileIDs:   []string(p.FileIds),
+		CreateAt:  p.CreateAt,
+		UpdateAt:  p.UpdateAt,
+		DeleteAt:  p.DeleteAt,
+	}
+	if props := p.GetProps(); len(props) > 0 {
+		if raw, err := json.Marshal(props); err == nil {
+			out.PropsJSON = raw
+		}
+		strProps := make(map[string]string, len(props))
+		for k, v := range props {
+			if s, ok := v.(string); ok {
+				strProps[k] = s
+			}
+		}
+		if len(strProps) > 0 {
+			out.Props = strProps
+		}
+	}
+	return out
+}
+
+func modelPostListToV2(pl *model.PostList) *gateway.V2PostsListResponse {
+	if pl == nil {
+		return &gateway.V2PostsListResponse{}
+	}
+	out := make([]*gateway.V2Post, 0, len(pl.Order))
+	for _, id := range pl.Order {
+		if p, ok := pl.Posts[id]; ok {
+			out = append(out, modelPostToV2(p))
+		}
+	}
+	return &gateway.V2PostsListResponse{Posts: out}
+}
+
+func modelUserToV2(u *model.User) *gateway.V2User {
+	if u == nil {
+		return nil
+	}
+	return &gateway.V2User{
+		ID:        u.Id,
+		Username:  u.Username,
+		Email:     u.Email,
+		FirstName: u.FirstName,
+		LastName:  u.LastName,
+		Nickname:  u.Nickname,
+		Roles:     u.Roles,
+		IsBot:     u.IsBot,
+		DeleteAt:  u.DeleteAt,
+	}
+}
+
+func modelChannelToV2(ch *model.Channel) *gateway.V2Channel {
+	if ch == nil {
+		return nil
+	}
+	return &gateway.V2Channel{
+		ID:          ch.Id,
+		TeamID:      ch.TeamId,
+		Type:        string(ch.Type),
+		Name:        ch.Name,
+		DisplayName: ch.DisplayName,
+		Header:      ch.Header,
+		Purpose:     ch.Purpose,
+		DeleteAt:    ch.DeleteAt,
+	}
+}
+
+func modelTeamToV2(t *model.Team) *gateway.V2Team {
+	if t == nil {
+		return nil
+	}
+	return &gateway.V2Team{
+		ID:          t.Id,
+		Name:        t.Name,
+		DisplayName: t.DisplayName,
+		Type:        t.Type,
+		DeleteAt:    t.DeleteAt,
+	}
+}
+
+func modelFileInfoToV2(fi *model.FileInfo) *gateway.V2FileInfo {
+	if fi == nil {
+		return nil
+	}
+	return &gateway.V2FileInfo{
+		ID:        fi.Id,
+		UserID:    fi.CreatorId,
+		PostID:    fi.PostId,
+		ChannelID: fi.ChannelId,
+		Name:      fi.Name,
+		Extension: fi.Extension,
+		Size:      fi.Size,
+		MimeType:  fi.MimeType,
+		CreateAt:  fi.CreateAt,
+	}
+}
+
+func modelPropertyFieldToV2(pf *model.PropertyField) *gateway.V2PropertyField {
+	if pf == nil {
+		return nil
+	}
+	out := &gateway.V2PropertyField{
+		ID:         pf.ID,
+		GroupID:    pf.GroupID,
+		Name:       pf.Name,
+		Type:       string(pf.Type),
+		TargetID:   pf.TargetID,
+		TargetType: pf.TargetType,
+		ObjectType: pf.ObjectType,
+		CreateAt:   pf.CreateAt,
+		UpdateAt:   pf.UpdateAt,
+		DeleteAt:   pf.DeleteAt,
+	}
+	if len(pf.Attrs) > 0 {
+		if raw, err := json.Marshal(pf.Attrs); err == nil {
+			out.AttrsJSON = raw
+		}
+	}
+	return out
+}
+
+func v2PropertyFieldToModel(pf *gateway.V2PropertyField) (*model.PropertyField, error) {
+	out := &model.PropertyField{
+		ID:         pf.ID,
+		GroupID:    pf.GroupID,
+		Name:       pf.Name,
+		Type:       model.PropertyFieldType(pf.Type),
+		TargetID:   pf.TargetID,
+		TargetType: pf.TargetType,
+		ObjectType: pf.ObjectType,
+	}
+	if len(pf.AttrsJSON) > 0 {
+		var attrs model.StringInterface
+		if err := json.Unmarshal(pf.AttrsJSON, &attrs); err != nil {
+			return nil, fmt.Errorf("invalid attrs_json: %w", err)
+		}
+		out.Attrs = attrs
+	}
+	return out, nil
+}
+
+func modelPropertyValueToV2(pv *model.PropertyValue) *gateway.V2PropertyValue {
+	if pv == nil {
+		return nil
+	}
+	return &gateway.V2PropertyValue{
+		ID:         pv.ID,
+		TargetID:   pv.TargetID,
+		TargetType: pv.TargetType,
+		GroupID:    pv.GroupID,
+		FieldID:    pv.FieldID,
+		ValueJSON:  pv.Value,
+		CreateAt:   pv.CreateAt,
+		UpdateAt:   pv.UpdateAt,
+		DeleteAt:   pv.DeleteAt,
+	}
+}
+
+func v2PropertyValueToModel(pv *gateway.V2PropertyValue) *model.PropertyValue {
+	return &model.PropertyValue{
+		ID:         pv.ID,
+		TargetID:   pv.TargetID,
+		TargetType: pv.TargetType,
+		GroupID:    pv.GroupID,
+		FieldID:    pv.FieldID,
+		Value:      pv.ValueJSON,
+	}
+}
