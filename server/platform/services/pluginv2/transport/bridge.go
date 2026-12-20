@@ -119,6 +119,9 @@ func writeBridgeResponse(w http.ResponseWriter, status int, resp BridgeCallRespo
 	w.Header().Set("Content-Type", "application/x-mm-bridge-v1")
 	w.WriteHeader(status)
 	_, _ = w.Write(buf.Bytes())
+	if fl, ok := w.(http.Flusher); ok {
+		fl.Flush()
+	}
 }
 
 // BridgeClient invokes Mode 2 Bridge v1 RPCs over :8443 mTLS HTTP/2 using EndpointResolver
@@ -185,7 +188,7 @@ func (c *BridgeClient) Call(ctx context.Context, methodID string, payload []byte
 	rawBytes := encoded.Bytes()
 
 	var lastErr error
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := 0; attempt < 4; attempt++ {
 		endpoints, err := c.resolver.NextEndpoints()
 		if err != nil {
 			return nil, err
@@ -241,6 +244,10 @@ func (c *BridgeClient) callOne(ctx context.Context, endpoint string, rawBytes []
 
 	var bridgeResp BridgeCallResponse
 	if decErr := gob.NewDecoder(resp.Body).Decode(&bridgeResp); decErr != nil {
+		if errors.Is(decErr, io.EOF) || errors.Is(decErr, io.ErrUnexpectedEOF) {
+			c.resolver.ResolveNow()
+			return nil, true, fmt.Errorf("bridge stream closed prematurely: %w", decErr)
+		}
 		return nil, false, fmt.Errorf("decode bridge response (status %d): %w", resp.StatusCode, decErr)
 	}
 	if bridgeResp.SchemaMismatch || resp.StatusCode == http.StatusConflict {
