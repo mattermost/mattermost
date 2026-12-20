@@ -425,7 +425,9 @@ func TestPhaseB_LiveCertRenewalAndDualRootCARolloverUnderLoad(t *testing.T) {
 	require.NoError(t, pki.pluginRel.Reload())
 	require.NoError(t, pki.coreRel.Reload())
 
-	time.Sleep(30 * time.Millisecond)
+	require.Eventually(t, func() bool {
+		return okCalls.Load() > 20
+	}, 2*time.Second, 5*time.Millisecond)
 	cancel()
 	wg.Wait()
 
