@@ -319,28 +319,6 @@ func TestWebSocketEventWithoutRecordPostDelivery(t *testing.T) {
 	})
 }
 
-func TestPrecomputedWebSocketEventJSONCopy(t *testing.T) {
-	p := &precomputedWebSocketEventJSON{}
-	require.Equal(t, p, p.copy())
-
-	p = nil
-	require.Equal(t, p, p.copy())
-
-	p = &precomputedWebSocketEventJSON{
-		Event:     []byte{},
-		Data:      []byte{},
-		Broadcast: []byte{},
-	}
-	require.Equal(t, p, p.copy())
-
-	p = &precomputedWebSocketEventJSON{
-		Event:     []byte{'a', 'b', 'c'},
-		Data:      []byte{'d', 'e', 'f'},
-		Broadcast: []byte{'g', 'h', 'i'},
-	}
-	require.Equal(t, p, p.copy())
-}
-
 func TestWebSocketEventDeepCopy(t *testing.T) {
 	omitUsers := map[string]bool{
 		"user1": true,
@@ -369,7 +347,7 @@ func TestWebSocketEventDeepCopy(t *testing.T) {
 	AssertNotSameMap(t, ev.data, evCopy.data)
 	require.NotSame(t, ev.broadcast, evCopy.broadcast)
 	require.NotSame(t, &ev.broadcast.RequiredPermissions[0], &evCopy.broadcast.RequiredPermissions[0])
-	require.NotSame(t, ev.precomputedJSON, evCopy.precomputedJSON)
+	require.NotSame(t, &ev.precomputedJSON[0], &evCopy.precomputedJSON[0])
 
 	ev.Add("post", &Post{
 		Id: "test",
