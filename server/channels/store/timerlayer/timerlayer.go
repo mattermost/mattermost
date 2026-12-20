@@ -8529,6 +8529,22 @@ func (s *TimerLayerPostStore) SetPostReminder(reminder *model.PostReminder) erro
 	return err
 }
 
+func (s *TimerLayerPostStore) TouchUpdateAt(postID string, updateAt int64) error {
+	start := time.Now()
+
+	err := s.PostStore.TouchUpdateAt(postID, updateAt)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PostStore.TouchUpdateAt", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerPostStore) Update(rctx request.CTX, newPost *model.Post, oldPost *model.Post) (*model.Post, error) {
 	start := time.Now()
 

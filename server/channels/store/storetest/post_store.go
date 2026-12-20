@@ -29,6 +29,7 @@ func TestPostStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("Get", func(t *testing.T) { testPostStoreGet(t, rctx, ss) })
 	t.Run("GetSingle", func(t *testing.T) { testPostStoreGetSingle(t, rctx, ss) })
 	t.Run("Update", func(t *testing.T) { testPostStoreUpdate(t, rctx, ss) })
+	t.Run("TouchUpdateAt", func(t *testing.T) { testPostStoreTouchUpdateAt(t, rctx, ss) })
 	t.Run("Delete", func(t *testing.T) { testPostStoreDelete(t, rctx, ss) })
 	t.Run("PermDelete1Level", func(t *testing.T) { testPostStorePermDelete1Level(t, rctx, ss) })
 	t.Run("PermDelete1Level2", func(t *testing.T) { testPostStorePermDelete1Level2(t, rctx, ss) })
@@ -4133,6 +4134,63 @@ func testPostStoreOverwriteMultiple(t *testing.T, rctx request.CTX, ss store.Sto
 		require.Len(t, ro4a.FileIds, 1, "Failed to set FileIds")
 		require.Empty(t, ro5a.Filenames, "Failed to clear Filenames")
 		require.Empty(t, ro5a.FileIds, "Failed to set FileIds")
+	})
+}
+
+func testPostStoreTouchUpdateAt(t *testing.T, rctx request.CTX, ss store.Store) {
+	post, err := ss.Post().Save(rctx, &model.Post{
+		ChannelId: model.NewId(),
+		UserId:    model.NewId(),
+		Message:   NewTestID(),
+	})
+	require.NoError(t, err)
+
+	edited := post.Clone()
+	edited.Message = NewTestID()
+	edited.EditAt = post.UpdateAt + 1
+	edited, err = ss.Post().Update(rctx, edited, post)
+	require.NoError(t, err)
+	require.NotZero(t, edited.EditAt)
+
+	t.Run("moves UpdateAt forward and leaves EditAt", func(t *testing.T) {
+		touchedAt := edited.UpdateAt + 1000
+		require.NoError(t, ss.Post().TouchUpdateAt(edited.Id, touchedAt))
+
+		got, err := ss.Post().GetSingle(rctx, edited.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, touchedAt, got.UpdateAt)
+		assert.Equal(t, edited.EditAt, got.EditAt)
+		assert.Equal(t, edited.Message, got.Message)
+		assert.Equal(t, edited.CreateAt, got.CreateAt)
+	})
+
+	t.Run("does not move UpdateAt backward", func(t *testing.T) {
+		before, err := ss.Post().GetSingle(rctx, edited.Id, false)
+		require.NoError(t, err)
+
+		require.NoError(t, ss.Post().TouchUpdateAt(edited.Id, before.UpdateAt-500))
+
+		got, err := ss.Post().GetSingle(rctx, edited.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, before.UpdateAt, got.UpdateAt)
+	})
+
+	t.Run("ignores a deleted post", func(t *testing.T) {
+		toDelete, err := ss.Post().Save(rctx, &model.Post{ChannelId: model.NewId(), UserId: model.NewId(), Message: NewTestID()})
+		require.NoError(t, err)
+		require.NoError(t, ss.Post().Delete(rctx, toDelete.Id, model.GetMillis(), model.NewId()))
+		deleted, err := ss.Post().GetSingle(rctx, toDelete.Id, true)
+		require.NoError(t, err)
+
+		require.NoError(t, ss.Post().TouchUpdateAt(toDelete.Id, deleted.UpdateAt+1000))
+
+		got, err := ss.Post().GetSingle(rctx, toDelete.Id, true)
+		require.NoError(t, err)
+		assert.Equal(t, deleted.UpdateAt, got.UpdateAt)
+	})
+
+	t.Run("an unknown post is not an error", func(t *testing.T) {
+		require.NoError(t, ss.Post().TouchUpdateAt(model.NewId(), model.GetMillis()))
 	})
 }
 

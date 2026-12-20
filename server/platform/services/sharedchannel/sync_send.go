@@ -728,6 +728,15 @@ func (scs *Service) handlePostError(postId string, task syncTask, rc *model.Remo
 
 	syncMsg := model.NewSyncMsg(task.channelID)
 	syncMsg.Posts = []*model.Post{post}
+	if values, err := scs.postPropertyValuesForSync(task.channelID, syncMsg.Posts); err != nil {
+		scs.server.Log().LogM(mlog.MlvlSharedChannelServiceWarn, "error fetching post property values for sync retry",
+			mlog.String("remote", rc.DisplayName),
+			mlog.String("post_id", postId),
+			mlog.Err(err),
+		)
+	} else {
+		syncMsg.PostPropertyValues = values
+	}
 
 	retry := newSyncTask(task.channelID, task.userID, task.remoteID, nil, syncMsg)
 	retry.catchUp = task.catchUp

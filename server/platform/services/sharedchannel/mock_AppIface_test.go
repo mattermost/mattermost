@@ -264,6 +264,26 @@ func (_m *MockAppIface) DeletePost(rctx request.CTX, postID string, deleteByID s
 	return r0, r1
 }
 
+// DeletePropertyValue provides a mock function with given fields: rctx, groupID, valueID
+func (_m *MockAppIface) DeletePropertyValue(rctx request.CTX, groupID string, valueID string) *model.AppError {
+	ret := _m.Called(rctx, groupID, valueID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeletePropertyValue")
+	}
+
+	var r0 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string) *model.AppError); ok {
+		r0 = rf(rctx, groupID, valueID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AppError)
+		}
+	}
+
+	return r0
+}
+
 // DeleteReactionForPost provides a mock function with given fields: rctx, reaction
 func (_m *MockAppIface) DeleteReactionForPost(rctx request.CTX, reaction *model.Reaction) *model.AppError {
 	ret := _m.Called(rctx, reaction)
@@ -444,6 +464,38 @@ func (_m *MockAppIface) GetProfileImage(user *model.User) ([]byte, bool, *model.
 	}
 
 	return r0, r1, r2
+}
+
+// GetPropertyGroup provides a mock function with given fields: rctx, name
+func (_m *MockAppIface) GetPropertyGroup(rctx request.CTX, name string) (*model.PropertyGroup, *model.AppError) {
+	ret := _m.Called(rctx, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPropertyGroup")
+	}
+
+	var r0 *model.PropertyGroup
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string) (*model.PropertyGroup, *model.AppError)); ok {
+		return rf(rctx, name)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string) *model.PropertyGroup); ok {
+		r0 = rf(rctx, name)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.PropertyGroup)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string) *model.AppError); ok {
+		r1 = rf(rctx, name)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
 }
 
 // GetSystemBot provides a mock function with given fields: rctx
@@ -785,6 +837,70 @@ func (_m *MockAppIface) SaveReactionForPost(rctx request.CTX, reaction *model.Re
 	return r0, r1
 }
 
+// SearchPropertyFields provides a mock function with given fields: rctx, groupID, opts
+func (_m *MockAppIface) SearchPropertyFields(rctx request.CTX, groupID string, opts model.PropertyFieldSearchOpts) ([]*model.PropertyField, *model.AppError) {
+	ret := _m.Called(rctx, groupID, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SearchPropertyFields")
+	}
+
+	var r0 []*model.PropertyField
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.PropertyFieldSearchOpts) ([]*model.PropertyField, *model.AppError)); ok {
+		return rf(rctx, groupID, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.PropertyFieldSearchOpts) []*model.PropertyField); ok {
+		r0 = rf(rctx, groupID, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.PropertyField)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, model.PropertyFieldSearchOpts) *model.AppError); ok {
+		r1 = rf(rctx, groupID, opts)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// SearchPropertyValues provides a mock function with given fields: rctx, groupID, opts
+func (_m *MockAppIface) SearchPropertyValues(rctx request.CTX, groupID string, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, *model.AppError) {
+	ret := _m.Called(rctx, groupID, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SearchPropertyValues")
+	}
+
+	var r0 []*model.PropertyValue
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.PropertyValueSearchOpts) ([]*model.PropertyValue, *model.AppError)); ok {
+		return rf(rctx, groupID, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, model.PropertyValueSearchOpts) []*model.PropertyValue); ok {
+		r0 = rf(rctx, groupID, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.PropertyValue)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, model.PropertyValueSearchOpts) *model.AppError); ok {
+		r1 = rf(rctx, groupID, opts)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // SendEphemeralPost provides a mock function with given fields: rctx, userId, post
 func (_m *MockAppIface) SendEphemeralPost(rctx request.CTX, userId string, post *model.Post) (*model.Post, bool) {
 	ret := _m.Called(rctx, userId, post)
@@ -889,6 +1005,38 @@ func (_m *MockAppIface) UpdatePost(rctx request.CTX, post *model.Post, updatePos
 	}
 
 	return r0, r1, r2
+}
+
+// UpsertPropertyValues provides a mock function with given fields: rctx, values, objectType, targetID, connectionID
+func (_m *MockAppIface) UpsertPropertyValues(rctx request.CTX, values []*model.PropertyValue, objectType string, targetID string, connectionID string) ([]*model.PropertyValue, *model.AppError) {
+	ret := _m.Called(rctx, values, objectType, targetID, connectionID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpsertPropertyValues")
+	}
+
+	var r0 []*model.PropertyValue
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(request.CTX, []*model.PropertyValue, string, string, string) ([]*model.PropertyValue, *model.AppError)); ok {
+		return rf(rctx, values, objectType, targetID, connectionID)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, []*model.PropertyValue, string, string, string) []*model.PropertyValue); ok {
+		r0 = rf(rctx, values, objectType, targetID, connectionID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.PropertyValue)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, []*model.PropertyValue, string, string, string) *model.AppError); ok {
+		r1 = rf(rctx, values, objectType, targetID, connectionID)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
 }
 
 // UserCanSeeOtherUser provides a mock function with given fields: rctx, userID, otherUserId
