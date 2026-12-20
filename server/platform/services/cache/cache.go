@@ -68,9 +68,9 @@ type TaggedCache interface {
 	// previous value and tags.
 	SetWithExpiryAndTags(key string, value any, ttl time.Duration, tags ...string) error
 
-	// RemoveByTag deletes every key that carries the tag and returns how many
+	// RemoveByTag deletes every key that carries the tag and returns the
 	// unexpired keys it removed.
-	RemoveByTag(tag string) (int, error)
+	RemoveByTag(tag string) ([]string, error)
 }
 
 // ExternalCache is a super-set of the Cache interface with

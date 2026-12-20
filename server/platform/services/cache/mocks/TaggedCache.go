@@ -127,22 +127,24 @@ func (_m *TaggedCache) Remove(key string) error {
 }
 
 // RemoveByTag provides a mock function with given fields: tag
-func (_m *TaggedCache) RemoveByTag(tag string) (int, error) {
+func (_m *TaggedCache) RemoveByTag(tag string) ([]string, error) {
 	ret := _m.Called(tag)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RemoveByTag")
 	}
 
-	var r0 int
+	var r0 []string
 	var r1 error
-	if rf, ok := ret.Get(0).(func(string) (int, error)); ok {
+	if rf, ok := ret.Get(0).(func(string) ([]string, error)); ok {
 		return rf(tag)
 	}
-	if rf, ok := ret.Get(0).(func(string) int); ok {
+	if rf, ok := ret.Get(0).(func(string) []string); ok {
 		r0 = rf(tag)
 	} else {
-		r0 = ret.Get(0).(int)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
 	}
 
 	if rf, ok := ret.Get(1).(func(string) error); ok {

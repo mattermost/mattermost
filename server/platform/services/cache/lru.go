@@ -85,14 +85,14 @@ func (l *LRU) SetWithExpiryAndTags(key string, value any, ttl time.Duration, tag
 	return l.set(key, value, ttl, tags)
 }
 
-// RemoveByTag deletes every key that carries the tag and returns how many unexpired
-// keys it removed.
-func (l *LRU) RemoveByTag(tag string) (int, error) {
+// RemoveByTag deletes every key that carries the tag and returns the unexpired keys it
+// removed.
+func (l *LRU) RemoveByTag(tag string) ([]string, error) {
 	l.lock.Lock()
 	defer l.lock.Unlock()
 
 	now := time.Now()
-	removed := 0
+	var removed []string
 	for key := range l.tags[tag] {
 		ent, ok := l.items[key]
 		if !ok {
@@ -100,7 +100,7 @@ func (l *LRU) RemoveByTag(tag string) (int, error) {
 		}
 		e := ent.Value.(*entry)
 		if e.generation == l.currentGeneration && (e.expires.IsZero() || now.Before(e.expires)) {
-			removed++
+			removed = append(removed, key)
 		}
 		// removeElement untags the key, which deletes from l.tags[tag] while
 		// we range over it. Go allows deleting during iteration.

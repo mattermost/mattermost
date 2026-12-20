@@ -108,14 +108,14 @@ func (L LRUStriped) SetWithExpiryAndTags(key string, value any, ttl time.Duratio
 
 // RemoveByTag does the same as LRU.RemoveByTag, one bucket after another. As for Purge, a
 // key set with the tag while this runs may survive it.
-func (L LRUStriped) RemoveByTag(tag string) (int, error) {
-	var removed int
+func (L LRUStriped) RemoveByTag(tag string) ([]string, error) {
+	var removed []string
 	for _, lru := range L.buckets {
-		n, err := lru.RemoveByTag(tag)
+		keys, err := lru.RemoveByTag(tag)
+		removed = append(removed, keys...)
 		if err != nil {
 			return removed, err
 		}
-		removed += n
 	}
 	return removed, nil
 }

@@ -57,7 +57,7 @@ func (ps *PlatformService) ClearUserSessionCacheLocal(userID string) {
 		return
 	}
 	if m := ps.metricsIFace; m != nil {
-		for range removed {
+		for range len(removed) {
 			m.IncrementMemCacheInvalidationCounterSession()
 		}
 	}

@@ -69,7 +69,7 @@ func TestLRURemoveByTag(t *testing.T) {
 
 			removed, err := c.RemoveByTag("a")
 			require.NoError(t, err)
-			assert.Equal(t, 2, removed)
+			assert.ElementsMatch(t, []string{"a1", "a2"}, removed)
 
 			keys := cacheKeys(t, c)
 			assert.NotContains(t, keys, "a1")
@@ -80,12 +80,12 @@ func TestLRURemoveByTag(t *testing.T) {
 			// a2 left every tag it carried, not just the one removed.
 			removed, err = c.RemoveByTag("shared")
 			require.NoError(t, err)
-			assert.Equal(t, 1, removed)
+			assert.Equal(t, []string{"b1"}, removed)
 			assert.NotContains(t, cacheKeys(t, c), "b1")
 
 			removed, err = c.RemoveByTag("a")
 			require.NoError(t, err)
-			assert.Zero(t, removed, "removing a tag with no keys is a no-op")
+			assert.Empty(t, removed, "removing a tag with no keys is a no-op")
 			assert.Zero(t, tagIndexSize(c))
 		})
 	}
@@ -99,7 +99,7 @@ func TestLRUSetReplacesTags(t *testing.T) {
 
 			removed, err := c.RemoveByTag("old")
 			require.NoError(t, err)
-			assert.Zero(t, removed)
+			assert.Empty(t, removed)
 			assert.Contains(t, cacheKeys(t, c), "k")
 
 			// A plain set drops the key's tags.
@@ -107,7 +107,7 @@ func TestLRUSetReplacesTags(t *testing.T) {
 			assert.Zero(t, tagIndexSize(c))
 			removed, err = c.RemoveByTag("new")
 			require.NoError(t, err)
-			assert.Zero(t, removed)
+			assert.Empty(t, removed)
 			assert.Contains(t, cacheKeys(t, c), "k")
 		})
 	}
@@ -127,14 +127,14 @@ func TestLRUTagsFollowEviction(t *testing.T) {
 
 			removed, err := c.RemoveByTag("t")
 			require.NoError(t, err)
-			assert.Equal(t, len(keys), removed)
+			assert.Len(t, removed, len(keys))
 			assert.Empty(t, cacheKeys(t, c))
 			assert.Zero(t, tagIndexSize(c))
 		})
 	}
 }
 
-func TestLRURemoveByTagSkipsExpiredInCount(t *testing.T) {
+func TestLRURemoveByTagSkipsExpiredKeys(t *testing.T) {
 	for name, c := range newTaggedCaches(t, 100) {
 		t.Run(name, func(t *testing.T) {
 			require.NoError(t, c.SetWithExpiryAndTags("expired", 1, time.Millisecond, "t"))
@@ -143,7 +143,7 @@ func TestLRURemoveByTagSkipsExpiredInCount(t *testing.T) {
 
 			removed, err := c.RemoveByTag("t")
 			require.NoError(t, err)
-			assert.Equal(t, 1, removed, "only the unexpired key counts")
+			assert.Equal(t, []string{"live"}, removed, "only the unexpired key is returned")
 			assert.Zero(t, tagIndexSize(c))
 		})
 	}
@@ -163,7 +163,7 @@ func TestLRUPurgeClearsTags(t *testing.T) {
 			require.NoError(t, c.SetWithExpiryAndTags("k1", 3, time.Minute, "t"))
 			removed, err := c.RemoveByTag("t")
 			require.NoError(t, err)
-			assert.Equal(t, 1, removed)
+			assert.Equal(t, []string{"k1"}, removed)
 			require.NoError(t, c.Remove("k2"))
 			assert.Empty(t, cacheKeys(t, c))
 			assert.Zero(t, tagIndexSize(c))

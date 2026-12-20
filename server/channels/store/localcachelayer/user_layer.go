@@ -5,8 +5,10 @@ package localcachelayer
 
 import (
 	"bytes"
+	"maps"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -75,38 +77,17 @@ func (s *LocalCacheUserStore) InvalidateProfileCacheForUser(userId string) {
 	}
 }
 
+// InvalidateProfilesInChannelCacheByUser removes every cached channel the user
+// is a member of. Each cached channel is tagged with its members' user IDs, so
+// this is a lookup rather than a scan of the cache.
 func (s *LocalCacheUserStore) InvalidateProfilesInChannelCacheByUser(userId string) {
-	var toDelete []string
-	err := s.rootStore.profilesInChannelCache.Scan(func(keys []string) error {
-		if len(keys) == 0 {
-			return nil
-		}
-
-		toPass := allocateCacheTargets[model.UserMap](len(keys))
-		errs := s.rootStore.doMultiReadCache(s.rootStore.profilesInChannelCache, keys, toPass)
-		for i, err := range errs {
-			if err != nil {
-				if err != cache.ErrKeyNotFound {
-					return err
-				}
-				continue
-			}
-			gotMap := *(toPass[i].(*model.UserMap))
-			if gotMap == nil {
-				s.rootStore.logger.Warn("Found nil userMap in InvalidateProfilesInChannelCacheByUser. This is not expected")
-				continue
-			}
-			if _, ok := gotMap[userId]; ok {
-				toDelete = append(toDelete, keys[i])
-			}
-		}
-		return nil
-	})
+	channelIDs, err := s.rootStore.profilesInChannelCache.RemoveByTag(userId)
 	if err != nil {
-		s.rootStore.logger.Warn("Error while scanning in InvalidateProfilesInChannelCacheByUser", mlog.Err(err))
-		return
+		s.rootStore.logger.Warn("Error while removing keys in InvalidateProfilesInChannelCacheByUser", mlog.Err(err))
 	}
-	s.rootStore.doMultiInvalidateCacheCluster(s.rootStore.profilesInChannelCache, toDelete, nil)
+	// The keys are already removed here. Other nodes are sent one message per
+	// channel, as before, so nodes on an older version still understand them.
+	s.rootStore.doMultiInvalidateCacheCluster(s.rootStore.profilesInChannelCache, channelIDs, nil)
 }
 
 func (s *LocalCacheUserStore) InvalidateProfilesInChannelCache(channelID string) {
@@ -154,7 +135,11 @@ func (s *LocalCacheUserStore) GetAllProfilesInChannel(rctx request.CTX, channelI
 	}
 
 	if allowFromCache {
-		s.rootStore.doStandardAddToCache(s.rootStore.profilesInChannelCache, channelId, model.UserMap(userMap))
+		// Tag the channel with its members, for InvalidateProfilesInChannelCacheByUser.
+		memberIDs := slices.Collect(maps.Keys(userMap))
+		if err := s.rootStore.profilesInChannelCache.SetWithExpiryAndTags(channelId, model.UserMap(userMap), ProfilesInChannelCacheSec*time.Second, memberIDs...); err != nil {
+			s.rootStore.logger.Warn("Error while setting cache entry", mlog.Err(err), mlog.String("cache_name", s.rootStore.profilesInChannelCache.Name()))
+		}
 	}
 
 	return userMap, nil
