@@ -4,6 +4,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -37,6 +38,7 @@ var (
 	_ gateway.V2LeaseBackend          = (*PluginV2GatewayBackend)(nil)
 	_ gateway.V2PostAndFileExtBackend = (*PluginV2GatewayBackend)(nil)
 	_ gateway.V2PluginAPIExtBackend   = (*PluginV2GatewayBackend)(nil)
+	_ gateway.V2FilestoreBackend      = (*PluginV2GatewayBackend)(nil)
 )
 
 // NewPluginV2GatewayBackend constructs a Core production backend for the Plugin v2 Gateway.
@@ -779,6 +781,37 @@ func (b *PluginV2GatewayBackend) BroadcastReplicaEvent(ctx context.Context, plug
 		"payload":   req.Payload,
 	}, &model.WebsocketBroadcast{})
 	return nil
+}
+
+// --- V2FilestoreBackend ---
+
+// FilesWritePrefix writes archive/export bytes to Core's configured filestore using Core's own
+// FileSettings (so storage secrets never leave Core), strictly scoped to the plugin's declared prefix.
+func (b *PluginV2GatewayBackend) FilesWritePrefix(_ context.Context, pluginID string, req *gateway.V2FilesWritePrefixRequest) (*gateway.V2FilesWritePrefixResponse, error) {
+	if b.scoped == nil {
+		return nil, fmt.Errorf("%w: scoped gateway not configured", contract.ErrFilestorePrefixDenied)
+	}
+	cleanedPath, err := b.scoped.ValidateFilestorePath(pluginID, req.Path)
+	if err != nil {
+		return nil, err
+	}
+	written, appErr := b.app.WriteFile(bytes.NewReader(req.Data), cleanedPath)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return &gateway.V2FilesWritePrefixResponse{
+		Path:         cleanedPath,
+		BytesWritten: written,
+	}, nil
+}
+
+// FilesReadContent performs a privileged file read for plugins granted files:read_all_bypass_membership.
+func (b *PluginV2GatewayBackend) FilesReadContent(_ context.Context, pluginID string, req *gateway.V2FilesReadContentRequest) (*gateway.V2FilesReadContentResponse, error) {
+	data, appErr := b.apiFor(pluginID).GetFile(req.FileID)
+	if appErr != nil {
+		return nil, appErr
+	}
+	return &gateway.V2FilesReadContentResponse{Data: data}, nil
 }
 
 // --- Conversion helpers ---

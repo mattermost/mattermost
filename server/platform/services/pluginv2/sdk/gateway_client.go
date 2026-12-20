@@ -587,6 +587,30 @@ func (c *GatewayClient) BroadcastReplicaEvent(ctx context.Context, topic string,
 	}, nil)
 }
 
+type FilesWritePrefixResponse struct {
+	Path         string `json:"path"`
+	BytesWritten int64  `json:"bytes_written"`
+}
+
+func (c *GatewayClient) FilesWritePrefix(ctx context.Context, relPath string, data []byte) (*FilesWritePrefixResponse, error) {
+	var resp FilesWritePrefixResponse
+	err := c.CallRPC(ctx, "FilesWritePrefix", "", map[string]any{
+		"path": relPath,
+		"data": data,
+	}, &resp)
+	return &resp, err
+}
+
+func (c *GatewayClient) FilesReadContent(ctx context.Context, fileID string) ([]byte, error) {
+	var resp struct {
+		Data []byte `json:"data"`
+	}
+	err := c.CallRPC(ctx, "FilesReadContent", "", map[string]string{
+		"file_id": fileID,
+	}, &resp)
+	return resp.Data, err
+}
+
 type KVCompareAndSetRequest struct {
 	Key           string `json:"key"`
 	HasOldValue   bool   `json:"has_old_value,omitempty"`

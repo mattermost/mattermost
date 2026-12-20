@@ -357,6 +357,9 @@ service CoreGatewayService {
   rpc FilesAttachToPost(FilesAttachToPostRequest) returns (EmptyResponse) {
     option (required_scope) = "files:write";
   }
+  rpc FilesWritePrefix(FilesWritePrefixRequest) returns (FilesWritePrefixResponse) {
+    option (required_scope) = "files:write_prefix";
+  }
   rpc FilesReadContent(FilesReadContentRequest) returns (stream FileContentChunk) {
     option (required_scope) = "files:read_all_bypass_membership";
   }
@@ -1075,4 +1078,14 @@ message HasPermissionToChannelActionRequest {
   string session_id = 1;
   string channel_id = 2;
   string action = 3;
+}
+
+message FilesWritePrefixRequest {
+  string path = 1;
+  bytes data = 2;
+}
+
+message FilesWritePrefixResponse {
+  string path = 1;
+  int64 bytes_written = 2;
 }

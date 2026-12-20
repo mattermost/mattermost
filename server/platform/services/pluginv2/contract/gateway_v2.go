@@ -68,6 +68,7 @@ var RPCScopeTable = map[string]string{
 	"GetFile":                     "files:read",
 	"UploadFile":                  "files:write",
 	"FilesAttachToPost":           "files:write",
+	"FilesWritePrefix":            "files:write_prefix",
 	"FilesReadContent":            "files:read_all_bypass_membership",
 	"RegisterCommand":             "commands:write",
 	"UnregisterCommand":           "commands:write",
@@ -163,12 +164,65 @@ func NewDeclaredSecretKeys(keys ...string) map[string]struct{} {
 
 // PluginGrant holds a registered v2 plugin's approved scopes and QPS quota.
 type PluginGrant struct {
-	PluginID           string
-	Scopes             map[string]struct{}
-	QPSLimit           int
-	OwnConfig          map[string]any
-	DeclaredSecretKeys map[string]struct{} // Keys declared as secret:true in this plugin's own settings_schema.
-	Manifest           ManifestPermissions
+	PluginID                 string
+	Scopes                   map[string]struct{}
+	QPSLimit                 int
+	OwnConfig                map[string]any
+	DeclaredSecretKeys       map[string]struct{} // Keys declared as secret:true in this plugin's own settings_schema.
+	AllowedFilestorePrefixes []string            // Plugin-declared path prefixes (e.g. "legal-hold/") for FilesWritePrefix.
+	Manifest                 ManifestPermissions
+}
+
+// ErrFilestorePrefixDenied is returned when a plugin attempts to write outside its declared filestore prefix.
+var ErrFilestorePrefixDenied = errors.New("contract/gateway: filestore path escapes plugin-declared prefix")
+
+// ValidateFilestorePath normalizes relPath and verifies it falls strictly within one of the
+// plugin's AllowedFilestorePrefixes. Fails closed if no prefixes are declared or on traversal.
+func (g *ScopedGateway) ValidateFilestorePath(pluginID, relPath string) (string, error) {
+	if relPath == "" || strings.Contains(relPath, "\\") || strings.HasPrefix(relPath, "/") {
+		return "", fmt.Errorf("%w: invalid path %q", ErrFilestorePrefixDenied, relPath)
+	}
+	for _, seg := range strings.Split(relPath, "/") {
+		if seg == ".." {
+			return "", fmt.Errorf("%w: traversal segment in %q", ErrFilestorePrefixDenied, relPath)
+		}
+	}
+	cleaned := strings.TrimPrefix(pathCleanPOSIX(relPath), "/")
+	if cleaned == "" || cleaned == "." || strings.HasPrefix(cleaned, "..") {
+		return "", fmt.Errorf("%w: invalid cleaned path %q", ErrFilestorePrefixDenied, relPath)
+	}
+
+	g.mu.RLock()
+	grant, ok := g.grants[pluginID]
+	g.mu.RUnlock()
+	if !ok || len(grant.AllowedFilestorePrefixes) == 0 {
+		return "", fmt.Errorf("%w: plugin %q has no declared filestore prefixes", ErrFilestorePrefixDenied, pluginID)
+	}
+	for _, rawPrefix := range grant.AllowedFilestorePrefixes {
+		p := strings.TrimPrefix(strings.TrimSpace(rawPrefix), "/")
+		if p == "" {
+			continue
+		}
+		if !strings.HasSuffix(p, "/") {
+			p += "/"
+		}
+		if strings.HasPrefix(cleaned, p) && len(cleaned) > len(p) {
+			return cleaned, nil
+		}
+	}
+	return "", fmt.Errorf("%w: path %q not under plugin %q prefixes", ErrFilestorePrefixDenied, cleaned, pluginID)
+}
+
+func pathCleanPOSIX(p string) string {
+	parts := strings.Split(p, "/")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if part == "" || part == "." {
+			continue
+		}
+		out = append(out, part)
+	}
+	return strings.Join(out, "/")
 }
 
 func (p *PluginGrant) isDeclaredSecretKey(key string) bool {

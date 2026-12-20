@@ -59,7 +59,7 @@ func dispatchV2RPC(w http.ResponseWriter, r *http.Request, pluginID, rpcName str
 	if err != nil {
 		status := http.StatusInternalServerError
 		switch {
-		case errors.Is(err, contract.ErrScopeDenied), errors.Is(err, contract.ErrCrossPluginDeny), errors.Is(err, contract.ErrConfigSecretDeny):
+		case errors.Is(err, contract.ErrScopeDenied), errors.Is(err, contract.ErrCrossPluginDeny), errors.Is(err, contract.ErrConfigSecretDeny), errors.Is(err, contract.ErrFilestorePrefixDenied):
 			status = http.StatusForbidden
 		case errors.Is(err, contract.ErrRateLimited):
 			status = http.StatusTooManyRequests
@@ -803,6 +803,9 @@ func NewV2Dispatcher(b V2CoreBackend) V2RPCHandler {
 				return out, err
 			}
 			if out, handled, err := dispatchV2PluginAPIExtRPC(ctx, b, pluginID, rpcName, payload); handled {
+				return out, err
+			}
+			if out, handled, err := dispatchV2FilestoreRPC(ctx, b, pluginID, rpcName, payload); handled {
 				return out, err
 			}
 			return nil, fmt.Errorf("%w: %s", ErrUnknownV2RPC, rpcName)
