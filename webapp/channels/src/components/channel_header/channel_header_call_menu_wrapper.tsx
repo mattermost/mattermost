@@ -13,8 +13,6 @@ import {CallMenu} from 'components/call_menu';
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
-import './channel_header_call_menu_wrapper.scss';
-
 export default function ChannelHeaderCallMenuWrapper() {
     const store = useStore<GlobalState>();
     const currentChannel = useSelector(getCurrentChannel);
@@ -37,7 +35,6 @@ export default function ChannelHeaderCallMenuWrapper() {
     return (
         <CallMenu
             key={currentChannel.id}
-            className='ChannelHeaderCallMenuWrapper'
             menuId='startCallMenu'
             buttonId='startCallMenuButton'
             channel={currentChannel}

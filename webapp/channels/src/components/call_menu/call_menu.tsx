@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import classNames from 'classnames';
 import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
@@ -57,12 +56,6 @@ type Props = {
      * Not called for Copy call link, so its toast stays visible.
      */
     closeContainer?: () => void;
-
-    /**
-     * Classes for the menu's own root, such as the channel header's layout. The root renders only when the menu has
-     * something to offer, so a container laid out with gaps gets no empty item when it doesn't.
-     */
-    className?: string;
 };
 
 // getCallLinkForChannel is the call link for the channel, or for the DM, which may have to be created first.
@@ -79,7 +72,7 @@ async function getCallLinkForChannel(getLink: (channel: Channel) => string, chan
  * toast that confirms Copy call link. It works out the state once and hands it to the button menu it shows.
  */
 export const CallMenu = (props: Props) => {
-    const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer, className} = props;
+    const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer} = props;
     const {formatMessage} = useIntl();
 
     // Ignores clicks for a moment after the right-hand sidebar closes, so a quick second click on its close button
@@ -286,7 +279,7 @@ export const CallMenu = (props: Props) => {
     return (
         <span
             ref={setToastAnchor}
-            className={classNames('CallMenu', className)}
+            className='CallMenu'
         >
             <CallMenuWithSplitIconButton
                 menuId={menuId}
