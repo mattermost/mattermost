@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package sdk
+package pluginv2_test
 
 import (
 	"bytes"
@@ -21,6 +21,7 @@ import (
 	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/contract"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/dbprov"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/mtls"
@@ -31,8 +32,8 @@ import (
 func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	// (3) Socket path < 108 bytes, including very long tarball fallback path.
 	longBase := "/var/lib/mattermost/very/deeply/nested/tarball/unpack/directory/with/extremely/long/path/components/plugins"
-	sockPath := SocketPathForPlugin(longBase, "com-mattermost-plugin-legal-hold")
-	require.LessOrEqual(t, len(sockPath), MaxUDSSocketPathBytes, "socket path must be < 108 bytes")
+	sockPath := sdk.SocketPathForPlugin(longBase, "com-mattermost-plugin-legal-hold")
+	require.LessOrEqual(t, len(sockPath), sdk.MaxUDSSocketPathBytes, "socket path must be < 108 bytes")
 
 	// (2) Red-team env check: Mode 3 child env has ZERO MM_SQLSETTINGS_DATASOURCE, replica DSN, or cache password.
 	parentEnv := []string{
@@ -42,7 +43,7 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 		"MM_CACHESETTINGS_REDISPASSWORD=supersecret",
 		"AWS_SECRET_ACCESS_KEY=nope",
 	}
-	childEnv := BuildMode3ChildEnv(parentEnv, map[string]string{
+	childEnv := sdk.BuildMode3ChildEnv(parentEnv, map[string]string{
 		"MM_PLUGIN_AUTH_FD": "3",
 	})
 	for _, kv := range childEnv {
@@ -64,12 +65,12 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 		return append([]byte("v2:"+method+":"), payload...), nil
 	}
 
-	udsPath := SocketPathForPlugin(t.TempDir(), "demo")
-	udsSrv := NewServer(handler)
+	udsPath := sdk.SocketPathForPlugin(t.TempDir(), "demo")
+	udsSrv := sdk.NewServer(handler)
 	require.NoError(t, udsSrv.ServeUDS(udsPath))
 	defer func() { _ = udsSrv.Close() }()
 
-	udsCli := NewUDSClient(udsPath)
+	udsCli := sdk.NewUDSClient(udsPath)
 	out, err := udsCli.Call(context.Background(), "MessageWillBePosted", []byte("hi-uds"))
 	require.NoError(t, err)
 	require.Equal(t, []byte("v2:MessageWillBePosted:hi-uds"), out)
@@ -81,7 +82,7 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	require.Error(t, err)
 	require.Eventually(t, handlerCanceled.Load, time.Second, 5*time.Millisecond, "fired deadline must cancel handler ctx")
 
-	// Same Server over Mode 4 mTLS.
+	// Same Server over Mode 4 mTLS (using standalone sdk.CertReloader).
 	ca, err := mtls.GenerateInternalCA("gc5-ca", 24*time.Hour)
 	require.NoError(t, err)
 	pSAN := registry.SANForPlugin("com.mattermost.sdk", "mattermost")
@@ -93,14 +94,14 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	pDir, cDir := t.TempDir(), t.TempDir()
 	require.NoError(t, mtls.WriteCertDir(pDir, pCert, pKey, ca.CertPEM))
 	require.NoError(t, mtls.WriteCertDir(cDir, cCert, cKey, ca.CertPEM))
-	pRel, err := mtls.NewCertReloader(pDir)
+	pRel, err := sdk.NewCertReloader(pDir)
 	require.NoError(t, err)
 	defer func() { _ = pRel.Close() }()
-	cRel, err := mtls.NewCertReloader(cDir)
+	cRel, err := sdk.NewCertReloader(cDir)
 	require.NoError(t, err)
 	defer func() { _ = cRel.Close() }()
 
-	mtlsSrv := NewServer(handler)
+	mtlsSrv := sdk.NewServer(handler)
 	addr, err := mtlsSrv.ServeMTLS("127.0.0.1:0", pRel)
 	require.NoError(t, err)
 	defer func() { _ = mtlsSrv.Close() }()
@@ -160,9 +161,9 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	require.NoError(t, dbprov.AdoptLoginRole(ctx, dsnB, owner))
 
 	dsnFile := filepath.Join(t.TempDir(), "plugin.dsn")
-	require.NoError(t, WriteDSNFile0600(dsnFile, dsnA))
+	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnA))
 
-	sdb, err := OpenStableDB("postgres", dsnFile, "isolated")
+	sdb, err := sdk.OpenStableDB("postgres", dsnFile, "isolated")
 	require.NoError(t, err)
 	defer func() { _ = sdb.Close() }()
 
@@ -181,15 +182,15 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 	require.NoError(t, sdb.Primary().QueryRowContext(ctx, `SELECT session_user`).Scan(&sessUser))
 	require.Equal(t, loginA, sessUser)
 
-	require.NoError(t, WriteDSNFile0600(dsnFile, dsnB))
+	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnB))
 	require.NoError(t, sdb.Reload())
 	require.NoError(t, sdb.Primary().QueryRowContext(ctx, `SELECT session_user`).Scan(&sessUser))
 	require.Equal(t, loginB, sessUser, "StableDB must hot-reload to slot _b without restart")
 
 	// (7) Shared-role plugin boots cleanly (S13).
 	sharedDSNFile := filepath.Join(t.TempDir(), "shared.dsn")
-	require.NoError(t, WriteDSNFile0600(sharedDSNFile, adminDSN))
-	sharedDB, err := OpenStableDB("postgres", sharedDSNFile, "shared")
+	require.NoError(t, sdk.WriteDSNFile0600(sharedDSNFile, adminDSN))
+	sharedDB, err := sdk.OpenStableDB("postgres", sharedDSNFile, "shared")
 	require.NoError(t, err)
 	defer func() { _ = sharedDB.Close() }()
 	require.NoError(t, sharedDB.AssertOwnerBeforeDDL(ctx, "some_other_owner"), "S13: shared-role plugin skips schema-owner assertion")
@@ -197,16 +198,15 @@ func TestGC5_ConformanceSuiteAllNineCriteria(t *testing.T) {
 
 // BenchmarkGC5_Mode3UDSHookLatency measures Mode 3 Linux UDS hook overhead (plan claim: ~50-150 us).
 func BenchmarkGC5_Mode3UDSHookLatency(b *testing.B) {
-	udsPath := SocketPathForPlugin(b.TempDir(), "bench")
-	srv := NewServer(func(_ context.Context, _ string, payload []byte) ([]byte, error) {
+	udsPath := sdk.SocketPathForPlugin(b.TempDir(), "bench")
+	srv := sdk.NewServer(func(_ context.Context, _ string, payload []byte) ([]byte, error) {
 		return payload, nil
 	})
 	require.NoError(b, srv.ServeUDS(udsPath))
 	defer func() { _ = srv.Close() }()
 
-	cli := NewUDSClient(udsPath)
+	cli := sdk.NewUDSClient(udsPath)
 	payload := []byte("benchmark-post-payload")
-	// Warm up connection pool.
 	_, err := cli.Call(context.Background(), "MessageWillBePosted", payload)
 	require.NoError(b, err)
 

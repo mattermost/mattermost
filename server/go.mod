@@ -52,6 +52,7 @@ require (
 	github.com/mattermost/ldap v0.0.0-20261127163108-9606c04d9e53
 	github.com/mattermost/logr/v2 v2.0.26
 	github.com/mattermost/mattermost-plugin-ai v1.14.2
+	github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk v0.0.0
 	github.com/mattermost/mattermost/server/public v0.6.1
 	github.com/mattermost/morph v1.2.0
 	github.com/mattermost/pdf v0.0.0-20261106150958-aad8dd5c3f19
@@ -241,3 +242,5 @@ replace github.com/vmihailenco/msgpack/v5 => github.com/mattermost/msgpack/v5 v5
 // This fork is v1.12.3 plus that revert. Remove this replace once lib/pq
 // releases a version containing the revert. See MM-72666.
 replace github.com/lib/pq => github.com/mattermost/pq v1.12.4
+
+replace github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk => ./platform/services/pluginv2/sdk

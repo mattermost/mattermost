@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package sdk
+package pluginv2_test
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mattermost/mattermost/server/platform/services/pluginv2/sdk"
 	"github.com/mattermost/mattermost/server/v8/platform/services/pluginv2/dbprov"
 )
 
@@ -50,16 +51,16 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 
 	dir := t.TempDir()
 	dsnFile := filepath.Join(dir, "plugin.dsn")
-	require.NoError(t, WriteDSNFile0600(dsnFile, dsnA))
+	require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnA))
 
-	sdb, err := OpenStableDB("postgres", dsnFile, "isolated")
+	sdb, err := sdk.OpenStableDB("postgres", dsnFile, "isolated")
 	require.NoError(t, err)
 	defer func() { _ = sdb.Close() }()
 	require.Equal(t, int64(1), sdb.ReloadCount())
 
 	// 1. Fire 25 rapid fsnotify events (identical rewrites, chmods, sibling temp files) -> 0 new reloads.
 	for i := 0; i < 25; i++ {
-		require.NoError(t, WriteDSNFile0600(dsnFile, dsnA))
+		require.NoError(t, sdk.WriteDSNFile0600(dsnFile, dsnA))
 		require.NoError(t, os.Chmod(dsnFile, 0600))
 		noise := filepath.Join(dir, fmt.Sprintf("noise-%d.tmp", i))
 		require.NoError(t, os.WriteFile(noise, []byte("ignore"), 0600))
@@ -75,7 +76,7 @@ func TestStableDBDedupeAndPoolDrainUnderTightConnLimit(t *testing.T) {
 		if i%2 == 1 {
 			targetDSN, expectedUser = dsnA, loginA
 		}
-		require.NoError(t, WriteDSNFile0600(dsnFile, targetDSN))
+		require.NoError(t, sdk.WriteDSNFile0600(dsnFile, targetDSN))
 		require.NoError(t, sdb.Reload())
 
 		var gotUser string
