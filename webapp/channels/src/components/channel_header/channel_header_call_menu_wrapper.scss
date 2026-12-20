@@ -1,6 +1,8 @@
-// Matches the height of the channel header's other buttons. No margin: the header's `.flex-child` rule sets it to 0.
-// It is the call menu's own root, a flex container, so the button is centered in it rather than stretched.
+// The call menu's own root in the channel header, so it goes when the menu renders nothing. It is a flex container
+// matching the height of the header's other buttons, with the button centered in it rather than stretched, and no
+// margin, as the header's other items have.
 .ChannelHeaderCallMenuWrapper {
     height: 32px;
     align-items: center;
+    margin: 0;
 }

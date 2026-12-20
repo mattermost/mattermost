@@ -37,7 +37,7 @@ export default function ChannelHeaderCallMenuWrapper() {
     return (
         <CallMenu
             key={currentChannel.id}
-            className='flex-child ChannelHeaderCallMenuWrapper'
+            className='ChannelHeaderCallMenuWrapper'
             menuId='startCallMenu'
             buttonId='startCallMenuButton'
             channel={currentChannel}
