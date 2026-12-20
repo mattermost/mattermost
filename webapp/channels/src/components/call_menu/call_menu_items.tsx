@@ -41,7 +41,6 @@ export type CallMenuButtonProps = {
 
     // There is a call to be in or join, which rings the button's phone.
     callOngoing: boolean;
-    disabled?: boolean;
     connecting: boolean;
 
     // Why the button can't start or join a call, as in an archived channel, with a deactivated user, or without

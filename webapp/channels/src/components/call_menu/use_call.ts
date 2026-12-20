@@ -8,18 +8,16 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {getUser} from 'mattermost-redux/selectors/entities/users';
 
-import {canMattermostCallsRunIn, getMattermostCallsRegisteredCallButtonAction} from 'selectors/calls';
+import {canMattermostCallsRunIn, getCallStatus, getMattermostCallsRegisteredCallButtonAction} from 'selectors/calls';
 
 import type {GlobalState} from 'types/store';
 
-import useCallStatus from './use_call_status';
-
 /**
- * useMattermostCall works out Mattermost Calls' call in a channel or DM: whether Calls can run there, the call's state,
+ * useCall works out Mattermost Calls' call in a channel or DM: whether Calls can run there, the call's state,
  * the label of the control that starts or joins it, and why that control can't be used, if it can't. The call menu's
  * button and the mobile channel menu's row both show it.
  */
-export default function useMattermostCall(channel?: Channel | null, dmUserId?: string) {
+export default function useCall(channel?: Channel | null, dmUserId?: string) {
     const {formatMessage} = useIntl();
 
     // Where Mattermost Calls, v1 or v2, can't run, it has no call to offer.
@@ -48,7 +46,7 @@ export default function useMattermostCall(channel?: Channel | null, dmUserId?: s
     }
 
     const canStartCall = Boolean(plugin?.startCallAction && !startUnavailableReason);
-    const callStatus = useCallStatus(plugin, channel?.id);
+    const callStatus = useSelector((state: GlobalState) => getCallStatus(state, plugin, channel?.id));
     const connecting = callStatus === 'starting' || callStatus === 'joining';
     const canJoin = callStatus === 'joinable' && !channel?.delete_at;
 

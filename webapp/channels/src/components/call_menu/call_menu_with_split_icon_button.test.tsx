@@ -13,7 +13,6 @@ type Options = {
     label?: string;
     onCall?: () => void;
     inCall?: boolean;
-    disabled?: boolean;
     connecting?: boolean;
     startUnavailableReason?: string;
 };
@@ -26,7 +25,6 @@ const splitIconButton = (rows: CallMenuRows, opts: Options = {}) => (
         onCall={opts.onCall}
         inCall={opts.inCall ?? false}
         callOngoing={opts.inCall ?? false}
-        disabled={opts.disabled}
         connecting={opts.connecting ?? false}
         startUnavailableReason={opts.startUnavailableReason}
         rows={rows}
@@ -125,29 +123,14 @@ describe('CallMenuWithSplitIconButton', () => {
         expect(screen.getByRole('menu', {name: 'Call options'})).toBeInTheDocument();
     });
 
-    test('ignores the phone while disabled, as just after the right-hand sidebar closes, but leaves the chevron opening the menu', async () => {
-        const onCall = jest.fn();
-        renderSplitIconButton(withSettings(), {disabled: true, onCall});
-
-        const start = screen.getByRole('button', {name: 'Start call'});
-        expect(start).toHaveAttribute('aria-disabled', 'true');
-        await userEvent.click(start);
-        expect(onCall).not.toHaveBeenCalled();
-
-        const chevron = screen.getByRole('button', {name: 'Call options'});
-        expect(chevron).not.toHaveAttribute('aria-disabled');
-        await userEvent.click(chevron);
-        expect(screen.getByRole('menu', {name: 'Call options'})).toBeInTheDocument();
-    });
-
-    test('keeps focus on the phone when it turns disabled, as when the right-hand sidebar closes from the keyboard', () => {
+    test('keeps focus on the phone when it starts connecting', () => {
         const rows = withSettings();
         const onCall = jest.fn();
         const {rerender} = renderSplitIconButton(rows, {onCall});
         const button = screen.getByRole('button', {name: 'Start call'});
         act(() => button.focus());
 
-        rerender(splitIconButton(rows, {onCall, disabled: true}));
+        rerender(splitIconButton(rows, {onCall, connecting: true}));
 
         expect(button).toHaveFocus();
         expect(button).toHaveAttribute('aria-disabled', 'true');

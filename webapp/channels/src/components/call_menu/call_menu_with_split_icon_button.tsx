@@ -40,9 +40,8 @@ export const CallMenuWithSplitIconButton = (props: CallMenuButtonProps) => {
         description: 'Accessible name and tooltip of the chevron button, beside the call button in the channel header and profile popover, that opens the menu of other ways to call.',
     });
 
-    // While connecting, in a call, with no call to start or join, or for a moment after the right-hand sidebar closes,
-    // the phone ignores clicks.
-    const callAction = props.disabled || props.connecting ? undefined : props.onCall;
+    // While connecting, in a call, or with no call to start or join, the phone ignores clicks.
+    const callAction = props.connecting ? undefined : props.onCall;
 
     let icon;
     if (props.connecting) {
@@ -119,8 +118,7 @@ export const CallMenuWithSplitIconButton = (props: CallMenuButtonProps) => {
 };
 
 // The split button's chevron, as the menu's trigger. SplitButtonTrigger sets aria-expanded from open, so pass the
-// menu's open state through. It draws its own chevron. It isn't guarded after the right-hand sidebar closes, as the
-// phone is: a stray click on it only opens the menu.
+// menu's open state through. It draws its own chevron.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: SplitButtonTrigger takes none of them
 function CallOptionsTrigger({children, count, ...props}: MenuButtonComponentProps) {
     const open = props['aria-expanded'] === true || props['aria-expanded'] === 'true';

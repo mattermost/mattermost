@@ -9,10 +9,15 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {General} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
+import {isCurrentLicenseCloud} from 'mattermost-redux/selectors/entities/cloud';
+import {getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {suitePluginIds} from 'utils/constants';
+import {getIsStarterLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
+import type {CallButtonAction, CallConnectingPhase} from 'types/store/plugins';
 
 // Calls v1 and v2 ship as separate plugins that refuse to run alongside each other.
 export function getCallsPluginId(state: GlobalState) {
@@ -146,4 +151,43 @@ export function canMattermostCallsRunIn(state: GlobalState, channel?: Pick<Chann
         isCallsEnabled(state) &&
         !callsChannelExplicitlyDisabled(state, id) &&
         (type === General.DM_CHANNEL || areGroupCallsAllowed(state));
+}
+
+// CallStatus is this client's place in the channel's call, read from the Calls plugin's state. Starting or joining
+// comes first, so Start and Join can't be clicked again meanwhile. Full is a call to join that has no room left.
+export type CallStatus = CallConnectingPhase | 'connected' | 'joinable' | 'full' | 'idle';
+
+// getCallStatus follows Calls' own call button. This client is in the channel's call only when its own call is there,
+// not when the user is in it on another device or tab, where they can still join from here. It connects while the
+// plugin says so, which doesn't say whether it starts or joins: it joins when someone else is already in the call. A
+// call with as many people as the plugin allows can't be joined, except on Cloud Starter, where clicking Join offers a
+// free trial, which lifts the limit.
+export function getCallStatus(state: GlobalState, callButton: CallButtonAction | undefined, channelId: string | undefined): CallStatus {
+    if (!callButton || !channelId) {
+        return 'idle';
+    }
+
+    if (getChannelIdForCurrentCall(state) === channelId) {
+        if (isCallsClientConnecting(state)) {
+            const currentUserId = getCurrentUserId(state);
+            return hasCallSession(state, channelId, (userId) => Boolean(userId) && userId !== currentUserId) ? 'joining' : 'starting';
+        }
+        return 'connected';
+    }
+
+    const hasCall = channelHasCall(state, channelId) || hasCallSession(state, channelId, Boolean);
+    if (!hasCall) {
+        return 'idle';
+    }
+    return isCallAtParticipantLimit(state, channelId) && !isCloudStarter(state) ? 'full' : 'joinable';
+}
+
+// isCloudStarter is whether the workspace is on Cloud Starter, as Calls tells.
+function isCloudStarter(state: GlobalState): boolean {
+    return isCurrentLicenseCloud(state) && getIsStarterLicense(getLicense(state));
+}
+
+// hasCallSession is whether anyone with a session in the channel's call, as the plugin's state lists them, matches.
+function hasCallSession(state: GlobalState, channelId: string, matches: (userId: string) => boolean): boolean {
+    return Object.values(getSessionsInCalls(state)[channelId] ?? {}).some((session) => matches(session.user_id));
 }

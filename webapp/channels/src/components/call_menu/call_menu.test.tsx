@@ -4,7 +4,6 @@
 import React from 'react';
 
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
-import {Constants} from 'utils/constants';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
@@ -353,31 +352,6 @@ describe('CallMenu', () => {
         // The open menu hides the page behind it from screen readers.
         expect(await screen.findByRole('button', {name: 'In call', hidden: true})).toBeInTheDocument();
         expect(screen.getByRole('menuitem', {name: 'Call settings'})).toHaveFocus();
-    });
-
-    test('ignores clicks for a moment after the right-hand sidebar closes', () => {
-        jest.useFakeTimers();
-        try {
-            const state = makeState({callButtons: [makeStartMenuCallButton(false)]});
-            state.views.rhs.isSidebarOpen = true;
-            const {updateStoreState} = renderCallMenu(state);
-            expect(phone('Start call')).not.toHaveAttribute('aria-disabled');
-
-            updateStoreState({views: {rhs: {isSidebarOpen: false}}});
-
-            // The phone ignores clicks through aria-disabled, keeping focus, rather than being disabled. The chevron
-            // only opens the menu, so it isn't guarded.
-            expect(phone('Start call')).toHaveAttribute('aria-disabled', 'true');
-            expect(phone('Start call')).toBeEnabled();
-            expect(phone('Call options')).not.toHaveAttribute('aria-disabled');
-
-            act(() => {
-                jest.advanceTimersByTime(Constants.CHANNEL_HEADER_BUTTON_DISABLE_TIMEOUT);
-            });
-            expect(phone('Start call')).not.toHaveAttribute('aria-disabled');
-        } finally {
-            jest.useRealTimers();
-        }
     });
 
     describe.each([

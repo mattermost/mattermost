@@ -18,10 +18,9 @@ import {CallLinkCopyToast, callLinkCopyMessages} from './call_link_copy_toast';
 import type {CallMenuRows} from './call_menu_items';
 import {getOtherPluginItems} from './call_menu_items_other_plugins';
 import {CallMenuWithSplitIconButton} from './call_menu_with_split_icon_button';
-import useMattermostCall from './use_mattermost_call';
+import useCall from './use_call';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
-import useRhsJustClosed from './use_rhs_just_closed';
 
 import './call_menu.scss';
 
@@ -71,10 +70,6 @@ export const CallMenu = (props: Props) => {
     const {menuId, channel, getDMChannel, dmUserId, onStartCall, closeContainer} = props;
     const {formatMessage} = useIntl();
 
-    // Ignores clicks for a moment after the right-hand sidebar closes, so a quick second click on its close button
-    // doesn't start a call.
-    const rhsJustClosed = useRhsJustClosed();
-
     // Mattermost Calls, v1 or v2, fills the "Mattermost call" group. Every other calling plugin gets its own row under
     // "Others", even when it is the only one installed.
     const otherCallingPlugins = useSelector(getOtherPluginsCallButtonAction);
@@ -87,7 +82,7 @@ export const CallMenu = (props: Props) => {
         startUnavailableReason,
         unavailableReason,
         label,
-    } = useMattermostCall(channel, dmUserId);
+    } = useCall(channel, dmUserId);
     const getCallLink = mattermostCallsPlugin?.getCallLink;
     const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
 
@@ -191,7 +186,6 @@ export const CallMenu = (props: Props) => {
                 onCall={onCall}
                 inCall={callStatus === 'connected'}
                 callOngoing={callStatus === 'connected' || canJoin}
-                disabled={rhsJustClosed}
                 connecting={connecting}
                 startUnavailableReason={unavailableReason}
                 rows={rows}

@@ -1,10 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {currentUserId, dmChannel, makeCallButton, makeState as makeCallMenuState, userId} from 'components/call_menu/call_menu_test_helpers';
+import type {StateOptions} from 'components/call_menu/call_menu_test_helpers';
+
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
-import {canMattermostCallsRunIn, getCallsConfig, getCallsPluginId, getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction, isCallsEnabled} from './calls';
+import {canMattermostCallsRunIn, getCallStatus, getCallsConfig, getCallsPluginId, getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction, isCallsEnabled} from './calls';
 
 function makeState(pluginId?: string, version = '1.0.0') {
     const state: Record<string, unknown> = {
@@ -135,6 +138,89 @@ describe('selectors/calls', () => {
         test('lets Calls run in a DM, even a new one, when the license only allows DM calls', () => {
             expect(canMattermostCallsRunIn(stateFor({groupCallsAllowed: false}), dm)).toBe(true);
             expect(canMattermostCallsRunIn(stateFor({groupCallsAllowed: false}))).toBe(true);
+        });
+    });
+
+    const callStatusStateFor = (opts: Partial<StateOptions> = {}) => makeCallMenuState({callButtons: [], ...opts}) as unknown as GlobalState;
+
+    const sessionOf = (user: string) => ({sessions: {[dmChannel.id]: {session1: {user_id: user}}}});
+
+    // A call going in the DM, as the plugin's own state lists it.
+    const callGoing = {calls: {[dmChannel.id]: {id: 'call'}}};
+
+    describe('getCallStatus', () => {
+        test('is idle without the plugin or a channel', () => {
+            const connecting = {clientConnecting: true, currentCallChannelId: dmChannel.id};
+            expect(getCallStatus(callStatusStateFor(connecting), undefined, dmChannel.id)).toBe('idle');
+            expect(getCallStatus(callStatusStateFor(connecting), makeCallButton(), undefined)).toBe('idle');
+        });
+
+        describe('from the plugin\'s state', () => {
+            afterEach(() => {
+                delete (window as Window & {callsClient?: unknown}).callsClient;
+            });
+
+            test('is connected when this client\'s own call is in the channel, as its client state or client says', () => {
+                const thisClientInCall = {...callGoing, ...sessionOf(currentUserId), currentCallChannelId: dmChannel.id};
+                expect(getCallStatus(callStatusStateFor(thisClientInCall), makeCallButton(), dmChannel.id)).toBe('connected');
+
+                (window as Window & {callsClient?: unknown}).callsClient = {channelID: dmChannel.id};
+                expect(getCallStatus(callStatusStateFor({...callGoing, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('connected');
+            });
+
+            test('offers to join a call the user is in on another device or tab', () => {
+                expect(getCallStatus(callStatusStateFor({...callGoing, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('joinable');
+                expect(getCallStatus(callStatusStateFor(sessionOf(currentUserId)), makeCallButton(), dmChannel.id)).toBe('joinable');
+            });
+
+            test('is joinable rather than connected when this client\'s call is in another channel', () => {
+                expect(getCallStatus(callStatusStateFor({...callGoing, currentCallChannelId: 'other_channel'}), makeCallButton(), dmChannel.id)).toBe('joinable');
+            });
+
+            test('offers to join a call in the plugin\'s state, or another user\'s session', () => {
+                expect(getCallStatus(callStatusStateFor(callGoing), makeCallButton(), dmChannel.id)).toBe('joinable');
+                expect(getCallStatus(callStatusStateFor(sessionOf(userId)), makeCallButton(), dmChannel.id)).toBe('joinable');
+            });
+
+            test('is starting or joining while this client connects to the channel\'s call', () => {
+                const connecting = {clientConnecting: true, currentCallChannelId: dmChannel.id};
+                expect(getCallStatus(callStatusStateFor(connecting), makeCallButton(), dmChannel.id)).toBe('starting');
+                expect(getCallStatus(callStatusStateFor({...connecting, ...sessionOf(currentUserId)}), makeCallButton(), dmChannel.id)).toBe('starting');
+                expect(getCallStatus(callStatusStateFor({...connecting, ...sessionOf(userId)}), makeCallButton(), dmChannel.id)).toBe('joining');
+            });
+
+            test('is not connecting in a channel other than the one this client connects to', () => {
+                expect(getCallStatus(callStatusStateFor({clientConnecting: true, currentCallChannelId: 'other_channel'}), makeCallButton(), dmChannel.id)).toBe('idle');
+            });
+
+            test('is full when the call has as many users as MaxCallParticipants allows, counting each user once', () => {
+                const twoUsers = {sessions: {[dmChannel.id]: {s1: {user_id: userId}, s2: {user_id: currentUserId}, s3: {user_id: currentUserId}}}};
+                expect(getCallStatus(callStatusStateFor({...twoUsers, maxCallParticipants: 2}), makeCallButton(), dmChannel.id)).toBe('full');
+                expect(getCallStatus(callStatusStateFor({...twoUsers, maxCallParticipants: 3}), makeCallButton(), dmChannel.id)).toBe('joinable');
+                expect(getCallStatus(callStatusStateFor({...twoUsers, maxCallParticipants: 0}), makeCallButton(), dmChannel.id)).toBe('joinable');
+            });
+
+            test('stays joinable when full on Cloud Starter, where clicking Join offers a free trial', () => {
+                const full = {...sessionOf(userId), maxCallParticipants: 1};
+                const cloudStarter = (license: object) => {
+                    const state = callStatusStateFor(full);
+                    (state.entities.general as {license?: object}).license = license;
+                    return state;
+                };
+
+                expect(getCallStatus(cloudStarter({Cloud: 'true', SkuShortName: 'starter'}), makeCallButton(), dmChannel.id)).toBe('joinable');
+                expect(getCallStatus(cloudStarter({Cloud: 'true', SkuShortName: 'professional'}), makeCallButton(), dmChannel.id)).toBe('full');
+                expect(getCallStatus(cloudStarter({Cloud: 'false', SkuShortName: 'starter'}), makeCallButton(), dmChannel.id)).toBe('full');
+            });
+
+            test('is connected rather than full once this client is in the full call', () => {
+                const full = {...sessionOf(currentUserId), maxCallParticipants: 1, currentCallChannelId: dmChannel.id};
+                expect(getCallStatus(callStatusStateFor(full), makeCallButton(), dmChannel.id)).toBe('connected');
+            });
+
+            test('is idle with no call or session in the channel', () => {
+                expect(getCallStatus(callStatusStateFor(), makeCallButton(), dmChannel.id)).toBe('idle');
+            });
         });
     });
 });

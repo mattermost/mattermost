@@ -11,7 +11,7 @@ import * as Menu from 'components/menu';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
-import useMattermostCall from './use_mattermost_call';
+import useCall from './use_call';
 
 type Props = Omit<React.ComponentProps<typeof Menu.Item>, 'labels' | 'leadingElement' | 'onClick'> & {
     channel: Channel;
@@ -27,7 +27,7 @@ type Props = Omit<React.ComponentProps<typeof Menu.Item>, 'labels' | 'leadingEle
  * rows when it opens, as the mobile one does.
  */
 export default function MattermostCallMenuItem({channel, dmUserId, onStartCall, ...menuItemProps}: Props) {
-    const {plugin, callStatus, canJoin, canStartNewCall, unavailableReason, label} = useMattermostCall(channel, dmUserId);
+    const {plugin, callStatus, canJoin, canStartNewCall, unavailableReason, label} = useCall(channel, dmUserId);
     if (!plugin) {
         return null;
     }
