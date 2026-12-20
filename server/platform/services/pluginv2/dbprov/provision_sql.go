@@ -374,6 +374,44 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION mm_provision.plugin_grant_views(text, text, text[]) TO mm_provision_callers;
+
+-- Grants read/write access on all Core (public) tables ONLY to a privileged plugin's own owner role.
+-- Requires explicit admin consent + privilegedApproved: true on the MattermostPlugin CR in Mode 4.
+CREATE OR REPLACE FUNCTION mm_provision.plugin_grant_privileged(
+    p_slug text
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+SET createrole_self_grant = ''
+AS $$
+DECLARE
+    v_ns    text;
+    v_owner text;
+BEGIN
+    IF NOT pg_has_role(session_user, 'mm_provision_callers', 'MEMBER') THEN
+        RAISE EXCEPTION 'permission denied: caller % is not in mm_provision_callers', session_user;
+    END IF;
+    IF p_slug IS NULL OR p_slug !~ '^[a-z][a-z0-9_]{0,19}$' THEN
+        RAISE EXCEPTION 'invalid plugin slug: %', coalesce(p_slug, '<null>');
+    END IF;
+
+    SELECT namespace INTO v_ns FROM mm_provision.settings WHERE id = 1;
+    v_owner := v_ns || '_p_' || p_slug || '_owner';
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_owner) THEN
+        RAISE EXCEPTION 'owner role % does not exist; run plugin_ensure first', v_owner;
+    END IF;
+
+    EXECUTE format('GRANT USAGE ON SCHEMA public TO %I', v_owner);
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', v_owner);
+    EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', v_owner);
+
+    INSERT INTO mm_provision.audit_log (caller_role, action, plugin_slug, detail)
+    VALUES (session_user, 'plugin_grant_privileged', p_slug, 'tier=privileged all_tables_rw=owner_only');
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION mm_provision.plugin_grant_privileged(text) TO mm_provision_callers;
 `
 
 // BoardsMMV1ViewsSQL creates the narrow read-only mm_v1 views required by Boards'

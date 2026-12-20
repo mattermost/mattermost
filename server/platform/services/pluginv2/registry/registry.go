@@ -36,6 +36,9 @@ type PluginEntry struct {
 	StaticFilters       map[string]StaticFilter `yaml:"static_filters,omitempty" json:"static_filters,omitempty"`
 	ConsentApproved     bool                    `yaml:"consent_approved,omitempty" json:"consent_approved,omitempty"`
 	LegacySharedDBOptIn bool                    `yaml:"legacy_shared_db_opt_in,omitempty" json:"legacy_shared_db_opt_in,omitempty"`
+	Privileged          bool                    `yaml:"privileged,omitempty" json:"privileged,omitempty"`
+	PrivilegedApproved  bool                    `yaml:"privileged_approved,omitempty" json:"privilegedApproved,omitempty"`
+	ManagedBy           string                  `yaml:"managed_by,omitempty" json:"managedBy,omitempty"` // "gitops" | "console"
 
 	// Derived canonical identity fields populated on load/upsert.
 	DNSSlug string `yaml:"-" json:"dns_slug"`
@@ -249,12 +252,26 @@ func NewOperatorRegistry() *OperatorRegistry {
 	return r
 }
 
-// Upsert applies a MattermostPlugin CR entry atomically, rejecting slug collisions.
+// OperatorRegistry errors for privileged CR approval and GitOps precedence.
+var (
+	ErrPrivilegedNotApproved = fmt.Errorf("registry: privileged plugin refused: MattermostPlugin CR must set privilegedApproved: true")
+	ErrGitOpsPrecedence      = fmt.Errorf("registry: GitOps-managed MattermostPlugin CR takes precedence over Console mutations")
+)
+
+// Upsert applies a MattermostPlugin CR entry atomically, rejecting slug collisions,
+// refusing privileged plugins without privilegedApproved: true, and preserving GitOps precedence.
 func (r *OperatorRegistry) Upsert(entry PluginEntry) error {
+	if entry.Privileged && !entry.PrivilegedApproved {
+		return ErrPrivilegedNotApproved
+	}
+
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	prev, existed := r.entries[entry.PluginID]
+	if existed && prev.ManagedBy == "gitops" && entry.ManagedBy == "console" {
+		return ErrGitOpsPrecedence
+	}
 	r.entries[entry.PluginID] = entry
 	if err := r.rebuildLocked(); err != nil {
 		if existed {
@@ -265,6 +282,23 @@ func (r *OperatorRegistry) Upsert(entry PluginEntry) error {
 		return err
 	}
 	return nil
+}
+
+// UpsertFromConsoleInstall applies a Console-driven plugin install to OperatorRegistry.
+// For privileged plugins, it sets privilegedApproved: true ONLY after the admin has
+// explicitly acknowledged the privileged warning and passed the Critical consent gate.
+// GitOps-managed CRs always take precedence over Console mutations.
+func (r *OperatorRegistry) UpsertFromConsoleInstall(entry PluginEntry, criticalConsentAllowed, privilegedAcknowledged bool) error {
+	entry.ManagedBy = "console"
+	if entry.Privileged {
+		if !criticalConsentAllowed || !privilegedAcknowledged {
+			entry.PrivilegedApproved = false
+			return ErrPrivilegedNotApproved
+		}
+		entry.PrivilegedApproved = true
+		entry.ConsentApproved = true
+	}
+	return r.Upsert(entry)
 }
 
 // Delete removes a plugin entry when its MattermostPlugin CR is deleted.

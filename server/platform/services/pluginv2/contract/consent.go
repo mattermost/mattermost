@@ -98,13 +98,44 @@ func sortedUnique(in []string) []string {
 	return out
 }
 
+const (
+	DatabaseTierPrivileged = "privileged"
+	ScopeDBPrivileged      = "db:privileged"
+
+	PrivilegedConsentWarning = "WARNING: This plugin is privileged and can read and write all Core database tables. Explicit administrator acknowledgement is required before installation."
+)
+
+// PrivilegedAuditEvent records privileged grant, install, and use actions for compliance auditing.
+type PrivilegedAuditEvent struct {
+	EventType         string         `json:"event_type"` // privileged_grant | privileged_install | privileged_use
+	PluginID          string         `json:"plugin_id"`
+	Actor             string         `json:"actor,omitempty"`
+	Surface           InstallSurface `json:"surface,omitempty"`
+	PermissionsSHA256 string         `json:"permissions_sha256,omitempty"`
+	Details           string         `json:"details,omitempty"`
+	Timestamp         time.Time      `json:"timestamp"`
+}
+
+// IsPrivilegedManifest reports whether a manifest requests the privileged all-table DB tier or grant.
+func IsPrivilegedManifest(m ManifestPermissions) bool {
+	if m.DatabaseTier == DatabaseTierPrivileged {
+		return true
+	}
+	for _, sc := range m.Scopes {
+		if sc == ScopeDBPrivileged {
+			return true
+		}
+	}
+	return false
+}
+
 // ClassifyRiskTier maps a plugin's permissions to Standard, Elevated, or Critical.
 func ClassifyRiskTier(m ManifestPermissions) RiskTier {
-	if m.LegacyFull || m.DatabaseTier == "all_tables" || m.DatabaseTier == "shared_role" || m.IsolationLevel == IsolationShared {
+	if m.LegacyFull || m.DatabaseTier == "all_tables" || m.DatabaseTier == "shared_role" || m.DatabaseTier == DatabaseTierPrivileged || m.IsolationLevel == IsolationShared {
 		return TierCritical
 	}
 	for _, sc := range m.Scopes {
-		if sc == "files:read_all_bypass_membership" || sc == "db:shared_role" {
+		if sc == "files:read_all_bypass_membership" || sc == "db:shared_role" || sc == ScopeDBPrivileged {
 			return TierCritical
 		}
 	}
@@ -121,14 +152,15 @@ func ClassifyRiskTier(m ManifestPermissions) RiskTier {
 
 // ApprovalRecord stores an admin's approval for a specific permissions_sha256.
 type ApprovalRecord struct {
-	PluginID          string
-	PermissionsSHA256 string
-	Tier              RiskTier
-	IsolationLevel    IsolationLevel
-	ApprovedBy        string
-	ApprovedAt        time.Time
-	ExpiresAt         time.Time // Zero means non-expiring.
-	Revoked           bool
+	PluginID               string
+	PermissionsSHA256      string
+	Tier                   RiskTier
+	IsolationLevel         IsolationLevel
+	ApprovedBy             string
+	ApprovedAt             time.Time
+	ExpiresAt              time.Time // Zero means non-expiring.
+	Revoked                bool
+	PrivilegedAcknowledged bool
 }
 
 func (a ApprovalRecord) IsValidAt(now time.Time) bool {
@@ -143,11 +175,12 @@ func (a ApprovalRecord) IsValidAt(now time.Time) bool {
 
 // ConsentDecision is the uniform decision returned across all six surfaces.
 type ConsentDecision struct {
-	Allowed             bool
-	RequiredTier        RiskTier
-	RequiresReapproval  bool
-	Reason              string
-	ConfirmedIsolation  IsolationLevel
+	Allowed            bool
+	RequiredTier       RiskTier
+	RequiresReapproval bool
+	Reason             string
+	ConfirmedIsolation IsolationLevel
+	PrivilegedWarning  string
 }
 
 // ConsentEvaluator evaluates install, upgrade, rollback (S10), and RegisterReplica decisions
@@ -157,6 +190,8 @@ type ConsentEvaluator struct {
 	approvals map[string][]ApprovalRecord // pluginID -> historical approvals
 	active    map[string]ManifestPermissions
 	nowFn     func() time.Time
+	auditLog  []PrivilegedAuditEvent
+	auditSink func(PrivilegedAuditEvent)
 }
 
 func NewConsentEvaluator() *ConsentEvaluator {
@@ -173,6 +208,45 @@ func (e *ConsentEvaluator) SetClock(fn func() time.Time) {
 	e.mu.Unlock()
 }
 
+// SetAuditSink registers an optional callback invoked for every privileged grant, install, and use.
+func (e *ConsentEvaluator) SetAuditSink(fn func(PrivilegedAuditEvent)) {
+	e.mu.Lock()
+	e.auditSink = fn
+	e.mu.Unlock()
+}
+
+// AuditLog returns a snapshot of all recorded privileged audit events.
+func (e *ConsentEvaluator) AuditLog() []PrivilegedAuditEvent {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	out := make([]PrivilegedAuditEvent, len(e.auditLog))
+	copy(out, e.auditLog)
+	return out
+}
+
+func (e *ConsentEvaluator) emitPrivilegedAudit(ev PrivilegedAuditEvent) {
+	e.mu.Lock()
+	if ev.Timestamp.IsZero() {
+		ev.Timestamp = e.nowFn().UTC()
+	}
+	e.auditLog = append(e.auditLog, ev)
+	sink := e.auditSink
+	e.mu.Unlock()
+	if sink != nil {
+		sink(ev)
+	}
+}
+
+// RecordPrivilegedUse emits an audit event whenever a privileged plugin exercises all-table access.
+func (e *ConsentEvaluator) RecordPrivilegedUse(pluginID, actor, details string) {
+	e.emitPrivilegedAudit(PrivilegedAuditEvent{
+		EventType: "privileged_use",
+		PluginID:  pluginID,
+		Actor:     actor,
+		Details:   details,
+	})
+}
+
 func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
 	if rec.PluginID == "" || rec.PermissionsSHA256 == "" {
 		return errors.New("contract: plugin_id and permissions_sha256 are required")
@@ -183,6 +257,15 @@ func (e *ConsentEvaluator) RecordApproval(rec ApprovalRecord) error {
 	e.mu.Lock()
 	e.approvals[rec.PluginID] = append(e.approvals[rec.PluginID], rec)
 	e.mu.Unlock()
+	if rec.PrivilegedAcknowledged {
+		e.emitPrivilegedAudit(PrivilegedAuditEvent{
+			EventType:         "privileged_grant",
+			PluginID:          rec.PluginID,
+			Actor:             rec.ApprovedBy,
+			PermissionsSHA256: rec.PermissionsSHA256,
+			Details:           "admin acknowledged privileged all-table read/write grant",
+		})
+	}
 	return nil
 }
 
@@ -213,7 +296,7 @@ func (e *ConsentEvaluator) SetActiveManifest(m ManifestPermissions) {
 //     * Any scope widening, new hook, fail_closed escalation, or tier increase: requires new approval matching new permissions_sha256.
 //   - Rollback (S10): rolling back to an older permissions_sha256 is allowed ONLY if that older
 //     permissions_sha256 has an approval that is both UNEXPIRED and UNREVOKED.
-func (e *ConsentEvaluator) Evaluate(_ InstallSurface, candidate ManifestPermissions) ConsentDecision {
+func (e *ConsentEvaluator) Evaluate(surface InstallSurface, candidate ManifestPermissions) ConsentDecision {
 	e.mu.RLock()
 	now := e.nowFn()
 	recs := e.approvals[candidate.PluginID]
@@ -222,21 +305,52 @@ func (e *ConsentEvaluator) Evaluate(_ InstallSurface, candidate ManifestPermissi
 
 	tier := ClassifyRiskTier(candidate)
 	sha := candidate.PermissionsSHA256()
+	privileged := IsPrivilegedManifest(candidate)
+	warning := ""
+	if privileged {
+		warning = PrivilegedConsentWarning
+	}
 
 	hasValidApproval := false
+	hasPrivilegedAck := false
+	approvedBy := ""
 	for _, r := range recs {
 		if r.PermissionsSHA256 == sha && r.IsValidAt(now) {
 			hasValidApproval = true
-			break
+			if r.PrivilegedAcknowledged {
+				hasPrivilegedAck = true
+				approvedBy = r.ApprovedBy
+				break
+			}
 		}
 	}
 
 	if hasValidApproval {
+		if privileged && !hasPrivilegedAck {
+			return ConsentDecision{
+				Allowed:            false,
+				RequiredTier:       tier,
+				RequiresReapproval: true,
+				Reason:             "privileged plugin requires explicit admin acknowledgement of all-table read/write access",
+				PrivilegedWarning:  warning,
+			}
+		}
+		if privileged {
+			e.emitPrivilegedAudit(PrivilegedAuditEvent{
+				EventType:         "privileged_install",
+				PluginID:          candidate.PluginID,
+				Actor:             approvedBy,
+				Surface:           surface,
+				PermissionsSHA256: sha,
+				Details:           "privileged plugin install/activation approved",
+			})
+		}
 		return ConsentDecision{
 			Allowed:            true,
 			RequiredTier:       tier,
 			Reason:             "approved",
 			ConfirmedIsolation: candidate.IsolationLevel,
+			PrivilegedWarning:  warning,
 		}
 	}
 
@@ -248,6 +362,7 @@ func (e *ConsentEvaluator) Evaluate(_ InstallSurface, candidate ManifestPermissi
 				RequiredTier:       tier,
 				RequiresReapproval: true,
 				Reason:             "prior approval for permissions_sha256 is expired or revoked",
+				PrivilegedWarning:  warning,
 			}
 		}
 	}
@@ -264,7 +379,7 @@ func (e *ConsentEvaluator) Evaluate(_ InstallSurface, candidate ManifestPermissi
 
 	// Upgrade narrowing check: if candidate is a strict subset of an already-approved active manifest
 	// at equal or lower risk tier, allow without re-prompting.
-	if hasPrev && isStrictNarrowing(prev, candidate) {
+	if !privileged && hasPrev && isStrictNarrowing(prev, candidate) {
 		prevSHA := prev.PermissionsSHA256()
 		for _, r := range recs {
 			if r.PermissionsSHA256 == prevSHA && r.IsValidAt(now) {
@@ -283,6 +398,7 @@ func (e *ConsentEvaluator) Evaluate(_ InstallSurface, candidate ManifestPermissi
 		RequiredTier:       tier,
 		RequiresReapproval: true,
 		Reason:             "missing valid admin approval for permissions_sha256",
+		PrivilegedWarning:  warning,
 	}
 }
 
