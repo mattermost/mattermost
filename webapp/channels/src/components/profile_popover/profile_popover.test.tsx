@@ -553,7 +553,7 @@ describe('components/ProfilePopover', () => {
             };
         })['plugins-com.mattermost.calls'].sessions = {dmChannelId: {currentUser: {user_id: 'currentUser'}}};
 
-        // This client's own call, as Calls versions without isInCall keep it.
+        // This client's own call, as Calls keeps it for the desktop app's global widget.
         (initialState as DeepPartial<GlobalState> & {
             'plugins-com.mattermost.calls': {clientStateReducer?: {channelID: string}};
         })['plugins-com.mattermost.calls'].clientStateReducer = {channelID: 'dmChannelId'};

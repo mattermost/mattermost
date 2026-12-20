@@ -285,12 +285,8 @@ export type CallButtonAction = PluginComponent & {
     labels: React.ReactNode;
     startCallAction?: (channel?: Channel | null, member?: ChannelMembership) => void;
     startPhoneCallAction?: (call: PhoneCallRequest) => void;
-    callSettingsAction?: () => void;
-    isInCall?: (state: GlobalState, channelId: string) => boolean;
     getCallLink?: (channel: Channel) => string;
-    isConnecting?: (state: GlobalState, channelId: string) => CallConnectingPhase | false;
-    channelHasCall?: (state: GlobalState, channelId: string) => boolean;
-    isCallsAvailable?: (state: GlobalState, channel: Pick<Channel, 'id' | 'type'>) => boolean;
+    callSettingsAction?: () => void;
 };
 
 export type MobileChannelHeaderButtonAction = PluginComponent & {

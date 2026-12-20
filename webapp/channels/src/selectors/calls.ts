@@ -69,12 +69,8 @@ export function isCallsPhoneDialingEnabled(state: GlobalState) {
     return Boolean(pluginState(state)?.callsConfig?.EnableSIPOutbound);
 }
 
-// TODO(MM-73083): areGroupCallsAllowed, channelHasCall, getSessionsInCalls, getChannelIdForCurrentCall,
-// isCallsClientConnecting, isCloudStarter and isCallAtParticipantLimit serve only the call menu's fallback for Calls versions without
-// isCallsAvailable, channelHasCall, isInCall and isConnecting. Remove them with it.
-
-// getChannelIdForCurrentCall is the channel of this client's own call, connecting or connected, as Calls v1.12.7 reads
-// it: its client, else its client state. A call the user is in on another device or tab isn't this client's.
+// getChannelIdForCurrentCall is the channel of this client's own call, connecting or connected, as Calls reads it:
+// its client, else its client state. A call the user is in on another device or tab isn't this client's.
 export function getChannelIdForCurrentCall(state: GlobalState): string {
     const callsClient = (window as Window & {callsClient?: {channelID?: string}}).callsClient;
     return callsClient?.channelID || pluginState(state)?.clientStateReducer?.channelID || '';
@@ -85,7 +81,7 @@ export function isCallsClientConnecting(state: GlobalState): boolean {
     return Boolean(pluginState(state)?.clientConnecting);
 }
 
-// isCloudStarter is whether the workspace is on Cloud Starter, as Calls v1.12.7 tells: clicking Join on a full call
+// isCloudStarter is whether the workspace is on Cloud Starter, as Calls tells: clicking Join on a full call
 // there offers a free trial instead of ignoring the click.
 export function isCloudStarter(state: GlobalState): boolean {
     const license = getLicense(state);
@@ -93,7 +89,7 @@ export function isCloudStarter(state: GlobalState): boolean {
 }
 
 // isCallAtParticipantLimit is whether the channel's call holds as many people as MaxCallParticipants allows, counted as
-// Calls v1.12.7 counts them: each user once, however many sessions they have. Zero means no limit.
+// Calls counts them: each user once, however many sessions they have. Zero means no limit.
 export function isCallAtParticipantLimit(state: GlobalState, channelId: string): boolean {
     const max = pluginState(state)?.callsConfig?.MaxCallParticipants;
     if (!max || max <= 0) {
@@ -154,18 +150,12 @@ const NEW_DM: Pick<Channel, 'id' | 'type'> = {id: '', type: General.DM_CHANNEL};
 // canMattermostCallsRunIn is the one guard for Mattermost Calls in the channel header and the profile popover alike:
 // Calls, v1 or v2, is on and registered a call button, and it says calls are available in the channel, such as not
 // turned off there and allowed by the license. A missing channel is a DM that doesn't exist yet. Test mode doesn't
-// count: Calls explains it when the button is clicked, and lets anyone join a call already going. Calls versions that
-// don't pass isCallsAvailable have their state read directly.
+// count: Calls explains it when the button is clicked, and lets anyone join a call already going.
 export function canMattermostCallsRunIn(state: GlobalState, channel?: Pick<Channel, 'id' | 'type'> | null): boolean {
     const callButtonAction = getMattermostCallsRegisteredCallButtonAction(state);
     if (!callButtonAction || !isCallsEnabled(state)) {
         return false;
     }
     const target = channel ?? NEW_DM;
-    if (callButtonAction.isCallsAvailable) {
-        return callButtonAction.isCallsAvailable(state, target);
-    }
-
-    // TODO(MM-73083): remove this fallback once every supported Calls version passes isCallsAvailable.
     return !callsChannelExplicitlyDisabled(state, target.id) && (target.type === General.DM_CHANNEL || areGroupCallsAllowed(state));
 }

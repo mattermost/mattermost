@@ -402,34 +402,15 @@ export default class PluginRegistry {
      *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).
      *   When given, Calls' EnableSIPOutbound setting is on, and the other person in a DM or profile popover has a
      *   phone number, the menu offers a phone call to each number. Formerly `phoneAction`, which is still accepted.
-     * - callSettingsAction - Optional. A function that opens the user's call settings.
-     * - isInCall - Optional. A selector, passed the state and a channel ID, that returns true while this client is
-     *   starting, ringing, or in a call in that channel. It runs on every store update, so it must be cheap and return
-     *   a boolean. Without it, a session of the current user on any device counts as being in the call, and another
-     *   user's session in the channel is enough to offer Join call. With it, Join call is offered only once the call
-     *   is in the Calls plugin's state.
      * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
      *   When provided, the Start call menu offers Copy call link without starting a call.
-     * - isConnecting - Optional. A selector, passed the state and a channel ID, that returns 'starting' or 'joining'
-     *   while the current user's call in that channel is being started or joined and has not connected yet, and false
-     *   otherwise. The call button then shows a spinner with "Starting call…" or "Joining call…" and can't be clicked,
-     *   and takes precedence over isInCall. Like isInCall, it runs on every store update, so it must be cheap.
-     * - channelHasCall - Optional. A selector, passed the state and a channel ID, that returns true while a call is
-     *   going in that channel, whether or not this client is in it. Join call is offered when it is true and isInCall
-     *   is false. Without it, Mattermost reads the Calls plugin's state directly.
-     * - isCallsAvailable - Optional. A selector, passed the state and a channel's `id` and `type`, that returns whether
-     *   calls can run in that channel at all, such as calls not being turned off there and the license allowing it.
-     *   The `id` is empty for a DM that doesn't exist yet. Where it is false, the menu offers only other plugins' rows.
-     *   Test mode shouldn't count, so a click can explain it. Without it, Mattermost reads the Calls plugin's state
-     *   directly.
-     * Mattermost Calls should pass isInCall, isConnecting, channelHasCall and isCallsAvailable: without isInCall, a
-     * session of the current user on any device counts as being in the call, without isConnecting the button shows
-     * no connecting state, and without the last two Mattermost depends on the shape of the plugin's state.
+     * - callSettingsAction - Optional. A function that opens the user's call settings.
+     * Whether this client is starting, joining or in a call, whether a channel has a call, and whether calls can run
+     * in a channel, Mattermost reads from the Calls plugin's state.
      * Returns a unique identifier
-     * Minimum required version: 6.5. callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall,
-     * isCallsAvailable, and the icon, labels, startCallAction and startPhoneCallAction names need 12.3. To support servers before
-     * 12.3, pass the arguments positionally: those servers read an object with keys they don't know as positional
-     * arguments.
+     * Minimum required version: 6.5. getCallLink, callSettingsAction, and the icon, labels, startCallAction and
+     * startPhoneCallAction names need 12.3. To support servers before 12.3, pass the arguments positionally: those
+     * servers read an object with keys they don't know as positional arguments.
      */
     registerCallButtonAction = reArg([
         'icon',
@@ -440,13 +421,10 @@ export default class PluginRegistry {
         // them don't shift.
         'mobileIcon',
         'mobileLabel',
+
         'startPhoneCallAction',
-        'callSettingsAction',
-        'isInCall',
         'getCallLink',
-        'isConnecting',
-        'channelHasCall',
-        'isCallsAvailable',
+        'callSettingsAction',
 
         // Deprecated names, still accepted from plugins that pass an object. They go last so they never take a
         // position, and they must stay listed or such an object would be read as positional arguments.
@@ -457,12 +435,8 @@ export default class PluginRegistry {
         labels,
         startCallAction,
         startPhoneCallAction,
-        callSettingsAction,
-        isInCall,
         getCallLink,
-        isConnecting,
-        channelHasCall,
-        isCallsAvailable,
+        callSettingsAction,
         action,
         phoneAction,
     }: {
@@ -472,12 +446,8 @@ export default class PluginRegistry {
         mobileIcon?: unknown;
         mobileLabel?: unknown;
         startPhoneCallAction?: CallButtonAction['startPhoneCallAction'];
-        callSettingsAction?: CallButtonAction['callSettingsAction'];
-        isInCall?: CallButtonAction['isInCall'];
         getCallLink?: CallButtonAction['getCallLink'];
-        isConnecting?: CallButtonAction['isConnecting'];
-        channelHasCall?: CallButtonAction['channelHasCall'];
-        isCallsAvailable?: CallButtonAction['isCallsAvailable'];
+        callSettingsAction?: CallButtonAction['callSettingsAction'];
         action?: CallButtonAction['startCallAction'];
         phoneAction?: CallButtonAction['startPhoneCallAction'];
     }) => {
@@ -490,12 +460,8 @@ export default class PluginRegistry {
             labels: resolveReactElement(labels),
             startCallAction: startCallAction ?? action,
             startPhoneCallAction: startPhoneCallAction ?? phoneAction,
-            callSettingsAction,
-            isInCall,
             getCallLink,
-            isConnecting,
-            channelHasCall,
-            isCallsAvailable,
+            callSettingsAction,
         };
 
         this.dispatchPluginComponentWithData('CallButton', data);

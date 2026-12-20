@@ -136,12 +136,5 @@ describe('selectors/calls', () => {
             expect(canMattermostCallsRunIn(stateFor({groupCallsAllowed: false}), dm)).toBe(true);
             expect(canMattermostCallsRunIn(stateFor({groupCallsAllowed: false}))).toBe(true);
         });
-
-        test('asks Calls through isCallsAvailable when it passes one, rather than reading its state', () => {
-            const isCallsAvailable = jest.fn(() => false);
-
-            expect(canMattermostCallsRunIn(stateFor({registered: {isCallsAvailable}}), channel)).toBe(false);
-            expect(isCallsAvailable).toHaveBeenCalledWith(expect.anything(), channel);
-        });
     });
 });

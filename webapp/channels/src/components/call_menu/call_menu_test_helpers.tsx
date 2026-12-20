@@ -67,7 +67,7 @@ export type StateOptions = {
     channels?: object;
     otherUserDeleteAt?: number;
 
-    // This client's own call, as Calls v1.12.7 keeps it: the channel it is in or connecting to, and whether it connects.
+    // This client's own call, as Calls keeps it: the channel it is in or connecting to, and whether it connects.
     currentCallChannelId?: string;
     clientConnecting?: boolean;
     maxCallParticipants?: number;

@@ -436,7 +436,6 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         const startCallAction = jest.fn();
         const startPhoneCallAction = jest.fn();
         const callSettingsAction = jest.fn();
-        const isInCall = jest.fn();
         const getCallLink = jest.fn();
 
         registry.registerCallButtonAction({
@@ -445,7 +444,6 @@ describe('PluginRegistry — registerCallButtonAction', () => {
             startCallAction,
             startPhoneCallAction,
             callSettingsAction,
-            isInCall,
             getCallLink,
         });
 
@@ -453,7 +451,6 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.startCallAction).toBe(startCallAction);
         expect(entry.startPhoneCallAction).toBe(startPhoneCallAction);
         expect(entry.callSettingsAction).toBe(callSettingsAction);
-        expect(entry.isInCall).toBe(isInCall);
         expect(entry.getCallLink).toBe(getCallLink);
     });
 
@@ -464,13 +461,9 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         const startCallAction = jest.fn();
         const startPhoneCallAction = jest.fn();
         const callSettingsAction = jest.fn();
-        const isInCall = jest.fn();
         const getCallLink = jest.fn();
-        const isConnecting = jest.fn();
-        const channelHasCall = jest.fn();
-        const isCallsAvailable = jest.fn();
 
-        registry.registerCallButtonAction(icon, labels, startCallAction, '☎', 'Start call', startPhoneCallAction, callSettingsAction, isInCall, getCallLink, isConnecting, channelHasCall, isCallsAvailable);
+        registry.registerCallButtonAction(icon, labels, startCallAction, '☎', 'Start call', startPhoneCallAction, getCallLink, callSettingsAction);
 
         const [entry] = getCallButtons();
         expect(entry.icon).toBe(icon);
@@ -480,11 +473,7 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.startCallAction).toBe(startCallAction);
         expect(entry.startPhoneCallAction).toBe(startPhoneCallAction);
         expect(entry.callSettingsAction).toBe(callSettingsAction);
-        expect(entry.isInCall).toBe(isInCall);
         expect(entry.getCallLink).toBe(getCallLink);
-        expect(entry.isConnecting).toBe(isConnecting);
-        expect(entry.channelHasCall).toBe(channelHasCall);
-        expect(entry.isCallsAvailable).toBe(isCallsAvailable);
     });
 
     it('still accepts the old action and phoneAction names from plugins that pass an object', () => {
@@ -517,7 +506,6 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         expect(entry.startCallAction).toBe(startCallAction);
         expect(entry.startPhoneCallAction).toBeUndefined();
         expect(entry.callSettingsAction).toBeUndefined();
-        expect(entry.isInCall).toBeUndefined();
         expect(entry.getCallLink).toBeUndefined();
     });
 });

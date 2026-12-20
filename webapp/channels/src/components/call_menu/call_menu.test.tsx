@@ -34,6 +34,12 @@ jest.mock('hooks/useReadout', () => ({
 type CallMenuProps = React.ComponentProps<typeof CallMenu>;
 type State = ReturnType<typeof makeState>;
 
+// A call going in the DM, as the plugin's state lists it.
+const callGoing = {[dmChannel.id]: {id: 'call'}};
+
+// Another user's session in the DM's call.
+const otherUserInCall = {[dmChannel.id]: {session2: {user_id: userId}}};
+
 const renderCallMenu = (state: State, props: Partial<CallMenuProps> = {}) => {
     const onStartCall = jest.fn();
     const closeContainer = jest.fn();
@@ -255,72 +261,64 @@ describe('CallMenu', () => {
         expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
     });
 
-    test('prefers the plugin\'s own in-call state over sessions', () => {
-        const ringing = makeStartMenuCallButton(false, {isInCall: () => true});
-        const {unmount} = renderCallMenu(makeState({callButtons: [ringing]}));
+    test('counts only this client\'s own call, not the user\'s session on another device', () => {
+        const calls = makeStartMenuCallButton(false);
+        const {unmount} = renderCallMenu(makeState({callButtons: [calls], ...inCall}));
         expect(phone('In call')).toBeInTheDocument();
         unmount();
 
-        const notInCall = makeStartMenuCallButton(false, {isInCall: () => false});
-        renderCallMenu(makeState({callButtons: [notInCall], ...inCall}));
-        expect(phone('Start call')).toBeInTheDocument();
+        renderCallMenu(makeState({callButtons: [calls], calls: callGoing, sessions: inCall.sessions}));
+        expect(phone('Join call')).toBeInTheDocument();
     });
 
-    test('says Starting call while the plugin says it is starting the call, then In call', () => {
-        const connecting = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => 'starting'});
-        const {unmount} = renderCallMenu(makeState({callButtons: [connecting]}));
+    test('says Starting call while this client starts the call, then In call', () => {
+        const calls = makeStartMenuCallButton(false);
+        const {unmount} = renderCallMenu(makeState({callButtons: [calls], clientConnecting: true, currentCallChannelId: dmChannel.id}));
         expect(phone('Starting call…')).toHaveAttribute('aria-disabled', 'true');
         unmount();
 
-        const connected = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => false});
-        renderCallMenu(makeState({callButtons: [connected]}));
+        renderCallMenu(makeState({callButtons: [calls], ...inCall}));
         expect(phone('In call')).toBeInTheDocument();
     });
 
-    test('says Joining call while the plugin joins a call already going', async () => {
-        let connecting = false;
-        const calls = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting && 'joining'});
-        const state = makeState({callButtons: [calls], calls: {[dmChannel.id]: {id: 'call'}}});
-        const {updateStoreState} = renderCallMenu(state);
+    test('says Joining call while this client joins a call already going', async () => {
+        const calls = makeStartMenuCallButton(false);
+        const going = {callButtons: [calls], calls: callGoing, sessions: otherUserInCall};
+        const {updateStoreState} = renderCallMenu(makeState(going));
 
         await userEvent.click(phone('Join call'));
-        connecting = true;
-        updateStoreState({...state});
+        updateStoreState(makeState({...going, clientConnecting: true, currentCallChannelId: dmChannel.id}));
 
         expect(await screen.findByRole('button', {name: 'Joining call…'})).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('says Joining call when the call is joined from outside this menu, such as the call post', () => {
-        let connecting = false;
-        const calls = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting && 'joining'});
-        const state = makeState({callButtons: [calls], calls: {[dmChannel.id]: {id: 'call'}}});
-        const {updateStoreState} = renderCallMenu(state);
+        const calls = makeStartMenuCallButton(false);
+        const going = {callButtons: [calls], calls: callGoing, sessions: otherUserInCall};
+        const {updateStoreState} = renderCallMenu(makeState(going));
         expect(phone('Join call')).toBeInTheDocument();
 
-        connecting = true;
-        updateStoreState({...state});
+        updateStoreState(makeState({...going, clientConnecting: true, currentCallChannelId: dmChannel.id}));
 
         expect(phone('Joining call…')).toHaveAttribute('aria-disabled', 'true');
     });
 
-    test('keeps saying Starting call when the new call appears while it connects, as the plugin still starts it', () => {
-        let connecting = false;
-        const calls = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting && 'starting'});
-        const state = makeState({callButtons: [calls]});
-        const {updateStoreState} = renderCallMenu(state);
+    test('keeps saying Starting call when the new call appears with only this user in it', () => {
+        const calls = makeStartMenuCallButton(false);
+        const starting = {callButtons: [calls], clientConnecting: true, currentCallChannelId: dmChannel.id};
+        const {updateStoreState} = renderCallMenu(makeState({callButtons: [calls]}));
         expect(phone('Start call')).not.toHaveAttribute('aria-disabled');
         expect(phone('Start call')).toBeEnabled();
 
-        connecting = true;
-        updateStoreState({...state});
+        updateStoreState(makeState(starting));
         expect(phone('Starting call…')).toHaveAttribute('aria-disabled', 'true');
 
-        updateStoreState({'plugins-com.mattermost.calls': {calls: {[dmChannel.id]: {id: 'call'}}}} as Partial<State>);
+        updateStoreState(makeState({...starting, calls: callGoing, sessions: inCall.sessions}));
         expect(phone('Starting call…')).toHaveAttribute('aria-disabled', 'true');
     });
 
-    test('shows no connecting state without isConnecting', () => {
-        renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false)]}));
+    test('shows no connecting state while this client connects to a call in another channel', () => {
+        renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false)], clientConnecting: true, currentCallChannelId: 'other_channel'}));
 
         expect(phone('Start call')).not.toHaveAttribute('aria-disabled');
         expect(phone('Start call')).toBeEnabled();
@@ -440,33 +438,6 @@ describe('CallMenu', () => {
         renderCallMenu(makeState({callButtons: [makeStartMenuCallButton()], groupCallsAllowed: false}), {channel: undefined});
 
         expect(phone('Start call')).not.toHaveAttribute('aria-disabled');
-    });
-
-    test('asks the plugin whether calls are available rather than reading its state', async () => {
-        const isCallsAvailable = jest.fn(() => false);
-        const calls = makeStartMenuCallButton(false, {isCallsAvailable});
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
-        renderCallMenu(makeState({callButtons: [calls, zoom]}));
-
-        expect(phone('Start call')).toHaveAttribute('aria-disabled', 'true');
-        await openMenu();
-
-        expect(menuItemNames()).toEqual(['Zoom meeting']);
-        expect(isCallsAvailable).toHaveBeenCalledWith(expect.anything(), dmChannel);
-    });
-
-    test('follows the plugin when it says calls are available, even where its state says otherwise', () => {
-        const calls = makeStartMenuCallButton(false, {isCallsAvailable: () => true});
-        renderCallMenu(makeState({callButtons: [calls], groupCallsAllowed: false}), {channel: groupChannel, dmUserId: undefined});
-
-        expect(phone('Start call')).not.toHaveAttribute('aria-disabled');
-    });
-
-    test('asks the plugin about a DM that doesn\'t exist yet with an empty id', () => {
-        const isCallsAvailable = jest.fn(() => true);
-        renderCallMenu(makeState({callButtons: [makeStartMenuCallButton(false, {isCallsAvailable})]}), {channel: undefined});
-
-        expect(isCallsAvailable).toHaveBeenCalledWith(expect.anything(), {id: '', type: 'D'});
     });
 
     test('offers Mattermost Calls in test mode, so the plugin can explain test mode when clicked', () => {
