@@ -4,7 +4,9 @@
 import semver from 'semver';
 
 import type {CallsConfig, UserSessionState} from '@mattermost/calls-common/lib/types';
+import type {Channel} from '@mattermost/types/channels';
 
+import {General} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
 
@@ -18,6 +20,42 @@ export function getCallsPluginId(state: GlobalState) {
         return suitePluginIds.callsV2;
     }
     return suitePluginIds.calls;
+}
+
+// getAllPluginsRegisteringCallButtonAction is what every plugin registered through registerCallButtonAction: Mattermost
+// Calls and any other calling plugin, such as Zoom. Each registration is its own entry.
+export const getAllPluginsRegisteringCallButtonAction = createSelector(
+    'getAllPluginsRegisteringCallButtonAction',
+    (state: GlobalState) => state.plugins.components.CallButton,
+    (components = []) => {
+        return components;
+    },
+);
+
+// getMattermostCallsRegisteredCallButtonAction is the call button action Mattermost Calls registered, from Calls v1 or v2,
+// whichever is installed.
+export const getMattermostCallsRegisteredCallButtonAction = createSelector(
+    'getMattermostCallsRegisteredCallButtonAction',
+    getAllPluginsRegisteringCallButtonAction,
+    getCallsPluginId,
+    (actions, callsPluginId) => actions.find((action) => action.pluginId === callsPluginId),
+);
+
+export function hasMattermostCallsRegisteredCallButtonAction(state: GlobalState) {
+    return Boolean(getMattermostCallsRegisteredCallButtonAction(state));
+}
+
+// getOtherPluginsCallButtonAction is what every calling plugin other than Mattermost Calls, v1 or v2, registered through
+// registerCallButtonAction, such as Zoom. Each registration is its own entry.
+export const getOtherPluginsCallButtonAction = createSelector(
+    'getOtherPluginsCallButtonAction',
+    getAllPluginsRegisteringCallButtonAction,
+    getCallsPluginId,
+    (actions, callsPluginId) => actions.filter((action) => action.pluginId !== callsPluginId),
+);
+
+export function hasOtherPluginsRegisteredCallButtonAction(state: GlobalState) {
+    return getOtherPluginsCallButtonAction(state).length > 0;
 }
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -116,4 +154,26 @@ export function callsChannelExplicitlyEnabled(state: GlobalState, channelId: str
 export function callsChannelExplicitlyDisabled(state: GlobalState, channelId: string) {
     const enabled = getCallsChannelState(state, channelId).enabled;
     return (typeof enabled !== 'undefined') && !enabled;
+}
+
+// A DM that doesn't exist yet, as Calls is asked about it.
+const NEW_DM: Pick<Channel, 'id' | 'type'> = {id: '', type: General.DM_CHANNEL};
+
+// canMattermostCallsRunIn is the one guard for Mattermost Calls in the channel header and the profile popover alike:
+// Calls, v1 or v2, is on and registered a call button, and it says calls are available in the channel, such as not
+// turned off there and allowed by the license. A missing channel is a DM that doesn't exist yet. Test mode doesn't
+// count: Calls explains it when the button is clicked, and lets anyone join a call already going. Calls versions that
+// don't pass isCallsAvailable have their state read directly.
+export function canMattermostCallsRunIn(state: GlobalState, channel?: Pick<Channel, 'id' | 'type'> | null): boolean {
+    const callButtonAction = getMattermostCallsRegisteredCallButtonAction(state);
+    if (!callButtonAction || !isCallsEnabled(state)) {
+        return false;
+    }
+    const target = channel ?? NEW_DM;
+    if (callButtonAction.isCallsAvailable) {
+        return callButtonAction.isCallsAvailable(state, target);
+    }
+
+    // TODO(MM-73083): remove this fallback once every supported Calls version passes isCallsAvailable.
+    return !callsChannelExplicitlyDisabled(state, target.id) && (target.type === General.DM_CHANNEL || areGroupCallsAllowed(state));
 }

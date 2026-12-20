@@ -7,14 +7,11 @@ import {useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
 
-import {General} from 'mattermost-redux/constants';
 import {getUser} from 'mattermost-redux/selectors/entities/users';
 
-import {areGroupCallsAllowed, callsChannelExplicitlyDisabled, isCallsEnabled} from 'selectors/calls';
-import {getCallButtonPluginComponents} from 'selectors/plugins';
+import {canMattermostCallsRunIn, getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction} from 'selectors/calls';
 
 import {useReadout} from 'hooks/useReadout';
-import {suitePluginIds} from 'utils/constants';
 import {copyPendingTextToClipboard} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -61,33 +58,6 @@ type Props = {
     closeContainer?: () => void;
 };
 
-// getPluginProvidedCallGroups groups the registrations into Mattermost Calls, which fills the "Mattermost call" group,
-// and every other calling plugin, which gets its own row under "Others", even when it is the only one installed.
-export function getPluginProvidedCallGroups(plugins: CallButtonAction[] = []) {
-    const mattermostCallsPlugin = plugins.find((plugin) => plugin.pluginId === suitePluginIds.calls);
-    return {mattermostCallsPlugin, otherPlugins: plugins.filter((plugin) => plugin !== mattermostCallsPlugin)};
-}
-
-// A DM that doesn't exist yet, as the plugin is asked about it.
-const NEW_DM: Pick<Channel, 'id' | 'type'> = {id: '', type: General.DM_CHANNEL};
-
-// canMattermostCallsRunIn reports whether Mattermost Calls can run in the channel at all: the plugin is on, and it says
-// calls are available there, such as not turned off in the channel and allowed by the license. A missing channel is a
-// DM that doesn't exist yet. Test mode doesn't count, so the plugin can explain it when clicked. Calls versions that
-// don't pass isCallsAvailable have their state read directly.
-function canMattermostCallsRunIn(state: GlobalState, plugin: CallButtonAction | undefined, channel?: Channel | null) {
-    if (!plugin || !isCallsEnabled(state)) {
-        return false;
-    }
-    const target = channel ?? NEW_DM;
-    if (plugin.isCallsAvailable) {
-        return plugin.isCallsAvailable(state, target);
-    }
-
-    // TODO(MM-73083): remove this fallback once every supported Calls version passes isCallsAvailable.
-    return !callsChannelExplicitlyDisabled(state, target.id) && (target.type === General.DM_CHANNEL || areGroupCallsAllowed(state));
-}
-
 // getCallLinkForChannel is the call link for the channel, or for the DM, which may have to be created first.
 async function getCallLinkForChannel(getLink: (channel: Channel) => string, channel?: Channel | null, getDMChannel?: Props['getDMChannel']) {
     const resolvedChannel = getDMChannel ? await getDMChannel() : channel;
@@ -108,17 +78,20 @@ export const CallMenu = (props: Props) => {
     // Ignores clicks for a moment after the right-hand sidebar closes, so a quick second click on its close button
     // doesn't start a call.
     const rhsJustClosed = useRhsJustClosed();
-    const callButtons = useSelector(getCallButtonPluginComponents);
-    const callGroups = useMemo(() => getPluginProvidedCallGroups(callButtons), [callButtons]);
+
+    // Mattermost Calls, v1 or v2, fills the "Mattermost call" group. Every other calling plugin gets its own row under
+    // "Others", even when it is the only one installed.
+    const registeredMattermostCalls = useSelector(getMattermostCallsRegisteredCallButtonAction);
+    const otherCallingPlugins = useSelector(getOtherPluginsCallButtonAction);
 
     // Where Mattermost Calls can't run, it adds no rows, and only the other calling plugins show.
-    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, callGroups.mattermostCallsPlugin, channel));
-    const mattermostCallsPlugin = callsCanRun ? callGroups.mattermostCallsPlugin : undefined;
+    const callsCanRun = useSelector((state: GlobalState) => canMattermostCallsRunIn(state, channel));
+    const mattermostCallsPlugin = callsCanRun ? registeredMattermostCalls : undefined;
 
     // A plugin that registered only a button starts its call from that button in the channel being viewed, so it can't
     // call the DM's other person from their profile popover.
     const callsGoToDM = Boolean(getDMChannel);
-    const otherPlugins = useMemo(() => (callsGoToDM ? callGroups.otherPlugins.filter((plugin) => plugin.startCallAction) : callGroups.otherPlugins), [callsGoToDM, callGroups]);
+    const otherPlugins = useMemo(() => (callsGoToDM ? otherCallingPlugins.filter((plugin) => plugin.startCallAction) : otherCallingPlugins), [callsGoToDM, otherCallingPlugins]);
 
     // Why a call can't be started here: an archived channel or a deactivated user. It's read with the call button and
     // leaves out Start call and phone calls. Join call is still offered with a deactivated user, but not in an archived

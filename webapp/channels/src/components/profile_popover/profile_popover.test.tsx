@@ -582,7 +582,7 @@ describe('components/ProfilePopover', () => {
         });
     });
 
-    test('should not show start call button for users when calls test mode is on', async () => {
+    test('should show start call button for users when calls test mode is on, so Calls can explain test mode when clicked', async () => {
         const [props, initialState] = getBasePropsAndState();
 
         // Type assertion needed for dynamic plugin state access
@@ -595,9 +595,7 @@ describe('components/ProfilePopover', () => {
         })['plugins-com.mattermost.calls'].callsConfig = {DefaultEnabled: false};
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        await act(async () => {
-            expect(await screen.queryByLabelText('Start call')).not.toBeInTheDocument();
-        });
+        expect(await screen.findByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should show start call button for users when calls test mode is on if calls in channel have been explicitly enabled', async () => {

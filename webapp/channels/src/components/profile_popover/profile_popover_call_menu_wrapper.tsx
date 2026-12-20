@@ -7,11 +7,8 @@ import {useDispatch, useSelector, useStore} from 'react-redux';
 import {createDirectChannel, getMyChannelMember} from 'mattermost-redux/actions/channels';
 import {getChannelByName, getMyChannelMembership} from 'mattermost-redux/selectors/entities/channels';
 
-import {getCallButtonPluginComponents} from 'selectors/plugins';
+import {CallMenu} from 'components/call_menu';
 
-import {CallMenu, useCanStartCall} from 'components/call_menu';
-
-import {suitePluginIds} from 'utils/constants';
 import {getDirectChannelName} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -27,8 +24,6 @@ const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => 
     const dispatch = useDispatch();
     const store = useStore<GlobalState>();
     const dmChannel = useSelector((state: GlobalState) => getChannelByName(state, getDirectChannelName(currentUserId, userId)));
-    const canCall = useCanStartCall(dmChannel?.id ?? '', currentUserId);
-    const hasMattermostCalls = useSelector((state: GlobalState) => getCallButtonPluginComponents(state).some((button) => button.pluginId === suitePluginIds.calls));
 
     // The DM may not exist yet, so it's created the first time a call needs it.
     const getDMChannel = useCallback(async () => {
@@ -61,12 +56,6 @@ const ProfilePopoverCallMenuWrapper = ({userId, currentUserId, hide}: Props) => 
         }
         button.startCallAction(channel, member);
     }, [dmChannel, getDMChannel, store, dispatch]);
-
-    // As before the menu, the popover offers calls only where Mattermost Calls can start one. Other calling
-    // plugins then appear as extra rows.
-    if (!hasMattermostCalls || !canCall) {
-        return null;
-    }
 
     return (
         <CallMenu

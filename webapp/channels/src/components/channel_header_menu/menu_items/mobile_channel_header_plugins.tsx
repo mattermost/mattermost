@@ -13,13 +13,13 @@ import {makeAppBindingsSelector} from 'mattermost-redux/selectors/entities/apps'
 import {getMyCurrentChannelMembership} from 'mattermost-redux/selectors/entities/channels';
 
 import {handleBindingClick, openAppsModal, postEphemeralCallResponseForChannel} from 'actions/apps';
+import {getCallsPluginId} from 'selectors/calls';
 import {getChannelMobileHeaderPluginButtons} from 'selectors/plugins';
 
 import {clickPluginButtonFromRow, clickPluginButtonOnEnterOrSpace} from 'components/call_menu/call_menu_items_other_plugins';
 import * as Menu from 'components/menu';
 
 import {createCallContext} from 'utils/apps';
-import {suitePluginIds} from 'utils/constants';
 
 import type {MobileChannelHeaderButtonAction} from 'types/store/plugins';
 
@@ -30,6 +30,7 @@ type Props = {
 
 const MobileChannelHeaderPlugins = (props: Props): JSX.Element | null => {
     const mobileComponents = useSelector(getChannelMobileHeaderPluginButtons);
+    const callsPluginId = useSelector(getCallsPluginId);
     const channelMember = useSelector(getMyCurrentChannelMembership);
     const getChannelHeaderBindings = useSelector(makeAppBindingsSelector(AppBindingLocations.CHANNEL_HEADER_ICON));
     const intl = useIntl();
@@ -108,9 +109,9 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element | null => {
         );
     };
 
-    // Mattermost Calls comes first, as in the call menu; the rest keep the order they registered in.
+    // Mattermost Calls, v1 or v2, comes first, as in the call menu; the rest keep the order they registered in.
     const createList = (plugs: MobileChannelHeaderButtonAction[]) => {
-        const isCalls = (plug: MobileChannelHeaderButtonAction) => plug.pluginId === suitePluginIds.calls;
+        const isCalls = (plug: MobileChannelHeaderButtonAction) => plug.pluginId === callsPluginId;
         return [...plugs.filter(isCalls), ...plugs.filter((plug) => !isCalls(plug))].map(createButton);
     };
 

@@ -6,7 +6,10 @@ import React from 'react';
 import * as channelActions from 'mattermost-redux/actions/channels';
 
 import {
+    asCallsV2,
     callLink,
+    callsV2PluginId,
+    callsV2RenderOptions,
     channelMember,
     currentUserId as currentUser,
     dmChannel,
@@ -50,10 +53,10 @@ describe('ProfilePopoverCallMenuWrapper', () => {
         expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
-    test('should not render for a user in test mode', () => {
+    test('should render for a user in test mode, as the channel header does, so Calls can explain test mode when clicked', () => {
         renderWrapper(makeState({callButtons, defaultEnabled: false}));
 
-        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Start call'})).not.toHaveAttribute('aria-disabled');
     });
 
     test('should render for a user when calls are enabled and not in test mode', () => {
@@ -72,6 +75,13 @@ describe('ProfilePopoverCallMenuWrapper', () => {
         renderWrapper(asAdmin(makeState({callButtons, defaultEnabled: true, channels: {[dmChannel.id]: {enabled: false}}})));
 
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test('should render with Calls v2 installed in place of v1', () => {
+        const callsV2 = makeStartMenuCallButton(true, {pluginId: callsV2PluginId});
+        renderWithContext(<ProfilePopoverCallMenuWrapper {...baseProps}/>, asCallsV2(makeState({callButtons: [callsV2]})), callsV2RenderOptions);
+
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
     test('shows In call while this user is in the direct-message call', () => {
@@ -103,9 +113,37 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         resetClipboard();
     });
 
-    test('renders nothing when only a third-party provider is installed', () => {
+    test('offers a third-party provider without the Calls plugin, as the channel header does', async () => {
         const zoom = makeCallButton(false, {pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
         renderPopoverButton(makeState({callButtons: [zoom], callsInstalled: false}));
+
+        expect(screen.getByRole('button', {name: 'Start call'})).toHaveAccessibleDescription('Mattermost calls are not available here.');
+        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting']);
+    });
+
+    test('offers other calling plugins in the DM, saying why the phone can\'t call, when the Calls plugin is on but registered no call button', async () => {
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
+        renderPopoverButton(makeState({callButtons: [zoom]}));
+
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toHaveAccessibleDescription('Mattermost calls are not available here.');
+
+        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));
+        await waitFor(() => expect(zoom.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+    });
+
+    test('renders nothing when the Calls plugin is on but only a plugin that can\'t call the DM registered', () => {
+        const buttonOnly = makeCallButton(false, {
+            id: 'old',
+            pluginId: 'provider.old',
+            button: <button>{'Old meeting'}</button>,
+            dropdownButton: undefined,
+            startCallAction: undefined,
+        });
+        renderPopoverButton(makeState({callButtons: [buttonOnly]}));
 
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });

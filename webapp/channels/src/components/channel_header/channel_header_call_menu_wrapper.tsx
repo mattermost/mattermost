@@ -8,7 +8,7 @@ import {getCurrentChannel, getMyCurrentChannelMembership} from 'mattermost-redux
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
-import {getCallButtonPluginComponents} from 'selectors/plugins';
+import {hasMattermostCallsRegisteredCallButtonAction, hasOtherPluginsRegisteredCallButtonAction} from 'selectors/calls';
 
 import {CallMenu} from 'components/call_menu';
 
@@ -20,7 +20,8 @@ import './channel_header_call_menu_wrapper.scss';
 export default function ChannelHeaderCallMenuWrapper() {
     const store = useStore<GlobalState>();
     const currentChannel = useSelector(getCurrentChannel);
-    const hasCallPluggableComponents = useSelector((state: GlobalState) => getCallButtonPluginComponents(state).length > 0);
+    const hasMattermostCalls = useSelector(hasMattermostCallsRegisteredCallButtonAction);
+    const hasOtherCallingPlugins = useSelector(hasOtherPluginsRegisteredCallButtonAction);
     const currentUserId = useSelector(getCurrentUserId);
     const isDM = Boolean(currentChannel && isDirectChannel(currentChannel));
     const otherUserId = isDM && currentChannel ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
@@ -34,7 +35,7 @@ export default function ChannelHeaderCallMenuWrapper() {
 
     // The header calls into the channel it shows, so it has nothing to offer before one is loaded. CallMenu takes a
     // missing channel for a DM that doesn't exist yet, which only the profile popover can mean.
-    if (!currentChannel || !hasCallPluggableComponents) {
+    if (!currentChannel || (!hasMattermostCalls && !hasOtherCallingPlugins)) {
         return null;
     }
 

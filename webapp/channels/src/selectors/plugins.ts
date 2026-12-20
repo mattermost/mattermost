@@ -149,14 +149,6 @@ export const getChannelIntroPluginButtons = createSelector(
     },
 );
 
-export const getCallButtonPluginComponents = createSelector(
-    'getCallButtonPluginComponents',
-    (state: GlobalState) => state.plugins.components.CallButton,
-    (components = []) => {
-        return components;
-    },
-);
-
 export const getAppBarPluginComponents = createSelector(
     'getAppBarPluginComponents',
     (state: GlobalState) => state.plugins.components.AppBar,

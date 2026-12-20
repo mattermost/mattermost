@@ -8,9 +8,12 @@ import {Constants} from 'utils/constants';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
-import {CallMenu, getPluginProvidedCallGroups} from './call_menu';
+import {CallMenu} from './call_menu';
 import {
+    asCallsV2,
     callLink,
+    callsV2PluginId,
+    callsV2RenderOptions,
     dmChannel,
     groupChannel,
     inCall,
@@ -56,31 +59,36 @@ const openMenu = () => userEvent.click(screen.getByRole('button', {name: 'Call o
 
 const menuItemNames = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
 
-describe('getPluginProvidedCallGroups', () => {
-    test('sets Mattermost Calls apart from every other calling plugin', () => {
-        const calls = makeCallButton();
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom'});
-        const meet = makeCallButton(false, {id: 'meet', pluginId: 'provider.meet'});
-
-        expect(getPluginProvidedCallGroups([zoom, calls, meet])).toEqual({mattermostCallsPlugin: calls, otherPlugins: [zoom, meet]});
-    });
-
-    test('puts a lone third-party plugin under others', () => {
-        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom'});
-
-        expect(getPluginProvidedCallGroups([zoom])).toEqual({mattermostCallsPlugin: undefined, otherPlugins: [zoom]});
-    });
-
-    test('is empty without registrations', () => {
-        expect(getPluginProvidedCallGroups()).toEqual({mattermostCallsPlugin: undefined, otherPlugins: []});
-    });
-});
-
 describe('CallMenu', () => {
     test('renders nothing without Mattermost Calls or another calling plugin', () => {
         const {container} = renderCallMenu(makeState({callButtons: []}));
 
         expect(container).toBeEmptyDOMElement();
+    });
+
+    test('treats Calls v2 as Mattermost Calls, not as another plugin', async () => {
+        const callsV2 = makeStartMenuCallButton(false, {pluginId: callsV2PluginId, getCallLink: () => callLink});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
+        const onStartCall = jest.fn();
+        renderWithContext(
+            <CallMenu
+                menuId='callMenu'
+                buttonId='callMenuButton'
+                channel={dmChannel}
+                dmUserId={userId}
+                onStartCall={onStartCall}
+            />,
+            asCallsV2(makeState({callButtons: [zoom, callsV2]})),
+            callsV2RenderOptions,
+        );
+
+        await openMenu();
+        expect(menuItemNames()).toEqual(['Copy call link', 'Call settings', 'Zoom meeting']);
+        expect(screen.getByText('Others')).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+
+        await userEvent.click(phone('Start call'));
+        expect(onStartCall).toHaveBeenCalledWith(callsV2);
     });
 
     test('offers the other person\'s phone numbers in a DM', async () => {

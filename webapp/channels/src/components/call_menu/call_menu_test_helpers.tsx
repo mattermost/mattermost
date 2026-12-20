@@ -115,6 +115,21 @@ export const makeState = (opts: StateOptions) => ({
     views: {rhs: {isSidebarOpen: false}},
 });
 
+export const callsV2PluginId = 'com.mattermost.calls_v2';
+
+// asCallsV2 is the state with Calls v2 installed in place of v1: its plugin entry and state under v2's id. Render it
+// with callsV2RenderOptions, and register Calls' call button with pluginId callsV2PluginId.
+export const asCallsV2 = (state: ReturnType<typeof makeState>) => {
+    const {'plugins-com.mattermost.calls': callsState, ...rest} = state;
+    return {
+        ...rest,
+        [`plugins-${callsV2PluginId}`]: callsState,
+        plugins: {...state.plugins, plugins: {[callsV2PluginId]: {id: callsV2PluginId, version: '2.0.0'}}},
+    };
+};
+
+export const callsV2RenderOptions = {pluginReducers: [`plugins-${callsV2PluginId}`]};
+
 // This client is in the DM's call.
 export const inCall = {sessions: {[dmChannel.id]: {session1: {user_id: currentUserId}}}, currentCallChannelId: dmChannel.id};
 
