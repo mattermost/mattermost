@@ -691,9 +691,6 @@ func (h *Hub) Broadcast(message *model.WebSocketEvent) {
 }
 
 func (h *Hub) broadcastPrepared(b *hubBroadcast) {
-	if h == nil {
-		return
-	}
 	if metrics := h.platform.metricsIFace; metrics != nil {
 		metrics.IncrementWebSocketBroadcastBufferSize(strconv.Itoa(h.connectionIndex), 1)
 	}

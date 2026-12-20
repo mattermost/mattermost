@@ -18,6 +18,7 @@ import (
 
 // deliveryRecorderSpy collects the (marker, userID) pairs the hub hands to the recorder.
 type deliveryRecorderSpy struct {
+	mu    sync.Mutex
 	calls []deliveryRecorderCall
 }
 
@@ -27,7 +28,21 @@ type deliveryRecorderCall struct {
 }
 
 func (s *deliveryRecorderSpy) record(marker *model.PostDeliveryMarker, userID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.calls = append(s.calls, deliveryRecorderCall{marker: marker, userID: userID})
+}
+
+// takeUserIDs returns the recorded user IDs and clears the calls.
+func (s *deliveryRecorderSpy) takeUserIDs() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	userIDs := make([]string, 0, len(s.calls))
+	for _, c := range s.calls {
+		userIDs = append(userIDs, c.userID)
+	}
+	s.calls = nil
+	return userIDs
 }
 
 // newDeliveryTestConn builds an authenticated WebConn with a send buffer of the given size,
@@ -254,29 +269,19 @@ func TestPublishPreparesEventOnce(t *testing.T) {
 		map[string]BroadcastHook{hookID: &mentionUserHook{userID: mentioned}})
 	var conns []*WebConn
 	t.Cleanup(func() {
-		broadcastBenchStop(ps, conns, model.NewWebSocketEvent(model.WebsocketEventPosted, "", "", "", nil, ""))
+		broadcastBenchStop(ps, conns, channelEvent(""))
 	})
 
-	var (
-		mu       sync.Mutex
-		recorded []string
-	)
-	ps.SetPostDeliveryRecorder(func(_ *model.PostDeliveryMarker, userID string) {
-		mu.Lock()
-		defer mu.Unlock()
-		recorded = append(recorded, userID)
-	})
+	spy := &deliveryRecorderSpy{}
+	ps.SetPostDeliveryRecorder(spy.record)
 	requireRecorded := func(t *testing.T, userIDs ...string) {
 		t.Helper()
 		// A hub records a delivery right after queueing the event, so it can trail the read.
+		var recorded []string
 		require.EventuallyWithT(t, func(c *assert.CollectT) {
-			mu.Lock()
-			defer mu.Unlock()
+			recorded = append(recorded, spy.takeUserIDs()...)
 			assert.ElementsMatch(c, userIDs, recorded)
 		}, 5*time.Second, 10*time.Millisecond)
-		mu.Lock()
-		defer mu.Unlock()
-		recorded = nil
 	}
 
 	mentionedConn := newBroadcastBenchConn(ps, mentioned)

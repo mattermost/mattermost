@@ -338,13 +338,8 @@ func (ev *WebSocketEvent) Copy() *WebSocketEvent {
 }
 
 func (ev *WebSocketEvent) DeepCopy() *WebSocketEvent {
-	evCopy := &WebSocketEvent{
-		event:           ev.event,
-		data:            maps.Clone(ev.data),
-		broadcast:       ev.broadcast.copy(),
-		sequence:        ev.sequence,
-		precomputedJSON: bytes.Clone(ev.precomputedJSON),
-	}
+	evCopy := ev.RemovePrecomputedJSON()
+	evCopy.precomputedJSON = bytes.Clone(ev.precomputedJSON)
 	return evCopy
 }
 

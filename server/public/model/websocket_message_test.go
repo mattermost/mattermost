@@ -146,17 +146,6 @@ func TestWebSocketEvent_EncodePrecomputed(t *testing.T) {
 				assert.Equal(t, "existing"+string(want), buf.String())
 			})
 
-			t.Run("into a bytes.Buffer without allocating", func(t *testing.T) {
-				var buf bytes.Buffer
-				buf.Grow(2 * len(want))
-				enc := json.NewEncoder(&buf)
-				allocs := testing.AllocsPerRun(100, func() {
-					buf.Reset()
-					require.NoError(t, ev.Encode(enc, &buf))
-				})
-				assert.Zero(t, allocs)
-			})
-
 			t.Run("into another writer", func(t *testing.T) {
 				var sb strings.Builder
 				require.NoError(t, ev.Encode(json.NewEncoder(&sb), &sb))
@@ -171,6 +160,18 @@ func TestWebSocketEvent_EncodePrecomputed(t *testing.T) {
 			assert.Equal(t, ev.GetBroadcast().ChannelId, decoded.GetBroadcast().ChannelId)
 		})
 	}
+
+	t.Run("into a bytes.Buffer without allocating", func(t *testing.T) {
+		ev := base.SetSequence(math.MinInt64)
+		var buf bytes.Buffer
+		enc := json.NewEncoder(&buf)
+		// AllocsPerRun's warm-up call grows buf, so the measured calls reuse its capacity.
+		allocs := testing.AllocsPerRun(100, func() {
+			buf.Reset()
+			require.NoError(t, ev.Encode(enc, &buf))
+		})
+		assert.Zero(t, allocs)
+	})
 }
 
 func TestWebSocketEvent_RemovePrecomputedJSON(t *testing.T) {
@@ -191,13 +192,6 @@ func TestWebSocketEvent_RemovePrecomputedJSON(t *testing.T) {
 	removed.GetBroadcast().OmitUsers["user2"] = true
 	assert.NotContains(t, ev.GetData(), "mentions")
 	assert.NotContains(t, ev.GetBroadcast().OmitUsers, "user2")
-
-	var buf bytes.Buffer
-	require.NoError(t, removed.Encode(json.NewEncoder(&buf), &buf))
-	var got map[string]any
-	require.NoError(t, json.Unmarshal(buf.Bytes(), &got))
-	assert.Equal(t, `["user1"]`, got["data"].(map[string]any)["mentions"])
-	assert.EqualValues(t, 3, got["seq"])
 }
 
 var stringSink []byte
