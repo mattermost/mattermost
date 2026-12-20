@@ -956,12 +956,21 @@ const AdvancedTextEditor = ({
 
     // Register listener to store the draft when the page unloads
     useEffect(() => {
-        const callback = () => handleDraftChange(draft, {instant: true, show: true});
+        const callback = () => {
+            const pendingSave = pendingDraftSave.current;
+            if (!pendingSave) {
+                return;
+            }
+
+            clearTimeout(pendingSave.timeout);
+            pendingDraftSave.current = undefined;
+            pendingSave.save();
+        };
         window.addEventListener('beforeunload', callback);
         return () => {
             window.removeEventListener('beforeunload', callback);
         };
-    }, [handleDraftChange, draft]);
+    }, []);
 
     // Keep track of the draft as a ref so that we can save it when changing channels
     useEffect(() => {

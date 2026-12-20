@@ -1108,6 +1108,51 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
     });
 
+    it('should not save an unmodified draft when the page unloads', async () => {
+        renderWithContext(
+            <AdvancedTextEditor
+                {...baseProps}
+            />,
+            mergeObjects(initialState, {
+                storage: {
+                    storage: {
+                        [StoragePrefixes.DRAFT + channelId]: {
+                            value: TestHelper.getPostDraftMock({
+                                message: 'original draft',
+                            }),
+                        },
+                    },
+                },
+            }),
+        );
+
+        expect(mockedUpdateDraft).not.toHaveBeenCalled();
+
+        fireEvent(window, new Event('beforeunload'));
+
+        expect(mockedUpdateDraft).not.toHaveBeenCalled();
+    });
+
+    it('should save a pending draft when the page unloads', async () => {
+        renderWithContext(
+            <AdvancedTextEditor
+                {...baseProps}
+            />,
+            initialState,
+        );
+
+        await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'new text');
+
+        expect(mockedUpdateDraft).not.toHaveBeenCalled();
+
+        fireEvent(window, new Event('beforeunload'));
+
+        expect(mockedUpdateDraft).toHaveBeenCalled();
+        expect(mockedUpdateDraft.mock.calls[0][1]).toMatchObject({
+            message: 'new text',
+        });
+    });
+
     it('MM-69928 should not create a synced/visible draft when editing a post and unmounting', async () => {
         const editStorageKey = StoragePrefixes.EDIT_DRAFT + 'post_id_1';
         const {unmount} = renderWithContext(
