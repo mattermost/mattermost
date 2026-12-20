@@ -4,7 +4,7 @@
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
-import {canMattermostCallsRunIn, getCallsConfig, getCallsPluginId, getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction, hasMattermostCallsRegisteredCallButtonAction, hasOtherPluginsRegisteredCallButtonAction, isCallsEnabled} from './calls';
+import {canMattermostCallsRunIn, getCallsConfig, getCallsPluginId, getMattermostCallsRegisteredCallButtonAction, getOtherPluginsCallButtonAction, isCallsEnabled} from './calls';
 
 function makeState(pluginId?: string, version = '1.0.0') {
     const state: Record<string, unknown> = {
@@ -56,21 +56,18 @@ describe('selectors/calls', () => {
             const state = withActions(makeState(pluginId), [action('provider.zoom'), calls]);
 
             expect(getMattermostCallsRegisteredCallButtonAction(state)).toBe(calls);
-            expect(hasMattermostCallsRegisteredCallButtonAction(state)).toBe(true);
         });
 
         test('finds nothing when only other calling plugins registered one', () => {
             const state = withActions(makeState('com.mattermost.calls'), [action('provider.zoom')]);
 
             expect(getMattermostCallsRegisteredCallButtonAction(state)).toBeUndefined();
-            expect(hasMattermostCallsRegisteredCallButtonAction(state)).toBe(false);
         });
 
         test('finds nothing without registrations', () => {
             const state = withActions(makeState('com.mattermost.calls'), []);
 
             expect(getMattermostCallsRegisteredCallButtonAction(state)).toBeUndefined();
-            expect(hasMattermostCallsRegisteredCallButtonAction(state)).toBe(false);
         });
     });
 
@@ -84,7 +81,6 @@ describe('selectors/calls', () => {
             const state = withActions(makeState(pluginId), [zoom, action(pluginId), meet]);
 
             expect(getOtherPluginsCallButtonAction(state)).toEqual([zoom, meet]);
-            expect(hasOtherPluginsRegisteredCallButtonAction(state)).toBe(true);
         });
 
         test('leaves out every registration Mattermost Calls made, not only the first', () => {
@@ -101,7 +97,6 @@ describe('selectors/calls', () => {
             const state = withActions(makeState('com.mattermost.calls'), pluginIds.map(action));
 
             expect(getOtherPluginsCallButtonAction(state)).toEqual([]);
-            expect(hasOtherPluginsRegisteredCallButtonAction(state)).toBe(false);
         });
     });
 

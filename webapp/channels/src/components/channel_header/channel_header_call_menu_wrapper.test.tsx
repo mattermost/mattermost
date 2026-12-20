@@ -105,11 +105,11 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(groupChannel, {...channelMember, channel_id: groupChannel.id}));
     });
 
-    test('hides the button outside DMs when the license only allows DM calls', () => {
+    test('renders nothing outside DMs when the license only allows DM calls', () => {
         const callButton = makeStartMenuCallButton();
-        renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], groupCallsAllowed: false}));
+        const {container} = renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], groupCallsAllowed: false}));
 
-        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+        expect(container).toBeEmptyDOMElement();
     });
 
     test('keeps the button in DMs when the license only allows DM calls', () => {
@@ -123,8 +123,10 @@ describe('ChannelHeaderCallMenuWrapper', () => {
         const callButton = makeStartMenuCallButton();
         const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Meet elsewhere'});
         const disabledHere = {channels: {[openChannel.id]: {enabled: false}}};
-        const {unmount} = renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], ...disabledHere}));
-        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+        const {container, unmount} = renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], ...disabledHere}));
+
+        // Nothing at all, not an empty item that the header's gap would space out.
+        expect(container).toBeEmptyDOMElement();
         unmount();
 
         renderHeaderButton([callButton, other], openChannel, makeState({callButtons: [callButton, other], ...disabledHere}));

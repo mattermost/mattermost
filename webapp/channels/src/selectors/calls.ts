@@ -41,10 +41,6 @@ export const getMattermostCallsRegisteredCallButtonAction = createSelector(
     (actions, callsPluginId) => actions.find((action) => action.pluginId === callsPluginId),
 );
 
-export function hasMattermostCallsRegisteredCallButtonAction(state: GlobalState) {
-    return Boolean(getMattermostCallsRegisteredCallButtonAction(state));
-}
-
 // getOtherPluginsCallButtonAction is what every calling plugin other than Mattermost Calls, v1 or v2, registered through
 // registerCallButtonAction, such as Zoom. Each registration is its own entry.
 export const getOtherPluginsCallButtonAction = createSelector(
@@ -53,10 +49,6 @@ export const getOtherPluginsCallButtonAction = createSelector(
     getCallsPluginId,
     (actions, callsPluginId) => actions.filter((action) => action.pluginId !== callsPluginId),
 );
-
-export function hasOtherPluginsRegisteredCallButtonAction(state: GlobalState) {
-    return getOtherPluginsCallButtonAction(state).length > 0;
-}
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
