@@ -129,6 +129,24 @@ func TestPluginMetrics(t *testing.T) {
 		}
 	})
 
+	t.Run("test IncrementPluginHookTimeoutCounter", func(t *testing.T) {
+		pluginID := "com.example.slow"
+		hookName := "MessageWillBePosted"
+		m := &prometheusModels.Metric{}
+
+		actualMetric, err := miImpl.PluginHookTimeoutsCounter.GetMetricWith(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName})
+		require.NoError(t, err)
+		require.NoError(t, actualMetric.Write(m))
+		require.Equal(t, 0.0, m.Counter.GetValue())
+
+		mi.IncrementPluginHookTimeoutCounter(pluginID, hookName)
+		mi.IncrementPluginHookTimeoutCounter(pluginID, hookName)
+		actualMetric, err = miImpl.PluginHookTimeoutsCounter.GetMetricWith(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName})
+		require.NoError(t, err)
+		require.NoError(t, actualMetric.Write(m))
+		require.Equal(t, 2.0, m.Counter.GetValue())
+	})
+
 	t.Run("test ObservePluginAPIDuration", func(t *testing.T) {
 		pluginID := "id_"
 		apiName := "api_"

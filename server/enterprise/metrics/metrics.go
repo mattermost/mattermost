@@ -181,6 +181,7 @@ type MetricsInterfaceImpl struct {
 	ActiveUsers                 prometheus.Gauge
 
 	PluginHookTimeHistogram            *prometheus.HistogramVec
+	PluginHookTimeoutsCounter          *prometheus.CounterVec
 	PluginMultiHookTimeHistogram       *prometheus.HistogramVec
 	PluginMultiHookServerTimeHistogram prometheus.Histogram
 	PluginAPITimeHistogram             *prometheus.HistogramVec
@@ -1028,6 +1029,18 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		[]string{"plugin_id", "hook_name", "success"},
 	)
 	m.Registry.MustRegister(m.PluginHookTimeHistogram)
+
+	m.PluginHookTimeoutsCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "hook_timeouts_total",
+			Help:        "Total number of plugin hook invocations exceeding their configured watchdog timeout.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "hook_name"},
+	)
+	m.Registry.MustRegister(m.PluginHookTimeoutsCounter)
 
 	m.PluginMultiHookTimeHistogram = prometheus.NewHistogramVec(
 		withLabels(prometheus.HistogramOpts{
@@ -2218,6 +2231,10 @@ func (mi *MetricsInterfaceImpl) ObserveSearchIndexJobDuration(outcome string, el
 
 func (mi *MetricsInterfaceImpl) ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64) {
 	mi.PluginHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName, "success": strconv.FormatBool(success)}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginHookTimeoutCounter(pluginID, hookName string) {
+	mi.PluginHookTimeoutsCounter.With(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName}).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64) {

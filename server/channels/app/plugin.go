@@ -230,6 +230,7 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 	ch.pluginsEnvironment = env
 	ch.pluginsLock.Unlock()
 
+	ch.pluginsEnvironment.SetHookWatchdogConfig(ch.cfgSvc.Config().PluginSettings)
 	ch.pluginsEnvironment.TogglePluginHealthCheckJob(*ch.cfgSvc.Config().PluginSettings.EnableHealthCheck)
 
 	if err := ch.syncPlugins(); err != nil {
@@ -248,6 +249,9 @@ func (ch *Channels) initPlugins(rctx request.CTX, pluginDir, webappPluginDir str
 	ch.pluginsLock.Lock()
 	ch.RemoveConfigListener(ch.pluginConfigListenerID)
 	ch.pluginConfigListenerID = ch.AddConfigListener(func(oldCfg, newCfg *model.Config) {
+		if env := ch.GetPluginsEnvironment(); env != nil {
+			env.SetHookWatchdogConfig(newCfg.PluginSettings)
+		}
 		// If plugin status remains unchanged, only then run this.
 		// Because (*App).InitPlugins is already run as a config change hook.
 		if *oldCfg.PluginSettings.Enable == *newCfg.PluginSettings.Enable {

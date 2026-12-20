@@ -558,6 +558,11 @@ func (_m *MetricsInterface) ObservePluginHookDuration(pluginID string, hookName 
 	_m.Called(pluginID, hookName, success, elapsed)
 }
 
+// IncrementPluginHookTimeoutCounter provides a mock function with given fields: pluginID, hookName
+func (_m *MetricsInterface) IncrementPluginHookTimeoutCounter(pluginID string, hookName string) {
+	_m.Called(pluginID, hookName)
+}
+
 // ObservePluginMultiHookDuration provides a mock function with given fields: elapsed
 func (_m *MetricsInterface) ObservePluginMultiHookDuration(elapsed float64) {
 	_m.Called(elapsed)

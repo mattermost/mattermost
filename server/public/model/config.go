@@ -281,12 +281,16 @@ const (
 
 	OutgoingIntegrationRequestsDefaultTimeout = 30
 
-	PluginSettingsDefaultDirectory          = "./plugins"
-	PluginSettingsDefaultClientDirectory    = "./client/plugins"
-	PluginSettingsDefaultEnableMarketplace  = true
-	PluginSettingsDefaultMarketplaceURL     = "https://api.integrations.mattermost.com"
-	PluginSettingsOldMarketplaceURL         = "https://marketplace.integrations.mattermost.com"
-	PluginSettingsDefaultHookTimeoutSeconds = 30
+	PluginSettingsDefaultDirectory                  = "./plugins"
+	PluginSettingsDefaultClientDirectory            = "./client/plugins"
+	PluginSettingsDefaultEnableMarketplace          = true
+	PluginSettingsDefaultMarketplaceURL             = "https://api.integrations.mattermost.com"
+	PluginSettingsOldMarketplaceURL                 = "https://marketplace.integrations.mattermost.com"
+	PluginSettingsHookTimeoutModeOff                = "off"
+	PluginSettingsHookTimeoutModeLog                = "log"
+	PluginSettingsDefaultHookTimeoutMode            = PluginSettingsHookTimeoutModeLog
+	PluginSettingsDefaultHookTimeoutSeconds         = 30
+	PluginSettingsDefaultOnDeactivateTimeoutSeconds = 30
 
 	ComplianceExportDirectoryFormat                = "compliance-export-2006-01-02-15h04m"
 	ComplianceExportPath                           = "export"
@@ -3877,6 +3881,14 @@ type PluginSettings struct {
 	// RestrictUnauthenticatedWebappPlugins limits the webapp plugins exposed to clients without a
 	// session to those whose manifest sets webapp.pre_auth.
 	RestrictUnauthenticatedWebappPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
+	// HookTimeoutMode controls the non-abandoning plugin hook watchdog ("off" or "log").
+	HookTimeoutMode *string `access:"plugins,write_restrictable,cloud_restrictable"`
+	// HookTimeoutSeconds sets the default Class 1 (sync) hook watchdog threshold in seconds.
+	HookTimeoutSeconds *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	// HookTimeouts sets per-plugin or per-"plugin_id:hook_name" watchdog overrides in seconds (<=0 exempts).
+	HookTimeouts map[string]int `access:"plugins,write_restrictable,cloud_restrictable"`
+	// OnDeactivateTimeoutSeconds controls how long Core waits for OnDeactivate before tearing down the plugin.
+	OnDeactivateTimeoutSeconds *int `access:"plugins,write_restrictable,cloud_restrictable"`
 }
 
 func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
@@ -3968,6 +3980,22 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	// Existing installations are reset to false by an app migration on upgrade.
 	if s.RestrictUnauthenticatedWebappPlugins == nil {
 		s.RestrictUnauthenticatedWebappPlugins = new(true)
+	}
+
+	if s.HookTimeoutMode == nil || *s.HookTimeoutMode == "" {
+		s.HookTimeoutMode = new(PluginSettingsDefaultHookTimeoutMode)
+	}
+
+	if s.HookTimeoutSeconds == nil {
+		s.HookTimeoutSeconds = new(PluginSettingsDefaultHookTimeoutSeconds)
+	}
+
+	if s.HookTimeouts == nil {
+		s.HookTimeouts = make(map[string]int)
+	}
+
+	if s.OnDeactivateTimeoutSeconds == nil || *s.OnDeactivateTimeoutSeconds <= 0 {
+		s.OnDeactivateTimeoutSeconds = new(PluginSettingsDefaultOnDeactivateTimeoutSeconds)
 	}
 }
 

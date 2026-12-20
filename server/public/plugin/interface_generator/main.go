@@ -519,13 +519,23 @@ import (
 
 	saml2 "github.com/mattermost/gosaml2"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
 type hooksTimerLayer struct {
-	pluginID   string
-	hooksImpl  Hooks
+	pluginID            string
+	hooksImpl           Hooks
 	hooksWithRPCErrImpl HooksWithRPCErr
-	metrics    metricsInterface
+	metrics             metricsInterface
+	watchdog            *hookWatchdog
+	logger              *mlog.Logger
+}
+
+func (hooks *hooksTimerLayer) startWatchdog(name string) hookWatchdogHandle {
+	if hooks.watchdog == nil {
+		return hookWatchdogHandle{}
+	}
+	return hooks.watchdog.Start(hooks.pluginID, name, hooks.logger, hooks.metrics)
 }
 
 func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, success bool) {
@@ -539,7 +549,9 @@ func (hooks *hooksTimerLayer) recordTime(startTime timePkg.Time, name string, su
 
 func (hooks *hooksTimerLayer) {{.Name}}{{funcStyle .Params}} {{funcStyle .Return}} {
 	startTime := timePkg.Now()
+	watchdog := hooks.startWatchdog("{{.Name}}")
 	{{ if .Return }} {{destruct "_returns" .Return}} := {{ end }} hooks.hooksImpl.{{.Name}}({{valuesOnly .Params}})
+	watchdog.Stop(startTime)
 	hooks.recordTime(startTime, "{{.Name}}", {{ shouldRecordSuccess "_returns" .Return }})
 	{{ if .Return }} return {{destruct "_returns" .Return}} {{end -}}
 }
@@ -550,7 +562,9 @@ func (hooks *hooksTimerLayer) {{.Name}}{{funcStyle .Params}} {{funcStyle .Return
 
 func (hooks *hooksTimerLayer) {{.Name}}WithRPCErr{{funcStyle .Params}} {{funcStyleAppendErr .Return}} {
 	startTime := timePkg.Now()
+	watchdog := hooks.startWatchdog("{{.Name}}WithRPCErr")
 	{{destructAppendErr "_returns" .Return}} := hooks.hooksWithRPCErrImpl.{{.Name}}WithRPCErr({{valuesOnly .Params}})
+	watchdog.Stop(startTime)
 	hooks.recordTime(startTime, "{{.Name}}WithRPCErr", {{ shouldRecordSuccessWithRPCErr "_returns" .Return }})
 	return {{destructAppendErr "_returns" .Return}}
 }
