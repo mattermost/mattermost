@@ -145,6 +145,11 @@ func AdoptLoginRole(ctx context.Context, loginDSN, ownerRole string) error {
 	if _, err := conn.ExecContext(ctx, `RESET ROLE`); err != nil {
 		return err
 	}
+	// Read-only roles (e.g. legal-hold) enter with default_transaction_read_only=on (cooperative, S2);
+	// disable it for this adopt session only so ALTER ROLE CURRENT_USER SET role succeeds.
+	if _, err := conn.ExecContext(ctx, `SET default_transaction_read_only = off`); err != nil {
+		return err
+	}
 	_, err = conn.ExecContext(ctx, fmt.Sprintf(`ALTER ROLE CURRENT_USER SET role = %s`, ownerRole))
 	return err
 }
