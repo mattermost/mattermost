@@ -8,9 +8,8 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {General} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getLicense} from 'mattermost-redux/selectors/entities/general';
 
-import {LicenseSkus, suitePluginIds} from 'utils/constants';
+import {suitePluginIds} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
@@ -79,13 +78,6 @@ export function getChannelIdForCurrentCall(state: GlobalState): string {
 // isCallsClientConnecting is whether this client is starting or joining a call, which doesn't say which.
 export function isCallsClientConnecting(state: GlobalState): boolean {
     return Boolean(pluginState(state)?.clientConnecting);
-}
-
-// isCloudStarter is whether the workspace is on Cloud Starter, as Calls tells: clicking Join on a full call
-// there offers a free trial instead of ignoring the click.
-export function isCloudStarter(state: GlobalState): boolean {
-    const license = getLicense(state);
-    return license?.Cloud === 'true' && license?.SkuShortName === LicenseSkus.Starter;
 }
 
 // isCallAtParticipantLimit is whether the channel's call holds as many people as MaxCallParticipants allows, counted as

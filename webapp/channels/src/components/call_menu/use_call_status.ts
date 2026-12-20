@@ -3,6 +3,8 @@
 
 import {useSelector} from 'react-redux';
 
+import {isCurrentLicenseCloud} from 'mattermost-redux/selectors/entities/cloud';
+import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {
@@ -11,8 +13,9 @@ import {
     getSessionsInCalls,
     isCallAtParticipantLimit,
     isCallsClientConnecting,
-    isCloudStarter,
 } from 'selectors/calls';
+
+import {getIsStarterLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction, CallConnectingPhase} from 'types/store/plugins';
@@ -44,6 +47,11 @@ export function getCallStatus(state: GlobalState, callButton: CallButtonAction |
         return 'idle';
     }
     return isCallAtParticipantLimit(state, channelId) && !isCloudStarter(state) ? 'full' : 'joinable';
+}
+
+// isCloudStarter is whether the workspace is on Cloud Starter, as Calls tells.
+function isCloudStarter(state: GlobalState): boolean {
+    return isCurrentLicenseCloud(state) && getIsStarterLicense(getLicense(state));
 }
 
 // hasCallSession is whether anyone with a session in the channel's call, as the plugin's state lists them, matches.
