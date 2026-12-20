@@ -43,7 +43,10 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
     const {phones, pluginItems, onCopyCallLink, onOpenCallSettings} = rows;
     const hasMattermostItems = Boolean(onCopyCallLink || onOpenCallSettings);
     const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
-    const mattermostDescribedBy = hasMattermostItems ? mattermostHeadingId : undefined;
+
+    // With no phone or other plugin rows, the Mattermost rows stand alone and a heading over them would add nothing.
+    const showMattermostHeading = hasMattermostItems && (phones.length > 0 || pluginItems.length > 0);
+    const mattermostDescribedBy = showMattermostHeading ? mattermostHeadingId : undefined;
     const phoneHeadingId = `${menuId}-phoneCallHeading`;
     const phoneDescribedBy = phones.length > 0 ? phoneHeadingId : undefined;
 
@@ -53,7 +56,7 @@ export function getCallMenuItems(menuId: string, rows: CallMenuRows): React.Reac
 
     const items: React.ReactElement[] = [];
 
-    if (hasMattermostItems) {
+    if (showMattermostHeading) {
         items.push(
             <Menu.Title
                 key='mattermostCallHeading'
